@@ -67,11 +67,22 @@ export function presetForm(o: PresetOptions): PresetForm {
   };
 }
 
-function wholeNumber(text: string, min: number, max: number): number | string {
+/** A whole number typed into a field, within `min` and `max`, or why it can't be used. */
+export function wholeNumber(text: string, min: number, max: number): number | string {
   const t = text.trim();
   const n = Number(t);
   if (!/^\d+$/.test(t) || n < min || n > max) return `Enter a whole number from ${min} to ${max}.`;
   return n;
+}
+
+/** A desired retention typed as Anki takes it ("90%" reads the same as 0.90), or why it can't be used. */
+export function parseRetention(text: string): number | string {
+  const r = text.trim();
+  const retention = r.endsWith('%') ? Number(r.slice(0, -1)) / 100 : Number(r);
+  if (r === '' || !Number.isFinite(retention) || retention < RETENTION_MIN - 1e-9 || retention > RETENTION_MAX + 1e-9) {
+    return `Enter a number from ${RETENTION_MIN.toFixed(2)} to ${RETENTION_MAX.toFixed(2)}.`;
+  }
+  return Number(retention.toFixed(4));
 }
 
 /** The options a form holds, or what's wrong with each field that can't be used. */
@@ -87,12 +98,8 @@ export function parsePresetForm(f: PresetForm): { options: PresetOptions } | { e
   const relearn = parseSteps(f.relearnSteps);
   if ('error' in learn) errors.learnSteps = learn.error;
   if ('error' in relearn) errors.relearnSteps = relearn.error;
-  // "90%" reads the same as 0.90.
-  const r = f.desiredRetention.trim();
-  const retention = r.endsWith('%') ? Number(r.slice(0, -1)) / 100 : Number(r);
-  if (r === '' || !Number.isFinite(retention) || retention < RETENTION_MIN - 1e-9 || retention > RETENTION_MAX + 1e-9) {
-    errors.desiredRetention = `Enter a number from ${RETENTION_MIN.toFixed(2)} to ${RETENTION_MAX.toFixed(2)}.`;
-  }
+  const retention = parseRetention(f.desiredRetention);
+  if (typeof retention === 'string') errors.desiredRetention = retention;
   if (Object.keys(errors).length) return { errors };
   return {
     options: {
@@ -101,7 +108,7 @@ export function parsePresetForm(f: PresetForm): { options: PresetOptions } | { e
       learnSteps: (learn as { steps: number[] }).steps,
       relearnSteps: (relearn as { steps: number[] }).steps,
       maxInterval: maxInterval as number,
-      desiredRetention: Number(retention.toFixed(4)),
+      desiredRetention: retention as number,
     },
   };
 }

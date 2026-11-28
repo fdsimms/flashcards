@@ -17,7 +17,7 @@ import {
 } from '../../../src/anki/writeback';
 import { ankiCollapsedDecks, setAnkiDeckCollapsed } from '../../../src/anki/deckWrites';
 import { setAnkiNoteTypeLook } from '../../../src/anki/notetypeWrites';
-import { setAnkiNewMix } from '../../../src/anki/presetWrites';
+import { setAnkiPresetMore } from '../../../src/anki/presetWrites';
 import { cardRequirements } from '../../../src/core/noteTypeEdits';
 import { addAnkiDeck, removeAnkiDeck, renameAnkiDeck } from '../../../src/anki/deckEdits';
 import { review } from '../../../src/core/scheduler';
@@ -101,8 +101,8 @@ function franki(server: AnkiServer, collated: boolean) {
     /** Collapses or expands a deck as the deck list does (setAnkiDeckCollapsed), and reads them back. */
     collapse: (name: string, collapsed: boolean) => withDb((db) => setAnkiDeckCollapsed(db, name, collapsed, new Date())),
     collapsed: () => withDb(ankiCollapsedDecks),
-    /** Sets a preset's new card order as Deck options does (setAnkiNewMix). */
-    setNewMix: (preset: number, mix: number) => withDb((db) => setAnkiNewMix(db, preset, mix, new Date())),
+    /** Sets a preset's new card order as Anki options' Display order does (setAnkiPresetMore). */
+    setNewMix: (preset: number, mix: number) => withDb((db) => setAnkiPresetMore(db, preset, { newMix: mix }, new Date())),
     /** Changes a note type's templates and styling as the Note type screen does (setAnkiNoteTypeLook). */
     async editNoteType(name: string, edit: (nt: NoteType) => NoteType) {
       const nt = edit(importAnkiJson(buildExport(await readCollectionRows(kept))).noteTypes!.find((t) => t.name === name)!);

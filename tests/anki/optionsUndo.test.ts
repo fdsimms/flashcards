@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { redoChange, undoChange } from '../../src/anki/changeUndo';
 import { buildExport } from '../../src/anki/collection';
 import type { NoteStore } from '../../src/anki/noteService';
-import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveFilteredDeckRecorded, savePresetRecorded } from '../../src/anki/optionsUndo';
+import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveDeckOwnRecorded, saveFilteredDeckRecorded, savePresetMoreRecorded, savePresetRecorded } from '../../src/anki/optionsUndo';
 import { loadPreset } from '../../src/anki/presetService';
 import { newFilteredDeck } from '../../src/core/filteredDeck';
 import { MemoryRepo } from '../../src/db/repo';
@@ -80,6 +80,20 @@ describe('Undo for Anki options, Scheduling and filtered decks', () => {
     expect(change!.summary).toBe('Saved the options and rescheduled 2 cards.');
     expect(change!.anki!.after.revlog).toHaveLength(2);
     await roundTrip(store, dump, change!, before);
+  });
+
+  it("takes back one of Anki options' other groups, and a deck's own limits", async () => {
+    const { store, readIn, dump } = await franki();
+    const thai = await loadPreset(store, THAI, NOW);
+    const before = await dump();
+    const more = await savePresetMoreRecorded(store, THAI, thai.presetId, { buryNew: !thai.more.buryNew, leechThreshold: 4 }, 'burying options', readIn, NOW);
+    expect(more.change!.summary).toBe('Saved the burying options.');
+    await roundTrip(store, dump, more.change!, before);
+    const beforeOwn = await dump();
+    const own = await saveDeckOwnRecorded(store, THAI, { reviewLimit: 40, newToday: 12, desiredRetention: 0.8 }, { reschedule: true, refresh: readIn }, NOW);
+    expect(own.result.rescheduled).toBe(2);
+    expect(own.change!.summary).toBe(`Saved ${THAI}'s own settings and rescheduled 2 cards.`);
+    await roundTrip(store, dump, own.change!, beforeOwn);
   });
 
   it('takes back a change to the scheduling settings', async () => {

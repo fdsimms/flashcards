@@ -19,7 +19,9 @@ import { COL_MODIFIED_SQL, REVLOG_INSERT_SQL, nextRevlogId, revlogParams } from 
  * writes in tests/anki/retentionWrites.test.ts (make-retention-vectors.py).
  *
  * A deck's retention changes with its preset's only when the deck has no retention of its own
- * (Anki's "This deck"), so those decks and their cards are left as they are.
+ * (Anki's "This deck"), so those decks and their cards are left as they are. A deck's own retention
+ * set or taken off (`deckId`) reaches that deck's cards alone, not its subdecks', the same way
+ * (make-retention-vectors.py's "own" cases).
  */
 
 const DAY_SECS = 86400;
@@ -49,9 +51,19 @@ async function revlogOf(db: SyncDb, cid: number): Promise<RevlogEntryLite[]> {
 /** Whether rescheduling moves this card: a review, not suspended, with an answer that counts. */
 const reschedules = (c: Target, revlog: RevlogEntryLite[]) => c.type === 2 && c.queue !== -1 && lastAnswerOf(revlog) !== undefined;
 
-/** How many cards rescheduling for a change to `presetId`'s retention would move: what the screen asks about. */
-export async function countRetentionReschedule(db: SyncDb, presetId: number): Promise<number> {
-  const decks = (await retentionDecks(db))(presetId);
+/** The decks a change reaches: `deckId` alone for a deck's own retention, else the preset's decks without one of their own. */
+async function changedDecks(db: SyncDb, presetId: number, deckId?: number): Promise<{ id: number; name: string }[]> {
+  if (deckId === undefined) return (await retentionDecks(db))(presetId);
+  const row = await db.first<{ id: number; name: string }>('SELECT id, name FROM decks WHERE id = ?', deckId);
+  return row ? [{ id: Number(row.id), name: deckName(row.name) }] : [];
+}
+
+/**
+ * How many cards rescheduling for a change to `presetId`'s retention would move, or with `deckId` to that
+ * deck's own: what the screen asks about.
+ */
+export async function countRetentionReschedule(db: SyncDb, presetId: number, deckId?: number): Promise<number> {
+  const decks = await changedDecks(db, presetId, deckId);
   let n = 0;
   for (const c of await targetCards(db, decks.map((d) => d.id))) if (reschedules(c, await revlogOf(db, c.id))) n++;
   return n;
@@ -98,8 +110,11 @@ async function presetLoad(db: SyncDb, presetId: number, today: number, nextDaySt
 }
 
 export interface RetentionChange {
+  /** The preset whose retention changed, or the preset of `deckId`. */
   presetId: number;
-  /** The preset's new desired retention. */
+  /** A deck whose own retention was set or taken off ("This deck"), on `presetId`. */
+  deckId?: number;
+  /** The new desired retention its cards take: the preset's, or the deck's own (the preset's again when taken off). */
   retention: number;
   /** Move review cards' due dates to the new retention ("Reschedule cards on change"). */
   reschedule: boolean;
@@ -130,7 +145,7 @@ export async function applyRetentionChange(db: SyncDb, change: RetentionChange, 
   if (!conf) return { decks: [], rescheduled: 0, changed: 0 };
   const preset = readDeckConfig(conf.config);
   const maxInterval = preset.maxInterval ?? 36500;
-  const decks = (await retentionDecks(db))(change.presetId);
+  const decks = await changedDecks(db, change.presetId, change.deckId);
   const cards = await targetCards(db, decks.map((d) => d.id));
   const dr = Number(change.retention.toFixed(2));
   const decay = Number(fsrsDecay(preset.weights).toFixed(3));

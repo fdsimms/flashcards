@@ -137,11 +137,14 @@ itself**: for a deck the kept collection has, `gateCap` is kept in the collectio
 MCP's `set_progress_gate` can set it. Anki keeps the value but never applies it, as Franki's queue
 does. `listDeckSettings` applies it over the phone's row without the lock, and `saveDeckSettings`
 writes it there under the lock; a deck Anki doesn't have, and a gate saved before this moved, stay
-in the phone's row until the next read moves them. **The new card order** (Deck options) is the Anki
-preset's own option: `setNewCardOrder` writes it into the kept collection first, as every deck on that
-preset and every device must agree, and sync sends it (`deckConfigJson`). **Anki options** (Deck options; `presetService.ts`) do the same for the
-preset's daily limits, steps, maximum interval and desired retention, and list every deck the change
-reaches first; a deck's own Anki limits and retention (Deck.Normal) still win over the preset's.
+in the phone's row until the next read moves them. **Anki options** (Deck options; `presetService.ts`)
+are the Anki preset's own: they're written into the kept collection first, as every deck on that preset and
+every device must agree, and sync sends them (`deckConfigJson`). That covers the preset's daily limits,
+steps, maximum interval and desired retention, and the rest of Anki's groups (burying, leeches, easy days,
+audio and the timer, Auto Advance, display order with the new card order: `savePresetMore`,
+`src/core/presetMore.ts`), and each page says which decks the preset reaches. A deck's own Anki limits and
+retention (Deck.Normal) still win over the preset's, and This deck only sets them (`saveDeckOwn`); its
+own retention reaches its cards alone, not its subdecks', the way a preset's does (below).
 **A new retention reaches the cards as Anki's deck options write it** (`applyRetentionChange`,
 `src/anki/retentionWrites.ts`, in the preset's own transaction): every studied card of a deck without
 its own retention takes the new `dr`, and Save asks, with the count, whether to reschedule ("Reschedule

@@ -1,14 +1,15 @@
 import { nextStudyDayStart, studyDayKey } from '../core/day';
 import { cardHomeDeck } from '../core/deckTree';
 import { Refusal } from '../core/failure';
-import { newCardOrderOf } from '../core/newCardOrder';
+import { deckPresetOf } from '../core/deckPreset';
 import { ankiToday } from '../core/order';
 import type { DeckOwnValues, PresetOptions } from '../core/presetOptions';
 import { frankiCardReschedules, rescheduleFrankiCard } from '../core/retentionReschedule';
 import { paramsForDeck } from '../core/scheduler';
 import type { Card, DeckParams } from '../core/types';
 import { NO_COLLECTION, type NoteStore } from './noteService';
-import { readAnkiDeckNewLimit, readAnkiPreset, setAnkiDeckNewLimit, setAnkiPresetOptions, type AnkiPreset } from './presetWrites';
+import { readAnkiDeckNewLimit, readAnkiDeckRef, readAnkiPreset, setAnkiDeckNewLimit, setAnkiDeckOwn, setAnkiPresetMore, setAnkiPresetOptions, type AnkiPreset, type DeckOwnChange } from './presetWrites';
+import type { DeckOwn, PresetMore } from '../core/presetMore';
 import { applyRetentionChange, countRetentionReschedule, retentionDecks, type RetentionResult } from './retentionWrites';
 
 /** Why a preset's options can't be read or changed, with what to do, to show as it is. */
@@ -19,16 +20,20 @@ export interface PresetView {
   presetId: number;
   presetName: string;
   options: PresetOptions;
+  /** The preset's other options (src/core/presetMore.ts). */
+  more: PresetMore;
   /** Every deck the preset's options apply to, and what each keeps for itself. */
   decks: { name: string; own: DeckOwnValues }[];
+  /** What the deck opened keeps for itself ("This deck only"). */
+  own: DeckOwn;
 }
 
 /**
- * The preset a deck is studied with: the one `newCardOrderOf` (and so the queue, through
+ * The preset a deck is studied with: the one `deckPresetOf` (and so the queue, through
  * `paramsForDeck`) finds for it, a deck Anki doesn't have taking its nearest Anki ancestor's.
  */
 async function presetIdOf(store: NoteStore, deck: string): Promise<number> {
-  const id = newCardOrderOf(deck, await store.listDeckParams())?.presetId;
+  const id = deckPresetOf(deck, await store.listDeckParams())?.presetId;
   if (id === undefined) throw new PresetRefused("This deck has no Anki options to change. Its cards are studied with the options of the decks they came from.");
   if (!(await store.keptCollection())) throw new PresetRefused(NO_COLLECTION);
   return id;
@@ -36,11 +41,21 @@ async function presetIdOf(store: NoteStore, deck: string): Promise<number> {
 
 const GONE = "Anki doesn't have this deck's options anymore. Sync, then try again.";
 
-function view(preset: AnkiPreset, params: Map<string, DeckParams>, todayKey: string): PresetView {
+function view(preset: AnkiPreset, params: Map<string, DeckParams>, todayKey: string, deck: string): PresetView {
+  const mine = preset.decks.find((d) => d.name === deck)?.own ?? {};
+  const p = params.get(deck);
   return {
     presetId: preset.id,
     presetName: preset.name,
     options: preset.options,
+    more: preset.more,
+    own: {
+      ...(mine.newPerDay !== undefined ? { newLimit: mine.newPerDay } : {}),
+      ...(mine.reviewsPerDay !== undefined ? { reviewLimit: mine.reviewsPerDay } : {}),
+      ...(mine.desiredRetention !== undefined ? { desiredRetention: mine.desiredRetention } : {}),
+      ...(p?.newLimitToday?.day === todayKey ? { newToday: p.newLimitToday.limit } : {}),
+      ...(p?.reviewLimitToday?.day === todayKey ? { reviewToday: p.reviewLimitToday.limit } : {}),
+    },
     decks: preset.decks.map((d) => {
       const p = params.get(d.name);
       return {
@@ -61,7 +76,78 @@ export async function loadPreset(store: NoteStore, deck: string, now: Date = new
   const preset = await store.withSyncConnection((db) => readAnkiPreset(db, id));
   if (!preset) throw new PresetRefused(GONE);
   const [params, settings] = await Promise.all([store.listDeckParams(), store.collectionSettings()]);
-  return view(preset, params, studyDayKey(now, settings.dayStartsAtHour));
+  return view(preset, params, studyDayKey(now, settings.dayStartsAtHour), deck);
+}
+
+/**
+ * Sets the preset's other options that `change` names (Anki options' other groups, `setAnkiPresetMore`)
+ * in the kept collection, then reads Franki's decks from it again (`refresh`, refreshFromKeptCollection),
+ * since every deck on the preset schedules by them. `presetId` is the preset the screen showed.
+ */
+export async function savePresetMore(store: NoteStore, deck: string, presetId: number, change: Partial<PresetMore>, refresh: () => Promise<void>, now: Date = new Date()): Promise<void> {
+  if ((await presetIdOf(store, deck)) !== presetId) throw new PresetRefused(CHANGED);
+  const done = await store.lockAnki(() => store.withSyncConnection((db) => setAnkiPresetMore(db, presetId, change, now)));
+  if (!done) throw new PresetRefused(GONE);
+  await refresh();
+}
+
+const NO_DECK = (deck: string) => `Anki doesn't have a deck called ${deck} yet. Sync with your Anki server, then try again.`;
+const NO_DAY = "Franki doesn't know when your Anki collection was created. Sync once, then try again.";
+
+/**
+ * How many cards rescheduling would move if this deck's own desired retention were set or taken off:
+ * its review cards, not suspended and answered at least once (not its subdecks', as Anki does), counted
+ * the way `saveDeckOwn` then moves them.
+ */
+export async function countOwnRescheduled(store: NoteStore, deck: string): Promise<number> {
+  if (!(await store.keptCollection())) throw new PresetRefused(NO_COLLECTION);
+  const anki = await store.withSyncConnection(async (db) => {
+    const ref = await readAnkiDeckRef(db, deck);
+    if (!ref) throw new PresetRefused(NO_DECK(deck));
+    return countRetentionReschedule(db, ref.presetId, ref.id);
+  });
+  return anki + (await frankiCardsIn(store, new Set([deck]))).length;
+}
+
+/**
+ * Sets what the deck keeps for itself ("This deck only": its own limits and desired retention, and
+ * today-only limits, `setAnkiDeckOwn`), then reads Franki's decks from the collection again (`refresh`).
+ * Its own retention set, or taken off (its cards going back to the preset's), reaches its cards as a
+ * preset's does (`applyRetentionChange` with the deck, in the same transaction), and with `reschedule`
+ * its review cards get new due dates, Franki's own cards too.
+ */
+export async function saveDeckOwn(
+  store: NoteStore, deck: string, change: DeckOwnChange,
+  opts: { reschedule: boolean; refresh: () => Promise<void> }, now: Date = new Date(),
+): Promise<{ rescheduled: number }> {
+  if (!(await store.keptCollection())) throw new PresetRefused(NO_COLLECTION);
+  const cs = await store.collectionSettings();
+  const H = cs.dayStartsAtHour;
+  const today = ankiToday(now, H, cs.collectionCreated, cs.creationOffset);
+  const needsDay = change.newToday != null || change.reviewToday != null || (change.desiredRetention !== undefined && opts.reschedule);
+  if (needsDay && today === undefined) throw new PresetRefused(NO_DAY);
+  let reached: (RetentionResult & { retention: number; maxInterval: number }) | undefined;
+  const done = await store.lockAnki(() => store.withSyncConnection((db) => setAnkiDeckOwn(db, deck, change, today ?? 0, now, async (d) => {
+    const preset = await readAnkiPreset(db, d.presetId);
+    // Taken off, the deck's cards go back to its preset's retention.
+    const retention = change.desiredRetention ?? preset?.options.desiredRetention ?? 0.9;
+    const result = await applyRetentionChange(db, {
+      presetId: d.presetId, deckId: d.id, retention, reschedule: opts.reschedule,
+      today: today ?? 0, nextDayStartSecs: Math.floor(nextStudyDayStart(now, H).getTime() / 1000),
+    }, now);
+    reached = { ...result, retention, maxInterval: preset?.options.maxInterval ?? 36500 };
+  })));
+  if (!done) throw new PresetRefused(NO_DECK(deck));
+  let franki = 0;
+  if (reached && opts.reschedule) {
+    const weights = paramsForDeck(deck, await store.listDeckParams())?.weights ?? [];
+    for (const card of await frankiCardsIn(store, new Set([deck]))) {
+      const moved = rescheduleFrankiCard(card, { desiredRetention: reached.retention, weights, maxInterval: reached.maxInterval, now, dayStartsAtHour: H });
+      if (moved) { await store.saveCard(moved); franki++; }
+    }
+  }
+  await opts.refresh();
+  return { rescheduled: (reached?.rescheduled ?? 0) + franki };
 }
 
 /** The cards of Franki's own (none from Anki) in `decks` that rescheduling would move. */
