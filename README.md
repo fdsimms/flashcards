@@ -87,7 +87,7 @@ Everything lives on the phone. **Backup** (in Settings) makes one file with the 
 
 ## Studying
 
-Tap a deck to study it with its subdecks. **Undo** in the top right takes back the latest thing you did, an answer, something from the menu below, or a note you edited or deleted (and the one before, and so on), and shows that card again. As in Anki, it goes back only to the last sync.
+Tap a deck to study it with its subdecks. **Overview** in a deck's menu (a long press, or its **…** button) shows today's counts, the deck's description from Anki, its cards by state, **Unbury** while any of its cards are buried, **Custom study** and **Study**, as Anki's overview does; on a wide screen the panel beside the list shows the same. **Undo** in the top right takes back the latest thing you did, an answer, something from the menu below, or a note you edited or deleted (and the one before, and so on), and shows that card again. As in Anki, it goes back only to the last sync.
 
 Outside studying, adding or editing a note (in the editor or **Quick add**), deleting notes or a deck, **Suspend all** or **Unsuspend all**, Browse's **Select** actions, **Delete skill cards**, saving **Anki options** (with the cards a new retention rescheduled), the **Scheduling** settings, and building, rebuilding or emptying a filtered deck can be undone too. Right after one, a strip at the bottom offers **Undo**. After it fades, the **Undo** button at the top of the deck list and Browse takes back the latest change, whichever screen it was made on, and offers **Redo** for the one just undone. A deleted note comes back with its review history. Undo goes back to the last sync, and not past a change to the same cards since (an answer, say) until that is undone first.
 

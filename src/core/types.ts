@@ -129,6 +129,8 @@ export interface DeckParams {
   easyDays?: number[];
   /** Whether an Anki template card plays its sounds on its own when a side is shown. Missing means yes, Anki's default. */
   autoplay?: boolean;
+  /** The deck's own description, as Anki keeps it (HTML, or Markdown): its overview shows it (`deckDescriptionText`). */
+  description?: string;
   /** Whether replaying the answer side plays the question's sounds first (Anki's "Skip question when replaying answer" off). Missing means yes, Anki's default. */
   replayQuestion?: boolean;
   /** The most time one answer records, in seconds (Anki's "Maximum answer seconds"). Missing means 60, Anki's default. */

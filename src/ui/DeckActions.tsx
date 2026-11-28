@@ -161,6 +161,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     if (action === 'empty') empty(deck);
     // A filtered deck's options are its searches (FilteredDeckEditor.tsx).
     if (action === 'options' && isFiltered(deck)) { router.push({ pathname: '/filtered-deck', params: { deck } }); return; }
+    if (action === 'overview') router.push({ pathname: '/deck-overview', params: { deck } });
     if (action === 'quick') router.push({ pathname: '/quick-add', params: { deck } });
     // The note editor starts in this deck, which may have no notes yet (one just made).
     if (action === 'note') openNoteEditor({ deck }, (result) => {
@@ -182,16 +183,16 @@ export function useDeckActions(onOptions: (deck: string) => void) {
   const menu = useCallback((deck: string) => {
     haptic.tap();
     if (isFiltered(deck)) {
-      const filteredOptions = ['Rebuild', 'Empty', 'Options', 'Rename', 'Delete', 'Cancel'];
-      const filteredActions: DeckAction[] = ['rebuild', 'empty', 'options', 'rename', 'delete'];
-      ActionSheetIOS.showActionSheetWithOptions({ title: deck, options: filteredOptions, cancelButtonIndex: 5, destructiveButtonIndex: 4 }, (i) => {
+      const filteredOptions = ['Overview', 'Rebuild', 'Empty', 'Options', 'Rename', 'Delete', 'Cancel'];
+      const filteredActions: DeckAction[] = ['overview', 'rebuild', 'empty', 'options', 'rename', 'delete'];
+      ActionSheetIOS.showActionSheetWithOptions({ title: deck, options: filteredOptions, cancelButtonIndex: 6, destructiveButtonIndex: 5 }, (i) => {
         if (i < filteredActions.length) act(deck, filteredActions[i]);
       });
       return;
     }
-    const options = ['Quick add', 'Add note', 'Rename', 'Deck options', 'Export', 'Deck counts', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
-    const actions: DeckAction[] = ['quick', 'note', 'rename', 'options', 'export', 'counts', 'suspend', 'unsuspend', 'delete'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: deck, options, cancelButtonIndex: 9, destructiveButtonIndex: 8 }, (i) => {
+    const options = ['Overview', 'Quick add', 'Add note', 'Rename', 'Deck options', 'Export', 'Deck counts', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
+    const actions: DeckAction[] = ['overview', 'quick', 'note', 'rename', 'options', 'export', 'counts', 'suspend', 'unsuspend', 'delete'];
+    ActionSheetIOS.showActionSheetWithOptions({ title: deck, options, cancelButtonIndex: 10, destructiveButtonIndex: 9 }, (i) => {
       if (i < actions.length) act(deck, actions[i]);
     });
   }, [act, isFiltered]);

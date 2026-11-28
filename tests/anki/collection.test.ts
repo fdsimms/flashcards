@@ -50,6 +50,9 @@ describe('reading a collection', () => {
       showIntervals: false, showRemaining: false, flagLabels: { 1: 'Hard words' },
     });
     expect(collectionSettings(undefined)).toEqual({ dayStartsAtHour: 4, learnAheadMinutes: 20, newCardsIgnoreReviewLimit: false, applyAllParentLimits: false, loadBalancer: true, showIntervals: true, showRemaining: true });
+    // A deck's description (Deck.Normal field 4), which its overview shows.
+    expect(readDeckKind(hex('0A06080122024869'))?.description).toBe('Hi');
+    expect(readDeckKind(hex('0A020801'))?.description).toBeUndefined();
     // "Skip question when replaying answer" (field 26): off unless set, so replaying an answer plays the question first.
     expect(readDeckConfig(hex('B80100')).replayQuestion).toBe(true);
     expect(readDeckConfig(hex('D00101')).replayQuestion).toBe(false);
