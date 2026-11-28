@@ -37,7 +37,7 @@ const TEMPLATE = { front: 1, back: 2 };
 /** Deck.KindContainer and Deck.Normal */
 const KIND_NORMAL = 1;
 const KIND_FILTERED = 2;
-const NORMAL = { configId: 1, reviewLimit: 6, newLimit: 7, reviewLimitToday: 8, newLimitToday: 9, desiredRetention: 10 };
+const NORMAL = { configId: 1, description: 4, reviewLimit: 6, newLimit: 7, reviewLimitToday: 8, newLimitToday: 9, desiredRetention: 10 };
 /** Deck.Normal.DayLimit */
 const DAY_LIMIT = { limit: 1, today: 2 };
 /** Deck.Filtered */
@@ -109,7 +109,7 @@ export interface CollectionRows {
 /** float32 noise off: 0.85 is stored as 0.8500000238. */
 const round = (x: number | undefined, places: number) => (x === undefined ? undefined : Number(x.toFixed(places)));
 
-export function readDeckConfig(blob: Uint8Array): Required<Omit<AnkiDeckConfig, 'desiredRetention' | 'maxInterval' | 'newLimitToday' | 'reviewLimitToday' | 'filtered' | 'presetId'>> & AnkiDeckConfig {
+export function readDeckConfig(blob: Uint8Array): Required<Omit<AnkiDeckConfig, 'desiredRetention' | 'maxInterval' | 'newLimitToday' | 'reviewLimitToday' | 'filtered' | 'presetId' | 'description'>> & AnkiDeckConfig {
   const msg = decodeMessage(blob);
   // The newest parameter set the preset has: FSRS-6, else 5, else 4. ts-fsrs migrates older ones.
   const weights = [CONFIG.fsrsParams6, CONFIG.fsrsParams5, CONFIG.fsrsParams4].map((f) => floats(msg, f)).find((w) => w.length > 0) ?? [];
@@ -154,6 +154,7 @@ export function readDeckKind(blob: Uint8Array) {
     desiredRetention: round(float(normal, NORMAL.desiredRetention), 4),
     newLimitToday: dayLimit(message(normal, NORMAL.newLimitToday)),
     reviewLimitToday: dayLimit(message(normal, NORMAL.reviewLimitToday)),
+    description: string(normal, NORMAL.description) || undefined,
   };
 }
 
@@ -251,6 +252,7 @@ export function buildExport(rows: CollectionRows): AnkiExport & {
       presetId: presets.has(kind.configId) ? kind.configId : 1,
       newLimitToday: kind.newLimitToday,
       reviewLimitToday: kind.reviewLimitToday,
+      ...(kind.description ? { description: kind.description } : {}),
     };
   }
 

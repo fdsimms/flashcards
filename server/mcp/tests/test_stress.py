@@ -84,3 +84,13 @@ async def test_previews_then_fills_and_the_mark_reaches_another_device(cm, deskt
     out = desktop.run("sync", "+", "fields", f"nid:{vozduh} OR nid:{dom} OR nid:{redkost} OR nid:{haus}")["fields"]
     assert out[str(vozduh)]["Stress"] == "во\u0301здух"
     assert out[str(dom)]["Stress"] == "" and out[str(redkost)]["Stress"] == "" and out[str(haus)]["Stress"] == ""
+
+
+async def test_a_preview_lists_every_mark_a_write_would_make(cm, desktop, tmp_path, monkeypatch):
+    # A preview cut short (it once listed 50 of 69) has the user approve marks they never saw.
+    desktop.run("add-notetype", "Omnilanguage", "Entry,Meaning,Language,Stress", "+", "sync")
+    many = stress.FillPlan(filled=[stress.Planned(i, f"слово{i}", f"сло\u0301во{i}") for i in range(1, 81)], not_found=[], remaining=0)
+    monkeypatch.setattr(stress, "plan", lambda *_: many)
+    async with Client(build_server(cm, unimorph=forms.UniMorph(tmp_path / "unimorph", Files()))) as c:
+        preview = await call(c, "fill_stress", limit=100)
+    assert len(preview["would_fill"]) == 80 and preview["written"] == 0

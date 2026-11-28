@@ -1785,7 +1785,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       title={title}
       largeTitle={false}
       // The stack's swipe-back would take a rightward drag before the card's own swipe sees it.
-      lockGesture={swipeOn && revealed && ((!page && !!rendered) || !!drill)}
+      lockGesture={swipeOn && revealed && (!!page || !!rendered || !!drill)}
       toolbar={
         <Stack.Toolbar placement="right">
           {current.flag ? (
@@ -1864,7 +1864,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       ) : null}
       {page && !drill ? <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} style={{ marginTop: space.m }} /> : null}
       {(page && !drill) || aheadPage ? (
-        <SwipeCard enabled={false} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={page && !drill ? cardMotion : offstageMotion} onRate={answer}>
+        // A template card's answer swipes too: the pan claims only a clearly sideways drag (SwipeCard), so the page still scrolls.
+        <SwipeCard enabled={swipeOn && revealed && !!page && !drill} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={page && !drill ? cardMotion : offstageMotion} onRate={answer}>
           {/* One WebView for both sides, so Show answer loads the back into it with the front still showing, rather than
               blanking the card while a new one starts. Keyed to the card and the answers given, so a card shown
               again (after Again, or an undo) starts fresh instead of showing its back while its front loads.
