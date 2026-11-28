@@ -40,6 +40,8 @@ import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
 import { useAutoAdvance } from './useAutoAdvance';
 import { AutoAdvanceChip } from './AutoAdvanceChip';
+import { Whiteboard } from './Whiteboard';
+import type { Stroke } from '../tools/ink';
 import type { TtsTag } from '../core/tts';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
@@ -298,6 +300,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const [revealedAt, setRevealedAt] = useState<string>();
   const [now, setNow] = useState(() => new Date());
   const [history, setHistory] = useState<AnswerRecord[]>([]);
+  // The whiteboard (Whiteboard.tsx): on for the session until Done, its strokes cleared for each card.
+  const [board, setBoard] = useState<{ on: boolean; strokes: Stroke[] }>({ on: false, strokes: [] });
   // Replay audio's request to the card's page (CardWebView), counted, with the question's sounds to play first.
   const [replay, setReplay] = useState<{ key: number; first: string[] }>({ key: 0, first: [] });
   // What the menu did to cards (bury, suspend, flag, Set Due Date, Forget), for Undo alongside the answers (`nextUndo`).
@@ -737,6 +741,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // A template card's sounds, as its page reports them (`pageAudioMessage`), for Auto Advance's "Wait for audio".
   const pageSound = useRef({ playing: false, endedAt: 0 });
   useEffect(() => { pageSound.current = { playing: false, endedAt: 0 }; }, [showing, revealed]);
+  // A new card starts with a clean whiteboard; showing the answer keeps the writing, to compare.
+  useEffect(() => { setBoard((b) => (b.strokes.length ? { ...b, strokes: [] } : b)); }, [showing]);
   const onPageMessage = (data: string) => {
     const audio = pageAudioMessage(data);
     if (audio) { pageSound.current = audio === 'start' ? { playing: true, endedAt: 0 } : { playing: false, endedAt: Date.now() }; return; }
@@ -1727,6 +1733,9 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       else readAloud([...(revealed && replayQuestion ? page.frontAudio.tts : []), ...pageAudio.tts]);
     } : undefined)
     : rendered && playbackFor(rendered, revealed) ? () => speak(playbackFor(rendered, revealed)) : undefined;
+  const boardLayer = board.on ? (
+    <Whiteboard strokes={board.strokes} onChange={(strokes) => setBoard((b) => ({ ...b, strokes }))} onDone={() => setBoard({ on: false, strokes: [] })} />
+  ) : null;
   autoActs.current = {
     showAnswer: () => { if (!revealed) reveal(); },
     answer: (r) => void rate(r),
@@ -1810,7 +1819,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       title={title}
       largeTitle={false}
       // The stack's swipe-back would take a rightward drag before the card's own swipe sees it.
-      lockGesture={swipeOn && revealed && (!!page || !!rendered || !!drill)}
+      lockGesture={(swipeOn && revealed && (!!page || !!rendered || !!drill)) || board.on}
       toolbar={
         <Stack.Toolbar placement="right">
           {current.flag ? (
@@ -1838,6 +1847,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             onReplay: replayAudio,
             onReposition: current.sched.state === 0 ? chooseReposition : undefined,
             onGradeNow: (r) => void gradeNow(r),
+            whiteboardOn: board.on,
+            onWhiteboard: () => { haptic.select(); setBoard((b) => ({ on: !b.on, strokes: [] })); },
             autoAdvanceOn: autoAdvance.on,
             onAutoAdvance: autoAdvance.toggle,
             // The deck is loaded again when Card Info closes: the same card stays on screen.
@@ -1886,14 +1897,15 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       {queue ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question ? (
-        <SwipeCard enabled={swipeOn && revealed} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={cardMotion} onRate={answer}>
+        <SwipeCard enabled={swipeOn && revealed && !board.on} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={cardMotion} onRate={answer}>
           <SkillDrillCard skill={skill} revealed={revealed} say={(text, speech) => phoneSpeech.sayWord(text, speech)} />
+          {boardLayer}
         </SwipeCard>
       ) : null}
       {page && !drill ? <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} style={{ marginTop: space.m }} /> : null}
       {(page && !drill) || aheadPage ? (
         // A template card's answer swipes too: the pan claims only a clearly sideways drag (SwipeCard), so the page still scrolls.
-        <SwipeCard enabled={swipeOn && revealed && !!page && !drill} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={page && !drill ? cardMotion : offstageMotion} onRate={answer}>
+        <SwipeCard enabled={swipeOn && revealed && !!page && !drill && !board.on} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={page && !drill ? cardMotion : offstageMotion} onRate={answer}>
           {/* One WebView for both sides, so Show answer loads the back into it with the front still showing, rather than
               blanking the card while a new one starts. Keyed to the card and the answers given, so a card shown
               again (after Again, or an undo) starts fresh instead of showing its back while its front loads.
@@ -1905,6 +1917,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={() => { haptic.select(); reveal(); }} /> : null,
           ]}
           {pageLookUp.popover}
+          {page && !drill ? boardLayer : null}
         </SwipeCard>
       ) : null}
       {page && extras && !drill ? (
@@ -1914,7 +1927,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         <View style={{ flex: 1 }}>
         {/* Lays the back's faces out while the front shows, so the flip doesn't pay for loading them (src/core/faceWarmup.ts). */}
         {revealed ? null : <FaceWarmup font={cardFont} text={warmupText(rendered.back.blocks)} />}
-        <SwipeCard enabled={swipeOn && revealed && !fieldEdit.editing} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={cardMotion} onRate={answer}>
+        <SwipeCard enabled={swipeOn && revealed && !fieldEdit.editing && !board.on} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={cardMotion} onRate={answer}>
           {/* Tapping the card shows the answer. Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable accessible={false} disabled={revealed} onPress={() => { haptic.select(); reveal(); }} style={{ flex: 1 }}>
           <ScrollView {...cardScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
@@ -1948,6 +1961,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           {/* A band along the card's foot, not in the footer: the footer holds the tallest height it has shown (ReviewFooter.tsx). */}
           {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} />}
           </Pressable>
+          {boardLayer}
         </SwipeCard>
         {/* Fixed in the card's bottom right corner, so it's under the thumb whatever the card's length. */}
         {playbackFor(rendered, revealed) && !quiet.active ? (
