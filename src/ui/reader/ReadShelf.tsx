@@ -16,13 +16,14 @@ import { cardDetail, isWatched, playMinutes, playOrder, reasonLabel, upNextOrder
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
-import { COVER_KIND, COVER_TITLE, Cover, CoverRow, SERIES_TITLE, useCoverTint } from './Cover';
+import { COVER_KIND, COVER_TITLE, Cover, CoverRow, SERIES_TITLE, placeholderCover, useCoverTint } from './Cover';
+import { ReadBooksRow } from './ReadBooksRow';
 import { PracticeWordRow } from './PracticeWordPill';
 import { GlossPopover, type Tapped } from './Reader';
 import { MakingSteps } from '../MakingCard';
 import { currentStep, textSteps } from '../../reader/making';
 import { SkeletonList } from '../Skeleton';
-import { radius, smooth, space, type, useTheme, readable, type Colors } from '../theme';
+import { radius, smooth, space, type, useTheme, readable } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { prefs } from '../../reader/storage';
 import { useDownloads, useSaving } from './readerDownloads';
@@ -49,7 +50,7 @@ const POLL_MS = 10_000;
 /** `watch`: a video's or a podcast episode's text, which opens on Watch rather than in the reader. */
 export type OpenText = { textId: number; order: number[]; playAll?: boolean; watch?: boolean };
 
-export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLesson, onNew, onNewSeries, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, onListenAgain, openLanguage, onOpenedLanguage }: {
+export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLesson, onNew, onBook, onAddBook, onNewSeries, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, onListenAgain, openLanguage, onOpenedLanguage }: {
   api: Api;
   /** The language the settings already name, so the header shows it while the shelf loads. */
   knownLanguage?: GlossLanguage;
@@ -60,6 +61,9 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   onGrammarLesson: (id: string) => void;
   /** Opens having a series, dialogue or story written. */
   onNew: () => void;
+  /** A book in Your books, and adding one (ReadBooksRow). */
+  onBook: (id: number) => void;
+  onAddBook: () => void;
   /** Opens having a series written, past the choice of kind. */
   onNewSeries: () => void;
   onSettings: () => void;
@@ -307,6 +311,8 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
               </CoverRow>
             ) : null}
 
+            <ReadBooksRow api={api} language={shelf.language} onBook={onBook} onAdd={onAddBook} />
+
             <ReadListenAgain api={api} onPlay={onListenAgain} />
 
             {readBeforeTexts.length > 0 ? (
@@ -351,11 +357,6 @@ function QuickTextCover({ text, saved, onPress, onLongPress }: { text: ShelfText
       corner={saved ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><SavedMark state={saved} /></View> : null}
     />
   );
-}
-
-/** The dashed outline of a cover that isn't there yet: one being written, or the way to write one. */
-function placeholderCover(c: Colors) {
-  return { width: 220, minHeight: 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
 }
 
 // Texts being written for the shelf, and pasted texts being translated and recorded (Your texts).

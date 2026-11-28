@@ -2031,6 +2031,31 @@ every word tappable (`ReadPhoto.tsx`, the `read-photo` route, `src/reader/photoT
   its longer side (ImageIO, made upright), moved out of the App Group when taken
   (`shareInbox.take`), and deleted with its share when Read a photo is left.
 
+## Books
+
+Decided 28 November 2026, the owner choosing from a mock (sharing an EPUB to Franki too; the rest as
+recommended). An EPUB read chapter by chapter (`src/reader/epub.ts`, `books.ts`, `ReadBook.tsx`,
+`ReadBookAdd.tsx`, `routes/books.py`, `book_store.py`).
+
+- **In from Files or the share sheet**: New text's A book, Your books' add tile, or an EPUB shared to
+  Franki (the share extension takes one file and copies an EPUB into the App Group as `book`; any other
+  file is refused saying what Franki reads).
+- **Read on the phone**: the EPUB's spine in reading order, each chapter's text as paragraphs, titled
+  from its table of contents (EPUB 3's nav, else EPUB 2's NCX), else its heading. Images, styles,
+  scripts and ruby readings are left out, a document under 200 characters isn't a chapter, and one over
+  150,000 is split at a paragraph. A book with DRM is refused saying so; one whose fonts are only
+  obscured isn't DRM and reads.
+- **Kept on the server** (`books`, `book_chapters`), up to 500 chapters and 4 million characters, so its
+  chapters are counted against the deck there: the book page shows each chapter's share known and
+  reading time, counted once a study day.
+- **A chapter becomes texts only when opened**, after its price: Read only (translated and glossed) or
+  Read and listen (recorded too). Its lines are split into parts as a pasted text's are, with no
+  30,000-character cap, and it lands in Your texts as the book's chapter (`book_texts`). A chapter is
+  read once all its texts are. Removing a book keeps the chapters already opened.
+- **Read only is never recorded** (`Engine.silent`, with a video's and an episode's text): not when made,
+  not when a line's audio is asked for, and not when voices change. That last check is new for video and
+  podcast texts too, which a voice change used to record.
+
 ## Stories
 
 Added on 12 November 2026 by the owner, with the shelf: an ongoing story in each language, whose

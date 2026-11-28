@@ -27,6 +27,8 @@ export default function ReadRoute() {
         : router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', ...open }) } }))}
       onGrammarLesson={(id) => router.push({ pathname: '/read-grammar-lesson', params: { id } })}
       onNew={() => router.push('/read-write')}
+      onBook={(id) => router.push({ pathname: '/read-book', params: { id: String(id) } })}
+      onAddBook={() => router.push('/read-book-add')}
       onNewSeries={() => router.push({ pathname: '/read-write', params: { kind: 'series' } })}
       onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'read' } })}
       onPast={() => router.push('/read-past')}

@@ -53,24 +53,25 @@ function inboxFile(): File | null {
   }
 }
 
-/** Where a shared photo is kept once taken, until its share is done with. */
+/** Where a shared photo or book is kept once taken, until its share is done with. */
 const photosFolder = () => new Directory(Paths.document, 'shared-photos');
+const booksFolder = () => new Directory(Paths.document, 'shared-books');
 
 /**
- * A photo the extension left in the App Group (its `file` a path there), moved into the app's own
- * documents, so the share no longer depends on the App Group; the share as taken, or null when its
- * image is gone (dropped, since there's nothing to read).
+ * A photo or a book the extension left in the App Group (its `file` a path there), moved into the app's
+ * own documents, so the share no longer depends on the App Group; the share as taken, or null when its
+ * file is gone (dropped, since there's nothing to read).
  */
 async function movePhoto(item: SharedItem): Promise<SharedItem | null> {
-  if (item.kind !== 'photo' || !item.file || item.file.startsWith('file:')) return item;
+  if ((item.kind !== 'photo' && item.kind !== 'book') || !item.file || item.file.startsWith('file:')) return item;
   try {
     const group = Paths.appleSharedContainers[APP_GROUP_ID];
     if (!group) return null;
     const from = new File(group, item.file);
     if (!from.exists) return null;
-    const folder = photosFolder();
+    const folder = item.kind === 'book' ? booksFolder() : photosFolder();
     if (!folder.exists) folder.create({ intermediates: true });
-    const to = new File(folder, `${item.id}.jpg`);
+    const to = new File(folder, `${item.id}.${item.kind === 'book' ? 'epub' : 'jpg'}`);
     if (to.exists) to.delete();
     await from.move(to);
     return { ...item, file: to.uri };
@@ -80,7 +81,7 @@ async function movePhoto(item: SharedItem): Promise<SharedItem | null> {
 }
 
 function deletePhoto(item: SharedItem | undefined): void {
-  if (item?.kind !== 'photo' || !item.file?.startsWith('file:')) return;
+  if ((item?.kind !== 'photo' && item?.kind !== 'book') || !item.file?.startsWith('file:')) return;
   try {
     const f = new File(item.file);
     if (f.exists) f.delete();
