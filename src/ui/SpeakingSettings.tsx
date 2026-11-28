@@ -8,6 +8,7 @@ import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow, ValueRow } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { supportedLocales } from './useSpokenAnswer';
+import { AccentDictionarySettings } from './AccentDictionarySettings';
 import { pitchEveryLanguage } from './pitchPrefs';
 
 /**
@@ -68,6 +69,7 @@ export function SpeakingSettings({ repo }: { repo: Repo }) {
             />
           </Group>
         </Section>
+        <AccentDictionarySettings />
         <Section
           title="On this iPhone"
           footer={(
