@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
+from franki_mcp.tools import STAND_IN_CODES
 
 pytestmark = pytest.mark.anyio
 
 FIELDS = "Entry,Meaning,Context,ContextTranslation,Register,Language,PartOfSpeech,Audio"
 VOICE = "th-TH-PremwadeeNeural"
+REPO = Path(__file__).resolve().parents[3]
 
 
 def note(entry: str, language: str = "thai", **fields: str) -> dict:
@@ -77,3 +81,18 @@ async def test_a_voice_can_be_checked_and_removed(client, thai_deck):
     assert "Say which language" in await call_error(client, "set_audio_voice", language="klingon", voice=VOICE)
     await call(client, "set_audio_voice", language="th", voice=VOICE)  # the code works as well as the name
     assert (await call(client, "set_audio_voice", language="thai"))["audio_voices"] == {}
+
+
+async def test_toki_pona_takes_a_nearby_languages_voice(client, azure, thai_deck):
+    # No voice speaks Toki Pona, so its notes are recorded in a Finnish one (#932), saved under its own code.
+    saved = await call(client, "set_audio_voice", language="Toki Pona", voice="fi-FI-SelmaNeural")
+    assert saved["audio_voices"] == {"tok": {"voice": "fi-FI-SelmaNeural", "rate": 1.0}}
+    (result,) = await add(client, note("kili", language="toki pona"))
+    assert result["audio"].startswith("franki-tts-") and b"fi-FI-SelmaNeural" in azure.requests[0].content
+
+
+def test_the_app_knows_the_same_stand_in_languages():
+    # The app records a stand-in language's notes from the same saved voice (STAND_IN_LANGUAGES, src/core/recording.ts).
+    source = (REPO / "src/core/recording.ts").read_text()
+    (body,) = re.findall(r"export const STAND_IN_LANGUAGES[^=]*= \{([^}]*)\}", source)
+    assert dict(re.findall(r"'([^']+)': '([^']+)'", body)) == STAND_IN_CODES

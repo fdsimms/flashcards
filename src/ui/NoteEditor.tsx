@@ -42,7 +42,7 @@ const TAG_SUGGESTIONS = 6;
  * or a swipe down) asks first.
  */
 export function NoteEditor(props: {
-  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates'>;
+  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiAudioVoices'>;
   /**
    * Edit this note, or add one (starting in `deck`, and with `model` and `fields` filled in when
    * given, as Read & Listen's marked words do). `fieldNotes` is a line under a field to check

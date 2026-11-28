@@ -360,6 +360,15 @@ describe('the five additions', () => {
     expect(suggestedRating([true, true, true], [9000, 7000, 1000], 'time', false)).toBe(3);
   });
 
+  it('gives a spoken answer 2 seconds more before it counts as slow', () => {
+    // 7 s is slow for a time tapped, but not said aloud (6 + 2).
+    expect(suggestedRating([true, true, true], [7000, 7000, 7000], 'time', true, [false, false, false])).toBe(2);
+    expect(suggestedRating([true, true, true], [7000, 7000, 7000], 'time', true, [true, true, true])).toBe(3);
+    expect(suggestedRating([true, true, true], [9000, 9000, 9000], 'time', true, [true, true, true])).toBe(2);
+    // Mixed: each answer gets its own allowance before the middle one is taken.
+    expect(suggestedRating([true, true, true], [7000, 7500, 1000], 'time', true, [true, true, false])).toBe(3);
+  });
+
   it('takes a spoken answer said any accepted way, or as the digits the phone wrote', () => {
     const q = { kind: 'number' as const, question: { kind: 'number' as const, n: 1350 } };
     const said = drillAnswer(q, 'th')!.everyday.text;

@@ -1,6 +1,7 @@
 import { STRIP_UNICASE_SQL } from './collection';
 import { DAILY_GOALS_KEY, GOAL_REPLACED_KEY } from './dailyGoals';
 import { PROGRESS_GATES_KEY } from './progressGates';
+import { AUDIO_VOICES_KEY } from './audioVoices';
 import { NATIVE_RECORDINGS_KEY } from './nativeRecordings';
 import { SKILL_CARDS_KEY } from './skillSettings';
 import { BURY_CARD_SQL, CARD_ROW_SQL, CARD_STATE_SQL, CARD_STATE_UPDATE_SQL, CARD_UPDATE_SQL, COL_MODIFIED_SQL, REVLOG_INSERT_SQL } from './writeback';
@@ -55,6 +56,8 @@ export const keptSql = (schema = 'anki') => ({
   skillSettings: `SELECT val FROM ${schema}.config WHERE KEY = '${SKILL_CARDS_KEY}'`,
   // Whether words get native speakers' recordings (nativeRecordings.ts), kept the same way.
   nativeRecordings: `SELECT val FROM ${schema}.config WHERE KEY = '${NATIVE_RECORDINGS_KEY}'`,
+  // The Azure voice each language's new notes are recorded with (audioVoices.ts), kept the same way.
+  audioVoices: `SELECT val FROM ${schema}.config WHERE KEY = '${AUDIO_VOICES_KEY}'`,
   // An answer's "studied today" counts (deckStats.ts). Only `common` and the stamps change, which no index covers.
   deckStats: `SELECT id, name, mtime_secs, usn, common FROM ${schema}.decks NOT INDEXED`,
   deckStatsUpdate: `UPDATE ${schema}.decks SET common = ?, mtime_secs = ?, usn = ? WHERE id = ?`,

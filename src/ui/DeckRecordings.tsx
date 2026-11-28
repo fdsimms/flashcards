@@ -4,10 +4,11 @@ import { recordNotes, type RecordDeps } from '../anki/recordService';
 import { isOmnilanguage } from '../core/cards';
 import { failureText } from '../core/failure';
 import { isInDeck } from '../core/deckTree';
-import { planRecordings, type RecordingPlan } from '../core/recording';
+import { isStandIn, planRecordings, type RecordingPlan } from '../core/recording';
 import type { Note } from '../core/types';
 import { languageName } from '../core/voices';
 import type { Repo } from '../db/repo';
+import { loadRecordingVoices, type VoiceSource } from './RecordAudio';
 import { Button, Card, ErrorNote, Help } from './kit';
 import { type, useTheme } from './theme';
 
@@ -18,7 +19,7 @@ const notes = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
  * no recording, each in its language's Azure voice (Settings, Voices), one at a time. Leaving the
  * screen stops it after the note being recorded; the ones done are kept.
  */
-export function DeckRecordings({ repo, deck, recorder }: { repo: Repo; deck: string; recorder: RecordDeps | null }) {
+export function DeckRecordings({ repo, deck, recorder }: { repo: Repo & VoiceSource; deck: string; recorder: RecordDeps | null }) {
   const c = useTheme();
   const [plan, setPlan] = useState<RecordingPlan>();
   const [omni, setOmni] = useState(0);
@@ -29,7 +30,7 @@ export function DeckRecordings({ repo, deck, recorder }: { repo: Repo; deck: str
   useEffect(() => () => { left.current = true; }, []);
 
   const load = async () => {
-    const [all, settings] = await Promise.all([repo.listNotes(), repo.voiceSettings()]);
+    const [all, settings] = await Promise.all([repo.listNotes(), loadRecordingVoices(repo)]);
     const here = all.filter((n: Note) => isInDeck(n.deck, deck) && isOmnilanguage(n));
     setOmni(here.length);
     setPlan(planRecordings(here, settings));
@@ -74,7 +75,7 @@ export function DeckRecordings({ repo, deck, recorder }: { repo: Repo; deck: str
         )
       ) : null}
       {waiting.length ? (
-        <Help>{`${waiting.join(', ')} can't be recorded until ${plan.noVoice.size === 1 ? 'its language has' : 'their languages have'} a voice for recordings. Choose one in Settings, Voices.`}</Help>
+        <Help>{`${waiting.join(', ')} can't be recorded until ${plan.noVoice.size === 1 ? 'its language has' : 'their languages have'} a voice for recordings. ${[...plan.noVoice.keys()].every(isStandIn) ? "Claude can set one with Franki's MCP." : 'Choose one in Settings, Voices.'}`}</Help>
       ) : null}
       {result ? <Help>{result}</Help> : null}
       {error ? <ErrorNote message={error} onRetry={record} /> : null}

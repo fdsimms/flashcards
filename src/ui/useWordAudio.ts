@@ -62,6 +62,7 @@ export function useWordAudio(repo: Repo) {
       return;
     }
     latest.current++;
-    phone.sayWord(say ?? what.text, glossInfo(language).speech);
+    const info = glossInfo(language);
+    phone.sayWord(say ?? what.text, info.voice ?? info.speech);
   }, [phone, wake]);
 }

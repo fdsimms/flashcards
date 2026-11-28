@@ -11,6 +11,9 @@ type LanguageInfo = {
   lineHeight: number; // Thai needs room for marks above and below
   highlightLabel: string; // what the highlighted words are, as the key names them
   speech: string; // the phone voice's language for a tapped word, the same as Review reads these decks in
+  // A tapped word's phone voice when it isn't `speech`'s: a language with no voice of its own is said by a nearby one's,
+  // while `speech` still sets its keyboard and VoiceOver's language
+  voice?: string;
 };
 
 const SPACED = { fontSize: 20, lineHeight: 1.5, highlightLabel: 'Might be new to you' };
@@ -45,9 +48,11 @@ export function languageNamed(name: string): Language | undefined {
 
 // What Toki Pona is shown as. It has no voices, so texts in it are read and never heard, and it
 // isn't in `LANGUAGES` or `LANGUAGE_ORDER`, which every voice, Practice and lesson screen walks:
-// anything that can show it asks `glossInfo`.
+// anything that can show it asks `glossInfo`. A tapped word with no recording is said in Finnish,
+// whose sounds are all Toki Pona's (the owner's choice, 28 November 2026, #932), as its new notes are recorded
+// (`STAND_IN_LANGUAGES`, src/core/recording.ts); its keyboard stays English.
 export const GLOSS_ONLY: Record<GlossOnlyLanguage, LanguageInfo> = {
-  tok: { name: 'Toki Pona', flag: '🙂', ...SPACED, speech: 'en-US' },
+  tok: { name: 'Toki Pona', flag: '🙂', ...SPACED, speech: 'en-US', voice: 'fi-FI' },
 };
 
 /** The look of a language a card's sentence can be glossed in, a gloss-only one included. */

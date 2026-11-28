@@ -3,12 +3,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useOutputWake } from './useOutputWake';
 import { Alert } from 'react-native';
 import { makeRecording, recordNote, sendRecording, type RecordDeps, type Recording } from '../anki/recordService';
-import { isOmnilanguage, speechLangFor } from '../core/cards';
+import { isOmnilanguage } from '../core/cards';
 import { failureText } from '../core/failure';
 import { holdRecording, isOffline } from '../core/held';
-import { needsRecording, recordingRequest, recordingVoice } from '../core/recording';
+import { isStandIn, needsRecording, recordingKey, recordingRequest, recordingVoice, withStandInVoices } from '../core/recording';
 import type { Note } from '../core/types';
-import { azureVoiceName, languageKey, languageName, type VoiceSettings } from '../core/voices';
+import { azureVoiceName, languageName, type VoiceSettings } from '../core/voices';
+import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
 import { connection, useConnectionProblem } from './connection';
@@ -21,10 +22,19 @@ import { Button, ErrorNote, Help } from './kit';
  * recording until it's saved, so one made and then canceled is never sent anywhere.
  */
 
-/** The voices chosen for each language (Settings > Voices), loaded when the editor opens. */
-export function useVoiceSettings(repo: Repo): VoiceSettings {
+/** What recording voices are read from: Settings, Voices, and the collection for a language with no row there. */
+export type VoiceSource = Pick<Repo, 'voiceSettings'> & Pick<AnkiLink, 'ankiAudioVoices'>;
+
+/** Settings, Voices' choices, with a stand-in language's from the collection (`withStandInVoices`). */
+export async function loadRecordingVoices(repo: VoiceSource): Promise<VoiceSettings> {
+  const [settings, collection] = await Promise.all([repo.voiceSettings(), repo.ankiAudioVoices().catch(() => new Map())]);
+  return withStandInVoices(settings, collection);
+}
+
+/** The voices chosen for each language (`loadRecordingVoices`), loaded when the editor opens. */
+export function useVoiceSettings(repo: VoiceSource): VoiceSettings {
   const [settings, setSettings] = useState<VoiceSettings>({});
-  useEffect(() => { repo.voiceSettings().then(setSettings, () => undefined); }, [repo]);
+  useEffect(() => { loadRecordingVoices(repo).then(setSettings, () => undefined); }, [repo]);
   return settings;
 }
 
@@ -73,10 +83,11 @@ export function RecordAudio({ recorder, note, settings, onRecorded }: {
   const wake = useOutputWake();
 
   if (!isOmnilanguage(note) || !needsRecording(note)) return null;
-  const lang = languageName(languageKey(speechLangFor(note)!));
+  const key = recordingKey(note)!;
+  const lang = languageName(key);
   if (!recorder) return <Help>{`To record this note's audio with an Azure voice, turn on Read & Listen (Settings, Read & Listen).`}</Help>;
   const voice = recordingVoice(note, settings);
-  if (!voice) return <Help>{`To record this note's audio, choose a ${lang} voice for recordings in Settings, Voices.`}</Help>;
+  if (!voice) return <Help>{isStandIn(key) ? `${lang} has no voice for recordings yet. Claude can set one with Franki's MCP.` : `To record this note's audio, choose a ${lang} voice for recordings in Settings, Voices.`}</Help>;
 
   const record = async () => {
     if (busy) return;
