@@ -52,10 +52,10 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
     )
     video = video_store.of(engine.conn, text.id)
     episode = podcast_store.of(engine.conn, text.id)
-    # A video's or an episode's lines are heard in it, so none is recorded (video.py, podcast.py).
+    # A video's or an episode's lines are heard in it, so none is recorded (video.py, podcast.py),
+    # nor a book's chapter opened to read only (book_store.py).
     speaks = (
-        video is None
-        and episode is None
+        not engine.silent(text.id)
         and LANGUAGES[text.language].speaks
         and engine.audio is not None
         and engine.synthesize is not None

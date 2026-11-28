@@ -107,6 +107,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
           <Help>Each one takes about half a minute and shows on your shelf when it's ready.</Help>
           {language ? <KindTile tintKey="own:new" icon="doc.on.clipboard" title="Your own text" detail="Paste an article, a chapter or song lyrics to read and listen to." onPress={() => setKind('own')} /> : null}
           {language ? <KindTile tintKey="photo:new" icon="camera" title="A photo" detail="A menu, a sign or a page: its text read on your phone, every word tappable." onPress={() => { onDone(); router.push('/read-photo'); }} /> : null}
+          {language ? <KindTile tintKey="book:new" icon="books.vertical" title="A book" detail="An EPUB, read chapter by chapter, each one when you're ready for it." onPress={() => { onDone(); router.push('/read-book-add'); }} /> : null}
           {language && prefs().videos ? <KindTile tintKey="video:new" icon="play.rectangle" title="A video" detail="A YouTube video, with its subtitles to read along under it." onPress={() => setKind('video')} /> : null}
           {language && prefs().podcasts ? <KindTile tintKey="podcast:new" icon="headphones" title="A podcast" detail="An episode that publishes its transcript, to read along as it plays." onPress={() => setKind('podcast')} /> : null}
         </ScrollView>

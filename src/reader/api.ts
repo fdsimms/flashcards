@@ -708,6 +708,24 @@ export type QueuedHeard = { source: string; text_id: number | null; line: number
 /** A word sent to the note queue: the owner's own meaning ('' to leave it to Claude), and where it was heard. */
 export type QueueEntry = { entry: string; meaning: string; heard?: QueuedHeard };
 
+/** A book on the shelf: how many of its chapters are read, and the next one to read (null once all are). */
+export type BookListItem = { id: number; title: string; author: string; chapters: number; read: number; next: number | null };
+/** What opening a book's chapter gives and costs: read only (`read_usd`), or recorded too (`listen_usd`). */
+export type ChapterPreview = Schemas['ChapterPreviewOut'];
+/** A chapter not opened yet, being made into texts, ready to read, or read to the end. */
+export type ChapterState = 'new' | 'making' | 'ready' | 'read';
+/**
+ * A book's chapters, each with how much of it the deck knows now (null while the server has no word list), its
+ * reading time, its state, and the text to open it on (null until it's opened).
+ */
+export type BookDetail = {
+  id: number;
+  title: string;
+  author: string;
+  language: GlossLanguage;
+  chapters: { index: number; title: string; characters: number | null; coverage: number | null; minutes: number | null; state: ChapterState; text_id: number | null; unread: number[] }[];
+};
+
 /** A word for a meaning typed in English (Quick add's "Don't know the word?"). */
 export type FoundWord = Schemas['FoundWordOut'];
 
@@ -969,6 +987,16 @@ export function createApi(
       call<OwnTextPreview>('POST', '/api/own-texts/preview', { language, text, title }),
     addOwnText: (language: GlossLanguage, text: string, title: string) =>
       call<Schemas['OwnAddedOut']>('POST', '/api/own-texts', { language, text, title }),
+    // Books (server/reader routes/books.py): an EPUB's chapters, read on the phone (src/reader/epub.ts), kept on the
+    // server, each made into texts only when opened (`listen` records them too), after its price.
+    books: async (language: GlossLanguage) => (await call<{ books: BookListItem[] }>('GET', `/api/books?language=${language}`)).books,
+    book: (id: number) => call<BookDetail>('GET', `/api/books/${id}`),
+    addBook: (book: { language: GlossLanguage; title: string; author: string; chapters: { title: string; text: string }[] }) =>
+      call<Schemas['BookAddedOut']>('POST', '/api/books', book),
+    chapterPreview: (id: number, chapter: number) => call<ChapterPreview>('POST', `/api/books/${id}/chapters/${chapter}/preview`),
+    openChapter: async (id: number, chapter: number, listen: boolean) =>
+      ((await (await send('POST', `/api/books/${id}/chapters/${chapter}`, { listen })).json()) as { ids: number[] }).ids,
+    removeBook: (id: number) => call<void>('DELETE', `/api/books/${id}`),
     // A YouTube video's subtitles as a text (server/reader video.py): what adding it would give (its length,
     // coverage, new words and cost), then adding it to the Your texts row, translated and glossed in the background.
     videoPreview: (language: GlossLanguage, link: string) => call<VideoPreview>('POST', '/api/videos/preview', { language, link }),

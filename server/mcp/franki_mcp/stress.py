@@ -35,7 +35,9 @@ from .pronunciation import code_of
 NOTE_TYPE = "Omnilanguage"
 FIELD = "Stress"
 MAX_PER_CALL = 100
-SHOWN = 50
+# not_found is cut to this many, beside its full count. What would be written is always listed whole (at most
+# MAX_PER_CALL), so a preview shows every mark a write makes.
+SHOWN_NOT_FOUND = 50
 VOWELS = frozenset("аеиоуыэюяё")
 
 
@@ -178,11 +180,11 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph) -> No
         written = 0 if dry_run or not planned.filled else await cm.write(lambda col: apply(col, planned))
         return {
             "would_fill" if dry_run else "filled": [
-                {"note_id": p.note_id, "word": p.word, "stress": p.stress} for p in planned.filled[:SHOWN]
+                {"note_id": p.note_id, "word": p.word, "stress": p.stress} for p in planned.filled
             ],
             "written": written,
             "not_found_count": len(planned.not_found),
-            "not_found": planned.not_found[:SHOWN],
+            "not_found": planned.not_found[:SHOWN_NOT_FOUND],
             "remaining": planned.remaining,
             "source": "kaikki.org (Wiktextract of Wiktionary, CC BY-SA 4.0)",
         }

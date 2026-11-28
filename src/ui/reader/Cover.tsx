@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { deckTint } from '../../core/deckBadge';
 import { haptic } from '../haptics';
 import { Meter, TextButton } from '../kit';
-import { radius, smooth, space, type, useTheme } from '../theme';
+import { radius, smooth, space, type, useTheme, type Colors } from '../theme';
 import { HoverPressable } from '../hover';
 
 /** A cover's kind, small over its title ("Story", "Series"). */
@@ -93,4 +93,9 @@ export function CoverRow({ title, action, children }: {
       </ScrollView>
     </View>
   );
+}
+
+/** The dashed outline of a cover that isn't there yet: one being written, or the way to write or add one. */
+export function placeholderCover(c: Colors) {
+  return { width: 220, minHeight: 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
 }
