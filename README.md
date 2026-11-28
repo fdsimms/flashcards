@@ -96,6 +96,7 @@ The button with three dots in the top right flags, buries or suspends the card o
 - **Reposition** (a new card) moves it among the new cards, e.g. to 1 to study it next; **Shift others** moves the cards already there along.
 - **Grade now** answers the card Again, Hard, Good or Easy without showing the answer, as Anki's does.
 - **Previous card info** opens Card info for the card you just answered.
+- **Auto Advance** (off each time you start studying) moves on by itself, as Anki's does, with the seconds and actions set under Auto Advance in the deck's Anki options: the answer shows once the question has been up its seconds, then the card is answered Again, Hard or Good, buried, or you're reminded, once the answer has been up its seconds. With **Wait for audio** it waits for the card's sounds to finish. A chip above the card shows the seconds left, with **Stop**; leaving the app turns it off.
 - **Set due date** makes the card a review due that many days from today (0 is today; a range like 3-7 picks a day in it at random). It keeps the card's FSRS memory.
 - **Forget card** makes it a new card again, back in the place it had among the new cards, with its memory cleared. **Forget and reset counts** also sets its review and lapse counts to zero.
 - **Card info** shows when the card was added, first and last studied, when it's due, its interval, its FSRS stability, difficulty and retrievability, its review and lapse counts, how long it takes you, and every answer in its history, including those given in Anki.

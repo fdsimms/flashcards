@@ -37,7 +37,9 @@ import { vacationPlan } from '../core/vacation';
 import { durationText } from '../core/stats';
 import { secondsPerCard } from '../core/todaySummary';
 import { wantedLines } from '../core/synonyms';
-import { cardDocument, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
+import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
+import { useAutoAdvance } from './useAutoAdvance';
+import { AutoAdvanceChip } from './AutoAdvanceChip';
 import type { TtsTag } from '../core/tts';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
@@ -732,7 +734,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     if (pageAudio.hasSound || !pageAudio.tts.length || !autoplay) Speech.stop();
     else readAloud(pageAudio.tts);
   }, [current?.id, revealed]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A template card's sounds, as its page reports them (`pageAudioMessage`), for Auto Advance's "Wait for audio".
+  const pageSound = useRef({ playing: false, endedAt: 0 });
+  useEffect(() => { pageSound.current = { playing: false, endedAt: 0 }; }, [showing, revealed]);
   const onPageMessage = (data: string) => {
+    const audio = pageAudioMessage(data);
+    if (audio) { pageSound.current = audio === 'start' ? { playing: true, endedAt: 0 } : { playing: false, endedAt: Date.now() }; return; }
     try {
       const i = JSON.parse(data)?.tts;
       const tag = typeof i === 'number' ? pageAudio?.tts[i] : undefined;
@@ -1291,6 +1298,19 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       />
     );
   }
+  // Auto Advance (useAutoAdvance.ts). Its actions are this render's reveal, rate and bury, set below once they're defined.
+  const autoActs = useRef<{ showAnswer: () => void; answer: (r: 1 | 2 | 3) => void; bury: () => void }>({ showAnswer: () => {}, answer: () => {}, bury: () => {} });
+  const autoAdvance = useAutoAdvance({
+    settings: cardParams?.autoAdvance,
+    sideKey: showing ? `${showing}:${revealed ? 'answer' : 'question'}` : undefined,
+    revealed,
+    paused: !!sheet || !!missCover.shown,
+    // A recording, the phone's voice, or a template card's sound; a short gap between one sound and the next counts as playing.
+    audioPlaying: async () => !!player.current?.playing || pageSound.current.playing || Date.now() - pageSound.current.endedAt < 400 || Speech.isSpeakingAsync(),
+    onShowAnswer: () => autoActs.current.showAnswer(),
+    onAnswer: (r) => autoActs.current.answer(r),
+    onBury: () => autoActs.current.bury(),
+  });
   // A sheet whose note is gone (or whose cards aren't loaded) can't show, and mustn't hold up the ones behind it.
   useEffect(() => {
     if (sheet && !sheetHost) { sheets.close(sheet.key); sheets.dismissed(sheet.key); }
@@ -1707,6 +1727,11 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       else readAloud([...(revealed && replayQuestion ? page.frontAudio.tts : []), ...pageAudio.tts]);
     } : undefined)
     : rendered && playbackFor(rendered, revealed) ? () => speak(playbackFor(rendered, revealed)) : undefined;
+  autoActs.current = {
+    showAnswer: () => { if (!revealed) reveal(); },
+    answer: (r) => void rate(r),
+    bury: () => { if (current) void setStates([current], (s) => ({ ...s, buried: true }), 'Buried this card until tomorrow', true); },
+  };
   const chooseFlag = () => {
     const names = flagNames(collection.flagLabels);
     const options = [...names, ...(current.flag ? ['Remove flag'] : []), 'Cancel'];
@@ -1813,6 +1838,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             onReplay: replayAudio,
             onReposition: current.sched.state === 0 ? chooseReposition : undefined,
             onGradeNow: (r) => void gradeNow(r),
+            autoAdvanceOn: autoAdvance.on,
+            onAutoAdvance: autoAdvance.toggle,
             // The deck is loaded again when Card Info closes: the same card stays on screen.
             onPreviousCardInfo: history.length ? () => { setPreferId(current.id); onCardInfo(history[history.length - 1].before.id); } : undefined,
             onMnemonic: canAddMnemonic(note) ? () => sheets.request({ key: `leech:${note.id}`, kind: 'leech', noteId: note.id }) : undefined,
@@ -1846,6 +1873,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} /> : null}{footer}</ReviewFooter>}
       floating={holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
+      {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
       {queue && (showRemaining || cardParams?.showTimer) ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
           {/* Hidden with Anki's "Show remaining card count" off; the progress bar below stays. */}

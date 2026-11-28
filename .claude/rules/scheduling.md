@@ -221,7 +221,8 @@ on a new word's first answer (`src/core/activeRecall.ts`), Similar words (`src/t
 Read & Listen's Say it back and Write what you hear, and what Claude checks (Use today's words,
 Sentences, Retell it, Situations: `server/reader/.../production.py`, `situations.py`) compare what was typed
 (`src/core/typedCompare.ts`) or correct it, but leave the rating to the learner: nothing feeds FSRS
-but the answer button pressed. A spoken answer is compared as typing is, the recognizer's guess closest
+but the answer button pressed (or a rating chosen ahead: Grade now, and Auto Advance's Again, Hard or Good,
+which the learner sets in the preset and turns on for the session, `useAutoAdvance.ts`, as Anki does). A spoken answer is compared as typing is, the recognizer's guess closest
 to the answer taken (`bestHeard`), since telling homophones apart is the recognizer's job; the phone
 hears what was said, not how. A word typed with letters wrong outlines Again (`typedMiss`), as a skill
 drill outlines its rating: Hard on a word that wasn't produced counts as remembered. A spoken one does only when

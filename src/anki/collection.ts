@@ -28,7 +28,8 @@ import { decodeMessage, float, floats, message, string, uint } from './protobuf'
 export const DECK_CONFIG_FIELDS = {
   learnSteps: 1, relearnSteps: 2, fsrsParams4: 3, easyDays: 4, fsrsParams5: 5, fsrsParams6: 6, newPerDay: 9, reviewsPerDay: 10,
   maxInterval: 16, leechAction: 21, leechThreshold: 22, disableAutoplay: 23, capAnswerSecs: 24, showTimer: 25, skipQuestion: 26, buryNew: 27, buryReviews: 28, buryInterdayLearning: 29,
-  newMix: 30, interdayLearningMix: 31, newSortOrder: 32, reviewOrder: 33, newGatherPriority: 34, desiredRetention: 37, stopTimerOnAnswer: 38,
+  newMix: 30, interdayLearningMix: 31, newSortOrder: 32, reviewOrder: 33, newGatherPriority: 34, questionAction: 36, desiredRetention: 37, stopTimerOnAnswer: 38,
+  secondsToShowQuestion: 41, secondsToShowAnswer: 42, answerAction: 43, waitForAudio: 44,
 } as const;
 const CONFIG = DECK_CONFIG_FIELDS;
 /** Notetype.Config and Notetype.Template.Config */
@@ -136,6 +137,14 @@ export function readDeckConfig(blob: Uint8Array): Required<Omit<AnkiDeckConfig, 
     autoplay: uint(msg, CONFIG.disableAutoplay) !== 1,
     // "Skip question when replaying answer" (`skip_question_when_replaying_answer`), off unless set.
     replayQuestion: uint(msg, CONFIG.skipQuestion) !== 1,
+    // Auto Advance (Anki 23.12): the seconds before each side moves on, what happens then, and whether it waits for the card's sounds.
+    autoAdvance: {
+      questionSecs: round(float(msg, CONFIG.secondsToShowQuestion), 3) ?? 0,
+      answerSecs: round(float(msg, CONFIG.secondsToShowAnswer), 3) ?? 0,
+      questionAction: uint(msg, CONFIG.questionAction) ?? 0,
+      answerAction: uint(msg, CONFIG.answerAction) ?? 0,
+      waitForAudio: uint(msg, CONFIG.waitForAudio) === 1,
+    },
     // Anki's own default when it's missing (and its deck options don't go below 30).
     maxAnswerSecs: uint(msg, CONFIG.capAnswerSecs) || 60,
     showTimer: uint(msg, CONFIG.showTimer) === 1,
