@@ -1,0 +1,302 @@
+{
+ "creationOffset": 0,
+ "nextPos": 9,
+ "withScheduling": {
+  "notes": {
+   "I(wCiN#QiH": {
+    "tags": "",
+    "mod": 1794408858
+   },
+   "DZL+%Ofb+M": {
+    "tags": " geo leech marked ",
+    "mod": 1795893331
+   },
+   "v/if?2:_%n": {
+    "tags": "",
+    "mod": 1794408858
+   },
+   "DOEBJVQ0:X": {
+    "tags": "",
+    "mod": 1794408858
+   },
+   "H9o/WqB8qe": {
+    "tags": "",
+    "mod": 1795893331
+   }
+  },
+  "cards": [
+   {
+    "guid": "DOEBJVQ0:X",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 7,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "guid": "DOEBJVQ0:X",
+    "ord": 1,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 7,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "guid": "DZL+%Ofb+M",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 2,
+    "queue": -1,
+    "due": 20,
+    "ivl": 3,
+    "factor": 2500,
+    "reps": 3,
+    "lapses": 0,
+    "left": 0,
+    "flags": 2,
+    "data": "{\"pos\":5,\"s\":2.3065,\"d\":2.104,\"dr\":0.9,\"decay\":0.154,\"lrt\":1795893331}"
+   },
+   {
+    "guid": "H9o/WqB8qe",
+    "ord": 0,
+    "deck": "🧠 Trivia::Capitals",
+    "type": 0,
+    "queue": 0,
+    "due": 8,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "guid": "I(wCiN#QiH",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 2,
+    "queue": 2,
+    "due": 19,
+    "ivl": 2,
+    "factor": 2500,
+    "reps": 2,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{\"s\":2.3,\"d\":2.1}"
+   },
+   {
+    "guid": "v/if?2:_%n",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 6,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   }
+  ],
+  "revlog": 5,
+  "decks": [
+   "Default",
+   "🧠 Trivia",
+   "🧠 Trivia::Capitals"
+  ],
+  "noteTypes": [
+   "Basic",
+   "Cloze"
+  ],
+  "config": {
+   "activeDecks": [
+    1
+   ],
+   "addToCur": true,
+   "collapseTime": 1200,
+   "creationOffset": 0,
+   "curDeck": 1,
+   "dayLearnFirst": false,
+   "dueCounts": true,
+   "estTimes": true,
+   "newSpread": 0,
+   "nextPos": 1,
+   "sched2021": true,
+   "schedVer": 2,
+   "sortBackwards": false,
+   "sortType": "noteFld",
+   "timeLim": 0
+  },
+  "media": [
+   "flag.svg",
+   "hello.mp3"
+  ]
+ },
+ "withoutScheduling": {
+  "notes": {
+   "I(wCiN#QiH": {
+    "tags": "",
+    "mod": 1794408858
+   },
+   "DZL+%Ofb+M": {
+    "tags": " geo ",
+    "mod": 1795893331
+   },
+   "v/if?2:_%n": {
+    "tags": "",
+    "mod": 1794408858
+   },
+   "DOEBJVQ0:X": {
+    "tags": "",
+    "mod": 1794408858
+   },
+   "H9o/WqB8qe": {
+    "tags": "",
+    "mod": 1795893331
+   }
+  },
+  "cards": [
+   {
+    "guid": "DOEBJVQ0:X",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 7,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "guid": "DOEBJVQ0:X",
+    "ord": 1,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 7,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "guid": "DZL+%Ofb+M",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 5,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{\"dr\":0.9,\"decay\":0.154,\"lrt\":1795893331}"
+   },
+   {
+    "guid": "H9o/WqB8qe",
+    "ord": 0,
+    "deck": "🧠 Trivia::Capitals",
+    "type": 0,
+    "queue": 0,
+    "due": 8,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "guid": "I(wCiN#QiH",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 9,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "guid": "v/if?2:_%n",
+    "ord": 0,
+    "deck": "🧠 Trivia",
+    "type": 0,
+    "queue": 0,
+    "due": 6,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "flags": 0,
+    "data": "{}"
+   }
+  ],
+  "revlog": 0,
+  "decks": [
+   "Default",
+   "🧠 Trivia",
+   "🧠 Trivia::Capitals"
+  ],
+  "noteTypes": [
+   "Basic",
+   "Cloze"
+  ],
+  "config": {
+   "activeDecks": [
+    1
+   ],
+   "addToCur": true,
+   "collapseTime": 1200,
+   "creationOffset": 0,
+   "curDeck": 1,
+   "dayLearnFirst": false,
+   "dueCounts": true,
+   "estTimes": true,
+   "newSpread": 0,
+   "nextPos": 1,
+   "sched2021": true,
+   "schedVer": 2,
+   "sortBackwards": false,
+   "sortType": "noteFld",
+   "timeLim": 0
+  },
+  "media": [
+   "flag.svg",
+   "hello.mp3"
+  ]
+ }
+}

@@ -3,7 +3,7 @@ import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text } from 'react-native';
-import { deckPackagePreviewText, deckPackageResultLines } from '../anki/apkgMerge';
+import { changesSomething, deckPackagePreviewText, deckPackageResultLines } from '../anki/apkgMerge';
 import { buildPackageForAnki, importCollectionPackage, openDeckPackage, refreshFromKeptCollection, type OpenedDeckPackage } from '../anki/transfer';
 import { failureText } from '../core/failure';
 import { reviewWrites } from '../core/writeQueue';
@@ -94,12 +94,12 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
       say(failureText(e, { what: `Couldn't import ${name}.`, next: 'Try again.' }));
       return;
     }
-    if (!opened.plan.newNotes && !opened.media.add) {
+    if (!changesSomething(opened.plan) && !opened.media.add) {
       opened.discard();
       setLog((l) => [...deckPackageResultLines(name, opened.plan, 0, opened.media.kept), ...l]);
       return;
     }
-    Alert.alert(`Import ${name}?`, deckPackagePreviewText(opened.plan, opened.media.add), [
+    Alert.alert(`Import ${name}?`, deckPackagePreviewText(opened.plan, opened.media.add, opened.media.renamed), [
       { text: 'Cancel', style: 'cancel', onPress: () => opened.discard() },
       { text: 'Import', onPress: () => mergeDeckPackage(opened, name) },
     ]);
@@ -112,7 +112,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
         // Answers Review is still writing go first: the refresh after the merge reads every card's scheduling from Anki's copy.
         await reviewWrites.idle();
         const r = await repo.lockAnki(() => opened.merge());
-        setLog((l) => [...deckPackageResultLines(name, r.plan, r.media, r.kept), ...l]);
+        setLog((l) => [...deckPackageResultLines(name, r.plan, r.media, r.kept, r.renamed), ...l]);
       } catch (e: any) {
         say(failureText(e, { what: `Couldn't import ${name}.`, next: 'Try again.' }));
       }
