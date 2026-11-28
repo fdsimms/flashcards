@@ -2,10 +2,10 @@ import { cardHomeDeck, isInDeck } from '../core/deckTree';
 import type { CardState } from '../core/cardState';
 import type { Card, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
-import { DECK_TABLES, NOTE_TABLES, sameSnapshot, type RowScope, type RowSnapshot } from '../db/rowSnapshot';
+import { changedOnly as changedFrankiRows, DECK_TABLES, NOTE_TABLES, sameSnapshot, type RowScope, type RowSnapshot } from '../db/rowSnapshot';
 import { deleteDeck } from './deckService';
 import { deleteNotes, saveNote, setCardStates, type NoteDraft, type NoteStore } from './noteService';
-import { captureRows, deckRowKeys, keysIn, keysOf, noteRowKeys, sameRows, swapAnkiRows, writtenLocally, type AnkiRowKeys, type AnkiRows } from './rowUndo';
+import { captureRows, changedOnly as changedAnkiRows, deckRowKeys, keysIn, keysOf, noteRowKeys, sameRows, swapAnkiRows, writtenLocally, type AnkiRowKeys, type AnkiRows } from './rowUndo';
 import { nativeDeckName } from './sync/deckRows';
 import type { SyncDb } from './sync/collectionSync';
 
@@ -40,6 +40,12 @@ export interface Recording<T> {
   franki: RowScope | ((result: T) => RowScope);
   /** The collection's rows it can touch; called before (no result) and after, and the keys of both are kept. */
   ankiKeys?: (db: SyncDb, result?: T) => Promise<AnkiRowKeys | null>;
+  /**
+   * Keep only the rows the change did alter (`changedOnly`), for one read broadly: every card a
+   * filtered deck's search could gather, every deck a preset could reach. A row left as it was needs
+   * nothing put back, and a later answer to it mustn't stand in the way of Undo.
+   */
+  onlyChanged?: boolean;
 }
 
 const inAnki = <T,>(store: NoteStore, fn: (db: SyncDb) => Promise<T>) => store.lockAnki(() => store.withSyncConnection(fn));
@@ -78,11 +84,15 @@ export async function recorded<T>(store: NoteStore, r: Recording<T>, write: () =
       }
     });
   }
-  const frankiBefore = before ?? emptyRows(scope);
-  const anki = ankiBefore && ankiAfter ? { before: ankiBefore, after: ankiAfter } : undefined;
-  const changed = !sameSnapshot(frankiBefore, after) || (anki && !sameRows(anki.before, anki.after));
+  let franki = { scope, before: before ?? emptyRows(scope), after };
+  let anki = ankiBefore && ankiAfter ? { before: ankiBefore, after: ankiAfter } : undefined;
+  if (r.onlyChanged) {
+    franki = changedFrankiRows(franki.scope, franki.before, franki.after);
+    if (anki) anki = changedAnkiRows(anki.before, anki.after);
+  }
+  const changed = !sameSnapshot(franki.before, franki.after) || (anki && !sameRows(anki.before, anki.after));
   if (!changed || (anki && !writtenLocally(anki.before, anki.after))) return { result };
-  return { result, change: { label: r.label, summary: summary(result), franki: { scope, before: frankiBefore, after }, anki, at: now.getTime() } };
+  return { result, change: { label: r.label, summary: summary(result), franki, anki, at: now.getTime() } };
 }
 
 /**

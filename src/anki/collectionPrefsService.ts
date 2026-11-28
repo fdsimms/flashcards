@@ -45,6 +45,7 @@ export async function setAnkiCollectionPrefs(db: SyncDb, change: Partial<Collect
  * Saves preferences: into the kept collection first, then into the settings Franki schedules with,
  * so the next count and session follow at once. Returns the settings as they now are. Refused with
  * no Anki collection: these belong to the collection, and Franki without one uses Anki's defaults.
+ * For a change a person makes on a screen, call `saveCollectionPrefsRecorded` (optionsUndo.ts) instead, so it joins Undo (useUndo.ts).
  */
 export async function saveCollectionPrefs(store: NoteStore, change: Partial<CollectionPrefs>, now: Date = new Date()): Promise<CollectionSettings> {
   const problem = prefsProblem(change);

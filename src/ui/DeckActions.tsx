@@ -3,7 +3,7 @@ import { useCallback, useRef } from 'react';
 import { ActionSheetIOS, Alert } from 'react-native';
 import { deckDeletionPreview, DeckRefused, moveDeck, renameDeck } from '../anki/deckService';
 import { deleteDeckRecorded, setCardStatesRecorded } from '../anki/changeUndo';
-import { emptyFilteredDeckNamed, rebuildFilteredDeck } from '../anki/filteredDeckService';
+import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { deckDeletionWarning } from '../core/deckNames';
 import { deckSuspension, deckSuspensionWarning } from '../core/deckSuspension';
@@ -127,10 +127,14 @@ export function useDeckActions(onOptions: (deck: string) => void) {
 
   /** A filtered deck gathered again, or its cards sent home; said when Rebuild found nothing. */
   const rebuild = useCallback((deck: string) => run("Couldn't rebuild the filtered deck", async () => {
-    const count = await rebuildFilteredDeck(repo, deck, fromAnki);
+    const { result: count, change } = await rebuildFilteredDeckRecorded(repo, deck, fromAnki);
+    undo.record(change, { strip: true });
     if (count === 0) Alert.alert('No cards match', `"${deck}" is empty: no cards match its searches now. Change them in its options, or rebuild it later.`);
-  }), [repo, run, fromAnki]);
-  const empty = useCallback((deck: string) => run("Couldn't empty the filtered deck", () => emptyFilteredDeckNamed(repo, deck, fromAnki)), [repo, run, fromAnki]);
+  }), [repo, run, fromAnki, undo.record]);
+  const empty = useCallback((deck: string) => run("Couldn't empty the filtered deck", async () => {
+    const { change } = await emptyFilteredDeckRecorded(repo, deck, fromAnki);
+    undo.record(change, { strip: true });
+  }), [repo, run, fromAnki, undo.record]);
 
   /** One thing done to a deck, from the long-press menu or the ⋯ sheet. */
   const act = useCallback((deck: string, action: DeckAction) => {
