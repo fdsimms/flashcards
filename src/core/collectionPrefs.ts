@@ -16,6 +16,12 @@ export interface CollectionPrefs {
   newCardsIgnoreReviewLimit: boolean;
   applyAllParentLimits: boolean;
   loadBalancer: boolean;
+  /** Intervals above the answer buttons (Anki's `estTimes`). */
+  showIntervals: boolean;
+  /** The new, learning and review counts while studying (Anki's `dueCounts`). */
+  showRemaining: boolean;
+  /** The flags' own names, by number as text (Anki's `flagLabels`); one left out keeps its color's name. */
+  flagLabels: Record<string, string>;
 }
 
 /** The most minutes either number field takes, so a slip of the finger can't ask for days. */
@@ -29,6 +35,9 @@ export function prefsOf(cs: CollectionSettings): CollectionPrefs {
     newCardsIgnoreReviewLimit: cs.newCardsIgnoreReviewLimit,
     applyAllParentLimits: cs.applyAllParentLimits,
     loadBalancer: cs.loadBalancer ?? true,
+    showIntervals: cs.showIntervals ?? true,
+    showRemaining: cs.showRemaining ?? true,
+    flagLabels: { ...(cs.flagLabels ?? {}) },
   };
 }
 
@@ -44,6 +53,12 @@ export function withPrefs(cs: CollectionSettings, change: Partial<CollectionPref
   if (change.newCardsIgnoreReviewLimit !== undefined) next.newCardsIgnoreReviewLimit = change.newCardsIgnoreReviewLimit;
   if (change.applyAllParentLimits !== undefined) next.applyAllParentLimits = change.applyAllParentLimits;
   if (change.loadBalancer !== undefined) next.loadBalancer = change.loadBalancer;
+  if (change.showIntervals !== undefined) next.showIntervals = change.showIntervals;
+  if (change.showRemaining !== undefined) next.showRemaining = change.showRemaining;
+  if (change.flagLabels !== undefined) {
+    if (Object.keys(change.flagLabels).length) next.flagLabels = { ...change.flagLabels };
+    else delete next.flagLabels;
+  }
   return next;
 }
 
@@ -60,6 +75,7 @@ export function parseMinutes(text: string): { minutes: number } | { error: strin
 export function prefsProblem(change: Partial<CollectionPrefs>): string | undefined {
   const h = change.dayStartsAtHour;
   if (h !== undefined && !(Number.isInteger(h) && h >= 0 && h <= 23)) return 'The next day has to start on an hour from midnight to 11 PM.';
+  if (change.flagLabels && Object.entries(change.flagLabels).some(([k, v]) => !/^[1-7]$/.test(k) || !v.trim())) return 'A flag needs a name. Leave it empty to go back to its color.';
   for (const m of [change.learnAheadMinutes, change.timeLimitMinutes]) {
     if (m !== undefined && !(Number.isInteger(m) && m >= 0 && m <= PREF_MINUTES_MAX)) return `Enter a whole number of minutes from 0 to ${PREF_MINUTES_MAX}.`;
   }

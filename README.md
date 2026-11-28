@@ -91,8 +91,11 @@ Tap a deck to study it with its subdecks. **Undo** in the top right takes back t
 
 Outside studying, adding or editing a note (in the editor or **Quick add**), deleting notes or a deck, **Suspend all** or **Unsuspend all**, Browse's **Select** actions, **Delete skill cards**, saving **Anki options** (with the cards a new retention rescheduled), the **Scheduling** settings, and building, rebuilding or emptying a filtered deck can be undone too. Right after one, a strip at the bottom offers **Undo**. After it fades, the **Undo** button at the top of the deck list and Browse takes back the latest change, whichever screen it was made on, and offers **Redo** for the one just undone. A deleted note comes back with its review history. Undo goes back to the last sync, and not past a change to the same cards since (an answer, say) until that is undone first.
 
-The button with three dots in the top right flags, buries or suspends the card on screen (or every card of its note), as in Anki, and has three more:
+The button with three dots in the top right flags, buries or suspends the card on screen (or every card of its note), as in Anki. **Mark note** adds Anki's `marked` tag (Browse shows a **Marked** marker and filter), and **Replay audio** plays the side's sounds again (on the answer side, the question's first, unless the deck's options skip them). It has more:
 
+- **Reposition** (a new card) moves it among the new cards, e.g. to 1 to study it next; **Shift others** moves the cards already there along.
+- **Grade now** answers the card Again, Hard, Good or Easy without showing the answer, as Anki's does.
+- **Previous card info** opens Card info for the card you just answered.
 - **Set due date** makes the card a review due that many days from today (0 is today; a range like 3-7 picks a day in it at random). It keeps the card's FSRS memory.
 - **Forget card** makes it a new card again, back in the place it had among the new cards, with its memory cleared. **Forget and reset counts** also sets its review and lapse counts to zero.
 - **Card info** shows when the card was added, first and last studied, when it's due, its interval, its FSRS stability, difficulty and retrievability, its review and lapse counts, how long it takes you, and every answer in its history, including those given in Anki.
@@ -102,6 +105,8 @@ Both changes go into your Anki collection the way Anki makes them, so sync and S
 Two of your Anki settings show while you study. With **Show answer timer** on in a deck's options in Anki, Review shows how long the card has been up, stopping at its maximum answer seconds (and at the answer, with **Stop timer on answer**). A **Timebox time limit** in Anki's preferences brings an alert after that many minutes, saying how many cards you studied; **Keep studying** starts the next stretch.
 
 **Limit cards in progress** (a deck's **Options**) works like WaniKani's Apprentice limit. A card is in progress from when you first learn it until its next review is a week or more away, which is what Guru means on WaniKani. If you forget it, or its next review comes back under a week, it counts again. With the limit on, a deck shows new cards only while fewer than the cap (100 to start) of its cards, subdecks included, are in progress, and its daily new card limit no longer applies.
+
+**Show intervals on answer buttons** and **Show remaining card count** (**Settings** on the deck list) hide the intervals above the answer buttons and the counts above the card, as Anki's options do, and **Flag names** gives each flag a name of your own. All three are kept in your Anki collection, so Anki and AnkiMobile follow after a sync, and the MCP calls flags by your names too.
 
 **Answer buttons** (**Settings** on the deck list) chooses which buttons Review shows for every deck: all four as in Anki, Again, Good and Easy, or just Again and Good. Whether you remembered a card matters most to FSRS; Hard and Easy only nudge the next interval. Always press Again for a card you didn't remember. After changing how you use the buttons, run Optimize in Anki's deck options after a few weeks so the schedule learns the new habit.
 

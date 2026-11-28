@@ -198,7 +198,12 @@ export function searchNotes(notes: Note[], query: string, deck: string | null | 
 }
 
 /** What Browse can narrow its notes to, beside a deck and a search. */
-export type NoteFilter = 'new' | 'due' | 'leech' | 'suspended' | 'flagged';
+/** Whether Mark note has marked the note: Anki's `marked` tag, any case. */
+export function isMarked(note: Note): boolean {
+  return note.tags.some((t) => t.toLowerCase() === 'marked');
+}
+
+export type NoteFilter = 'new' | 'due' | 'leech' | 'suspended' | 'flagged' | 'marked';
 
 export const NOTE_FILTERS: { value: NoteFilter; label: string }[] = [
   { value: 'new', label: 'New' },
@@ -206,6 +211,7 @@ export const NOTE_FILTERS: { value: NoteFilter; label: string }[] = [
   { value: 'leech', label: 'Leeches' },
   { value: 'suspended', label: 'Suspended' },
   { value: 'flagged', label: 'Flagged' },
+  { value: 'marked', label: 'Marked' },
 ];
 
 /**
@@ -217,6 +223,7 @@ export const NOTE_FILTERS: { value: NoteFilter; label: string }[] = [
  */
 export function matchesNoteFilter(filter: NoteFilter, note: Note, cards: Card[], now: Date, dayStartsAtHour: number): boolean {
   if (filter === 'leech') return isLeechNote(note);
+  if (filter === 'marked') return isMarked(note);
   const live = cards.filter((c) => !c.retired);
   if (filter === 'suspended') return live.some((c) => c.suspended);
   if (filter === 'flagged') return live.some((c) => !!c.flag);

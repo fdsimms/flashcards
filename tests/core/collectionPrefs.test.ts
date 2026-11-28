@@ -6,7 +6,10 @@ const CS: CollectionSettings = { dayStartsAtHour: 4, learnAheadMinutes: 20, newC
 
 describe('collection preferences', () => {
   it('reads the settings in minutes, with the load balancer on unless turned off', () => {
-    expect(prefsOf(CS)).toEqual({ dayStartsAtHour: 4, learnAheadMinutes: 20, timeLimitMinutes: 0, newCardsIgnoreReviewLimit: false, applyAllParentLimits: false, loadBalancer: true });
+    expect(prefsOf(CS)).toEqual({
+      dayStartsAtHour: 4, learnAheadMinutes: 20, timeLimitMinutes: 0, newCardsIgnoreReviewLimit: false, applyAllParentLimits: false, loadBalancer: true,
+      showIntervals: true, showRemaining: true, flagLabels: {},
+    });
     expect(prefsOf({ ...CS, timeLimitSecs: 1800, loadBalancer: false })).toMatchObject({ timeLimitMinutes: 30, loadBalancer: false });
   });
   it('applies a change and keeps the rest, a time limit of 0 turning it off', () => {
@@ -24,5 +27,12 @@ describe('collection preferences', () => {
     expect(prefsProblem({ dayStartsAtHour: 24 })).toBeDefined();
     expect(prefsProblem({ dayStartsAtHour: 0, learnAheadMinutes: 0 })).toBeUndefined();
     expect(prefsProblem({ timeLimitMinutes: -1 })).toBeDefined();
+  });
+
+  it("keeps the flags' own names, takes them all off with an empty set, and refuses a blank one", () => {
+    expect(withPrefs(CS, { flagLabels: { 1: 'Hard words' } }).flagLabels).toEqual({ 1: 'Hard words' });
+    expect(withPrefs({ ...CS, flagLabels: { 1: 'Hard words' } }, { flagLabels: {} })).not.toHaveProperty('flagLabels');
+    expect(prefsProblem({ flagLabels: { 1: '  ' } })).toMatch('needs a name');
+    expect(prefsProblem({ flagLabels: { 8: 'x' } })).toBeDefined();
   });
 });

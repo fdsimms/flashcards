@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardStateOf, flagLabel, noteCards, withCardState } from '../../src/core/cardState';
+import { cardStateOf, flagLabel, flagName, flagNames, noteCards, withCardState } from '../../src/core/cardState';
 import { makeCards } from '../../src/core/cards';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -43,8 +43,16 @@ describe('a card\'s state from the review menu', () => {
 
 describe('flagLabel', () => {
   it('says which flag was set, or that it was removed', () => {
-    expect(flagLabel(1)).toBe('Flagged this card Red');
-    expect(flagLabel(7)).toBe('Flagged this card Purple');
-    expect(flagLabel(0)).toBe("Removed this card's flag");
+    expect(flagLabel(1, undefined)).toBe('Flagged this card Red');
+    expect(flagLabel(7, undefined)).toBe('Flagged this card Purple');
+    expect(flagLabel(0, undefined)).toBe("Removed this card's flag");
+  });
+
+  it("uses a flag's own name, as Anki's Rename flag sets it, and its color's for the rest", () => {
+    const labels = { '1': 'Hard words', '4': 'Ask tutor' };
+    expect(flagLabel(1, labels)).toBe('Flagged this card Hard words');
+    expect(flagName(4, labels)).toBe('Ask tutor');
+    expect(flagName(2, labels)).toBe('Orange');
+    expect(flagNames(labels)).toEqual(['Hard words', 'Orange', 'Green', 'Ask tutor', 'Pink', 'Turquoise', 'Purple']);
   });
 });

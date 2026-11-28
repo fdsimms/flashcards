@@ -393,6 +393,19 @@ export function soundTapped(data: string): string | undefined {
   }
 }
 
+/** Every sound a side's template plays, in order (`[sound:...]`), for Replay audio to play a question's again on its answer. */
+export function soundFiles(html: string): string[] {
+  return [...html.matchAll(/\[sound:([^\]]+)\]/g)].map((m) => m[1]);
+}
+
+/**
+ * What the app runs in a page for Replay audio: `first` (the question's sounds, on the answer side,
+ * unless the preset skips them), then each of the side's own sounds in turn, as autoplay plays them.
+ */
+export function replayScript(first: string[]): string {
+  return `window.replay && window.replay(${JSON.stringify(first)}); true;`;
+}
+
 /** What the app runs in a page to play the sound a play button asked for (`soundTapped`). */
 export function playSoundScript(file: string): string {
   return `window.playSound && window.playSound(${JSON.stringify(file)}); true;`;
@@ -518,6 +531,11 @@ window.playSound = playSound;
 function tapSound(file) { if (player) player.pause(); if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ sound: file })); else playSound(file); }
 function speakTts(i) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ tts: i })); }
 ${opts.autoplay ? AUTOPLAY_SCRIPT : ''}
+window.replay = function (first) {
+  var q = first.concat(Array.prototype.map.call(document.querySelectorAll('[data-sound]'), function (a) { return a.dataset.sound; }));
+  function from(i) { if (i >= q.length) return; playSound(q[i]); player.onended = function () { from(i + 1); }; }
+  from(0);
+};
 var autoplayed = false;
 // As Anki's reviewer does, a back that repeats a tall front (an image) opens at the line above the answer, not at the top.
 function showAnswer() { var a = document.getElementById('answer'); if (a && a.scrollIntoView) a.scrollIntoView(); }

@@ -89,6 +89,17 @@ describe("Browse's actions on the notes picked", () => {
     expect((await store.listCards()).find((c) => c.ankiId === '1794408858030')!.position).toBe(105);
   });
 
+  it("repositions only the cards named (Review's Reposition, the card on screen), not the note's other new cards", async () => {
+    const { store, row } = await franki();
+    const cloze = (await store.listCards()).filter((c) => c.noteId === '1794408858031' && c.sched.state === 0);
+    expect(cloze).toHaveLength(2);
+    const others = await row('SELECT due FROM cards WHERE id = ?', Number(cloze[1].ankiId));
+    const r = await runBulkAction(store, ['1794408858031'], { kind: 'reposition', start: 50, step: 1, randomize: false, shift: false, cardIds: [cloze[0].id] }, ctx);
+    expect(r.summary).toBe('Repositioned 1 new card.');
+    expect((await row('SELECT due FROM cards WHERE id = ?', Number(cloze[0].ankiId))).due).toBe(50);
+    expect((await row('SELECT due FROM cards WHERE id = ?', Number(cloze[1].ankiId))).due).toBe(others.due);
+  });
+
   it('sets due dates and forgets, as Review does', async () => {
     const { store } = await franki();
     const due = await runBulkAction(store, [THAI_NOTE], { kind: 'dueDate', spec: { min: 3, max: 3, forceReset: false } }, ctx);

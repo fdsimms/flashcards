@@ -78,7 +78,7 @@ export async function runBulkAction(
   }
 
   if (action.kind === 'reposition') {
-    const fresh = cards.filter((c) => c.sched.state === 0);
+    const fresh = cards.filter((c) => c.sched.state === 0 && (!action.cardIds || action.cardIds.includes(c.id)));
     if (!fresh.length) throw new BulkRefused('None of these notes has a new card to reposition.');
     const inAnki = kept ? fresh.filter((c) => c.ankiId) : [];
     const positions = new Map<string, number>();

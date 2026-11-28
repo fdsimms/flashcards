@@ -16,7 +16,8 @@ export type BulkAction =
   | { kind: 'removeTags'; tags: string[] }
   | { kind: 'dueDate'; spec: DueDateSpec }
   | { kind: 'forget'; resetCounts: boolean }
-  | { kind: 'reposition'; start: number; step: number; randomize: boolean; shift: boolean };
+  /** `cardIds`: only these of the notes' new cards (Review's Reposition, the card on screen); every one when missing. */
+  | { kind: 'reposition'; start: number; step: number; randomize: boolean; shift: boolean; cardIds?: string[] };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const cardsIn = (cards: number, notes: number) => `${plural(cards, 'card', 'cards')} in ${plural(notes, 'note', 'notes')}`;
