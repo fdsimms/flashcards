@@ -25,11 +25,13 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Literal
+from typing import cast as typed
 
 from franki_speech import Part
 
 from franki_reader import (
     ai_ipa,
+    book_store,
     cast,
     comprehension,
     exposure,
@@ -1094,6 +1096,8 @@ class Engine:
             for text in store.ready_texts(self.conn, language):
                 if self._rerecord_gen[language] != gen:
                     return
+                if self.silent(text.id):
+                    continue
                 self.audio.drop(text.id)
                 await self.make_audio(text)
 
@@ -1118,6 +1122,8 @@ class Engine:
         for language in SPEAKING_LANGUAGES:
             async with self._rerecord_locks.setdefault(language, asyncio.Lock()):
                 for text in store.ready_texts(self.conn, language):
+                    if self.silent(text.id):
+                        continue
                     lines = range(len(text.lines))
                     if any(
                         audio.has(text.id, i) and not audio.has_marks(text.id, i) for i in lines
@@ -1131,7 +1137,7 @@ class Engine:
         slow recording (`tts.SLOW_RATE`) is its own file, made the first time it's asked for."""
         if self.audio is None or not 0 <= line < len(text.lines):
             return None
-        if not LANGUAGES[text.language].speaks:
+        if not LANGUAGES[text.language].speaks or self.silent(text.id):
             return None  # a language with no voice is read, not heard
         if self.audio.has(text.id, line, slow):
             return self.audio.path(text.id, line, slow)
@@ -1323,19 +1329,30 @@ class Engine:
         lines are translated and recorded in the background, then on the shelf's own row. Returns
         the texts' ids. Raises as `own_preview` does, and NotAvailable with no Claude key."""
         preview = self.own_preview(language, text, title)
+        return self._add_own(language, own_text.checked(text, language), preview.title)
+
+    def _add_own(
+        self,
+        language: Code,
+        lines: list[own_text.OwnLine],
+        title: str,
+        keep: Callable[[list[int]], None] | None = None,
+    ) -> list[int]:
+        """`add_own_text` for lines already split: a pasted text's, or a book's chapter's, whose
+        `keep` records the texts against the book before they're made (it decides recording)."""
         if self.write_translation is None:
             raise NotAvailable("The server has no Claude API key yet.")
         lexicon = self.snapshot(language)[1]
-        parts = own_text.split_parts(own_text.checked(text, language))
-        topic_id = store.add_own_topic(self.conn, preview.title, self.clock())
+        parts = own_text.split_parts(lines)
+        topic_id = store.add_own_topic(self.conn, title, self.clock())
         ids: list[int] = []
         for n, part in enumerate(parts, 1):
-            lines = tuple(Line("N", ln.text, "", paragraph=ln.paragraph) for ln in part)
+            part_lines = tuple(Line("N", ln.text, "", paragraph=ln.paragraph) for ln in part)
             generated = Generated(
-                own_text.part_title(preview.title, n, len(parts)),
-                lines,
+                own_text.part_title(title, n, len(parts)),
+                part_lines,
                 {},
-                check((ln.text for ln in lines), lexicon),
+                check((ln.text for ln in part_lines), lexicon),
                 0,
                 True,
                 (),
@@ -1354,6 +1371,8 @@ class Engine:
                     reason="own",
                 )
             )
+        if keep is not None:
+            keep(ids)
         job = Job(topic_id, language, reason="own", form="story")
         self._writing.add(job.key)
         self._jobs[job.key] = job
@@ -1508,12 +1527,50 @@ class Engine:
         await self.fill_meanings([text], text.language)
         await self.fill_ipa([text], text.language)
         await self.fill_forms([text])
-        # A video's or an episode's text isn't recorded: the video or the episode is its sound.
-        if video_store.of(self.conn, text_id) or podcast_store.of(self.conn, text_id):
+        # A video's or an episode's text isn't recorded (the video or the episode is its sound), nor
+        # a book's chapter opened to read only.
+        if self.silent(text_id):
             return
         if job is not None:
             self._stage(job, "recording")
         await self.make_audio(text)
+
+    def silent(self, text_id: int) -> bool:
+        """Whether a text is never recorded: a video's or an episode's (its sound is the video's or
+        the episode's), or a book's chapter opened to read only (book_store.unrecorded)."""
+        return (
+            video_store.of(self.conn, text_id) is not None
+            or podcast_store.of(self.conn, text_id) is not None
+            or book_store.unrecorded(self.conn, text_id)
+        )
+
+    def book_chapter_lines(
+        self, book_id: int, chapter: int
+    ) -> tuple[book_store.Book, str, list[own_text.OwnLine]]:
+        """A book's chapter as lines, with the book and the title its texts get. Raises KeyError
+        for a book or chapter that isn't there, and NotAvailable while there's no word list."""
+        book = book_store.book(self.conn, book_id)
+        chapters = book_store.chapters(self.conn, book_id) if book else []
+        if book is None or not 0 <= chapter < len(chapters):
+            raise KeyError(chapter)
+        language = typed(Code, book.language)
+        if not store.load_snapshot(self.conn, language)[0]:
+            name = LANGUAGES[language].name
+            raise NotAvailable(f"The server has no {name} word list from Anki yet.")
+        found = chapters[chapter]
+        lines = own_text.split_lines(found.text, language)
+        return book, own_text.title_of(f"{book.title}: {found.title}", lines), lines
+
+    def add_book_chapter(self, book_id: int, chapter: int, listen: bool) -> list[int]:
+        """Makes a book's chapter into texts, one per part as a pasted text's, recorded only when
+        `listen`. Raises as `book_chapter_lines` does, and NotAvailable with no Claude key."""
+        book, title, lines = self.book_chapter_lines(book_id, chapter)
+        return self._add_own(
+            typed(Code, book.language),
+            lines,
+            title,
+            keep=lambda ids: book_store.keep_texts(self.conn, book_id, chapter, ids, listen),
+        )
 
     def start_own_retry(self) -> None:
         """Starts `retry_own_translations` without waiting for it, when there's anything to retry:
