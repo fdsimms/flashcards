@@ -73,6 +73,9 @@ import { useLinePlayback } from './useLinePlayback';
 import { LinePitchLine } from './LinePitchLine';
 import { useAccentDictionary } from '../accentDictionaryFile';
 import { accentsOf, readingWithAccents } from '../../core/accentDictionary';
+import { isNorwegian, toneChip, tonesOf } from '../../core/norwegianTones';
+import { wordToneShape } from '../../core/wordTone';
+import { useNorwegianTones } from '../norwegianTonesFile';
 import { useConnectionProblem } from '../connection';
 import { idleRecording, RecordIconButton, RecordYourself } from '../RecordYourself';
 import type { SelfRecording } from '../useSelfRecording';
@@ -1287,6 +1290,9 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   useEffect(() => { setPopHeight(0); setShowForm(false); setRevealed(false); setPicked(null); setSide(null); }, [tapped]);
   // A Japanese word's reading with its accent, once the accent dictionary is downloaded (Settings, Speaking).
   const accentDictionary = useAccentDictionary();
+  // A Norwegian word's tone, from the tone dictionary shipped in the app (src/core/norwegianTones.ts).
+  const norwegianTones = useNorwegianTones(isNorwegian(language ?? undefined));
+  const tones = tapped && norwegianTones ? tonesOf(norwegianTones, tapped.word.text) : [];
   useEffect(() => {
     if (!tapped || side || popHeight <= 0) return;
     setSide(tapped.y - POPOVER_GAP - popHeight >= insets.top + space.s ? 'above' : 'below');
@@ -1366,6 +1372,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
                 ) : null}
                 {tapped.word.form && language ? <ReadFormChip name={tapped.word.form.name} onPress={() => setShowForm(true)} /> : null}
                 {tapped.word.translit ? <Text style={{ ...type.body, color: c.textSecondary }} selectable>{(language === 'ja' && accentDictionary && readingWithAccents(tapped.word.translit, accentsOf(accentDictionary, tapped.word.text, tapped.word.translit))) || tapped.word.translit}</Text> : null}
+                {tones.length ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{tones.length === 1 ? `${toneChip(tones)} · ${wordToneShape(tones[0])}` : toneChip(tones)}</Text> : null}
                 {tapped.word.kanji?.length ? <ReadKanji kanji={tapped.word.kanji} /> : null}
                 <ReadFrequency word={tapped.word} />
                 {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(tapped.word) || (wordStatus(tapped.word) === COMMON_WORD_STATUS && wordFrequency(tapped.word)) ? null : (

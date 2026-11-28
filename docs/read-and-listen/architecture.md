@@ -861,8 +861,20 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   (one syllable is always tone 1), the recording's word tone and the take's, as East Norwegian has them
   (Oslo's and the Azure voices'): tone 1 starts low on the stressed syllable and rises; tone 2 starts high
   and falls at least 2 semitones before rising. Compared with the recording, as the other checks are,
-  and "Pitch not clear enough to say" rather than a guess. A tone dictionary (Språkbanken's NB Uttale,
-  CC0) comes in its own change (the owner's choice), once its file can be fetched and checked.
+  and "Pitch not clear enough to say" rather than a guess. When the recording's pitch can't be read, the
+  take is compared with the tone dictionary's tone instead (below), and the verdict says so; a homograph's
+  two tones leave it unclear.
+- **Norwegian tone dictionary** (28 November 2026, the owner, from a mock with each recommendation picked;
+  `src/core/norwegianTones.ts`, `src/ui/norwegianTonesFile.ts`): Språkbanken's NB Uttale (v1.0, National
+  Library of Norway, CC0), its East Norwegian "written" transcriptions (Oslo's, as the recordings and the
+  check's shapes are), cut by `assets/make-nb-tones.py` to the tone of each word form of two syllables or
+  more (about 645,000; one syllable is always tone 1), lowercased, a homograph keeping both. **Shipped in
+  the app** (`assets/nb-tones/`, 3.4 MB, under 1 MB packed), not downloaded: jsDelivr can't serve this
+  private repo, and the other source, the Read & Listen server, would tie it to that being on. The file is
+  front-coded and searched as text (`tonesOf`), never read into a map of every word. It shows as a chip
+  on a Norwegian card's back ("Tone 2", "Tone 1 or 2"), on a tapped word in the reader (inflected forms
+  included, since the lexicon lists every form), and as the word tone check's Dictionary row. The other
+  four dialect areas are left out: they'd need their own pitch shapes in the check too.
 
 ## Hosting
 

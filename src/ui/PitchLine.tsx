@@ -7,7 +7,8 @@ import { pitchLine, pitchPath, pitchRange, showsPitch, toneCaption, trackPitch, 
 import { accentsOf } from '../core/accentDictionary';
 import { accentCheck, accentReading } from '../core/pitchAccent';
 import { thaiSyllables, toneCheck } from '../core/toneCheck';
-import { hasWordTone, wordToneCheck } from '../core/wordTone';
+import { isNorwegian, tonesOf } from '../core/norwegianTones';
+import { hasWordTone, wordToneCheck, type WordTone } from '../core/wordTone';
 import type { Note } from '../core/types';
 import { pitchEveryLanguage } from './pitchPrefs';
 import type { SelfRecording } from './useSelfRecording';
@@ -15,6 +16,7 @@ import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { AccentCheck } from './AccentCheck';
 import { WordToneCheck } from './WordToneCheck';
 import { useAccentDictionary } from './accentDictionaryFile';
+import { useNorwegianTones } from './norwegianTonesFile';
 import { ToneCheck } from './ToneCheck';
 
 const WIDTH = 300;
@@ -38,10 +40,10 @@ type Lines = { take: string; recording: Line_ | null; yours: Line_ | null } | { 
  * isn't sent anywhere, and nothing scores it. `caption` is a Thai word's tones from its romanization,
  * and `syllables` its syllables for the tone check under the chart (src/core/toneCheck.ts); `morae` is
  * a Japanese word's, for the pitch accent check (src/core/pitchAccent.ts); `wordTone` a Norwegian word's
- * tone 1 or 2 (src/core/wordTone.ts).
+ * tones in the tone dictionary, for the word tone check (src/core/wordTone.ts).
  * Nothing shows in a build without modules/audio-samples, or while a take is being measured.
  */
-export function PitchLine({ takeUri, recordingUri, caption, syllables, morae, accents, wordTone = false }: { takeUri: string; recordingUri: string; caption?: string | null; syllables?: readonly string[]; morae?: readonly string[]; /** The word's accents from the accent dictionary, for the accent check's Dictionary row. */ accents?: readonly number[]; /** A Norwegian word of two syllables or more, for the word tone check. */ wordTone?: boolean }) {
+export function PitchLine({ takeUri, recordingUri, caption, syllables, morae, accents, wordTone }: { takeUri: string; recordingUri: string; caption?: string | null; syllables?: readonly string[]; morae?: readonly string[]; /** The word's accents from the accent dictionary, for the accent check's Dictionary row. */ accents?: readonly number[]; /** A Norwegian word of two syllables or more gets the word tone check: its tones in the tone dictionary (none when it isn't there). */ wordTone?: readonly WordTone[] }) {
   const c = useTheme();
   const [lines, setLines] = useState<Lines | null>(null);
 
@@ -94,7 +96,7 @@ export function PitchLine({ takeUri, recordingUri, caption, syllables, morae, ac
         {caption ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{caption}</Text> : null}
       </View>
       {lines.recording && syllables?.length ? <ToneCheck checks={toneCheck(lines.recording, lines.yours, syllables)} /> : null}
-      {lines.recording && wordTone ? <WordToneCheck check={wordToneCheck(lines.recording, lines.yours)} /> : null}
+      {wordTone && (lines.recording || wordTone.length) ? <WordToneCheck check={wordToneCheck(lines.recording, lines.yours, wordTone)} /> : null}
       {lines.recording && morae?.length ? <AccentCheck check={accentCheck(lines.recording, lines.yours, morae)} dictionary={accents} /> : null}
     </View>
   );
@@ -125,13 +127,13 @@ export function ReviewPitchLine({ rec, recordingUri, speechLang, note }: {
 }) {
   const everyLanguage = pitchEveryLanguage.use();
   const dictionary = useAccentDictionary();
+  const tones = useNorwegianTones(isNorwegian(speechLang));
   if (!rec.takeUri || rec.recording || !recordingUri || !showsPitch(speechLang, everyLanguage)) return null;
   const thai = speechLang?.toLowerCase().startsWith('th');
   const roman = thai && note ? htmlToText(note.fields.Transliteration ?? '') : '';
   const caption = roman ? toneCaption(roman) : null;
   const japanese = speechLang?.toLowerCase().startsWith('ja') && note ? accentReading(note) : [];
   const accents = japanese.length && note && dictionary ? accentsOf(dictionary, htmlToText(note.fields.Entry ?? ''), japanese.join('')) : [];
-  const lang = speechLang?.toLowerCase() ?? '';
-  const norwegian = (lang.startsWith('nb') || lang.startsWith('no')) && !!note && hasWordTone(note);
-  return <PitchLine takeUri={rec.takeUri} recordingUri={recordingUri} caption={caption} syllables={roman ? thaiSyllables(roman) : undefined} morae={japanese.length ? japanese : undefined} accents={accents} wordTone={norwegian} />;
+  const wordTone = isNorwegian(speechLang) && note && hasWordTone(note) ? (tones ? tonesOf(tones, htmlToText(note.fields.Entry ?? '')) : []) : undefined;
+  return <PitchLine takeUri={rec.takeUri} recordingUri={recordingUri} caption={caption} syllables={roman ? thaiSyllables(roman) : undefined} morae={japanese.length ? japanese : undefined} accents={accents} wordTone={wordTone} />;
 }
