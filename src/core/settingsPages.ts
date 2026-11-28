@@ -59,6 +59,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'speaking', page: 'settings', label: 'Speaking', keywords: ['answer by speaking', 'microphone', 'dictation', 'recognizer'], route: '/speaking' },
   { id: 'pitchLine', page: 'settings', label: 'Pitch line in every language', keywords: ['record yourself', 'tone', 'intonation', 'pitch accent', 'pronunciation'], route: '/speaking' },
   { id: 'accentDictionary', page: 'settings', label: 'Japanese accent dictionary', keywords: ['pitch accent', 'accent', 'japanese', 'kanjium', 'reading', 'download'], route: '/speaking' },
+  { id: 'norwegianTones', page: 'settings', label: 'Norwegian tone dictionary', keywords: ['tone', 'word tone', 'norwegian', 'nb uttale', 'pitch', 'dictionary'], route: '/speaking' },
   { id: 'deckOptions', page: 'settings', label: 'Deck options', keywords: ['per deck', 'each deck', 'subdeck'], route: DECK_OPTIONS_LIST },
 
   // A deck's own options (src/ui/DeckOptions.tsx and the parts beside it), found by name.

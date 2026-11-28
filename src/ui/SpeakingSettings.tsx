@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Text } from 'react-native';
 import { failureText } from '../core/failure';
 import { supportsOnDevice } from '../../modules/speech-on-device';
+import { NORWEGIAN_TONES_CREDIT } from '../core/norwegianTones';
 import { hearingText, recognitionLocale } from '../core/speaking';
 import type { Repo } from '../db/repo';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
@@ -70,6 +71,16 @@ export function SpeakingSettings({ repo }: { repo: Repo }) {
           </Group>
         </Section>
         <AccentDictionarySettings />
+        <Section
+          title="Norwegian tones"
+          footer={<Help>{`Shows a Norwegian word's tone on a card's back, on a word you tap in Read & Listen, and in the word tone check. These are East Norwegian's tones, as the recordings speak them. About 645,000 words, in the app, so it works offline. ${NORWEGIAN_TONES_CREDIT}`}</Help>}
+        >
+          <Group>
+            <ValueRow first label="Tone dictionary">
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>In the app</Text>
+            </ValueRow>
+          </Group>
+        </Section>
         <Section
           title="On this iPhone"
           footer={(

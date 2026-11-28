@@ -2,8 +2,9 @@
 // "Word tone check"): for a Norwegian word of two syllables or more, which of the two word tones the
 // card's recording has and which the take has. In East Norwegian (Oslo's, and the Azure voices'), tone 1
 // starts low on the stressed syllable and rises; tone 2 starts high there and falls before it rises
-// (bønder, farmers, against bønner, beans). Like the Thai tone check (toneCheck.ts) it compares the take
-// with the recording, and it's a guide, never a score or a rating: nothing here reaches a card. Pure, so
+// (bønder, farmers, is tone 1; bønner, beans, is tone 2). Like the Thai tone check (toneCheck.ts) it
+// compares the take with the recording, or with the tone dictionary (norwegianTones.ts) when the recording's
+// pitch can't be read, and it's a guide, never a score or a rating: nothing here reaches a card. Pure, so
 // it's tested.
 import { htmlToText } from './html';
 import type { PitchLine } from './pitch';
@@ -55,16 +56,27 @@ export function wordToneOf(line: PitchLine): WordTone | undefined {
 }
 
 export type WordToneCheck = {
+  /** The word's tones in the tone dictionary (norwegianTones.ts): one, both for a homograph, none when it isn't there. */
+  dictionary: readonly WordTone[];
   recording: WordTone | undefined;
   yours: WordTone | undefined;
+  /** What the take was compared with: the recording, else the dictionary's one tone, else nothing. */
+  against: 'recording' | 'dictionary' | null;
   verdict: 'same' | 'different' | 'unclear';
 };
 
-/** The recording's word tone and the take's, and whether they're the same. */
-export function wordToneCheck(recording: PitchLine, yours: PitchLine): WordToneCheck {
-  const a = wordToneOf(recording);
+/**
+ * The recording's word tone and the take's, and whether they're the same. When the recording's pitch
+ * can't be read (or there's none to read), the take is compared with the dictionary's tone instead,
+ * where it has just one: a homograph's two leave it unclear rather than guess.
+ */
+export function wordToneCheck(recording: PitchLine | null, yours: PitchLine, dictionary: readonly WordTone[]): WordToneCheck {
+  const a = recording ? wordToneOf(recording) : undefined;
   const b = wordToneOf(yours);
-  return { recording: a, yours: b, verdict: a === undefined || b === undefined ? 'unclear' : a === b ? 'same' : 'different' };
+  const fallback = dictionary.length === 1 ? dictionary[0] : undefined;
+  const target = a ?? fallback;
+  const against = a !== undefined ? 'recording' : fallback !== undefined ? 'dictionary' : null;
+  return { dictionary, recording: a, yours: b, against, verdict: target === undefined || b === undefined ? 'unclear' : target === b ? 'same' : 'different' };
 }
 
 /** How a tone sounds, for its row. */
@@ -73,8 +85,10 @@ export const wordToneShape = (tone: WordTone): string => (tone === 1 ? 'starts l
 /** What the check found, in a sentence: shown under the rows, and read by VoiceOver. */
 export function wordToneLabel(check: WordToneCheck): string {
   if (check.verdict === 'unclear') return 'Pitch not clear enough to say.';
-  if (check.verdict === 'same') return `Same: both are tone ${check.recording}.`;
-  return check.recording === 2
-    ? 'Different: the recording is tone 2. Start higher on the stressed syllable, and let it fall.'
-    : 'Different: the recording is tone 1. Start low on the stressed syllable, then rise.';
+  const target = check.against === 'recording' ? check.recording : check.dictionary[0];
+  if (check.verdict === 'same') return check.against === 'recording' ? `Same: both are tone ${target}.` : `Same: tone ${target}, as the dictionary has it.`;
+  const whose = check.against === 'recording' ? `the recording is tone ${target}` : `the dictionary has tone ${target}`;
+  return target === 2
+    ? `Different: ${whose}. Start higher on the stressed syllable, and let it fall.`
+    : `Different: ${whose}. Start low on the stressed syllable, then rise.`;
 }
