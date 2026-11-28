@@ -12,8 +12,11 @@ import { NOW, omniNote } from '../support/fixtures';
 
 const H = 4;
 let n = 0;
+// Card ids sort as text (order.ts `byCardId`), so they're padded: n100 would otherwise come before n98,
+// and which test runs first (CI shuffles them) would change which card a test's queue takes.
+const nextId = () => `n${String(n++).padStart(6, '0')}`;
 function newCards(count: number): Card[] {
-  return Array.from({ length: count }, () => makeCards({ ...omniNote(), id: `n${n++}` }, NOW)[0]);
+  return Array.from({ length: count }, () => makeCards({ ...omniNote(), id: nextId() }, NOW)[0]);
 }
 function reviewCards(count: number, day: number): Card[] {
   return newCards(count).map((c) => ({ ...c, sched: { ...c.sched, state: 2, due: new Date(2026, 10, day, 12).toISOString() } }));
@@ -591,7 +594,7 @@ describe('treeQueue, tagged cards first', () => {
   });
   it('keeps tagged cards first when the collection has an aspect pair somewhere else', () => {
     // The tagged cards are reverse cards, which the template sort would put after every forward card.
-    const reverse = Array.from({ length: 2 }, () => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: `n${n++}` }, NOW).find((c) => c.kind === 'reverse')!);
+    const reverse = Array.from({ length: 2 }, () => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: nextId() }, NOW).find((c) => c.kind === 'reverse')!);
     const cards = [...newCards(8), ...reverse].map((c, i) => ({ ...c, position: i }));
     const boosted = new Set(reverse.map((c) => c.noteId));
     const base = { ...input({ Thai: cards }, { Thai: { newPerDay: 5, reviewsPerDay: 200 } }), boostFor: () => ({ noteIds: boosted, percent: 50 }) };
