@@ -198,3 +198,21 @@ describe('withOffline: audio', () => {
     expect(wholeText(silent, [], [])).toBe(true);
   });
 });
+
+describe('withOffline: speaking time', () => {
+  const log = { language: 'pl' as const, kind: 'situation' as const, seconds: 300, key: 'k1' };
+
+  it('sends it, or holds it to send later when the server is out of reach', async () => {
+    const sent = setup();
+    await sent.api.logSpeaking(log);
+    expect(sent.calls).toEqual(['POST /api/speaking']);
+    expect(sent.held).toEqual([]);
+    const away = setup({ unreachable: true });
+    await away.api.logSpeaking(log);
+    expect(away.calls).toEqual([]);
+    expect(away.held).toEqual([{ kind: 'speaking', log }]);
+    const down = setup({ server: 'down' });
+    await down.api.logSpeaking(log);
+    expect(down.held).toEqual([{ kind: 'speaking', log }]);
+  });
+});

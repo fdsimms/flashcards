@@ -406,6 +406,18 @@ CREATE TABLE IF NOT EXISTS grammar_answers (
     PRIMARY KEY (point_id, drill_id, answered_at)
 );
 
+-- Time spent speaking (week_store.py): a Situations conversation, or an audio lesson's turns,
+-- measured on the phone and sent when it ends. `key` is the phone's id for it, so one sent twice
+-- (held while offline, then resent) is kept once.
+CREATE TABLE IF NOT EXISTS speaking (
+    id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    seconds INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    key TEXT NOT NULL UNIQUE
+);
+
 -- Native speakers' recordings found on Wikimedia Commons for a word (native_store.py,
 -- franki_speech.commons): the recordings as JSON, newest lookup kept, so a word is asked about
 -- again only once its answer is old (`native_store.FOUND_DAYS`, `NONE_DAYS`).

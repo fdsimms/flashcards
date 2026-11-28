@@ -38,6 +38,7 @@ from franki_reader.routes import (
     videos,
     vocab,
     voices,
+    week,
     word_suggestions,
 )
 
@@ -65,6 +66,7 @@ AREAS = (
     cram_words,
     cards,
     progress,
+    week,
     grammar,
     podcasts,
     photos,

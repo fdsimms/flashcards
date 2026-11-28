@@ -712,6 +712,10 @@ export type QueueEntry = { entry: string; meaning: string; heard?: QueuedHeard }
 export type BookListItem = { id: number; title: string; author: string; chapters: number; read: number; next: number | null };
 /** What opening a book's chapter gives and costs: read only (`read_usd`), or recorded too (`listen_usd`). */
 export type ChapterPreview = Schemas['ChapterPreviewOut'];
+/** A study week in a language (`GET /api/week`, the weekly review): time read, heard and spoken, and the grammar points and journal kinds missed most. */
+export type WeekSummary = Schemas['WeekOut'];
+/** Time spent speaking (`POST /api/speaking`): a Situations conversation, or an audio lesson's turns. `key` is its own id, so one sent twice is kept once. */
+export type SpeakingLog = Schemas['SpeakingIn'];
 /** A chapter not opened yet, being made into texts, ready to read, or read to the end. */
 export type ChapterState = 'new' | 'making' | 'ready' | 'read';
 /**
@@ -918,6 +922,10 @@ export function createApi(
       call<void>('POST', `/api/lessons/${id}/marks`, mark),
     // A lesson played to the end, so a later lesson may open by asking for its phrases (server lesson.earlier_phrases). Never a rating.
     lessonHeard: (id: number) => call<void>('POST', `/api/lessons/${id}/heard`),
+    // Time spent speaking, for the weekly review (src/core/week.ts).
+    logSpeaking: (log: SpeakingLog) => call<void>('POST', '/api/speaking', log),
+    // The study week starting at `start` in a language: its time and its grammar and journal misses (src/core/week.ts).
+    week: (language: Language, start: Date) => call<WeekSummary>('GET', `/api/week?language=${language}&start=${encodeURIComponent(start.toISOString())}`),
     // Makes the review on offer from the phrases noted (no Claude call); returns its id, made in the background like a lesson.
     makeReview: async (language: Language, narrator?: string, particle?: 'khrap' | 'kha') => {
       const response = await send('POST', '/api/lessons/review', { language, ...(narrator ? { narrator } : {}), ...(particle ? { particle } : {}) });

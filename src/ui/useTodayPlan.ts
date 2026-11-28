@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
+import { activeFocus, focusDrill, studyWeekStart, weekKey } from '../core/week';
 import { listenMinutes } from '../core/listenWords';
 import { ApiError, type Language, type Shelf } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
@@ -9,15 +10,16 @@ import { EXTRA_ANSWERS, isDone, type ExtraKind, type ExtraState } from '../tools
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
 import { liveMisses, markList } from '../tools/marks';
 import {
-  dayNumberOf, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
+  FOCUS_REF, dayNumberOf, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
 } from '../tools/plan';
-import { loadPlan, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
+import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { saveToolPrefs, toolMarks } from '../tools/storage';
 import { toolById } from '../tools/tools';
 import { useApp } from './AppContext';
 import type { useDailyExtras } from './useDailyExtras';
 import { useListenWords } from './useListenWords';
 import { useStudyDay } from './useStudyDay';
+import { useWeekState } from './weekStorage';
 
 /** How long after one tap on an item another one is taken as the same tap. */
 const OPEN_GAP_MS = 1000;
@@ -59,6 +61,12 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
   const language = plan ? pickLanguage(plan.prefs, languages) : null;
   const deck = languages.find((l) => l.language === language);
 
+  // The week's focus in the language, chosen on the weekly review (src/core/week.ts), and the drill it opens.
+  const weekState = useWeekState();
+  const thisWeek = useMemo(() => weekKey(studyWeekStart(new Date(), hour)), [day, hour]); // eslint-disable-line react-hooks/exhaustive-deps -- a new study day may start a new week
+  const focus = language && weekState ? activeFocus(weekState.focuses, language, thisWeek) : null;
+  const focusTarget = focus && language ? focusDrill(focus.key, language, deck?.deck) : null;
+
   // The shelf in the day's language, for a text to read and a video or episode to watch.
   const api = reader.api;
   const [shelf, setShelf] = useState<{ language: Language; day: string; shelf: Shelf | null }>();
@@ -92,13 +100,15 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
       ...(drillExtra && drillTitle ? { drill: { tool: drillExtra.kind, title: drillTitle, missed: liveMisses(toolMarks()[markList(drillExtra.kind as Exclude<ExtraKind, 'read'>, language)], Date.now()) > 0 } } : {}),
       speak: !!api,
       write: !!api,
+      ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, extras.items, api]);
+  }, [deck, language, shelfIn, shelf, words, extras.items, api, focus, focusTarget]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out); made again for a new day, language or length.
   const saved = plan?.state.saved;
-  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes;
+  const focusKey = focus && focusTarget ? focus.key : undefined;
+  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey;
   const items = useMemo<PlanItem[] | null>(() => {
     if (!plan?.prefs.on || !language) return null;
     if (keep && saved) return saved.items;
@@ -107,8 +117,8 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
   }, [plan, language, keep, saved, offer, day]);
   useEffect(() => {
     if (!items || keep || !language || !plan) return;
-    updatePlanState((s) => ({ ...s, saved: { day, language, minutes: plan.prefs.minutes, items } }));
-  }, [items, keep, language, plan, day]);
+    updatePlanState((s) => ({ ...s, saved: { day, language, minutes: plan.prefs.minutes, ...(focusKey ? { focus: focusKey } : {}), items } }));
+  }, [items, keep, language, plan, day, focusKey]);
 
   const start = studyDayStart(new Date(), hour).getTime();
   const done = useCallback((item: PlanItem): boolean => {
@@ -118,7 +128,10 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
       case 'new': return deck.fresh === 0;
       case 'read':
       case 'watch': return (extraState?.reads[language] ?? 0) >= start;
-      case 'drill': return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language, why: 'turn' }, start);
+      case 'drill':
+        // The week's focus counts as done once its drill is opened today: its drills keep no count of their own here.
+        if (item.ref === FOCUS_REF) return (plan?.state.done[`focus|${language}`] ?? 0) >= start;
+        return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language, why: 'turn' }, start);
       default: return (plan?.state.done[`${item.kind}|${language}`] ?? 0) >= start;
     }
   }, [language, deck, extraState, plan, start]);
@@ -152,6 +165,13 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
         router.push({ pathname: '/watch', params: { text: item.ref ?? '' } });
         return undefined;
       case 'drill':
+        if (item.ref === FOCUS_REF) {
+          if (!focusTarget) return "This week's focus has no drill to open.";
+          saveToolPrefs({ language });
+          recordPlanItem('focus', language);
+          router.push(focusTarget);
+          return undefined;
+        }
         return extras.open({ kind: (item.ref ?? 'counting') as ExtraKind, language, why: 'turn' });
       case 'speak':
       case 'write':
@@ -169,7 +189,7 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
         router.navigate('/lessons');
         return undefined;
     }
-  }, [language, deck, router, extras, api, reader.setSettings]);
+  }, [language, deck, router, extras, api, reader.setSettings, focusTarget]);
 
   const savePrefs = useCallback((next: PlanPrefs) => savePlanPrefs(next), []);
 
@@ -181,6 +201,8 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
     savePrefs,
     language,
     languageName: language ? LANGUAGES[language].name : '',
+    /** The week's focus in the plan's language, when it has a drill (the weekly review's choice). */
+    focus: focusKey ? focus?.label : undefined,
     languages: languages.map((l) => l.language),
     items: shown?.items ?? [],
     minutes: plan?.prefs.minutes ?? 0,
