@@ -5,7 +5,7 @@ import { WebView } from 'react-native-webview';
 import { failureText } from '../core/failure';
 import { pageFont } from '../core/cardFonts';
 import { pageUsesMathJax } from '../core/mathjax';
-import { playSoundScript, soundTapped, START_AUTOPLAY } from '../core/template';
+import { playSoundScript, replayScript, soundTapped, START_AUTOPLAY } from '../core/template';
 import { installCardFont } from '../media/cardFonts';
 import { installMathJax } from '../media/mathjax';
 import { ErrorNote } from './kit';
@@ -109,8 +109,10 @@ function pageWord(data: string): Omit<PageWord, 'x' | 'y'> & { x: number; y: num
  * `hidden` loads a page out of sight (Review's next card, ahead of its answer): it fills the same
  * space, takes no taps, is skipped by VoiceOver, and its sounds wait until it's shown.
  */
-export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, onLookUp }: {
+export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, onLookUp, replay }: {
   html: string;
+  /** Replay audio: each new `key` plays the side's sounds again, after `first` (`replayScript`). */
+  replay?: { key: number; first: string[] };
   /** Loaded but not shown yet. Shown, the same view keeps its page: nothing reloads. */
   hidden?: boolean;
   /** A page is loaded and shown (each side's, each time). */
@@ -143,6 +145,13 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
     onShown?.();
     return () => { live = false; };
   }, [hidden, loads]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Replay audio, once the headphones are awake, as a play button's sound waits.
+  useEffect(() => {
+    if (!replay?.key || hidden) return;
+    let live = true;
+    void wake().then(() => { if (live) view.current?.injectJavaScript(replayScript(replay.first)); });
+    return () => { live = false; };
+  }, [replay?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // A play button in the page asks for its sound here, to play it once the headphones are awake. Only the latest tap plays.
   const tapped = useRef(0);
   const playTapped = (file: string) => {

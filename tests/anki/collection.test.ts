@@ -42,9 +42,17 @@ describe('reading a collection', () => {
     expect(collectionSettings([
       { key: 'rollover', val: val(2) }, { key: 'collapseTime', val: val(600) },
       { key: 'newCardsIgnoreReviewLimit', val: val(true) }, { key: 'applyAllParentLimits', val: val(true) },
-      { key: 'loadBalancerEnabled', val: val(false) },
-    ])).toEqual({ dayStartsAtHour: 2, learnAheadMinutes: 10, newCardsIgnoreReviewLimit: true, applyAllParentLimits: true, loadBalancer: false });
-    expect(collectionSettings(undefined)).toEqual({ dayStartsAtHour: 4, learnAheadMinutes: 20, newCardsIgnoreReviewLimit: false, applyAllParentLimits: false, loadBalancer: true });
+      { key: 'loadBalancerEnabled', val: val(false) }, { key: 'estTimes', val: val(false) }, { key: 'dueCounts', val: val(false) },
+      // Anki's Rename flag; a key out of range or a name that isn't text is left out.
+      { key: 'flagLabels', val: val({ 1: 'Hard words', 9: 'x', 3: 5 }) },
+    ])).toEqual({
+      dayStartsAtHour: 2, learnAheadMinutes: 10, newCardsIgnoreReviewLimit: true, applyAllParentLimits: true, loadBalancer: false,
+      showIntervals: false, showRemaining: false, flagLabels: { 1: 'Hard words' },
+    });
+    expect(collectionSettings(undefined)).toEqual({ dayStartsAtHour: 4, learnAheadMinutes: 20, newCardsIgnoreReviewLimit: false, applyAllParentLimits: false, loadBalancer: true, showIntervals: true, showRemaining: true });
+    // "Skip question when replaying answer" (field 26): off unless set, so replaying an answer plays the question first.
+    expect(readDeckConfig(hex('B80100')).replayQuestion).toBe(true);
+    expect(readDeckConfig(hex('D00101')).replayQuestion).toBe(false);
     // Easy days, Monday to Sunday, as Anki encodes them.
     expect(readDeckConfig(hex('221C0000803F0000803F0000803F0000803F0000803F0000003F00000000')).easyDays).toEqual([1, 1, 1, 1, 1, 0.5, 0]);
   });
@@ -121,7 +129,7 @@ describe('reading a collection', () => {
       db.close();
       expect(buildExport(await readCollectionRows(copy)).collectionSettings).toEqual({
         dayStartsAtHour: 2, learnAheadMinutes: 10, creationOffset: 300, newCardsIgnoreReviewLimit: true, applyAllParentLimits: true,
-        loadBalancer: false, collectionCreated: 1794369600,
+        loadBalancer: false, collectionCreated: 1794369600, showIntervals: true, showRemaining: true,
       });
     } finally {
       rmSync(dir, { recursive: true, force: true });

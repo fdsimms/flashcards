@@ -29,5 +29,6 @@ describe('searches', () => {
     expect(browseSearch('kot', null, null)).toBe('kot');
     expect(browseSearch('kot or pies', 'Polski', 'due')).toBe('deck:Polski is:due (kot or pies)');
     expect(browseSearch('', 'Polski', 'flagged')).toBe('deck:Polski -flag:0');
+    expect(browseSearch('', null, 'marked')).toBe('tag:marked');
   });
 });

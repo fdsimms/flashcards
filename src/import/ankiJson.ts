@@ -100,6 +100,7 @@ export interface AnkiDeckConfig {
   easyDays?: number[];
   /** Whether a card's sounds play on their own when a side is shown (Anki's "Don't play audio automatically", inverted). */
   autoplay?: boolean;
+  replayQuestion?: boolean;
   /** Anki's "Maximum answer seconds": the most time one answer records. */
   maxAnswerSecs?: number;
   /** Anki's "Show answer timer" and "Stop timer on answer". */
@@ -159,6 +160,7 @@ export function deckParamsFromConfigs(configs: Record<string, AnkiDeckConfig>, d
       presetId: c.presetId,
       easyDays: c.easyDays?.length ? c.easyDays : undefined,
       autoplay: c.autoplay,
+      replayQuestion: c.replayQuestion,
       maxAnswerSecs: c.maxAnswerSecs,
       ...(c.showTimer ? { showTimer: true } : {}),
       ...(c.stopTimerOnAnswer ? { stopTimerOnAnswer: true } : {}),

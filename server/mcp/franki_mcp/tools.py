@@ -197,6 +197,19 @@ def _due(col: Collection, card: Card) -> str | int | None:
     return None
 
 
+# Anki's flags by number, and the name each takes unless the user renamed it (Anki's and Franki's Rename flag).
+FLAG_COLORS = ["", "red", "orange", "green", "blue", "pink", "turquoise", "purple"]
+
+
+def _flag_name(col: Collection, flag: int) -> str | None:
+    """What the user calls flag `flag`: their own name from the collection's `flagLabels`, else its color."""
+    if not 1 <= flag <= 7:
+        return None
+    labels = col.get_config("flagLabels", {}) or {}
+    own = labels.get(str(flag)) if isinstance(labels, dict) else None
+    return own.strip() if isinstance(own, str) and own.strip() else FLAG_COLORS[flag]
+
+
 def _card_dict(col: Collection, card: Card) -> dict[str, Any]:
     home = card.odid or card.did
     return {
@@ -210,6 +223,8 @@ def _card_dict(col: Collection, card: Card) -> dict[str, Any]:
         "reviews": card.reps,
         "lapses": card.lapses,
         "flag": card.user_flag(),
+        # The flag as the user names it (their own name for it, else its color), so a renamed flag's meaning is plain.
+        "flag_name": _flag_name(col, card.user_flag()),
     }
 
 
@@ -727,7 +742,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     ) -> dict[str, Any]:
         """Card actions, as Anki's browser has them:
         - suspend / unsuspend `card_ids`; bury `card_ids` until tomorrow; unbury_deck: every buried card in `deck`
-        - set_flag on `card_ids`: `flag` 0 none, 1 red, 2 orange, 3 green, 4 blue, 5 pink, 6 turquoise, 7 purple
+        - set_flag on `card_ids`: `flag` 0 none, 1 red, 2 orange, 3 green, 4 blue, 5 pink, 6 turquoise, 7 purple.
+          The user may have renamed flags for what they use them for: `flag_names` in the result, and each
+          card's `flag_name`, say what each is called
         - change_deck: move `card_ids` to `deck` (which must exist)
         - set_due_date: `days` "0" due today, "5" in five days, "5-7" a random day in that range, "5!" also resets the interval
         - forget: make `card_ids` new again (keeping their review history), optionally `reset_counts`
@@ -757,7 +774,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             if action == "set_flag":
                 if flag is None or not 0 <= flag <= 7:
                     raise ToolError("set_flag needs flag, 0 to 7.")
-                return {"changed": col.set_user_flag_for_cards(flag, ids).count}
+                changed = col.set_user_flag_for_cards(flag, ids).count
+                return {"changed": changed, "flag_names": {str(f): _flag_name(col, f) for f in range(1, 8)}}
             if action == "change_deck":
                 if not deck:
                     raise ToolError("change_deck needs deck.")

@@ -3,7 +3,9 @@ import { Stack } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, Text, TextInput, useColorScheme, View } from 'react-native';
-import { FLAG_NAMES, flagLabel, noteCards, type CardState } from '../core/cardState';
+import { flagLabel, flagName, flagNames, noteCards, type CardState } from '../core/cardState';
+import { runBulkActionRecorded } from '../anki/browseActionService';
+import { repositionProblem } from '../core/browseActions';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
 import { autoplayFor, canRecordYourself, isOmnilanguage, playbackFor, renderCard, speechLangFor, type Playback } from '../core/cards';
@@ -34,7 +36,7 @@ import { vacationPlan } from '../core/vacation';
 import { durationText } from '../core/stats';
 import { secondsPerCard } from '../core/todaySummary';
 import { wantedLines } from '../core/synonyms';
-import { cardDocument, renderTemplateCard, sideAudio } from '../core/template';
+import { cardDocument, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
 import type { TtsTag } from '../core/tts';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
@@ -86,7 +88,7 @@ import { ReviewPitchLine } from './PitchLine';
 import { usePageLookUp } from './PageLookUp';
 import { useSelfRecording } from './useSelfRecording';
 import { htmlToText } from '../core/html';
-import { notePreview } from '../core/noteEditing';
+import { isMarked, notePreview } from '../core/noteEditing';
 import { AgentFlagSheet } from './AgentFlagSheet';
 import { LeechHintSheet } from './LeechHintSheet';
 import { AskCardSheet } from './AskCardSheet';
@@ -195,7 +197,7 @@ function SessionSummary({ history, delay = 0 }: { history: AnswerRecord[]; delay
  * every deck's daily limits apply (`treeQueue`). Omnilanguage cards render natively with TTS;
  * other note types render their Anki templates in a WebView.
  */
-export function Review({ repo, deck, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
+export function Review({ repo, deck, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
   repo: Repo & AnkiLink;
   deck: string;
   /** Whether a card can be flagged for Claude to check: only with sync on, which is how the MCP reaches the collection. */
@@ -225,6 +227,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void;
   /** Takes back a note saved or deleted from the note editor, on the app's Undo (useUndo.ts). True when it was. */
   undoChange: (change: RecordedChange) => Promise<boolean>;
+  /** Puts a change made from the menu (Mark note, Reposition) on the app's Undo too (useUndo.ts). */
+  recordChange: (change: RecordedChange) => void;
   /** Opens a forms drill (src/ui/FormsDrill.tsx) over this screen. */
   onPracticeForms: (request: DrillRequest) => void;
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
@@ -272,6 +276,9 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The Anki collection's day start, learn-ahead limit and v3 options.
   const [collection, setCollection] = useState<CollectionSettings>(DEFAULT_COLLECTION_SETTINGS);
   const H = collection.dayStartsAtHour;
+  // Anki's "Show next review time above answer buttons" and "Show remaining card count" (Card settings).
+  const showIntervals = collection.showIntervals ?? true;
+  const showRemaining = collection.showRemaining ?? true;
   const [answerButtons, setAnswerButtons] = useState<AnswerButtons>('all');
   const [swipeOn, setSwipeOn] = useState(false);
   const [showHints, setShowHints] = useState(false);
@@ -287,6 +294,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const [revealedAt, setRevealedAt] = useState<string>();
   const [now, setNow] = useState(() => new Date());
   const [history, setHistory] = useState<AnswerRecord[]>([]);
+  // Replay audio's request to the card's page (CardWebView), counted, with the question's sounds to play first.
+  const [replay, setReplay] = useState<{ key: number; first: string[] }>({ key: 0, first: [] });
   // What the menu did to cards (bury, suspend, flag, Set Due Date, Forget), for Undo alongside the answers (`nextUndo`).
   const [actions, setActions] = useState<CardAction[]>([]);
   // A card marked to come back a few more times this session (src/core/miniCram.ts): practice, never a rating.
@@ -551,7 +560,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       font: font === 'system' ? undefined : { id: font, base: isBundled(font) ? cardFontsBase() : downloadedFontsBase() },
       language: speechLangFor(n), thai: thaiTextStyle(thaiSize), scale: textScale(textSize),
     };
-    return { front: cardDocument(front, opts), back: cardDocument(back, opts), typeAnswer, frontAudio: sideAudio(front), backAudio: sideAudio(back) };
+    return { front: cardDocument(front, opts), back: cardDocument(back, opts), typeAnswer, frontAudio: sideAudio(front), backAudio: sideAudio(back), frontSounds: soundFiles(front) };
   };
   // This memo and aheadPage's below render the same page, so they take the same inputs: keep their dependency lists in step.
   const page = useMemo(() => templatePage(current, typedShown), [note, noteType, current?.id, current?.kind, dark, c, typedShown, autoplay, cardFont, thaiSize, textSize]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -795,7 +804,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
    * to the screen between the two. The caller then holds `busy`, and `cards` is the list with that
    * card (and the siblings its first answer buried) put back as they were.
    */
-  const answer = async (rating: RatingValue, miss?: string, redo?: { card: Card; note: Note; cards: Card[]; takenMs: number }) => {
+  const answer = async (rating: RatingValue, miss?: string, redo?: { card: Card; note: Note; cards: Card[]; takenMs: number }, graded = false) => {
     // A mini cram return is practice: Missed it or Got it, with nothing written and nothing scheduled.
     if (!redo && returned && current === returned) { answerReturn(returned, rating > 1); return; }
     const cur = redo ? redo.card : current;
@@ -845,7 +854,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       // Counted in the deck the card is studied in, as Anki counts it (a filtered deck's answers count there).
       // Time capped at the preset's maximum answer time, as Anki caps it, so a phone put down mid-card doesn't swell the summary.
       // `reviewId` and `anki` are filled in by the write below; undo waits for it (`reviewWrites.idle()`).
-      const takenMs = redo ? redo.takenMs : answerTimeMs(when.getTime() - shownAt.current, params);
+      // Grade now answers with no time taken, as Anki's does (rslib's `grade_now`).
+      const takenMs = redo ? redo.takenMs : graded ? 0 : answerTimeMs(when.getTime() - shownAt.current, params);
       const record: AnswerRecord = {
         before: cur, deck: cardDeck(cur, nt.deck), buried: siblings,
         rating, takenMs, preview, counts: answerCounts(cur, when, H, !!preview, isSkillNote(nt)), ...(keptMiss ? { miss: keptMiss } : {}),
@@ -877,7 +887,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       if (redo) stopSuggestion.withdraw(nt.id);
       else if (!preview) stopSuggestion.answered(cur, nt, rating, when);
       missCover.show(missMnemonic(nt, rating, !!preview) ?? null);
-      lastAnswer.show(preview ? null : { cardId: cur.id, rating, interval: (redo ? previewIntervals(cur.sched, when, params, answerContext(cur, when)) : intervals)?.[rating], word: headword(nt) });
+      lastAnswer.show(preview ? null : { cardId: cur.id, rating, interval: (redo || graded ? previewIntervals(cur.sched, when, params, answerContext(cur, when)) : intervals)?.[rating], word: headword(nt) });
       // The next card goes up now, from the queue as it was, and the queue is rebuilt once it's on
       // screen (`settling`). Not while the last answer is still settling (that queue still has its
       // card), nor for a Change to Good or Again's `redo` (its queue is from before the undo).
@@ -1009,6 +1019,20 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     rating.current = true;
     try {
       await answer(r, miss);
+    } finally {
+      rating.current = false;
+    }
+  };
+
+  /**
+   * Grade now (Anki's, from the menu): the card answered with `r` without its answer shown, as an
+   * answer button does it, the rating the learner's own choice, and no time taken.
+   */
+  const gradeNow = async (r: RatingValue) => {
+    if (rating.current || busy.current || !current || current === lastAnswered.current) return;
+    rating.current = true;
+    try {
+      await answer(r, undefined, undefined, true);
     } finally {
       rating.current = false;
     }
@@ -1462,13 +1486,13 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {drill ? <SkillBackButton skill={skill} onBack={() => setRevealedAt(undefined)} /> : null}
       {buttons.map((b) => b.r === 1 && missReasons.length && !senseMarks.miss ? (
-        <AgainSplit key={b.r} interval={intervals?.[1]} reasons={missReasons} suggested={suggested === 1} onAnswer={(miss) => rate(1, miss)} />
+        <AgainSplit key={b.r} interval={showIntervals ? intervals?.[1] : undefined} reasons={missReasons} suggested={suggested === 1} onAnswer={(miss) => rate(1, miss)} />
       ) : (
         <Tappable
           key={b.r}
           onPress={() => rate(b.r)}
           accessibilityRole="button"
-          accessibilityLabel={`${b.label}, next in ${intervals?.[b.r] ?? ''}${suggested === b.r ? ', suggested' : ''}`}
+          accessibilityLabel={`${b.label}${showIntervals ? `, next in ${intervals?.[b.r] ?? ''}` : ''}${suggested === b.r ? ', suggested' : ''}`}
           scaleTo={0.95}
           dimTo={0.85}
           // After a skill card's drill, the rating it suggests is outlined and the others quieter; the tap is still the learner's.
@@ -1481,7 +1505,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           }}
         >
           {/* The interval sits above the label, as in Anki, so the eye lands on when it's next due. */}
-          <Text style={{ ...type.footnote, color: b.on ?? c.onRating, fontVariant: ['tabular-nums'] }}>{intervals?.[b.r]}</Text>
+          {showIntervals ? <Text style={{ ...type.footnote, color: b.on ?? c.onRating, fontVariant: ['tabular-nums'] }}>{intervals?.[b.r]}</Text> : null}
           <Text style={{ ...type.headline, color: b.on ?? c.onRating }}>{b.label}</Text>
         </Tappable>
       ))}
@@ -1619,13 +1643,69 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       writes.current++;
     }
   };
+  // Mark note and Reposition: a change recorded on the app's Undo (src/anki/changeUndo.ts), which Review's Undo takes back too.
+  const menuChange = async (work: () => Promise<RecordedChange | undefined>, label: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    writes.current++;
+    try {
+      await reviewWrites.idle(); // as in setStates above
+      const change = await work();
+      haptic.success();
+      if (change) {
+        const named = { ...change, summary: label };
+        recordChange(named);
+        addAction({ kind: 'change', label, before: [], change: named }, false);
+      }
+      setPreferId(current?.id);
+      setReloads((n) => n + 1);
+    } catch (e) {
+      Alert.alert("Couldn't change this card", failureText(e, { next: 'Try again.' }));
+    } finally {
+      busy.current = false;
+      writes.current++;
+    }
+  };
+  // Anki's Mark note: the `marked` tag on the note, any case.
+  const marked = !!note && isMarked(note);
+  const toggleMark = () => {
+    if (!note) return;
+    const on = marked;
+    void menuChange(async () => (await runBulkActionRecorded(repo as NoteStore, [note.id], { kind: on ? 'removeTags' : 'addTags', tags: ['marked'] }, { now: new Date(), dayStartsAtHour: H })).change,
+      on ? 'Unmarked this note' : 'Marked this note');
+  };
+  // Anki's Reposition, for a new card: where it goes among the new cards, and whether the ones there move along.
+  const chooseReposition = () => {
+    const card = current;
+    if (!card || !note) return;
+    const go = (text: string | undefined, shift: boolean) => {
+      const p = repositionProblem(text ?? '', '1');
+      if (p) { Alert.alert("That isn't a position", p); return; }
+      const start = Number((text ?? '').trim());
+      void menuChange(async () => (await runBulkActionRecorded(repo as NoteStore, [note.id], { kind: 'reposition', start, step: 1, randomize: false, shift, cardIds: [card.id] }, { now: new Date(), dayStartsAtHour: H })).change,
+        `Moved this card to position ${start}`);
+    };
+    Alert.prompt('Reposition', 'Its place among the new cards, e.g. 1 to study it next. Shift moves the cards already at that place and after it along.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Shift others', onPress: (text?: string) => go(text, true) },
+      { text: 'Reposition', isPreferred: true, onPress: (text?: string) => go(text, false) },
+    ], 'plain-text', String(card.position ?? 1), 'number-pad');
+  };
+  // Replay audio: the side's sounds again, after the question's on the answer side unless the preset skips them (Anki's replay).
+  const replayQuestion = (current && note ? paramsForDeck(cardHomeDeck(current, note.deck), allParams)?.replayQuestion : undefined) ?? true;
+  const replayAudio = quiet.active || !current ? undefined
+    : page ? (pageAudio?.hasSound || pageAudio?.tts.length ? () => {
+      if (pageAudio.hasSound) setReplay((r) => ({ key: r.key + 1, first: revealed && replayQuestion ? page.frontSounds : [] }));
+      else readAloud([...(revealed && replayQuestion ? page.frontAudio.tts : []), ...pageAudio.tts]);
+    } : undefined)
+    : rendered && playbackFor(rendered, revealed) ? () => speak(playbackFor(rendered, revealed)) : undefined;
   const chooseFlag = () => {
-    const names = FLAG_NAMES.slice(1);
+    const names = flagNames(collection.flagLabels);
     const options = [...names, ...(current.flag ? ['Remove flag'] : []), 'Cancel'];
     ActionSheetIOS.showActionSheetWithOptions({ title: 'Flag this card', options, cancelButtonIndex: options.length - 1 }, (i) => {
       if (i === options.length - 1) return;
       const flag = i < names.length ? i + 1 : 0;
-      setStates([current], (s) => ({ ...s, flag }), flagLabel(flag));
+      setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels));
     });
   };
   // Flag for an agent (through the Franki MCP): the purple flag on the card, a flag::<reason> tag on the note and, when one is typed, a flagnote:: tag. AgentFlagSheet asks for them.
@@ -1701,7 +1781,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       toolbar={
         <Stack.Toolbar placement="right">
           {current.flag ? (
-            <Stack.Toolbar.Button icon="flag.fill" tintColor={c.flags[current.flag]} accessibilityLabel={`Flagged ${FLAG_NAMES[current.flag]}. Change the flag`} onPress={chooseFlag} />
+            <Stack.Toolbar.Button icon="flag.fill" tintColor={c.flags[current.flag]} accessibilityLabel={`Flagged ${flagName(current.flag, collection.flagLabels)}. Change the flag`} onPress={chooseFlag} />
           ) : null}
           {quiet.active ? <Stack.Toolbar.Button icon="speaker.slash.fill" tintColor={c.accent} accessibilityLabel={`Quiet mode is on ${quiet.prefs ? quietEndsText(quiet.prefs, now) : ''}. Change it`} onPress={chooseQuiet} /> : null}
           {undoButton}
@@ -1719,6 +1799,14 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             text: deckOwnsFont ? { ...cardText, code: undefined } : cardText,
             textSize: { value: textSize, onChange: chooseTextSize },
             flag: current.flag ?? 0,
+            flagNames: flagNames(collection.flagLabels),
+            marked,
+            onMark: toggleMark,
+            onReplay: replayAudio,
+            onReposition: current.sched.state === 0 ? chooseReposition : undefined,
+            onGradeNow: (r) => void gradeNow(r),
+            // The deck is loaded again when Card Info closes: the same card stays on screen.
+            onPreviousCardInfo: history.length ? () => { setPreferId(current.id); onCardInfo(history[history.length - 1].before.id); } : undefined,
             onMnemonic: canAddMnemonic(note) ? () => sheets.request({ key: `leech:${note.id}`, kind: 'leech', noteId: note.id }) : undefined,
             onLinkConfused: canLinkConfused(note) ? () => sheets.request(confusedSheetFor(note.id)) : undefined,
             cramOn: !!cram.entry(current.id),
@@ -1728,7 +1816,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
               if (card) sheets.request({ key: 'ask', kind: 'ask', card });
               else Alert.alert("Can't ask about this card", 'This card has no text to ask about. Open its note to see the fields.');
             },
-            onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag)),
+            onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
             onAgentFlag: agentFlags ? chooseAgentFlag : undefined,
             onBuryCard: () => setStates([current], (s) => ({ ...s, buried: true }), 'Buried this card until tomorrow', true),
             onBuryNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, buried: true }), 'Buried this note until tomorrow', true),
@@ -1750,11 +1838,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} /> : null}{footer}</ReviewFooter>}
       floating={holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
-      {queue ? (
+      {queue && (showRemaining || cardParams?.showTimer) ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
-          <Count value={dueCounts(queue).reviews} label="due" color={c.countDue} current={shownCount === 'due'} />
-          <Count value={dueCounts(queue).learning} label="again" color={c.countLearn} current={shownCount === 'again'} />
-          <Count value={queue.fresh.length} label="new" color={c.countNew} current={shownCount === 'new'} />
+          {/* Hidden with Anki's "Show remaining card count" off; the progress bar below stays. */}
+          {showRemaining ? <Count value={dueCounts(queue).reviews} label="due" color={c.countDue} current={shownCount === 'due'} /> : null}
+          {showRemaining ? <Count value={dueCounts(queue).learning} label="again" color={c.countLearn} current={shownCount === 'again'} /> : null}
+          {showRemaining ? <Count value={queue.fresh.length} label="new" color={c.countNew} current={shownCount === 'new'} /> : null}
           {cardParams?.showTimer ? <AnswerTimer key={showing} revealed={revealed} params={cardParams} /> : null}
         </View>
       ) : null}
@@ -1775,7 +1864,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
               up, React keeps that WebView, already loaded, and shows it. While a native or drill card is on screen
               this card is offstage and holds only that second one, in the same place, so it's kept the same way. */}
           {[
-            page && !drill ? <CardWebView key={`${current.id}:${turn}`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed ? undefined : () => { haptic.select(); reveal(); }} onLookUp={pageLookUp.onLookUp} /> : null,
+            page && !drill ? <CardWebView key={`${current.id}:${turn}`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed ? undefined : () => { haptic.select(); reveal(); }} onLookUp={pageLookUp.onLookUp} replay={replay} /> : null,
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={() => { haptic.select(); reveal(); }} /> : null,
           ]}
           {pageLookUp.popover}

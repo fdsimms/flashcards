@@ -4,7 +4,7 @@ import { runBulkActionRecorded } from '../anki/browseActionService';
 import type { RecordedChange } from '../anki/changeUndo';
 import type { NoteStore } from '../anki/noteService';
 import { allSuspended, repositionProblem, tagsTyped, type BulkAction } from '../core/browseActions';
-import { FLAG_NAMES } from '../core/cardState';
+import { flagNames } from '../core/cardState';
 import { failureText, NOT_IN_ANKI } from '../core/failure';
 import { parseDueDate } from '../core/reschedule';
 import type { Card } from '../core/types';
@@ -22,7 +22,9 @@ import { space, type, useTheme } from './theme';
  * notes and cards again after a change. Browse calls `selectionChanged` when the learner picks or drops
  * a note, not when a note leaves the list: a note moved out of the deck being browsed still has its Undo.
  */
-export function useBrowseActions({ repo, undo: appUndo, picked, cardsOf, dayStartsAtHour, reload }: {
+export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, cardsOf, dayStartsAtHour, reload }: {
+  /** The flags' own names (`flagName`). */
+  flagLabels: Record<string, string> | undefined;
   repo: NoteStore & Pick<AnkiLink, 'ankiDecks'>;
   /** The app's Undo (useUndo.ts): each action joins it, and the line's Undo takes it back through it. */
   undo: UndoState;
@@ -74,7 +76,7 @@ export function useBrowseActions({ repo, undo: appUndo, picked, cardsOf, dayStar
 
   // The seven flags as Review offers them, and Remove flag while any of the cards has one.
   const flag = () => {
-    const names = FLAG_NAMES.slice(1);
+    const names = flagNames(flagLabels);
     const flagged = picked.flatMap(cardsOf).some((c) => !c.retired && c.flag);
     sheet('Flag these cards', [...names, ...(flagged ? ['Remove flag'] : [])], (i) => run({ kind: 'flag', flag: i < names.length ? i + 1 : 0 }));
   };

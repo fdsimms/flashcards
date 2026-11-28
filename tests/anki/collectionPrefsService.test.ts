@@ -51,6 +51,16 @@ describe('collection preferences in the kept collection', () => {
     expect(buildExport(await readCollectionRows(kept)).collectionSettings).toEqual({ ...before, learnAheadMinutes: 5 });
   });
 
+  it("writes the review screen's switches and the flags' names where Anki keeps them, and reads them back", async () => {
+    const kept = keptCopy();
+    const db = await nodeSyncDb(kept);
+    await setAnkiCollectionPrefs(db, { showIntervals: false, showRemaining: false, flagLabels: { 1: 'Hard words', 4: 'Ask tutor' } }, NOW);
+    const rows = await db.all<{ key: string; val: Uint8Array }>("SELECT KEY AS key, val FROM config WHERE KEY IN ('estTimes', 'dueCounts', 'flagLabels') ORDER BY KEY");
+    expect(rows.map((r) => [r.key, new TextDecoder().decode(r.val)])).toEqual([['dueCounts', 'false'], ['estTimes', 'false'], ['flagLabels', '{"1":"Hard words","4":"Ask tutor"}']]);
+    db.close();
+    expect(buildExport(await readCollectionRows(kept)).collectionSettings).toMatchObject({ showIntervals: false, showRemaining: false, flagLabels: { 1: 'Hard words', 4: 'Ask tutor' } });
+  });
+
   it('is refused with no Anki collection, and for an hour outside the day', async () => {
     const repo = Object.assign(new MemoryRepo(), { keptCollection: async () => null, lockAnki: <T,>(fn: () => Promise<T>) => fn(), withSyncConnection: async () => { throw new Error('no'); } }) as unknown as NoteStore;
     await expect(saveCollectionPrefs(repo, { learnAheadMinutes: 5 }, NOW)).rejects.toThrow('no Anki collection');

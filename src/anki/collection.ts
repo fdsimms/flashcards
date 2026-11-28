@@ -27,7 +27,7 @@ import { decodeMessage, float, floats, message, string, uint } from './protobuf'
 /** DeckConfig.Config (exported for presetWrites.ts, which writes some of them) */
 export const DECK_CONFIG_FIELDS = {
   learnSteps: 1, relearnSteps: 2, fsrsParams4: 3, easyDays: 4, fsrsParams5: 5, fsrsParams6: 6, newPerDay: 9, reviewsPerDay: 10,
-  maxInterval: 16, leechAction: 21, leechThreshold: 22, disableAutoplay: 23, capAnswerSecs: 24, showTimer: 25, buryNew: 27, buryReviews: 28, buryInterdayLearning: 29,
+  maxInterval: 16, leechAction: 21, leechThreshold: 22, disableAutoplay: 23, capAnswerSecs: 24, showTimer: 25, skipQuestion: 26, buryNew: 27, buryReviews: 28, buryInterdayLearning: 29,
   newMix: 30, interdayLearningMix: 31, newSortOrder: 32, reviewOrder: 33, newGatherPriority: 34, desiredRetention: 37, stopTimerOnAnswer: 38,
 } as const;
 const CONFIG = DECK_CONFIG_FIELDS;
@@ -64,7 +64,7 @@ export const COLLECTION_QUERIES = {
   // (`is_cramming`: type 3, Filtered, with factor 0), which FSRS never sees.
   lastReviews: `SELECT cid, MAX(id) AS last FROM revlog WHERE ${REAL_ANSWER} GROUP BY cid`,
   // `KEY AS key`: Anki declares the column in capitals, and SQLite names a result column as declared.
-  config: "SELECT KEY AS key, val FROM config WHERE KEY IN ('rollover', 'collapseTime', 'newCardsIgnoreReviewLimit', 'applyAllParentLimits', 'creationOffset', 'loadBalancerEnabled', 'timeLim')",
+  config: "SELECT KEY AS key, val FROM config WHERE KEY IN ('rollover', 'collapseTime', 'newCardsIgnoreReviewLimit', 'applyAllParentLimits', 'creationOffset', 'loadBalancerEnabled', 'timeLim', 'estTimes', 'dueCounts', 'flagLabels')",
 } as const;
 
 /**
@@ -134,6 +134,8 @@ export function readDeckConfig(blob: Uint8Array): Required<Omit<AnkiDeckConfig, 
     newGatherPriority: uint(msg, CONFIG.newGatherPriority) ?? 0,
     easyDays: floats(msg, CONFIG.easyDays),
     autoplay: uint(msg, CONFIG.disableAutoplay) !== 1,
+    // "Skip question when replaying answer" (`skip_question_when_replaying_answer`), off unless set.
+    replayQuestion: uint(msg, CONFIG.skipQuestion) !== 1,
     // Anki's own default when it's missing (and its deck options don't go below 30).
     maxAnswerSecs: uint(msg, CONFIG.capAnswerSecs) || 60,
     showTimer: uint(msg, CONFIG.showTimer) === 1,
@@ -174,6 +176,13 @@ export function readFilteredDeck(blob: Uint8Array): { reschedule: boolean; previ
   };
 }
 
+/** Anki's `flagLabels` (`{"1": "Hard words"}`), keeping only a name given as text to a flag 1-7; undefined when none is. */
+function flagLabelsOf(v: unknown): Record<string, string> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out = Object.fromEntries(Object.entries(v).filter(([k, name]) => /^[1-7]$/.test(k) && typeof name === 'string' && name.trim()));
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** The collection-wide settings Franki schedules by, from the collection's config rows. */
 export function collectionSettings(config: CollectionRows['config'], collectionCreated?: number): CollectionSettings {
   const values = new Map<string, unknown>();
@@ -193,6 +202,9 @@ export function collectionSettings(config: CollectionRows['config'], collectionC
     ...(num('creationOffset') !== undefined ? { creationOffset: num('creationOffset') } : {}),
     loadBalancer: bool('loadBalancerEnabled') ?? true,
     ...(num('timeLim') ? { timeLimitSecs: num('timeLim') } : {}),
+    showIntervals: bool('estTimes') ?? true,
+    showRemaining: bool('dueCounts') ?? true,
+    ...(flagLabelsOf(values.get('flagLabels')) ? { flagLabels: flagLabelsOf(values.get('flagLabels')) } : {}),
   };
 }
 

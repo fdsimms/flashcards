@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardDocument, fieldIsEmpty, holdMediaAutoplay, playSoundScript, renderTemplate, renderTemplateCard, sideAudio, soundTapped, START_AUTOPLAY, templateOrdinals } from '../../src/core/template';
+import { cardDocument, fieldIsEmpty, holdMediaAutoplay, playSoundScript, replayScript, soundFiles, renderTemplate, renderTemplateCard, sideAudio, soundTapped, START_AUTOPLAY, templateOrdinals } from '../../src/core/template';
 import type { Note, NoteType } from '../../src/core/types';
 import vectors from '../fixtures/anki/template-vectors.json';
 
@@ -337,5 +337,14 @@ describe('autoplay', () => {
     expect(soundTapped('{"tap":true}')).toBeUndefined();
     expect(soundTapped(JSON.stringify({ tts: 0 }))).toBeUndefined();
     expect(soundTapped('not json')).toBeUndefined();
+  });
+});
+
+describe('Replay audio', () => {
+  it("plays the question's sounds, then the side's own, in order, whether or not the preset autoplays", () => {
+    expect(soundFiles('<b>kot</b>[sound:kot.mp3] and [sound:kot 2.mp3]')).toEqual(['kot.mp3', 'kot 2.mp3']);
+    expect(replayScript(['a.mp3'])).toBe('window.replay && window.replay(["a.mp3"]); true;');
+    const page = cardDocument('[sound:b.mp3]', { css: '', ord: 0, dark: false, autoplay: false });
+    expect(page).toContain('window.replay = function (first)');
   });
 });

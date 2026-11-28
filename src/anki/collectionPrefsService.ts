@@ -21,6 +21,9 @@ const KEYS: { [K in keyof CollectionPrefs]: { key: string; value: (v: Collection
   newCardsIgnoreReviewLimit: { key: 'newCardsIgnoreReviewLimit', value: (on) => on },
   applyAllParentLimits: { key: 'applyAllParentLimits', value: (on) => on },
   loadBalancer: { key: 'loadBalancerEnabled', value: (on) => on },
+  showIntervals: { key: 'estTimes', value: (on) => on },
+  showRemaining: { key: 'dueCounts', value: (on) => on },
+  flagLabels: { key: 'flagLabels', value: (labels) => labels },
 };
 
 /**

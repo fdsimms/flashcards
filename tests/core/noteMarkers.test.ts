@@ -9,7 +9,7 @@ const note = omniNote();
 const first = makeCards(note, NOW)[0];
 const second: Card = { ...first, id: `${first.noteId}:reverse`, kind: 'reverse' };
 const third: Card = { ...first, id: `${first.noteId}:audio`, kind: 'audio' };
-const run = (cards: Card[], n = note) => noteMarkers(n, cards, NOW, H);
+const run = (cards: Card[], n = note, labels?: Record<string, string>) => noteMarkers(n, cards, NOW, H, labels);
 
 describe('a note\'s markers in Browse', () => {
   it('shows none for a note whose cards are all ordinary', () => {
@@ -50,5 +50,13 @@ describe('a note\'s markers in Browse', () => {
   it('ignores a retired card', () => {
     expect(run([{ ...first, suspended: true, retired: true }, second])).toEqual([]);
     expect(run([{ ...first, suspended: true }, { ...second, retired: true }])).toEqual([{ kind: 'suspended', label: 'Suspended' }]);
+  });
+
+  it("names a flag the learner renamed by its own name", () => {
+    expect(run([{ ...first, flag: 1 }], note, { '1': 'Hard words' })).toEqual([{ kind: 'flag', label: 'Hard words', flag: 1 }]);
+  });
+
+  it("marks a note Mark note marked (Anki's `marked` tag, any case)", () => {
+    expect(run([first], { ...note, tags: ['Marked'] })).toEqual([{ kind: 'marked', label: 'Marked' }]);
   });
 });

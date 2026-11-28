@@ -117,9 +117,10 @@ async def test_card_actions(client):
     note = (await call(client, "get_notes", note_ids=[1794408858018]))["notes"][0]
     cid = note["cards"][0]["card_id"]
     await call(client, "manage_cards", action="suspend", card_ids=[cid])
-    await call(client, "manage_cards", action="set_flag", card_ids=[cid], flag=1)
+    flagged = await call(client, "manage_cards", action="set_flag", card_ids=[cid], flag=1)
+    assert flagged["flag_names"]["1"] == "red"
     card = (await call(client, "get_notes", note_ids=[1794408858018]))["notes"][0]["cards"][0]
-    assert card["stage"] == "suspended" and card["flag"] == 1
+    assert card["stage"] == "suspended" and card["flag"] == 1 and card["flag_name"] == "red"
     await call(client, "manage_cards", action="unsuspend", card_ids=[cid])
     await call(client, "manage_cards", action="change_deck", card_ids=[cid], deck="Default")
     await call(client, "manage_cards", action="set_due_date", card_ids=[cid], days="3")
@@ -483,3 +484,20 @@ async def test_one_word_in_two_languages_is_not_a_duplicate(client, desktop):
     out = await call(client, "add_notes", notes=[note("norwegian"), note("german")], allow_nonstandard=True, record_audio=False)
     assert "note_id" in out["results"][0]
     assert "same first field" in out["results"][1]["error"]
+
+
+def test_flag_names_are_the_users_own_else_the_color():
+    from franki_mcp.tools import _flag_name
+
+    class Col:
+        def __init__(self, labels):
+            self.labels = labels
+
+        def get_config(self, key, default=None):
+            return self.labels if key == "flagLabels" else default
+
+    assert _flag_name(Col({"1": "Hard words"}), 1) == "Hard words"
+    assert _flag_name(Col({"1": "  "}), 1) == "red"
+    assert _flag_name(Col({}), 7) == "purple"
+    assert _flag_name(Col(None), 4) == "blue"
+    assert _flag_name(Col({}), 0) is None

@@ -34,7 +34,7 @@ describe('settings pages', () => {
   });
 
   it('needs every word, ignores case, and finds nothing for a blank query', () => {
-    expect(searchSettings('ANSWER buttons').map((e) => e.id)).toEqual(['answerButtons']);
+    expect(searchSettings('ANSWER buttons').map((e) => e.id)).toEqual(['answerButtons', 'showIntervals']);
     expect(searchSettings('answer zebra')).toEqual([]);
     expect(searchSettings('   ')).toEqual([]);
   });

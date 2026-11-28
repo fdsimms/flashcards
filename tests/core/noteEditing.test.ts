@@ -181,6 +181,8 @@ describe('filtering notes by their cards', () => {
     expect(matches('flagged', [card({ flag: 0 })])).toBe(false);
     expect(matches('leech', [], { ...note, tags: ['Leech'] })).toBe(true);
     expect(matches('leech', [card()])).toBe(false);
+    expect(matches('marked', [card()], { ...note, tags: ['marked'] })).toBe(true);
+    expect(matches('marked', [card()])).toBe(false);
   });
 });
 

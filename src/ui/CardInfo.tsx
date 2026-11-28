@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { cardInfo, type CardInfo as Info, type HistoryEntry } from '../core/cardInfo';
-import { FLAG_NAMES } from '../core/cardState';
+import { flagName } from '../core/cardState';
 import { studyDayStart } from '../core/day';
 import { cardHomeDeck } from '../core/deckTree';
 import { failureText } from '../core/failure';
@@ -36,7 +36,7 @@ function InfoRow({ label, value, first }: { label: string; value: string; first?
 }
 
 /** What Card Info lists about the card, in Anki's order. */
-function rows(info: Info, dayStartsAtHour: number): [string, string][] {
+function rows(info: Info, dayStartsAtHour: number, flagLabels: Record<string, string> | undefined): [string, string][] {
   const out: [string, string][] = [];
   if (info.added) out.push(['Added', date(info.added)]);
   if (info.firstAnswer) out.push(['First review', date(info.firstAnswer)]);
@@ -53,7 +53,7 @@ function rows(info: Info, dayStartsAtHour: number): [string, string][] {
   out.push(['Reviews', info.reviews.toLocaleString()], ['Lapses', info.lapses.toLocaleString()]);
   if (info.averageMs !== undefined) out.push(['Average time', info.averageMs < 60_000 ? `${Math.round(info.averageMs / 1000)} s` : durationText(info.averageMs)]);
   if (info.totalMs !== undefined) out.push(['Total time', info.totalMs < 60_000 ? `${Math.round(info.totalMs / 1000)} s` : durationText(info.totalMs)]);
-  if (info.flag) out.push(['Flag', FLAG_NAMES[info.flag]]);
+  if (info.flag) out.push(['Flag', flagName(info.flag, flagLabels)]);
   out.push(['Card type', info.cardType], ['Note type', info.noteType], ['Deck', deckName(info.deck)]);
   if (info.homeDeck) out.push(['Home deck', deckName(info.homeDeck)]);
   return out;
@@ -85,7 +85,7 @@ function HistoryRow({ entry, first }: { entry: HistoryEntry; first?: boolean }) 
  */
 export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: string }) {
   const c = useTheme();
-  const [data, setData] = useState<{ info: Info; history: HistoryEntry[]; dayStartsAtHour: number } | null>();
+  const [data, setData] = useState<{ info: Info; history: HistoryEntry[]; dayStartsAtHour: number; flagLabels?: Record<string, string> } | null>();
   const [error, setError] = useState<string>();
   const [loads, setLoads] = useState(0);
 
@@ -104,7 +104,7 @@ export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: stri
           repo.listNoteTypes(), repo.listDeckParams(), repo.collectionSettings(), cardHistory(repo, card),
         ]);
         const weights = paramsForDeck(cardHomeDeck(card, note.deck), params)?.weights ?? [];
-        if (live) setData({ info: cardInfo(card, note, noteTypes.get(note.model), history, { now, weights }), history, dayStartsAtHour: cs.dayStartsAtHour });
+        if (live) setData({ info: cardInfo(card, note, noteTypes.get(note.model), history, { now, weights }), history, dayStartsAtHour: cs.dayStartsAtHour, flagLabels: cs.flagLabels });
       } catch (e) {
         if (live) setError(failureText(e, { what: "Couldn't read this card's history.", next: 'Try again.' }));
       }
@@ -120,7 +120,7 @@ export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: stri
         {data ? (
           <>
             <Group>
-              {rows(data.info, data.dayStartsAtHour).map(([label, value], i) => <InfoRow key={label} label={label} value={value} first={i === 0} />)}
+              {rows(data.info, data.dayStartsAtHour, data.flagLabels).map(([label, value], i) => <InfoRow key={label} label={label} value={value} first={i === 0} />)}
             </Group>
             <SectionTitle>History</SectionTitle>
             {data.history.length ? (

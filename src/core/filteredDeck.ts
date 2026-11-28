@@ -149,6 +149,7 @@ const FILTER_SEARCH: Record<NoteFilter, string> = {
   leech: 'tag:leech',
   suspended: 'is:suspended',
   flagged: '-flag:0',
+  marked: 'tag:marked',
 };
 
 /** What Browse is showing, as one search: the deck chip and filter chip folded into what was typed. */

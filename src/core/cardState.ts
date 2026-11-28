@@ -16,9 +16,22 @@ export interface CardState {
 /** Anki's flag names, by flag number (index 0 is no flag). */
 export const FLAG_NAMES = ['None', 'Red', 'Orange', 'Green', 'Blue', 'Pink', 'Turquoise', 'Purple'] as const;
 
-/** What Undo says a flag change did: "Flagged this card Red", or "Removed this card's flag". */
-export function flagLabel(flag: number): string {
-  return flag ? `Flagged this card ${FLAG_NAMES[flag] ?? ''}`.trimEnd() : "Removed this card's flag";
+/**
+ * A flag's name: the one the learner gave it (Anki's Rename flag, `CollectionSettings.flagLabels`), else
+ * its color's. `labels` is required so every screen showing a flag says it the way Anki does.
+ */
+export function flagName(flag: number, labels: Record<string, string> | undefined): string {
+  return labels?.[String(flag)] ?? FLAG_NAMES[flag] ?? '';
+}
+
+/** The seven flags' names in order (Red first), as `flagName` gives each. */
+export function flagNames(labels: Record<string, string> | undefined): string[] {
+  return [1, 2, 3, 4, 5, 6, 7].map((f) => flagName(f, labels));
+}
+
+/** What Undo says a flag change did: "Flagged this card Red", or "Removed this card's flag". `labels` as for `flagName`. */
+export function flagLabel(flag: number, labels: Record<string, string> | undefined): string {
+  return flag ? `Flagged this card ${flagName(flag, labels)}`.trimEnd() : "Removed this card's flag";
 }
 
 export function cardStateOf(card: Card, now: Date, dayStartsAtHour: number): CardState {

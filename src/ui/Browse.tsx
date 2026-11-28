@@ -54,7 +54,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { re
   const c = useTheme();
   const [notes, setNotes] = useState<Note[] | null>(null);
   const router = useRouter();
-  const [cards, setCards] = useState<{ byNote: Map<string, Card[]>; now: Date; dayStartsAtHour: number; retrievabilityOf: (card: Card) => number | undefined } | null>(null);
+  const [cards, setCards] = useState<{ byNote: Map<string, Card[]>; now: Date; dayStartsAtHour: number; flagLabels?: Record<string, string>; retrievabilityOf: (card: Card) => number | undefined } | null>(null);
   // Every card's answers, read only once a search asks for them (`rated:`): Anki's review log and Franki's own.
   const [answers, setAnswers] = useState<Map<string, { at: number; ease: number }[]> | null>(null);
   const [query, setQuery] = useState('');
@@ -67,14 +67,14 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { re
     try {
       // After the answers Review has shown but not yet written (src/core/writeQueue.ts).
       await reviewWrites.idle();
-      const [loaded, all, { dayStartsAtHour }, params] = await Promise.all([repo.listNotes(), repo.listCards(), repo.collectionSettings(), repo.listDeckParams()]);
+      const [loaded, all, { dayStartsAtHour, flagLabels }, params] = await Promise.all([repo.listNotes(), repo.listCards(), repo.collectionSettings(), repo.listDeckParams()]);
       const byNote = new Map<string, Card[]>();
       for (const card of all) byNote.set(card.noteId, [...(byNote.get(card.noteId) ?? []), card]);
       const now = new Date();
       const deckOfNote = new Map(loaded.map((n) => [n.id, n.deck]));
       // `prop:r`: by FSRS with the weights of the card's own deck.
       const retrievabilityOf = (card: Card) => retrievability(card, now, paramsForDeck(cardHomeDeck(card, deckOfNote.get(card.noteId) ?? ''), params)?.weights ?? []);
-      setCards({ byNote, now, dayStartsAtHour, retrievabilityOf });
+      setCards({ byNote, now, dayStartsAtHour, flagLabels, retrievabilityOf });
       setAnswers(null);
       setNotes(notesStillThere(loaded, all));
     } catch (e) {
@@ -148,7 +148,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { re
   };
   // Suspend, Tags and More (src/ui/BrowseActions.tsx), on the notes picked in the list's order.
   const pickedIds = useMemo(() => foundIds.filter((id) => sel.selected.has(id)), [foundIds, sel.selected]);
-  const actions = useBrowseActions({ repo, undo, picked: pickedIds, cardsOf: (id) => cards?.byNote.get(id) ?? [], dayStartsAtHour: cards?.dayStartsAtHour ?? DAY_STARTS_AT_HOUR, reload: load });
+  const actions = useBrowseActions({ repo, undo, flagLabels: cards?.flagLabels, picked: pickedIds, cardsOf: (id) => cards?.byNote.get(id) ?? [], dayStartsAtHour: cards?.dayStartsAtHour ?? DAY_STARTS_AT_HOUR, reload: load });
   const pick = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { actions.selectionChanged(); f(...a); };
   const edit = (target: NoteEditorTarget) => onEditNote(target, (result) => {
     if (!result) return;
@@ -233,7 +233,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { re
         renderItem={({ item, index }) => (
           <NoteRow
             note={item}
-            markers={cards ? noteMarkers(item, cards.byNote.get(item.id) ?? [], cards.now, cards.dayStartsAtHour) : []}
+            markers={cards ? noteMarkers(item, cards.byNote.get(item.id) ?? [], cards.now, cards.dayStartsAtHour, cards.flagLabels) : []}
             first={index === 0}
             last={index === found.length - 1}
             selecting={sel.selecting}
@@ -328,7 +328,7 @@ function NoteRow({ note, markers, first, last, selecting, selected, shows, open,
  */
 function MarkerChip({ marker }: { marker: NoteMarker }) {
   const c = useTheme();
-  const dot = marker.kind === 'suspended' ? c.textTertiary : marker.kind === 'buried' ? c.violet : marker.kind === 'leech' ? c.warning : c.flags[marker.flag ?? 0];
+  const dot = marker.kind === 'suspended' ? c.textTertiary : marker.kind === 'buried' ? c.violet : marker.kind === 'leech' ? c.warning : marker.kind === 'marked' ? c.accent : c.flags[marker.flag ?? 0];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
       <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: dot }} />
