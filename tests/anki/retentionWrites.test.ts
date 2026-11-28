@@ -37,7 +37,6 @@ async function kept(v: Vector) {
 
 // Card data is compared as JSON, not text: Anki writes 1.0 where JavaScript writes 1, and reads either.
 const comparable = (r: any) => ({ ...r, data: JSON.parse(r.data || '{}') });
-const before = (v: Vector) => VECTORS.find((w) => w.setup.join() === v.setup.join() && !w.reschedule && w.preset === v.preset);
 
 describe('a retention change in the kept collection, as Anki writes it', () => {
   for (const v of VECTORS) {
