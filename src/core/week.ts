@@ -10,6 +10,8 @@ import { CONFUSED_REASON } from './confusedPairs';
 import { addCalendarDays, dayKeyOf, studyDayKey, studyDayStart } from './day';
 import { grammarPoint } from './grammar';
 import { hasDrill } from './grammarDrills';
+import { HEARING, HEARING_FOR_MISS } from '../tools/hearing';
+import type { Language } from '../reader/api';
 import { GURU_INTERVAL_DAYS } from './progress';
 import type { Answer } from './stats';
 
@@ -105,16 +107,35 @@ export function weekLanguages(answers: readonly Answer[], languageOf: (cardId: s
   return [...counts].map(([language, n]) => ({ language, answers: n })).sort((a, b) => b.answers - a.answers || a.language.localeCompare(b.language));
 }
 
-/** Forms practice misses in [start, end) for the notes `mine` says are the language's: a gender asked, else an ending. */
+/** A Forms practice miss's reason: a gender asked, else an ending. */
+export const formsReason = (key: string): 'gender' | 'endings' => (key === 'field:Gender' ? 'gender' : 'endings');
+
+/** Forms practice misses in [start, end) for the notes `mine` says are the language's (`formsReason`). */
 export function formsMisses(records: readonly { noteId: string; key: string; correct: boolean; practicedAt: string }[], mine: (noteId: string) => boolean, start: Date, end: Date): { endings: number; gender: number } {
   const out = { endings: 0, gender: 0 };
   for (const r of records) {
     const at = new Date(r.practicedAt);
     if (r.correct || at < start || at >= end || !mine(r.noteId)) continue;
-    if (r.key === 'field:Gender') out.gender++;
-    else out.endings++;
+    out[formsReason(r.key) === 'gender' ? 'gender' : 'endings']++;
   }
   return out;
+}
+
+/**
+ * The phone's misses as the server counts them (`GET /api/week`'s `misses`, every device's): the reasons
+ * given on Again by key (a missed sense counts as `meaning`, as `cardWeek` counts it), and Forms practice's.
+ */
+export function serverMisses(misses: readonly { source: string; reason: string; count: number }[]): { cards: Map<string, number>; forms: { endings: number; gender: number } } {
+  const cards = new Map<string, number>();
+  const forms = { endings: 0, gender: 0 };
+  for (const m of misses) {
+    if (m.source === 'forms') forms[m.reason === 'gender' ? 'gender' : 'endings'] += m.count;
+    else if (m.source === 'card') {
+      const key = m.reason.startsWith('sense:') ? 'meaning' : m.reason;
+      cards.set(key, (cards.get(key) ?? 0) + m.count);
+    }
+  }
+  return { cards, forms };
 }
 
 /** The share of reviews passed, or null with none. */
@@ -124,7 +145,7 @@ export type MissSource = 'cards' | 'grammar' | 'forms' | 'journal';
 export type MissTheme = { key: string; label: string; count: number; sources: MissSource[] };
 
 /** What each reason given on Again is counted under. Keys not here (none today) keep their own. */
-const CARD_THEMES: Record<string, { key: string; label: string }> = {
+export const CARD_THEMES: Record<string, { key: string; label: string }> = {
   tone: { key: 'tone', label: 'Tones' },
   'vowel-length': { key: 'vowel-length', label: 'Vowel length' },
   'similar-letter': { key: 'similar-letter', label: 'Similar letters' },
@@ -139,7 +160,7 @@ const CARD_THEMES: Record<string, { key: string; label: string }> = {
 };
 
 /** The journal's general kinds that are one of the themes above (server journal.py GENERAL); a case ending by its case is `case:<case>`. */
-const JOURNAL_THEMES: Record<string, string> = { case: 'endings', gender: 'gender', spelling: 'spelling' };
+export const JOURNAL_THEMES: Record<string, string> = { case: 'endings', gender: 'gender', spelling: 'spelling' };
 
 /**
  * Every miss of the week under one name each, most first: the reasons given on Again, grammar drill
@@ -200,7 +221,9 @@ export function focusDrill(key: string, language: string, deck: string | undefin
   }
   if (key === 'endings') return deck ? { pathname: '/forms-practice', params: { deck } } : null;
   if (key === 'gender') return deck ? { pathname: '/forms-practice', params: { deck, groups: JSON.stringify(['gender']) } } : null;
-  if (key === 'tone' && language === 'th') return { pathname: '/tool', params: { id: 'hearing', language, group: 'tones' } };
+  // A sound Hearing sounds practices in the language (Thai and Norwegian tones, Thai vowel length), as Review's session end offers it.
+  const group = HEARING_FOR_MISS[language as Language]?.[key];
+  if (group && HEARING[language as Language]) return { pathname: '/tool', params: { id: 'hearing', language, group } };
   return null;
 }
 

@@ -6,6 +6,8 @@ import { queryCollectionRows, type CollectionRows } from '../anki/collection';
 import { dailyGoalsByName, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalReplaced } from '../anki/dailyGoals';
 import { gatesByName, setAnkiProgressGate } from '../anki/progressGates';
 import { audioVoicesFromConfig, setAnkiAudioVoice, type AudioVoice } from '../anki/audioVoices';
+import { setAnkiWeekFocus, weekFocusFromConfig } from '../anki/weekFocus';
+import type { WeekFocus } from '../core/week';
 import { NATIVE_OFF, nativeConfigFromValue, setAnkiNativeRecordings, type NativeRecordingsConfig } from '../anki/nativeRecordings';
 import { setAnkiSkillSettings, skillSettingsByName, type SkillSettings } from '../anki/skillSettings';
 import { ankiFolder, keptCollectionFile, pathOf, workFolder } from '../anki/files';
@@ -128,6 +130,10 @@ export interface AnkiLink {
   setAnkiAudioVoice(language: string, voice: AudioVoice | null, now?: Date): Promise<void>;
   /** Those voices, by language code; none without a collection. Read without the lock. */
   ankiAudioVoices(): Promise<Map<string, AudioVoice>>;
+  /** Each language's focus for the week (`src/anki/weekFocus.ts`), by language; null without a collection. Read without the lock. */
+  ankiWeekFocuses(): Promise<Record<string, WeekFocus> | null>;
+  /** Sets, or with null removes, a language's focus for the week in the collection, which a sync carries. False without a collection. Waits for the lock. */
+  setAnkiWeekFocus(language: string, focus: WeekFocus | null, now?: Date): Promise<boolean>;
   /** Whether words get native speakers' recordings (`src/anki/nativeRecordings.ts`); off without a collection. Read without the lock. */
   ankiNativeRecordings(): Promise<NativeRecordingsConfig>;
   /** Saves that setting in the kept collection; nothing without one. */
@@ -474,6 +480,19 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       if (!attached) return new Map();
       const row = await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.audioVoices);
       return audioVoicesFromConfig(row?.val);
+    },
+
+    async ankiWeekFocuses() {
+      await attach();
+      if (!attached) return null;
+      const row = await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.weekFocus);
+      return weekFocusFromConfig(row?.val);
+    },
+
+    setAnkiWeekFocus: async (language, focus, now = new Date()) => {
+      if (!keptCollectionFile().exists) return false;
+      await lockAnki(() => link.withSyncConnection((c) => setAnkiWeekFocus(c, language, focus, now)));
+      return true;
     },
 
     async ankiNativeRecordings() {

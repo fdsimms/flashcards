@@ -716,6 +716,8 @@ export type ChapterPreview = Schemas['ChapterPreviewOut'];
 export type WeekSummary = Schemas['WeekOut'];
 /** Time spent speaking (`POST /api/speaking`): a Situations conversation, or an audio lesson's turns. `key` is its own id, so one sent twice is kept once. */
 export type SpeakingLog = Schemas['SpeakingIn'];
+/** Something gone wrong on the phone, as sent to the server (missSync.ts): `answeredAt` is when, as the phone has it. */
+export type MissRecord = { key: string; language: Language; source: 'card' | 'forms'; reason: string; answeredAt: string };
 /** A chapter not opened yet, being made into texts, ready to read, or read to the end. */
 export type ChapterState = 'new' | 'making' | 'ready' | 'read';
 /**
@@ -842,6 +844,11 @@ export function createApi(
     grammarLesson: (id: string) => call<GrammarLesson>('GET', `/api/grammar/${encodeURIComponent(id)}/lesson`),
     rewriteGrammarLesson: (id: string) => call<GrammarLesson>('POST', `/api/grammar/${encodeURIComponent(id)}/lesson`),
     // The phone's practice answers (grammar_answers), so the server can tell when a practiced point is learned; one sent twice is kept once.
+    // What went wrong on the phone (a reason given on Again, a Forms practice miss), for the weekly review (missSync.ts).
+    sendMisses: (misses: MissRecord[]) =>
+      call<{ saved: number }>('POST', '/api/misses', {
+        misses: misses.map((m) => ({ key: m.key, language: m.language, source: m.source, reason: m.reason, at: m.answeredAt })),
+      }),
     sendGrammarAnswers: (answers: GrammarAnswer[]) =>
       call<{ saved: number }>('POST', '/api/grammar/answers', {
         answers: answers.map((a) => ({ point: a.pointId, drill: a.drillId, kind: a.kind, correct: a.correct, answered_at: a.answeredAt })),

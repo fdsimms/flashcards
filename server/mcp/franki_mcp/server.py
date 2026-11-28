@@ -7,7 +7,7 @@ from mcp.server.mcpserver import MCPServer
 from franki_speech.commons import Commons
 
 from . import audits as audits_module
-from . import forms, frequency, known_words, lint, native, pronunciation, skills, stress, tiers, tools
+from . import forms, frequency, known_words, lint, native, pronunciation, skills, stress, tiers, tools, week
 from . import reader as reader_tools
 from .audits import AuditStore
 from .collection import CollectionManager
@@ -50,4 +50,6 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     tiers.register(server, cm, client)
     # Which words the collection already has, matched by the forms each note lists.
     known_words.register(server, cm)
+    # The weekly review and the week's focus, the cards' side from the review log and the rest from Read & Listen.
+    week.register(server, cm, client)
     return server

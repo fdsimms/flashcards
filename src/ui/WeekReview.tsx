@@ -8,7 +8,7 @@ import { isSkillNote } from '../core/skillTag';
 import { answersFrom, durationText, type Answer } from '../core/stats';
 import type { Card as CardRow, DeckParams, Note } from '../core/types';
 import {
-  activeFocus, cardWeek, focusDrill, formsMisses, keptShare, missThemes, shiftWeek, sourcesText, studyWeekStart, weekKey, weekLanguages, weekRange, WEEK_DAYS,
+  activeFocus, cardWeek, focusDrill, formsMisses, serverMisses, keptShare, missThemes, shiftWeek, sourcesText, studyWeekStart, weekKey, weekLanguages, weekRange, WEEK_DAYS,
 } from '../core/week';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
@@ -20,6 +20,7 @@ import { Figure } from './Figure';
 import { haptic } from './haptics';
 import { Card, Divider, ErrorNote, Group, Help, Icon, Loading, Meter, Screen, Tappable } from './kit';
 import { radius, readable, space, type, useTheme } from './theme';
+import { sendMisses } from './missSync';
 import { markWeekSeen, saveWeekFocus, useWeekState } from './weekStorage';
 
 type Loaded = { start: Date; current: Date; dayStartsAtHour: number; notes: Map<string, Note>; cards: CardRow[]; answers: Answer[]; practice: Awaited<ReturnType<Repo['listPractice']>>; params: Map<string, DeckParams> };
@@ -96,7 +97,8 @@ export function WeekReview({ repo, api, decks }: {
   useEffect(() => {
     if (!api || !data || !language || !serverKey || server?.key === serverKey) return;
     let live = true;
-    api.week(language, data.start).then(
+    // This phone's misses first, so the week has them alongside the other devices'.
+    sendMisses(api, repo).then(() => api.week(language, data.start)).then(
       (summary) => { if (live) setServer({ key: serverKey, summary, problem: null }); },
       (e: unknown) => { if (live) setServer({ key: serverKey, summary: null, problem: failureText(e, { what: "Couldn't reach Read & Listen for the week's reading, listening and speaking.", next: 'Try again later.' }) }); },
     );
@@ -112,7 +114,14 @@ export function WeekReview({ repo, api, decks }: {
   const themes = useMemo(() => {
     if (!data || !language || !week || !end) return [];
     const mine = (noteId: string) => { const n = data.notes.get(noteId); return !!n && readerLanguageOf(n) === language; };
-    return missThemes({ cards: week.misses, forms: formsMisses(data.practice, mine, data.start, end), grammar: summary?.grammar ?? [], journal: summary?.journal ?? [] });
+    // The server's count of the reasons given on Again and Forms practice misses has every device's; this phone's own is the fallback.
+    const fromServer = summary ? serverMisses(summary.misses) : null;
+    return missThemes({
+      cards: fromServer?.cards ?? week.misses,
+      forms: fromServer?.forms ?? formsMisses(data.practice, mine, data.start, end),
+      grammar: summary?.grammar ?? [],
+      journal: summary?.journal ?? [],
+    });
   }, [data, language, week, end?.getTime(), summary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deck = language ? decks[language] : undefined;
@@ -124,7 +133,7 @@ export function WeekReview({ repo, api, decks }: {
   const choose = (key: string | null, label = '') => {
     if (!language) return;
     haptic.tap();
-    void saveWeekFocus(language, key ? { key, label, week: thisWeek } : null);
+    void saveWeekFocus(repo, language, key ? { key, label, week: thisWeek } : null);
   };
 
   const kept = week ? keptShare(week) : null;

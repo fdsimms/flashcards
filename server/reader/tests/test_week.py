@@ -98,3 +98,48 @@ def test_journal_corrections_are_counted_by_kind_within_the_week() -> None:
         ("case:instrumental", "Instrumental ending", None, 2),
         ("gender", "Gender", None, 1),
     ]
+
+
+def test_the_phones_misses_are_kept_once_and_counted_in_their_week() -> None:
+    c, _ = client()
+    misses = [
+        {
+            "key": "c:a@1",
+            "language": "pl",
+            "source": "card",
+            "reason": "ending",
+            "at": "2026-11-24T10:00:00.000Z",
+        },
+        {
+            "key": "c:b@1",
+            "language": "pl",
+            "source": "card",
+            "reason": "ending",
+            "at": "2026-11-25T10:00:00.000Z",
+        },
+        {
+            "key": "f:n:k@1",
+            "language": "pl",
+            "source": "forms",
+            "reason": "gender",
+            "at": "2026-11-25T11:00:00.000Z",
+        },
+        # The week before.
+        {
+            "key": "c:c@1",
+            "language": "pl",
+            "source": "card",
+            "reason": "gender",
+            "at": "2026-11-20T10:00:00.000Z",
+        },
+    ]
+    assert c.post("/api/misses", json={"misses": misses}).status_code == 401
+    assert c.post("/api/misses", json={"misses": misses}, headers=AUTH).json() == {"saved": 4}
+    assert c.post("/api/misses", json={"misses": misses}, headers=AUTH).json() == {"saved": 0}
+    bad = {**misses[0], "source": "elsewhere"}
+    assert c.post("/api/misses", json={"misses": [bad]}, headers=AUTH).status_code == 422
+    week = c.get("/api/week", params={"language": "pl", "start": START}, headers=AUTH).json()
+    assert week["misses"] == [
+        {"source": "card", "reason": "ending", "count": 2},
+        {"source": "forms", "reason": "gender", "count": 1},
+    ]

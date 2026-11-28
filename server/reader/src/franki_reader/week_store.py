@@ -1,7 +1,8 @@
 """A study week, for the app's weekly review (src/core/week.ts; docs/read-and-listen/architecture.md,
 "Weekly review"): time spent reading, listening and speaking in a language over [start, end), and
-what went wrong most in grammar drills and the journal. Reads what's already kept; the one thing
-kept for it alone is speaking time (`log_speaking`)."""
+what went wrong most: the reasons given on Again and Forms practice misses (sent by the phone,
+`add_misses`), grammar drills and the journal. Speaking time and the phone's misses are kept for it
+alone; the rest is read from what's already kept."""
 
 import sqlite3
 from collections import Counter
@@ -34,6 +35,53 @@ class JournalMisses:
     # The grammar point the kind is, when it is one.
     point: str | None
     count: int
+
+
+@dataclass(frozen=True)
+class Miss:
+    """One thing gone wrong on the phone (the `misses` table)."""
+
+    key: str
+    language: Code
+    source: str
+    reason: str
+    at: str
+
+
+@dataclass(frozen=True)
+class MissCount:
+    source: str
+    reason: str
+    count: int
+
+
+def add_misses(conn: sqlite3.Connection, misses: list[Miss]) -> int:
+    """Keeps misses sent by the phone, each key once; how many were new."""
+    with conn:
+        before = conn.total_changes
+        conn.executemany(
+            "INSERT OR IGNORE INTO misses (key, language, source, reason, at) VALUES (?, ?, ?, ?, ?)",
+            [(m.key, m.language, m.source, m.reason, m.at) for m in misses],
+        )
+        return conn.total_changes - before
+
+
+def phone_misses(
+    conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
+) -> list[MissCount]:
+    """The phone's misses in [start, end), counted by source and reason, most first. Their times are
+    the phone's, so they're read as times rather than compared as text."""
+    counts: Counter[tuple[str, str]] = Counter()
+    for source, reason, at_text in conn.execute(
+        "SELECT source, reason, at FROM misses WHERE language = ?", (language,)
+    ):
+        at = _utc(at_text)
+        if at is not None and start <= at < end:
+            counts[(source, reason)] += 1
+    return [
+        MissCount(source, reason, n)
+        for (source, reason), n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
 
 
 def log_speaking(

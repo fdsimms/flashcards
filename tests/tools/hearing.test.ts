@@ -5,7 +5,11 @@ import {
   hearingFromMisses, hearingPracticeLabel, needsRecording, practicedByHearing, soundsOf, spokenText, targetsFor, TONE_QUESTION_SHARE, TONE_SET,
   validFocus, voiceKey, weakestSound, type HearingLanguage,
 } from '../../src/tools/hearing';
+import { readFileSync } from 'node:fs';
+import { parseNorwegianTones, tonesOf } from '../../src/core/norwegianTones';
+import { YOUR_WORDS, yourToneSets } from '../../src/tools/norwegian/hearing';
 import { toneOfRoman } from '../../src/tools/thai/script';
+import { omniNote } from '../support/fixtures';
 import { TOOLS } from '../../src/tools/tools';
 
 const languages = Object.entries(HEARING) as [Language, HearingLanguage][];
@@ -95,7 +99,22 @@ describe('the word sets', () => {
   });
 
   it('is offered as a tool in exactly the languages that have sets', () => {
-    expect([...(TOOLS.find((t) => t.id === 'hearing')?.languages ?? [])].sort()).toEqual(['ja', 'pl', 'ru', 'th']);
+    expect([...(TOOLS.find((t) => t.id === 'hearing')?.languages ?? [])].sort()).toEqual(['de', 'el', 'es', 'fr', 'ja', 'nb', 'pl', 'ru', 'th']);
+  });
+
+  it("gives each Norwegian tone pair's words the tones the tone dictionary has, one each", () => {
+    const dictionary = parseNorwegianTones(readFileSync('assets/nb-tones/nb-tones.txt', 'utf8'));
+    for (const set of HEARING.nb!.sets.filter((s) => s.sound === TONE_SET)) {
+      expect(new Set(set.words.map((w) => w.tone)).size).toBe(set.words.length);
+      for (const w of set.words) expect(tonesOf(dictionary, w.word).map(String)).toEqual([w.tone]);
+    }
+  });
+
+  it("asks Norwegian for its own two tones, not Thai's five", () => {
+    const nb = HEARING.nb!;
+    expect(soundsOf(nb).filter((s) => s.group === 'tones').map((s) => s.label)).toEqual(['Tone 1', 'Tone 2']);
+    const pair = nb.sets.findIndex((s) => s.sound === TONE_SET);
+    expect(hearingPatterns(nb, { kind: 'tone', set: pair, target: 0 })).toEqual(['tone:1']);
   });
 });
 
@@ -207,5 +226,20 @@ describe("a session's misses", () => {
     expect(practicedByHearing('th', 'spelling')).toBe(false);
     expect(practicedByHearing('ru', 'stress')).toBe(false);
     expect(practicedByHearing(undefined, 'tone')).toBe(false);
+  });
+});
+
+describe("Norwegian's Your words", () => {
+  const dictionary = parseNorwegianTones(['# test', '0bønder1', '3ner2', '0hender3', '0hus1', '0jente2', ''].join('\n'));
+  const note = (Entry: string, Audio = `[sound:${Entry}.mp3]`) => omniNote({ Entry, Meaning: `${Entry} meaning`, Audio, Language: 'Norwegian' });
+
+  it('takes the deck\'s words of two syllables or more with one tone and a recording, each asked for its tone from its own recording', () => {
+    const sets = yourToneSets([note('bønner'), note('jente', ''), note('hender'), note('hus'), note('Bønner'), note('ukjent')], dictionary);
+    expect(sets).toEqual([{ sound: TONE_SET, group: YOUR_WORDS, toneOnly: true, words: [{ word: 'bønner', roman: 'bønner', meaning: 'bønner meaning', tone: '2', file: 'bønner.mp3' }] }]);
+    const lang: HearingLanguage = { ...HEARING.nb!, groups: [...HEARING.nb!.groups, { id: YOUR_WORDS, label: 'Your words' }], sets: [...HEARING.nb!.sets, ...sets] };
+    const q = drawHearing(lang, { kind: 'group', id: YOUR_WORDS }, undefined, seq(0, 0.99));
+    expect(q).toEqual({ kind: 'tone', set: HEARING.nb!.sets.length, target: 0 });
+    // Not recorded ahead: it plays its card's recording.
+    expect(allWords(lang).some((w) => w.file)).toBe(false);
   });
 });

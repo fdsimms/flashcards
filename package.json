@@ -61,6 +61,7 @@
     "typecheck": "tsc --noEmit",
     "verify": "tsc --noEmit && vitest run && TZ=Pacific/Kiritimati vitest run && git status --short",
     "catalog:skills": "UPDATE_SKILL_CATALOG=1 vitest run tests/tools/skillCatalog.test.ts",
+    "catalog:week": "UPDATE_WEEK_CATALOG=1 vitest run tests/core/weekCatalog.test.ts",
     "api:types": "cd server/reader && uv run python -m franki_reader.openapi && cd ../.. && node scripts/api-types.mjs"
   },
   "private": true,

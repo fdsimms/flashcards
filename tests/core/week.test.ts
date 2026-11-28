@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Answer } from '../../src/core/stats';
-import { activeFocus, cardWeek, focusDrill, formsMisses, keptShare, missThemes, parseWeekFocus, shiftWeek, sourcesText, studyWeekStart, weekKey, weekLanguages, weekRange } from '../../src/core/week';
+import { activeFocus, cardWeek, focusDrill, formsMisses, keptShare, serverMisses, missThemes, parseWeekFocus, shiftWeek, sourcesText, studyWeekStart, weekKey, weekLanguages, weekRange } from '../../src/core/week';
 
 const H = 4;
 const MONDAY = new Date(2026, 10, 23, 4);
@@ -85,6 +85,20 @@ describe("a week's languages and forms practice", () => {
   });
 });
 
+describe("the server's count of the phone's misses", () => {
+  it('splits it into the reasons given on Again and Forms practice, a missed sense as a meaning', () => {
+    const got = serverMisses([
+      { source: 'card', reason: 'ending', count: 3 },
+      { source: 'card', reason: 'sense:2', count: 1 },
+      { source: 'card', reason: 'meaning', count: 1 },
+      { source: 'forms', reason: 'gender', count: 2 },
+      { source: 'forms', reason: 'endings', count: 4 },
+    ]);
+    expect([...got.cards]).toEqual([['ending', 3], ['meaning', 2]]);
+    expect(got.forms).toEqual({ endings: 4, gender: 2 });
+  });
+});
+
 describe('what was missed most', () => {
   it('puts each source\'s misses under one name, most first', () => {
     const themes = missThemes({
@@ -116,6 +130,9 @@ describe('the focus', () => {
     expect(focusDrill('endings', 'pl', undefined)).toBeNull();
     expect(focusDrill('tone', 'th', undefined)).toEqual({ pathname: '/tool', params: { id: 'hearing', language: 'th', group: 'tones' } });
     expect(focusDrill('tone', 'pl', 'Polski')).toBeNull();
+    // Whatever Hearing sounds practices for a miss in the language, as Review's session end offers it.
+    expect(focusDrill('tone', 'nb', 'Norsk')).toEqual({ pathname: '/tool', params: { id: 'hearing', language: 'nb', group: 'tones' } });
+    expect(focusDrill('vowel-length', 'th', undefined)).toEqual({ pathname: '/tool', params: { id: 'hearing', language: 'th', group: 'vowels' } });
     expect(focusDrill('meaning', 'pl', 'Polski')).toBeNull();
     expect(focusDrill('journal:word_order', 'pl', 'Polski')).toBeNull();
     expect(focusDrill('grammar:no.such', 'pl', 'Polski')).toBeNull();
