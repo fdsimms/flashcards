@@ -1,0 +1,133 @@
+import { copyFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { redoChange, undoChange } from '../../src/anki/changeUndo';
+import { buildExport } from '../../src/anki/collection';
+import type { NoteStore } from '../../src/anki/noteService';
+import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveFilteredDeckRecorded, savePresetRecorded } from '../../src/anki/optionsUndo';
+import { loadPreset } from '../../src/anki/presetService';
+import { newFilteredDeck } from '../../src/core/filteredDeck';
+import { MemoryRepo } from '../../src/db/repo';
+import { importAnkiJson } from '../../src/import/ankiJson';
+import { reconcileIds } from '../../src/import/reconcile';
+import { readCollectionRows } from '../support/ankiRows';
+import { nodeSyncDb } from '../support/syncDb';
+
+const FIXTURE = join(__dirname, '..', 'fixtures', 'anki', 'collection.anki2');
+const NOW = new Date(2026, 10, 11, 12);
+const LATER = new Date(2026, 10, 11, 12, 5);
+const THAI = '👅 Languages::🐘 ภาษาไทย';
+
+async function franki() {
+  const dir = mkdtempSync(join(tmpdir(), 'optionsundo-'));
+  const kept = join(dir, 'collection.anki2');
+  copyFileSync(FIXTURE, kept);
+  const repo = new MemoryRepo();
+  // What the app's refresh does after these: Franki reads its decks from the collection again.
+  const readIn = async () => {
+    const data = reconcileIds(importAnkiJson(buildExport(await readCollectionRows(kept)), { now: NOW }), await repo.listNotes(), await repo.listCards());
+    await repo.saveNoteTypes(data.noteTypes ?? []);
+    await repo.applyAnkiCollection(data.notes, data.cards);
+    if (data.deckParams?.size) await repo.saveDeckParams(data.deckParams);
+    if (data.collectionSettings) await repo.saveCollectionSettings(data.collectionSettings);
+  };
+  await readIn();
+  const withDb = async <T,>(fn: (db: Awaited<ReturnType<typeof nodeSyncDb>>) => Promise<T>) => {
+    const db = await nodeSyncDb(kept, { unicase: true });
+    try { return await fn(db); } finally { db.close(); }
+  };
+  const store = Object.assign(repo, {
+    keptCollection: async () => ({}),
+    lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    withSyncConnection: withDb,
+  }) as NoteStore & MemoryRepo;
+  const sorted = <T,>(rows: T[]) => rows.map((r) => JSON.stringify(r)).sort();
+  /** The whole collection but `col`, and Franki's cards, deck settings and collection settings. */
+  const dump = async () => ({
+    ...(await withDb(async (db) => {
+      const out: Record<string, string[]> = {};
+      for (const t of ['notes', 'cards', 'revlog', 'graves', 'decks', 'deck_config', 'config', 'tags']) {
+        out[t] = sorted((await db.all<Record<string, unknown>>(`SELECT * FROM ${t}`)).map((r) => JSON.stringify(r, (_k, v) => (v instanceof Uint8Array ? [...v] : v))));
+      }
+      return out;
+    })),
+    frankiCards: sorted([...store.cards.values()]),
+    frankiParams: sorted([...store.deckParams]),
+    frankiSettings: [JSON.stringify(store.collectionSettingsValue)],
+  });
+  const run = (sql: string, ...args: (string | number)[]) => withDb((db) => db.run(sql, ...args));
+  return { store, readIn, dump, run };
+}
+
+/** Undo puts back exactly what was there, and Redo exactly what the change left. */
+async function roundTrip(store: NoteStore, dump: () => Promise<unknown>, change: Parameters<typeof undoChange>[1], before: unknown) {
+  const after = await dump();
+  expect(after).not.toEqual(before);
+  expect(await undoChange(store, change, LATER)).toBe(true);
+  expect(await dump()).toEqual(before);
+  expect(await redoChange(store, change, LATER)).toBe(true);
+  expect(await dump()).toEqual(after);
+}
+
+describe('Undo for Anki options, Scheduling and filtered decks', () => {
+  it('takes back a new retention, with the cards it rescheduled and their review log rows', async () => {
+    const { store, readIn, dump } = await franki();
+    const thai = await loadPreset(store, THAI, NOW);
+    const before = await dump();
+    const { result, change } = await savePresetRecorded(store, THAI, thai.presetId, { ...thai.options, desiredRetention: 0.95, newPerDay: 7 }, { reschedule: true, refresh: readIn }, NOW);
+    expect(result.rescheduled).toBe(2);
+    expect(change!.summary).toBe('Saved the options and rescheduled 2 cards.');
+    expect(change!.anki!.after.revlog).toHaveLength(2);
+    await roundTrip(store, dump, change!, before);
+  });
+
+  it('takes back a change to the scheduling settings', async () => {
+    const { store, dump } = await franki();
+    const before = await dump();
+    const { change } = await saveCollectionPrefsRecorded(store, { dayStartsAtHour: 6, learnAheadMinutes: 40 }, NOW);
+    expect(change!.summary).toBe('Saved the scheduling settings.');
+    await roundTrip(store, dump, change!, before);
+  });
+
+  it('takes back building a filtered deck, the deck itself included, then a rebuild and an empty', async () => {
+    const { store, readIn, dump } = await franki();
+    const start = await dump();
+    const built = await saveFilteredDeckRecorded(store, undefined, { ...newFilteredDeck('is:new'), name: 'New words' }, readIn, NOW);
+    expect(built.change!.summary).toBe('Built New words with 5 cards.');
+    await roundTrip(store, dump, built.change!, start);
+
+    const full = await dump();
+    const emptied = await emptyFilteredDeckRecorded(store, 'New words', readIn, NOW);
+    expect(emptied.change!.summary).toBe('Emptied New words: 5 cards went back to their own decks.');
+    await roundTrip(store, dump, emptied.change!, full);
+
+    // Emptied again by the redo: a rebuild puts the cards back in, and its undo takes them out again.
+    const empty = await dump();
+    const rebuilt = await rebuildFilteredDeckRecorded(store, 'New words', readIn, NOW);
+    await roundTrip(store, dump, rebuilt.change!, empty);
+  });
+
+  it("keeps to the rows a filtered deck changed: an answer to a card it didn't take doesn't stop Undo", async () => {
+    const { store, readIn, run } = await franki();
+    const { change } = await saveFilteredDeckRecorded(store, undefined, { ...newFilteredDeck('is:new'), name: 'New words' }, readIn, NOW);
+    expect(Object.keys(change!.anki!.after.cards ?? [])).toHaveLength(5);
+    // A review card, which `is:new` didn't gather, answered since.
+    await run('UPDATE cards SET reps = reps + 1, usn = -1 WHERE id = 1794408858014');
+    expect(await undoChange(store, change!, LATER)).toBe(true);
+    expect((await store.listCards()).filter((c) => c.filteredDeck === 'New words')).toHaveLength(0);
+  });
+
+  it("takes back Custom Study: a raised limit, and cards gathered into its session deck", async () => {
+    const { store, readIn, dump } = await franki();
+    const start = await dump();
+    const raised = await runCustomStudyRecorded(store, '🧠 Trivia', { kind: 'moreNew', count: 10 }, readIn, NOW);
+    expect(raised.change!.summary).toBe("Raised today's new card limit for 🧠 Trivia.");
+    await roundTrip(store, dump, raised.change!, start);
+
+    const before = await dump();
+    const gathered = await runCustomStudyRecorded(store, '🧠 Trivia', { kind: 'previewNew', days: 365 }, readIn, NOW);
+    expect(gathered.result.kind).toBe('deck');
+    await roundTrip(store, dump, gathered.change!, before);
+  });
+});

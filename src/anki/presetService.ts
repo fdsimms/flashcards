@@ -101,6 +101,7 @@ const CHANGED = "This deck's Anki options changed while you were editing them, e
  * and with `reschedule` every review card is given a new due date for it, Franki's own cards too
  * (`rescheduleFrankiCard`). `refresh` then reads Franki's decks from the kept collection again
  * (`refreshFromKeptCollection`), so the cards it changed show their new dates.
+ * For a change a person makes on a screen, call `savePresetRecorded` (optionsUndo.ts) instead, so it joins Undo (useUndo.ts).
  */
 export async function savePreset(
   store: NoteStore, deck: string, presetId: number, options: PresetOptions,

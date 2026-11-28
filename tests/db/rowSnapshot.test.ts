@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { DECK_TABLES, NOTE_TABLES, readRows, sameSnapshot, writeRows, type RowDb } from '../../src/db/rowSnapshot';
+import { changedOnly, DECK_TABLES, NOTE_TABLES, readRows, sameSnapshot, writeRows, type RowDb } from '../../src/db/rowSnapshot';
 
 /** The tables as sqliteRepo makes them (CREATE TABLE, then the migrations' columns). */
 function franki() {
@@ -14,7 +14,8 @@ function franki() {
     CREATE TABLE deck_settings (deck TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE form_practice (id INTEGER PRIMARY KEY AUTOINCREMENT, note_id TEXT NOT NULL, form_key TEXT NOT NULL,
       correct INTEGER NOT NULL, practiced_at TEXT NOT NULL, given TEXT);
-    CREATE TABLE confused_pairs (note_a TEXT NOT NULL, note_b TEXT NOT NULL, linked_at TEXT NOT NULL, PRIMARY KEY (note_a, note_b));`);
+    CREATE TABLE confused_pairs (note_a TEXT NOT NULL, note_b TEXT NOT NULL, linked_at TEXT NOT NULL, PRIMARY KEY (note_a, note_b));
+    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   const rowDb: RowDb = {
     all: async (sql, params) => db.prepare(sql).all(...(params as string[])) as Record<string, unknown>[],
     run: async (sql, params) => { db.prepare(sql).run(...(params as string[])); },
@@ -70,5 +71,26 @@ describe("Franki's rows for Undo", () => {
     expect(sameSnapshot(a, { cards: [...a.cards!].reverse() })).toBe(true);
     exec(`UPDATE cards SET suspended = 1 WHERE id = 'n1:r'`);
     expect(sameSnapshot(a, await readRows(rowDb, scope))).toBe(false);
+  });
+
+  it('narrows a broad read to the notes, decks and settings whose rows changed, and puts back only those', async () => {
+    const { rowDb, exec, dump } = franki();
+    exec(SEED + `INSERT INTO settings VALUES ('collection_settings', '{"dayStartsAtHour":4}'), ('swipe_to_rate', '1');`);
+    const scope = { noteIds: ['n1', 'n2', 'n3'], decks: ['Polski', 'Thai'], settingKeys: ['collection_settings'], tables: ['cards' as const, 'deck_params' as const, 'settings' as const] };
+    const before = await readRows(rowDb, scope);
+    exec(`UPDATE cards SET suspended = 1 WHERE id = 'n1:r'; UPDATE deck_params SET params = '{"w":2}' WHERE deck = 'Polski';
+      UPDATE settings SET value = '{"dayStartsAtHour":6}' WHERE key = 'collection_settings';`);
+    const changed = dump();
+    const narrowed = changedOnly(scope, before, await readRows(rowDb, scope));
+    expect(narrowed.scope).toEqual({ tables: scope.tables, noteIds: ['n1'], decks: ['Polski'], settingKeys: ['collection_settings'] });
+    expect(narrowed.before.cards).toHaveLength(2);
+    // A later change to a note outside it (n3, answered) is left as it is by Undo.
+    exec(`UPDATE cards SET state = 3 WHERE id = 'n3:f'`);
+    await writeRows(rowDb, narrowed.scope, narrowed.before);
+    const after = dump();
+    expect(after.cards).toContain('"id":"n3:f","note_id":"n3","kind":"f","suspended":0,"sched":"{}","state":3');
+    expect(after.cards).not.toEqual(changed.cards);
+    expect(sameSnapshot(await readRows(rowDb, narrowed.scope), narrowed.before)).toBe(true);
+    expect(after.deck_params).toContain('{\\"w\\":1}');
   });
 });

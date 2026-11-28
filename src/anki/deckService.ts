@@ -113,6 +113,7 @@ export async function deckDeletionPreview(store: NoteStore, deck: string): Promi
 /**
  * Deletes `deck` and every deck under it, with their cards and the notes left with none, as
  * Anki deletes a deck (`removeAnkiDeck`, `deckDeletion`). Review history stays in Anki, as there.
+ * For a change a person makes on a screen, call `deleteDeckRecorded` (changeUndo.ts) instead, so it joins Undo (useUndo.ts).
  */
 export async function deleteDeck(store: NoteStore, deck: string, refresh: () => Promise<void>, now: Date = new Date()): Promise<void> {
   const inAnki = (await store.keptCollection())

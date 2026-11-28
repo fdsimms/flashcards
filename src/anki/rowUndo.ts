@@ -23,6 +23,7 @@ const TABLES = {
   config: ['KEY'],
   tags: ['tag'],
   revlog: ['id'],
+  deck_config: ['id'],
 } as const;
 export type AnkiUndoTable = keyof typeof TABLES;
 
@@ -129,6 +130,27 @@ export function sameRows(a: AnkiRows, b: AnkiRows): boolean {
     }
   }
   return true;
+}
+
+/**
+ * The two captures with only the rows that differ between them, for a change read broadly (every card a
+ * filtered deck's search could gather): a row it didn't change needs nothing put back, and a later
+ * change to it (an answer) mustn't stand in the way of Undo.
+ */
+export function changedOnly(before: AnkiRows, after: AnkiRows): { before: AnkiRows; after: AnkiRows } {
+  const was = new Map<string, Row | null>();
+  for (const t of Object.keys(before) as AnkiUndoTable[]) for (const e of before[t] ?? []) was.set(`${t}:${keyId(e.key)}`, e.row);
+  const b: AnkiRows = {};
+  const a: AnkiRows = {};
+  for (const t of Object.keys(after) as AnkiUndoTable[]) {
+    for (const e of after[t] ?? []) {
+      const prior = was.get(`${t}:${keyId(e.key)}`) ?? null;
+      if (sameRow(prior, e.row)) continue;
+      (b[t] ??= []).push({ key: e.key, row: prior });
+      (a[t] ??= []).push(e);
+    }
+  }
+  return { before: b, after: a };
 }
 
 /**
