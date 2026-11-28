@@ -56,6 +56,8 @@ interface DrillState {
   /** When the question came up, and how long each answer took to give (to Show answer, or to the end of speaking it). */
   askedAt: number;
   times: number[];
+  /** Whether each answer in `times` was said aloud (`isSlow` gives those more time). */
+  spoken: boolean[];
   /** What the phone heard, when the answer was said aloud, and whether it's the answer. */
   heard?: { text: string; right: boolean };
   /** Which word fits: the word tapped (its index in the set), which is the answer to the question. */
@@ -84,12 +86,12 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     return { questions, at: Date.now() };
   }, [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<DrillState | null>(null);
-  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], askedAt: first.at, times: [], trail: [] } : null;
+  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
   const done = !!live && live.results.length >= live.total;
   const reveal = (heard?: string) => {
     if (!live || live.shown || !drill) return;
     setState({
-      ...live, shown: true, times: [...live.times, Date.now() - live.askedAt],
+      ...live, shown: true, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, heard !== undefined],
       heard: heard === undefined ? undefined : { text: heard, right: heardRight(live.question, heard, drill.language) },
     });
   };
@@ -103,10 +105,10 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     results: live?.results ?? [],
     done,
     /** Right throughout but slow (`SLOW_MS`): the reason Hard is outlined. */
-    slow: !!drill && done && isSlow(live!.times, drill.step.group),
+    slow: !!drill && done && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown) : undefined,
+    suggested: drill && done ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken) : undefined,
     show: () => reveal(),
     /** Which word fits: the word picked, by its index in the set. */
     picked: live?.picked,
@@ -115,7 +117,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     /** Which word fits: a word tapped. It's the answer, so the question is shown with it; Next marks it. */
     pick: (index: number) => {
       if (!live || live.shown || !drill) return;
-      setState({ ...live, shown: true, picked: index, times: [...live.times, Date.now() - live.askedAt] });
+      setState({ ...live, shown: true, picked: index, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
     },
     /** The answer said aloud: it's shown, with what was heard and whether that's it. */
     heardAnswer: (text: string) => reveal(text),
@@ -127,7 +129,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       // A dates drill's next round asks a month missed here first, until it's had right (`nextMonth`).
       if (live.question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, live.question.date.month, right);
       const missed = right ? live.missed : [...live.missed, live.question];
-      setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, askedAt: Date.now(), times: live.times, trail: [...live.trail, live] });
+      setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
       return last;
     },
     /** Whether an earlier question can be gone back to. */

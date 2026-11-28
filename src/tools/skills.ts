@@ -325,19 +325,22 @@ export function drillAnswer(q: DrillQuestion, language: Language): { everyday: P
  * Easy is theirs to choose. With Hard turned off (`hardShown` false) it must name a button that
  * is there: one miss is Again (Hard would tell FSRS it was remembered), and right but slow is Good.
  */
-export function suggestedRating(results: readonly boolean[], thinkMs: readonly number[] = [], group?: DrillGroup, hardShown = true): 1 | 2 | 3 {
+export function suggestedRating(results: readonly boolean[], thinkMs: readonly number[] = [], group?: DrillGroup, hardShown = true, spoken: readonly boolean[] = []): 1 | 2 | 3 {
   const missed = results.filter((r) => !r).length;
   // One miss is Hard only when something else was right: a single question missed is Again.
   if (missed) return missed === 1 && results.length > 1 && hardShown ? 2 : 1;
-  return group && hardShown && isSlow(thinkMs, group) ? 2 : 3;
+  return group && hardShown && isSlow(thinkMs, group, spoken) ? 2 : 3;
 }
 
 /**
  * How long answering may take, per question, before an all-right drill counts as slow: telling the
  * time or a price is about speed as much as being right, so a right answer worked out slowly is Hard.
- * The time is from the question coming up to Show answer, or to the end of speaking it.
+ * The time is from the question coming up to Show answer, or to the end of speaking it; a spoken
+ * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
+ * (the owner's choice, 28 November 2026, #684).
  */
 export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000 };
+export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
 export function medianMs(times: readonly number[]): number | undefined {
@@ -347,8 +350,9 @@ export function medianMs(times: readonly number[]): number | undefined {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-export function isSlow(times: readonly number[], group: DrillGroup): boolean {
-  const m = medianMs(times);
+/** `spoken[i]`: whether question i was answered aloud, which gets `SPOKEN_EXTRA_MS` more. */
+export function isSlow(times: readonly number[], group: DrillGroup, spoken: readonly boolean[]): boolean {
+  const m = medianMs(times.map((t, i) => (spoken[i] ? t - SPOKEN_EXTRA_MS : t)));
   return m !== undefined && m > SLOW_MS[group];
 }
 
