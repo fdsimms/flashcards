@@ -375,7 +375,7 @@ export interface paths {
          * Get Book
          * @description A book's chapters, each with how much of it the deck knows now (null while there's no
          *     word list), its reading time, and whether it's opened, being made, ready or read; `text_id`
-         *     is the text to open it on (its first not read).
+         *     is the text to open it on (its first not read), and `unread` its texts still to read.
          */
         get: operations["get_book_api_books__book_id__get"];
         put?: never;
