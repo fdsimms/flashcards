@@ -79,6 +79,12 @@ MAX_DAILY_GOAL = 9999  # MAX_DAILY_GOAL in src/core/dailyGoal.ts
 # so a new note is recorded the same wherever it's added. Kept in the collection because the phone's own
 # Voices choice is stored on the phone, where the MCP can't read it.
 AUDIO_VOICES_KEY = "frankiAudioVoices"
+# Languages with no voice of their own, by the Language field's name, to the code their voice is saved under:
+# a nearby language's Azure voice, Finnish for Toki Pona (#932). The app has no Settings > Voices row for one,
+# so it records them from this saved voice too (`STAND_IN_LANGUAGES` in src/core/recording.ts, the same names).
+STAND_IN_CODES = {"toki pona": "tok"}
+# Every language a voice can be saved for, by name.
+VOICE_CODES = {**LANGUAGE_CODES, **STAND_IN_CODES}
 # Franki's "Flag for an agent" (src/core/agentFlag.ts): the purple flag on a card, a flag::<reason> tag on its
 # note and, when the user typed one, a flagnote::<hex> tag with their note (its UTF-8 bytes in lowercase hex,
 # since a tag can't hold a space and Anki merges tags that differ only by case).
@@ -587,7 +593,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     continue
                 if SOUND.search(note["Audio"]):
                     continue
-                languages[r["note_id"]] = LANGUAGE_CODES.get(_text(col, note["Language"]).strip().lower(), "")
+                languages[r["note_id"]] = VOICE_CODES.get(_text(col, note["Language"]).strip().lower(), "")
             return voices, languages
 
         voices, languages = await cm.read(survey)
@@ -1728,13 +1734,14 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     @server.tool(annotations=WRITE)
     async def set_audio_voice(language: str, voice: str | None = None, rate: float = 1.0, locale: str | None = None) -> dict[str, Any]:
         """Saves the Azure voice that add_notes records a language's new notes with (`language` is the
-        notes' Language field, e.g. "thai", or its code, "th"). Pass no voice to remove it, so that language's new
+        notes' Language field, e.g. "thai", or its code, "th"; "toki pona", which has no voice of its own, takes a
+        nearby language's, Finnish). Pass no voice to remove it, so that language's new
         notes get no recording. `rate` is the speed (0.5 to 2.0, 1 is normal); `locale` ("th-TH") only
         for a Multilingual voice, as in add_tts_audio. Choose the voice with list_voices, and use the
         one Franki's Settings, Voices has for the language so its cards sound alike. It applies to
         notes added from now on; record the older ones with add_tts_audio."""
         named = language.strip().lower()
-        key = LANGUAGE_CODES.get(named) or (named if named in LANGUAGE_CODES.values() else "")
+        key = VOICE_CODES.get(named) or (named if named in VOICE_CODES.values() else "")
         if not key:
             raise ToolError("Say which language: the notes' Language field (thai) or its code (th).")
         setting: dict[str, Any] | None = None

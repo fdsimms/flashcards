@@ -5,7 +5,7 @@ import type { AnkiDeckStudied } from '../core/queue';
 import { queryCollectionRows, type CollectionRows } from '../anki/collection';
 import { dailyGoalsByName, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalReplaced } from '../anki/dailyGoals';
 import { gatesByName, setAnkiProgressGate } from '../anki/progressGates';
-import { setAnkiAudioVoice, type AudioVoice } from '../anki/audioVoices';
+import { audioVoicesFromConfig, setAnkiAudioVoice, type AudioVoice } from '../anki/audioVoices';
 import { NATIVE_OFF, nativeConfigFromValue, setAnkiNativeRecordings, type NativeRecordingsConfig } from '../anki/nativeRecordings';
 import { setAnkiSkillSettings, skillSettingsByName, type SkillSettings } from '../anki/skillSettings';
 import { ankiFolder, keptCollectionFile, pathOf, workFolder } from '../anki/files';
@@ -126,6 +126,8 @@ export interface AnkiLink {
    * there is nothing yet for the MCP to read. Waits for the lock.
    */
   setAnkiAudioVoice(language: string, voice: AudioVoice | null, now?: Date): Promise<void>;
+  /** Those voices, by language code; none without a collection. Read without the lock. */
+  ankiAudioVoices(): Promise<Map<string, AudioVoice>>;
   /** Whether words get native speakers' recordings (`src/anki/nativeRecordings.ts`); off without a collection. Read without the lock. */
   ankiNativeRecordings(): Promise<NativeRecordingsConfig>;
   /** Saves that setting in the kept collection; nothing without one. */
@@ -465,6 +467,13 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
     setAnkiAudioVoice: async (language, voice, now = new Date()) => {
       if (!keptCollectionFile().exists) return;
       await lockAnki(() => link.withSyncConnection((c) => setAnkiAudioVoice(c, language, voice, now)));
+    },
+
+    async ankiAudioVoices() {
+      await attach();
+      if (!attached) return new Map();
+      const row = await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.audioVoices);
+      return audioVoicesFromConfig(row?.val);
     },
 
     async ankiNativeRecordings() {

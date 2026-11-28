@@ -65,7 +65,9 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   a language code to `{voice, rate}`). The app writes a language's entry when its Azure voice is chosen
   in Settings > Voices (`src/anki/audioVoices.ts`, the same key), because that choice is stored on the
   phone where the MCP can't read it; `set_audio_voice` writes it too. Each side changes only the
-  language it was given. A failed recording never fails the add: it's the result's `audio_error`.
+  language it was given. A failed recording never fails the add: it's the result's `audio_error`. A language
+  no voice speaks (Toki Pona, `STAND_IN_CODES`) has no Voices row, so its entry is set only through the MCP and
+  the phone reads it from there (`STAND_IN_LANGUAGES`, `src/core/recording.ts`; a test keeps the two in step).
 - **Content audits are judgment checks, remembered per item** (`audits.py`, one TOML file per audit
   in `audit_definitions/`): what's kept is which version of each check passed which content (a hash
   of what the checks read), not when a run happened, so an item added or changed since, or a check

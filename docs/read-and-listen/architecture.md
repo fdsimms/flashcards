@@ -1146,8 +1146,13 @@ with no voices (`Language.speaks` is false in `languages.py`), and that is what 
   common fields only, and the `Language` field comes out as `toki pona`, as in the deck's own notes
   (`test_note_queue.py`). Quick add and the other lists of languages don't offer it, since they walk
   `decks`.
-- **A tapped word is said by the phone's English voice** when its note has no recording
-  (`GLOSS_ONLY.tok.speech`), which reads Toki Pona's spelling well enough for a single word.
+- **A tapped word is said by the phone's Finnish voice** when it has no recording (`GLOSS_ONLY.tok.voice`;
+  the owner's choice, 28 November 2026, #932): Finnish has every Toki Pona sound and reads its spelling as
+  written. Its keyboard and VoiceOver stay English (`speech`). Every word in the deck has a speaker's
+  recording from Lipu Linku, so this is for a word with no note.
+- **A new note in it is recorded in a Finnish Azure voice**, the same choice: the voice saved for `tok` in the
+  collection's `frankiAudioVoices` (set with the MCP's `set_audio_voice`), which both the MCP's `add_notes` and
+  the phone read (`STAND_IN_LANGUAGES`, `src/core/recording.ts`), since Settings, Voices has no Toki Pona row.
 
 ### Japanese
 

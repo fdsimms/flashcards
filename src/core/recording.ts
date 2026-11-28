@@ -43,15 +43,50 @@ export function recordingRequest(note: Note): RecordingRequest {
   return { text: recordingText(note), ...(language ? { language } : {}), ...(reading ? { reading } : {}) };
 }
 
+/**
+ * Languages with no voice of their own, by the Language field's name, to the code their recording voice
+ * is kept under in the collection (`frankiAudioVoices`, src/anki/audioVoices.ts). Settings, Voices has no
+ * row for one, so its voice is the collection's, set with the MCP's `set_audio_voice`: a nearby
+ * language's voice, Finnish for Toki Pona, whose sounds are all Finnish's (the owner's choice, 28
+ * November 2026, #932). The MCP knows the same names (`STAND_IN_CODES` in server/mcp/franki_mcp/tools.py).
+ */
+export const STAND_IN_LANGUAGES: Readonly<Record<string, string>> = { 'toki pona': 'tok' };
+
+/** What a note's recording voice is chosen by: its language's key (`languageKey`), or a stand-in's code. */
+export function recordingKey(note: Note): string | undefined {
+  const named = STAND_IN_LANGUAGES[htmlToText(note.fields.Language ?? '').normalize('NFC').trim().toLowerCase()];
+  if (named) return named;
+  const lang = speechLangFor(note);
+  return lang ? languageKey(lang) : undefined;
+}
+
 /** Whether a note can be recorded and has no recording yet. */
 export function needsRecording(note: Note): boolean {
-  return isOmnilanguage(note) && !soundFiles(note.fields.Audio).length && !!recordingText(note) && !!speechLangFor(note);
+  return isOmnilanguage(note) && !soundFiles(note.fields.Audio).length && !!recordingText(note) && !!recordingKey(note);
 }
 
 /** The Azure voice chosen to record a note's language with, if one is. */
 export function recordingVoice(note: Note, settings: VoiceSettings): string | undefined {
-  const lang = speechLangFor(note);
-  return lang ? settings[languageKey(lang)]?.azureVoice : undefined;
+  const key = recordingKey(note);
+  return key ? settings[key]?.azureVoice : undefined;
+}
+
+/**
+ * Settings, Voices' choices with each stand-in language's recording voice added from the collection
+ * (`STAND_IN_LANGUAGES`), since Settings, Voices has no row to choose one in.
+ */
+export function withStandInVoices(settings: VoiceSettings, collection: ReadonlyMap<string, { voice: string }>): VoiceSettings {
+  const out = { ...settings };
+  for (const code of Object.values(STAND_IN_LANGUAGES)) {
+    const voice = collection.get(code)?.voice;
+    if (voice) out[code] = { ...out[code], azureVoice: voice };
+  }
+  return out;
+}
+
+/** Whether a language key is a stand-in's (`STAND_IN_LANGUAGES`), whose voice is set through the MCP rather than Settings, Voices. */
+export function isStandIn(key: string): boolean {
+  return Object.values(STAND_IN_LANGUAGES).includes(key);
 }
 
 /** Python's str() of a float, which the MCP's file names are made with: 1.0, 0.9. */
@@ -91,7 +126,7 @@ export function planRecordings(notes: Note[], settings: VoiceSettings): Recordin
     const voice = recordingVoice(note, settings);
     if (voice) plan.ready.push({ note, voice });
     else {
-      const key = languageKey(speechLangFor(note)!);
+      const key = recordingKey(note)!;
       plan.noVoice.set(key, (plan.noVoice.get(key) ?? 0) + 1);
     }
   }

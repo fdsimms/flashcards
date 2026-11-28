@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsRecording, planRecordings, recordingName, recordingRequest, recordingText, recordingVoice, withRecording } from '../../src/core/recording';
+import { needsRecording, planRecordings, recordingKey, recordingName, recordingRequest, recordingText, recordingVoice, withRecording, withStandInVoices } from '../../src/core/recording';
 import { omniNote } from '../support/fixtures';
 
 describe('recording a card with an Azure voice', () => {
@@ -48,5 +48,20 @@ describe('recording a card with an Azure voice', () => {
     const plan = planRecordings([omniNote(), polish, done], settings);
     expect(plan.ready.map((r) => [r.note.id, r.voice])).toEqual([['n1', 'th-TH-PremwadeeNeural']]);
     expect([...plan.noVoice]).toEqual([['pl', 1]]);
+  });
+
+  it("records Toki Pona, which no voice speaks, in the voice the collection keeps for it (#932)", () => {
+    const toki = { ...omniNote({ Entry: 'kili', Language: 'toki pona', Transliteration: '' }), id: 't', deck: '👅 Languages::🙂 toki pona' };
+    expect(recordingKey(toki)).toBe('tok');
+    expect(needsRecording(toki)).toBe(true);
+    // Settings, Voices has no row for it, so a Finnish voice chosen there for Finnish doesn't reach it.
+    expect(recordingVoice(toki, { fi: { azureVoice: 'fi-FI-HarriNeural' } })).toBeUndefined();
+    expect([...planRecordings([toki], {}).noVoice]).toEqual([['tok', 1]]);
+    const collection = new Map([['tok', { voice: 'fi-FI-SelmaNeural' }], ['th', { voice: 'th-TH-NiwatNeural' }]]);
+    const settings = withStandInVoices({ th: { azureVoice: 'th-TH-PremwadeeNeural' } }, collection);
+    expect(recordingVoice(toki, settings)).toBe('fi-FI-SelmaNeural');
+    // A language Settings, Voices covers keeps the phone's own choice.
+    expect(recordingVoice(omniNote(), settings)).toBe('th-TH-PremwadeeNeural');
+    expect(recordingRequest(toki)).toEqual({ text: 'kili' });
   });
 });
