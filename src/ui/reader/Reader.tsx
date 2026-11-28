@@ -71,6 +71,8 @@ import { Speaker, speakerSize } from './ReadSpeaker';
 import { useKeepPlaying } from './useKeepPlaying';
 import { useLinePlayback } from './useLinePlayback';
 import { LinePitchLine } from './LinePitchLine';
+import { useAccentDictionary } from '../accentDictionaryFile';
+import { accentsOf, readingWithAccents } from '../../core/accentDictionary';
 import { useConnectionProblem } from '../connection';
 import { idleRecording, RecordIconButton, RecordYourself } from '../RecordYourself';
 import type { SelfRecording } from '../useSelfRecording';
@@ -1283,6 +1285,8 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   // The meaning looked up for the tapped word: null while it's being asked for, '' when there is none to show.
   const [looked, setLooked] = useState<string | null>('');
   useEffect(() => { setPopHeight(0); setShowForm(false); setRevealed(false); setPicked(null); setSide(null); }, [tapped]);
+  // A Japanese word's reading with its accent, once the accent dictionary is downloaded (Settings, Speaking).
+  const accentDictionary = useAccentDictionary();
   useEffect(() => {
     if (!tapped || side || popHeight <= 0) return;
     setSide(tapped.y - POPOVER_GAP - popHeight >= insets.top + space.s ? 'above' : 'below');
@@ -1361,7 +1365,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
                   <Text style={{ ...type.subhead, color: c.textSecondary }}>{(tapped.word.form && helperNote(tapped.word.form)) || tapped.word.contraction}</Text>
                 ) : null}
                 {tapped.word.form && language ? <ReadFormChip name={tapped.word.form.name} onPress={() => setShowForm(true)} /> : null}
-                {tapped.word.translit ? <Text style={{ ...type.body, color: c.textSecondary }} selectable>{tapped.word.translit}</Text> : null}
+                {tapped.word.translit ? <Text style={{ ...type.body, color: c.textSecondary }} selectable>{(language === 'ja' && accentDictionary && readingWithAccents(tapped.word.translit, accentsOf(accentDictionary, tapped.word.text, tapped.word.translit))) || tapped.word.translit}</Text> : null}
                 {tapped.word.kanji?.length ? <ReadKanji kanji={tapped.word.kanji} /> : null}
                 <ReadFrequency word={tapped.word} />
                 {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(tapped.word) || (wordStatus(tapped.word) === COMMON_WORD_STATUS && wordFrequency(tapped.word)) ? null : (

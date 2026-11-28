@@ -6,6 +6,7 @@ import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, Text,
 import { FLAG_NAMES, flagLabel, noteCards, type CardState } from '../core/cardState';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
+import { accentsOf, readingWithAccents, withAccentOnReading } from '../core/accentDictionary';
 import { autoplayFor, canRecordYourself, isOmnilanguage, playbackFor, renderCard, speechLangFor, type Playback } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
@@ -43,6 +44,7 @@ import { cardFontsBase } from '../media/cardFonts';
 import { useKeyboardInset } from './useKeyboardInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
+import { useAccentDictionary } from './accentDictionaryFile';
 import { mediaBaseUri, mediaFileUri } from '../media/mediaFiles';
 import { mathjaxUri } from '../media/mathjax';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -571,10 +573,16 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const wanted = useMemo(() => wantedLines(notes.values()), [notes]);
   const readingLineFor = useReadingLines(glossing, queue?.order, notes);
   // The card as drawn, its answer side with a line from a text read under the note's own example (reader/readingLines.ts).
+  // The Japanese accent dictionary, once downloaded (Settings, Speaking): a card's reading shows its accent.
+  const accentDictionary = useAccentDictionary();
   const rendered = useMemo(() => {
     const drawn = current && note && !page ? renderCard(note, current.kind, wanted.get(note.id)) : undefined;
-    return drawn ? { ...drawn, back: { ...drawn.back, blocks: withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)) } } : undefined;
-  }, [current, note, page, wanted, readingLineFor]);
+    if (!drawn) return undefined;
+    const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? htmlToText(note!.fields.KanaReading ?? '').trim() : '';
+    const marked = kana ? readingWithAccents(kana, accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana)) : '';
+    const back = withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), marked);
+    return { ...drawn, back: { ...drawn.back, blocks: back } };
+  }, [current, note, page, wanted, readingLineFor, accentDictionary]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
   const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined);
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
