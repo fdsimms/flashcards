@@ -479,6 +479,12 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'swipe_to_rate'");
       return r?.value === '1';
     },
+    async gestures() {
+      return (await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'gestures'"))?.value ?? null;
+    },
+    async saveGestures(json) {
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('gestures', ?)", json);
+    },
     async saveSwipeToRate(on) {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('swipe_to_rate', ?)", on ? '1' : '0');
     },

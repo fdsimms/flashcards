@@ -81,7 +81,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'vacation', page: 'today', label: 'Vacation mode', keywords: ['pause', 'break', 'away'], route: '/vacation' },
 
   { id: 'answerButtons', page: 'decks', label: 'Answer buttons', keywords: ['again', 'hard', 'good', 'easy', 'rating'], route: '/answer-buttons' },
-  { id: 'swipe', page: 'decks', label: 'Swipe to answer', keywords: ['gesture', 'drag', 'good', 'again'] },
+  { id: 'swipe', page: 'decks', label: 'Taps and swipes', keywords: ['swipe to answer', 'gesture', 'drag', 'tap areas', 'tap zones', 'good', 'again'], route: '/gestures' },
   { id: 'hints', page: 'decks', label: 'Show romanization and translation', keywords: ['romaji', 'hint', 'answer'] },
   { id: 'hook', page: 'decks', label: 'Ask for your own mnemonic', keywords: ['hook', 'memory hint'] },
   { id: 'showIntervals', page: 'decks', label: 'Show intervals on answer buttons', keywords: ['next review time', 'estimate', 'hide'] },

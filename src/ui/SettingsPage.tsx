@@ -79,7 +79,6 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
 
 function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => void }) {
   const [buttons, setButtons] = useState<AnswerButtons>();
-  const [swipe, setSwipe] = useState<boolean>();
   const [hints, setHints] = useState<boolean>();
   const [hook, setHook] = useState<boolean>();
   const [senseCount, setSenseCount] = useState<boolean>();
@@ -91,7 +90,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
     repo.thaiTextSize().then(setThaiSize).catch(() => undefined);
     repo.furiganaMode().then(setFurigana).catch(() => undefined);
   }, [repo]));
-  useEffect(() => { repo.swipeToRate().then(setSwipe); repo.showCardHints().then(setHints); repo.askOwnHook().then(setHook); repo.showSenseCount().then(setSenseCount); }, [repo]);
+  useEffect(() => { repo.showCardHints().then(setHints); repo.askOwnHook().then(setHook); repo.showSenseCount().then(setSenseCount); }, [repo]);
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
   const save = async (write: () => Promise<void>, show: () => void) => {
@@ -106,13 +105,8 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
     <>
       <Group>
         <NavRow first label="Answer buttons" loading={buttons === undefined} detail={ANSWER_BUTTON_CHOICES.find((x) => x.value === buttons)?.label} onPress={() => onOpen('/answer-buttons')} />
-        {/* Every card swipes, a template card's answer too, so it sits with the answer buttons rather than the Omnilanguage section. */}
-        <SwitchRow
-          label="Swipe to answer"
-          hint="After the answer is shown, drag the card right for Good or left for Again."
-          value={!!swipe}
-          onValueChange={(on) => save(() => repo.saveSwipeToRate(on), () => setSwipe(on))}
-        />
+        {/* Swipe to answer and the tap areas, for every card, so they sit with the answer buttons rather than the Omnilanguage section. */}
+        <NavRow label="Taps and swipes" detail="Swipe to answer, and what a tap or swipe does" onPress={() => onOpen('/gestures')} />
       </Group>
       <Section footer={<Help>These apply to Omnilanguage cards. Other note types use the answer buttons and their own templates.</Help>}>
         <Group>
