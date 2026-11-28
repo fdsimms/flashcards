@@ -19,10 +19,16 @@ export interface SharedItem {
   /**
    * Chosen on the extension's card: read it in Read & Listen (Your own text), add it as words (Quick add), or look it up
    * (Look up). A YouTube video's link is `video` without a choice (its `text` is the link), for Add a video, and an Apple
-   * Podcasts link `podcast`, for Add a podcast.
+   * Podcasts link `podcast`, for Add a podcast. A photo or screenshot is `photo` without a choice, for Read a photo: its
+   * `text` is empty and `file` names the image.
    */
-  kind: 'read' | 'words' | 'lookup' | 'video' | 'podcast';
+  kind: 'read' | 'words' | 'lookup' | 'video' | 'podcast' | 'photo';
   text: string;
+  /**
+   * A photo's image: its path in the App Group as the extension writes it (`photos/<id>.jpg`), and once taken, the file
+   * the app moved it to (src/ui/shareInbox.ts), deleted with the share.
+   */
+  file?: string;
   /** A Safari page's title, when it came from one. */
   title?: string;
   url?: string;
@@ -36,13 +42,16 @@ export function parseShares(raw: unknown): SharedItem[] {
   const out: SharedItem[] = [];
   for (const x of raw) {
     if (!x || typeof x !== 'object') continue;
-    const { id, kind, text, title, url, sharedAt } = x as Record<string, unknown>;
-    if (typeof id !== 'string' || !id || (kind !== 'read' && kind !== 'words' && kind !== 'lookup' && kind !== 'video' && kind !== 'podcast')) continue;
-    if (typeof text !== 'string' || !text.trim() || typeof sharedAt !== 'number' || !Number.isFinite(sharedAt)) continue;
+    const { id, kind, text, title, url, sharedAt, file } = x as Record<string, unknown>;
+    if (typeof id !== 'string' || !id || (kind !== 'read' && kind !== 'words' && kind !== 'lookup' && kind !== 'video' && kind !== 'podcast' && kind !== 'photo')) continue;
+    if (typeof sharedAt !== 'number' || !Number.isFinite(sharedAt)) continue;
+    // A photo is its image, with no text; anything else is its text.
+    if (kind === 'photo' ? typeof file !== 'string' || !file : typeof text !== 'string' || !text.trim()) continue;
     out.push({
-      id, kind, text, sharedAt,
+      id, kind, text: typeof text === 'string' ? text : '', sharedAt,
       ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
       ...(typeof url === 'string' && url ? { url } : {}),
+      ...(kind === 'photo' ? { file: file as string } : {}),
     });
   }
   return out;
@@ -108,9 +117,9 @@ export function shareSource(item: Pick<SharedItem, 'url'>): string {
   return 'Shared from another app';
 }
 
-/** What Today's banner calls it: the page's title, else the start of the text. */
+/** What Today's banner calls it: the page's title, else the start of the text, else (a photo, with none) "A photo". */
 export function shareName(item: Pick<SharedItem, 'title' | 'text'>): string {
-  const name = item.title ?? item.text.replace(/\s+/g, ' ').trim();
+  const name = (item.title ?? item.text.replace(/\s+/g, ' ').trim()) || 'A photo';
   return name.length > 60 ? `${name.slice(0, 59).trimEnd()}…` : name;
 }
 

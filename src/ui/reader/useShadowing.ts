@@ -1,10 +1,9 @@
-import { File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { failureText } from '../../core/failure';
 import type { Api, ReaderText } from '../../reader/api';
 import { nextShadowLine, shadowStart, shadowTick } from '../../reader/shadow';
 import { LISTENING_MODE } from '../listeningAudio';
 import { useSelfRecording, type SelfRecording } from '../useSelfRecording';
+import { useLineFile } from './useLineFile';
 import type { Media } from './VideoPane';
 
 /** What the player is doing for the shadowed line: playing it, playing it before your take (Both), or waiting for your turn. */
@@ -46,14 +45,14 @@ export function useShadowing({ api, text, media, current }: {
   const [on, setOn] = useState(false);
   const [line, setLine] = useState(-1);
   const [phase, setPhase] = useState<ShadowPhase>('turn');
-  const [clip, setClip] = useState<{ line: number; uri: string } | null>(null);
-  const [clipError, setClipError] = useState<string | null>(null);
   const live = useRef({ on, line, phase, begun: false });
   live.current = { ...live.current, on, line, phase };
   const times = text?.video?.times ?? text?.podcast?.times ?? [];
   const timesNow = useRef(times);
   timesNow.current = times;
-  const clipUri = clip && clip.line === line ? clip.uri : null;
+  // A podcast's line as a file, for the pitch line and Compare (useLineFile).
+  const podcast = on && !!text?.podcast && line >= 0;
+  const { uri: clipUri, error: clipError } = useLineFile(api, podcast && text ? text.id : null, podcast ? line : null);
 
   const rec = useSelfRecording(on && text && line >= 0 ? `${text.id}:shadow:${line}` : null, LISTENING_MODE, {
     onBeforeAudio: () => media.current?.pause(),
@@ -107,37 +106,6 @@ export function useShadowing({ api, text, media, current }: {
     if (now.phase === 'both') recNow.current.playTake();
     setPhase('turn');
   }, [media]);
-
-  // A podcast's line as a file, for the pitch line and Compare. Kept in the caches folder while the
-  // screen is open, and deleted when it closes.
-  const made = useRef(new Set<string>());
-  const podcast = !!text?.podcast;
-  const textId = text?.id;
-  useEffect(() => {
-    if (!on || !podcast || textId === undefined || line < 0) return;
-    let current = true;
-    setClipError(null);
-    void (async () => {
-      try {
-        const file = new File(Paths.cache, `shadow-${textId}-${line}.mp3`);
-        if (!file.exists) {
-          const bytes = await api.lineClip(textId, line);
-          file.create({ overwrite: true });
-          await file.write(bytes);
-          made.current.add(file.uri);
-        }
-        if (current) setClip({ line, uri: file.uri });
-      } catch (e) {
-        if (current) setClipError(failureText(e, { what: "Couldn't fetch the line's clip, so there's no pitch line.", next: 'The line still plays from the episode.' }));
-      }
-    })();
-    return () => { current = false; };
-  }, [on, podcast, textId, line, api]);
-  useEffect(() => () => {
-    for (const uri of made.current) {
-      try { new File(uri).delete(); } catch { /* already gone */ }
-    }
-  }, []);
 
   return { on, line, phase, rec, clipUri, clipError, toggle, playLine, both, next, onTime };
 }

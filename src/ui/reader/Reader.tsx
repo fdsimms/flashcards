@@ -70,6 +70,7 @@ import { WordActionGroup, WordActionRow, WordPlayButton } from './ReadWordAction
 import { Speaker, speakerSize } from './ReadSpeaker';
 import { useKeepPlaying } from './useKeepPlaying';
 import { useLinePlayback } from './useLinePlayback';
+import { LinePitchLine } from './LinePitchLine';
 import { useConnectionProblem } from '../connection';
 import { idleRecording, RecordIconButton, RecordYourself } from '../RecordYourself';
 import type { SelfRecording } from '../useSelfRecording';
@@ -708,7 +709,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           {hasAudio ? (
             <PlayerBar playing={sounding} current={current} total={text.lines.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(text.lines, i); if (to !== null) playLine(to, true); }}
               rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={startOver}
-              rec={current !== null ? self : null} />
+              rec={current !== null ? self : null}
+              pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} />} />
           ) : <Help>No audio for this text.</Help>}
         </>
       ) : undefined}
@@ -1397,7 +1399,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   );
 }
 
-function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rate, slowOffered, repeat, played, loopText, breaking, silentLine, onToggle, onRate, onRepeat, onLoop, onStartOver, rec }: {
+function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rate, slowOffered, repeat, played, loopText, breaking, silentLine, onToggle, onRate, onRepeat, onLoop, onStartOver, rec, pitch }: {
   playing: boolean;
   current: number | null;
   total: number;
@@ -1426,6 +1428,8 @@ function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rat
   onStartOver: () => void;
   /** Record yourself, once a line has played. */
   rec: SelfRecording | null;
+  /** Its pitch line, under the take (LinePitchLine). */
+  pitch?: React.ReactNode;
 }) {
   const c = useTheme();
   // The line under a finger on the scrubber, shown in the label until it lifts.
@@ -1511,6 +1515,7 @@ function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rat
           <RecordYourself rec={rec} label={`Record line ${current + 1}`} size="player" />
         </View>
       ) : null}
+      {rec && current !== null && !idleRecording(rec) ? pitch : null}
     </View>
   );
 }

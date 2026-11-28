@@ -15,6 +15,7 @@ import { Button, Card, Chip, Help, NavRow, ProgressBar } from '../kit';
 import { Reveal } from '../motion';
 import type { ReadTextStyle } from './ReadWord';
 import { RecordYourself } from '../RecordYourself';
+import { LinePitchLine } from './LinePitchLine';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
 import { useSoundingButton, useTrackedPlayer } from '../useSoundingButton';
 import { useOutputWake } from '../useOutputWake';
@@ -187,6 +188,7 @@ export function ReadLineDrill({ api, text, kind, textStyle, explain, onDone }: {
                 {kind === 'say' ? <RecordYourself rec={self} label="Record" size="player" /> : null}
                 <Chip label="Explain" selected={explaining} onPress={() => setExplaining(!explaining)} />
               </View>
+              {kind === 'say' && at !== undefined ? <LinePitchLine api={api} rec={self} textId={text.id} line={at} speechLang={glossInfo(text.language).speech} hasAudio={!!line?.audio} /> : null}
               {explaining ? explain(at) : null}
             </Card>
           ) : (
