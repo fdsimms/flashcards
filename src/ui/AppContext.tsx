@@ -11,6 +11,7 @@ import { studiedToday } from '../core/queue';
 import { quietActive } from '../core/quietMode';
 import type { WordChoice } from '../core/quickAdd';
 import type { Note } from '../core/types';
+import type { RecordedChange } from '../anki/changeUndo';
 import { reviewWrites } from '../core/writeQueue';
 import { backupStatus, oldestAdded } from '../db/backup';
 import type { AnkiLink, SyncSettings } from '../db/ankiLink';
@@ -41,6 +42,7 @@ import { noteAddedAt } from '../core/cram';
 import { ankiToday } from '../core/order';
 import { reviewOpen } from './reviewOpen';
 import { useSync } from './useSync';
+import { useUndo, type UndoState } from './useUndo';
 import { useWrittenPoints } from './useWrittenPoints';
 import { DECKS_PATH, TODAY_PATH } from './tabPaths';
 import { loadVacation, useVacationRefresh } from './vacationPrefs';
@@ -55,9 +57,10 @@ import { useWaniKani, type WaniKaniState } from './useWaniKani';
 export type AppRepo = Repo & BackupStore & AnkiLink;
 
 /** What the note editor hands back when it closes; none when it was closed without saving. */
+/** `change`: what Undo takes back, for an edit or a delete (already on the app's Undo, useUndo). */
 /** `cardsChanged`: the note wasn't saved, but a card was unsuspended, unburied or unflagged in it. */
 /** `chose` and `dropped` answer a queued word's `choice`: another word was meant, or none of them. */
-export type NoteEditorResult = { saved: Note } | { deleted: string } | { cardsChanged: true } | { chose: { entry: string; meaning: string } } | { dropped: true };
+export type NoteEditorResult = { saved: Note; change?: RecordedChange } | { deleted: string; change?: RecordedChange } | { cardsChanged: true } | { chose: { entry: string; meaning: string } } | { dropped: true };
 /**
  * A note to edit, or a new one in `deck`, with `model` and `fields` filled in when given (Read & Listen's
  * marked words). `choice`: a queued word that could be more than one word, for the editor to ask which.
@@ -91,6 +94,8 @@ interface AppValue {
   reader: ReaderState;
   /** WaniKani: its token, options, counts and answers waiting to be sent (useWaniKani). */
   wanikani: WaniKaniState;
+  /** Undo and Redo for notes saved or deleted, decks deleted and Suspend all (useUndo). */
+  undo: UndoState;
 }
 
 const Context = createContext<AppValue | null>(null);
@@ -189,6 +194,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useCramCap(repo, decks);
   useDailyGoals(repo, decks, refresh);
   const wanikani = useWaniKani(repo, dayStartsAtHour, reader.api);
+  const undo = useUndo(repo, syncing, refresh);
 
   const editorClose = useRef<((result?: NoteEditorResult) => void) | null>(null);
   const openNoteEditor = useCallback((target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => {
@@ -214,8 +220,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppValue | null>(() => repo && {
     repo, decks, backup, ankiUnsent, syncSettings, syncing,
-    sync, reloadSync, refresh, loadProblem: load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani,
-  }, [repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, reloadSync, refresh, load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani]);
+    sync, reloadSync, refresh, loadProblem: load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo,
+  }, [repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, reloadSync, refresh, load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo]);
 
   if (!value) {
     return (

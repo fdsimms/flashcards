@@ -9,6 +9,9 @@ import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { useDeckDrag } from './DeckDrag';
 import { DISCLOSURE, ROW_PAD } from './deckLayout';
 import { haptic } from './haptics';
+import { HoldStrip } from './HoldUndo';
+import { undoMenu } from './UndoMenu';
+import type { UndoState } from './useUndo';
 import { Button, EmptyState, Group, Help, Icon, Loading, Screen, SwipeAction, SwipeToReveal, Tappable } from './kit';
 import { CountingText, Reveal, useReduceMotion } from './motion';
 import { useHeaderInset } from './useHeaderInset';
@@ -383,6 +386,8 @@ export function DeckList(props: {
   onDeckAction: (deck: string, action: DeckAction) => void;
   /** A deck dragged to a new place: reordered, nested or unnested (`deckMove`, DeckActions.tsx). */
   onMoveDeck: (move: DeckMove) => void;
+  /** The app's Undo (useUndo.ts): the strip after a change made here, and the header's Undo button. */
+  undo?: UndoState;
   /** Decks whose subdecks are hidden: Anki's own collapsed state, shared through sync. */
   collapsed?: Set<string>;
   onToggleCollapsed?: (deck: string) => void;
@@ -425,8 +430,11 @@ export function DeckList(props: {
     <Screen
       title="Decks"
       leadingTitle
+      floating={props.undo?.offer && !editing ? <HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /> : undefined}
       toolbar={
         <Stack.Toolbar placement="right">
+          {/* Undo (useUndo.ts) only while there's something to take back or do again: a sixth button for that while. */}
+          {!editing && props.undo ? undoMenu(props.undo) : null}
           {editing ? (
             <Stack.Toolbar.Button accessibilityLabel="Done editing decks" onPress={() => { haptic.tap(); setEditing(false); }}>Done</Stack.Toolbar.Button>
           ) : null}
@@ -436,7 +444,7 @@ export function DeckList(props: {
           {!editing ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Quick add words" onPress={props.onQuickAdd} /> : null}
       {!editing ? <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Browse and search notes" onPress={props.onBrowse} /> : null}
           {!editing ? <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Decks settings" onPress={props.onSettings} /> : null}
-          {/* What's used less often than adding to or opening a deck, so the bar stays at five buttons. */}
+          {/* What's used less often than adding to or opening a deck, so the bar stays at five buttons (six while Undo is there). */}
           {!editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats or look up a word">
             <Stack.Toolbar.MenuAction icon="rectangle.stack.badge.plus" onPress={props.onNewDeck}>New deck</Stack.Toolbar.MenuAction>
             <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={props.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>

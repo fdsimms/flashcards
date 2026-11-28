@@ -132,6 +132,7 @@ import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable } from './k
 import { Pop, Reveal } from './motion';
 import { LastAnswerLine, buttonHaptic, useLastAnswer } from './ChangeRating';
 import { HoldStrip, useHoldOffer } from './HoldUndo';
+import type { RecordedChange } from '../anki/changeUndo';
 import { MissMnemonicCover, useMissMnemonic } from './MissMnemonic';
 import { missMnemonic } from '../core/missMnemonic';
 import { AnswerTimer } from './AnswerTimer';
@@ -194,7 +195,7 @@ function SessionSummary({ history, delay = 0 }: { history: AnswerRecord[]; delay
  * every deck's daily limits apply (`treeQueue`). Omnilanguage cards render natively with TTS;
  * other note types render their Anki templates in a WebView.
  */
-export function Review({ repo, deck, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
+export function Review({ repo, deck, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
   repo: Repo & AnkiLink;
   deck: string;
   /** Whether a card can be flagged for Claude to check: only with sync on, which is how the MCP reaches the collection. */
@@ -222,6 +223,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   onDone: () => void;
   /** Opens the note editor over this screen, calling `onClose` with what happened. */
   onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void;
+  /** Takes back a note saved or deleted from the note editor, on the app's Undo (useUndo.ts). True when it was. */
+  undoChange: (change: RecordedChange) => Promise<boolean>;
   /** Opens a forms drill (src/ui/FormsDrill.tsx) over this screen. */
   onPracticeForms: (request: DrillRequest) => void;
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
@@ -1372,8 +1375,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
                 rows={sessionMisses.rows}
                 onOpen={(noteId) => onEditNote({ noteId }, (result) => {
                   if (!result) return;
-                  // As the toolbar's edit button: a deleted note's cards are gone, so an answer to one can't be undone.
-                  if ('deleted' in result) { setHistory([]); setActions([]); lastAnswer.show(null); }
+                  editorClosed(result);
                   setReloads((n) => n + 1);
                 })}
               />
@@ -1562,6 +1564,14 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       writes.current++;
     }
   };
+  // A note saved or deleted in the note editor joins Undo, latest first, as the menu's actions do. A
+  // delete that isn't on Undo (it couldn't be recorded) leaves its cards' answers with nothing to undo
+  // them onto, so Undo starts over.
+  const editorClosed = (result: NoteEditorResult) => {
+    const change = 'change' in result ? result.change : undefined;
+    if (change) addAction({ kind: 'change', label: change.summary, before: [], change, noteDeleted: 'deleted' in result }, true);
+    else if ('deleted' in result) { setHistory([]); setActions([]); lastAnswer.show(null); }
+  };
   // A menu action joins Undo. The last answer's line goes, so its Undo can't take back an answer from
   // under a later action: Undo always takes back the latest thing first.
   const addAction = (a: Omit<CardAction, 'afterAnswers'>, strip: boolean) => {
@@ -1581,6 +1591,14 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     try {
       await reviewWrites.idle(); // as in setStates above
       const when = new Date();
+      if (last.change) {
+        // The app's Undo says why when it can't; a delete it couldn't take back leaves its cards' answers with nothing to undo onto.
+        const done = await undoChange(last.change);
+        setActions((list) => list.filter((x) => x !== last));
+        if (!done && last.noteDeleted) { setHistory([]); setActions([]); }
+        setReloads((n) => n + 1);
+        return;
+      }
       const restored = await undoCardAction(repo as NoteStore, last, cards ?? [], when);
       if (!restored) {
         setActions([]);
@@ -1692,9 +1710,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             accessibilityLabel="Edit this card's note"
             onPress={() => onEditNote({ noteId: note.id }, (result) => {
               if (!result) return;
-              // A deleted note's cards are gone, so an answer to one can't be undone any more.
-              if ('deleted' in result) { setHistory([]); setActions([]); lastAnswer.show(null); }
-              else setPreferId(current.id);
+              if (!('deleted' in result)) setPreferId(current.id);
+              editorClosed(result);
               setReloads((n) => n + 1);
             })}
           />

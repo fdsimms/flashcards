@@ -2,33 +2,26 @@ import { bulkSummary, cardsOfNotes, notesAfter, repositionPositions, type BulkAc
 import type { CardState } from '../core/cardState';
 import { Refusal } from '../core/failure';
 import type { Card, Note } from '../core/types';
-import { moveAnkiNotesUndoable, repositionAnkiCards, setAnkiNoteTags } from './bulkWrites';
-import { readCardRows, setCardStatesUndoable, undoAnkiAction, type AnkiActionUndo } from './cardUndo';
+import { moveAnkiNotes, repositionAnkiCards, setAnkiNoteTags } from './bulkWrites';
+import { readCardRows, setCardStatesUndoable } from './cardUndo';
+import { recorded } from './changeUndo';
 import { ankiDeckId } from './noteWrites';
 import type { NoteStore } from './noteService';
 import { forgetCards, setDueDates } from './rescheduleService';
+import { noteRowKeys, type AnkiRowKeys } from './rowUndo';
 
 /**
  * Browse's Select mode (src/core/browseActions.ts): an action on the notes picked, in the kept Anki
- * collection as Anki writes it and in Franki's tables, and Undo for the latest one. Undo puts the
- * collection's rows back (`undoAnkiAction`, refused once a sync has sent them) and Franki's notes and
- * cards as they were before.
+ * collection as Anki writes it and in Franki's tables. `runBulkActionRecorded` puts it on the app's
+ * Undo (src/anki/changeUndo.ts), which takes it back the way it takes back a deleted note.
  */
 
 /** Why an action can't be done, with what to do, to show as it is. */
 export class BulkRefused extends Refusal {}
 
-/** What undoes an action: the collection's rows, and Franki's notes and cards, as they were. */
-export interface BulkUndo {
-  anki?: AnkiActionUndo;
-  notes: Note[];
-  cards: Card[];
-}
-
 export interface BulkResult {
   /** What it did, as the bar says it. */
   summary: string;
-  undo: BulkUndo;
   /** The collection didn't take it, though Franki did (it was busy, or the change failed there). */
   ankiError?: unknown;
 }
@@ -72,8 +65,8 @@ export async function runBulkAction(
 
   const change = stateChange(action);
   if (change) {
-    const { cards: after, anki, ankiError } = await setCardStatesUndoable(store, cards, change, now, ctx.dayStartsAtHour);
-    return { summary: bulkSummary(action, after.length, notes.length), undo: { anki, notes: [], cards }, ankiError };
+    const { cards: after, ankiError } = await setCardStatesUndoable(store, cards, change, now, ctx.dayStartsAtHour);
+    return { summary: bulkSummary(action, after.length, notes.length), ankiError };
   }
 
   if (action.kind === 'dueDate' || action.kind === 'forget') {
@@ -81,21 +74,19 @@ export async function runBulkAction(
     const r = action.kind === 'dueDate'
       ? await setDueDates(store, cards, action.spec, now, ctx.random)
       : await forgetCards(store, cards, { resetCounts: action.resetCounts }, now);
-    return { summary: bulkSummary(action, r.cards.length, notes.length), undo: { anki: r.anki, notes: [], cards } };
+    return { summary: bulkSummary(action, r.cards.length, notes.length) };
   }
 
   if (action.kind === 'reposition') {
     const fresh = cards.filter((c) => c.sched.state === 0);
     if (!fresh.length) throw new BulkRefused('None of these notes has a new card to reposition.');
     const inAnki = kept ? fresh.filter((c) => c.ankiId) : [];
-    let anki: AnkiActionUndo | undefined;
     const positions = new Map<string, number>();
     if (inAnki.length) {
-      const r = await store.lockAnki(() => store.withSyncConnection((db) => repositionAnkiCards(db, inAnki.map((c) => Number(c.ankiId)), action, now, ctx.random)));
-      anki = r.undo;
+      const moved = await store.lockAnki(() => store.withSyncConnection((db) => repositionAnkiCards(db, inAnki.map((c) => Number(c.ankiId)), action, now, ctx.random)));
       // Every card it moved, those it shifted along too, by Franki's id.
       for (const c of await store.listCards()) {
-        const p = c.ankiId ? r.positions.get(Number(c.ankiId)) : undefined;
+        const p = c.ankiId ? moved.get(Number(c.ankiId)) : undefined;
         if (p !== undefined) positions.set(c.id, p);
       }
     }
@@ -103,62 +94,75 @@ export async function runBulkAction(
     const own = fresh.filter((c) => !inAnki.includes(c));
     const ownPositions = repositionPositions(own.map((c) => c.noteId), action.start, action.step, action.randomize, ctx.random);
     for (const c of own) positions.set(c.id, ownPositions.get(c.noteId)!);
-    const all = await store.listCards();
-    const before = all.filter((c) => positions.has(c.id));
-    for (const c of before) await store.saveCard({ ...c, position: positions.get(c.id) });
-    return { summary: bulkSummary(action, fresh.length, notes.length), undo: { anki, notes: [], cards: before } };
+    for (const c of (await store.listCards()).filter((x) => positions.has(x.id))) await store.saveCard({ ...c, position: positions.get(c.id) });
+    return { summary: bulkSummary(action, fresh.length, notes.length) };
   }
 
   // A change of deck or tags: the notes it changes.
   const changed = notesAfter(notes, action);
   if (!changed.length) {
-    return { summary: action.kind === 'deck' ? `These notes are in ${action.deck} already.` : action.kind === 'addTags' ? 'These notes have those tags already.' : 'None of these notes has those tags.', undo: { notes: [], cards: [] } };
+    return { summary: action.kind === 'deck' ? `These notes are in ${action.deck} already.` : action.kind === 'addTags' ? 'These notes have those tags already.' : 'None of these notes has those tags.' };
   }
   const changedIds = new Set(changed.map((n) => n.id));
   const changedCards = cards.filter((c) => changedIds.has(c.noteId));
   const nids = kept ? await ankiNoteIds(store, changedCards) : new Map<string, number>();
-  let anki: AnkiActionUndo | undefined;
   if (action.kind === 'deck') {
     if (nids.size) {
-      anki = await store.lockAnki(() => store.withSyncConnection(async (db) => {
+      await store.lockAnki(() => store.withSyncConnection(async (db) => {
         const deckId = await ankiDeckId(db, action.deck);
         if (deckId === null) throw new BulkRefused(`The Anki collection has no deck called "${action.deck}". Sync, then try again.`);
-        return moveAnkiNotesUndoable(db, [...nids.values()], deckId, now);
+        await moveAnkiNotes(db, [...nids.values()], deckId, now);
       }));
     }
   } else if (nids.size) {
     const tagsOf = new Map(changed.filter((n) => nids.has(n.id)).map((n) => [nids.get(n.id)!, n.tags]));
-    anki = await store.lockAnki(() => store.withSyncConnection((db) => setAnkiNoteTags(db, tagsOf, now)));
+    await store.lockAnki(() => store.withSyncConnection((db) => setAnkiNoteTags(db, tagsOf, now)));
   }
   // Franki's copy: the notes, and for a move every card of theirs at home in the new deck, as saveNote moves one.
-  const allCards = await store.listCards();
-  const theirCards = allCards.filter((c) => changedIds.has(c.noteId));
+  const theirCards = (await store.listCards()).filter((c) => changedIds.has(c.noteId));
   const moved = action.kind === 'deck'
     ? theirCards.map((c) => ({ ...c, deck: undefined, filteredDeck: undefined, filteredDue: undefined, previewDue: undefined }))
     : theirCards;
   await store.upsertNotesAndCards(changed, moved);
   if (action.kind === 'deck') for (const c of moved.filter((m) => m.retired)) await store.saveCard(c);
-  return {
-    summary: bulkSummary(action, theirCards.filter((c) => !c.retired).length, changed.length),
-    undo: { anki, notes: notes.filter((n) => changedIds.has(n.id)), cards: theirCards },
-  };
+  return { summary: bulkSummary(action, theirCards.filter((c) => !c.retired).length, changed.length) };
 }
 
+const BULK_LABEL: Record<BulkAction['kind'], string> = {
+  suspend: 'Suspend', unsuspend: 'Unsuspend', bury: 'Bury', flag: 'Flag', deck: 'Change deck', addTags: 'Add tags',
+  removeTags: 'Remove tags', dueDate: 'Set due date', forget: 'Forget', reposition: 'Reposition',
+};
+
 /**
- * Takes the latest action back: out of the collection first (false, changing nothing, once a sync
- * has sent it), then Franki's notes and cards as they were.
+ * `runBulkAction`, recorded for the app's Undo. Its rows: the notes picked with their cards (and every
+ * new card, which Reposition's shift can move), the review log rows Set Due Date and Forget add, the
+ * new-card position Forget moves, and the tag list a new tag joins.
  */
-export async function undoBulkAction(store: NoteStore, undo: BulkUndo, now: Date = new Date()): Promise<boolean> {
-  if (undo.anki && (await store.keptCollection())) {
-    const done = await store.lockAnki(() => store.withSyncConnection((db) => undoAnkiAction(db, undo.anki!, now)));
-    if (!done) return false;
-  }
-  if (undo.notes.length) {
-    const ids = new Set(undo.notes.map((n) => n.id));
-    const current = (await store.listCards()).filter((c) => ids.has(c.noteId));
-    // Every card of each note goes with it, so the upsert retires none; the cards are put back below.
-    await store.upsertNotesAndCards(undo.notes, current.filter((c) => !c.retired));
-  }
-  for (const c of undo.cards) await store.saveCard(c);
-  return true;
+export async function runBulkActionRecorded(
+  store: NoteStore, noteIds: string[], action: BulkAction, ctx: { now: Date; dayStartsAtHour: number; random?: () => number },
+) {
+  const [notes, cards] = await Promise.all([store.listNotes(), store.listCards()]);
+  const picked = new Set(noteIds);
+  const shifts = action.kind === 'reposition' && action.shift;
+  // Reposition's shift moves new cards of any note along.
+  const scopeNotes = shifts ? [...new Set([...noteIds, ...cards.filter((c) => c.sched.state === 0).map((c) => c.noteId)])] : noteIds;
+  const typed = action.kind === 'addTags' || action.kind === 'removeTags' ? action.tags : [];
+  const tags = [...typed, ...notes.filter((n) => picked.has(n.id)).flatMap((n) => n.tags)];
+  let nids: number[] | undefined;
+  let lastRevlog = 0;
+  return recorded(store, {
+    label: BULK_LABEL[action.kind],
+    franki: { noteIds: scopeNotes, tables: ['notes', 'cards', 'reviews'] },
+    ankiKeys: async (db, result) => {
+      if (!nids) {
+        nids = [...(await ankiNoteIds(store, cards.filter((c) => picked.has(c.noteId)))).values()];
+        lastRevlog = Number((await db.first<{ m: number | null }>('SELECT max(id) AS m FROM revlog'))?.m ?? 0);
+      }
+      const keys: AnkiRowKeys = await noteRowKeys(db, nids, tags);
+      if (shifts) keys.cards = [...(keys.cards ?? []), ...(await db.all<{ id: number }>('SELECT id FROM cards WHERE type = 0')).map((r) => [Number(r.id)])];
+      // The rows Set Due Date and Forget log ("Manual"), new since the change began.
+      if (result) keys.revlog = (await db.all<{ id: number }>('SELECT id FROM revlog WHERE id > ?', lastRevlog)).map((r) => [Number(r.id)]);
+      return keys;
+    },
+  }, () => runBulkAction(store, noteIds, action, ctx), (r) => r.summary, ctx.now);
 }

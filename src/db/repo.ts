@@ -11,6 +11,7 @@ import { DEFAULT_THAI_TEXT_SIZE, type ThaiTextSize } from '../core/script';
 import { DEFAULT_FURIGANA_MODE, type FuriganaMode } from '../core/furigana';
 import { parseVoiceSettings, type VoiceSettings } from '../core/voices';
 import type { Card, DeckParams, DeckSettings, Note, NoteType, ReviewLogEntry, CollectionSettings } from '../core/types';
+import type { FrankiTable, RowScope, RowSnapshot } from './rowSnapshot';
 
 export interface Repo {
   /**
@@ -32,6 +33,10 @@ export interface Repo {
   getNote(id: string): Promise<Note | undefined>;
   /** Removes notes with their cards, and cards of other notes, with their logged answers (a deleted deck's, `deckDeletion`). */
   deleteNotesAndCards(noteIds: string[], cardIds: string[]): Promise<void>;
+  /** The rows in `scope`, exactly as stored (ids too), for Undo and Redo (src/db/rowSnapshot.ts). */
+  snapshotRows(scope: RowScope): Promise<RowSnapshot>;
+  /** Puts `rows` in place of the rows in `scope`, in one transaction. */
+  restoreRows(scope: RowScope, rows: RowSnapshot): Promise<void>;
   /**
    * Renames a deck and every deck under it ("A" to "C" makes "A::B" "C::B"): in notes, in cards
    * (their own deck and filtered deck), and the deck settings and Anki settings kept by name.
@@ -196,6 +201,50 @@ export class MemoryRepo implements Repo {
     const gone = new Set(cardIds);
     for (const id of gone) this.cards.delete(id);
     for (const [rid, r] of this.reviews) if (gone.has(r.cardId)) this.reviews.delete(rid);
+  }
+  // Rows as the SQLite repo's tables would hold them, apart from their columns' names: a review keeps its id.
+  private memoryRows(table: FrankiTable, scope: RowScope): object[] {
+    const notes = new Set(scope.noteIds ?? []);
+    const decks = new Set(scope.decks ?? []);
+    const cardsOf = () => new Set([...this.cards.values()].filter((c) => notes.has(c.noteId)).map((c) => c.id));
+    switch (table) {
+      case 'notes': return [...this.notes.values()].filter((n) => notes.has(n.id));
+      case 'cards': return [...this.cards.values()].filter((c) => notes.has(c.noteId));
+      case 'reviews': { const ids = cardsOf(); return [...this.reviews].filter(([, r]) => ids.has(r.cardId)).map(([id, r]) => ({ id, entry: r })); }
+      case 'form_practice': return this.practice.filter((p) => notes.has(p.noteId));
+      case 'confused_pairs': return this.confusedPairs.filter((p) => notes.has(p.a) || notes.has(p.b));
+      case 'deck_params': return [...this.deckParams].filter(([d]) => decks.has(d)).map(([deck, params]) => ({ deck, params }));
+      case 'deck_settings': return [...this.deckSettings].filter(([d]) => decks.has(d)).map(([deck, settings]) => ({ deck, settings }));
+    }
+  }
+  async snapshotRows(scope: RowScope) {
+    const out: RowSnapshot = {};
+    for (const t of scope.tables) out[t] = structuredClone(this.memoryRows(t, scope)) as Record<string, unknown>[];
+    return out;
+  }
+  async restoreRows(scope: RowScope, rows: RowSnapshot) {
+    const has = (t: FrankiTable) => scope.tables.includes(t);
+    const notes = new Set(scope.noteIds ?? []);
+    const decks = new Set(scope.decks ?? []);
+    // Reviews first, while their cards still say which notes they're of.
+    if (has('reviews')) for (const r of this.memoryRows('reviews', scope) as { id: number }[]) this.reviews.delete(r.id);
+    if (has('form_practice')) this.practice = this.practice.filter((p) => !notes.has(p.noteId));
+    if (has('confused_pairs')) this.confusedPairs = this.confusedPairs.filter((p) => !notes.has(p.a) && !notes.has(p.b));
+    if (has('cards')) for (const [id, c] of this.cards) if (notes.has(c.noteId)) this.cards.delete(id);
+    if (has('notes')) for (const id of notes) this.notes.delete(id);
+    if (has('deck_params')) for (const d of decks) this.deckParams.delete(d);
+    if (has('deck_settings')) for (const d of decks) this.deckSettings.delete(d);
+    const put = structuredClone(rows) as RowSnapshot;
+    for (const n of (put.notes ?? []) as unknown as Note[]) this.notes.set(n.id, n);
+    for (const c of (put.cards ?? []) as unknown as Card[]) this.cards.set(c.id, c);
+    for (const r of (put.reviews ?? []) as { id: number; entry: ReviewLogEntry }[]) {
+      this.reviews.set(r.id, r.entry);
+      this.nextReviewId = Math.max(this.nextReviewId, r.id + 1);
+    }
+    this.practice.push(...((put.form_practice ?? []) as unknown as PracticeRecord[]));
+    this.confusedPairs.push(...((put.confused_pairs ?? []) as unknown as ConfusedPair[]));
+    for (const r of (put.deck_params ?? []) as { deck: string; params: DeckParams }[]) this.deckParams.set(r.deck, r.params);
+    for (const r of (put.deck_settings ?? []) as { deck: string; settings: DeckSettings }[]) this.deckSettings.set(r.deck, r.settings);
   }
   async renameDeck(from: string, to: string) {
     const rename = (d: string) => renamedDeck(d, from, to) ?? d;

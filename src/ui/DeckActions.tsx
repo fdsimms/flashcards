@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
 import { ActionSheetIOS, Alert } from 'react-native';
-import { deckDeletionPreview, DeckRefused, deleteDeck, moveDeck, renameDeck } from '../anki/deckService';
+import { deckDeletionPreview, DeckRefused, moveDeck, renameDeck } from '../anki/deckService';
+import { deleteDeckRecorded, setCardStatesRecorded } from '../anki/changeUndo';
 import { emptyFilteredDeckNamed, rebuildFilteredDeck } from '../anki/filteredDeckService';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { deckDeletionWarning } from '../core/deckNames';
 import { deckSuspension, deckSuspensionWarning } from '../core/deckSuspension';
-import { setCardStates } from '../anki/noteService';
 import { reviewWrites } from '../core/writeQueue';
 import type { DeckMove } from '../core/deckOrder';
 import { isInDeck } from '../core/deckTree';
@@ -22,7 +22,7 @@ import { failureText, NOT_IN_ANKI } from '../core/failure';
  * a name that's refused (taken, empty, inside the deck itself) asks again, saying why.
  */
 export function useDeckActions(onOptions: (deck: string) => void) {
-  const { repo, decks, refresh, openNoteEditor, collapse } = useApp();
+  const { repo, decks, refresh, openNoteEditor, collapse, undo } = useApp();
   const router = useRouter();
   // One change at a time: a second tap while one is being written does nothing.
   const busy = useRef(false);
@@ -69,9 +69,15 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     const subdecks = decks.filter((r) => r.deck !== deck && isInDeck(r.deck, deck)).length;
     Alert.alert(`Delete "${deck}"?`, deckDeletionWarning(preview, subdecks), [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => run("Couldn't delete the deck", () => deleteDeck(repo, deck, fromAnki)) },
+      {
+        text: 'Delete', style: 'destructive',
+        onPress: () => run("Couldn't delete the deck", async () => {
+          const { change } = await deleteDeckRecorded(repo, deck, preview.cards, fromAnki);
+          undo.record(change, { strip: true });
+        }),
+      },
     ]);
-  }, [repo, decks, run, fromAnki]);
+  }, [repo, decks, run, fromAnki, undo.record]);
 
   /** Suspends or unsuspends every card of a deck and its subdecks, after saying how many and which subdecks. */
   const setSuspended = useCallback(async (deck: string, suspend: boolean) => {
@@ -98,12 +104,16 @@ export function useDeckActions(onOptions: (deck: string) => void) {
       {
         text: verb, style: suspend ? 'destructive' : 'default',
         onPress: () => run(`Couldn't ${verb.toLowerCase()} the cards`, async () => {
-          const { ankiError } = await setCardStates(repo, targets, (s) => ({ ...s, suspended: suspend }), new Date(), dayStartsAtHour);
+          const count = `${targets.length.toLocaleString('en-US')} ${targets.length === 1 ? 'card' : 'cards'}`;
+          const { result: { ankiError }, change } = await setCardStatesRecorded(repo, targets, (s) => ({ ...s, suspended: suspend }), {
+            now: new Date(), dayStartsAtHour, label: `${verb} all`, summary: `${suspend ? 'Suspended' : 'Unsuspended'} ${count} in ${deck}.`,
+          });
+          undo.record(change, { strip: true });
           if (ankiError) Alert.alert("Couldn't save this change for Anki", failureText(ankiError, { next: NOT_IN_ANKI }));
         }),
       },
     ]);
-  }, [repo, run]);
+  }, [repo, run, undo.record]);
 
   /** A deck dragged to a new place. Dropped into a collapsed deck, that deck opens to show it there. */
   const move = useCallback((m: DeckMove) => {
@@ -130,7 +140,12 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     if (action === 'options' && isFiltered(deck)) { router.push({ pathname: '/filtered-deck', params: { deck } }); return; }
     if (action === 'quick') router.push({ pathname: '/quick-add', params: { deck } });
     // The note editor starts in this deck, which may have no notes yet (one just made).
-    if (action === 'note') openNoteEditor({ deck }, (result) => { if (result) refresh(); });
+    if (action === 'note') openNoteEditor({ deck }, (result) => {
+      if (!result) return;
+      // The editor put the note on Undo already; the strip shows it here.
+      if ('change' in result && result.change) undo.show(result.change);
+      refresh();
+    });
     if (action === 'rename') rename(deck);
     if (action === 'options') onOptions(deck);
     if (action === 'export') shareDeckNotes(repo, deck).catch((e) => Alert.alert("Couldn't export the notes", failureText(e, { next: 'Try again.' })));
@@ -138,7 +153,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     if (action === 'suspend') setSuspended(deck, true);
     if (action === 'unsuspend') setSuspended(deck, false);
     if (action === 'delete') remove(deck);
-  }, [router, openNoteEditor, refresh, rename, onOptions, remove, setSuspended, repo, rebuild, empty, isFiltered]);
+  }, [router, openNoteEditor, refresh, rename, onOptions, remove, setSuspended, repo, rebuild, empty, isFiltered, undo.show]);
 
   /** The sheet the ⋯ button on a deck's row opens: the same choices as the long-press menu. */
   const menu = useCallback((deck: string) => {

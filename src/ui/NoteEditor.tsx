@@ -1,7 +1,8 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-native';
-import { cardsFor, deleteNote, saveNote, setCardStates, type NoteStore } from '../anki/noteService';
+import { cardsFor, setCardStates, type NoteStore } from '../anki/noteService';
+import { deleteNotesRecorded, saveNoteRecorded, type RecordedChange } from '../anki/changeUndo';
 import { cardStateOf, FLAG_NAMES, type CardState } from '../core/cardState';
 import { runningCramTags, type Cram } from '../core/cram';
 import { omnilanguageFieldNames } from '../import/models';
@@ -59,6 +60,10 @@ export function NoteEditor(props: {
   recorder?: RecordDeps | null;
   /** A note saved with Save and add another, while the editor stays open for the next one. */
   onSaved?: (note: Note) => void;
+  /** A note saved (edited or added) or deleted, for the app's Undo (useUndo.ts); also handed back in `onClose`. */
+  onRecorded?: (change: RecordedChange) => void;
+  /** A new note's background recording, to fold into its add on Undo once it's done (`UndoState.amend`). */
+  onAmend?: (change: RecordedChange, work: Promise<unknown>) => void;
 }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const c = useTheme();
@@ -227,8 +232,12 @@ export function NoteEditor(props: {
     setBusy(true);
     setError(undefined);
     try {
-      const saved = await saveNote(props.repo, { id: original?.id, deck, model, fields: stored, tags: parseTags(tags) });
-      afterSave(props.recorder ?? null, saved, { added: !editing, recording, settings: voiceSettings });
+      // Joins Undo (src/anki/changeUndo.ts), an edit or a note added.
+      const { result: saved, change } = await saveNoteRecorded(props.repo, { id: original?.id, deck, model, fields: stored, tags: parseTags(tags) });
+      if (change) props.onRecorded?.(change);
+      // A new note's recording, made in the background, goes with the add on Undo.
+      const recorded = afterSave(props.recorder ?? null, saved, { added: !editing, recording, settings: voiceSettings });
+      if (change && !editing) props.onAmend?.(change, recorded);
       if (another) {
         // The form starts over in the same deck and note type with the same tags, the kept fields
         // still filled in; the note just added counts for the duplicate warning and the tag suggestions.
@@ -244,7 +253,7 @@ export function NoteEditor(props: {
         return;
       }
       stopAsking();
-      props.onClose({ saved });
+      props.onClose({ saved, change });
     } catch (e) {
       setError(failureText(e, { what: "Couldn't save the note.", next: 'Try again.' }));
     } finally {
@@ -282,9 +291,11 @@ export function NoteEditor(props: {
           text: 'Delete', style: 'destructive', onPress: async () => {
             setBusy(true);
             try {
-              await deleteNote(props.repo, original.id);
+              const { result, change } = await deleteNotesRecorded(props.repo, [original.id]);
+              if (result.failed.length) throw result.error;
+              if (change) props.onRecorded?.(change);
               stopAsking();
-              props.onClose({ deleted: original.id });
+              props.onClose({ deleted: original.id, change });
             } catch (e) {
               setError(failureText(e, { what: "Couldn't delete the note.", next: 'Try again.' }));
               setBusy(false);

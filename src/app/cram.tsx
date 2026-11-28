@@ -8,7 +8,7 @@ import { useReviewQueued } from '../ui/useReviewQueued';
 
 /** A cram's page, by its `id`. Read a text writes one with the cram's words and opens it, as Review's does (useReadWithWords). */
 export default function CramRoute() {
-  const { repo, reader, openNoteEditor } = useApp();
+  const { repo, reader, openNoteEditor, undo } = useApp();
   const readWithWords = useReadWithWords();
   const { id } = useLocalSearchParams<{ id: string }>();
   const queue = useNoteQueue(reader.api);
@@ -19,6 +19,7 @@ export default function CramRoute() {
   return (
     <CramPage
       repo={repo}
+      undo={undo}
       id={id}
       readerApi={reader.api}
       serverRegister={reader.settings?.register}

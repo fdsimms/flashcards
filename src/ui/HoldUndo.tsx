@@ -18,6 +18,8 @@ export interface HoldOffer {
   id: number;
   /** What was done, as the strip says it ("Buried this note until tomorrow"). */
   label: string;
+  /** The strip offers Redo instead, after an Undo (src/ui/useUndo.ts). */
+  redo?: boolean;
 }
 
 /** The strip's state and its own timeout. `show(null)` takes it away. */
@@ -33,8 +35,9 @@ export function useHoldOffer() {
   return { offer, show };
 }
 
-/** Passed to Screen's `floating`: over the card's lower edge, above the footer. */
+/** Passed to Screen's `floating`: over the card's lower edge, above the footer. `onUndo` is Redo's tap for a Redo offer. */
 export function HoldStrip({ offer, onUndo }: { offer: HoldOffer; onUndo: () => void }) {
+  const verb = offer.redo ? 'Redo' : 'Undo';
   const c = useTheme();
   const reduce = useReduceMotion();
   const enter = useRef(new Animated.Value(0)).current;
@@ -62,12 +65,12 @@ export function HoldStrip({ offer, onUndo }: { offer: HoldOffer; onUndo: () => v
         <Tappable
           onPress={onUndo}
           accessibilityRole="button"
-          accessibilityLabel={`Undo: ${offer.label}`}
+          accessibilityLabel={`${verb}: ${offer.label}`}
           scaleTo={0.95}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space.m, borderRadius: radius.m, ...smooth }}
         >
-          <Icon name="arrow.uturn.backward" size={15} color={c.textSecondary} weight="semibold" />
-          <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>Undo</Text>
+          <Icon name={offer.redo ? 'arrow.uturn.forward' : 'arrow.uturn.backward'} size={15} color={c.textSecondary} weight="semibold" />
+          <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>{verb}</Text>
         </Tappable>
       </View>
     </Animated.View>
