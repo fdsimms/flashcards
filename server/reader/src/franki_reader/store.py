@@ -428,6 +428,29 @@ CREATE TABLE IF NOT EXISTS video_texts (
     times TEXT NOT NULL
 );
 
+-- A book (book_store.py): an EPUB's chapters, read on the phone and kept here, each made into a text
+-- only when it's opened (`book_texts`). `listen` says whether that chapter's texts are recorded.
+CREATE TABLE IF NOT EXISTS books (
+    id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS book_chapters (
+    book_id INTEGER NOT NULL,
+    chapter INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (book_id, chapter)
+);
+CREATE TABLE IF NOT EXISTS book_texts (
+    text_id INTEGER PRIMARY KEY,
+    book_id INTEGER NOT NULL,
+    chapter INTEGER NOT NULL,
+    listen INTEGER NOT NULL
+);
+
 -- A text made from a podcast episode's transcript (podcast.py, podcast_store.py): the show's feed,
 -- the episode's guid, its title, artwork and audio, and each line's start and end in milliseconds
 -- (JSON [[start, end], ...], line for line with the text's).

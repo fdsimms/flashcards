@@ -22,8 +22,8 @@ export function useSharedBanner() {
   const more = items.length - 1;
   const needsReader = newest.kind !== 'words' && !reader.api;
   const what = needsReader
-    ? `Turn on Read & Listen to ${newest.kind === 'read' || newest.kind === 'photo' ? 'read it' : newest.kind === 'video' ? 'watch it' : newest.kind === 'podcast' ? 'listen to it' : 'look it up'}.`
-    : newest.kind === 'read' ? 'Tap to read it.' : newest.kind === 'photo' ? 'Tap to read the photo.' : newest.kind === 'video' ? 'Tap to add the video.' : newest.kind === 'podcast' ? 'Tap to add the episode.' : newest.kind === 'lookup' ? 'Tap to look it up.' : 'Tap to add the words.';
+    ? `Turn on Read & Listen to ${newest.kind === 'read' || newest.kind === 'photo' || newest.kind === 'book' ? 'read it' : newest.kind === 'video' ? 'watch it' : newest.kind === 'podcast' ? 'listen to it' : 'look it up'}.`
+    : newest.kind === 'read' ? 'Tap to read it.' : newest.kind === 'photo' ? 'Tap to read the photo.' : newest.kind === 'book' ? 'Tap to add the book.' : newest.kind === 'video' ? 'Tap to add the video.' : newest.kind === 'podcast' ? 'Tap to add the episode.' : newest.kind === 'lookup' ? 'Tap to look it up.' : 'Tap to add the words.';
   return {
     message: `Shared: ${shareName(newest)}`,
     hint: more ? `${what} ${more} more ${more === 1 ? 'share is' : 'shares are'} waiting.` : what,

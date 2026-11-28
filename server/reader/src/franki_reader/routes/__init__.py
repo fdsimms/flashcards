@@ -11,6 +11,7 @@ the routes not converted yet, and a route changed is a good time to convert it.
 
 from franki_reader.routes import (
     audit,
+    books,
     cards,
     clips,
     cram_say,
@@ -46,6 +47,7 @@ AREAS = (
     health,
     topics,
     own_texts,
+    books,
     texts,
     audit,
     explain,

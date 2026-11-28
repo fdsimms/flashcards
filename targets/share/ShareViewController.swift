@@ -18,6 +18,8 @@ class ShareViewController: UIViewController {
     let url: String?
     /// A photo's image, saved in the App Group (`photos/<id>.jpg`).
     var photo: String? = nil
+    /// An EPUB book, saved in the App Group (`books/<id>.epub`).
+    var book: String? = nil
   }
 
   // A shared photo is kept at most this many pixels on its longer side: plenty to read a menu or a
@@ -34,6 +36,10 @@ class ShareViewController: UIViewController {
   private static let textType = "public.plain-text"
   private static let urlType = "public.url"
   private static let imageType = "public.image"
+  private static let epubType = "org.idpf.epub-container"
+  // Any other file: Franki shows in the share sheet for files so an EPUB can be shared, and says
+  // which files it reads when it's given another kind.
+  private static let fileType = "public.data"
 
   // Franki's accent (src/ui/theme.ts, `accent`), light and dark.
   private static let accent = UIColor { traits in
@@ -48,6 +54,11 @@ class ShareViewController: UIViewController {
   }
 
   private let card = UIView()
+  /// Whether what was shared is a file of a kind Franki doesn't read (a PDF, a document).
+  private var sharedAFile: Bool {
+    (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
+      .contains { $0.hasItemConformingToTypeIdentifier(Self.fileType) && !$0.hasItemConformingToTypeIdentifier(Self.textType) }
+  }
   private let stack = UIStackView()
 
   override func viewDidLoad() {
@@ -59,6 +70,9 @@ class ShareViewController: UIViewController {
       if let shared, shared.photo != nil {
         // A photo or a screenshot: read in Franki (Read a photo), so there's nothing to choose here.
         self.save(shared, kind: "photo")
+      } else if let shared, shared.book != nil {
+        // An EPUB: added in Franki as a book (Add a book).
+        self.save(shared, kind: "book")
       } else if let url = shared?.url, Self.isVideo(url) {
         // A YouTube video: added in Franki as a video to watch with its subtitles (Add a video), so
         // there's nothing to choose here, and a page's text around it isn't what was meant.
@@ -72,6 +86,12 @@ class ShareViewController: UIViewController {
         self.showMessage(
           title: "Select the text first",
           detail: "Franki can't read a page from its link. Select the text you want, then share it to Franki again.",
+          button: "Close"
+        )
+      } else if self.sharedAFile {
+        self.showMessage(
+          title: "Franki can't read this file",
+          detail: "Franki reads EPUB books, photos and text. Share one of those to it.",
           button: "Close"
         )
       } else {
@@ -95,6 +115,17 @@ class ShareViewController: UIViewController {
     func next(_ index: Int) {
       guard index < providers.count else { return finish(linkOnly) }
       let provider = providers[index]
+      if provider.hasItemConformingToTypeIdentifier(Self.epubType) {
+        // Copied before returning, as the file is only there during this call; never read into memory.
+        provider.loadFileRepresentation(forTypeIdentifier: Self.epubType) { url, _ in
+          if let url, let saved = Self.saveBook(from: url) {
+            finish(Shared(text: "", title: nil, url: nil, book: saved))
+          } else {
+            next(index + 1)
+          }
+        }
+        return
+      }
       if provider.hasItemConformingToTypeIdentifier(Self.imageType) {
         // The file is only there during this call, so it's made smaller and saved before returning.
         provider.loadFileRepresentation(forTypeIdentifier: Self.imageType) { url, _ in
@@ -299,8 +330,22 @@ class ShareViewController: UIViewController {
     return CGImageDestinationFinalize(out) ? name : nil
   }
 
+  /// An EPUB copied into the App Group's books folder; its path there, or nil when it couldn't be copied.
+  private static func saveBook(from url: URL) -> String? {
+    guard let container = SharedInbox.container else { return nil }
+    let folder = container.appendingPathComponent("books", isDirectory: true)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let name = "books/\(UUID().uuidString).epub"
+    do {
+      try FileManager.default.copyItem(at: url, to: container.appendingPathComponent(name))
+      return name
+    } catch {
+      return nil
+    }
+  }
+
   private func save(_ shared: Shared, kind: String) {
-    let saved = SharedInbox.append(kind: kind, text: shared.text, title: shared.title, url: shared.url, file: shared.photo)
+    let saved = SharedInbox.append(kind: kind, text: shared.text, title: shared.title, url: shared.url, file: shared.photo ?? shared.book)
     clearCard()
     let mark = UIImageView(image: UIImage(systemName: saved ? "checkmark.circle.fill" : "xmark.circle.fill"))
     mark.tintColor = saved ? .systemGreen : .systemRed
@@ -310,7 +355,7 @@ class ShareViewController: UIViewController {
     stack.addArrangedSubview(label(saved ? "Saved to Franki" : "Couldn't save that", font: .preferredFont(forTextStyle: .headline), center: true))
     let detail = !saved
       ? "Franki couldn't keep the text. Try sharing it again."
-      : kind == "read" || kind == "photo" ? "Open Franki to read it." : kind == "video" ? "Open Franki to add the video." : kind == "podcast" ? "Open Franki to add the episode." : kind == "lookup" ? "Open Franki to look it up." : "Open Franki to add them."
+      : kind == "read" || kind == "photo" ? "Open Franki to read it." : kind == "book" ? "Open Franki to add the book." : kind == "video" ? "Open Franki to add the video." : kind == "podcast" ? "Open Franki to add the episode." : kind == "lookup" ? "Open Franki to look it up." : "Open Franki to add them."
     stack.addArrangedSubview(label(detail, font: .preferredFont(forTextStyle: .subheadline), color: .secondaryLabel, center: true))
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.dismissDelay) { [weak self] in
       self?.extensionContext?.completeRequest(returningItems: nil)
