@@ -106,17 +106,18 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
     <>
       <Group>
         <NavRow first label="Answer buttons" loading={buttons === undefined} detail={ANSWER_BUTTON_CHOICES.find((x) => x.value === buttons)?.label} onPress={() => onOpen('/answer-buttons')} />
+        {/* Every card swipes, a template card's answer too, so it sits with the answer buttons rather than the Omnilanguage section. */}
+        <SwitchRow
+          label="Swipe to answer"
+          hint="After the answer is shown, drag the card right for Good or left for Again."
+          value={!!swipe}
+          onValueChange={(on) => save(() => repo.saveSwipeToRate(on), () => setSwipe(on))}
+        />
       </Group>
       <Section footer={<Help>These apply to Omnilanguage cards. Other note types use the answer buttons and their own templates.</Help>}>
         <Group>
           <SwitchRow
             first
-            label="Swipe to answer"
-            hint="After the answer is shown, drag the card right for Good or left for Again."
-            value={!!swipe}
-            onValueChange={(on) => save(() => repo.saveSwipeToRate(on), () => setSwipe(on))}
-          />
-          <SwitchRow
             label="Show romanization and translation"
             hint="Show them on the answer without a tap."
             value={!!hints}
