@@ -4,6 +4,9 @@ import { isInDeck } from '../core/deckTree';
 import { Refusal } from '../core/failure';
 import { ankiGuids, type NoteStore } from '../anki/noteService';
 import { exportTsv } from '../import/exportTsv';
+import { buildDeckPackage } from '../anki/transfer';
+import { reviewWrites } from '../core/writeQueue';
+import type { AnkiLink } from '../db/ankiLink';
 
 /**
  * Shares a deck's notes, and its subdecks', as Anki text files through the share sheet, one file per
@@ -25,4 +28,18 @@ export async function shareDeckNotes(repo: NoteStore, deck: string): Promise<num
     await Sharing.shareAsync(file.uri, { UTI: 'public.plain-text', mimeType: 'text/plain', dialogTitle: `Export ${f.name}` });
   }
   return notes.length;
+}
+
+/**
+ * Shares a deck, with its subdecks, as an Anki deck package (.apkg) through the share sheet
+ * (src/anki/apkgExport.ts): with its study history, or with every card new for giving to someone
+ * else. Only for a deck in the kept Anki collection (`canPackageDeck`). The answers Review is still
+ * writing go in first. Returns how many notes went into it.
+ */
+export async function shareDeckPackage(repo: AnkiLink, deck: string, withScheduling: boolean): Promise<number> {
+  if (!(await Sharing.isAvailableAsync())) throw new Refusal("Couldn't open the share sheet on this device, so nothing was exported.");
+  await reviewWrites.idle();
+  const { file, notes } = await repo.lockAnki(() => buildDeckPackage(repo, deck, withScheduling));
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/octet-stream', dialogTitle: `Export ${deck}` });
+  return notes;
 }

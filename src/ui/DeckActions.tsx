@@ -4,7 +4,7 @@ import { ActionSheetIOS, Alert } from 'react-native';
 import { deckDeletionPreview, DeckRefused, moveDeck, renameDeck } from '../anki/deckService';
 import { deleteDeckRecorded, setCardStatesRecorded } from '../anki/changeUndo';
 import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded } from '../anki/optionsUndo';
-import { refreshFromKeptCollection } from '../anki/transfer';
+import { canPackageDeck, refreshFromKeptCollection } from '../anki/transfer';
 import { deckDeletionWarning } from '../core/deckNames';
 import { deckSuspension, deckSuspensionWarning } from '../core/deckSuspension';
 import { reviewWrites } from '../core/writeQueue';
@@ -12,7 +12,7 @@ import type { DeckMove } from '../core/deckOrder';
 import { isInDeck } from '../core/deckTree';
 import { useApp } from './AppContext';
 import type { DeckAction } from './DeckList';
-import { shareDeckNotes } from './exportDeck';
+import { shareDeckNotes, shareDeckPackage } from './exportDeck';
 import { haptic } from './haptics';
 import { failureText, NOT_IN_ANKI } from '../core/failure';
 
@@ -136,6 +136,25 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     undo.record(change, { strip: true });
   }), [repo, run, fromAnki, undo.record]);
 
+  /**
+   * Export: a deck in the Anki collection can go as a deck package, with or without its study history,
+   * or as text; any other deck only as text (exportDeck.ts), so the sheet offers only what works.
+   */
+  const exportDeck = useCallback(async (deck: string) => {
+    const failed = (e: unknown) => Alert.alert("Couldn't export the deck", failureText(e, { next: 'Try again.' }));
+    const text = () => { shareDeckNotes(repo, deck).catch(failed); };
+    if (!(await canPackageDeck(repo, deck).catch(() => false))) { text(); return; }
+    ActionSheetIOS.showActionSheetWithOptions({
+      title: `Export ${deck}`,
+      message: 'Images and sounds go with a package.',
+      options: ['Anki deck package', 'Package without study history', 'Notes as text', 'Cancel'],
+      cancelButtonIndex: 3,
+    }, (i) => {
+      if (i === 0 || i === 1) shareDeckPackage(repo, deck, i === 0).catch(failed);
+      if (i === 2) text();
+    });
+  }, [repo]);
+
   /** One thing done to a deck, from the long-press menu or the ⋯ sheet. */
   const act = useCallback((deck: string, action: DeckAction) => {
     if (action === 'rebuild') rebuild(deck);
@@ -152,12 +171,12 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     });
     if (action === 'rename') rename(deck);
     if (action === 'options') onOptions(deck);
-    if (action === 'export') shareDeckNotes(repo, deck).catch((e) => Alert.alert("Couldn't export the notes", failureText(e, { next: 'Try again.' })));
+    if (action === 'export') exportDeck(deck);
     if (action === 'counts') router.push({ pathname: '/deck-counts', params: { deck } });
     if (action === 'suspend') setSuspended(deck, true);
     if (action === 'unsuspend') setSuspended(deck, false);
     if (action === 'delete') remove(deck);
-  }, [router, openNoteEditor, refresh, rename, onOptions, remove, setSuspended, repo, rebuild, empty, isFiltered, undo.show]);
+  }, [router, openNoteEditor, refresh, rename, onOptions, remove, setSuspended, repo, rebuild, empty, isFiltered, undo.show, exportDeck]);
 
   /** The sheet the ⋯ button on a deck's row opens: the same choices as the long-press menu. */
   const menu = useCallback((deck: string) => {
@@ -170,7 +189,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
       });
       return;
     }
-    const options = ['Quick add', 'Add note', 'Rename', 'Deck options', 'Export notes', 'Deck counts', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
+    const options = ['Quick add', 'Add note', 'Rename', 'Deck options', 'Export', 'Deck counts', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
     const actions: DeckAction[] = ['quick', 'note', 'rename', 'options', 'export', 'counts', 'suspend', 'unsuspend', 'delete'];
     ActionSheetIOS.showActionSheetWithOptions({ title: deck, options, cancelButtonIndex: 9, destructiveButtonIndex: 8 }, (i) => {
       if (i < actions.length) act(deck, actions[i]);

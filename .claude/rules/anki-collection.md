@@ -22,7 +22,10 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 Franki keeps a whole Anki collection file and writes every answer into it. It gets there by sync
 (below) or by file: a collection package (.colpkg) from AnkiMobile's Export, packed back up for
 Anki with "Send to Anki", one app holding the collection at a time. A deck package (.apkg) adds
-to that collection instead of replacing it (`apkgMerge.ts`; `import-and-cards.md` has the rules).
+to that collection instead of replacing it (`apkgMerge.ts`; `import-and-cards.md` has the rules). A
+deck in it leaves as a deck package the way Anki's export makes one (`apkgExport.ts`: a copy of the
+collection with everything else deleted, then vacuumed, so no other deck's rows are left in its free
+pages), checked by `make-apkg-export.py` and, with Anki itself, `verify-deck-package.py`.
 
 - **Notes added, edited and deleted in Franki go into the kept collection as Anki writes them**
   (`src/anki/noteWrites.ts`, through `noteService.ts`, which keeps Franki's tables in step), checked

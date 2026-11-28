@@ -57,11 +57,17 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   something else and left to fail with an unrelated message (a package exported for older Anki
   versions, and a backup `.db`, on the Import screen).
 - **A deck package (.apkg) is merged into the kept collection, never swapped for it**
-  (`src/anki/apkgMerge.ts`, as Anki's own import does): notes match by guid, and one already here
-  is left exactly as it is, so a re-import changes nothing. The rest come in with their scheduling
-  and review log, unsent, so they sync and go back to Anki like notes added here. It needs a kept
-  collection and Anki's collation, and is refused without either. The screen previews what it adds
-  before writing anything; `make-apkg.py` checks the merge against Anki's import of the same file.
+  (`src/anki/apkgMerge.ts`, as Anki's own import does with its defaults): notes match by guid, and
+  one already here takes the package's fields and tags only when the package's copy is newer and
+  within the same note type, never its cards' scheduling, so a re-import of the same file changes
+  nothing (the owner's choice, 28 November 2026, #1012). A card the package has for a note here and
+  the collection lacks comes in, and a newer copy of a note type here replaces its styling and
+  templates. The rest come in with their scheduling and review log, unsent, so they sync and go back
+  to Anki like notes added here. A media file whose name a different file here has comes in renamed
+  (`flag-<sha1>.svg`) and the package's notes point at it (`renameMediaRefs`). It needs a kept
+  collection and Anki's collation, and is refused without either. The screen previews what it changes
+  before writing anything; `make-apkg.py` and `make-apkg-update.py` check the merge against Anki's
+  import of the same files.
 
 ## Card rendering
 

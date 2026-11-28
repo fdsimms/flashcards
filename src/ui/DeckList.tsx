@@ -327,7 +327,7 @@ export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOp
             <Link.MenuAction icon="plus" onPress={() => onAction('note')}>Add note</Link.MenuAction>
             <Link.MenuAction icon="pencil" onPress={() => onAction('rename')}>Rename</Link.MenuAction>
             <Link.MenuAction icon="gearshape" onPress={() => onAction('options')}>Deck options</Link.MenuAction>
-            <Link.MenuAction icon="square.and.arrow.up" onPress={() => onAction('export')}>Export notes</Link.MenuAction>
+            <Link.MenuAction icon="square.and.arrow.up" onPress={() => onAction('export')}>Export</Link.MenuAction>
             <Link.MenuAction icon="chart.bar" onPress={() => onAction('counts')}>Deck counts</Link.MenuAction>
             <Link.MenuAction icon="pause.circle" onPress={() => onAction('suspend')}>Suspend all</Link.MenuAction>
             <Link.MenuAction icon="play.circle" onPress={() => onAction('unsuspend')}>Unsuspend all</Link.MenuAction>
