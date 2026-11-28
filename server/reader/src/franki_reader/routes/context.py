@@ -21,6 +21,7 @@ from franki_reader import (
     journal,
     lesson_words,
     note_queue,
+    photo_text,
     podcast,
     production,
     rare_words,
@@ -74,6 +75,7 @@ class AppContext:
     write_topic: grammar_topics.WriteTopic | None
     write_grammar_lesson: grammar_lessons.WriteLesson | None
     read_topic_image: topic_image.ReadTopic | None
+    read_photo: photo_text.ReadPhoto | None
     clips: ClipCache | None
     write_lesson: WritePlan | None
     write_given_lesson: WriteGiven | None

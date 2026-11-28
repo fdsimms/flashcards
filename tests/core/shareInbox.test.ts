@@ -15,6 +15,8 @@ describe('reading the share inbox', () => {
       { id: 'l', kind: 'lookup', text: 'kot', sharedAt: NOW },
       { id: 'v', kind: 'video', text: 'https://youtu.be/dQw4w9WgXcQ', url: 'https://youtu.be/dQw4w9WgXcQ', sharedAt: NOW },
       { id: 'p', kind: 'podcast', text: 'https://podcasts.apple.com/pl/podcast/x/id1?i=2', sharedAt: NOW },
+      { id: 'f', kind: 'photo', text: '', file: 'photos/f.jpg', sharedAt: NOW },
+      { id: 'g', kind: 'photo', sharedAt: NOW },
       { id: 'c', kind: 'other', text: 'x', sharedAt: NOW },
       { id: 'd', kind: 'read', text: '   ', sharedAt: NOW },
       { id: '', kind: 'read', text: 'x', sharedAt: NOW },
@@ -27,7 +29,10 @@ describe('reading the share inbox', () => {
       { id: 'l', kind: 'lookup', text: 'kot', sharedAt: NOW },
       { id: 'v', kind: 'video', text: 'https://youtu.be/dQw4w9WgXcQ', url: 'https://youtu.be/dQw4w9WgXcQ', sharedAt: NOW },
       { id: 'p', kind: 'podcast', text: 'https://podcasts.apple.com/pl/podcast/x/id1?i=2', sharedAt: NOW },
+      // A photo is its image: no text, and dropped without one.
+      { id: 'f', kind: 'photo', text: '', file: 'photos/f.jpg', sharedAt: NOW },
     ]);
+    expect(shareName({ text: '' })).toBe('A photo');
     expect(parseShares({})).toEqual([]);
   });
 

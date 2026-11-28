@@ -1,8 +1,10 @@
+import ImageIO
 import UIKit
 
 // "Franki" in another app's share sheet. Text selected anywhere, or a Safari page's article
 // (GetPageText.js), is shown on a small card with its choices: read it in Read & Listen (Your own
-// text), add it as words (Quick add), or for a few words, look them up (Look up). The choice and the text go to the App Group
+// text), add it as words (Quick add), or for a few words, look them up (Look up). A photo or a
+// screenshot is saved, made smaller, for Read a photo, with no choice to make. The choice and the text go to the App Group
 // (SharedInbox.swift), and the app picks them up when it's next opened (src/ui/useShareInbox.ts):
 // a share extension can't open its app, so the card says to open Franki.
 //
@@ -14,7 +16,13 @@ class ShareViewController: UIViewController {
     let text: String
     let title: String?
     let url: String?
+    /// A photo's image, saved in the App Group (`photos/<id>.jpg`).
+    var photo: String? = nil
   }
+
+  // A shared photo is kept at most this many pixels on its longer side: plenty to read a menu or a
+  // page, and small enough for this memory-capped process and for the app to send to Claude.
+  private static let photoMaxPixels = 2048
 
   // How long the saved card stays before the sheet closes itself.
   private static let dismissDelay: TimeInterval = 1.2
@@ -25,6 +33,7 @@ class ShareViewController: UIViewController {
   private static let propertyListType = "com.apple.property-list"
   private static let textType = "public.plain-text"
   private static let urlType = "public.url"
+  private static let imageType = "public.image"
 
   // Franki's accent (src/ui/theme.ts, `accent`), light and dark.
   private static let accent = UIColor { traits in
@@ -47,7 +56,10 @@ class ShareViewController: UIViewController {
     setUpCard()
     readShare { [weak self] shared in
       guard let self else { return }
-      if let url = shared?.url, Self.isVideo(url) {
+      if let shared, shared.photo != nil {
+        // A photo or a screenshot: read in Franki (Read a photo), so there's nothing to choose here.
+        self.save(shared, kind: "photo")
+      } else if let url = shared?.url, Self.isVideo(url) {
         // A YouTube video: added in Franki as a video to watch with its subtitles (Add a video), so
         // there's nothing to choose here, and a page's text around it isn't what was meant.
         self.save(Shared(text: url, title: shared?.title, url: url), kind: "video")
@@ -83,6 +95,17 @@ class ShareViewController: UIViewController {
     func next(_ index: Int) {
       guard index < providers.count else { return finish(linkOnly) }
       let provider = providers[index]
+      if provider.hasItemConformingToTypeIdentifier(Self.imageType) {
+        // The file is only there during this call, so it's made smaller and saved before returning.
+        provider.loadFileRepresentation(forTypeIdentifier: Self.imageType) { url, _ in
+          if let url, let saved = Self.savePhoto(from: url) {
+            finish(Shared(text: "", title: nil, url: nil, photo: saved))
+          } else {
+            next(index + 1)
+          }
+        }
+        return
+      }
       if provider.hasItemConformingToTypeIdentifier(Self.propertyListType) {
         // A Safari page: GetPageText.js's result. The selection wins over the whole article.
         provider.loadItem(forTypeIdentifier: Self.propertyListType, options: nil) { item, _ in
@@ -257,8 +280,27 @@ class ShareViewController: UIViewController {
     }
   }
 
+  /// A photo made upright and at most `photoMaxPixels` on its longer side, saved as JPEG in the App
+  /// Group's photos folder; its path there, or nil when it couldn't be read or written.
+  private static func savePhoto(from url: URL) -> String? {
+    guard let container = SharedInbox.container,
+          let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: photoMaxPixels,
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    let folder = container.appendingPathComponent("photos", isDirectory: true)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let name = "photos/\(UUID().uuidString).jpg"
+    guard let out = CGImageDestinationCreateWithURL(container.appendingPathComponent(name) as CFURL, "public.jpeg" as CFString, 1, nil) else { return nil }
+    CGImageDestinationAddImage(out, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+    return CGImageDestinationFinalize(out) ? name : nil
+  }
+
   private func save(_ shared: Shared, kind: String) {
-    let saved = SharedInbox.append(kind: kind, text: shared.text, title: shared.title, url: shared.url)
+    let saved = SharedInbox.append(kind: kind, text: shared.text, title: shared.title, url: shared.url, file: shared.photo)
     clearCard()
     let mark = UIImageView(image: UIImage(systemName: saved ? "checkmark.circle.fill" : "xmark.circle.fill"))
     mark.tintColor = saved ? .systemGreen : .systemRed
@@ -268,7 +310,7 @@ class ShareViewController: UIViewController {
     stack.addArrangedSubview(label(saved ? "Saved to Franki" : "Couldn't save that", font: .preferredFont(forTextStyle: .headline), center: true))
     let detail = !saved
       ? "Franki couldn't keep the text. Try sharing it again."
-      : kind == "read" ? "Open Franki to read it." : kind == "video" ? "Open Franki to add the video." : kind == "podcast" ? "Open Franki to add the episode." : kind == "lookup" ? "Open Franki to look it up." : "Open Franki to add them."
+      : kind == "read" || kind == "photo" ? "Open Franki to read it." : kind == "video" ? "Open Franki to add the video." : kind == "podcast" ? "Open Franki to add the episode." : kind == "lookup" ? "Open Franki to look it up." : "Open Franki to add them."
     stack.addArrangedSubview(label(detail, font: .preferredFont(forTextStyle: .subheadline), color: .secondaryLabel, center: true))
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.dismissDelay) { [weak self] in
       self?.extensionContext?.completeRequest(returningItems: nil)

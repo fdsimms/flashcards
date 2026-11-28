@@ -16,18 +16,23 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
  * Add to shelf sends it; it's translated and recorded in the background and joins the shelf's Your
  * texts row. Changing the text or title after a check asks for another, so what's added is what was
  * shown. Opened from New text's Your own text (ReadWrite.tsx), or with text shared from another app
- * (`shared`, src/core/shareInbox.ts), which fills it in and sets the language from its script.
+ * (`shared`, src/core/shareInbox.ts), which fills it in and sets the language from its script, or
+ * with a photo's text from Read a photo (`prefill`, ReadPhoto.tsx).
  * `toolbar` is that screen's Cancel.
  */
-export function ReadOwnText({ api, language: readerLanguage, shared, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; toolbar: React.ReactNode; onDone: () => void }) {
+/** A text to start Your own text with: a photo's, as read and edited on Read a photo. */
+export type OwnTextPrefill = { text: string; title: string; language: GlossLanguage };
+
+export function ReadOwnText({ api, language: readerLanguage, shared, prefill, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; prefill?: OwnTextPrefill; toolbar: React.ReactNode; onDone: () => void }) {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
   const [language, setLanguage] = useState<GlossLanguage>(() => {
+    if (prefill) return prefill.language;
     const guess = shared ? scriptLanguage(shared.text) : undefined;
     return guess && TEXT_LANGUAGE_ORDER.includes(guess) ? guess : readerLanguage;
   });
-  const [title, setTitle] = useState(shared?.title ?? '');
-  const [text, setText] = useState(shared?.text ?? '');
+  const [title, setTitle] = useState(shared?.title ?? prefill?.title ?? '');
+  const [text, setText] = useState(shared?.text ?? prefill?.text ?? '');
   // The preview, with what it was made from, so an edit after it asks for a new one.
   const [preview, setPreview] = useState<{ language: GlossLanguage; text: string; title: string; found: OwnTextPreview } | null>(null);
   const [busy, setBusy] = useState<'check' | 'add' | null>(null);
@@ -81,8 +86,8 @@ export function ReadOwnText({ api, language: readerLanguage, shared, toolbar, on
         keyboardShouldPersistTaps="handled"
         {...scrollProps}
       >
-        {shared
-          ? <Help>{`${shareSource(shared)}. It's translated ${heard}like the texts written for you, and you can tap any word.`}</Help>
+        {shared || prefill
+          ? <Help>{`${shared ? shareSource(shared) : 'From your photo'}. It's translated ${heard}like the texts written for you, and you can tap any word.`}</Help>
           : <Help>{`Paste something you want to read in ${name}: an article, a chapter, song lyrics. It's translated ${heard}like the texts written for you, and you can tap any word.`}</Help>}
         <Select
           label="Language"

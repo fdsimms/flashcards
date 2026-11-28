@@ -32,6 +32,7 @@ export function ReadListening({ voices, onVoices }: {
   const [topicImages, setTopicImages] = useState(prefs().topicImages);
   const [videos, setVideos] = useState(prefs().videos);
   const [podcasts, setPodcasts] = useState(prefs().podcasts);
+  const [photosClaude, setPhotosClaude] = useState(prefs().photosClaude);
   const [slowLanguages, setSlowLanguages] = useState(prefs().slowLanguages);
   const [guessFirst, setGuessFirst] = useState(prefs().guessFirst);
   const [quizKnown, setQuizKnown] = useState(prefs().quizKnown);
@@ -223,6 +224,29 @@ export function ReadListening({ voices, onVoices }: {
               onValueChange={(on) => {
                 savePrefs({ podcasts: on });
                 setPodcasts(on);
+              }}
+            />
+          </Group>
+        </Section>
+        <Section
+          title="Photos"
+          footer={(
+            <Help>
+              New text's A photo reads the text in a photo on this iPhone, where it can read the language: Thai, Japanese,
+              Russian, Spanish, German and French, but not Polish, Greek or Norwegian. With this on, a photo in one of those
+              can be read by Claude instead, after you're asked each time. The photo goes to your server and on to
+              Anthropic, about $0.01 a photo, and isn't kept.
+            </Help>
+          )}
+        >
+          <Group>
+            <SwitchRow
+              first
+              label="Read photos with Claude"
+              value={photosClaude}
+              onValueChange={(on) => {
+                savePrefs({ photosClaude: on });
+                setPhotosClaude(on);
               }}
             />
           </Group>

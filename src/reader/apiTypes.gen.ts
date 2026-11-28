@@ -2202,6 +2202,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/photos/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Photo Text
+         * @description The text in a photo in the language, read by Claude, one entry per line. Nothing is
+         *     stored but the call's cost.
+         */
+        post: operations["read_photo_text_api_photos_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/texts/{text_id}/lines/{line}/clip": {
         parameters: {
             query?: never;
@@ -3232,6 +3253,28 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /** PhotoTextIn */
+        PhotoTextIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Image */
+            image: string;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+        };
+        /** PhotoTextOut */
+        PhotoTextOut: {
+            /** Lines */
+            lines: string[];
+            /** Cost Usd */
+            cost_usd: number;
         };
         /** PhraseIn */
         PhraseIn: {
@@ -8548,6 +8591,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PodcastAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_photo_text_api_photos_read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoTextOut"];
                 };
             };
             /** @description Validation Error */

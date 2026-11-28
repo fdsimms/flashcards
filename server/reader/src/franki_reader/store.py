@@ -2240,6 +2240,7 @@ CallFeature = Literal[
     "written_points",
     "journal",
     "transcribe",
+    "photo",
 ]
 
 

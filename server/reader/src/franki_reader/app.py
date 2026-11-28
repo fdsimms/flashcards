@@ -467,6 +467,7 @@ from franki_reader import (
     meanings,
     note_queue,
     own_text,
+    photo_text,
     podcast,
     production,
     rare_words,
@@ -573,6 +574,7 @@ def create_app(
     give_feedback: situations.GiveFeedback | None = None,
     write_topic: grammar_topics.WriteTopic | None = None,
     read_topic_image: topic_image.ReadTopic | None = None,
+    read_photo: photo_text.ReadPhoto | None = None,
     clips: ClipCache | None = None,
     write_grammar_lesson: grammar_lessons.WriteLesson | None = None,
     write_lesson: WritePlan | None = None,
@@ -687,6 +689,7 @@ def create_app(
         give_feedback=give_feedback,
         write_topic=write_topic,
         read_topic_image=read_topic_image,
+        read_photo=read_photo,
         clips=clips,
         write_grammar_lesson=write_grammar_lesson,
         write_lesson=write_lesson,
@@ -751,6 +754,7 @@ def production_app() -> FastAPI:
     write_point: written_points.WritePoint | None = None
     write_translation: own_text.WriteTranslation | None = None
     read_topic_image: topic_image.ReadTopic | None = None
+    read_photo: photo_text.ReadPhoto | None = None
     write_vocab: vocab_check.WriteVocab | None = None
     write_notes: note_queue.WriteNotes | None = None
     write_meanings: meanings.WriteMeanings | None = None
@@ -791,6 +795,7 @@ def production_app() -> FastAPI:
         write_point = written_points.claude_points(client)
         write_translation = own_text.claude_translation(client)
         read_topic_image = topic_image.claude_topic_reader(client)
+        read_photo = photo_text.claude_photo_reader(client)
         write_vocab = vocab_check.claude_vocab(client)
         write_notes = note_queue.claude_notes(client)
         look_up_words = word_lookup.claude_word_lookup(client)
@@ -897,6 +902,9 @@ def production_app() -> FastAPI:
         give_feedback=give_feedback,
         write_topic=write_topic,
         read_topic_image=read_topic_image,
+        # A photo's text read by Claude, only when the learner asks for it on a photo in a language
+        # the phone can't read, and has turned it on (photo_text.py).
+        read_photo=read_photo,
         # Beside the texts' audio: a text's folder is its id, so "situations" can't be one.
         clips=ClipCache(settings.audio_dir / "situations"),
         write_grammar_lesson=write_grammar_lesson,

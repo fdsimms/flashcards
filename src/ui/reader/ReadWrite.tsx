@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Keyboard, ScrollView, Text, View } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
@@ -13,7 +13,7 @@ import { hairline, radius, readable, smooth, space, type, useTheme } from '../th
 import { useCoverTint } from './Cover';
 import { GenrePick } from './GenrePick';
 import { useKeyboardScroll } from '../useKeyboardScroll';
-import { ReadOwnText } from './ReadOwnText';
+import { ReadOwnText, type OwnTextPrefill } from './ReadOwnText';
 import { ReadVideo } from './ReadVideo';
 import { ReadPodcast } from './ReadPodcast';
 import { prefs } from '../../reader/storage';
@@ -28,8 +28,9 @@ export type NewKind = 'series' | 'dialogue' | 'story' | 'own' | 'video' | 'podca
  * a typed topic. Each is written in the background and shows on the home when it's ready, so the
  * sheet closes as soon as it's asked for.
  */
-export function ReadWrite({ api, language, kind: initialKind, shared, onDone }: { api: Api; language?: GlossLanguage; kind?: NewKind; /** Text shared from another app, for Your own text. */ shared?: SharedItem; onDone: () => void }) {
+export function ReadWrite({ api, language, kind: initialKind, shared, prefill, onDone }: { api: Api; language?: GlossLanguage; kind?: NewKind; /** Text shared from another app, for Your own text. */ shared?: SharedItem; /** A photo's text, for Your own text. */ prefill?: OwnTextPrefill; onDone: () => void }) {
   const c = useTheme();
+  const router = useRouter();
   // Your own text needs the language it's in; without one (settings not loaded yet) the choice shows instead.
   const [kind, setKind] = useState<NewKind | null>((initialKind === 'own' || initialKind === 'video' || initialKind === 'podcast') && !language ? null : initialKind ?? null);
   const [about, setAbout] = useState('');
@@ -105,6 +106,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, onDone }: 
           <KindTile tintKey="story:alone" icon="doc.text" title="Story" detail="A short story that stands on its own." onPress={() => setKind('story')} />
           <Help>Each one takes about half a minute and shows on your shelf when it's ready.</Help>
           {language ? <KindTile tintKey="own:new" icon="doc.on.clipboard" title="Your own text" detail="Paste an article, a chapter or song lyrics to read and listen to." onPress={() => setKind('own')} /> : null}
+          {language ? <KindTile tintKey="photo:new" icon="camera" title="A photo" detail="A menu, a sign or a page: its text read on your phone, every word tappable." onPress={() => { onDone(); router.push('/read-photo'); }} /> : null}
           {language && prefs().videos ? <KindTile tintKey="video:new" icon="play.rectangle" title="A video" detail="A YouTube video, with its subtitles to read along under it." onPress={() => setKind('video')} /> : null}
           {language && prefs().podcasts ? <KindTile tintKey="podcast:new" icon="headphones" title="A podcast" detail="An episode that publishes its transcript, to read along as it plays." onPress={() => setKind('podcast')} /> : null}
         </ScrollView>
@@ -121,7 +123,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, onDone }: 
   }
 
   if (kind === 'own' && language) {
-    return <ReadOwnText api={api} language={language} shared={shared} toolbar={cancel} onDone={onDone} />;
+    return <ReadOwnText api={api} language={language} shared={shared} prefill={prefill} toolbar={cancel} onDone={onDone} />;
   }
 
   if (kind === 'series') {

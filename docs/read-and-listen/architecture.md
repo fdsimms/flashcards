@@ -820,8 +820,11 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   picture, never a score, which is what Score it got wrong: it shows a tone going the other way rather
   than grading it. Measured on the phone (the module decodes both files to samples, YIN finds the pitch
   in TypeScript), so the take still never leaves it. Shown in Thai, Japanese and Norwegian, where pitch
-  tells words apart, or every language with Settings, Speaking's "Pitch line in every language". Review's
-  cards only for now: a sentence's line is longer and harder to read.
+  tells words apart, or every language with Settings, Speaking's "Pitch line in every language". On
+  Review's cards, and since 28 November 2026 (the owner, from a mock) on Read & Listen's lines too: the
+  reader's Record yourself and a line drill's Say it draw the take over the line's own recording
+  (`LinePitchLine.tsx`), in the same languages, from the offline copy where the text is kept, else the
+  line's clip (`useLineFile`, which Shadowing shares). The tone and accent checks stay on cards.
 - **Tone check** (28 November 2026, the owner, from a mock with each recommendation picked;
   `src/core/toneCheck.ts`, `src/ui/ToneCheck.tsx`): under a Thai card's pitch line, each syllable of the
   word (from its Transliteration, `thaiSyllables`) with the recording's tone shape, the take's, and Same
@@ -1986,6 +1989,31 @@ for the learner to say it back.
   cards: a single word's can be read reliably, a sentence's not.
 - **A line stops a little past its end** (250 ms), and only once the player has been seen inside it,
   so the position before a seek isn't taken for the line ending (`shadowTick`). Never a rating.
+
+## Read a photo
+
+Decided 28 November 2026, the owner choosing from a mock (Claude for the languages the phone can't
+read, and a look-up first with Your texts as an option; the rest as recommended). A photo of a menu,
+a sign or a page, taken or chosen on New text's A photo, or shared to Franki, read and shown with
+every word tappable (`ReadPhoto.tsx`, the `read-photo` route, `src/reader/photoText.ts`).
+
+- **Read on the phone** by Apple's Vision (`modules/text-recognition`, a local module: a rebuild),
+  which hands back each piece of text with its box, put in reading order in TypeScript
+  (`readingOrder`). Apple publishes no list of what it reads, so the app asks the phone
+  (`photoLanguages`) and matches the language to it (`visionLanguage`). On iOS 18 it reads Thai,
+  Japanese, Russian and the big Western European languages, but not Polish, Greek or Norwegian.
+- **Claude for the rest**, off until Settings, Reading and listening, Photos turns it on, and asked
+  each time with the price (`PHOTO_READ_USD`, about a cent): the photo, shrunk as a topic image is,
+  goes to the server (`/api/photos/read`, `photo_text.py`) and on to Anthropic, isn't kept, and is
+  capped at 30 a study day. The cost is recorded as "photo".
+- **A look-up first**: the text, editable where it was misread (Fix the text), glossed through
+  `/api/glosses` with nothing saved, each word tappable with the reader's popover and Add to deck,
+  which keeps the line it was read in as Source (where it's from: the name given, else "A photo"; no
+  clip, since a photo has no recording). **Add to Your texts** opens Your own text filled in with it
+  (`prefill`), to be checked, translated and recorded like a pasted text.
+- **Only the text is kept.** A shared photo is saved by the share extension at most 2048 pixels on
+  its longer side (ImageIO, made upright), moved out of the App Group when taken
+  (`shareInbox.take`), and deleted with its share when Read a photo is left.
 
 ## Stories
 

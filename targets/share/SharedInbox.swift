@@ -20,13 +20,20 @@ enum SharedInbox {
 
   struct Item: Codable {
     let id: String
-    /// "read": to Read & Listen as your own text; "words": to Quick add; "lookup": to Look up.
+    /// "read": to Read & Listen as your own text; "words": to Quick add; "lookup": to Look up;
+    /// "photo": to Read a photo, with `file` and no text.
     let kind: String
     let text: String
     let title: String?
     let url: String?
     /// Epoch milliseconds, as JavaScript counts them.
     let sharedAt: Double
+    /// "photo": the image's path in this container (`photos/<id>.jpg`), which the app moves out.
+    let file: String?
+  }
+
+  static var container: URL? {
+    FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
   }
 
   private static var fileURL: URL? {
@@ -35,7 +42,7 @@ enum SharedInbox {
   }
 
   /// Appends a share. Returns whether it's saved.
-  static func append(kind: String, text: String, title: String?, url: String?) -> Bool {
+  static func append(kind: String, text: String, title: String?, url: String?, file: String? = nil) -> Bool {
     guard let fileURL else { return false }
     var items = existing(at: fileURL)
     items.append(Item(
@@ -44,7 +51,8 @@ enum SharedInbox {
       text: String(text.prefix(maxText)),
       title: title,
       url: url,
-      sharedAt: Date().timeIntervalSince1970 * 1000
+      sharedAt: Date().timeIntervalSince1970 * 1000,
+      file: file
     ))
     if items.count > maxQueued { items.removeFirst(items.count - maxQueued) }
     guard let data = try? JSONEncoder().encode(items) else { return false }

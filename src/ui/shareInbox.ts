@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 import { APP_GROUP_ID, INBOX_FILE, mergeShares, parseShares, type SharedItem } from '../core/shareInbox';
 
@@ -53,13 +53,55 @@ function inboxFile(): File | null {
   }
 }
 
+/** Where a shared photo is kept once taken, until its share is done with. */
+const photosFolder = () => new Directory(Paths.document, 'shared-photos');
+
+/**
+ * A photo the extension left in the App Group (its `file` a path there), moved into the app's own
+ * documents, so the share no longer depends on the App Group; the share as taken, or null when its
+ * image is gone (dropped, since there's nothing to read).
+ */
+async function movePhoto(item: SharedItem): Promise<SharedItem | null> {
+  if (item.kind !== 'photo' || !item.file || item.file.startsWith('file:')) return item;
+  try {
+    const group = Paths.appleSharedContainers[APP_GROUP_ID];
+    if (!group) return null;
+    const from = new File(group, item.file);
+    if (!from.exists) return null;
+    const folder = photosFolder();
+    if (!folder.exists) folder.create({ intermediates: true });
+    const to = new File(folder, `${item.id}.jpg`);
+    if (to.exists) to.delete();
+    await from.move(to);
+    return { ...item, file: to.uri };
+  } catch {
+    return null;
+  }
+}
+
+function deletePhoto(item: SharedItem | undefined): void {
+  if (item?.kind !== 'photo' || !item.file?.startsWith('file:')) return;
+  try {
+    const f = new File(item.file);
+    if (f.exists) f.delete();
+  } catch {
+    // Left in the documents folder; nothing points at it any more.
+  }
+}
+
 export const shareInbox = {
   /** Takes whatever the extension left since last time, keeps it, and returns every share waiting. */
   async take(): Promise<SharedItem[]> {
     await load();
     const file = inboxFile();
     if (!file?.exists) return items;
-    const taken = parseShares(await readJson(file));
+    const kept = new Set(items.map((s) => s.id));
+    const taken: SharedItem[] = [];
+    for (const s of parseShares(await readJson(file))) {
+      if (kept.has(s.id)) continue;
+      const moved = await movePhoto(s);
+      if (moved) taken.push(moved);
+    }
     publish(mergeShares(items, taken));
     try {
       file.delete();
@@ -73,7 +115,9 @@ export const shareInbox = {
   },
   /** Done with: added, cancelled from its screen, or dismissed on Today. */
   remove(id: string): void {
-    if (items.some((s) => s.id === id)) publish(items.filter((s) => s.id !== id));
+    if (!items.some((s) => s.id === id)) return;
+    deletePhoto(items.find((s) => s.id === id));
+    publish(items.filter((s) => s.id !== id));
   },
   /** Every share waiting, following each change. */
   use(): SharedItem[] {

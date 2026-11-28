@@ -67,6 +67,8 @@ function shareInfoPlist() {
 				<integer>1</integer>
 				<key>NSExtensionActivationSupportsWebPageWithMaxCount</key>
 				<integer>1</integer>
+				<key>NSExtensionActivationSupportsImageWithMaxCount</key>
+				<integer>1</integer>
 			</dict>
 		</dict>
 	</dict>
@@ -102,7 +104,7 @@ const withShareExtension = config => {
       resourceFolders: RESOURCES,
       infoPlist: shareInfoPlist(),
       entitlements: shareEntitlements(),
-      frameworks: ['UIKit.framework', 'Foundation.framework'],
+      frameworks: ['UIKit.framework', 'Foundation.framework', 'ImageIO.framework'],
       extraBuildSettings: { PRODUCT_MODULE_NAME: TARGET_NAME },
     });
     return mod;

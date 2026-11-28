@@ -12,8 +12,11 @@ export type PickedImage = { base64: string; mediaType: 'image/jpeg' };
 
 const TOO_BIG = new Refusal("This image is too large to send. Take a closer photo of just the page, or crop the screenshot.");
 
-/** Shrinks a photo or screenshot on the phone to a JPEG the server takes, and returns its base64 text. */
-async function shrunk(uri: string, width: number, height: number): Promise<PickedImage> {
+/**
+ * Shrinks a photo or screenshot on the phone to a JPEG the server takes, and returns its base64 text.
+ * A size not known (0) shrinks it by width (`resizeTo`). Read a photo (ReadPhoto.tsx) uses it too.
+ */
+export async function shrunk(uri: string, width: number, height: number): Promise<PickedImage> {
   const context = ImageManipulator.manipulate(uri);
   const size = resizeTo(width, height);
   if (size) context.resize(size);
@@ -23,7 +26,8 @@ async function shrunk(uri: string, width: number, height: number): Promise<Picke
   return { base64: saved.base64, mediaType: 'image/jpeg' };
 }
 
-async function fromPicker(source: 'camera' | 'library'): Promise<PickedImage | null> {
+/** A photo taken or chosen, as a file on the phone with its size; null when cancelled. Read a photo uses it too. */
+export async function pickImage(source: 'camera' | 'library'): Promise<{ uri: string; width: number; height: number } | null> {
   if (source === 'camera') {
     const allowed = await ImagePicker.requestCameraPermissionsAsync();
     if (!allowed.granted) throw new Refusal("Franki can't use the camera. Turn it on for Franki in the Settings app, or choose a photo from your library.");
@@ -31,7 +35,12 @@ async function fromPicker(source: 'camera' | 'library'): Promise<PickedImage | n
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: 'images', quality: 0.9 };
   const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   const asset = result.canceled ? undefined : result.assets?.[0];
-  return asset ? shrunk(asset.uri, asset.width, asset.height) : null;
+  return asset ? { uri: asset.uri, width: asset.width, height: asset.height } : null;
+}
+
+async function fromPicker(source: 'camera' | 'library'): Promise<PickedImage | null> {
+  const picked = await pickImage(source);
+  return picked ? shrunk(picked.uri, picked.width, picked.height) : null;
 }
 
 /** A copied image (a screenshot, a picture from a web page), or null when the clipboard holds none. */
