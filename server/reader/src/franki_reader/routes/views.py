@@ -5,8 +5,10 @@ from typing import Any
 
 from franki_reader import (
     exposure,
+    podcast_store,
     store,
     timing,
+    video_store,
     xray,
 )
 from franki_reader.engine import Engine, Job
@@ -14,11 +16,7 @@ from franki_reader.generator import (
     SEASON_EPISODES,
     StoryContext,
 )
-from franki_reader.languages import (
-    HIDDEN_LANGUAGES,
-    TEXT_LANGUAGES,
-    Code,
-)
+from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.reader import (
     render,
     render_line,
@@ -52,7 +50,16 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
         ai_ipa=engine.ai_ipa(text.language),
         deck_registers={e.text: e.register for e in entries if e.register},
     )
-    speaks = engine.audio is not None and engine.synthesize is not None
+    video = video_store.of(engine.conn, text.id)
+    episode = podcast_store.of(engine.conn, text.id)
+    # A video's or an episode's lines are heard in it, so none is recorded (video.py, podcast.py).
+    speaks = (
+        video is None
+        and episode is None
+        and LANGUAGES[text.language].speaks
+        and engine.audio is not None
+        and engine.synthesize is not None
+    )
     for i, line in enumerate(out["lines"]):
         line["audio"] = speaks or engine.has_audio(text.id, i)
         timing.add_times(line["words"], engine.audio.marks(text.id, i) if engine.audio else None)
@@ -62,6 +69,13 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
     out["topic"] = (story.title or "Your story") if story else (topic.name if topic else "")
     out["reason"] = text.reason
     out["episode"] = text.episode
+    if video is not None:
+        out["video"] = video_json(video) | {"times": [list(t) for t in video.times]}
+    if episode is not None:
+        out["podcast"] = podcast_json(episode) | {
+            "audio": episode.audio,
+            "times": [list(t) for t in episode.times],
+        }
     # Which story an episode is from, so the reader can wait for that story's next one.
     out["story_id"] = text.story_id
     if story:
@@ -75,7 +89,26 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
         before = [t for t in store.episodes(engine.conn, story.id) if t.episode == text.episode - 1]
         if before and (before[-1].recap or before[-1].recap_line):
             out["last_time"] = {"recap": before[-1].recap, "line": recap_json(before[-1], engine)}
+        out["so_far"] = story_so_far(engine, story, text.episode)
     return out
+
+
+def story_so_far(engine: Engine, story: Story, before: int) -> dict[str, Any]:
+    """The series' recaps for the "Story so far" (the app's Welcome back and its page): one English
+    sentence for each episode up to `before` (exclusive) that has one, oldest first, and how many whole
+    days it has been since the learner last finished an episode (None when none was finished), and
+    the characters as of the episode before `before`, so the recap gives away nothing from it."""
+    recaps = [
+        {"episode": t.episode, "recap": t.recap}
+        for t in store.episodes(engine.conn, story.id)
+        if t.episode < before and t.recap
+    ]
+    last = store.last_story_reading(engine.conn, story.id)
+    return {
+        "recaps": recaps,
+        "away_days": (engine.clock() - last).days if last is not None else None,
+        "characters": xray.visible(story.characters, before - 1),
+    }
 
 
 def practice_words(text: StoredText, engine: Engine) -> list[dict[str, Any]]:
@@ -99,6 +132,18 @@ def practice_words(text: StoredText, engine: Engine) -> list[dict[str, Any]]:
     return [first[w] for w in text.stretch if w in first]
 
 
+def video_json(video: video_store.VideoText) -> dict[str, Any]:
+    """The video a text plays with (video.py): its YouTube id, channel, and whether its subtitles
+    were YouTube's automatic ones. The reader's copy also has each line's times."""
+    return {"id": video.video_id, "channel": video.channel, "generated": video.generated}
+
+
+def podcast_json(episode: podcast_store.PodcastText) -> dict[str, Any]:
+    """The podcast episode a text plays with (podcast.py): its show and artwork. The reader's copy
+    also has the episode's audio and each line's times."""
+    return {"show": episode.show, "artwork": episode.artwork}
+
+
 def shelf_text(text: StoredText, engine: Engine, practice: bool = False) -> dict[str, Any]:
     """A text on the shelf as a card shows it, without its words (they come with /api/texts/{id}).
     `practice` adds its practice words' meanings, for the card that lists them."""
@@ -118,6 +163,8 @@ def shelf_text(text: StoredText, engine: Engine, practice: bool = False) -> dict
         "episode": text.episode,
         "model": text.model,
         "created_at": instant(text.created_at) if text.created_at else None,
+        **({"video": video_json(v)} if (v := video_store.of(engine.conn, text.id)) else {}),
+        **({"podcast": podcast_json(p)} if (p := podcast_store.of(engine.conn, text.id)) else {}),
     }
 
 
@@ -164,6 +211,8 @@ def story_json(
         # The same in the story's language, as the reader's words, with that line's English;
         # null for an episode written before it was asked for.
         "last_recap_line": recap_json(read[-1], engine) if read and card else None,
+        # Every earlier recap and the days away, for the page's "Story so far" (the card only).
+        "so_far": story_so_far(engine, story, len(read) + 1) if read and card else None,
         "next": shelf_text(waiting, engine, practice=card) if waiting else None,
         "writing": any(j.story_id == story.id for j in writing),
         "stage": next((engine.stage_of(j) for j in writing if j.story_id == story.id), None),
@@ -201,10 +250,12 @@ def shelf_json(engine: Engine, language: Code | None = None) -> dict[str, Any]:
         "language": language,
         "languages": [
             {"code": code, "name": info.name, "ready": counts.get(code, 0)}
-            for code, info in TEXT_LANGUAGES.items()
+            for code, info in LANGUAGES.items()
             if code not in HIDDEN_LANGUAGES
         ],
         "texts": [shelf_text(t, engine) for t in store.shelf_texts(engine.conn, language)],
+        # The learner's own pasted texts, a row of their own (own_text.py).
+        "own": [shelf_text(t, engine) for t in store.own_texts(engine.conn, language)],
         "writing": [
             {
                 "topic": store.topic_name(engine.conn, j.topic_id),

@@ -7,11 +7,11 @@ import type { CalendarDate, DateParts, DateSaying } from '../../tools/date';
 import { acceptedForms, dateOptions, quizCalendarStart, sameDate, usualSpelling, type DateMode, type DateOption } from '../../tools/dateQuiz';
 import type { Phrase } from '../../tools/phrase';
 import { haptic } from '../haptics';
-import { Field, Icon, Tappable } from '../kit';
-import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { answerLook, Field, Icon, Tappable } from '../kit';
+import { space, type, useTheme } from '../theme';
 import { CalendarMonth, dateLabel, dateWords } from './CalendarMonth';
 import { RuleLine, Status, Ways } from './ToolScreen';
-import { withThaiLineHeight } from '../../core/script';
+import { romanLanguage, withThaiLineHeight } from '../../core/script';
 
 /**
  * Saying dates besides saying it aloud: pick the phrase, type it, or read the phrase and tap the
@@ -35,6 +35,8 @@ export function today(): CalendarDate {
 }
 
 export interface DateQuiz {
+  /** The language being practiced, so what's said in it draws in its font. */
+  language: Language;
   typed: string;
   setTyped: (text: string) => void;
   checked: Check | null;
@@ -121,7 +123,7 @@ export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak,
     speak(saying.everyday);
   };
 
-  return { typed, setTyped, checked, check, retry: () => setChecked(null), options, correct, picked, choose, revealed, reveal, view, setView, tapped, tap };
+  return { language, typed, setTyped, checked, check, retry: () => setChecked(null), options, correct, picked, choose, revealed, reveal, view, setView, tapped, tap };
 }
 
 /** The date as the question when it's shown as text: the weekday (or "Date"), the day and month, and the year when it's said. */
@@ -138,10 +140,10 @@ export function DateFront({ date, parts }: { date: CalendarDate; parts: DatePart
 }
 
 /** Text with the marked stretches in color and underlined. */
-function Marked({ segments, color }: { segments: Segment[]; color: string }) {
+function Marked({ segments, color, speech }: { segments: Segment[]; color: string; speech: string }) {
   const c = useTheme();
   return (
-    <Text selectable style={{ ...type.body, lineHeight: 30, color: c.text, textAlign: 'center' }}>
+    <Text selectable accessibilityLanguage={speech} style={{ ...type.body, lineHeight: 30, color: c.text, textAlign: 'center' }}>
       {segments.map((s, i) => (s.marked
         ? <Text key={i} style={{ color, fontWeight: '700', textDecorationLine: 'underline' }}>{s.text}</Text>
         : <Text key={i}>{s.text}</Text>))}
@@ -211,11 +213,11 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
         )}
       </View>
       {checked.verdict !== 'exact' && checked.typed.length ? (
-        <Block title="Your answer"><Marked segments={checked.typed} color={c.danger} /></Block>
+        <Block title="Your answer"><Marked speech={LANGUAGES[quiz.language].speech} segments={checked.typed} color={c.danger} /></Block>
       ) : null}
       <View style={{ gap: space.xs }}>
-        {checked.verdict === 'exact' ? <Marked segments={checked.correct} color={c.countDue} /> : (
-          <Block title="Correct"><Marked segments={checked.correct} color={c.countDue} /></Block>
+        {checked.verdict === 'exact' ? <Marked speech={LANGUAGES[quiz.language].speech} segments={checked.correct} color={c.countDue} /> : (
+          <Block title="Correct"><Marked speech={LANGUAGES[quiz.language].speech} segments={checked.correct} color={c.countDue} /></Block>
         )}
         {checked.expected.roman || checked.expected.note ? (
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{[checked.expected.roman, checked.expected.note].filter(Boolean).join(' · ')}</Text>
@@ -236,7 +238,6 @@ export function PickChoices({ quiz }: { quiz: DateQuiz }) {
       {quiz.options.map((o, i) => {
         const isRight = answered && i === quiz.correct;
         const isWrong = quiz.picked === i && i !== quiz.correct;
-        const border = isRight ? c.countDue : isWrong ? c.danger : c.border;
         return (
           <Tappable
             key={o.phrase.text}
@@ -247,13 +248,13 @@ export function PickChoices({ quiz }: { quiz: DateQuiz }) {
             accessibilityState={{ selected: quiz.picked === i, disabled: answered }}
             scaleTo={0.98}
             style={{
-              flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingHorizontal: space.m, paddingVertical: space.s, backgroundColor: isRight ? c.goodFill : isWrong ? c.dangerFill : c.surface,
-              borderRadius: radius.m + 2, ...smooth, borderWidth: isRight || isWrong ? 1.5 : hairline, borderColor: border,
+              flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingHorizontal: space.m, paddingVertical: space.s,
+              ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
             }}
           >
             <View style={{ flex: 1, gap: space.xs }}>
-              <Text style={{ ...type.body, lineHeight: 26, color: c.text }}>{o.phrase.text}</Text>
-              {answered && o.phrase.roman ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{o.phrase.roman}</Text> : null}
+              <Text accessibilityLanguage={LANGUAGES[quiz.language].speech} style={{ ...type.body, lineHeight: 26, color: c.text }}>{o.phrase.text}</Text>
+              {answered && o.phrase.roman ? <Text accessibilityLanguage={romanLanguage(o.phrase.roman, LANGUAGES[quiz.language].speech)} style={{ ...type.footnote, color: c.textSecondary }}>{o.phrase.roman}</Text> : null}
             </View>
             {isRight ? <Icon name="checkmark.circle.fill" size={22} color={c.countDue} /> : null}
             {isWrong ? <Icon name="xmark.circle.fill" size={22} color={c.danger} /> : null}
@@ -287,8 +288,8 @@ export function TapFront({ quiz, saying, date, weekStartsOn }: { quiz: DateQuiz;
   return (
     <View style={{ gap: space.l, width: '100%' }}>
       <View style={{ gap: space.xs, alignItems: 'center' }}>
-        <Text selectable style={{ ...withThaiLineHeight(type.cardBack, saying.everyday.text), color: c.text, textAlign: 'center' }}>{saying.everyday.text}</Text>
-        {answered && saying.everyday.roman ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{saying.everyday.roman}</Text> : null}
+        <Text selectable accessibilityLanguage={LANGUAGES[quiz.language].speech} style={{ ...withThaiLineHeight(type.cardBack, saying.everyday.text), color: c.text, textAlign: 'center' }}>{saying.everyday.text}</Text>
+        {answered && saying.everyday.roman ? <Text accessibilityLanguage={romanLanguage(saying.everyday.roman, LANGUAGES[quiz.language].speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{saying.everyday.roman}</Text> : null}
       </View>
       <CalendarMonth
         date={quiz.view}

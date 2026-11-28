@@ -7,7 +7,7 @@ import sqlite3
 import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any, Literal
 
@@ -17,6 +17,7 @@ from franki_reader.comprehension import Question, from_json
 from franki_reader.difficulty import EASIER_FLOOR, STANDARD_FLOOR, Difficulty, nearest_floor
 from franki_reader.gateway import AnkiUnavailable
 from franki_reader.generator import MODEL, Choice, Form, Generated, Line
+from franki_reader.genre import Genre
 from franki_reader.languages import (
     HIDDEN_LANGUAGES,
     LANGUAGES,
@@ -45,6 +46,7 @@ LOG_LANGUAGE: dict[Code, str] = {
     "nb": "norwegian",
     "ja": "japanese",
     "en": "english",
+    "tok": "toki pona",
 }
 MODE = "read_listen"
 
@@ -269,7 +271,8 @@ CREATE TABLE IF NOT EXISTS note_queue (
     created_at TEXT NOT NULL,
     tried_at TEXT,
     cost_usd REAL NOT NULL DEFAULT 0,
-    learner TEXT NOT NULL DEFAULT 'male'
+    learner TEXT NOT NULL DEFAULT 'male',
+    heard TEXT NOT NULL DEFAULT ''
 );
 -- English meanings for words in texts that have no gloss from the deck or the text (meanings.py):
 -- common words are known without being in the deck, so the model isn't asked to gloss them. Each text
@@ -390,6 +393,139 @@ CREATE TABLE IF NOT EXISTS grammar_topic_writes (
     created_at TEXT NOT NULL,
     cost_usd REAL NOT NULL DEFAULT 0
 );
+
+-- Practice questions answered on the phone (src/db's grammar_answers), sent here so the server can
+-- tell when a practiced point has been learned (rotation.py). A copy: the phone keeps its own, and
+-- the same answer sent twice is kept once.
+CREATE TABLE IF NOT EXISTS grammar_answers (
+    point_id TEXT NOT NULL,
+    drill_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    correct INTEGER NOT NULL,
+    answered_at TEXT NOT NULL,
+    PRIMARY KEY (point_id, drill_id, answered_at)
+);
+
+-- Native speakers' recordings found on Wikimedia Commons for a word (native_store.py,
+-- franki_speech.commons): the recordings as JSON, newest lookup kept, so a word is asked about
+-- again only once its answer is old (`native_store.FOUND_DAYS`, `NONE_DAYS`).
+CREATE TABLE IF NOT EXISTS native_lookups (
+    language TEXT NOT NULL,
+    word TEXT NOT NULL,
+    recordings TEXT NOT NULL,
+    looked_at TEXT NOT NULL,
+    PRIMARY KEY (language, word)
+);
+
+-- A text made from a video's subtitles (video.py, video_store.py): the YouTube video it plays with,
+-- its channel, whether the subtitles were YouTube's automatic ones, and each line's start and end in
+-- milliseconds (JSON [[start, end], ...], line for line with the text's).
+CREATE TABLE IF NOT EXISTS video_texts (
+    text_id INTEGER PRIMARY KEY,
+    video_id TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    generated INTEGER NOT NULL,
+    times TEXT NOT NULL
+);
+
+-- A text made from a podcast episode's transcript (podcast.py, podcast_store.py): the show's feed,
+-- the episode's guid, its title, artwork and audio, and each line's start and end in milliseconds
+-- (JSON [[start, end], ...], line for line with the text's).
+CREATE TABLE IF NOT EXISTS podcast_texts (
+    text_id INTEGER PRIMARY KEY,
+    feed TEXT NOT NULL,
+    guid TEXT NOT NULL,
+    show TEXT NOT NULL,
+    artwork TEXT NOT NULL,
+    audio TEXT NOT NULL,
+    times TEXT NOT NULL
+);
+
+-- An episode's transcript made by Azure (podcast.py, Transcribe), kept so it's never paid for twice:
+-- its cues as JSON [[start, end, text], ...], and what it cost.
+CREATE TABLE IF NOT EXISTS podcast_transcripts (
+    feed TEXT NOT NULL,
+    guid TEXT NOT NULL,
+    cues TEXT NOT NULL,
+    cost_usd REAL NOT NULL,
+    made_at TEXT NOT NULL,
+    PRIMARY KEY (feed, guid)
+);
+
+-- Your level's figure for each study day (level.py, level_store.py), for its trend: how many of
+-- the 2,000 most common words are known and the share of everyday speech they make up.
+CREATE TABLE IF NOT EXISTS level_days (
+    language TEXT NOT NULL,
+    day TEXT NOT NULL,
+    known_top INTEGER NOT NULL,
+    speech REAL,
+    PRIMARY KEY (language, day)
+);
+
+-- The writing journal (journal.py, journal_store.py): each entry as last written and checked, and
+-- the mistakes its first check found, one row each, which the home counts by kind and rotation.py
+-- reads for a practiced point. `client_key` is the phone's own id for the entry, so an entry held
+-- offline and sent twice is checked once.
+CREATE TABLE IF NOT EXISTS journal_entries (
+    id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL,
+    client_key TEXT UNIQUE,
+    prompt TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL,
+    check_json TEXT NOT NULL,
+    tries INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    checked_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS journal_mistakes (
+    entry_id INTEGER NOT NULL REFERENCES journal_entries (id) ON DELETE CASCADE,
+    language TEXT NOT NULL,
+    grp TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    was TEXT NOT NULL,
+    now TEXT NOT NULL,
+    written TEXT NOT NULL,
+    corrected TEXT NOT NULL,
+    at TEXT NOT NULL
+);
+
+-- Grammar points Claude wrote once a language's catalog was nearly all practiced or known
+-- (written_points.py): the point as JSON (name, note, example, explanation, level, word_named, and
+-- `spec`, its finder as data). Registered beside the catalog's whenever the store opens.
+CREATE TABLE IF NOT EXISTS written_points (
+    id TEXT PRIMARY KEY,
+    language TEXT NOT NULL,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+-- A grammar point's lesson (grammar_lessons.py): its example lines as JSON
+-- ([{line, english, words}]), written once and kept. `status` is writing, ready or failed; `note`
+-- is what to tell the owner about a write that failed.
+CREATE TABLE IF NOT EXISTS grammar_lessons (
+    point_id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    examples TEXT NOT NULL DEFAULT '[]',
+    updated_at TEXT NOT NULL
+);
+
+-- Each automatic swap of a practiced point (rotation.py): `graduated` moved to Know it and
+-- `started` (empty when there was none left) to Practice from `started_was` ('' for not set).
+-- `state` is new until the owner closes the notice (dismissed) or takes it back (undone).
+CREATE TABLE IF NOT EXISTS grammar_rotations (
+    id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL,
+    graduated TEXT NOT NULL,
+    started TEXT NOT NULL,
+    started_was TEXT NOT NULL,
+    at TEXT NOT NULL,
+    texts INTEGER NOT NULL,
+    days INTEGER NOT NULL,
+    drill_right INTEGER NOT NULL,
+    drill_asked INTEGER NOT NULL,
+    state TEXT NOT NULL DEFAULT 'new'
+);
 """
 
 
@@ -404,7 +540,8 @@ class Topic:
 # or a Surprise me; "story", an episode of a story. "liked", "due" and "new" are from
 # the days the shelf wrote ahead on its own, and are no longer written. "" for texts from before
 # the shelf.
-Reason = Literal["liked", "due", "new", "asked", "story", ""]
+# "own": a text the learner pasted in to read (own_text.py), not one written for them.
+Reason = Literal["liked", "due", "new", "asked", "story", "own", ""]
 
 
 @dataclass(frozen=True)
@@ -543,9 +680,13 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA)
-    if "key" not in {r[1] for r in conn.execute("PRAGMA table_info(listens)")}:
+    listen_columns = {r[1] for r in conn.execute("PRAGMA table_info(listens)")}
+    if "key" not in listen_columns:
         # The app's own id for a listen, so one sent twice is counted once; none before it sent one.
         conn.execute("ALTER TABLE listens ADD COLUMN key TEXT")
+    if "seconds" not in listen_columns:
+        # How long the listen played, for the week's listening time; none before the app sent it.
+        conn.execute("ALTER TABLE listens ADD COLUMN seconds INTEGER")
     if "roles" not in {r[1] for r in conn.execute("PRAGMA table_info(texts)")}:
         # Texts written before speakers had roles have none, and show only A and B.
         conn.execute("ALTER TABLE texts ADD COLUMN roles TEXT NOT NULL DEFAULT '{}'")
@@ -626,6 +767,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # Whose Thai the Context sentence is written as, "male" or "female" (the app's polite
         # ending when the word was queued); "male" before 22 November 2026, and for any other language.
         conn.execute("ALTER TABLE note_queue ADD COLUMN learner TEXT NOT NULL DEFAULT 'male'")
+    if "heard" not in queue_columns:
+        # Where a word added from a text was heard (QueuedHeard, as JSON), empty for a typed one and
+        # before 28 November 2026.
+        conn.execute("ALTER TABLE note_queue ADD COLUMN heard TEXT NOT NULL DEFAULT ''")
     if "plan" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:
         # Where a story's season is heading, in a few sentences; empty until an episode gives one.
         conn.execute("ALTER TABLE stories ADD COLUMN plan TEXT NOT NULL DEFAULT ''")
@@ -636,6 +781,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if "characters" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:
         # The story's characters and what each episode told about them, as JSON (xray.py).
         conn.execute("ALTER TABLE stories ADD COLUMN characters TEXT NOT NULL DEFAULT '[]'")
+    if "genre" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:
+        # The kind of story the owner asked for (genre.py), kept for every episode; "any" for a
+        # story started before the choice.
+        conn.execute("ALTER TABLE stories ADD COLUMN genre TEXT NOT NULL DEFAULT 'any'")
     if "pinned" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:
         # The running story the shelf's card shows, one per language (pin_story). Before several
         # stories could run, the one running was the card's, so it starts pinned.
@@ -677,6 +826,13 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # The register Claude gave those words in their lines (meanings.py), by lower-case word, one
         # of the reader's four; a word it wasn't sure of is left out.
         ("registers", "registers TEXT NOT NULL DEFAULT '{}'"),
+        # How many times a pasted text's lines have been sent to be translated (own_text.py), so a
+        # part that never translates stops being retried (Engine.retry_own_translations).
+        ("own_tries", "own_tries INTEGER NOT NULL DEFAULT 0"),
+        # Why a dropped draft was dropped (JSON list of sentences, generator.drop_reasons, or the
+        # reason the model's answer was unusable); empty for any other text and for one dropped
+        # before 28 November 2026.
+        ("dropped_for", "dropped_for TEXT NOT NULL DEFAULT '[]'"),
     ):
         if column not in texts_columns:
             conn.execute(f"ALTER TABLE texts ADD COLUMN {sql}")
@@ -700,9 +856,26 @@ def connect(path: Path | str) -> sqlite3.Connection:
         if column not in readings_columns:
             conn.execute(f"ALTER TABLE readings ADD COLUMN {column} TEXT NOT NULL DEFAULT '[]'")
     with conn:
-        # A text left pending by a restart mid-audio: its missing lines are made on request.
+        # A text left pending by a restart mid-audio: its missing lines are made on request, and a
+        # pasted text's part left without English is translated again (Engine.retry_own_translations).
         conn.execute("UPDATE texts SET status = 'ready' WHERE status = 'pending'")
+        _clean_titles(conn)
+    register_written_points(conn)
     return conn
+
+
+def _clean_titles(conn: sqlite3.Connection) -> None:
+    """Takes the line markup out of titles kept before the generator did (ทาง|ป่า on the shelf): a
+    `|` is a space in a spaced language and nothing in Thai or Japanese, and `*` and `~` go."""
+    unspaced = tuple(code for code, info in LANGUAGES.items() if not info.spaced)
+    for table in ("texts", "stories"):
+        conn.execute(
+            f"UPDATE {table} SET title = TRIM(REPLACE(REPLACE(REPLACE(title, '|',"
+            f" CASE WHEN language IN ({', '.join('?' for _ in unspaced)}) THEN '' ELSE ' ' END),"
+            " '*', ''), '~', ''))"
+            " WHERE INSTR(title, '|') OR INSTR(title, '*') OR INSTR(title, '~')",
+            unspaced,
+        )
 
 
 # ==== Lexicon ====
@@ -932,9 +1105,10 @@ def save_text(
     story_id: int | None = None,
     episode: int = 0,
     stretch_count: int | None = None,
+    dropped_for: list[str] | None = None,
 ) -> int:
     """Stores a generated text. `status` is "pending" while its audio is made, "ready" once it can
-    be served, "dropped" for a text that missed the floor (kept only for its cost), "read" once
+    be served, "dropped" for a draft that was never shown (kept only for its cost, with `dropped_for`, why), "read" once
     it's been read, or "skipped" for one taken off the shelf unread (Not this). `floor` and
     `stretch_count` are the difficulty it was written at."""
     u = generated.usage
@@ -944,9 +1118,9 @@ def save_text(
                    coverage, token_count, floor, attempts, model, input_tokens, output_tokens,
                    cache_read_tokens, cache_write_tokens, cost_usd, roles, form, language, grammar,
                    focus, translits, reason, story_id, episode, recap, genders, characters,
-                   choices, stretch_count, recap_line, recap_english, title_english)
+                   choices, stretch_count, recap_line, recap_english, title_english, dropped_for)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                   ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 topic_id,
                 now.isoformat(),
@@ -982,6 +1156,7 @@ def save_text(
                 generated.recap_line,
                 generated.recap_english,
                 generated.title_english,
+                json.dumps(dropped_for or [], ensure_ascii=False),
             ),
         )
     assert cur.lastrowid is not None
@@ -1215,13 +1390,84 @@ def save_naturalness(
 
 def shelf_texts(conn: sqlite3.Connection, language: Code) -> list[StoredText]:
     """The texts waiting on a language's shelf, oldest first: every ready one written for the shelf
-    or a topic, not one written to practice words just studied (focus) or a story episode."""
+    or a topic, not one written to practice words just studied (focus), a story episode, or one the
+    learner pasted in (`own_texts`, a row of their own)."""
     rows = conn.execute(
         f"SELECT {_TEXT_COLUMNS} FROM texts WHERE status = 'ready' AND language = ? AND focus = ''"
-        " AND story_id IS NULL ORDER BY id",
+        " AND story_id IS NULL AND reason != 'own' ORDER BY id",
         (language,),
     ).fetchall()
     return [_text(r) for r in rows]
+
+
+def own_texts(conn: sqlite3.Connection, language: Code) -> list[StoredText]:
+    """The texts the learner pasted in that wait to be read in a language, oldest first, so a long
+    one's parts come in order (own_text.py)."""
+    rows = conn.execute(
+        f"SELECT {_TEXT_COLUMNS} FROM texts WHERE status = 'ready' AND language = ?"
+        " AND reason = 'own' ORDER BY id",
+        (language,),
+    ).fetchall()
+    return [_text(r) for r in rows]
+
+
+def add_own_topic(conn: sqlite3.Connection, title: str, now: datetime) -> int:
+    """A hidden topic for a pasted text's parts to be filed under (a text needs one), named after
+    its title so the shelf can say what's being made; a number is added when the name is taken."""
+    base = " ".join(title.split()) or "Your text"
+    with conn:
+        n = 1
+        while True:
+            name = base if n == 1 else f"{base} ({n})"
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO topics (name, favorite, created_at, removed) VALUES (?, 0, ?, 1)",
+                (name, now.isoformat()),
+            )
+            if cur.rowcount:
+                assert cur.lastrowid is not None
+                return cur.lastrowid
+            n += 1
+
+
+def set_own_translation(
+    conn: sqlite3.Connection, text_id: int, english: list[str], cost_usd: float
+) -> None:
+    """A pasted text's lines with their English (own_text.py), and what translating them cost,
+    added to the text's own cost."""
+    row = conn.execute("SELECT lines FROM texts WHERE id = ?", (text_id,)).fetchone()
+    if row is None:
+        return
+    lines = json.loads(row[0])
+    for line, translated in zip(lines, english, strict=False):
+        line["english"] = translated
+    with conn:
+        conn.execute(
+            "UPDATE texts SET lines = ?, cost_usd = cost_usd + ? WHERE id = ?",
+            (json.dumps(lines, ensure_ascii=False), cost_usd, text_id),
+        )
+
+
+def count_own_try(conn: sqlite3.Connection, text_id: int) -> None:
+    """One more time a pasted text's lines were sent to be translated, counted before the call so
+    an attempt cut short by a restart or an error still counts."""
+    with conn:
+        conn.execute("UPDATE texts SET own_tries = own_tries + 1 WHERE id = ?", (text_id,))
+
+
+def untranslated_own_texts(conn: sqlite3.Connection, tries: int) -> list[int]:
+    """The pasted texts on the shelf or already read whose lines have no English at all, tried
+    fewer than `tries` times, oldest first. A pending one is left out: its first run has it."""
+    rows = conn.execute(
+        "SELECT id, lines FROM texts WHERE reason = 'own' AND status IN ('ready', 'read')"
+        " AND own_tries < ? ORDER BY id",
+        (tries,),
+    )
+    found: list[int] = []
+    for text_id, raw in rows:
+        lines = json.loads(raw)
+        if lines and all(not str(ln.get("english", "")).strip() for ln in lines):
+            found.append(text_id)
+    return found
 
 
 def ready_counts(conn: sqlite3.Connection) -> dict[Code, int]:
@@ -1266,9 +1512,13 @@ class Story:
     pinned: bool = False
     # Its characters, one entry each with the facts the episodes gave (xray.py).
     characters: list[dict[str, Any]] = field(default_factory=list)
+    # The kind of story asked for (genre.py), told to the model for every episode.
+    genre: Genre = "any"
 
 
-def start_story(conn: sqlite3.Connection, language: Code, about: str, now: datetime) -> Story:
+def start_story(
+    conn: sqlite3.Connection, language: Code, about: str, now: datetime, genre: Genre = "any"
+) -> Story:
     """Starts a new story in a language. The stories already running keep running; the new one is
     pinned to the shelf's card only when none is."""
     with conn:
@@ -1282,8 +1532,9 @@ def start_story(conn: sqlite3.Connection, language: Code, about: str, now: datet
         topic_id = cur.lastrowid
         pinned = _pinned_id(conn, language) is None
         cur = conn.execute(
-            "INSERT INTO stories (language, topic_id, about, created_at, pinned) VALUES (?, ?, ?, ?, ?)",
-            (language, topic_id, about, now.isoformat(), int(pinned)),
+            "INSERT INTO stories (language, topic_id, about, created_at, pinned, genre)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (language, topic_id, about, now.isoformat(), int(pinned), genre),
         )
     story = get_story(conn, cur.lastrowid or 0)
     assert story is not None
@@ -1293,13 +1544,26 @@ def start_story(conn: sqlite3.Connection, language: Code, about: str, now: datet
 def get_story(conn: sqlite3.Connection, story_id: int) -> Story | None:
     row = conn.execute(
         "SELECT id, language, topic_id, about, title, cast_, plan, voices, active, pinned,"
-        " characters FROM stories WHERE id = ?",
+        " characters, genre FROM stories WHERE id = ?",
         (story_id,),
     ).fetchone()
     if not row:
         return None
     voices = {name: CastVoice(**v) for name, v in json.loads(row[7]).items()}
-    story_id, language, topic_id, about, title, cast_, plan, _, active, pinned, characters = row
+    (
+        story_id,
+        language,
+        topic_id,
+        about,
+        title,
+        cast_,
+        plan,
+        _,
+        active,
+        pinned,
+        characters,
+        genre,
+    ) = row
     return Story(
         story_id,
         language,
@@ -1312,6 +1576,7 @@ def get_story(conn: sqlite3.Connection, story_id: int) -> Story | None:
         bool(active),
         bool(pinned),
         json.loads(characters),
+        genre,
     )
 
 
@@ -1624,6 +1889,16 @@ def last_finished_reading(conn: sqlite3.Connection, language: Code) -> datetime 
     return datetime.fromisoformat(row[0]) if row and row[0] else None
 
 
+def last_story_reading(conn: sqlite3.Connection, story_id: int) -> datetime | None:
+    """When an episode of the story was last read to the end (naive UTC, the engine's clock), or None."""
+    row = conn.execute(
+        """SELECT MAX(r.logged_at) FROM readings r JOIN texts x ON x.id = r.text_id
+           WHERE r.finished = 1 AND x.story_id = ?""",
+        (story_id,),
+    ).fetchone()
+    return datetime.fromisoformat(row[0]) if row and row[0] else None
+
+
 @dataclass(frozen=True)
 class Progress:
     """Finished readings since a date: what the Milestone 1 exit check reads (docs/read-and-listen/brief.md)."""
@@ -1683,8 +1958,8 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
     """Each language's time since `since`, for every language with a text ever read: reading is the
     time logged on texts read (`readings.seconds`), listening the time on texts played with their
     words hidden (`listen_only`) plus the length of each audio lesson played to the end
-    (`lessons.heard_at`). A text heard again (`listens`) has no time kept, so it isn't counted.
-    Only reports: nothing reads it to steer a text or grade a card."""
+    (`lessons.heard_at`), plus each text heard again (`listens.seconds`; one sent by an app older
+    than that has none, and isn't counted). Only reports: nothing reads it to steer a text or grade a card."""
     times: dict[str, list[int]] = {}
     last: dict[str, datetime] = {}
     for language, seconds, listen_only, logged_at, finished in conn.execute(
@@ -1702,6 +1977,12 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
         (since.isoformat(),),
     ):
         times.setdefault(language, [0, 0])[1] += int(duration_ms) // 1000
+    for language, seconds in conn.execute(
+        """SELECT x.language, l.seconds FROM listens l JOIN texts x ON x.id = l.text_id
+           WHERE l.seconds IS NOT NULL AND l.listened_at >= ?""",
+        (since.isoformat(),),
+    ):
+        times.setdefault(language, [0, 0])[1] += int(seconds)
     return [
         InputTime(language, reading, listening, last.get(language))
         for language, (reading, listening) in times.items()
@@ -1955,6 +2236,10 @@ CallFeature = Literal[
     "topic_image",
     "rare_words",
     "word_lookup",
+    "grammar_lessons",
+    "written_points",
+    "journal",
+    "transcribe",
 ]
 
 
@@ -1998,12 +2283,13 @@ def situation_spending(
     conn: sqlite3.Connection, since: datetime
 ) -> tuple[dict[Code, tuple[int, float]], int]:
     """Situations since `since` (situations.py): each language's calls (a turn, or the feedback at
-    the end, failed calls included) and what they cost Claude, and the characters Azure spoke."""
+    the end, failed calls included) and what they cost Claude, and the characters Azure spoke. A
+    line spoken slowly is a clip with no Claude call, so it adds to the characters, not the calls."""
     (chars,) = conn.execute(
         "SELECT SUM(audio_chars) FROM call_costs WHERE feature = 'situations' AND created_at >= ?",
         (since.isoformat(),),
     ).fetchone()
-    return _feature_spending(conn, "situations", since), int(chars or 0)
+    return _feature_spending(conn, "situations", since, calls_only=True), int(chars or 0)
 
 
 def lesson_spending(
@@ -2072,15 +2358,34 @@ REPORTED_FEATURES: frozenset[CallFeature] = frozenset(
 )
 
 
-def other_call_spending(conn: sqlite3.Connection, since: datetime) -> dict[str, tuple[int, float]]:
+# A `call_costs` row that is a call to Claude, as against a clip Azure recorded with no Claude call
+# (characters and no cost: a grammar lesson's example, a situation's line spoken slowly), which
+# adds to the audio but isn't one more call. A call that failed after Claude answered cost
+# something, so it counts. Not for `lessons` or `recording`, where each row is a lesson or a
+# recording whether Claude wrote it or not.
+_CLAUDE_CALL = "(cost_usd > 0 OR audio_chars = 0)"
+
+
+@dataclass(frozen=True)
+class FeatureSpending:
+    """One `call_costs` feature's Claude calls since a date (failed ones included), what they cost
+    Claude, and the characters Azure spoke for it."""
+
+    asked: int
+    cost_usd: float
+    audio_chars: int
+
+
+def other_call_spending(conn: sqlite3.Connection, since: datetime) -> dict[str, FeatureSpending]:
     """Each `call_costs` feature with no section of its own in /api/costs (`REPORTED_FEATURES`),
-    with calls since `since`: how many (failed ones included) and what they cost Claude."""
+    with calls or audio since `since`: its Claude calls, what they cost, and the characters Azure
+    spoke for it, so a feature's audio is counted without a section of its own either."""
     reported = sorted(REPORTED_FEATURES)
     marks = ", ".join("?" for _ in reported)
     return {
-        feature: (count, cost)
-        for feature, count, cost in conn.execute(
-            "SELECT feature, COUNT(*), SUM(cost_usd) FROM call_costs"
+        feature: FeatureSpending(int(asked), cost, int(chars))
+        for feature, asked, cost, chars in conn.execute(
+            f"SELECT feature, SUM({_CLAUDE_CALL}), SUM(cost_usd), SUM(audio_chars) FROM call_costs"
             f" WHERE feature NOT IN ({marks}) AND created_at >= ?"
             " GROUP BY feature ORDER BY SUM(cost_usd) DESC",
             (*reported, since.isoformat()),
@@ -2089,13 +2394,16 @@ def other_call_spending(conn: sqlite3.Connection, since: datetime) -> dict[str, 
 
 
 def _feature_spending(
-    conn: sqlite3.Connection, feature: CallFeature, since: datetime
+    conn: sqlite3.Connection, feature: CallFeature, since: datetime, *, calls_only: bool = False
 ) -> dict[Code, tuple[int, float]]:
+    """Each language's rows of `feature` since `since` and what they cost Claude; with
+    `calls_only`, its Claude calls alone, leaving out clips recorded with no call (`_CLAUDE_CALL`)."""
+    calls = f" AND {_CLAUDE_CALL}" if calls_only else ""
     return {
         language: (count, cost)
         for language, count, cost in conn.execute(
             "SELECT language, COUNT(*), SUM(cost_usd) FROM call_costs"
-            " WHERE feature = ? AND created_at >= ?"
+            f" WHERE feature = ? AND created_at >= ?{calls}"
             " GROUP BY language ORDER BY SUM(cost_usd) DESC",
             (feature, since.isoformat()),
         )
@@ -2232,7 +2540,11 @@ def previous_check(
 
 
 def log_listen(
-    conn: sqlite3.Connection, text_id: int, now: datetime, key: str | None = None
+    conn: sqlite3.Connection,
+    text_id: int,
+    now: datetime,
+    key: str | None = None,
+    seconds: int | None = None,
 ) -> bool:
     """Counts a text read to the end as heard again. False for a text that was never read to the
     end (there's nothing to hear again), and nothing is kept. `key` is the app's id for this listen:
@@ -2249,8 +2561,8 @@ def log_listen(
         return True
     with conn:
         conn.execute(
-            "INSERT INTO listens (text_id, listened_at, key) VALUES (?, ?, ?)",
-            (text_id, now.isoformat(), key or None),
+            "INSERT INTO listens (text_id, listened_at, key, seconds) VALUES (?, ?, ?, ?)",
+            (text_id, now.isoformat(), key or None, seconds),
         )
     return True
 
@@ -2350,25 +2662,314 @@ def load_grammar(conn: sqlite3.Connection) -> dict[str, GrammarState]:
     Grammar). Before 12 November 2026 normal ("Know it") wasn't stored either, so a point the owner
     set to it then reads as not set. A point the catalog marks `known` reads as Know it until the
     owner chooses otherwise."""
-    raw = _get_meta(conn, "grammar")
-    chosen: dict[str, GrammarState] = json.loads(raw) if raw else {}
     defaults: dict[str, GrammarState] = {p.id: "normal" for p in grammar.POINTS.values() if p.known}
-    return {**defaults, **chosen}
+    return {**defaults, **_chosen_grammar(conn)}
+
+
+def _chosen_grammar(conn: sqlite3.Connection) -> dict[str, GrammarState]:
+    """The choices the owner made, without the catalog's `known` defaults."""
+    raw = _get_meta(conn, "grammar")
+    return json.loads(raw) if raw else {}
+
+
+def default_grammar(conn: sqlite3.Connection) -> frozenset[str]:
+    """The points that read as Know it only because the catalog marks them `known`: the owner
+    hasn't chosen. They aren't drilled on a schedule until the owner sets them (docs/grammar.md,
+    "Case and aspect")."""
+    chosen = _chosen_grammar(conn)
+    return frozenset(p.id for p in grammar.POINTS.values() if p.known and p.id not in chosen)
 
 
 def set_grammar(conn: sqlite3.Connection, point_id: str, state: GrammarState) -> None:
-    choices = load_grammar(conn)
-    choices[point_id] = state
-    with conn:
-        _set_meta(conn, "grammar", json.dumps(choices))
+    set_grammar_many(conn, {point_id: state})
 
 
-def set_grammar_many(conn: sqlite3.Connection, changes: Mapping[str, GrammarState]) -> None:
-    """Several points' choices in one write, so a level that sets ten of them never half applies."""
-    choices = load_grammar(conn)
-    choices.update(changes)
+def set_grammar_many(
+    conn: sqlite3.Connection, changes: Mapping[str, GrammarState | None], at: datetime | None = None
+) -> None:
+    """Several points' choices in one write, so a level that sets ten of them never half applies.
+    None takes a point back to not set. A point that starts being practiced is stamped with `at`
+    (now when not given), so rotation counts only the texts written since (`practice_since`)."""
+    # Only what the owner chose is stored, so a `known` default stays a default (default_grammar).
+    merged = load_grammar(conn)
+    choices = _chosen_grammar(conn)
+    since = practice_since(conn)
+    stamp = (at or datetime.now(UTC).replace(tzinfo=None)).isoformat()
+    for pid, state in changes.items():
+        if state == "practice" and merged.get(pid) != "practice":
+            since[pid] = stamp
+        elif state != "practice":
+            since.pop(pid, None)
+        if state is None:
+            choices.pop(pid, None)
+        else:
+            choices[pid] = state
     with conn:
         _set_meta(conn, "grammar", json.dumps(choices))
+        _set_meta(conn, "grammar_since", json.dumps(since))
+
+
+def practice_since(conn: sqlite3.Connection) -> dict[str, str]:
+    """When each practiced point last started being practiced (naive UTC, ISO), by point id. A
+    point practiced before 25 November 2026 has none, and counts every text that practiced it."""
+    raw = _get_meta(conn, "grammar_since")
+    return json.loads(raw) if raw else {}
+
+
+def practiced_reads(
+    conn: sqlite3.Connection, point_id: str, since: datetime | None
+) -> list[datetime]:
+    """When each text written to practice `point_id` (since `since`, when given) was first read to
+    the end: one time a text, for rotation's count of texts and study days."""
+    rows = conn.execute(
+        """SELECT x.created_at, x.grammar, MIN(r.logged_at) FROM texts x
+           JOIN readings r ON r.text_id = x.id AND r.finished = 1 GROUP BY x.id"""
+    ).fetchall()
+    out = []
+    for created, raw, read_at in rows:
+        if since is not None and datetime.fromisoformat(created) < since:
+            continue
+        if point_id in json.loads(raw).get("practice", []):
+            out.append(datetime.fromisoformat(read_at))
+    return out
+
+
+@dataclass(frozen=True)
+class GrammarAnswer:
+    """One practice question answered on the phone (`POST /api/grammar/answers`)."""
+
+    point_id: str
+    drill_id: str
+    kind: str
+    correct: bool
+    answered_at: str  # as the phone sent it, an ISO time
+
+
+def add_grammar_answers(conn: sqlite3.Connection, answers: Iterable[GrammarAnswer]) -> int:
+    """Keeps the answers the phone sent, once each however often it sends them; how many were new."""
+    with conn:
+        before = conn.total_changes
+        conn.executemany(
+            "INSERT OR IGNORE INTO grammar_answers (point_id, drill_id, kind, correct, answered_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            [(a.point_id, a.drill_id, a.kind, int(a.correct), a.answered_at) for a in answers],
+        )
+        return conn.total_changes - before
+
+
+def recent_grammar_answers(conn: sqlite3.Connection, point_id: str, limit: int) -> list[bool]:
+    """Whether each of the point's latest `limit` answers was right, latest first."""
+    rows = conn.execute(
+        "SELECT correct FROM grammar_answers WHERE point_id = ? ORDER BY answered_at DESC LIMIT ?",
+        (point_id, limit),
+    ).fetchall()
+    return [bool(r[0]) for r in rows]
+
+
+def written_points(conn: sqlite3.Connection, language: Code | None = None) -> list[grammar.Point]:
+    """The points Claude wrote, in the order they were written, for one language or all."""
+    rows = conn.execute(
+        "SELECT id, language, data FROM written_points"
+        + (" WHERE language = ?" if language else "")
+        + " ORDER BY created_at, id",
+        (language,) if language else (),
+    ).fetchall()
+    return [grammar.written_point(pid, lang, json.loads(data)) for pid, lang, data in rows]
+
+
+def register_written_points(conn: sqlite3.Connection) -> None:
+    """Puts every point Claude wrote beside the catalog's (`grammar.register`)."""
+    for point in written_points(conn):
+        grammar.register(point)
+
+
+def save_written_point(
+    conn: sqlite3.Connection, point_id: str, language: Code, data: Mapping[str, Any], now: datetime
+) -> grammar.Point:
+    """Keeps a point Claude wrote and registers it; returns it."""
+    with conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO written_points (id, language, data, created_at)"
+            " VALUES (?, ?, ?, ?)",
+            (point_id, language, json.dumps(data, ensure_ascii=False), now.isoformat()),
+        )
+    point = grammar.written_point(point_id, language, data)
+    grammar.register(point)
+    return point
+
+
+def call_count_since(
+    conn: sqlite3.Connection, feature: CallFeature, language: str, since: datetime
+) -> int:
+    """How many calls for `feature` in `language` were kept since `since` (`call_costs`)."""
+    row = conn.execute(
+        "SELECT COUNT(*) FROM call_costs WHERE feature = ? AND language = ? AND created_at >= ?",
+        (feature, language, since.isoformat()),
+    ).fetchone()
+    return int(row[0])
+
+
+@dataclass(frozen=True)
+class GrammarLesson:
+    """A grammar point's lesson as kept (grammar_lessons.py)."""
+
+    point_id: str
+    status: str  # writing, ready or failed
+    note: str
+    examples: list[dict[str, Any]]  # [{line, english, words}]
+
+
+def get_grammar_lesson(conn: sqlite3.Connection, point_id: str) -> GrammarLesson | None:
+    row = conn.execute(
+        "SELECT status, note, examples FROM grammar_lessons WHERE point_id = ?", (point_id,)
+    ).fetchone()
+    return GrammarLesson(point_id, row[0], row[1], json.loads(row[2])) if row else None
+
+
+def start_grammar_lesson(conn: sqlite3.Connection, point_id: str, now: datetime) -> bool:
+    """Marks the lesson writing, keeping any examples it has; False when it already is, so one write
+    runs at a time."""
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO grammar_lessons (point_id, status, updated_at) VALUES (?, 'writing', ?)"
+            " ON CONFLICT (point_id) DO UPDATE SET status = 'writing', note = '',"
+            " updated_at = excluded.updated_at WHERE grammar_lessons.status != 'writing'",
+            (point_id, now.isoformat()),
+        )
+    return cur.rowcount > 0
+
+
+def save_grammar_lesson(
+    conn: sqlite3.Connection, point_id: str, examples: list[dict[str, Any]]
+) -> None:
+    with conn:
+        conn.execute(
+            "UPDATE grammar_lessons SET status = 'ready', note = '', examples = ? WHERE point_id = ?",
+            (json.dumps(examples, ensure_ascii=False), point_id),
+        )
+
+
+def fail_interrupted_grammar_lessons(conn: sqlite3.Connection, note: str) -> None:
+    """A grammar lesson still "writing" when the server starts was cut off by a restart, and
+    `start_grammar_lesson` refuses while it says so: it fails as a write does, keeping its examples."""
+    with conn:
+        conn.execute(
+            "UPDATE grammar_lessons SET status = CASE WHEN examples = '[]' THEN 'failed'"
+            " ELSE 'ready' END, note = ? WHERE status = 'writing'",
+            (note,),
+        )
+
+
+def fail_grammar_lesson(conn: sqlite3.Connection, point_id: str, note: str) -> None:
+    """A failed write: the examples it had are kept, so a lesson that was ready stays usable."""
+    with conn:
+        conn.execute(
+            "UPDATE grammar_lessons SET status = CASE WHEN examples = '[]' THEN 'failed'"
+            " ELSE 'ready' END, note = ? WHERE point_id = ?",
+            (note, point_id),
+        )
+
+
+@dataclass(frozen=True)
+class Rotation:
+    """An automatic swap of a practiced point (rotation.py; the grammar_rotations table)."""
+
+    id: int
+    language: Code
+    graduated: str
+    started: str  # "" when no point was left to start
+    started_was: str  # "", "avoid" or "normal": what `started` was before
+    at: datetime
+    texts: int
+    days: int
+    drill_right: int
+    drill_asked: int
+    state: str  # new, dismissed or undone
+
+
+_ROTATION_COLUMNS = "id, language, graduated, started, started_was, at, texts, days, drill_right, drill_asked, state"
+
+
+def _rotation(row: tuple[Any, ...]) -> Rotation:
+    rid, language, graduated, started, was, at, texts, days, right, asked, state = row
+    return Rotation(
+        rid,
+        language,
+        graduated,
+        started,
+        was,
+        datetime.fromisoformat(at),
+        texts,
+        days,
+        right,
+        asked,
+        state,
+    )
+
+
+def add_rotation(conn: sqlite3.Connection, rotation: Rotation) -> int:
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO grammar_rotations (language, graduated, started, started_was, at, texts,"
+            " days, drill_right, drill_asked, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                rotation.language,
+                rotation.graduated,
+                rotation.started,
+                rotation.started_was,
+                rotation.at.isoformat(),
+                rotation.texts,
+                rotation.days,
+                rotation.drill_right,
+                rotation.drill_asked,
+                rotation.state,
+            ),
+        )
+    return int(cur.lastrowid or 0)
+
+
+def new_rotations(conn: sqlite3.Connection, language: Code) -> list[Rotation]:
+    """The language's swaps the owner hasn't closed or taken back yet, oldest first."""
+    rows = conn.execute(
+        f"SELECT {_ROTATION_COLUMNS} FROM grammar_rotations WHERE language = ? AND state = 'new'"
+        " ORDER BY id",
+        (language,),
+    ).fetchall()
+    return [_rotation(r) for r in rows]
+
+
+def get_rotation(conn: sqlite3.Connection, rotation_id: int) -> Rotation | None:
+    row = conn.execute(
+        f"SELECT {_ROTATION_COLUMNS} FROM grammar_rotations WHERE id = ?", (rotation_id,)
+    ).fetchone()
+    return _rotation(row) if row else None
+
+
+def open_rotation(conn: sqlite3.Connection, language: Code) -> Rotation | None:
+    """The language's latest swap that started nothing because no point was left, still standing
+    (not undone), if its slot hasn't been filled since."""
+    row = conn.execute(
+        f"SELECT {_ROTATION_COLUMNS} FROM grammar_rotations WHERE language = ? AND started = ''"
+        " AND state != 'undone' ORDER BY id DESC LIMIT 1",
+        (language,),
+    ).fetchone()
+    return _rotation(row) if row else None
+
+
+def fill_rotation(
+    conn: sqlite3.Connection, rotation_id: int, started: str, started_was: str
+) -> None:
+    """Records the point started in a swap's empty slot, and shows its notice again."""
+    with conn:
+        conn.execute(
+            "UPDATE grammar_rotations SET started = ?, started_was = ?, state = 'new' WHERE id = ?",
+            (started, started_was, rotation_id),
+        )
+
+
+def set_rotation_state(conn: sqlite3.Connection, rotation_id: int, state: str) -> None:
+    with conn:
+        conn.execute("UPDATE grammar_rotations SET state = ? WHERE id = ?", (state, rotation_id))
 
 
 def finished_texts(conn: sqlite3.Connection, language: Code) -> list[tuple[StoredText, datetime]]:
@@ -2894,6 +3495,47 @@ def vocab_spending(conn: sqlite3.Connection, since: datetime) -> dict[Code, tupl
 
 
 @dataclass(frozen=True)
+class QueuedHeard:
+    """Where a queued word was heard: the note's Source as the app wrote it (the line with the word
+    in bold, its translation, where it's from), and the text and line a clip of it can be cut from
+    (`/api/texts/{text_id}/lines/{line}/clip`), both None for a line with no clip (a video's)."""
+
+    source: str
+    text_id: int | None = None
+    line: int | None = None
+    # The note's tag for where it was heard (source::<show>), empty when there's none.
+    tag: str = ""
+
+
+def _heard_json(heard: QueuedHeard | None) -> str:
+    if heard is None:
+        return ""
+    return json.dumps(
+        {"source": heard.source, "text_id": heard.text_id, "line": heard.line, "tag": heard.tag}
+    )
+
+
+def _heard_of(raw: str) -> QueuedHeard | None:
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("source"), str):
+        return None
+    text_id, line = data.get("text_id"), data.get("line")
+    clip = isinstance(text_id, int) and isinstance(line, int)
+    tag = data.get("tag")
+    return QueuedHeard(
+        data["source"],
+        text_id if clip else None,
+        line if clip else None,
+        tag if isinstance(tag, str) else "",
+    )
+
+
+@dataclass(frozen=True)
 class QueuedNote:
     id: int
     language: Code
@@ -2911,11 +3553,13 @@ class QueuedNote:
     alternatives: list[dict[str, str]] = field(default_factory=list)
     # Whose Thai the Context sentence is written as; "male" for any other language.
     learner: Gender = "male"
+    # Where it was heard, for a word added from a text; None for one typed in.
+    heard: QueuedHeard | None = None
 
 
 _QUEUE_COLUMNS = (
     "id, language, deck, entry, meaning, state, fields, error, attempts, tried_at, spelling,"
-    " alternatives, learner"
+    " alternatives, learner, heard"
 )
 
 
@@ -2934,6 +3578,7 @@ def _queued(row: tuple[Any, ...]) -> QueuedNote:
         row[10],
         json.loads(row[11]),
         "female" if row[12] == "female" else "male",
+        _heard_of(row[13]),
     )
 
 
@@ -2944,9 +3589,11 @@ def add_queued(
     entries: list[tuple[str, str]],
     now: datetime,
     learner: Gender = "male",
+    heard: Sequence[QueuedHeard | None] = (),
 ) -> list[int]:
     """Words to be filled in, as (entry, the owner's own meaning or ""), in the order given.
-    `learner` is whose Thai the sentences are written as (Thai only).
+    `learner` is whose Thai the sentences are written as (Thai only), and `heard` where each was
+    heard, entry for entry (shorter, or empty, for words typed in).
 
     A word already in the queue for that deck with the same meaning isn't added again, and its
     row's id is returned: the app sends words it held while offline until it hears they arrived, so
@@ -2954,7 +3601,7 @@ def add_queued(
     review. The same word with another meaning is a row of its own."""
     ids: list[int] = []
     with conn:
-        for entry, meaning in entries:
+        for i, (entry, meaning) in enumerate(entries):
             there = conn.execute(
                 "SELECT id FROM note_queue WHERE language = ? AND deck = ? AND entry = ?"
                 " AND meaning = ? ORDER BY id LIMIT 1",
@@ -2964,9 +3611,17 @@ def add_queued(
                 ids.append(there[0])
                 continue
             cursor = conn.execute(
-                "INSERT INTO note_queue (language, deck, entry, meaning, created_at, learner)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
-                (language, deck, entry, meaning, now.isoformat(), learner),
+                "INSERT INTO note_queue (language, deck, entry, meaning, created_at, learner, heard)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    language,
+                    deck,
+                    entry,
+                    meaning,
+                    now.isoformat(),
+                    learner,
+                    _heard_json(heard[i] if i < len(heard) else None),
+                ),
             )
             assert cursor.lastrowid is not None
             ids.append(cursor.lastrowid)

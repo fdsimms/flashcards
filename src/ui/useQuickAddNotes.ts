@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
+import { addNotesRecorded } from '../anki/changeUndo';
 import { saveNote } from '../anki/noteService';
 import { runningCramTags } from '../core/cram';
 import { untiered } from '../core/deckTree';
@@ -49,7 +50,7 @@ export interface QuickSaved {
  * background, as Approve all records them (`afterSave`).
  */
 export function useQuickAddNotes(): { collection: QuickCollection | null; problem: string | null; retry: () => void; save: (deck: string, words: QuickWord[]) => Promise<QuickSaved> } {
-  const { repo, decks: rows, refresh } = useApp();
+  const { repo, decks: rows, refresh, undo } = useApp();
   const recorder = useRecorder();
   const voiceSettings = useVoiceSettings(repo);
   const [notes, setNotes] = useState<Note[] | null>(null);
@@ -129,23 +130,31 @@ export function useQuickAddNotes(): { collection: QuickCollection | null; proble
     const crams = await loadCrams(repo).catch(() => cramsNow());
     const all = notes ?? [];
     const result: QuickSaved = { saved: 0, refused: [] };
-    const added: Note[] = [];
-    for (const w of words) {
+    const drafts = words.map((w) => {
       const fields = { ...start, [word]: editTextToField(w.entry), [meaning]: editTextToField(w.meaning) };
       const tags = runningCramTags(crams, all, readerLanguageOf({ id: '', deck, model, fields, tags: [] }), new Date(), dayStartsAtHour);
-      try {
-        added.push(await saveNote(repo, { deck, model, fields, tags, allowDuplicate: w.anyway }));
-        result.saved++;
-      } catch (e) {
-        result.refused.push({ entry: w.entry, reason: failureText(e, { next: 'Try again.' }) });
+      return { w, draft: { deck, model, fields, tags, allowDuplicate: w.anyway } };
+    });
+    // The words added are one change on Undo (src/anki/changeUndo.ts), with their recordings once made.
+    const { result: added, change } = await addNotesRecorded(repo, drafts.flatMap((d) => d.draft.tags), async () => {
+      const out: Note[] = [];
+      for (const { w, draft } of drafts) {
+        try {
+          out.push(await saveNote(repo, draft));
+          result.saved++;
+        } catch (e) {
+          result.refused.push({ entry: w.entry, reason: failureText(e, { next: 'Try again.' }) });
+        }
       }
-    }
+      return out;
+    }, (out) => out);
+    undo.record(change, { strip: true });
     if (added.length) {
       setNotes((list) => [...(list ?? []), ...added]);
       refresh();
     }
     // Recording is slow and not part of adding: one at a time, with one alert if any fail.
-    void (async () => {
+    undo.amend(change, (async () => {
       let failed = 0;
       for (const saved of added) await afterSave(recorder, saved, { added: true, settings: voiceSettings, onFailure: () => { failed++; } });
       if (failed) {
@@ -154,9 +163,9 @@ export function useQuickAddNotes(): { collection: QuickCollection | null; proble
           "Record them later with Record audio in the note editor, or from the deck's options.",
         );
       }
-    })();
+    })());
     return result;
-  }, [collection, notes, repo, refresh, recorder, voiceSettings]);
+  }, [collection, notes, repo, refresh, recorder, voiceSettings, undo]);
 
   return { collection, problem, retry: () => setAttempt((n) => n + 1), save };
 }

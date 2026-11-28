@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Easing, Text, View } from 'react-native';
 import { useReduceMotion } from './motion';
-import { useTheme } from './theme';
+import { radius, space, type, useTheme } from './theme';
 
 export const MARK = 18;
 
@@ -20,14 +20,28 @@ export function WorkingMark({ color }: { color?: string }) {
   }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tint }} />
+      <View style={{ width: 10, height: 10, borderRadius: radius.pill, backgroundColor: tint }} />
       <Animated.View
         style={{
-          position: 'absolute', width: MARK, height: MARK, borderRadius: MARK / 2, borderWidth: 2,
+          position: 'absolute', width: MARK, height: MARK, borderRadius: radius.pill, borderWidth: 2,
           borderColor: 'transparent', borderTopColor: tint, borderRightColor: tint,
           transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
         }}
       />
+    </View>
+  );
+}
+
+/**
+ * A wait in words: the turning mark and what's under way ("Thinking of themes"), read by VoiceOver
+ * as one item. The same everywhere a screen waits on Claude or a server without steps to show.
+ */
+export function WorkingLine({ text }: { text: string }) {
+  const c = useTheme();
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={text} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+      <WorkingMark />
+      <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>{text}</Text>
     </View>
   );
 }

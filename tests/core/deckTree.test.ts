@@ -243,6 +243,18 @@ describe('skill cards', () => {
     expect(rows.find((r) => r.deck === 'Thai')!.unstudied).toBe(3);
   });
 
+  it("counts the listening cards Quiet mode holds back, for the deck list's line", () => {
+    const note = { ...omniNote({ GenerateAudioCard: 'y' }), id: 'q1', deck: 'Thai' };
+    const listening = makeCards(note, NOW).find((c) => c.kind === 'audio')!;
+    const due = { ...listening, sched: { ...listening.sched, state: 2, due: new Date(2026, 10, 10, 12).toISOString() } };
+    const forward = { ...makeCards(note, NOW).find((c) => c.kind === 'forward')!, sched: { ...listening.sched, state: 2, due: new Date(2026, 10, 10, 12).toISOString() } };
+    const base = { notes: [note], cards: [due, forward], params: new Map(), studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW, ownLimitsFor: () => undefined };
+    const row = (quiet: boolean) => deckRows(queueInput({ ...base, held: quiet ? new Set([due.id]) : undefined, quiet })).find((r) => r.deck === 'Thai')!;
+    expect(row(false).setAside).toBeUndefined();
+    expect(row(true).setAside).toBe(1);
+    expect(row(true).due).toBe(1);
+  });
+
   it("queueInput takes a deck's own limits when it has no preset, and the preset's over them", () => {
     const cards = newCards(30);
     const notes = cards.map((c) => ({ id: c.noteId, deck: 'Thai', model: '', fields: { Front: c.noteId, Back: '' }, tags: [] }));
@@ -576,6 +588,17 @@ describe('treeQueue, tagged cards first', () => {
     // The other boosted cards come after, in their usual place among the rest, not ahead of position 0.
     expect(q.fresh[3].id).toBe(cards[0].id);
     expect(q.fresh).toHaveLength(5);
+  });
+  it('keeps tagged cards first when the collection has an aspect pair somewhere else', () => {
+    // The tagged cards are reverse cards, which the template sort would put after every forward card.
+    const reverse = Array.from({ length: 2 }, () => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: `n${n++}` }, NOW).find((c) => c.kind === 'reverse')!);
+    const cards = [...newCards(8), ...reverse].map((c, i) => ({ ...c, position: i }));
+    const boosted = new Set(reverse.map((c) => c.noteId));
+    const base = { ...input({ Thai: cards }, { Thai: { newPerDay: 5, reviewsPerDay: 200 } }), boostFor: () => ({ noteIds: boosted, percent: 50 }) };
+    const alone = treeQueue('Thai', base).fresh.map((c) => c.id);
+    const paired = treeQueue('Thai', { ...base, partnerOf: new Map([['ru1', 'ru2'], ['ru2', 'ru1']]) }).fresh.map((c) => c.id);
+    expect(paired.slice(0, 2).sort()).toEqual(reverse.map((c) => c.id).sort());
+    expect(paired).toEqual(alone);
   });
   it('leaves the order alone with nothing tagged', () => {
     const { q, cards } = withBoost(4, 0, 20, 50);

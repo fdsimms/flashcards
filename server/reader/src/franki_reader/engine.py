@@ -20,7 +20,7 @@ import asyncio
 import logging
 import random
 import sqlite3
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
@@ -36,27 +36,42 @@ from franki_reader import (
     form_primers,
     forms,
     grammar,
+    journal_store,
+    level_store,
     meanings,
+    own_text,
+    podcast,
+    podcast_store,
+    rotation,
     store,
+    video,
+    video_store,
+    written_points,
 )
-from franki_reader.coverage import Checker, Coverage, parse_line
+from franki_reader.coverage import Checker, Coverage, check, parse_line
 from franki_reader.difficulty import Difficulty, after_reading, nearest_floor
 from franki_reader.gender import full_voices, voice_for
 from franki_reader.generator import (
     MODEL,
     STORY_EFFORT,
     STORY_ENDING_LINES,
+    STORY_RECAPS,
     Ask,
     Form,
     Generated,
     GenerationFailed,
+    Line,
     StoryContext,
     TextModel,
     TextRequest,
     Usage,
+    drop_reasons,
     generate,
+    name_spellings,
 )
-from franki_reader.languages import LANGUAGES, TEXT_LANGUAGES, Code
+from franki_reader.genre import Genre
+from franki_reader.languages import LANGUAGES, SPEAKING_LANGUAGES, Code
+from franki_reader.level import Level, known_words, level
 from franki_reader.lexicon import Entry, ReadDeck, clean, lexicon_from
 from franki_reader.meanings import Wanted
 from franki_reader.met import MET_WINDOW_DAYS, PastReading, pick_met
@@ -87,6 +102,9 @@ CHECK_WINDOW = timedelta(days=7)
 RELISTEN_LOOKBACK = 100
 BACKFILL_TEXTS = 30  # how many recent texts a pass looks through for words with no meaning
 BACKFILL_FORMS = 3  # how many of them a pass picks word forms for (one Claude call each)
+# How many times a pasted text's part is sent to be translated in all, its first run included, before
+# it's left without English (retry_own_translations).
+OWN_TRANSLATION_TRIES = 3
 # Every attempt was under 85% known words (coverage.MINIMUM), too far off to show.
 MISSED_FLOOR = (
     "Couldn't write a text that fits your words this time. Try again or pick another topic."
@@ -139,6 +157,7 @@ class Job:
     # What really happened, for a text on the owner's own day (never part of `key`: an unread text
     # already written for the same words is served as it is).
     about: str = ""
+    genre: Genre = "any"  # the kind of text asked for (genre.py); not part of `key`
 
     @property
     def key(self) -> _Key:
@@ -184,6 +203,8 @@ class Engine:
         write_forms: forms.WriteForms | None = None,
         write_ipa: ai_ipa.WriteIpa | None = None,
         synthesize_parts: SynthesizeParts | None = None,
+        write_point: written_points.WritePoint | None = None,
+        write_translation: own_text.WriteTranslation | None = None,
     ) -> None:
         self.conn = conn
         self.ask_for = ask_for
@@ -233,6 +254,15 @@ class Engine:
         self._stages: dict[_Key, TextStage] = {}  # where each of those has got to
         self._failures: dict[_Key, _Failure] = {}
         self._tasks: set[asyncio.Task[None]] = set()
+        # Claude's writer of new grammar points, and the languages it's writing one for now.
+        self.write_point = write_point
+        # Translates a pasted text's lines (own_text.py).
+        self.write_translation = write_translation
+        # Retrying pasted texts' parts left without English: one pass at a time, and each text once
+        # per start (retry_own_translations).
+        self._own_retrying = asyncio.Lock()
+        self._own_retried: set[int] = set()
+        self._writing_points: set[Code] = set()
 
     # ==== Lexicon ====
 
@@ -280,6 +310,27 @@ class Engine:
         """Japanese's words learned in WaniKani, as the model's word list shows them; none for
         another language. They aren't deck words, so they're kept out of `snapshot`'s entries."""
         return as_entries(store.load_wanikani(self.conn)) if language == "ja" else []
+
+    def level(self, language: Code) -> Level | None:
+        """Your level from the language's snapshot (level.py), None for a language with no frequency
+        list, or before its deck has been read."""
+        if store.load_snapshot(self.conn, language)[1] is None:
+            return None
+        entries, lexicon = self.snapshot(language)
+        words = known_words(entries, [e.text for e in self.wanikani_entries(language)])
+        return level(language, words, lexicon)
+
+    def note_level(self, language: Code) -> Level | None:
+        """Your level, with today's figure kept for its trend (level_store.py) the first time it's
+        worked out on a study day: by the page, or by the top-up pass, so the trend fills in on days
+        the page isn't opened."""
+        day = study_day(self.clock(), self.rollover(), self.zone)
+        if level_store.has_day(self.conn, language, day):
+            return None
+        figure = self.level(language)
+        if figure is not None:
+            level_store.keep(self.conn, language, day, figure)
+        return figure
 
     async def refresh_lexicon(
         self,
@@ -444,6 +495,7 @@ class Engine:
                 any_words=job.any_words,
                 story=context,
                 about=job.about,
+                genre=story.genre if story else job.genre,
             )
             # Words due today and not reviewed yet are left out of the list and counted as unknown,
             # so the text doesn't show them before their review (`writing_lexicon`).
@@ -481,6 +533,7 @@ class Engine:
                         _grammar_record(request),
                         focus,
                         stretch_count=difficulty.stretch,
+                        dropped_for=[f"No usable answer: {e}"],
                         **extra,  # type: ignore[arg-type]
                     )
                 raise
@@ -500,6 +553,7 @@ class Engine:
                     _grammar_record(request),
                     focus,
                     stretch_count=difficulty.stretch,
+                    dropped_for=drop_reasons(result, request),
                     **extra,  # type: ignore[arg-type]
                 )
                 log.warning(
@@ -542,17 +596,18 @@ class Engine:
                 if context:
                     store.add_story_characters(self.conn, story.id, result.xray, context.episode)
                 # Before the audio, which reads the voices: a new character is given one now and
-                # keeps it in every later episode.
-                store.add_story_voices(
-                    self.conn,
-                    story.id,
-                    cast.assign(
-                        result.speakers,
-                        story.voices,
-                        self.voices_for(language),
-                        self.cast_presets(language),
-                    ),
-                )
+                # keeps it in every later episode. A language with no voices gives none.
+                if LANGUAGES[language].speaks:
+                    store.add_story_voices(
+                        self.conn,
+                        story.id,
+                        cast.assign(
+                            result.speakers,
+                            story.voices,
+                            self.voices_for(language),
+                            self.cast_presets(language),
+                        ),
+                    )
             text = store.get_text(self.conn, text_id)
             assert text is not None
             self._stage(job, "translating")
@@ -576,6 +631,7 @@ class Engine:
         any_words: bool = False,
         story: StoryContext | None = None,
         about: str = "",
+        genre: Genre = "any",
     ) -> TextRequest:
         language = language or self.language()
         settings = store.load_settings(self.conn)
@@ -583,6 +639,7 @@ class Engine:
         start_of_today = study_day_start(self.clock(), rollover, self.zone)
         practiced = store.practiced_days(self.conn, start_of_today, language, rollover, self.zone)
         today = store.practiced_since(self.conn, start_of_today, language)
+        self.rotate_grammar(language)
         chosen = store.load_grammar(self.conn)
         mine = [p.id for p in grammar.points_for(language)]
         practice = tuple(p for p in mine if chosen.get(p) == "practice")
@@ -623,6 +680,7 @@ class Engine:
                 register=settings.register,
                 met=met,
                 about=about,
+                genre=genre,
             )
 
         if focus:
@@ -861,6 +919,133 @@ class Engine:
             self.conn, self.snapshot(language)[1], language, self.grammar_cache
         )
 
+    def grammar_progress(self, point_id: str) -> rotation.Progress:
+        """How far a practiced point has come toward moving on (rotation.py)."""
+        rollover = self.rollover()
+        since = store.practice_since(self.conn).get(point_id)
+        reads = store.practiced_reads(
+            self.conn, point_id, datetime.fromisoformat(since) if since else None
+        )
+        days = {study_day(at, rollover, self.zone) for at in reads}
+        answers = store.recent_grammar_answers(self.conn, point_id, rotation.DRILL_WINDOW)
+        window = self.clock() - timedelta(days=rotation.JOURNAL_DAYS)
+        started = datetime.fromisoformat(since) if since else None
+        slips = journal_store.slips(
+            self.conn, point_id, max(window, started) if started else window
+        )
+        return rotation.progress(len(reads), len(days), answers, slips)
+
+    def rotate_grammar(self, language: Code) -> list[store.Rotation]:
+        """Moves each of the language's practiced points that has been learned to Know it, and
+        starts the easiest point not yet practiced or known in its place (rotation.py). Run before
+        a text is written, so the swap applies to it; each one is kept for the shelf's notice."""
+        made: list[store.Rotation] = []
+        for point in grammar.points_for(language):
+            choices = store.load_grammar(self.conn)
+            if choices.get(point.id) != "practice":
+                continue
+            progress = self.grammar_progress(point.id)
+            if not rotation.graduates(progress):
+                continue
+            nxt = grammar.next_to_learn(language, {**choices, point.id: "normal"})
+            changes: dict[str, store.GrammarState | None] = {point.id: "normal"}
+            if nxt is not None:
+                changes[nxt.id] = "practice"
+            now = self.clock()
+            store.set_grammar_many(self.conn, changes, now)
+            swap = store.Rotation(
+                0,
+                language,
+                point.id,
+                nxt.id if nxt else "",
+                choices.get(nxt.id, "") if nxt else "",
+                now,
+                progress.texts,
+                progress.days,
+                progress.drill_right,
+                progress.drill_asked,
+                "new",
+            )
+            made.append(replace(swap, id=store.add_rotation(self.conn, swap)))
+            log.info("Grammar rotated: %s learned, %s started", point.id, swap.started or "none")
+        if not made:
+            self._fill_open_slot(language)
+        self._maybe_write_point(language)
+        return made
+
+    def _fill_open_slot(self, language: Code) -> None:
+        """Starts the next point in the slot a swap left empty because no point was left, once
+        there is one (Claude wrote it since): the swap's notice then says what is practiced now."""
+        swap = store.open_rotation(self.conn, language)
+        if swap is None:
+            return
+        choices = store.load_grammar(self.conn)
+        practiced = [p for p in grammar.points_for(language) if choices.get(p.id) == "practice"]
+        nxt = grammar.next_to_learn(language, choices)
+        if nxt is None or len(practiced) >= grammar.MAX_PRACTICE:
+            return
+        store.set_grammar_many(self.conn, {nxt.id: "practice"}, self.clock())
+        store.fill_rotation(self.conn, swap.id, nxt.id, choices.get(nxt.id, ""))
+        log.info("Grammar rotated: %s started in the slot %s left", nxt.id, swap.graduated)
+
+    def _maybe_write_point(self, language: Code) -> None:
+        """Has Claude write the language's next grammar point in the background when it's short of
+        points to learn (written_points.py), at most `PER_DAY` a study day, one at a time."""
+        write = self.write_point
+        if write is None or language in self._writing_points:
+            return
+        if not written_points.needs_point(language, store.load_grammar(self.conn)):
+            return
+        start = study_day_start(self.clock(), self.rollover(), self.zone)
+        if (
+            store.call_count_since(self.conn, "written_points", language, start)
+            >= written_points.PER_DAY
+        ):
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return  # outside the server's loop (a test, a script): nothing to run it on
+        self._writing_points.add(language)
+
+        async def run() -> None:
+            try:
+                await written_points.write_point(
+                    self.conn, self.snapshot, write, language, self.clock()
+                )
+            finally:
+                self._writing_points.discard(language)
+
+        task = loop.create_task(run())
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    def undo_rotation(self, rotation_id: int) -> str | None:
+        """Takes a swap back: the learned point is practiced again (its count starts over) and the
+        started one goes back to what it was. A reason when it can't be, because either point has
+        been changed since; None when done."""
+        swap = store.get_rotation(self.conn, rotation_id)
+        if swap is None or swap.state == "undone":
+            return "That change has already been undone."
+        choices = store.load_grammar(self.conn)
+        moved = [
+            pid
+            for pid, now in ((swap.graduated, "normal"), (swap.started, "practice"))
+            if pid and choices.get(pid) != now
+        ]
+        if moved:
+            names = " and ".join(grammar.POINTS[p].name for p in moved if p in grammar.POINTS)
+            return f"{names} changed since. Set them on the Grammar screen."
+        changes: dict[str, store.GrammarState | None] = {swap.graduated: "practice"}
+        if swap.started:
+            was = swap.started_was
+            changes[swap.started] = (
+                "avoid" if was == "avoid" else "normal" if was == "normal" else None
+            )
+        store.set_grammar_many(self.conn, changes, self.clock())
+        store.set_rotation_state(self.conn, rotation_id, "undone")
+        return None
+
     def review_points(self, language: Code | None = None) -> tuple[str, ...]:
         """The known grammar points the next text is asked to work in (exposure.py)."""
         language = language or self.language()
@@ -930,7 +1115,7 @@ class Engine:
         if self.audio is None or self.synthesize is None or store.waiting_texts_timed(self.conn):
             return
         audio = self.audio
-        for language in TEXT_LANGUAGES:
+        for language in SPEAKING_LANGUAGES:
             async with self._rerecord_locks.setdefault(language, asyncio.Lock()):
                 for text in store.ready_texts(self.conn, language):
                     lines = range(len(text.lines))
@@ -946,6 +1131,8 @@ class Engine:
         slow recording (`tts.SLOW_RATE`) is its own file, made the first time it's asked for."""
         if self.audio is None or not 0 <= line < len(text.lines):
             return None
+        if not LANGUAGES[text.language].speaks:
+            return None  # a language with no voice is read, not heard
         if self.audio.has(text.id, line, slow):
             return self.audio.path(text.id, line, slow)
         if self.synthesize is None:
@@ -1037,7 +1224,8 @@ class Engine:
         second one, but it isn't dropped either: the running pass goes round once more when it
         finishes, because the call usually follows a change the pass may already have gone past
         (an episode just read). The first pass also re-records the texts waiting to be read with
-        word timings (`time_waiting_texts`). A missing key or word list stops it quietly."""
+        word timings (`time_waiting_texts`), and each pass translates pasted texts' parts left
+        without English (`retry_own_translations`). A missing key or word list stops it quietly."""
         if self._topping_up.locked():
             self._top_up_again = True
             return
@@ -1052,6 +1240,7 @@ class Engine:
         await self.time_waiting_texts()
         language = self.language()
         await self.refresh_lexicon(language)
+        self.note_level(language)
         # Texts written before their common words were glossed, newest first, a batch a pass.
         recent = store.recent_texts(self.conn, language, BACKFILL_TEXTS)
         await self.fill_meanings(recent, language)
@@ -1060,6 +1249,7 @@ class Engine:
         # first, a few a pass.
         stale = [t for t in recent if t.forms is None or not forms.is_current(language, t.forms)]
         await self.fill_forms(stale[:BACKFILL_FORMS])
+        await self.retry_own_translations()
         try:
             self._check_setup(language)
         except NotAvailable as e:
@@ -1102,25 +1292,269 @@ class Engine:
 
     # ==== Asked for ====
 
-    def write_about(self, name: str, form: Form, model: TextModel = MODEL) -> Topic:
+    def write_about(
+        self, name: str, form: Form, model: TextModel = MODEL, genre: Genre = "any"
+    ) -> Topic:
         """Starts writing a text on a topic typed in (it joins the shelf when it's ready).
         Raises ValueError for an empty name, NotAvailable when nothing can be
         written yet."""
         language = self.language()
         self._check_setup(language)
         topic = store.add_topic(self.conn, name, self.clock())
-        job = Job(topic.id, language, reason="asked", form=form, model=model)
+        job = Job(topic.id, language, reason="asked", form=form, model=model, genre=genre)
         if job.key not in self._writing:
             self._failures.pop(job.key, None)
             self._start(job)
         return topic
 
-    def start_story(self, about: str) -> Story:
+    # ==== Your own texts ====
+
+    def own_preview(self, language: Code, text: str, title: str = "") -> own_text.Preview:
+        """What adding a pasted text would give, against the deck as it is now (own_text.preview).
+        Raises `own_text.OwnTextRefused` for one that can't be added, and NotAvailable while the
+        server has no word list for the language."""
+        if not store.load_snapshot(self.conn, language)[0]:
+            name = LANGUAGES[language].name
+            raise NotAvailable(f"The server has no {name} word list from Anki yet.")
+        return own_text.preview(text, title, language, self.snapshot(language)[1])
+
+    def add_own_text(self, language: Code, text: str, title: str = "") -> list[int]:
+        """Adds a pasted text as one text per part (own_text.split_parts), each pending until its
+        lines are translated and recorded in the background, then on the shelf's own row. Returns
+        the texts' ids. Raises as `own_preview` does, and NotAvailable with no Claude key."""
+        preview = self.own_preview(language, text, title)
+        if self.write_translation is None:
+            raise NotAvailable("The server has no Claude API key yet.")
+        lexicon = self.snapshot(language)[1]
+        parts = own_text.split_parts(own_text.checked(text, language))
+        topic_id = store.add_own_topic(self.conn, preview.title, self.clock())
+        ids: list[int] = []
+        for n, part in enumerate(parts, 1):
+            lines = tuple(Line("N", ln.text, "", paragraph=ln.paragraph) for ln in part)
+            generated = Generated(
+                own_text.part_title(preview.title, n, len(parts)),
+                lines,
+                {},
+                check((ln.text for ln in lines), lexicon),
+                0,
+                True,
+                (),
+            )
+            ids.append(
+                store.save_text(
+                    self.conn,
+                    topic_id,
+                    generated,
+                    [],
+                    0.0,
+                    self.clock(),
+                    "pending",
+                    "story",
+                    language,
+                    reason="own",
+                )
+            )
+        job = Job(topic_id, language, reason="own", form="story")
+        self._writing.add(job.key)
+        self._jobs[job.key] = job
+        task = asyncio.create_task(self._make_own(job, ids))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return ids
+
+    def timed_preview(
+        self, language: Code, title: str, cues: Sequence[video.Cue], seconds: int
+    ) -> own_text.Preview:
+        """What adding a timed text (a video's subtitles, a podcast episode's transcript) would
+        give, as `own_preview` does for a pasted text, its length the recording's and nothing
+        recorded. Raises NotAvailable while the deck can't be read."""
+        lines = [own_text.OwnLine(c.text) for c in video.lines_of(cues, language)]
+        return own_text.preview_lines(
+            lines, title, language, self.snapshot(language)[1], seconds=seconds
+        )
+
+    def video_preview(self, language: Code, captions: video.Captions) -> own_text.Preview:
+        """`timed_preview` for a video's subtitles. Raises `video.VideoRefused` for one that can't
+        be added."""
+        captions = video.checked(captions)
+        return self.timed_preview(language, captions.title, captions.cues, captions.seconds)
+
+    def add_video(self, language: Code, captions: video.Captions) -> int:
+        """Adds a video's subtitles as one text on the own row (video.py). Raises as
+        `video_preview` does, and NotAvailable with no Claude key."""
+        preview = self.video_preview(language, captions)
+        return self._add_timed(
+            language,
+            preview.title,
+            captions.cues,
+            lambda text_id, times: video_store.keep(
+                self.conn,
+                text_id,
+                video_store.VideoText(
+                    captions.video_id, captions.channel, captions.generated, times
+                ),
+            ),
+        )
+
+    def add_podcast(
+        self,
+        language: Code,
+        feed: podcast.Feed,
+        episode: podcast.Episode,
+        cues: Sequence[video.Cue],
+    ) -> int:
+        """Adds a podcast episode's transcript as one text on the own row (podcast.py). Raises
+        NotAvailable with no Claude key, or while the deck can't be read."""
+        self.timed_preview(language, episode.title, cues, 0)
+        return self._add_timed(
+            language,
+            episode.title,
+            cues,
+            lambda text_id, times: podcast_store.keep(
+                self.conn,
+                text_id,
+                podcast_store.PodcastText(
+                    feed.url, episode.guid, feed.title, feed.artwork, episode.audio, times
+                ),
+            ),
+        )
+
+    def _add_timed(
+        self,
+        language: Code,
+        title: str,
+        cues: Sequence[video.Cue],
+        keep: Callable[[int, tuple[tuple[int, int], ...]], None],
+    ) -> int:
+        """Adds a timed text as one text on the own row, pending until its lines are translated
+        and glossed in the background, with what it plays with kept by `keep` (its id and each
+        line's times) before that starts. It isn't recorded: the video or the episode is its sound."""
+        if self.write_translation is None:
+            raise NotAvailable("The server has no Claude API key yet.")
+        lines_of = video.lines_of(cues, language)
+        lexicon = self.snapshot(language)[1]
+        lines = tuple(Line("N", c.text, "") for c in lines_of)
+        generated = Generated(
+            title, lines, {}, check((ln.text for ln in lines), lexicon), 0, True, ()
+        )
+        topic_id = store.add_own_topic(self.conn, title, self.clock())
+        text_id = store.save_text(
+            self.conn,
+            topic_id,
+            generated,
+            [],
+            0.0,
+            self.clock(),
+            "pending",
+            "story",
+            language,
+            reason="own",
+        )
+        keep(text_id, tuple((c.start_ms, c.end_ms) for c in lines_of))
+        job = Job(topic_id, language, reason="own", form="story")
+        self._writing.add(job.key)
+        self._jobs[job.key] = job
+        task = asyncio.create_task(self._make_own(job, [text_id]))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return text_id
+
+    async def _make_own(self, job: Job, ids: list[int]) -> None:
+        """Translates, glosses and records a pasted text's parts in order, so the first can be read
+        while the rest are made. Never raises: this runs unattended. Each part is served once its
+        turn is over, even one that failed: with no English under its lines (reading it doesn't need
+        any, and `retry_own_translations` tries again) or without some audio (made when played)."""
+        try:
+            for text_id in ids:
+                try:
+                    await self._make_own_part(text_id, job)
+                except Exception:
+                    log.exception("Making part %d of a pasted text failed", text_id)
+                store.mark_ready(self.conn, text_id)
+        except Exception:
+            log.exception("Making pasted text %s failed", ids)
+        finally:
+            self._writing.discard(job.key)
+            self._jobs.pop(job.key, None)
+            self._stages.pop(job.key, None)
+
+    async def _make_own_part(self, text_id: int, job: Job | None) -> None:
+        """Translates one part of a pasted text, adding what that cost to the text's, then glosses
+        it and records every line (none in a language with no voice, `line_audio`). A translation
+        that fails leaves the part without English. Shared by the first run and the retry."""
+        text = store.get_text(self.conn, text_id)
+        if text is None:
+            return
+        if job is not None:
+            self._stage(job, "translating")
+        assert self.write_translation is not None
+        store.count_own_try(self.conn, text_id)
+        # A long text (a video's subtitles are one text however long) is translated a part's worth
+        # at a time; the runs translated before a failure keep their English.
+        english: list[str] = []
+        cost = 0.0
+        try:
+            for chunk in own_text.chunks([line.text for line in text.lines]):
+                got, used = await self.write_translation(text.language, chunk)
+                english += got
+                cost += used.cost_usd()
+            store.set_own_translation(self.conn, text_id, english, cost)
+        except own_text.TranslationFailed as e:
+            log.warning("Couldn't translate pasted text %d: %s", text_id, e)
+            store.set_own_translation(self.conn, text_id, english, cost + e.usage.cost_usd())
+        text = store.get_text(self.conn, text_id)
+        if text is None:
+            return
+        await self.fill_meanings([text], text.language)
+        await self.fill_ipa([text], text.language)
+        await self.fill_forms([text])
+        # A video's or an episode's text isn't recorded: the video or the episode is its sound.
+        if video_store.of(self.conn, text_id) or podcast_store.of(self.conn, text_id):
+            return
+        if job is not None:
+            self._stage(job, "recording")
+        await self.make_audio(text)
+
+    def start_own_retry(self) -> None:
+        """Starts `retry_own_translations` without waiting for it, when there's anything to retry:
+        run once the server has started, so a part a restart left without English is translated
+        before anyone opens it."""
+        if self.write_translation is None or not store.untranslated_own_texts(
+            self.conn, OWN_TRANSLATION_TRIES
+        ):
+            return
+        task = asyncio.create_task(self.retry_own_translations())
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def retry_own_translations(self) -> None:
+        """Translates and records, one at a time and as the first run does, the pasted texts' parts
+        on the shelf or read whose lines have no English: left so by a restart mid-run (the restart
+        makes a pending part ready, `store.connect`), by an error, or by a translation that failed.
+        Each part is tried once per start and `OWN_TRANSLATION_TRIES` times in all, so one that
+        always fails doesn't cost a call every pass. A part that fails doesn't stop the rest, and a
+        call while a pass runs does nothing. Never raises: this runs unattended."""
+        if self.write_translation is None or self._own_retrying.locked():
+            return
+        async with self._own_retrying:
+            for text_id in store.untranslated_own_texts(self.conn, OWN_TRANSLATION_TRIES):
+                if text_id in self._own_retried:
+                    continue
+                self._own_retried.add(text_id)
+                # Removed from the shelf since the list was read: not worth a call.
+                if store.text_status(self.conn, text_id) not in ("ready", "read"):
+                    continue
+                try:
+                    await self._make_own_part(text_id, None)
+                except Exception:
+                    log.exception("Translating pasted text %d again failed", text_id)
+
+    def start_story(self, about: str, genre: Genre = "any") -> Story:
         """Starts a new story in the current language, beside any already running, and writes its
         first episode in the background."""
         language = self.language()
         self._check_setup(language)
-        story = store.start_story(self.conn, language, about, self.clock())
+        story = store.start_story(self.conn, language, about, self.clock(), genre)
         self._start(Job(story.topic_id, language, reason="story", story_id=story.id))
         return story
 
@@ -1143,6 +1577,10 @@ class Engine:
                 f"{c['name']}: {c['facts'][-1]['text']}" for c in story.characters if c["facts"]
             ),
             taken=self._names_taken(story),
+            names=name_spellings(
+                ([ln.text for ln in t.lines] for t in told), LANGUAGES[story.language].spaced
+            ),
+            titles=tuple(dict.fromkeys(t.title for t in told if t.title))[-STORY_RECAPS:],
         )
 
     def _names_taken(self, story: Story) -> tuple[str, ...]:
@@ -1184,6 +1622,11 @@ class Engine:
         if status == "read":
             return
         text = store.get_text(self.conn, text_id)
+        if text is not None and text.reason == "own":
+            # A pasted text isn't written to the language's level, so how it went says nothing
+            # about that level: logged as read, and the difficulty left as it is (own_text.py).
+            store.log_reading(self.conn, text_id, reading, self.clock())
+            return
         if text is not None:
             reading = replace(
                 reading,

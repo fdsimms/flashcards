@@ -1,7 +1,10 @@
 import { NEW_PER_DAY, REVIEWS_PER_DAY } from './config';
 import { nextStudyDayStart, studyDayKey } from './day';
 import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder, isBehind, mix, REVIEW, sortNew, sortReviews, type SortContext } from './order';
+import { aspectPartners, groupPartners } from './aspectPairs';
 import { boostCap, type Boost } from './priority';
+import { deckTotals, type DeckTotals } from './deckTotals';
+import { isListeningCard } from './quietMode';
 import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
 import { dueMs, isBuried, isDue, isInterdayLearning, isLearning, studiable, type Queue, type StudiedToday } from './queue';
@@ -146,11 +149,13 @@ export interface TreeQueueInput {
    * and Review cards are ever held; learning cards keep their steps.
    */
   held?: Set<string>;
+  /** Whether Quiet mode is on (`quietMode.ts`). Its listening cards are already in `held`; this lets `deckRows` say how many it set aside. */
+  quiet?: boolean;
   /** Tagged cards that come first when `root` is studied (`boostFor`, priority.ts). */
   boostFor?: (root: string) => Boost | undefined;
   /** A deck's own daily new card limit, not today's: its preset's, else its own from Deck options (`DeckRow.newPerDay`). */
   newPerDayFor?: (deck: string) => number;
-  /** Vacation mode, resolved (`vacationPlan`): paused shows nothing, weakest first overrides the review order. The limits are scaled in `queueInput`. */
+  /** Vacation mode, resolved (`vacationPlan`): paused shows nothing, likeliest first overrides the review order. The limits are scaled in `queueInput`. */
   vacation?: VacationPlan;
   /**
    * While a review from an earlier study day waits, reviews come likeliest-remembered first (`isBehind`).
@@ -162,6 +167,12 @@ export interface TreeQueueInput {
    * Franki's own: without it the mix is Anki's, which interleaves subdecks (the queue vectors).
    */
   batchBySubdeck?: boolean;
+  /**
+   * Each aspect-pair verb's partner note (`aspectPartners`, set by `queueInput`): a new card whose partner's
+   * card of the same kind is also new brings it in beside it, so a pair starts the same day. Without it,
+   * nothing is paired.
+   */
+  partnerOf?: Map<string, string>;
 }
 
 function sumStudied(root: string, studied: Map<string, StudiedToday>): StudiedToday {
@@ -272,6 +283,10 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   /** Whether every deck on the card's path still has room for it. */
   const hasRoom = (card: Card, kind: 'review' | 'new'): boolean =>
     pathOf(deckOfCard.get(card.id)!).every((d) => nodes.get(d)![kind] > 0);
+  /** Gives back the room `admit` took, for a card a pair's partner replaces. */
+  const release = (card: Card, kind: 'review' | 'new'): void => {
+    for (const d of pathOf(deckOfCard.get(card.id)!)) nodes.get(d)![kind]++;
+  };
   const admit = (card: Card, kind: 'review' | 'new'): boolean => {
     const path = pathOf(deckOfCard.get(card.id)!);
     if (!hasRoom(card, kind)) return false;
@@ -294,12 +309,11 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
     retentionOf: (c) => paramsFor(homeDeckOf(c))?.desiredRetention,
   };
   const all = active.flatMap((d) => studiable(input.cardsByDeck.get(d)!)).filter((c) => !isBuried(c, now, h) && !input.held?.has(c.id));
-  // Vacation mode's weakest-first order, but never over a filtered deck's own place order. Otherwise,
-  // while a review from an earlier study day still waits, the reviews likeliest to be remembered come
-  // first (`isBehind`): what can't be reached today is then what was already slipping, not what would have been kept.
+  // During a vacation, and while a review from an earlier study day still waits (`isBehind`), the reviews
+  // likeliest to be remembered come first, but never over a filtered deck's own place order: what can't be
+  // reached today is then what was already slipping, not what would have been kept.
   const order: StudyOrder = rootFiltered ? ownOrder
-    : input.vacation?.weakestFirst ? { ...ownOrder, reviewOrder: REVIEW.relativeOverdueness }
-    : input.catchUp && isBehind(all, now, h) ? { ...ownOrder, reviewOrder: REVIEW.retrievabilityDescending }
+    : input.vacation?.likeliestFirst || (input.catchUp && isBehind(all, now, h)) ? { ...ownOrder, reviewOrder: REVIEW.retrievabilityDescending }
     : ownOrder;
   const nextDay = nextStudyDayStart(now, h).getTime();
   // Siblings: a card is held back when one gathered before it has a preset burying its kind.
@@ -343,7 +357,39 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const boosted = boost ? newCards.filter((c) => boost.noteIds.has(c.noteId)) : [];
   const firstNew = boosted.length ? gatherFresh(boosted, boostCap(boost!.percent, nodes.get(root)!.new)) : [];
   const firstIds = new Set(firstNew.map((c) => c.id));
-  const fresh = previewDeck ? [] : [...firstNew, ...gatherFresh(newCards.filter((c) => !firstIds.has(c.id)))];
+  const gatheredNew = previewDeck ? [] : [...firstNew, ...gatherFresh(newCards.filter((c) => !firstIds.has(c.id)))];
+  // Aspect pairs start together: a new card's partner (the same kind, also new, not left out by a hold or a bury) joins it.
+  // The partner takes a free place if the limits leave one, else the place of the lowest-priority card that isn't half
+  // of a pair, and only when every card gathered is half of a pair does it go one over the daily limit (the owner's
+  // choice, 2026-11-25), so a pair never starts a day apart.
+  const partnerOf = input.partnerOf;
+  let gathered = [...gatheredNew];
+  if (partnerOf?.size) {
+    const inFresh = new Set(gathered.map((c) => c.id));
+    const pairedNow = (c: Card) => { const pn = partnerOf.get(c.noteId); return !!pn && gathered.some((g) => g.noteId === pn && g.kind === c.kind); };
+    for (const c of [...gathered]) {
+      const pn = partnerOf.get(c.noteId);
+      const other = pn ? newCards.find((x) => x.noteId === pn && x.kind === c.kind) : undefined;
+      if (!other || inFresh.has(other.id) || !inFresh.has(c.id) || heldBack(other, 'new')) continue;
+      let victim: Card | undefined;
+      if (!hasRoom(other, 'new')) {
+        victim = [...gathered].reverse().find((g) => g.id !== c.id && !pairedNow(g) && !firstIds.has(g.id));
+        if (victim) {
+          release(victim, 'new');
+          // Still no room on the partner's own decks: keep the victim and go over instead.
+          if (!hasRoom(other, 'new')) { admit(victim, 'new'); victim = undefined; }
+        }
+      }
+      admit(other, 'new');
+      inFresh.add(other.id);
+      if (victim) { inFresh.delete(victim.id); gathered = gathered.filter((g) => g.id !== victim!.id); }
+      gathered.push(other);
+    }
+  }
+  // A partner joins the sort, but the boosted cards stay first: re-sorting all of them would undo the boost's order.
+  const fresh = partnerOf?.size
+    ? groupPartners([...gathered.filter((c) => firstIds.has(c.id)), ...sortNew(gathered.filter((c) => !firstIds.has(c.id)), order.newSortOrder, ctx)], partnerOf)
+    : gathered;
 
   // ---- presentation ----
   const learnOrder = (a: Card, b: Card) => Number(a.sched.reps === 0) - Number(b.sched.reps === 0) || shownAt(a) - shownAt(b);
@@ -358,11 +404,13 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const inBranch = (cards: Card[], b: string) => (branches.length > 1 ? cards.filter((c) => branchOf(c) === b) : cards);
   const main = rootFiltered || !input.batchBySubdeck ? mix(mix(reviews, interday, order.interdayLearningMix), fresh, order.newMix)
     : branches.flatMap((b) => mix(mix(inBranch(reviews, b), inBranch(interday, b), order.interdayLearningMix), inBranch(fresh, b), order.newMix));
+  // The mix spreads new cards among the reviews, which would part a pair: put a partner back beside its card.
+  const pairedMain = partnerOf?.size ? groupPartners(main, partnerOf, new Set(fresh.map((c) => c.id))) : main;
   return {
     due: [...learnNow, ...interday, ...reviews, ...learnAhead],
     fresh,
-    order: [...learnNow, ...main, ...learnAhead],
-    main,
+    order: [...learnNow, ...pairedMain, ...learnAhead],
+    main: pairedMain,
   };
 }
 
@@ -385,8 +433,10 @@ export function queueInput(a: {
   gateFor?: (deck: string) => number | undefined;
   collection: CollectionSettings;
   now: Date;
-  /** Lookalikes held back (`heldCards`). */
+  /** Lookalikes held back (`heldCards`), and Quiet mode's listening cards when it's on. */
   held?: Set<string>;
+  /** Whether Quiet mode is on, for the deck list's "set aside" line (`TreeQueueInput.quiet`). */
+  quiet?: boolean;
   /**
    * A deck's own limits from Deck options, for a deck with no Anki preset to take them from
    * (`DeckSettings.newPerDay` / `reviewsPerDay`). Required, so every caller decides.
@@ -423,9 +473,11 @@ export function queueInput(a: {
     ankiToday: ankiToday(a.now, a.collection.dayStartsAtHour, a.collection.collectionCreated, a.collection.creationOffset),
     now: a.now,
     held: a.held,
+    quiet: a.quiet,
     boostFor: a.boostFor,
     vacation,
     batchBySubdeck: a.batchBySubdeck,
+    partnerOf: aspectPartners(a.notes),
   };
 }
 
@@ -438,8 +490,14 @@ export interface DeckRow extends DeckNode {
   unstudied: number;
   /** Every card in the deck and its subdecks, suspended or buried too: 0 is a deck with nothing in it yet. Missing from a row kept from before it was counted. */
   cards?: number;
+  /** The deck's and its subdecks' cards and notes by state (`deckTotals`). Missing from a row kept from before it was counted. */
+  totals?: DeckTotals;
+  /** While Quiet mode is on: the listening cards due in the deck and its subdecks that it's holding back. Missing when none, or Quiet mode is off. */
+  setAside?: number;
   /** For a gated deck: cards in progress under it, and its cap. */
   gate?: { inProgress: number; cap: number };
+  /** An Anki filtered deck: its menu rebuilds and empties it, and its options are its searches. */
+  filtered?: boolean;
   /**
    * The deck's own daily new card limit, from its preset (or the app's default), not today's: no
    * Custom Study limit for today and no vacation scaling. With `unstudied`, how many days of new
@@ -526,22 +584,36 @@ export function deckListTotals(rows: DeckRow[]): { due: number; fresh: number } 
 export function deckRows(input: TreeQueueInput, listed: Iterable<string> = [], position?: (deck: string) => number | undefined): DeckRow[] {
   // A tier subdeck has no row of its own, but its cards still count in every deck above it: the counts
   // below are taken over all of `input`, not over the rows that are shown.
+  const byHome = new Map<string, Card[]>();
+  for (const [deck, cards] of input.cardsByDeck) {
+    for (const c of cards) {
+      const h = input.homeDeckOf ? input.homeDeckOf(c) : deck;
+      (byHome.get(h) ?? byHome.set(h, []).get(h)!).push(c);
+    }
+  }
   return deckTree([...input.cardsByDeck.keys(), ...listed], position).filter((node) => !isTierDeck(node.deck)).map((node) => {
     const q = treeQueue(node.deck, input);
     let total = 0;
     let unstudied = 0;
     let all = 0;
+    let setAside = 0;
     for (const [deck, cards] of input.cardsByDeck) {
       if (!isInDeck(deck, node.deck)) continue;
       all += cards.filter((c) => !c.retired).length;
       const open = studiable(cards);
       total += open.length;
       unstudied += open.filter((c) => c.sched.state === 0 && !input.skillCards.has(c.id)).length;
+      if (input.quiet) setAside += open.filter((c) => isListeningCard(c) && c.sched.state !== 0 && !isBuried(c, input.now ?? new Date(), input.dayStartsAtHour) && isDue(c, input.now ?? new Date(), input.dayStartsAtHour)).length;
     }
     const cap = input.gateFor?.(node.deck);
     const gate = cap === undefined ? undefined : { inProgress: inProgressCount(node.deck, input.cardsByDeck, input.skillCards), cap };
     const newPerDay = input.newPerDayFor?.(node.deck) ?? input.paramsFor?.(node.deck)?.newPerDay ?? NEW_PER_DAY;
-    return { ...node, due: q.due.length, fresh: q.fresh.length, total, unstudied, cards: all, newPerDay, ...(gate ? { gate } : {}) };
+    // By the deck a card came from, not a filtered deck it's in: a deck's totals are its own notes.
+    const home: Card[] = [];
+    for (const [deck, cards] of byHome) if (isInDeck(deck, node.deck)) for (const c of cards) home.push(c);
+    const totals = deckTotals(home, input.skillCards, input.now ?? new Date(), input.dayStartsAtHour);
+    const filtered = !!input.paramsFor?.(node.deck)?.filtered;
+    return { ...node, due: q.due.length, fresh: q.fresh.length, total, unstudied, cards: all, totals, newPerDay, ...(setAside ? { setAside } : {}), ...(gate ? { gate } : {}), ...(filtered ? { filtered } : {}) };
   });
 }
 

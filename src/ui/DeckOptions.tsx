@@ -10,7 +10,7 @@ import { deckHasAspectLanguage } from '../core/aspectCheck';
 import { deckHasForms } from '../core/forms';
 import { newCardOrderOf } from '../core/newCardOrder';
 import { paramsForDeck } from '../core/scheduler';
-import { goalTarget } from '../core/dailyGoal';
+import { goalTarget, goalTurnedOff } from '../core/dailyGoal';
 import type { DeckParams, DeckSettings, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -20,7 +20,7 @@ import type { Script } from '../core/fonts';
 import { useApp } from './AppContext';
 import { DeckDailyGoal } from './DeckDailyGoal';
 import { DeckDailyLimits } from './DeckDailyLimits';
-import { tuneDeck } from './dailyGoals';
+import { tuneDeck, turnGoalOff } from './dailyGoals';
 import { DeckFontOptions } from './DeckFontOptions';
 import { DeckFormsOptions } from './DeckFormsOptions';
 import { DeckNewCardOrder } from './DeckNewCardOrder';
@@ -32,7 +32,7 @@ import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
 /** Settings made in the app for one deck: the progress gate, new card order, Anki options, skill cards, forms practice, lookalike words and recordings. */
-export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, recorder }: { repo: Repo & AnkiLink; deck: string; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; recorder: RecordDeps | null }) {
+export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const c = useTheme();
   const [settings, setSettings] = useState<DeckSettings | null>(null);
@@ -98,6 +98,16 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
   const retune = async () => {
     await saving.current;
     try { await tuneDeck(repo, deck); } finally { setAttempt((n) => n + 1); refresh().catch(() => undefined); }
+  };
+
+  // The goal off, and what it replaced put back (in Anki too, for its own deck limit), behind the saves before it.
+  const turnGoalOffHere = () => {
+    if (!settings) return;
+    setSettings(goalTurnedOff(settings, goalTarget(deck, settings, params)).settings);
+    saving.current = saving.current
+      .then(() => turnGoalOff(repo, deck))
+      .catch((e) => { Alert.alert("Couldn't turn the goal off", failureText(e, { next: 'Try again.' })); })
+      .finally(() => { setAttempt((n) => n + 1); refresh().catch(() => undefined); });
   };
 
   const toggle = (on: boolean) => {
@@ -175,7 +185,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
         <View style={{ gap: space.m }}>
           <PageTitle>{name ?? ''}</PageTitle>
-          {goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={(patch) => save({ ...settings, ...patch })} retune={retune} /> : gateSection}
+          {goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={(patch) => save({ ...settings, ...patch })} retune={retune} turnOff={turnGoalOffHere} /> : gateSection}
         </View>
         {goalShown ? gateSection : null}
         {filtered ? null : <DeckNewCardOrder repo={repo} deck={deck} />}
@@ -186,6 +196,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
             <NavRow first={!hasPreset} label="Custom study" detail="Study more today, or pick cards to study now" onPress={onCustomStudy} />
             <NavRow label="Skill cards" detail="Times, numbers, dates, prices, letters and cases as cards in your reviews" onPress={onSkillCards} />
             <NavRow label="Browse cards" detail="Search, filter and edit the notes in this deck" onPress={onBrowse} />
+            {onNativeRecordings ? <NavRow label="Native recordings" detail="Native speakers' recordings of this deck's words, from Wikimedia Commons" onPress={onNativeRecordings} /> : null}
           </Group>
         )}
         {settings ? <DeckBatchOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}

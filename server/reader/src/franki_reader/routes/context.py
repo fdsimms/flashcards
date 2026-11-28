@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from franki_speech.commons import Commons
+
 from franki_reader import (
     ask_card,
     aspect,
@@ -14,15 +16,19 @@ from franki_reader import (
     cram_words,
     drills,
     fix_card,
+    grammar_lessons,
     grammar_topics,
+    journal,
     lesson_words,
     note_queue,
+    podcast,
     production,
     rare_words,
     sentences,
     situations,
     store,
     topic_image,
+    video,
     vocab_check,
     wanikani_senses,
     word_lookup,
@@ -60,17 +66,26 @@ class AppContext:
     write_notes: note_queue.WriteNotes | None
     check_natural: CheckNatural | None
     check_attempt: production.CheckAttempt | None
+    check_journal: journal.CheckEntry | None
     check_retell: production.CheckRetell | None
     write_sentences: sentences.WriteSentences | None
     play: situations.Play | None
     give_feedback: situations.GiveFeedback | None
     write_topic: grammar_topics.WriteTopic | None
+    write_grammar_lesson: grammar_lessons.WriteLesson | None
     read_topic_image: topic_image.ReadTopic | None
     clips: ClipCache | None
     write_lesson: WritePlan | None
     write_given_lesson: WriteGiven | None
     write_lesson_topics: WriteTopics | None
     lessons_dir: Path | None
+    commons: Commons | None
+    fetch_captions: video.FetchCaptions | None
+    podcasts: podcast.Podcasts | None
+    transcribe: podcast.Transcribe | None
+    native_dir: Path | None
+    clip_episode: podcast.ClipEpisode | None
+    clips_dir: Path | None
     write_aspect: aspect.WriteAspect | None
     ask_about_card: ask_card.AskCard | None
     fix_flagged_card: fix_card.FixCard | None

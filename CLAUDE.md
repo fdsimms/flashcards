@@ -175,8 +175,8 @@ src/reader   Read & Listen's side of the app: its server's API, the reading sess
              tested; storage.ts keeps the passphrase in the Keychain)
 src/wanikani WaniKani as a deck: its API, the study session (undo holds the latest answer), answer
              checking, production notes (pure, tested; storage.ts keeps the token in the Keychain)
-src/tools    the Practice tab's tools (similar words, which word fits, sentences, situations, time, dates, money, numbers, counting, script, grammar): the list (tools.ts), each tool's logic, and each
-             language's under its own folder (thai/, spanish/...); pure, tested, except storage.ts and extrasStorage.ts. Daily extras (extras.ts) plan the Today tab's strip of drills and texts from the miss tallies; screens are DailyExtras.tsx and DailyExtrasSettings.tsx. A tool
+src/tools    the Practice tab's tools: the list (`TOOLS` in tools.ts, which names every one), each tool's logic, and each
+             language's under its own folder (thai/, spanish/...); pure, tested, except its storage files. Today's plan (plan.ts) picks Today's items, drills from Daily extras (extras.ts); screens TodayPlanCard.tsx, DailyExtras.tsx. A tool
              comes in every app language unless it doesn't apply, and never schedules or writes a card
              (tests/tools/noGrading.test.ts). Skill cards (skills.ts) are the one way practice reaches the collection: Add
              skill cards (Deck options) writes Basic notes through saveNote after a preview the learner approves
@@ -233,7 +233,7 @@ A few of those rules apply far from their own folder, so they're repeated here:
 - **Mock up a proposed UI change as an Artifact before building it** (`screens.md` says how),
   motion, gestures and native controls included, and say in the PR that you did.
 - **A merge to `main` that touches `server/` deploys itself** (`server/update.sh`, on a timer, within
-  about 15 minutes) and restarts sync, the MCP and Read & Listen. A server change must work with nothing done by
+  about 15 minutes), rebuilding and restarting whichever of sync, the MCP and Read & Listen changed. A server change must work with nothing done by
   hand on the server; if one truly needs a step there (a new `.env` setting), the PR says so plainly.
 
 ## Architecture and the rules that come with it
@@ -261,7 +261,7 @@ is a lesson with a microphone setting on, which keeps it for the whole lesson be
 start a recording in the background, and Settings, Lessons says so. The plugin also allows background audio, which only Read & Listen's
 reader turns on, while it's open (`shouldPlayInBackground`), so listening goes on with the screen locked.
 
-**Everything stays on the device, except sync, Read & Listen, WaniKani and font downloads.** TTS is `expo-speech` (on-device
+**Everything stays on the device, except sync, Read & Listen, WaniKani, and font and stroke downloads.** TTS is `expo-speech` (on-device
 voices, chosen per language in Settings, Voices) and storage is local SQLite. The network calls are
 sync with the user's own Anki sync server (`src/anki/sync/`), off until they sign in, and Read &
 Listen, which talks to its server beside the sync server and is off until its passphrase is entered
@@ -271,14 +271,14 @@ it can for a language and otherwise sends to Apple. The app asks iOS which, per 
 (`modules/speech-on-device`): Settings, Speaking says so, and a language heard only by Apple has no
 microphone while offline. WaniKani talks to api.wanikani.com only once its token is entered
 (Settings, WaniKani); its answers go to WaniKani, which schedules them, and only its production
-notes enter the collection. It keeps an offline copy of what's up (`offline.ts`: reviews, lessons, subjects, synonyms, and
-recordings as files), made each time WaniKani is reached, so a session can be studied with no connection: its answers go to the
-outbox and are sent later, and the copy leaves out items answered since it was made. Recording a card with an Azure voice (`src/core/recording.ts`) goes
-through Read & Listen's server, so it's off while Read & Listen is. The three Japanese fonts
+notes enter the collection. It keeps an offline copy to study from with no connection (`offline.ts`; `scheduling.md`, WaniKani
+offline). **Videos and podcasts** (Settings, Reading and listening; each off until on) have the server fetch a
+video's subtitles or a show's feed and transcript, played in YouTube's player or from the show's site. Recording a card with an Azure voice (`src/core/recording.ts`) goes
+through Read & Listen's server, as do Hearing sounds' recordings (kept on the phone once made), so both are off while Read & Listen is. The three Japanese fonts
 (Settings, Font) are too large to bundle: each is downloaded from jsDelivr, version-pinned, only when its row is
-tapped, and kept in the documents folder (`src/core/fontDownloads.ts`). A
-future feature that needs the network (a dictionary lookup, an AI hint) ships behind its own setting
-that defaults to off.
+tapped, and kept in the documents folder (`src/core/fontDownloads.ts`). Writing by hand's stroke order
+(`strokeOrder.ts`) is from jsDelivr too, per character, on by default (the owner's choice). A
+future feature that needs the network ships behind its own setting, off unless the owner says otherwise.
 
 **Every request goes through the connection guard** (`guardedFetch`, `src/core/connection.ts`;
 `tests/noBareFetch.test.ts`), so on a subway platform it gives up in seconds instead of iOS's

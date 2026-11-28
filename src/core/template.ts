@@ -30,6 +30,16 @@ export interface RenderContext {
   side: 'front' | 'back';
   /** The rendered front, for {{FrontSide}} on the back. */
   frontSide?: string;
+  /** The card being shown, for {{CardFlag}} and {{CardID}}; both render empty without one. */
+  card?: CardFields;
+}
+
+/** What a template reads from the card itself, rather than its note. */
+export interface CardFields {
+  /** Franki's id, used for {{CardID}} when the card has no Anki id yet. */
+  id: string;
+  ankiId?: string;
+  flag?: number;
 }
 
 /**
@@ -80,6 +90,9 @@ function specialField(name: string, ctx: RenderContext): string | undefined {
     case 'Deck': return ctx.note.deck;
     case 'Subdeck': return ctx.note.deck.split('::').pop() ?? '';
     case 'Card': return ctx.noteType.templates.find((t) => t.ord === templateOrd(ctx))?.name ?? '';
+    // As rslib's notetype/render.rs: "flag1" to "flag7", empty with no flag, for a template's CSS class.
+    case 'CardFlag': return ctx.card?.flag ? `flag${ctx.card.flag}` : '';
+    case 'CardID': return ctx.card ? ctx.card.ankiId ?? ctx.card.id : '';
     default: return undefined;
   }
 }
@@ -205,10 +218,10 @@ function typeAnswerAnswer(html: string, ask: TypeAnswer | undefined, typed: stri
  * Both sides of a card, as Anki would render them. A {{type:}} card also says what it asks for
  * (`typeAnswer`), and its back compares `typed` with it.
  */
-export function renderTemplateCard(note: Note, noteType: NoteType, ord: number, typed = ''): { front: string; back: string; typeAnswer?: TypeAnswer } {
+export function renderTemplateCard(note: Note, noteType: NoteType, ord: number, typed = '', card?: CardFields): { front: string; back: string; typeAnswer?: TypeAnswer } {
   const t = noteType.templates.find((x) => x.ord === (noteType.kind === 'cloze' ? 0 : ord)) ?? noteType.templates[0];
   if (!t) return { front: '', back: '' };
-  const base = { note, noteType, ord };
+  const base = { note, noteType, ord, card };
   const front = renderTemplate(t.front, { ...base, side: 'front' });
   // {{FrontSide}} on the back shows the question without its sounds or speech playing again (and
   // keeps its [[type:]], where Anki shows the comparison).
@@ -446,6 +459,8 @@ export function cardDocument(
     language?: string;
     /** Settings, Thai text size: a side with Thai in it is set at this size and line height, over the deck's own. */
     thai?: { fontSize: number; lineHeight: number };
+    /** The reader's Text size as a multiplier (`textScale`): the card's content is zoomed by it, whatever sizes the deck's CSS sets. */
+    scale?: number;
   },
 ): string {
   const colors = opts.colors ?? (opts.dark
@@ -473,7 +488,8 @@ body { margin: 0; padding: 16px; min-height: 100%; box-sizing: border-box; displ
   background: ${colors.background}; color: ${colors.text}; }
 img { max-width: 100%; height: auto; }
 .cloze { font-weight: bold; color: ${colors.cloze}; }
-.replay-button { display: inline-block; text-decoration: none; font-size: 22px; padding: 2px 8px; }
+/* A play button is a round control in the page's own text color, not a link's default blue. A deck's own CSS, after this, can restyle it. */
+.replay-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 6px; border-radius: 50%; box-sizing: border-box; padding: 0 0 0 3px; font-size: 18px; line-height: 1; text-decoration: none; color: inherit; background: ${opts.dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}; -webkit-tap-highlight-color: transparent; }
 /* A typed answer's comparison, as Anki's reviewer styles it (a deck's own CSS, after this, can restyle it). */
 code#typeans { display: inline-block; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; line-height: 1.75; }
 .typeGood { color: black; background: #afa; }
@@ -486,6 +502,7 @@ code#typeans { display: inline-block; white-space: pre-wrap; font-family: ui-mon
 #image-occlusion-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 ${opts.css}
 ${thaiCss}
+${opts.scale && opts.scale !== 1 ? `#qa { zoom: ${opts.scale}; }` : ''}
 ${opts.dark ? `/* A deck's plain \`.card { background: white; color: black }\` (Ultimate Geography's) would leave a white
    card in dark mode. \`body.card\` outranks \`.card\` but not a deck's own \`.nightMode .card\`, so a deck
    that styles night mode itself keeps its colors. */

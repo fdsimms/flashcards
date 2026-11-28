@@ -1,5 +1,10 @@
-from franki_reader.gender import full_voices, gender_problems, voice_for
-from franki_reader.languages import LANGUAGES, TEXT_LANGUAGES, VOICE_SLOTS, speech_locale
+from franki_reader.gender import full_voices, gender_problems, polite_i_problems, voice_for
+from franki_reader.languages import (
+    LANGUAGES,
+    SPEAKING_LANGUAGES,
+    VOICE_SLOTS,
+    speech_locale,
+)
 
 VOICES = {
     "male": "m1",
@@ -36,12 +41,12 @@ def test_a_second_voice_a_language_lacks_is_the_first_of_its_gender() -> None:
     thai = full_voices(LANGUAGES["th"].voices)
     assert thai["male2"] == thai["male"] == "th-TH-NiwatNeural"
     assert thai["female2"] == "th-TH-AcharaNeural"
-    for language in TEXT_LANGUAGES.values():
+    for language in SPEAKING_LANGUAGES.values():
         assert list(full_voices(language.voices)) == list(VOICE_SLOTS)
 
 
 def test_each_languages_texts_are_in_its_own_voices_locale() -> None:
-    assert {code: language.locale for code, language in TEXT_LANGUAGES.items()} == {
+    assert {code: language.locale for code, language in SPEAKING_LANGUAGES.items()} == {
         "th": "th-TH",
         "es": "es-MX",
         "de": "de-DE",
@@ -96,3 +101,21 @@ def test_only_the_first_few_problems_are_named_and_the_rest_counted() -> None:
     lines = [("A", "ค่ะ")] * 7
     problems = gender_problems("th", lines, {"A": "male", "B": "female"})
     assert len(problems) == 5 and problems[-1] == "3 more lines have the same problem."
+
+
+def test_a_man_who_ends_with_khrap_is_sent_back_for_saying_chan() -> None:
+    [problem] = polite_i_problems("th", [("Speaker A", "male", "ฉัน|ดีใจ|มาก|ครับ")])
+    assert "Speaker A is a man" in problem and "ผม" in problem
+    # ฉัน without ครับ, ผม with it, and a woman's ฉัน are all fine.
+    assert (
+        polite_i_problems(
+            "th",
+            [
+                ("Speaker A", "male", "ฉัน|ไป|ก่อน|นะ"),
+                ("Speaker A", "male", "ผม|ดีใจ|มาก|ครับ"),
+                ("Speaker B", "female", "ฉัน|ดีใจ|มาก|ค่ะ"),
+            ],
+        )
+        == []
+    )
+    assert polite_i_problems("fr", [("Speaker A", "male", "ฉัน|ครับ")]) == []

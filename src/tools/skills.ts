@@ -1,5 +1,6 @@
 import type { Language } from '../reader/api';
 import { speechLangFor } from '../core/cards';
+import { studyDayStart } from '../core/day';
 import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
 import { setAsideOf, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
@@ -16,7 +17,7 @@ import { CURRENCIES, randomAmount, type MoneyMax } from './money';
 import { CLASS_COLORS, CLASS_NAMES, CONSONANTS, VOWELS, vowelSteps, vowelSyllable } from './thai/letters';
 import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
-import { countEnding, type CountQuestion } from './counting';
+import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
@@ -285,7 +286,7 @@ export function questionText(q: DrillQuestion, language?: Language): string {
 export function questionNote(q: DrillQuestion, language?: Language): string | undefined {
   if (q.kind !== 'count') return undefined;
   const noun = language && COUNTING[language]?.nouns[q.question.noun];
-  return noun ? [noun.cue.roman, noun.meaning].filter(Boolean).join(' · ') : undefined;
+  return noun ? [noun.cue.roman, nounGloss(noun)].filter(Boolean).join(' · ') : undefined;
 }
 
 /** A question's answer in `language`: the usual way to say it, the other ways heard, and a formal or written form where there is one. */
@@ -324,19 +325,22 @@ export function drillAnswer(q: DrillQuestion, language: Language): { everyday: P
  * Easy is theirs to choose. With Hard turned off (`hardShown` false) it must name a button that
  * is there: one miss is Again (Hard would tell FSRS it was remembered), and right but slow is Good.
  */
-export function suggestedRating(results: readonly boolean[], thinkMs: readonly number[] = [], group?: DrillGroup, hardShown = true): 1 | 2 | 3 {
+export function suggestedRating(results: readonly boolean[], thinkMs: readonly number[] = [], group?: DrillGroup, hardShown = true, spoken: readonly boolean[] = []): 1 | 2 | 3 {
   const missed = results.filter((r) => !r).length;
   // One miss is Hard only when something else was right: a single question missed is Again.
   if (missed) return missed === 1 && results.length > 1 && hardShown ? 2 : 1;
-  return group && hardShown && isSlow(thinkMs, group) ? 2 : 3;
+  return group && hardShown && isSlow(thinkMs, group, spoken) ? 2 : 3;
 }
 
 /**
  * How long answering may take, per question, before an all-right drill counts as slow: telling the
  * time or a price is about speed as much as being right, so a right answer worked out slowly is Hard.
- * The time is from the question coming up to Show answer, or to the end of speaking it.
+ * The time is from the question coming up to Show answer, or to the end of speaking it; a spoken
+ * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
+ * (the owner's choice, 28 November 2026, #684).
  */
 export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000 };
+export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
 export function medianMs(times: readonly number[]): number | undefined {
@@ -346,8 +350,9 @@ export function medianMs(times: readonly number[]): number | undefined {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-export function isSlow(times: readonly number[], group: DrillGroup): boolean {
-  const m = medianMs(times);
+/** `spoken[i]`: whether question i was answered aloud, which gets `SPOKEN_EXTRA_MS` more. */
+export function isSlow(times: readonly number[], group: DrillGroup, spoken: readonly boolean[]): boolean {
+  const m = medianMs(times.map((t, i) => (spoken[i] ? t - SPOKEN_EXTRA_MS : t)));
   return m !== undefined && m > SLOW_MS[group];
 }
 
@@ -648,7 +653,12 @@ export function coverable(cards: readonly SkillCardState[]): string[] {
 export const STOP_SUGGESTED_AFTER = 6;
 
 /** A review counts as a week's when it came at least this long after the answer before it (a week, less a day for a study day's drift). */
-const WEEK_GAP_MS = 6 * 86_400_000;
+/**
+ * The study days between two answers that make a week: a drill card's interval is capped at 7 days and
+ * Anki's fuzz takes that to 5 to 7, so a gap of 5 study days is a week at the cap. Study days, not hours,
+ * so an answer earlier in the day than the one before still counts.
+ */
+const WEEK_GAP_DAYS = 5;
 
 /**
  * How many weeks running a drill card has been answered Good or Easy: its reviews newest first, each
@@ -656,14 +666,16 @@ const WEEK_GAP_MS = 6 * 86_400_000;
  * card was still climbing to the week, isn't a week). Any Again or Hard, or a learning or relearning
  * answer, ends the run. Answers made by hand (rating 0: Set Due Date, Forget) are passed over.
  */
-export function cleanWeeks(history: readonly { at: Date; kind: string; rating: number }[]): number {
+export function cleanWeeks(history: readonly { at: Date; kind: string; rating: number }[], dayStartsAtHour: number): number {
   const answers = history.filter((h) => h.rating > 0);
+  const dayOf = (d: Date) => studyDayStart(d, dayStartsAtHour).getTime();
   let weeks = 0;
   for (let i = 0; i < answers.length; i++) {
     const a = answers[i];
     if (a.kind !== 'Review' || a.rating < 3) break;
     const before = answers[i + 1];
-    if (before && a.at.getTime() - before.at.getTime() >= WEEK_GAP_MS) weeks++;
+    // Rounded: a study day across a clock change is 23 or 25 hours.
+    if (before && Math.round((dayOf(a.at) - dayOf(before.at)) / 86_400_000) >= WEEK_GAP_DAYS) weeks++;
   }
   return weeks;
 }
@@ -771,6 +783,16 @@ export function knownHeadwords(notes: Iterable<Note>, cards: Iterable<KnownCard>
   const out: string[] = [];
   for (const n of notes) if (settled.has(n.id) && !n.tags.includes(SKILL_TAG) && (deck === undefined || isInDeck(n.deck, deck))) out.push(headword(n));
   return out;
+}
+
+/** `knownHeadwords` of a language's decks (Counting things asks only about counters these have). */
+export const languageHeadwords = (language: Language, notes: readonly Note[], cards: Iterable<KnownCard>): string[] =>
+  knownHeadwords(notes.filter((n) => languageOfDeck(n.deck)?.language === language), cards);
+
+/** The nouns Counting things can ask in a language (`knownCountNouns`), as its screen works them out; undefined where there's no Counting. */
+export function countNounsKnown(language: Language, notes: readonly Note[], cards: Iterable<KnownCard>): number[] | undefined {
+  const counting = COUNTING[language];
+  return counting && knownCountNouns(counting, languageHeadwords(language, notes, cards));
 }
 
 /** `knownHeadwords` for any language deck, each worked out once. */

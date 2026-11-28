@@ -13,23 +13,48 @@ type Spoken = ReturnType<typeof useSpokenAnswer>;
  * the language can't be heard on this iPhone. `label` names it for VoiceOver ("Say it").
  */
 export function SpeakButton({ spoken, label = 'Say it', size = 'large' }: { spoken: Spoken; label?: string; size?: 'hero' | 'large' | 'small' }) {
-  const c = useTheme();
   if (!spoken.available) return null;
   if (size === 'hero') return <HeroSpeak spoken={spoken} label={label} />;
+  return (
+    <MicButton
+      active={spoken.listening}
+      onPress={() => (spoken.listening ? spoken.stop() : void spoken.start())}
+      label={label}
+      activeLabel="Stop listening"
+      size={size}
+    />
+  );
+}
+
+/**
+ * The round microphone beside a card's footer button: gray, and red with a stop icon while it listens
+ * or records. SpeakButton (Answer by speaking) and RecordMicButton (Record yourself) are both this,
+ * so the two look and size alike.
+ */
+export function MicButton({ active, onPress, label, activeLabel, hint, size = 'large' }: {
+  active: boolean;
+  onPress: () => void;
+  label: string;
+  activeLabel: string;
+  hint?: string;
+  size?: 'large' | 'small';
+}) {
+  const c = useTheme();
   const side = size === 'large' ? 52 : MIN_TAP;
   return (
     <Tappable
-      onPress={() => (spoken.listening ? spoken.stop() : void spoken.start())}
+      onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={spoken.listening ? 'Stop listening' : label}
-      accessibilityState={{ busy: spoken.listening }}
+      accessibilityLabel={active ? activeLabel : label}
+      accessibilityHint={active ? undefined : hint}
+      accessibilityState={{ busy: active }}
       scaleTo={0.95}
       style={{
         width: side, height: side, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: spoken.listening ? c.dangerFill : c.fill,
+        backgroundColor: active ? c.dangerFill : c.fill,
       }}
     >
-      <Icon name={spoken.listening ? 'stop.fill' : 'mic.fill'} size={size === 'large' ? 20 : 17} color={spoken.listening ? c.danger : c.text} />
+      <Icon name={active ? 'stop.fill' : 'mic.fill'} size={size === 'large' ? 20 : 17} color={active ? c.danger : c.text} />
     </Tappable>
   );
 }
@@ -40,15 +65,15 @@ function HeroSpeak({ spoken, label }: { spoken: Spoken; label: string }) {
   const ring = spoken.listening ? c.danger : c.accent;
   return (
     <View style={{ width: 84, height: 84, alignItems: 'center', justifyContent: 'center' }}>
-      <View pointerEvents="none" style={{ position: 'absolute', top: -9, right: -9, bottom: -9, left: -9, borderRadius: 60, borderWidth: 1, borderColor: ring, opacity: 0.35 }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: -18, right: -18, bottom: -18, left: -18, borderRadius: 70, borderWidth: 1, borderColor: ring, opacity: 0.15 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: -9, right: -9, bottom: -9, left: -9, borderRadius: radius.pill, borderWidth: 1, borderColor: ring, opacity: 0.35 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: -18, right: -18, bottom: -18, left: -18, borderRadius: radius.pill, borderWidth: 1, borderColor: ring, opacity: 0.15 }} />
       <Tappable
         onPress={() => (spoken.listening ? spoken.stop() : void spoken.start())}
         accessibilityRole="button"
         accessibilityLabel={spoken.listening ? 'Stop listening' : label}
         accessibilityState={{ busy: spoken.listening }}
         scaleTo={0.95}
-        style={{ width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: spoken.listening ? c.danger : c.accent }}
+        style={{ width: 84, height: 84, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: spoken.listening ? c.danger : c.accent }}
       >
         <Icon name={spoken.listening ? 'stop.fill' : 'mic.fill'} size={34} color={spoken.listening ? c.onRating : c.onAccent} />
       </Tappable>

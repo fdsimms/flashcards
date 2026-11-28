@@ -976,6 +976,118 @@
         }
       }
     },
+    "/api/own-texts/preview": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_own_texts_preview_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnTextIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/own-texts": {
+      "post": {
+        "summary": "Add",
+        "operationId": "add_api_own_texts_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnTextIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAddedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/texts": {
       "get": {
         "summary": "Past Texts",
@@ -1046,7 +1158,7 @@
     "/api/audit/texts": {
       "get": {
         "summary": "Audit Texts",
-        "description": "Every language's shown texts, for review (audit.py); `/api/texts` is the app's.",
+        "description": "Every language's texts, for review (audit.py): the shown ones unless `status` asks for\nthose taken off the shelf unread, the dropped drafts, or all; `/api/texts` is the app's.",
         "operationId": "audit_texts_api_audit_texts_get",
         "parameters": [
           {
@@ -1109,6 +1221,22 @@
               "minimum": 1,
               "default": 50,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "shown",
+                "skipped",
+                "dropped",
+                "all"
+              ],
+              "type": "string",
+              "default": "shown",
+              "title": "Status"
             }
           },
           {
@@ -1638,7 +1766,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/franki_reader__routes__texts__ReadingIn"
+                "$ref": "#/components/schemas/ReadingIn"
               }
             }
           }
@@ -1803,6 +1931,439 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/lessons": {
+      "get": {
+        "summary": "Audit Lessons",
+        "operationId": "audit_lessons_api_audit_lessons_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 3650,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Audit Lessons Api Audit Lessons Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/lessons/{lesson_id}": {
+      "get": {
+        "summary": "Audit Lesson",
+        "operationId": "audit_lesson_api_audit_lessons__lesson_id__get",
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Lesson Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Audit Lesson Api Audit Lessons  Lesson Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/grammar": {
+      "get": {
+        "summary": "Audit Grammar",
+        "operationId": "audit_grammar_api_audit_grammar_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Audit Grammar Api Audit Grammar Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/grammar/{kind}/{page_id}": {
+      "get": {
+        "summary": "Audit Grammar Page",
+        "operationId": "audit_grammar_page_api_audit_grammar__kind___page_id__get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "topic",
+                "point"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Audit Grammar Page Api Audit Grammar  Kind   Page Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/practice": {
+      "get": {
+        "summary": "Audit Practice",
+        "operationId": "audit_practice_api_audit_practice_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drill",
+                "sentence",
+                "vocab",
+                "meaning",
+                "sentence_meaning"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "point",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Point"
+            }
+          },
+          {
+            "name": "word",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Word"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 3650,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Audit Practice Api Audit Practice Get"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -2839,6 +3400,357 @@
                   "additionalProperties": true,
                   "title": "Response Sentences Route Api Sentences Post"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal": {
+      "get": {
+        "summary": "Journal Home",
+        "description": "The language's entries, newest first; the kinds of mistake their first checks found in\nthe last `days` days (0: all of them), most frequent first; and the study day's idea, with\na few of the words being learned. Reads only.",
+        "operationId": "journal_home_api_journal_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 60,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalHomeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/check": {
+      "post": {
+        "summary": "Journal Check",
+        "description": "Checks an entry (one call to Claude) and keeps it: a new one, or `entry_id` written again.\nA new entry whose `key` was already checked (or is being checked) comes back as it was, with\nno call.",
+        "operationId": "journal_check_api_journal_check_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalCheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/{entry_id}": {
+      "get": {
+        "summary": "Journal Entry",
+        "operationId": "journal_entry_api_journal__entry_id__get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Journal Delete",
+        "description": "Deletes an entry and takes its mistakes out of the counts.",
+        "operationId": "journal_delete_api_journal__entry_id__delete",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/native/find": {
+      "post": {
+        "summary": "Native Find",
+        "description": "Each word's recordings, Lingua Libre's first. Reads only: nothing is kept on a note here.",
+        "operationId": "native_find_api_native_find_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeFindIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeFindOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/native/audio": {
+      "get": {
+        "summary": "Native Audio",
+        "description": "One found recording, trimmed of the silence at its ends and leveled, as MP3; kept on disk\nafter the first time.",
+        "operationId": "native_audio_api_native_audio_get",
+        "parameters": [
+          {
+            "name": "title",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 300,
+              "title": "Title"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -3922,6 +4834,65 @@
         }
       }
     },
+    "/api/lessons/lines": {
+      "post": {
+        "summary": "Make Lines Route",
+        "description": "Lines from your reading (line_drill.py): lines of texts read lately, asked for in English\nand answered by their own recordings. Made in the background like a review.",
+        "operationId": "make_lines_route_api_lessons_lines_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinesDrillIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Make Lines Route Api Lessons Lines Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lessons/review": {
       "post": {
         "summary": "Make Review Route",
@@ -3963,6 +4934,65 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Make Review Route Api Lessons Review Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/your-words": {
+      "post": {
+        "summary": "Make Words Route",
+        "description": "Your words (lesson.build_words): the words the app sends, each said with a pause to\nrecall it, its meaning and an example. Made in the background like a review. Never grades a\ncard: hearing a word isn't answering it.",
+        "operationId": "make_words_route_api_lessons_your_words_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YourWordsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Make Words Route Api Lessons Your Words Post"
                 }
               }
             }
@@ -4130,6 +5160,75 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/level": {
+      "get": {
+        "summary": "Get Level",
+        "description": "The language's level from its last snapshot of the deck: known words by frequency band\n(`bands`, each `start` to `end` places in the list), how many of the `top` most common are\nknown, the share of everyday speech they make up (`speech`, 0 to 1, null without\nfrequencies), and `history`, one figure a study day, oldest first, today's included. 404 for\na language with no frequency list (Toki Pona), 409 before its deck has been read.",
+        "operationId": "get_level_api_level_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LevelOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -5501,6 +6600,390 @@
         }
       }
     },
+    "/api/grammar/answers": {
+      "post": {
+        "summary": "Grammar Answers",
+        "description": "Practice answers from the phone, so rotation can tell when a point is learned. Sent again\nafter a failure, so one already kept is skipped; a point this server doesn't know is too.",
+        "operationId": "grammar_answers_api_grammar_answers_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrammarAnswersIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Grammar Answers Api Grammar Answers Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/grammar/written": {
+      "get": {
+        "summary": "Grammar Written",
+        "description": "The grammar points Claude wrote (written_points.py), every language's, in the catalog's\nown fields, for the app to put beside the catalog it bundles.",
+        "operationId": "grammar_written_api_grammar_written_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Grammar Written Api Grammar Written Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/grammar/rotations": {
+      "get": {
+        "summary": "Grammar Rotations",
+        "description": "The language's automatic grammar swaps not closed or undone yet, for the shelf.",
+        "operationId": "grammar_rotations_api_grammar_rotations_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Grammar Rotations Api Grammar Rotations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/grammar/rotations/{rotation_id}/dismiss": {
+      "post": {
+        "summary": "Dismiss Rotation",
+        "operationId": "dismiss_rotation_api_grammar_rotations__rotation_id__dismiss_post",
+        "parameters": [
+          {
+            "name": "rotation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rotation Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Dismiss Rotation Api Grammar Rotations  Rotation Id  Dismiss Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/grammar/rotations/{rotation_id}/undo": {
+      "post": {
+        "summary": "Undo Rotation",
+        "operationId": "undo_rotation_api_grammar_rotations__rotation_id__undo_post",
+        "parameters": [
+          {
+            "name": "rotation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rotation Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Undo Rotation Api Grammar Rotations  Rotation Id  Undo Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/grammar/{point_id}/lesson": {
+      "get": {
+        "summary": "Get Grammar Lesson",
+        "operationId": "get_grammar_lesson_api_grammar__point_id__lesson_get",
+        "parameters": [
+          {
+            "name": "point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Point Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Grammar Lesson Api Grammar  Point Id  Lesson Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Rewrite Grammar Lesson",
+        "description": "Writes the lesson's examples again (after a failure, or for fresh ones).",
+        "operationId": "rewrite_grammar_lesson_api_grammar__point_id__lesson_post",
+        "parameters": [
+          {
+            "name": "point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Point Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Rewrite Grammar Lesson Api Grammar  Point Id  Lesson Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/grammar/{point_id}": {
       "get": {
         "summary": "Get Grammar Point",
@@ -5809,6 +7292,549 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Set Grammar Level Api Grammar Level Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/search": {
+      "get": {
+        "summary": "Search",
+        "description": "Shows matching `term` in Apple's podcast directory, in the language's storefront.",
+        "operationId": "search_api_podcasts_search_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Term"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/episodes": {
+      "post": {
+        "summary": "Episodes",
+        "description": "A show's episodes, newest first, from a feed's link or an Apple Podcasts link.",
+        "operationId": "episodes_api_podcasts_episodes_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/transcribe": {
+      "post": {
+        "summary": "Start Transcribe",
+        "description": "Has Azure transcribe an episode with no transcript, in the background; ask\n/api/podcasts/transcript until it's ready. Its cost is kept in `call_costs` (\"transcribe\").",
+        "operationId": "start_transcribe_api_podcasts_transcribe_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EpisodeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/transcript": {
+      "get": {
+        "summary": "Transcript State",
+        "operationId": "transcript_state_api_podcasts_transcript_get",
+        "parameters": [
+          {
+            "name": "feed",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Feed"
+            }
+          },
+          {
+            "name": "guid",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Guid"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/preview": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_podcasts_preview_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EpisodeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PodcastPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts": {
+      "post": {
+        "summary": "Add",
+        "operationId": "add_api_podcasts_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EpisodeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PodcastAddedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/texts/{text_id}/lines/{line}/clip": {
+      "get": {
+        "summary": "Line Clip",
+        "description": "A podcast's line is cut from the episode, leveled, and kept on disk after the first\ntime. A line of a text Read & Listen wrote is its own recording. A video's line has none:\nYouTube's player doesn't let its sound be taken.",
+        "operationId": "line_clip_api_texts__text_id__lines__line__clip_get",
+        "parameters": [
+          {
+            "name": "text_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Text Id"
+            }
+          },
+          {
+            "name": "line",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Line"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos/preview": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_videos_preview_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos": {
+      "post": {
+        "summary": "Add",
+        "operationId": "add_api_videos_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoAddedOut"
                 }
               }
             }
@@ -6734,6 +8760,141 @@
         ],
         "title": "DrillsIn"
       },
+      "EpisodeIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "feed": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Feed"
+          },
+          "guid": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Guid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "feed",
+          "guid"
+        ],
+        "title": "EpisodeIn"
+      },
+      "EpisodeOut": {
+        "properties": {
+          "guid": {
+            "type": "string",
+            "title": "Guid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "transcript": {
+            "type": "boolean",
+            "title": "Transcript"
+          },
+          "transcribed": {
+            "type": "boolean",
+            "title": "Transcribed",
+            "default": false
+          },
+          "transcribe_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcribe Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "guid",
+          "title",
+          "published",
+          "seconds",
+          "transcript"
+        ],
+        "title": "EpisodeOut"
+      },
+      "EpisodesOut": {
+        "properties": {
+          "show": {
+            "$ref": "#/components/schemas/ShowOut"
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/EpisodeOut"
+            },
+            "type": "array",
+            "title": "Episodes"
+          },
+          "picked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "show",
+          "episodes",
+          "picked"
+        ],
+        "title": "EpisodesOut"
+      },
       "ExpectOut": {
         "properties": {
           "question": {
@@ -7067,6 +9228,60 @@
         ],
         "title": "GlossesIn"
       },
+      "GrammarAnswerIn": {
+        "properties": {
+          "point": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Point"
+          },
+          "drill": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Drill"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Kind"
+          },
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          },
+          "answered_at": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Answered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "point",
+          "drill",
+          "kind",
+          "correct",
+          "answered_at"
+        ],
+        "title": "GrammarAnswerIn"
+      },
+      "GrammarAnswersIn": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/GrammarAnswerIn"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers"
+        ],
+        "title": "GrammarAnswersIn"
+      },
       "GrammarChoice": {
         "properties": {
           "state": {
@@ -7161,6 +9376,515 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HeardIn": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "text_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Id"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "tag": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^\\S*$",
+            "title": "Tag",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "title": "HeardIn",
+        "description": "Where a word added from a text was heard (store.QueuedHeard): its note's Source, and the\ntext and line its clip is cut from (both left out when the line has none, as a video's)."
+      },
+      "JournalCheckIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Prompt",
+            "default": ""
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "text"
+        ],
+        "title": "JournalCheckIn"
+      },
+      "JournalCheckOut": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "right",
+              "almost",
+              "wrong"
+            ],
+            "title": "Verdict"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/JournalSentenceOut"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "filled": {
+            "items": {
+              "$ref": "#/components/schemas/JournalFilledOut"
+            },
+            "type": "array",
+            "title": "Filled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "sentences",
+          "filled"
+        ],
+        "title": "JournalCheckOut"
+      },
+      "JournalEntryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "tries": {
+            "type": "integer",
+            "title": "Tries"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "check": {
+            "$ref": "#/components/schemas/JournalCheckOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "language",
+          "prompt",
+          "text",
+          "tries",
+          "created_at",
+          "check"
+        ],
+        "title": "JournalEntryOut"
+      },
+      "JournalFilledOut": {
+        "properties": {
+          "english": {
+            "type": "string",
+            "title": "English"
+          },
+          "word": {
+            "type": "string",
+            "title": "Word"
+          }
+        },
+        "type": "object",
+        "required": [
+          "english",
+          "word"
+        ],
+        "title": "JournalFilledOut"
+      },
+      "JournalHomeOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/JournalSummaryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/JournalKindOut"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "idea": {
+            "$ref": "#/components/schemas/JournalIdeaOut"
+          },
+          "checks": {
+            "type": "boolean",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "kinds",
+          "idea",
+          "checks"
+        ],
+        "title": "JournalHomeOut"
+      },
+      "JournalIdeaOut": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/JournalIdeaWordOut"
+            },
+            "type": "array",
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt",
+          "words"
+        ],
+        "title": "JournalIdeaOut"
+      },
+      "JournalIdeaWordOut": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "meaning"
+        ],
+        "title": "JournalIdeaWordOut"
+      },
+      "JournalKindOut": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "was": {
+            "type": "string",
+            "title": "Was"
+          },
+          "now": {
+            "type": "string",
+            "title": "Now"
+          },
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "corrected": {
+            "type": "string",
+            "title": "Corrected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "kind",
+          "name",
+          "point",
+          "count",
+          "was",
+          "now",
+          "written",
+          "corrected"
+        ],
+        "title": "JournalKindOut"
+      },
+      "JournalMistakeOut": {
+        "properties": {
+          "was": {
+            "type": "string",
+            "title": "Was"
+          },
+          "now": {
+            "type": "string",
+            "title": "Now"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "case": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case"
+          },
+          "governor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Governor"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "was",
+          "now",
+          "kind",
+          "name",
+          "case",
+          "governor",
+          "note",
+          "hint"
+        ],
+        "title": "JournalMistakeOut"
+      },
+      "JournalSentenceOut": {
+        "properties": {
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "right",
+              "almost",
+              "wrong"
+            ],
+            "title": "Verdict"
+          },
+          "corrected": {
+            "type": "string",
+            "title": "Corrected"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          },
+          "mistakes": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMistakeOut"
+            },
+            "type": "array",
+            "title": "Mistakes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "written",
+          "verdict",
+          "corrected",
+          "english",
+          "mistakes"
+        ],
+        "title": "JournalSentenceOut"
+      },
+      "JournalSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "sentences": {
+            "type": "integer",
+            "title": "Sentences"
+          },
+          "fixed": {
+            "type": "integer",
+            "title": "Fixed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "prompt",
+          "text",
+          "created_at",
+          "sentences",
+          "fixed"
+        ],
+        "title": "JournalSummaryOut"
+      },
+      "KanaReadingIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "reading": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Reading"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "reading"
+        ],
+        "title": "KanaReadingIn"
+      },
       "LessonIn": {
         "properties": {
           "language": {
@@ -7252,6 +9976,110 @@
         ],
         "title": "LessonIn"
       },
+      "LevelBand": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "known": {
+            "type": "integer",
+            "title": "Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "known"
+        ],
+        "title": "LevelBand"
+      },
+      "LevelDayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "known_top": {
+            "type": "integer",
+            "title": "Known Top"
+          },
+          "speech": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "known_top",
+          "speech"
+        ],
+        "title": "LevelDayOut"
+      },
+      "LevelOut": {
+        "properties": {
+          "top": {
+            "type": "integer",
+            "title": "Top"
+          },
+          "known_top": {
+            "type": "integer",
+            "title": "Known Top"
+          },
+          "speech": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech"
+          },
+          "studied": {
+            "type": "integer",
+            "title": "Studied"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/LevelBand"
+            },
+            "type": "array",
+            "title": "Bands"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/LevelDayOut"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "top",
+          "known_top",
+          "speech",
+          "studied",
+          "bands",
+          "history"
+        ],
+        "title": "LevelOut"
+      },
       "LineOut": {
         "properties": {
           "text": {
@@ -7269,6 +10097,64 @@
           "english"
         ],
         "title": "LineOut"
+      },
+      "LinesDrillIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "narrator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator"
+          },
+          "particle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "khrap",
+                  "kha"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Particle"
+          },
+          "slow": {
+            "type": "boolean",
+            "title": "Slow",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "language"
+        ],
+        "title": "LinesDrillIn"
       },
       "LinesIn": {
         "properties": {
@@ -7369,6 +10255,21 @@
         ],
         "title": "LinesOut"
       },
+      "LinkIn": {
+        "properties": {
+          "link": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link"
+        ],
+        "title": "LinkIn"
+      },
       "ListenIn": {
         "properties": {
           "key": {
@@ -7383,6 +10284,19 @@
               }
             ],
             "title": "Key"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
           }
         },
         "type": "object",
@@ -7470,6 +10384,134 @@
           "meaning"
         ],
         "title": "MnemonicIn"
+      },
+      "NativeFindIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "words"
+        ],
+        "title": "NativeFindIn"
+      },
+      "NativeFindOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/NativeWordOut"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "pending"
+        ],
+        "title": "NativeFindOut"
+      },
+      "NativeRecordingOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "lingualibre",
+              "wiktionary"
+            ],
+            "title": "Source"
+          },
+          "speaker": {
+            "type": "string",
+            "title": "Speaker"
+          },
+          "license": {
+            "type": "string",
+            "title": "License"
+          },
+          "license_url": {
+            "type": "string",
+            "title": "License Url"
+          },
+          "page_url": {
+            "type": "string",
+            "title": "Page Url"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "source",
+          "speaker",
+          "license",
+          "license_url",
+          "page_url",
+          "credit"
+        ],
+        "title": "NativeRecordingOut"
+      },
+      "NativeWordOut": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "recordings": {
+            "items": {
+              "$ref": "#/components/schemas/NativeRecordingOut"
+            },
+            "type": "array",
+            "title": "Recordings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "recordings"
+        ],
+        "title": "NativeWordOut"
       },
       "NewTopic": {
         "properties": {
@@ -7564,6 +10606,123 @@
           "entries"
         ],
         "title": "NoteQueueIn"
+      },
+      "OwnAddedOut": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "OwnAddedOut"
+      },
+      "OwnPreviewOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          },
+          "new_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Words"
+          },
+          "new_count": {
+            "type": "integer",
+            "title": "New Count"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "parts": {
+            "type": "integer",
+            "title": "Parts"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "coverage",
+          "words",
+          "new_words",
+          "new_count",
+          "lines",
+          "parts",
+          "characters",
+          "seconds",
+          "cost_usd"
+        ],
+        "title": "OwnPreviewOut",
+        "description": "What adding a text would give, before it's added."
+      },
+      "OwnTextIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 60000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Title",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "text"
+        ],
+        "title": "OwnTextIn"
       },
       "PhraseIn": {
         "properties": {
@@ -7777,6 +10936,81 @@
         ],
         "title": "PhrasesOut"
       },
+      "PodcastAddedOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "PodcastAddedOut"
+      },
+      "PodcastPreviewOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "show": {
+            "type": "string",
+            "title": "Show"
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          },
+          "new_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Words"
+          },
+          "new_count": {
+            "type": "integer",
+            "title": "New Count"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "show",
+          "artwork",
+          "seconds",
+          "coverage",
+          "words",
+          "new_words",
+          "new_count",
+          "lines",
+          "cost_usd"
+        ],
+        "title": "PodcastPreviewOut",
+        "description": "What adding an episode would give, before it's added."
+      },
       "PoolIn": {
         "properties": {
           "id": {
@@ -7940,6 +11174,16 @@
             "maxLength": 300,
             "title": "Meaning",
             "default": ""
+          },
+          "heard": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeardIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8015,6 +11259,114 @@
         ],
         "title": "RanksOut"
       },
+      "ReadingIn": {
+        "properties": {
+          "rating": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "too_easy",
+                  "about_right",
+                  "too_hard"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "finished": {
+            "type": "boolean",
+            "title": "Finished",
+            "default": false
+          },
+          "words_glossed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Words Glossed",
+            "default": []
+          },
+          "words_flagged": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Words Flagged",
+            "default": []
+          },
+          "audio_speed": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.5,
+                "minimum": 0.5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Speed"
+          },
+          "listen_only": {
+            "type": "boolean",
+            "title": "Listen Only",
+            "default": false
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seconds",
+            "default": 0
+          },
+          "check_right": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Right"
+          },
+          "check_asked": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Asked"
+          },
+          "quiz_right": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quiz Right",
+            "default": []
+          },
+          "quiz_wrong": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quiz Wrong",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ReadingIn"
+      },
       "ReadingLinesIn": {
         "properties": {
           "language": {
@@ -8054,7 +11406,7 @@
         "properties": {
           "words": {
             "items": {
-              "$ref": "#/components/schemas/franki_reader__routes__voices__ReadingIn"
+              "$ref": "#/components/schemas/KanaReadingIn"
             },
             "type": "array",
             "maxItems": 50,
@@ -8165,6 +11517,22 @@
           "missing"
         ],
         "title": "SaidOut"
+      },
+      "SearchOut": {
+        "properties": {
+          "shows": {
+            "items": {
+              "$ref": "#/components/schemas/ShowOut"
+            },
+            "type": "array",
+            "title": "Shows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shows"
+        ],
+        "title": "SearchOut"
       },
       "SenseSentenceIn": {
         "properties": {
@@ -8630,6 +11998,45 @@
         "type": "object",
         "title": "SettingsUpdate"
       },
+      "ShowOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "feed": {
+            "type": "string",
+            "title": "Feed"
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork"
+          },
+          "transcripts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcripts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "feed",
+          "artwork"
+        ],
+        "title": "ShowOut"
+      },
       "SituationFocus": {
         "properties": {
           "title": {
@@ -8925,6 +12332,19 @@
               }
             ],
             "title": "Reading"
+          },
+          "ipa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ipa"
           }
         },
         "type": "object",
@@ -8941,6 +12361,24 @@
             "maxLength": 200,
             "title": "About",
             "default": ""
+          },
+          "genre": {
+            "type": "string",
+            "enum": [
+              "any",
+              "everyday",
+              "comedy",
+              "mystery",
+              "romance",
+              "adventure",
+              "scifi",
+              "fantasy",
+              "horror",
+              "drama",
+              "news"
+            ],
+            "title": "Genre",
+            "default": "any"
           }
         },
         "type": "object",
@@ -9318,6 +12756,30 @@
         ],
         "title": "TopicsIn"
       },
+      "TranscriptStateOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "TranscriptStateOut"
+      },
       "TurnIn": {
         "properties": {
           "asker": {
@@ -9402,6 +12864,119 @@
           "entry"
         ],
         "title": "VerbIn"
+      },
+      "VideoAddedOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "VideoAddedOut"
+      },
+      "VideoIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "link"
+        ],
+        "title": "VideoIn"
+      },
+      "VideoPreviewOut": {
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "generated": {
+            "type": "boolean",
+            "title": "Generated"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          },
+          "new_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Words"
+          },
+          "new_count": {
+            "type": "integer",
+            "title": "New Count"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "video_id",
+          "title",
+          "channel",
+          "generated",
+          "seconds",
+          "coverage",
+          "words",
+          "new_words",
+          "new_count",
+          "lines",
+          "cost_usd"
+        ],
+        "title": "VideoPreviewOut",
+        "description": "What adding a video would give, before it's added."
       },
       "WordIn": {
         "properties": {
@@ -9723,6 +13298,24 @@
             ],
             "title": "Model",
             "default": "claude-sonnet-5-5"
+          },
+          "genre": {
+            "type": "string",
+            "enum": [
+              "any",
+              "everyday",
+              "comedy",
+              "mystery",
+              "romance",
+              "adventure",
+              "scifi",
+              "fantasy",
+              "horror",
+              "drama",
+              "news"
+            ],
+            "title": "Genre",
+            "default": "any"
           }
         },
         "type": "object",
@@ -9731,134 +13324,119 @@
         ],
         "title": "WriteIn"
       },
-      "franki_reader__routes__texts__ReadingIn": {
+      "YourWordIn": {
         "properties": {
-          "rating": {
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "English"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          },
+          "example_english": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "english"
+        ],
+        "title": "YourWordIn"
+      },
+      "YourWordsIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "narrator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator"
+          },
+          "particle": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
-                  "too_easy",
-                  "about_right",
-                  "too_hard"
+                  "khrap",
+                  "kha"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Rating"
+            "title": "Particle"
           },
-          "finished": {
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/YourWordIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 3,
+            "title": "Words"
+          },
+          "meaning_first": {
             "type": "boolean",
-            "title": "Finished",
+            "title": "Meaning First",
             "default": false
-          },
-          "words_glossed": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Words Glossed",
-            "default": []
-          },
-          "words_flagged": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Words Flagged",
-            "default": []
-          },
-          "audio_speed": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.5,
-                "minimum": 0.5
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Audio Speed"
-          },
-          "listen_only": {
-            "type": "boolean",
-            "title": "Listen Only",
-            "default": false
-          },
-          "seconds": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Seconds",
-            "default": 0
-          },
-          "check_right": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Check Right"
-          },
-          "check_asked": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 20.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Check Asked"
-          },
-          "quiz_right": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Quiz Right",
-            "default": []
-          },
-          "quiz_wrong": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Quiz Wrong",
-            "default": []
-          }
-        },
-        "type": "object",
-        "title": "ReadingIn"
-      },
-      "franki_reader__routes__voices__ReadingIn": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Text"
-          },
-          "reading": {
-            "type": "string",
-            "maxLength": 200,
-            "title": "Reading"
           }
         },
         "type": "object",
         "required": [
-          "text",
-          "reading"
+          "language",
+          "words"
         ],
-        "title": "ReadingIn"
+        "title": "YourWordsIn"
       }
     }
   }

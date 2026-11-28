@@ -11,7 +11,7 @@ import {
 import { QUEUED_MODEL } from '../reader/noteQueue';
 import { deckShortName } from './deckShortName';
 import { haptic } from './haptics';
-import { Button, Card, Chip, Divider, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Select, Tappable } from './kit';
+import { Button, Card, Chip, CloseButton, Divider, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Select, Tappable, TextButton } from './kit';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -44,9 +44,13 @@ type Mode = 'one' | 'list';
  * meaning and is saved as a note when Add is tapped (`useQuickAddNotes`), which is the approval. Either
  * way a word the deck already has says so before Add, by the same check the save refuses it by.
  */
-export function QuickAdd({ decks, initial, collection, onQueue, onSave, onLookUp, onDeckChosen, onDone }: {
+export function QuickAdd({ decks, initial, initialWords, note, collection, onQueue, onSave, onLookUp, onDeckChosen, onDone }: {
   decks: QuickAddDeck[];
   initial: string;
+  /** Words already on the list: shared from another app (src/core/shareInbox.ts). */
+  initialWords?: QuickWord[];
+  /** A line over the deck, saying where those words came from. */
+  note?: string;
   collection: QuickCollection;
   /** 'held' when offline: the words wait on the phone and go to Claude when it's back (useNoteQueue). */
   onQueue: (deck: string, words: QuickWord[]) => Promise<'queued' | 'held' | undefined>;
@@ -61,7 +65,7 @@ export function QuickAdd({ decks, initial, collection, onQueue, onSave, onLookUp
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [deck, setDeck] = useState(initial);
   const [mode, setMode] = useState<Mode>('one');
-  const [words, setWords] = useState<QuickWord[]>([]);
+  const [words, setWords] = useState<QuickWord[]>(initialWords ?? []);
   const [text, setText] = useState('');
   const [meaningText, setMeaningText] = useState('');
   const [listText, setListText] = useState('');
@@ -203,6 +207,7 @@ export function QuickAdd({ decks, initial, collection, onQueue, onSave, onLookUp
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }}
         {...scrollProps}
       >
+        {note ? <Help>{note}</Help> : null}
         {decks.length > 1 ? (
           <Card>
             <Select label="Deck" options={decks.map((d) => d.deck)} value={deck} onChange={(d) => { setDeck(d); setFound(null); setLookingUp(false); setRefused({}); }} />
@@ -265,13 +270,7 @@ export function QuickAdd({ decks, initial, collection, onQueue, onSave, onLookUp
             ) : null}
             {spoken.listening || spoken.problem ? <ListeningNote spoken={spoken} language={language ?? 'the word'} /> : null}
             {canLookUp ? (
-              <Tappable
-                onPress={() => { haptic.tap(); setLookingUp((l) => !l); setFound(null); setText(''); }}
-                accessibilityRole="button"
-                style={{ alignSelf: 'flex-start', minHeight: MIN_TAP, justifyContent: 'center' }}
-              >
-                <Text style={{ ...type.subhead, color: c.accentInk, fontWeight: '600' }}>{lookingUp ? 'Type the word instead' : "Don't know the word?"}</Text>
-              </Tappable>
+              <TextButton label={lookingUp ? 'Type the word instead' : "Don't know the word?"} onPress={() => { setLookingUp((l) => !l); setFound(null); setText(''); }} style={{ alignSelf: 'flex-start' }} />
             ) : null}
           </Card>
         ) : (
@@ -370,19 +369,10 @@ function WordRow({ word, first, state, filled, language, inDeck, refusal, onRemo
         <Text style={{ ...withThaiLineHeight(type.body, word.entry), color: c.text }}>{word.entry}</Text>
         {line ? <Text style={{ ...type.footnote, color }}>{line}</Text> : null}
         {state === 'inDeck' && !refusal ? (
-          <Tappable onPress={onAnyway} accessibilityRole="button" accessibilityLabel={`Add ${word.entry} anyway`} style={{ alignSelf: 'flex-start', paddingVertical: space.xs }}>
-            <Text style={{ ...type.footnote, color: c.accentInk, fontWeight: '600' }}>Add anyway</Text>
-          </Tappable>
+          <TextButton label="Add anyway" accessibilityLabel={`Add ${word.entry} anyway`} onPress={onAnyway} style={{ alignSelf: 'flex-start' }} />
         ) : null}
       </View>
-      <Tappable
-        onPress={() => { haptic.tap(); onRemove(); }}
-        accessibilityRole="button"
-        accessibilityLabel={`Remove ${word.entry}`}
-        style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Icon name="xmark" size={14} color={c.textSecondary} />
-      </Tappable>
+      <CloseButton label={`Remove ${word.entry}`} onPress={onRemove} />
     </View>
   );
 }

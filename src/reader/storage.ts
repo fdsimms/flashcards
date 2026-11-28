@@ -114,3 +114,47 @@ export function saveGrammarDueCopy(due: GrammarDue, day: string): void {
     // Today shows the chips once the server answers.
   }
 }
+
+const ANSWERS_SENT_FILE = 'reader-grammar-answers-sent.txt';
+
+/** When the latest practice answer the server has was given (rotation.ts), or null before any was sent. */
+export async function loadAnswersSentThrough(): Promise<string | null> {
+  try {
+    const f = new File(Paths.document, ANSWERS_SENT_FILE);
+    return f.exists ? (await f.text()).trim() || null : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAnswersSentThrough(at: string): void {
+  try {
+    const f = new File(Paths.document, ANSWERS_SENT_FILE);
+    if (!f.exists) f.create();
+    f.writeSync(at);
+  } catch {
+    // Sent again next time; the server keeps each answer once.
+  }
+}
+
+const WRITTEN_POINTS_FILE = 'reader-written-points.json';
+
+/** The phone's copy of the grammar points Claude wrote (`GET /api/grammar/written`), raw, or null. */
+export async function loadWrittenPointsCopy(): Promise<unknown> {
+  try {
+    const f = new File(Paths.document, WRITTEN_POINTS_FILE);
+    return f.exists ? JSON.parse(await f.text()) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveWrittenPointsCopy(points: unknown[]): void {
+  try {
+    const f = new File(Paths.document, WRITTEN_POINTS_FILE);
+    if (!f.exists) f.create();
+    f.writeSync(JSON.stringify(points));
+  } catch {
+    // Read from the server again next launch.
+  }
+}

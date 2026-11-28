@@ -55,6 +55,10 @@ marked words, ideas) is in the current language, the `language` setting.
                                       count of texts waiting; tops up in the background
     POST  /api/shelf/write            {name, form} writes a text on a topic typed in; it joins the
                                       shelf when it's ready (202)
+    POST  /api/own-texts/preview      {language, text, title?} what adding a pasted text would give:
+                                      its coverage, new words, parts and cost (own_text.py)
+    POST  /api/own-texts              the same, adding it: its parts are translated and recorded,
+                                      then join the shelf's own row (202)
     POST  /api/story                  {about?} starts a new story in the current language, beside
                                       those running, and writes its first episode (202)
     GET   /api/stories                the current language's stories, running then ended, and which
@@ -89,6 +93,21 @@ marked words, ideas) is in the current language, the `language` setting.
                                       the check after reading's answers over them, how well the
                                       known words were recognized (recognition.py), and the
                                       difficulty the next text is written at
+    GET   /api/audit/texts            every language's texts for review, newest first (audit.py,
+                                      the MCP's list_read_and_listen_texts): ?language, story, days,
+                                      limit, status (shown, the default; skipped; dropped; all)
+    GET   /api/audit/texts/{id}       one of them in full, with `asked`: what Claude answered when
+                                      its lines were asked about (Explain, natural, phrase, form)
+    GET   /api/audit/lessons          audio lessons of every state with their marks' count
+                                      (?language, days, limit); /api/audit/lessons/{id} one in full:
+                                      phrases, dialogue, script and the phrases marked
+    GET   /api/audit/grammar          ?language every grammar page Claude wrote: Your topics
+                                      ("topic") and the points' lessons ("point");
+                                      /api/audit/grammar/{kind}/{id} one in full
+    GET   /api/audit/practice         ?kind (drill, sentence, vocab, meaning, sentence_meaning),
+                                      language, point, word, days, limit: the practice items Claude
+                                      wrote, newest first, with what their batches asked and kept.
+                                      Every /api/audit route only reads: it never starts a write
     GET   /api/exposure-effect?days=90  whether stretch words were remembered better at their
                                       next review than similar words (exposure_effect.py)
     GET   /api/costs?days=30          what Claude cost over the last `days` days, per language:
@@ -218,6 +237,44 @@ marked words, ideas) is in the current language, the `language` setting.
                                       kept. 503 without Claude. Its cost is kept in `call_costs`
                                       (feature "ask_phrase") and counts under explanations in
                                       /api/costs
+    POST  /api/videos/preview         {language, link} what adding a YouTube video would give (video.py):
+                                      its title, channel, length, whether its subtitles are
+                                      YouTube's automatic ones, and the own-text preview (coverage,
+                                      new words, lines, cost). 422 with the reason when it can't be
+                                      added (no subtitles in the language, too long, not a link)
+    POST  /api/videos                 {language, link} -> 202 {id}: the video's subtitles as a text
+                                      on the own row, translated and glossed in the background, not
+                                      recorded (the video is their sound)
+    GET   /api/podcasts/search        ?language&term shows in Apple's podcast directory (podcast.py),
+                                      the first few saying whether their episodes have transcripts
+    POST  /api/podcasts/episodes      {link} a show's episodes, newest first, from its feed or an
+                                      Apple Podcasts link (and the episode it names: `picked`)
+    POST  /api/podcasts/preview       {language, feed, guid} what adding an episode with a transcript
+                                      would give: coverage, new words, lines, length, cost. 422 when
+                                      it has no transcript with times, or is over two hours
+    POST  /api/podcasts               {language, feed, guid} -> 202 {id}: the episode's transcript as
+                                      a text on the own row, translated and glossed, not recorded
+    POST  /api/native/find            {language, words} each word's native speakers' recordings on
+                                      Wikimedia Commons (franki_speech.commons: Lingua Libre's,
+                                      then Wiktionary's older files), each with its speaker,
+                                      license and credit: {results, pending}. Up to 3 new words
+                                      are looked up while it waits; the rest come back `pending`
+                                      and are looked up in the background. Kept 180 days (30 when
+                                      none was found). 503 when Commons can't be reached
+    GET   /api/native/audio?title     a found recording, trimmed and leveled, as MP3 (kept on disk)
+    GET   /api/journal?language&days  the writing journal (journal.py): {entries, kinds, idea,
+                                      checks}: entries newest first, the kinds of mistake their
+                                      first checks found in the last `days` days (60; 0 for all)
+                                      most frequent first with the latest example, and the study
+                                      day's idea with a few of the words being learned. Reads only
+    POST  /api/journal/check          {language, text, prompt?, entry_id?, key?} an entry checked by
+                                      Claude sentence by sentence and kept: a new one, or
+                                      `entry_id` written again (its first check's mistakes stay
+                                      as counted). A `key` already checked comes back with no
+                                      call. 503 without Claude or when the check fails (its cost
+                                      kept, feature "journal")
+    GET   /api/journal/{id}           one entry with its latest check
+    DELETE /api/journal/{id}          deletes an entry and its mistakes from the counts
     POST  /api/production/check       {kind, language, attempt, word?, meaning?, english?, reference?}
                                       the owner's own writing checked by Claude (production.py):
                                       a sentence with `word` (kind "sentence") or their way of
@@ -281,7 +338,11 @@ marked words, ideas) is in the current language, the `language` setting.
                                       joining (while making), error, duration_ms,
                                       created_at, phrases, dialogue, pauses: [[start, end]]
                                       ms where the learner speaks, or null until found in an older
-                                      lesson (found in the background)}]}, newest first
+                                      lesson (found in the background)}], review, lines: the
+                                      drill on offer (line_drill.py) or null}, newest first
+    POST  /api/lessons/lines          {language, narrator?, particle?} Lines from your reading: a
+                                      lesson of lines from texts read lately, asked in English and
+                                      answered by their own recordings, no Claude call: {id}
     POST  /api/lessons/topics         {language, phrases?: [{text, english}], shown?: [str]} ideas for
                                       a lesson's scene, written by Claude: {topics: [str]}, never
                                       one already made as a lesson or in `shown`. 503 without
@@ -369,15 +430,19 @@ marked words, ideas) is in the current language, the `language` setting.
 
 import hmac
 import ipaddress
+import logging
 import math
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
 import anthropic
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from franki_speech import SpeechClient
+from franki_speech.commons import Commons
 
 from franki_reader import (
     ai_ipa,
@@ -393,21 +458,27 @@ from franki_reader import (
     drills,
     fix_card,
     forms,
+    grammar_lessons,
     grammar_topics,
+    journal,
     lesson_topics,
     lesson_words,
     lesson_writer,
     meanings,
     note_queue,
+    own_text,
+    podcast,
     production,
     rare_words,
     sentences,
     situations,
     store,
     topic_image,
+    video,
     vocab_check,
     wanikani_senses,
     word_lookup,
+    written_points,
 )
 from franki_reader.collection import AnkiDeck, SyncSettings
 from franki_reader.cram_themes import WriteThemes
@@ -454,6 +525,7 @@ from franki_reader.tts import (
     Speech,
     azure_synthesize,
     azure_synthesize_parts,
+    azure_transcribe,
 )
 from franki_reader.wanikani import wanikani_reader
 
@@ -494,6 +566,7 @@ def create_app(
     write_notes: note_queue.WriteNotes | None = None,
     check_natural: CheckNatural | None = None,
     check_attempt: production.CheckAttempt | None = None,
+    check_journal: journal.CheckEntry | None = None,
     check_retell: production.CheckRetell | None = None,
     write_sentences: sentences.WriteSentences | None = None,
     play: situations.Play | None = None,
@@ -501,10 +574,18 @@ def create_app(
     write_topic: grammar_topics.WriteTopic | None = None,
     read_topic_image: topic_image.ReadTopic | None = None,
     clips: ClipCache | None = None,
+    write_grammar_lesson: grammar_lessons.WriteLesson | None = None,
     write_lesson: WritePlan | None = None,
     write_given_lesson: WriteGiven | None = None,
     write_lesson_topics: WriteTopics | None = None,
     lessons_dir: Path | None = None,
+    commons: Commons | None = None,
+    fetch_captions: video.FetchCaptions | None = None,
+    podcasts: podcast.Podcasts | None = None,
+    transcribe: podcast.Transcribe | None = None,
+    native_dir: Path | None = None,
+    clip_episode: podcast.ClipEpisode | None = None,
+    clips_dir: Path | None = None,
     write_aspect: aspect.WriteAspect | None = None,
     ask_about_card: ask_card.AskCard | None = None,
     ask_about_phrase: ask_phrase.AskPhrase | None = None,
@@ -520,7 +601,15 @@ def create_app(
 ) -> FastAPI:
     # No /docs, /redoc or /openapi.json: FastAPI serves those without the passphrase. The schema the
     # app's types are generated from comes from app.openapi() (openapi.py), which needs no route.
-    app = FastAPI(title="franki-reader", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Pasted texts' parts a restart left without English are translated once it's started.
+        engine.start_own_retry()
+        yield
+
+    app = FastAPI(
+        title="franki-reader", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
+    )
 
     def given_key(authorization: str | None) -> bytes:
         # Header values arrive decoded as latin-1, so turn them back into the bytes that were sent
@@ -591,6 +680,7 @@ def create_app(
         write_notes=write_notes,
         check_natural=check_natural,
         check_attempt=check_attempt,
+        check_journal=check_journal,
         check_retell=check_retell,
         write_sentences=write_sentences,
         play=play,
@@ -598,10 +688,18 @@ def create_app(
         write_topic=write_topic,
         read_topic_image=read_topic_image,
         clips=clips,
+        write_grammar_lesson=write_grammar_lesson,
         write_lesson=write_lesson,
         write_given_lesson=write_given_lesson,
         write_lesson_topics=write_lesson_topics,
         lessons_dir=lessons_dir,
+        commons=commons,
+        fetch_captions=fetch_captions,
+        podcasts=podcasts,
+        transcribe=transcribe,
+        native_dir=native_dir,
+        clip_episode=clip_episode,
+        clips_dir=clips_dir,
         write_aspect=write_aspect,
         ask_about_card=ask_about_card,
         ask_about_phrase=ask_about_phrase,
@@ -626,9 +724,15 @@ def production_app() -> FastAPI:
     """Built on startup by `uvicorn --factory franki_reader.app:production_app`, so importing this module
     (as the tests do) opens no database and reads no secrets."""
     settings = config.load()
+    if settings.short_passphrase():
+        logging.getLogger(__name__).warning(
+            "READER_PASSPHRASE is shorter than %d characters. Set a longer one in .env.",
+            config.MIN_PASSPHRASE,
+        )
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = store.connect(settings.db_path)
     store.fail_interrupted_lessons(conn)
+    store.fail_interrupted_grammar_lessons(conn, grammar_lessons.FAILED)
     ask_for: Callable[..., Ask] | None = None
     mnemonics: MakeMnemonics | None = None
     explain: Explain | None = None
@@ -636,12 +740,16 @@ def production_app() -> FastAPI:
     explain_form: ExplainForm | None = None
     check_natural: CheckNatural | None = None
     check_attempt: production.CheckAttempt | None = None
+    check_journal: journal.CheckEntry | None = None
     check_retell: production.CheckRetell | None = None
     write_sentences: sentences.WriteSentences | None = None
     play: situations.Play | None = None
     give_feedback: situations.GiveFeedback | None = None
     write_drills: drills.WriteDrills | None = None
     write_topic: grammar_topics.WriteTopic | None = None
+    write_grammar_lesson: grammar_lessons.WriteLesson | None = None
+    write_point: written_points.WritePoint | None = None
+    write_translation: own_text.WriteTranslation | None = None
     read_topic_image: topic_image.ReadTopic | None = None
     write_vocab: vocab_check.WriteVocab | None = None
     write_notes: note_queue.WriteNotes | None = None
@@ -672,12 +780,16 @@ def production_app() -> FastAPI:
         explain_form = claude_explain_form(client)
         check_natural = claude_check(client)
         check_attempt = production.claude_attempt(client)
+        check_journal = journal.claude_check(client)
         check_retell = production.claude_retell(client)
         write_sentences = sentences.claude_sentences(client)
         play = situations.claude_play(client)
         give_feedback = situations.claude_feedback(client)
         write_drills = drills.claude_drills(client)
         write_topic = grammar_topics.claude_topics(client)
+        write_grammar_lesson = grammar_lessons.claude_lessons(client)
+        write_point = written_points.claude_points(client)
+        write_translation = own_text.claude_translation(client)
         read_topic_image = topic_image.claude_topic_reader(client)
         write_vocab = vocab_check.claude_vocab(client)
         write_notes = note_queue.claude_notes(client)
@@ -708,6 +820,7 @@ def production_app() -> FastAPI:
 
     synthesize = None
     synthesize_parts = None
+    transcribe: podcast.Transcribe | None = None
     speech: SpeechClient | None = None
     key, region = (
         settings.secrets.get("AZURE_SPEECH_KEY"),
@@ -726,6 +839,7 @@ def production_app() -> FastAPI:
         )
         synthesize = azure_synthesize(speech)
         synthesize_parts = azure_synthesize_parts(speech)
+        transcribe = azure_transcribe(speech)
 
     # Without the sync server's address and sign-in the lexicon is never refreshed, and the server
     # says it has no word list.
@@ -756,6 +870,8 @@ def production_app() -> FastAPI:
         write_forms=write_forms,
         write_ipa=write_ipa,
         read_wanikani=wanikani_reader(wanikani_token) if wanikani_token else None,
+        write_point=write_point,
+        write_translation=write_translation,
     )
     engine.count_existing_audio()
     return create_app(
@@ -774,6 +890,7 @@ def production_app() -> FastAPI:
         write_notes=write_notes,
         check_natural=check_natural,
         check_attempt=check_attempt,
+        check_journal=check_journal,
         check_retell=check_retell,
         write_sentences=write_sentences,
         play=play,
@@ -782,10 +899,28 @@ def production_app() -> FastAPI:
         read_topic_image=read_topic_image,
         # Beside the texts' audio: a text's folder is its id, so "situations" can't be one.
         clips=ClipCache(settings.audio_dir / "situations"),
+        write_grammar_lesson=write_grammar_lesson,
         write_lesson=write_lesson,
         write_given_lesson=write_given_lesson,
         write_lesson_topics=write_lesson_topics,
         lessons_dir=settings.audio_dir / "lessons",
+        # Native recordings ask Lingua Libre and Commons directly: no key, and the app's own
+        # setting (off until turned on) decides whether anything is asked.
+        commons=Commons(user_agent="franki-reader-native/1.0"),
+        # Videos ask YouTube for a video's subtitles only when the learner adds one, and the app's
+        # own setting (off until turned on) decides whether anything is asked (video.py).
+        fetch_captions=video.youtube_captions(httpx.AsyncClient(), "franki-reader-videos/1.0"),
+        # Podcasts ask Apple's directory and a show's feed only when the learner searches or opens a
+        # show, and the app's own setting (off until turned on) decides whether anything is asked.
+        podcasts=podcast.Podcasts(httpx.AsyncClient(), "franki-reader-podcasts/1.0"),
+        # Transcribing an episode with no transcript goes to Azure, only when the learner taps
+        # Transcribe and agrees to its price (podcast.py).
+        transcribe=transcribe,
+        native_dir=settings.audio_dir / "native",
+        # A podcast line's clip is cut from the episode on the show's own site, only when the
+        # learner adds a word from it or shadows it (routes/clips.py).
+        clip_episode=podcast.episode_clipper(httpx.AsyncClient(), "franki-reader-podcasts/1.0"),
+        clips_dir=settings.audio_dir / "clips",
         write_aspect=write_aspect,
         ask_about_card=ask_about_card,
         ask_about_phrase=ask_about_phrase,

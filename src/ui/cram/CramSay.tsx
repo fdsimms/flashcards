@@ -10,19 +10,19 @@ import { loadParticle } from '../../reader/lessonStorage';
 import { LANGUAGES } from '../../reader/languages';
 import { talkTextStyle } from '../../reader/fonts';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
-import { MIN_TAP, radius, readable, space, type, useTheme } from '../theme';
+import { Button, Card, ErrorNote, Field, Group, Help, Icon, NavRow, Screen, Tag, Tappable } from '../kit';
+import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { SpeakButton } from '../SpeakButton';
 import { saveCram, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useWordInDeck } from '../useWordInDeck';
-import { Chip } from './CramThemes';
 import { setThemeState } from './themeStore';
 import { TalkLine } from './TalkLine';
 import { useTalkSize } from './talkSize';
 import { withThaiLineHeight } from '../../core/script';
+import { WorkingLine } from '../WorkingMark';
 
 type Stage = 'start' | 'ask' | 'write' | 'result';
 type AddWords = (language: Language, deck: string, entries: { entry: string; meaning: string }[]) => Promise<'queued' | 'held' | undefined>;
@@ -133,7 +133,8 @@ export function CramSay({ repo, api, cramId, decks, add, onTalkingPoints }: {
     setSaving(true);
     setProblem(undefined);
     try {
-      await saveCram(repo, { ...cram, facts: factsFromSummary(result.summary) || undefined });
+      // An empty summary leaves what was already there: the footer can still keep it.
+      await saveCram(repo, { ...cram, facts: factsFromSummary(result.summary) || cram.facts });
       setKept(true);
       if (thenTalkingPoints) {
         // Talking points asks again from What really happened, not from the ideas it showed before.
@@ -208,11 +209,11 @@ function Chat({ turns, draft, onDraft, onSend, asking, spoken }: {
       <Help>Answer in English, as loosely as you like.</Help>
       <View style={{ gap: space.s }}>
         {turns.map((t, i) => (
-          <View key={i} style={{ maxWidth: '85%', alignSelf: t.asker === 'claude' ? 'flex-start' : 'flex-end', borderRadius: radius.l, paddingVertical: space.s + 1, paddingHorizontal: space.m, backgroundColor: t.asker === 'claude' ? c.surface : c.accentFill, borderWidth: t.asker === 'claude' ? 1 : 0, borderColor: c.border }}>
+          <View key={i} style={{ maxWidth: '85%', alignSelf: t.asker === 'claude' ? 'flex-start' : 'flex-end', borderRadius: radius.l, ...smooth, paddingVertical: space.s + 1, paddingHorizontal: space.m, backgroundColor: t.asker === 'claude' ? c.surface : c.accentFill, borderWidth: t.asker === 'claude' ? 1 : 0, borderColor: c.border }}>
             <Text style={{ ...withThaiLineHeight(type.callout, t.text), color: c.text }}>{t.text}</Text>
           </View>
         ))}
-        {asking ? <Text style={{ ...type.subhead, color: c.textSecondary }}>Thinking of a question</Text> : null}
+        {asking ? <WorkingLine text="Thinking of a question" /> : null}
       </View>
       {ready ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
@@ -258,8 +259,11 @@ function Result({ repo, result, language, deck, add, kept, saving, onKeep }: {
   const [problem, setProblem] = useState<string>();
   const lacking = useMemo(() => missingWords(result.lines), [result]);
   const say = (text: string) => phone.sayLine(text, info.speech, false);
+  // A ref as well as the state, so a second tap in the same frame doesn't queue the word twice.
+  const busyNow = useRef(false);
   const addWord = async (word: string, meaning: string) => {
-    if (busy || !deck) return;
+    if (busyNow.current || !deck) return;
+    busyNow.current = true;
     haptic.tap();
     setBusy(word);
     setProblem(undefined);
@@ -269,6 +273,7 @@ function Result({ repo, result, language, deck, add, kept, saving, onKeep }: {
     } catch (e) {
       setProblem(failureText(e, { what: `Couldn't add ${word}.`, next: 'Try again.' }));
     } finally {
+      busyNow.current = false;
       setBusy(undefined);
     }
   };
@@ -284,8 +289,8 @@ function Result({ repo, result, language, deck, add, kept, saving, onKeep }: {
               <TalkLine text={line.text} language={language} size={size} unknown={line.missing} onSay={say} />
               {chips.known || chips.missing ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                  {chips.known ? <Chip label={chips.known} ink={c.accentInk} fill={c.accentFill} /> : null}
-                  {chips.missing ? <Chip label={chips.missing} ink={c.warningInk} fill={c.warningFill} /> : null}
+                  {chips.known ? <Tag text={chips.known} color={c.accentInk} fill={c.accentFill} /> : null}
+                  {chips.missing ? <Tag text={chips.missing} color={c.warningInk} fill={c.warningFill} /> : null}
                 </View>
               ) : null}
             </View>
@@ -317,7 +322,7 @@ function Result({ repo, result, language, deck, add, kept, saving, onKeep }: {
             );
           })}
           <Help>Claude fills in each word you add. Save each one in the note editor.</Help>
-          {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
+          {problem ? <ErrorNote message={problem} /> : null}
         </Card>
       ) : null}
       <Button variant="secondary" label={kept ? 'Saved for Talking points' : 'Use this for Talking points'} disabled={kept || saving || !result.summary.trim()} onPress={onKeep} />

@@ -1,16 +1,22 @@
 import { Link, Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, LayoutAnimation, Pressable, RefreshControl, ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Pressable, RefreshControl, ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import { leadingEmoji } from '../core/deckBadge';
+import { totalsLine } from '../core/deckTotals';
 import { useDeckTint } from './useDeckTint';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { useDeckDrag } from './DeckDrag';
 import { DISCLOSURE, ROW_PAD } from './deckLayout';
 import { haptic } from './haptics';
-import { Button, Card, Group, Help, Icon, Screen, SwipeAction, SwipeToReveal, Tappable } from './kit';
+import { HoldStrip } from './HoldUndo';
+import { undoMenu } from './UndoMenu';
+import type { UndoState } from './useUndo';
+import { Button, EmptyState, Group, Help, Icon, Loading, Screen, SwipeAction, SwipeToReveal, Tappable } from './kit';
 import { CountingText, Reveal, useReduceMotion } from './motion';
 import { useHeaderInset } from './useHeaderInset';
+import { DeckPanel } from './DeckPanel';
+import { SIDE_PANEL_WIDTH, twoColumnsFit } from '../core/wide';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
 import { HoverPressable } from './hover';
@@ -18,7 +24,7 @@ import { HoverPressable } from './hover';
 export type ShownRow = DeckRow & { hasSubdecks: boolean; collapsed: boolean };
 
 /** What a deck's long-press menu and its ⋯ button offer besides studying it. */
-export type DeckAction = 'quick' | 'note' | 'rename' | 'options' | 'export' | 'suspend' | 'unsuspend' | 'delete';
+export type DeckAction = 'quick' | 'note' | 'rename' | 'options' | 'export' | 'counts' | 'suspend' | 'unsuspend' | 'delete' | 'rebuild' | 'empty';
 
 /** Rows grouped under their top-level deck, so each family of decks sits in one card. */
 export function groupByTopLevel(rows: ShownRow[]): ShownRow[][] {
@@ -38,7 +44,7 @@ function Disclosure({ open, fill, color }: { open: boolean; fill: string; color:
     Animated.timing(turn, { toValue: open ? 1 : 0, duration: reduce ? 0 : 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [open, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <View style={{ width: DISCLOSURE, height: DISCLOSURE, borderRadius: DISCLOSURE / 2, backgroundColor: fill, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: DISCLOSURE, height: DISCLOSURE, borderRadius: radius.pill, backgroundColor: fill, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) }] }}>
         <Icon name="chevron.down" size={12} color={color} weight="semibold" />
       </Animated.View>
@@ -74,6 +80,8 @@ function DeckBadge({ deck, emoji }: { deck: string; emoji: string }) {
   );
 }
 const BADGE = 36;
+/** The red minus dot on a deck row while editing; its tap target is MIN_TAP around it. */
+const DELETE_DOT = 22;
 
 /** A deck as the small pill that follows the finger while it's dragged (DeckDrag.tsx): its mark and its name. */
 function DeckChip({ row }: { row: ShownRow }) {
@@ -90,9 +98,11 @@ function DeckChip({ row }: { row: ShownRow }) {
 /** How long a family of decks waits to settle in, by its place in the list (Decks and Today): 45 ms apart, none after the seventh. */
 export const settleDelay = (group: number) => Math.min(group, 6) * 45;
 
-export function DeckRowView({ row, first, toggleSlot = false, detail, menuHint = 'Quick add, add a note, rename, options, export, suspend or delete', below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
+export function DeckRowView({ row, first, picked = false, toggleSlot = false, detail, menuHint = 'Quick add, add a note, rename, options, export, counts, suspend or delete', below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
   row: ShownRow;
   first: boolean;
+  /** The deck showing beside the list on a wide screen (DeckPanel.tsx): its row is tinted. */
+  picked?: boolean;
   /** Room at the right edge for the show/hide button, so every row's counts line up whether or not it has subdecks. */
   toggleSlot?: boolean;
   /** The line under the name in place of the card count (WaniKani's level), and its color. */
@@ -128,7 +138,7 @@ export function DeckRowView({ row, first, toggleSlot = false, detail, menuHint =
   const parts = row.deck.split('::');
   const inDeck = row.depth >= (editing ? 1 : 2) ? `in ${parts[parts.length - 2]}` : '';
   // A detail line (WaniKani's level) goes under the name too; the card counts were dropped to save space.
-  const line = detail ? detail.text : inDeck;
+  const line = detail ? detail.text : [inDeck, row.totals ? totalsLine(row.totals) : '', row.setAside ? `${row.setAside.toLocaleString()} listening ${row.setAside === 1 ? 'card' : 'cards'} set aside` : ''].filter(Boolean).join(' · ');
   const badge = leadingEmoji(row.name);
   // The line stays short; at the cap it turns warning-colored, and VoiceOver also hears that new cards wait.
   const gateLine = row.gate ? `${row.gate.inProgress} of ${row.gate.cap} in progress` : null;
@@ -139,13 +149,13 @@ export function DeckRowView({ row, first, toggleSlot = false, detail, menuHint =
       accessibilityRole={editing ? undefined : 'button'}
       accessible={!editing}
       // The label replaces the text inside, so it says the lines under the name too.
-      accessibilityLabel={[`${row.name}: ${row.due} due, ${row.fresh} new`, line.replace(' · ', ', '), belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
+      accessibilityLabel={[`${row.name}: ${row.due} due, ${row.fresh} new`, line.replace(/ · /g, ', '), belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
       accessibilityActions={onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined}
       onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', gap: space.s,
         minHeight: MIN_TAP + space.xl, paddingVertical: space.m, paddingRight: space.xs, paddingLeft: ROW_PAD,
-        backgroundColor: pressed ? onWell : base,
+        backgroundColor: pressed ? onWell : picked ? c.accentFill : base,
       })}
     >
       {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: space.l, right: 0, height: hairline, backgroundColor: c.border }} />}
@@ -155,10 +165,13 @@ export function DeckRowView({ row, first, toggleSlot = false, detail, menuHint =
           accessibilityRole="button"
           accessibilityLabel={`Delete ${row.name}`}
           scaleTo={0.85}
-          hitSlop={space.s}
-          style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center' }}
+          // A full tap target around the 22pt dot: the negative margins keep the row's height and the
+          // dot's place, and the target's right half pushes the name over rather than lying on it.
+          style={{ width: MIN_TAP, height: MIN_TAP, marginVertical: -(MIN_TAP - DELETE_DOT) / 2, marginLeft: -(MIN_TAP - DELETE_DOT) / 2, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Icon name="minus" size={12} color={c.onRating} weight="bold" />
+          <View style={{ width: DELETE_DOT, height: DELETE_DOT, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="minus" size={12} color={c.onRating} weight="bold" />
+          </View>
         </Tappable>
       ) : null}
       {badge.emoji ? <DeckBadge deck={row.deck} emoji={badge.emoji} /> : null}
@@ -237,7 +250,7 @@ export function WarningBanner({ title, detail, action, hint, onPress }: { title:
         <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ ...type.headline, color: c.warning }}>{title}</Text>
           <Text style={{ ...type.subhead, color: c.textSecondary }}>{detail}</Text>
-          <Text style={{ ...type.subhead, color: c.accent, fontWeight: '600' }}>{action}</Text>
+          <Text style={{ ...type.subhead, color: c.accentInk, fontWeight: '600' }}>{action}</Text>
         </View>
       </View>
     </Tappable>
@@ -247,11 +260,15 @@ export function WarningBanner({ title, detail, action, hint, onPress }: { title:
 
 /**
  * A deck's row outside Edit mode, on Decks and Today: a tap studies it, a long press opens iOS's
- * own menu for it, and a swipe reveals Options (a full swipe opens them, as in Mail).
+ * own menu for it, and a swipe reveals Options (a full swipe opens them, as in Mail). With `onPick`
+ * (the Decks tab on a wide screen) a tap picks the deck to show beside the list instead, and the
+ * panel's Study button studies it.
  */
-export function DeckRowLink({ row, first, toggleSlot, open, onOpenChange, onOptions, onMenu, onAction, onToggle, onStep }: {
+export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOpenChange, onOptions, onMenu, onAction, onToggle, onStep }: {
   row: ShownRow;
   first: boolean;
+  picked?: boolean;
+  onPick?: () => void;
   toggleSlot: boolean;
   /** Slid open on its Options action; one row at a time, so the list holds which. */
   open: boolean;
@@ -275,12 +292,16 @@ export function DeckRowLink({ row, first, toggleSlot, open, onOpenChange, onOpti
         href={{ pathname: '/review', params: { deck: row.deck } }}
         asChild
         // Tapping a row that's slid open closes it, rather than opening the deck.
-        onPress={(e) => { if (open) { e.preventDefault(); onOpenChange(false); } }}
+        onPress={(e) => {
+          if (open) { e.preventDefault(); onOpenChange(false); }
+          else if (onPick) { e.preventDefault(); onPick(); }
+        }}
       >
         <Link.Trigger>
           <DeckRowView
             row={row}
             first={first}
+            picked={picked}
             toggleSlot={toggleSlot}
             onMenu={onMenu}
             onToggle={onToggle ? () => {
@@ -291,16 +312,28 @@ export function DeckRowLink({ row, first, toggleSlot, open, onOpenChange, onOpti
             onStep={onStep}
           />
         </Link.Trigger>
-        <Link.Menu title={row.name}>
-          <Link.MenuAction icon="text.badge.plus" onPress={() => onAction('quick')}>{`Quick add to ${row.name}`}</Link.MenuAction>
-      <Link.MenuAction icon="plus" onPress={() => onAction('note')}>Add note</Link.MenuAction>
-          <Link.MenuAction icon="pencil" onPress={() => onAction('rename')}>Rename</Link.MenuAction>
-          <Link.MenuAction icon="gearshape" onPress={() => onAction('options')}>Deck options</Link.MenuAction>
-          <Link.MenuAction icon="square.and.arrow.up" onPress={() => onAction('export')}>Export notes</Link.MenuAction>
-          <Link.MenuAction icon="pause.circle" onPress={() => onAction('suspend')}>Suspend all</Link.MenuAction>
-          <Link.MenuAction icon="play.circle" onPress={() => onAction('unsuspend')}>Unsuspend all</Link.MenuAction>
-          <Link.MenuAction icon="trash" destructive onPress={() => onAction('delete')}>Delete</Link.MenuAction>
-        </Link.Menu>
+        {row.filtered ? (
+          // A filtered deck borrows cards from other decks: no notes of its own to add or export.
+          <Link.Menu title={row.name}>
+            <Link.MenuAction icon="arrow.clockwise" onPress={() => onAction('rebuild')}>Rebuild</Link.MenuAction>
+            <Link.MenuAction icon="tray.and.arrow.up" onPress={() => onAction('empty')}>Empty</Link.MenuAction>
+            <Link.MenuAction icon="gearshape" onPress={() => onAction('options')}>Options</Link.MenuAction>
+            <Link.MenuAction icon="pencil" onPress={() => onAction('rename')}>Rename</Link.MenuAction>
+            <Link.MenuAction icon="trash" destructive onPress={() => onAction('delete')}>Delete</Link.MenuAction>
+          </Link.Menu>
+        ) : (
+          <Link.Menu title={row.name}>
+            <Link.MenuAction icon="text.badge.plus" onPress={() => onAction('quick')}>{`Quick add to ${row.name}`}</Link.MenuAction>
+            <Link.MenuAction icon="plus" onPress={() => onAction('note')}>Add note</Link.MenuAction>
+            <Link.MenuAction icon="pencil" onPress={() => onAction('rename')}>Rename</Link.MenuAction>
+            <Link.MenuAction icon="gearshape" onPress={() => onAction('options')}>Deck options</Link.MenuAction>
+            <Link.MenuAction icon="square.and.arrow.up" onPress={() => onAction('export')}>Export notes</Link.MenuAction>
+            <Link.MenuAction icon="chart.bar" onPress={() => onAction('counts')}>Deck counts</Link.MenuAction>
+            <Link.MenuAction icon="pause.circle" onPress={() => onAction('suspend')}>Suspend all</Link.MenuAction>
+            <Link.MenuAction icon="play.circle" onPress={() => onAction('unsuspend')}>Unsuspend all</Link.MenuAction>
+            <Link.MenuAction icon="trash" destructive onPress={() => onAction('delete')}>Delete</Link.MenuAction>
+          </Link.Menu>
+        )}
       </Link>
     </SwipeToReveal>
   );
@@ -308,19 +341,13 @@ export function DeckRowLink({ row, first, toggleSlot, open, onOpenChange, onOpti
 
 /** With no decks at all: make one (NewDeck.tsx), or bring in an Anki collection. */
 export function NoDecksCard({ onImport }: { onImport: () => void }) {
-  const c = useTheme();
   const router = useRouter();
   return (
-    <Card style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.s }}>
-      <Icon name="rectangle.stack" size={40} color={c.textTertiary} weight="regular" />
-      <Text style={{ ...type.title, color: c.text, marginTop: space.s }}>No decks yet</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21, textAlign: 'center', marginBottom: space.m }}>
-        Make a deck for what you're learning and add words to it, or bring in your Anki collection.
-      </Text>
-      <Button label="Make a deck" onPress={() => router.push('/deck-new')} style={{ alignSelf: 'stretch' }} />
-      <Button variant="secondary" label="Bring in from Anki" onPress={onImport} style={{ alignSelf: 'stretch' }} />
+    <EmptyState icon="rectangle.stack" title="No decks yet" body="Make a deck for what you're learning and add words to it, or bring in your Anki collection.">
+      <Button label="Make a deck" onPress={() => router.push('/deck-new')} />
+      <Button variant="secondary" label="Bring in from Anki" onPress={onImport} />
       <Help>Anki users: sync with your own Anki server, or choose a collection exported from AnkiMobile.</Help>
-    </Card>
+    </EmptyState>
   );
 }
 
@@ -344,17 +371,23 @@ export function DeckList(props: {
   onSettings: () => void;
   onBrowse: () => void;
   onStats: () => void;
+  /** Look up a word (LookUp.tsx), from the More menu. */
+  onLookUp: () => void;
   onOptions: (deck: string) => void;
   /** Makes a deck (DeckActions.tsx). */
   onNewDeck: () => void;
+  /** Opens the New filtered deck screen. */
+  onNewFilteredDeck: () => void;
   /** Quick add (QuickAdd.tsx), from the header's + button. */
   onQuickAdd: () => void;
-  /** The ⋯ button on a deck's row: add a note, rename, options, export, suspend or unsuspend all, delete (DeckActions.tsx). */
+  /** The ⋯ button on a deck's row: add a note, rename, options, export, counts, suspend or unsuspend all, delete (DeckActions.tsx). */
   onDeckMenu: (deck: string) => void;
   /** One of those, chosen from the menu a long press on the row opens. */
   onDeckAction: (deck: string, action: DeckAction) => void;
   /** A deck dragged to a new place: reordered, nested or unnested (`deckMove`, DeckActions.tsx). */
   onMoveDeck: (move: DeckMove) => void;
+  /** The app's Undo (useUndo.ts): the strip after a change made here, and the header's Undo button. */
+  undo?: UndoState;
   /** Decks whose subdecks are hidden: Anki's own collapsed state, shared through sync. */
   collapsed?: Set<string>;
   onToggleCollapsed?: (deck: string) => void;
@@ -375,6 +408,11 @@ export function DeckList(props: {
   const [editing, setEditing] = useState(false);
   const syncTap = useSyncTap(props.sync, props.extra?.refresh);
   const backup = props.sync ? undefined : props.backup;
+  // A screen with room for it (measured, since the iPad's sidebar takes part of the window) shows the deck picked beside the list.
+  const [width, setWidth] = useState(0);
+  const wide = !editing && twoColumnsFit(width);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedRow = wide && picked ? shown.find((r) => r.deck === picked) : undefined;
   const drag = useDeckDrag({
     decks: allDecks,
     shown,
@@ -391,8 +429,12 @@ export function DeckList(props: {
   return (
     <Screen
       title="Decks"
+      leadingTitle
+      floating={props.undo?.offer && !editing ? <HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /> : undefined}
       toolbar={
         <Stack.Toolbar placement="right">
+          {/* Undo (useUndo.ts) only while there's something to take back or do again: a sixth button for that while. */}
+          {!editing && props.undo ? undoMenu(props.undo) : null}
           {editing ? (
             <Stack.Toolbar.Button accessibilityLabel="Done editing decks" onPress={() => { haptic.tap(); setEditing(false); }}>Done</Stack.Toolbar.Button>
           ) : null}
@@ -402,18 +444,21 @@ export function DeckList(props: {
           {!editing ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Quick add words" onPress={props.onQuickAdd} /> : null}
       {!editing ? <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Browse and search notes" onPress={props.onBrowse} /> : null}
           {!editing ? <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Decks settings" onPress={props.onSettings} /> : null}
-          {/* What's used less often than adding to or opening a deck, so the bar stays at five buttons. */}
-          {!editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks or stats">
+          {/* What's used less often than adding to or opening a deck, so the bar stays at five buttons (six while Undo is there). */}
+          {!editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats or look up a word">
             <Stack.Toolbar.MenuAction icon="rectangle.stack.badge.plus" onPress={props.onNewDeck}>New deck</Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={props.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>
             {groups.length ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={() => { setOpenDeck(null); setEditing(true); }}>Edit decks</Stack.Toolbar.MenuAction> : null}
                 <Stack.Toolbar.MenuAction icon="chart.bar" onPress={props.onStats}>Stats</Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction icon="character.magnify" onPress={props.onLookUp}>Look up a word</Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu> : null}
         </Stack.Toolbar>
       }
     >
-      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1 }}>
+      <View ref={header.ref} onLayout={(e) => { setWidth(e.nativeEvent.layout.width); header.onLayout(); }} style={{ flex: 1 }}>
       <ScrollView
         {...drag.scrollProps}
+        style={wide ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={readable}
         // Pull down to sync, when sync is on, and to read WaniKani's counts again. Always mounted:
@@ -431,7 +476,7 @@ export function DeckList(props: {
             <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
           ) : null}
           {props.extra?.node}
-          {groups.length === 0 ? (props.loaded === false ? <ActivityIndicator color={c.accent} style={{ marginTop: space.xl }} /> : (
+          {groups.length === 0 ? (props.loaded === false ? <Loading /> : (
             <NoDecksCard onImport={props.onImport} />
           )) : (
             groups.map((g, gi) => (
@@ -458,6 +503,8 @@ export function DeckList(props: {
                       first={i === 0}
                       toggleSlot={!!props.onToggleCollapsed}
                       open={openDeck === row.deck}
+                      picked={pickedRow?.deck === row.deck}
+                      onPick={wide ? () => { haptic.select(); setPicked(row.deck); } : undefined}
                       onOpenChange={(open) => setOpenDeck(open ? row.deck : null)}
                       onOptions={() => props.onOptions(row.deck)}
                       onMenu={() => props.onDeckMenu(row.deck)}
@@ -496,6 +543,7 @@ export function DeckList(props: {
           {drag.overlay}
         </View>
       </ScrollView>
+      {wide ? <DeckPanel row={pickedRow} onOptions={props.onOptions} /> : null}
       {syncTap.shown ? <SyncingPill top={header.top} /> : null}
       </View>
     </Screen>

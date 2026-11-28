@@ -3,22 +3,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { choiceText, COUNT_MAXES, countChoices, countKey, knownCountNouns, missingCounters, randomCount, type CountMode, type CountQuestion } from '../../tools/counting';
-import { knownHeadwords, languageOfDeck } from '../../tools/skills';
+import { choiceText, COUNT_MAXES, countChoices, countKey, knownCountNouns, missingCounters, nounGloss, randomCount, type CountMode, type CountQuestion } from '../../tools/counting';
+import { languageHeadwords } from '../../tools/skills';
 import type { Phrase } from '../../tools/phrase';
 import { toolPrefs } from '../../tools/storage';
 import { COUNTING, toolLanguage } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Icon, Tappable } from '../kit';
+import { answerLook, Button, Icon, Tappable } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { AnswerContent, RuleLine, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
-import { withThaiLineHeight } from '../../core/script';
+import { romanLanguage, withThaiLineHeight } from '../../core/script';
 
 const MODES: { value: CountMode; label: string }[] = [{ value: 'say', label: 'Say it' }, { value: 'pick', label: 'Pick' }];
 
@@ -45,7 +45,7 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
   useEffect(() => {
     let live = true;
     void Promise.all([repo.listNotes(), repo.listCards()]).then(([notes, cards]) => {
-      if (live) setKnownWords({ language, words: knownHeadwords(notes.filter((n) => languageOfDeck(n.deck)?.language === language), cards) });
+      if (live) setKnownWords({ language, words: languageHeadwords(language, notes, cards) });
     });
     return () => { live = false; };
   }, [repo, language]);
@@ -123,10 +123,10 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
     <View style={{ alignItems: 'center', gap: space.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.l }}>
         <Text maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 48, fontVariant: ['tabular-nums'], color: c.text }}>{question?.n}</Text>
-        {noun ? <Text selectable style={{ ...withThaiLineHeight(type.cardFront, noun.cue.text), color: c.text, flexShrink: 1 }}>{noun.cue.text}</Text> : null}
+        {noun ? <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...withThaiLineHeight(type.cardFront, noun.cue.text), color: c.text, flexShrink: 1 }}>{noun.cue.text}</Text> : null}
       </View>
-      {noun?.cue.roman ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{noun.cue.roman}</Text> : null}
-      {noun?.meaning ? <Text style={{ ...type.subhead, color: c.text }}>{noun.meaning}</Text> : null}
+      {noun?.cue.roman ? <Text accessibilityLanguage={romanLanguage(noun.cue.roman, LANGUAGES[language].speech)} style={{ ...type.subhead, color: c.textSecondary }}>{noun.cue.roman}</Text> : null}
+      {noun ? <Text style={{ ...type.subhead, color: c.text }}>{nounGloss(noun)}</Text> : null}
     </View>
   );
 
@@ -146,7 +146,7 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
   if (mode === 'pick') {
     footer = (
       <View style={{ gap: space.s }}>
-        <Choices choices={choices} correct={correct} picked={pick} byReading={!!counting?.pickByReading} onChoose={choose} />
+        <Choices speech={LANGUAGES[language].speech} choices={choices} correct={correct} picked={pick} byReading={!!counting?.pickByReading} onChoose={choose} />
         {pick ? <Button label="Next" onPress={() => next()} /> : <Button variant="secondary" label="Show answer" onPress={revealPick} />}
       </View>
     );
@@ -197,7 +197,9 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
 }
 
 /** Pick: the four choices in the footer, the right one marked once answered (the card above says whether the pick was right, and the rule after a miss). */
-function Choices({ choices, correct, picked, byReading, onChoose }: {
+function Choices({ speech, choices, correct, picked, byReading, onChoose }: {
+  /** The language's speech tag, so the choices draw in its font. */
+  speech: string;
   choices: Phrase[];
   /** Show each by its reading, and its text under it once answered (Japanese). */
   byReading: boolean;
@@ -222,13 +224,13 @@ function Choices({ choices, correct, picked, byReading, onChoose }: {
             accessibilityState={{ selected: picked?.index === i, disabled: answered }}
             scaleTo={0.98}
             style={{
-              flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingHorizontal: space.m, paddingVertical: space.s, backgroundColor: isRight ? c.goodFill : isWrong ? c.dangerFill : c.surface,
-              borderRadius: radius.m + 2, ...smooth, borderWidth: isRight || isWrong ? 1.5 : hairline, borderColor: isRight ? c.countDue : isWrong ? c.danger : c.border,
+              flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingHorizontal: space.m, paddingVertical: space.s,
+              ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
             }}
           >
             <View style={{ flex: 1, gap: space.xs }}>
-              <Text style={{ ...type.body, lineHeight: 26, color: c.text }}>{choiceText(p, byReading)}</Text>
-              {answered && p.roman ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text> : null}
+              <Text accessibilityLanguage={speech} style={{ ...type.body, lineHeight: 26, color: c.text }}>{choiceText(p, byReading)}</Text>
+              {answered && p.roman ? <Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text> : null}
             </View>
             {isRight ? <Icon name="checkmark.circle.fill" size={22} color={c.countDue} /> : null}
             {isWrong ? <Icon name="xmark.circle.fill" size={22} color={c.danger} /> : null}

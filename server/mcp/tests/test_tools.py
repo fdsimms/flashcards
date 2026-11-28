@@ -25,6 +25,21 @@ async def test_lists_decks_and_note_types(client):
     assert types["Cloze"]["is_cloze"]
 
 
+async def test_deck_totals_match_a_search_and_roll_up_into_parents(client):
+    decks = {d["deck"]: d for d in (await call(client, "list_decks"))["decks"]}
+    waiting = await call(client, "find_notes", query=f'"deck:{TRIVIA}" is:new -is:suspended -is:buried')
+    assert decks[TRIVIA]["totals"]["new"]["notes"] == waiting["total"] > 0
+    # A card in a filtered deck counts in the deck it came from: Peru's card is one of these.
+    assert decks[TRIVIA]["totals"]["new"]["cards"] >= decks[TRIVIA]["totals"]["new"]["notes"]
+    parent = THAI.split("::")[0]
+    assert decks[parent]["totals"]["new"]["notes"] >= decks[THAI]["totals"]["new"]["notes"]
+    # Skill cards are counted under their own state and in no other.
+    skilled = await call(client, "find_notes", query=f'"deck:{TRIVIA}" tag:skill')
+    assert decks[TRIVIA]["totals"].get("skills", {"notes": 0})["notes"] == skilled["total"]
+    # A state with nothing in it is left out rather than listed as zero.
+    assert all(v["cards"] > 0 for d in decks.values() for v in d["totals"].values())
+
+
 async def test_finds_and_reads_notes(client):
     found = await call(client, "find_notes", query='"deck:🧠 Trivia" Capital')
     assert found["total"] == 4  # Peru's card sits in a filtered deck but its home is Trivia
@@ -155,6 +170,22 @@ async def test_stats_and_fsrs(client):
     assert (await call(client, "get_fsrs_settings", deck=THAI))["params"] == pytest.approx(p6[:19])
     opt = await call(client, "optimize_fsrs", deck=THAI)
     assert opt["applied"] is False
+
+
+async def test_retention_reaches_the_cards_as_anki_saves_it(client, desktop):
+    # Keeping dates: the Thai deck's studied cards take the new retention, and none moves.
+    out = await call(client, "set_fsrs_settings", deck=THAI, desired_retention=0.8)
+    assert "cards_rescheduled" not in out
+    desktop.run("sync")
+    dump = desktop.run("dump")["dump"]
+    thai = [c for c in dump["cards"] if c[2] == 1794408857990 and c[6] != 0]
+    assert thai and all(json.loads(c[-1])["dr"] == 0.8 for c in thai)
+    assert not [r for r in dump["revlog"] if r[-1] == 5]
+    # Rescheduling: its two review cards get new due dates, each with a Rescheduled review log row.
+    out = await call(client, "set_fsrs_settings", deck=THAI, desired_retention=0.95, reschedule=True)
+    assert out["cards_rescheduled"] == 2
+    desktop.run("sync")
+    assert len([r for r in desktop.run("dump")["dump"]["revlog"] if r[-1] == 5]) == 2
 
 
 async def test_finds_a_deck_without_its_emoji_or_parents(client):

@@ -54,11 +54,17 @@ export function lastMissedSenses(answers: MissAnswers, count: number): number[] 
 
 const COUNTS = ['', 'one', 'two', 'three', 'four', 'five'];
 
-/** The line under the card's front: how many senses there are and how many were missed, never which. Null with none missed. */
-export function senseReminder(count: number, missed: readonly number[]): string | null {
+/** The two halves of the front's reminder: how many senses there are, and how many were missed, never which. Null with none missed. */
+export function senseReminderParts(count: number, missed: readonly number[]): { title: string; detail: string } | null {
   if (!missed.length) return null;
   const said = missed.length === count ? 'all of them' : COUNTS[missed.length] ?? String(missed.length);
-  return `${count} senses. You missed ${said} last time.`;
+  return { title: `${count} senses`, detail: `You missed ${said} last time` };
+}
+
+/** The reminder as one sentence pair ("2 senses. You missed one last time."), for a screen reader. Null with none missed. */
+export function senseReminder(count: number, missed: readonly number[]): string | null {
+  const parts = senseReminderParts(count, missed);
+  return parts ? `${parts.title}. ${parts.detail}.` : null;
 }
 
 /**
@@ -72,4 +78,14 @@ export function senseCountLabel(count: number): string | null {
 /** The senses not missed last time, for the front's "Show the ones you got". */
 export function sensesGot(senses: readonly string[], missed: readonly number[]): string[] {
   return senses.filter((_, i) => !missed.includes(i + 1));
+}
+
+/**
+ * The senses to show as recalled when the card comes back: the ones its latest answer did not miss,
+ * as numbers from 1. None when nothing was missed (no mark, nothing to carry over). Display only: a
+ * recalled sense is never kept with the answer.
+ */
+export function carriedRecalled(count: number, missed: readonly number[]): number[] {
+  if (!missed.length) return [];
+  return Array.from({ length: count }, (_, i) => i + 1).filter((n) => !missed.includes(n));
 }

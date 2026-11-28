@@ -142,6 +142,24 @@ preset's own option: `setNewCardOrder` writes it into the kept collection first,
 preset and every device must agree, and sync sends it (`deckConfigJson`). **Anki options** (Deck options; `presetService.ts`) do the same for the
 preset's daily limits, steps, maximum interval and desired retention, and list every deck the change
 reaches first; a deck's own Anki limits and retention (Deck.Normal) still win over the preset's.
+**A new retention reaches the cards as Anki's deck options write it** (`applyRetentionChange`,
+`src/anki/retentionWrites.ts`, in the preset's own transaction): every studied card of a deck without
+its own retention takes the new `dr`, and Save asks, with the count, whether to reschedule ("Reschedule
+cards on change"): review cards then get FSRS's interval at the new retention, counted from the last
+answer, fuzzed or placed by the rescheduling load balancer (`rescheduleBalancedInterval`, which differs
+from an answer's), with a Rescheduled review log row (`src/core/retentionReschedule.ts`). It reads the
+card's stored memory state where Anki recomputes it from the review log; with the weights unchanged
+they agree. **Collection-wide preferences** (Settings, Decks and cards, Scheduling: the day start, learn
+ahead, the time limit, how limits add up, the load balancer) are written into the collection's config
+(`saveCollectionPrefs`, `src/anki/collectionPrefsService.ts`) and into `CollectionSettings` at once.
+
+**A Russian or Polish aspect pair starts on the same day** (`aspectPartners`, `groupPartners`, `src/core/aspectPairs.ts`): two
+verb notes that name each other in AspectPartner are partners, and in `treeQueue` a new card whose partner's card of the same
+kind is also new brings it in, beside it, in the place of the lowest-priority new card that isn't half of a pair, so the daily
+limit usually holds. When every card gathered is half of a pair, the partner goes one over the limit rather than start
+a day apart (the owner's choice, 25 November 2026). It changes only which new cards
+are offered and where they sit, never a schedule: after the first answer the two cards are scheduled independently. It enters
+through `queueInput` (`partnerOf`), so the deck list and the review screen agree.
 
 **A daily goal sets a deck's new cards, never its reviews** (`DeckSettings.dailyGoal`, Deck options;
 `src/core/dailyGoal.ts`): once each study day (`useDailyGoals`, or at once when the goal changes) the deck is
@@ -151,17 +169,21 @@ day at or under the goal is set: a gated deck's cap, else the deck's own daily n
 preset (`goalTarget`). A goal the scheduled reviews already exceed sets new cards to none (`over`). The goal is
 kept in the collection like the gate (`frankiDailyGoals`, `src/anki/dailyGoals.ts`); the day's result is the
 phone's own (`goalTuned`). While a goal is on, Deck options shows the value it sets rather than offering it.
+Turning it off puts back the value its first tuning replaced (`goalReplaced`, `goalTurnedOff`), kept in the
+collection beside the goal (`frankiGoalReplaced`) so whichever device turns it off has the value from before
+the goal, not one another device's tuning set.
 
 **Vacation mode changes what's offered, never a schedule** (`src/core/vacation.ts`, Settings, Vacation mode): Light scales
-each deck's daily limits (new cards to a count, reviews to a share) and puts reviews weakest first
-(`relativeOverdueness`); Paused offers nothing. It enters through `queueInput`, so the deck list and
+each deck's daily limits (new cards to a count, reviews to a share) and puts reviews likeliest-remembered first
+(`retrievabilityDescending`, as catching up after one does; the owner's choice, 28 November 2026); Paused offers nothing. It enters through `queueInput`, so the deck list and
 the review screen agree, and the setting is the phone's own (Keychain), never written to Anki. Nothing
 shifts a due date or adds a review: FSRS must see the real time since each review. After it ends nothing
 of its own applies. **While a review from an earlier study day waits, reviews come likeliest-remembered first**
 (`isBehind`, `src/core/order.ts`; the owner's choice, 21 November 2026), after a vacation or any days away, so what a
 session doesn't reach is what was already slipping; the preset's review order returns once nothing older than today waits.
 **A new reverse or audio card waits for its word to be recognized** (`heldReverseCards`, `src/core/reverseHold.ts`): left out of
-the queue, through `held`, while the note's forward card is unstudied or in progress. Nothing is written, so Anki still offers it.
+the queue, through `held`, while the note's forward card is unstudied or in progress. Nothing is written, so Anki still offers it,
+and Deck counts says how many wait (`waitingForWord`).
 
 **A cram moves due dates by itself, and only ever earlier** (`src/core/cram.ts`, Practice,
 Cram): until a running cram's day, a review of one of its words (or a day-long learning step) isn't
@@ -202,7 +224,9 @@ Sentences, Retell it, Situations: `server/reader/.../production.py`, `situations
 but the answer button pressed. A spoken answer is compared as typing is, the recognizer's guess closest
 to the answer taken (`bestHeard`), since telling homophones apart is the recognizer's job; the phone
 hears what was said, not how. A word typed with letters wrong outlines Again (`typedMiss`), as a skill
-drill outlines its rating: Hard on a word that wasn't produced counts as remembered. A spoken one never does.
+drill outlines its rating: Hard on a word that wasn't produced counts as remembered. A spoken one does only when
+even the closest guess shares under a third of the word's letters (`spokenMiss`; the owner's choice, 28 November 2026),
+since the recognizer mishears a word said right.
 
 **A miss reason is a reminder, never an input to scheduling.** Again's menu (`src/core/misses.ts`)
 saves what went wrong in the answer's own review row (`ReviewLogEntry.miss`), which is why undo
@@ -217,3 +241,9 @@ With a sense marked Again is outlined, and the rating is still the learner's tap
 (`src/core/confusedPairs.ts`, the `confused_pairs` table) are shown on the answer side and asked in
 Similar words. Nothing in `src/core/scheduler.ts`, the queue or the lookalike hold may read them, and
 they aren't written into the Anki collection.
+
+## WaniKani offline
+
+Moved out of `CLAUDE.md`'s Data flow, verbatim. WaniKani keeps an offline copy of what's up (`offline.ts`: reviews, lessons,
+subjects, synonyms, and recordings as files), made each time WaniKani is reached, so a session can be studied with no
+connection: its answers go to the outbox and are sent later, and the copy leaves out items answered since it was made.

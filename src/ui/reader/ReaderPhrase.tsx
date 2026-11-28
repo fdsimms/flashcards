@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
-import type { Api, Language, PhraseExplanation as Explained } from '../../reader/api';
+import { columnInsets } from '../../core/wide';
+import type { Api, GlossLanguage, PhraseExplanation as Explained } from '../../reader/api';
 import type { Pronunciation } from '../../reader/mining';
+import type { Heard } from '../../reader/heardLine';
 import { popupSpace, roomIsBelow } from '../../reader/phrase';
 import { Icon, Tappable, ErrorNote } from '../kit';
 import { MakingBody } from '../MakingCard';
@@ -19,11 +21,12 @@ import { hairline, lift, MIN_TAP, radius, space, type, useTheme, smooth } from '
 /** Adding the phrase to the deck: the note editor opens with it, and saving there is the approval. */
 export type PhraseMining = {
   /** The language whose deck it is: a phrase from a text in another language isn't offered. */
-  language: Language;
+  language: GlossLanguage;
   deck: string;
   /** Opens the note editor; true once the note is saved. */
   /** The word's IPA and where it's from when it has some (a phrase has none), for the note's Pronunciation field. */
-  onAdd: (entry: string, meaning: string, pronunciation?: Pronunciation) => Promise<boolean>;
+  /** And, for a word, the line it was read in (src/reader/heardLine.ts). */
+  onAdd: (entry: string, meaning: string, pronunciation?: Pronunciation, heard?: Heard | null) => Promise<boolean>;
 };
 
 /** Where the selected phrase is on screen (window coordinates): the top of its first word and the bottom of its last. */
@@ -49,19 +52,25 @@ const POPUP_MAX_SHARE = 0.6;
  * While the field is open the popup moves to the top and takes what the keyboard leaves, so the
  * phrase's heading and the latest answer aren't behind the keyboard.
  */
-export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, mining, onClose }: {
+export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, mining, heard = null, dock = 0, onClose }: {
   api: Api;
   textId: number;
   /** The phrase's first line and its last (the same line unless it runs on). */
   line: number;
   toLine: number;
+  /** The line it was read in, for Add to deck: null for a phrase running across lines, which has no one line. */
+  heard?: Heard | null;
   phrase: string;
   anchor: PhraseAnchor;
   mining?: PhraseMining;
+  /** The width a panel beside the text takes on the right (the word panel on a wide window), which the popup stays clear of. */
+  dock?: number;
   onClose: () => void;
 }) {
   const c = useTheme();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // On a wide window the popup lines up with the text column, beside the word panel when there is one.
+  const edges = columnInsets(width, space.l, dock);
   const insets = useSafeAreaInsets();
   const body = useRef<ScrollViewInstance>(null);
   const keyboard = useKeyboardInset();
@@ -106,7 +115,7 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
     // The popup is a modal, so it closes before the note editor opens over the reader.
     onClose();
     try {
-      await mining.onAdd(phrase, answer.meaning);
+      await mining.onAdd(phrase, answer.meaning, undefined, heard);
     } finally {
       adding.current = false;
     }
@@ -123,7 +132,7 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
       <View
         pointerEvents="box-none"
         onAccessibilityEscape={onClose}
-        style={{ position: 'absolute', left: space.l, right: space.l, ...(side === 'top' ? { top: insets.top + space.s } : side === 'below' ? { top: anchor.bottom + POPUP_GAP } : { bottom: height - anchor.top + POPUP_GAP }) }}
+        style={{ position: 'absolute', left: edges.left, right: edges.right, ...(side === 'top' ? { top: insets.top + space.s } : side === 'below' ? { top: anchor.bottom + POPUP_GAP } : { bottom: height - anchor.top + POPUP_GAP }) }}
       >
         <Pop
           from={0.96}
@@ -162,7 +171,7 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
               <MakingBody title="Asking Claude" detail="Working out what this phrase means." />
             ) : (
               <>
-                <Text style={{ ...type.body, fontWeight: '600', color: c.text }}>{answer.meaning}</Text>
+                <Text style={{ ...type.headline, color: c.text }}>{answer.meaning}</Text>
                 {answer.literal ? (
                   <Text style={{ ...type.subhead, color: c.textSecondary }}>
                     <Text style={{ fontWeight: '600', color: c.text }}>Literal meaning: </Text>

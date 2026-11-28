@@ -1,8 +1,16 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, ScrollView, Text, View } from 'react-native';
-import { deleteNote, deleteNotes, type NoteStore } from '../anki/noteService';
-import { parseSearch } from '../core/ankiSearch';
+import { Alert, FlatList, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import type { NoteStore } from '../anki/noteService';
+import { deleteNotesRecorded } from '../anki/changeUndo';
+import { browseProblem, parseSearch, readsAnswers } from '../core/ankiSearch';
+import { DAY_STARTS_AT_HOUR } from '../core/config';
+import { cardHomeDeck } from '../core/deckTree';
+import { browseSearch } from '../core/filteredDeck';
+import { retrievability } from '../core/order';
+import { paramsForDeck } from '../core/scheduler';
+import { answersFrom } from '../core/stats';
+import type { AnkiLink } from '../db/ankiLink';
 import { failureText } from '../core/failure';
 import { deckChipRows, deleteNotesWarning, deleteNoteWarning, matchesNoteFilter, NOTE_FILTERS, notePreview, notesStillThere, searchNotes, type NoteFilter } from '../core/noteEditing';
 import { deleteNotesTitle } from '../core/selection';
@@ -10,12 +18,19 @@ import { markerText, noteMarkers, type NoteMarker } from '../core/noteMarkers';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
-import { Chip, Divider, Icon, Loading, Screen, SwipeAction, SwipeToReveal } from './kit';
+import { Chip, Divider, EmptyState, ErrorNote, Icon, Loading, Screen, SwipeAction, SwipeToReveal } from './kit';
+import { haptic } from './haptics';
 import { SelectBar } from './SelectBar';
 import { useSelection } from './useSelection';
 import { hairline, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { HoverPressable } from './hover';
+import { BrowseNotePanel } from './BrowseNotePanel';
+import { useBrowseActions } from './BrowseActions';
+import { HoldStrip } from './HoldUndo';
+import { undoMenu } from './UndoMenu';
+import type { UndoState } from './useUndo';
+import { SIDE_PANEL_WIDTH, sidePanelFits } from '../core/wide';
 import { withThaiLineHeight } from '../core/script';
 
 /** What the empty list says the search box takes, besides words. */
@@ -30,12 +45,18 @@ const SYNTAX_HINT = 'Search also takes Anki\'s syntax, e.g. deck:Polski, tag:ver
  * front, then in the meaning, then elsewhere; src/core/noteEditing.ts). A search that can't be
  * read says why where the list would be. A row says when its
  * cards are suspended, buried, flagged or the note is a leech (src/core/noteMarkers.ts).
+ *
+ * On a window wide enough for a panel beside the list (`sidePanelFits`), a tap picks the note and
+ * shows it there instead (BrowseNotePanel.tsx), with Edit note to open the editor.
  */
-export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void; initialDeck: string | null }) {
+export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { repo: NoteStore & Pick<AnkiLink, 'ankiReviewLog' | 'ankiDecks'>; /** The app's Undo (useUndo.ts): deletes made here join it, and it shows in the header. */ undo: UndoState; onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void; /** Opens Card info on one of the picked note's cards (the wide window's panel). */ onCardInfo: (cardId: string) => void; initialDeck: string | null }) {
   const { bottomPadding } = useKeyboardScroll();
   const c = useTheme();
   const [notes, setNotes] = useState<Note[] | null>(null);
-  const [cards, setCards] = useState<{ byNote: Map<string, Card[]>; now: Date; dayStartsAtHour: number } | null>(null);
+  const router = useRouter();
+  const [cards, setCards] = useState<{ byNote: Map<string, Card[]>; now: Date; dayStartsAtHour: number; retrievabilityOf: (card: Card) => number | undefined } | null>(null);
+  // Every card's answers, read only once a search asks for them (`rated:`): Anki's review log and Franki's own.
+  const [answers, setAnswers] = useState<Map<string, { at: number; ease: number }[]> | null>(null);
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<string | null>(initialDeck);
   const [filter, setFilter] = useState<NoteFilter | null>(null);
@@ -46,25 +67,44 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
     try {
       // After the answers Review has shown but not yet written (src/core/writeQueue.ts).
       await reviewWrites.idle();
-      const [loaded, all, { dayStartsAtHour }] = await Promise.all([repo.listNotes(), repo.listCards(), repo.collectionSettings()]);
+      const [loaded, all, { dayStartsAtHour }, params] = await Promise.all([repo.listNotes(), repo.listCards(), repo.collectionSettings(), repo.listDeckParams()]);
       const byNote = new Map<string, Card[]>();
       for (const card of all) byNote.set(card.noteId, [...(byNote.get(card.noteId) ?? []), card]);
-      setCards({ byNote, now: new Date(), dayStartsAtHour });
+      const now = new Date();
+      const deckOfNote = new Map(loaded.map((n) => [n.id, n.deck]));
+      // `prop:r`: by FSRS with the weights of the card's own deck.
+      const retrievabilityOf = (card: Card) => retrievability(card, now, paramsForDeck(cardHomeDeck(card, deckOfNote.get(card.noteId) ?? ''), params)?.weights ?? []);
+      setCards({ byNote, now, dayStartsAtHour, retrievabilityOf });
+      setAnswers(null);
       setNotes(notesStillThere(loaded, all));
     } catch (e) {
       setError(failureText(e, { what: "Couldn't load your notes.", next: 'Try again.' }));
     }
   }, [repo]);
-  useEffect(() => { load(); }, [load]);
+  // Loaded again after an Undo or Redo, which may put notes back or take them away.
+  useEffect(() => { load(); }, [load, undo.version]);
 
+  const parsedQuery = useMemo(() => parseSearch(query), [query]);
+  const wantsAnswers = parsedQuery.ok && readsAnswers(parsedQuery.node);
+  useEffect(() => {
+    if (!wantsAnswers || answers) return;
+    let live = true;
+    (async () => {
+      const [reviews, revlog, all] = await Promise.all([repo.listReviews(new Date(0)), repo.ankiReviewLog(new Date(0)), repo.listCards()]);
+      const byCard = new Map<string, { at: number; ease: number }[]>();
+      for (const a of answersFrom({ revlog, reviews, cards: all })) (byCard.get(a.cardId) ?? byCard.set(a.cardId, []).get(a.cardId)!).push({ at: a.at.getTime(), ease: a.rating });
+      if (live) setAnswers(byCard);
+    })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load your answers for rated:.", next: 'Try again.' })); });
+    return () => { live = false; };
+  }, [wantsAnswers, answers, repo]);
   const chipRows = useMemo(() => deckChipRows(notes ?? [], scope), [notes, scope]);
   const found = useMemo(() => {
-    if (!notes || !cards) return [];
-    const matched = searchNotes(notes, query, scope, cards);
+    if (!notes || !cards || (wantsAnswers && !answers)) return [];
+    const matched = searchNotes(notes, query, scope, { ...cards, answersOf: answers ? (card) => answers.get(card.id) ?? [] : undefined });
     if (!filter) return matched;
     return matched.filter((n) => matchesNoteFilter(filter, n, cards.byNote.get(n.id) ?? [], cards.now, cards.dayStartsAtHour));
-  }, [notes, cards, query, scope, filter]);
-  const searchProblem = useMemo(() => { const p = parseSearch(query); return p.ok ? null : p.error; }, [query]);
+  }, [notes, cards, query, scope, filter, wantsAnswers, answers]);
+  const searchProblem = useMemo(() => (parsedQuery.ok ? browseProblem(parsedQuery.node) ?? null : parsedQuery.error), [parsedQuery]);
   // The editor is a sheet over this screen; a saved or deleted note means the list is out of date.
   // The row slid open on its Delete action; one at a time.
   const [openNote, setOpenNote] = useState<string | null>(null);
@@ -74,7 +114,9 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
       text: 'Delete', style: 'destructive',
       onPress: async () => {
         try {
-          await deleteNote(repo, note.id);
+          const { result, change } = await deleteNotesRecorded(repo, [note.id]);
+          if (result.failed.length) throw result.error;
+          undo.record(change, { strip: true });
           setNotes((all) => (all ? all.filter((n) => n.id !== note.id) : all));
         } catch (e) {
           Alert.alert("Couldn't delete the note", failureText(e, { next: 'Try again.' }));
@@ -92,7 +134,10 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
       {
         text: 'Delete', style: 'destructive',
         onPress: async () => {
-          const { deleted, failed, error } = await deleteNotes(repo, picked);
+          // Notes deleted can't have the last action undone on them.
+          actions.selectionChanged();
+          const { result: { deleted, failed, error }, change } = await deleteNotesRecorded(repo, picked);
+          undo.record(change, { strip: true });
           const gone = new Set(deleted);
           setNotes((all) => (all ? all.filter((n) => !gone.has(n.id)) : all));
           if (failed.length) Alert.alert(`Couldn't delete ${failed.length === 1 ? '1 note' : `${failed.length} notes`}`, failureText(error, { next: 'They are still selected. Try again.' }));
@@ -101,18 +146,49 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
       },
     ]);
   };
-  const edit = (target: NoteEditorTarget) => onEditNote(target, (result) => { if (result) load(); });
+  // Suspend, Tags and More (src/ui/BrowseActions.tsx), on the notes picked in the list's order.
+  const pickedIds = useMemo(() => foundIds.filter((id) => sel.selected.has(id)), [foundIds, sel.selected]);
+  const actions = useBrowseActions({ repo, undo, picked: pickedIds, cardsOf: (id) => cards?.byNote.get(id) ?? [], dayStartsAtHour: cards?.dayStartsAtHour ?? DAY_STARTS_AT_HOUR, reload: load });
+  const pick = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { actions.selectionChanged(); f(...a); };
+  const edit = (target: NoteEditorTarget) => onEditNote(target, (result) => {
+    if (!result) return;
+    // The editor put an edit or a delete on Undo already; the strip shows it here.
+    if ('change' in result && result.change) undo.show(result.change);
+    load();
+  });
+  // A wide window: the note picked shows beside the list, while it's still among those found.
+  const wide = sidePanelFits(useWindowDimensions().width);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedNote = wide && picked ? found.find((n) => n.id === picked) : undefined;
 
   return (
     <Screen
       title="Browse"
+      floating={undo.offer && !sel.selecting ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
       footer={sel.selecting ? (
-        <SelectBar count={sel.selected.size} total={found.length} onSelectAll={() => sel.selectAll(foundIds)} onClear={sel.clear} actions={[{ label: 'Delete notes', hint: 'Asks first', destructive: true, onPress: deleteSelected }]} />
+        actions.repositionPanel ?? (
+          <SelectBar
+            count={pickedIds.length}
+            total={found.length}
+            onSelectAll={pick(() => sel.selectAll(foundIds))}
+            onClear={pick(sel.clear)}
+            status={actions.status}
+            actions={[...actions.barActions, { label: 'Delete notes', hint: 'Asks first', destructive: true, onPress: deleteSelected }]}
+          />
+        )
       ) : undefined}
       toolbar={
         <Stack.Toolbar placement="right">
-          {sel.selecting ? <Stack.Toolbar.Button accessibilityLabel="Done selecting" onPress={sel.stop}>Done</Stack.Toolbar.Button> : null}
+          {sel.selecting ? null : undoMenu(undo)}
+          {sel.selecting ? <Stack.Toolbar.Button accessibilityLabel="Done selecting" onPress={pick(sel.stop)}>Done</Stack.Toolbar.Button> : null}
           {!sel.selecting && found.length ? <Stack.Toolbar.Button accessibilityLabel="Select notes" onPress={sel.start}>Select</Stack.Toolbar.Button> : null}
+          {!sel.selecting && !searchProblem && (query.trim() || scope || filter) ? (
+            <Stack.Toolbar.Button
+              icon="line.3.horizontal.decrease.circle"
+              accessibilityLabel="Make a filtered deck from this search"
+              onPress={() => { haptic.tap(); router.push({ pathname: '/filtered-deck', params: { search: browseSearch(query, scope, filter) } }); }}
+            />
+          ) : null}
           {!sel.selecting ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Add a note" onPress={() => edit({ deck: scope })} /> : null}
         </Stack.Toolbar>
       }
@@ -124,6 +200,7 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        style={wide ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding }}
         ListHeaderComponent={
           <View style={{ gap: space.s, paddingBottom: space.s }}>
@@ -145,11 +222,13 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
           </View>
         }
         ListEmptyComponent={!notes ? <Loading error={error} onRetry={load} /> : searchProblem ? (
-          <Text style={{ ...type.subhead, color: c.danger, paddingTop: space.xl }}>{`Couldn't read the search. ${searchProblem}`}</Text>
-        ) : (
+          <View style={{ paddingTop: space.xl }}><ErrorNote message={`Couldn't read the search. ${searchProblem}`} /></View>
+        ) : query.trim() || filter ? (
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center', paddingTop: space.xl }}>
-            {query.trim() ? `No notes match "${query.trim()}".\n${SYNTAX_HINT}` : filter ? 'No notes here match this filter.' : 'No notes yet. Tap + to add one.'}
+            {query.trim() ? `No notes match "${query.trim()}".\n${SYNTAX_HINT}` : 'No notes here match this filter.'}
           </Text>
+        ) : (
+          <View style={{ paddingTop: space.xl }}><EmptyState icon="rectangle.stack" title="No notes yet" body="Tap + to add one." /></View>
         )}
         renderItem={({ item, index }) => (
           <NoteRow
@@ -158,15 +237,28 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
             first={index === 0}
             last={index === found.length - 1}
             selecting={sel.selecting}
-            selected={sel.selected.has(item.id)}
+            selected={sel.selecting ? sel.selected.has(item.id) : pickedNote?.id === item.id}
+            shows={wide}
             open={openNote === item.id}
             onOpenChange={(o) => setOpenNote(o ? item.id : null)}
             onDelete={() => confirmDelete(item)}
             // Tapping a row that's slid open closes it, rather than opening the note.
-            onPress={() => (sel.selecting ? sel.toggle(item.id) : openNote === item.id ? setOpenNote(null) : edit({ noteId: item.id }))}
+            onPress={() => (sel.selecting ? pick(sel.toggle)(item.id) : openNote === item.id ? setOpenNote(null) : wide ? setPicked(item.id) : edit({ noteId: item.id }))}
           />
         )}
       />
+      {wide && cards ? (
+        <BrowseNotePanel
+          repo={repo}
+          note={pickedNote}
+          cards={pickedNote ? cards.byNote.get(pickedNote.id) ?? [] : []}
+          now={cards.now}
+          dayStartsAtHour={cards.dayStartsAtHour}
+          onEdit={() => { if (pickedNote) edit({ noteId: pickedNote.id }); }}
+          onDelete={() => { if (pickedNote) confirmDelete(pickedNote); }}
+          onCardInfo={onCardInfo}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -176,8 +268,8 @@ export function Browse({ repo, onEditNote, initialDeck }: { repo: NoteStore; onE
  * can't be one view): the first and last round its corners, and every row but the first draws the
  * divider above it, as a `Group`'s rows do.
  */
-function NoteRow({ note, markers, first, last, selecting, selected, open, onOpenChange, onDelete, onPress }: {
-  note: Note; markers: NoteMarker[]; first: boolean; last: boolean; /** Select mode: a circle leads the row, and the swipe is off. */ selecting: boolean; selected: boolean; open: boolean; onOpenChange: (open: boolean) => void; onDelete: () => void; onPress: () => void;
+function NoteRow({ note, markers, first, last, selecting, selected, shows, open, onOpenChange, onDelete, onPress }: {
+  note: Note; markers: NoteMarker[]; first: boolean; last: boolean; /** Select mode: a circle leads the row, and the swipe is off. */ selecting: boolean; /** Checked in select mode; otherwise the note showing beside the list. */ selected: boolean; /** A tap shows the note beside the list (a wide window) rather than opening it. */ shows: boolean; open: boolean; onOpenChange: (open: boolean) => void; onDelete: () => void; onPress: () => void;
 }) {
   const c = useTheme();
   const { front, back } = notePreview(note);
@@ -187,7 +279,7 @@ function NoteRow({ note, markers, first, last, selecting, selected, open, onOpen
       accessibilityRole={selecting ? 'checkbox' : 'button'}
       accessibilityState={selecting ? { checked: selected } : undefined}
       accessibilityLabel={[front || 'Empty note', back, note.deck, ...markers.map(markerText)].filter(Boolean).join(', ')}
-      accessibilityHint={selecting ? undefined : 'Opens the note to edit'}
+      accessibilityHint={selecting ? undefined : shows ? 'Shows the note beside the list' : 'Opens the note to edit'}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : selected ? c.accentFill : c.surface })}
     >
       {first ? null : <Divider inset={space.l} />}
@@ -239,7 +331,7 @@ function MarkerChip({ marker }: { marker: NoteMarker }) {
   const dot = marker.kind === 'suspended' ? c.textTertiary : marker.kind === 'buried' ? c.violet : marker.kind === 'leech' ? c.warning : c.flags[marker.flag ?? 0];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
+      <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: dot }} />
       <Text style={{ ...type.footnote, color: c.textSecondary }}>{markerText(marker)}</Text>
     </View>
   );

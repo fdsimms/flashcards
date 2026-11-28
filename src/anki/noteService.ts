@@ -15,7 +15,7 @@ import type { SyncDb } from './sync/collectionSync';
 /**
  * Adding, editing and deleting a note: in the kept Anki collection when the note is Anki's (so
  * Send to Anki and sync carry the change back), and in Franki's own tables either way. A note in
- * a deck the Anki collection doesn't have (a TSV import's) lives in Franki only.
+ * a deck the Anki collection doesn't have (a word list imported before imports went into Anki) lives in Franki only.
  *
  * Cards follow Anki's rules: a note gets a card for each template whose front shows something
  * (`makeCards`); an edit adds any card the note now generates, and keeps the rest, studied or not,
@@ -66,6 +66,9 @@ function frankiNoteId(now: Date): string {
   return `franki:${now.getTime().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')}`;
 }
 
+/**
+ * For a change a person makes on a screen, call `saveNoteRecorded` (changeUndo.ts) instead, so it joins Undo (useUndo.ts).
+ */
 export async function saveNote(store: NoteStore, draft: NoteDraft, now: Date = new Date()): Promise<Note> {
   const noteTypes = await store.listNoteTypes();
   const noteType = noteTypes.get(draft.model);
@@ -176,6 +179,9 @@ export async function ankiGuids(store: NoteStore, cards: Card[]): Promise<Map<st
   return out;
 }
 
+/**
+ * For a change a person makes on a screen, call `deleteNotesRecorded` (changeUndo.ts) instead, so it joins Undo (useUndo.ts).
+ */
 export async function deleteNote(store: NoteStore, noteId: string, now: Date = new Date()): Promise<void> {
   const note = await store.getNote(noteId);
   if (!note) return;
@@ -193,6 +199,7 @@ export async function deleteNote(store: NoteStore, noteId: string, now: Date = n
 /**
  * Deletes several notes, one at a time, as `deleteNote` does each. A note that can't be deleted
  * doesn't stop the rest: `failed` lists those with the first error, so the screen can say how many stayed.
+ * For a change a person makes on a screen, call `deleteNotesRecorded` (changeUndo.ts) instead, so it joins Undo (useUndo.ts).
  */
 export async function deleteNotes(store: NoteStore, noteIds: Iterable<string>, now: Date = new Date()): Promise<{ deleted: string[]; failed: string[]; error?: unknown }> {
   const deleted: string[] = [];

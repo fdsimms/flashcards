@@ -4,29 +4,20 @@ import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, talkSummary, themeTopic } from '../../core/cram';
 import { combineWeakSpots, THEME_FACTS_CHARS, themeCounts, themeDeckWords, themesRequest, themesToAvoid, themeWords, weakSpots, type ThemeKind, type ThemeWord } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
-import type { Api, CramTheme, Language } from '../../reader/api';
-import { flaggedName, LANGUAGES } from '../../reader/languages';
+import type { Api, CramTheme } from '../../reader/api';
+import { LANGUAGES } from '../../reader/languages';
 import { keptLines } from '../../reader/corrections';
 import { loadKept } from '../../reader/correctionsStorage';
 import { loadParticle } from '../../reader/lessonStorage';
 import { loadToolMarks } from '../../tools/storage';
 import { toolById } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Help, Icon, Loading, Screen, Segments, Tappable } from '../kit';
-import { readable, space, type, radius, useTheme, type Colors } from '../theme';
+import { Button, Card, ErrorNote, Field, Help, Icon, Loading, Screen, Segments, Tag, Tappable, TextButton } from '../kit';
+import { MIN_TAP, hairline, readable, space, type, useTheme, type Colors } from '../theme';
 import { saveCram, useCollection, useCrams } from '../useCrams';
-import { WorkingMark } from '../WorkingMark';
+import { WorkingLine } from '../WorkingMark';
 import { setThemeState, useThemeState } from './themeStore';
 import { useKeyboardScroll } from '../useKeyboardScroll';
-
-/** A small label in a color pair from the theme (`fill` behind `ink`). */
-export function Chip({ label, ink, fill }: { label: string; ink: string; fill: string }) {
-  return (
-    <View style={{ borderRadius: radius.pill, paddingVertical: space.xs, paddingHorizontal: space.s + 1, backgroundColor: fill }}>
-      <Text style={{ ...type.footnote, color: ink, fontWeight: '600' }}>{label}</Text>
-    </View>
-  );
-}
 
 const chipColors = (c: Colors): Record<ThemeKind | 'new', { ink: string; fill: string }> => ({
   cram: { ink: c.accentInk, fill: c.accentFill },
@@ -195,19 +186,17 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
         {noWords && language ? <Help>{`Needs ${LANGUAGES[language].name} words you've studied at least once.`}</Help> : null}
         {problem ? <ErrorNote message={problem} onRetry={() => { void ask(false, stretch); }} /> : null}
         {asking && !shown ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-            <WorkingMark />
-            <Text style={{ ...type.subhead, color: c.textSecondary }}>Thinking of themes</Text>
-          </View>
+          <WorkingLine text="Thinking of themes" />
         ) : null}
         {shown?.themes.map((theme, i) => (
           <Tappable key={theme.title} onPress={() => { haptic.tap(); onOpen(i); }} accessibilityRole="button" accessibilityLabel={`Open ${theme.title}`} scaleTo={0.98}>
-            <Card style={picked.has(theme.title) ? { borderColor: c.accent, borderWidth: 2 } : undefined}>
+            {/* The thicker border comes out of the padding, so picking a theme doesn't shift its text. */}
+            <Card style={picked.has(theme.title) ? { borderColor: c.accent, borderWidth: 2, padding: space.l + hairline - 2 } : undefined}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
                 <Text style={{ ...type.headline, color: c.text, flex: 1 }}>{theme.title}</Text>
                 <Tappable
                   onPress={() => toggle(theme.title)}
-                  hitSlop={space.s}
+                  hitSlop={(MIN_TAP - 24) / 2}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: picked.has(theme.title) }}
                   accessibilityLabel={`Select ${theme.title}`}
@@ -217,7 +206,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
               </View>
               {theme.why ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{theme.why}</Text> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s - 2 }}>
-                {themeChips(theme, shown.wordsOf[i] ?? []).map((chip) => <Chip key={chip.key} label={chip.label} {...chipColors(c)[chip.key]} />)}
+                {themeChips(theme, shown.wordsOf[i] ?? []).map((chip) => { const tint = chipColors(c)[chip.key]; return <Tag key={chip.key} text={chip.label} color={tint.ink} fill={tint.fill} />; })}
               </View>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>
                 {`${(shown.wordsOf[i] ?? []).length} of your ${plural((shown.wordsOf[i] ?? []).length, 'word', 'words')}${theme.new_words.length ? ` · ${theme.new_words.length} new` : ''} · ${talkSummary(theme)}`}
@@ -226,19 +215,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
           </Tappable>
         ))}
         {shown ? (
-          <Tappable onPress={() => { void ask(true, stretch); }} disabled={asking} accessibilityRole="button" accessibilityLabel="Show different themes" style={{ alignSelf: 'center', paddingVertical: space.s }}>
-            {asking ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                <WorkingMark />
-                <Text style={{ ...type.subhead, color: c.textSecondary }}>Thinking of themes</Text>
-              </View>
-            ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
-                <Icon name="sparkles" size={16} color={c.accentInk} />
-                <Text style={{ ...type.subhead, color: c.accentInk }}>Show different themes</Text>
-              </View>
-            )}
-          </Tappable>
+          <TextButton icon="sparkles" label="Show different themes" busy={asking} busyLabel="Thinking of themes" onPress={() => void ask(true, stretch)} style={{ alignSelf: 'center' }} />
         ) : null}
       </ScrollView>
     </Screen>

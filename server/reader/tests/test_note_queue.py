@@ -674,6 +674,26 @@ def test_queueing_a_word_returns_it_waiting_and_the_next_ask_has_it_ready() -> N
     assert got[1]["fields"]["Meaning"] == "to sulk"
 
 
+def test_a_word_heard_in_a_text_keeps_its_line_as_source_and_says_where_its_clip_is() -> None:
+    c = queue_client(Writer())
+    source = "Il <b>ricane</b> encore.<br>He sniggers again.<br>Le Podcast: Épisode 3"
+    where = {"source": source, "text_id": 7, "line": 2, "tag": "source::le-podcast"}
+    heard = {"entry": "ricane", "heard": where}
+    video = {"entry": "bouder", "heard": {"source": "Il boude.<br>Une vidéo", "text_id": 9}}
+    assert add(c, heard, video, {"entry": "hibou"}).status_code == 202  # type: ignore[arg-type]
+    got = items(c)
+    assert got[0]["heard"] == where
+    assert got[0]["fields"]["Source"] == source
+    # No line, no clip: the source is kept on its own.
+    assert got[1]["heard"] == {
+        "source": "Il boude.<br>Une vidéo",
+        "text_id": None,
+        "line": None,
+        "tag": "",
+    }
+    assert got[2]["heard"] is None and "Source" not in got[2]["fields"]
+
+
 def test_entries_are_trimmed_and_repeats_in_one_request_are_dropped() -> None:
     c = queue_client(Writer())
     r = add(c, {"entry": "  ricane  "}, {"entry": "ricane"}, {"entry": "   "})
@@ -811,6 +831,17 @@ def test_the_request_asks_for_the_spelling_and_the_other_words_it_could_be() -> 
     assert "- spelling:" in message
     assert "- alternatives:" in message
     assert "the spelling alone in Latin letters" in message
+
+
+def test_the_request_asks_for_the_word_in_its_dictionary_form() -> None:
+    # A Greek verb is noted in the first person singular of the present, not the form typed or met.
+    greek = request_message("el", [("ταξιδέψουμε", "travel")])
+    assert "dictionary form: a verb in the first person singular of the present" in greek
+    assert "ταξιδεύω, not ταξιδέψουμε" in greek
+    assert "a verb in the infinitive (hablar" in request_message("es", [("hablé", "")])
+    # A language that doesn't inflect still asks for the dictionary form, with no rules to follow.
+    thai = request_message("th", [("วิ่ง", "")])
+    assert "its dictionary form." in thai
 
 
 def test_a_filled_word_keeps_its_spelling_and_alternatives_unless_the_owner_gave_a_meaning() -> (

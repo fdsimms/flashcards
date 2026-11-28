@@ -1,16 +1,16 @@
 import { useAudioPlayer } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import type { Api, Language, ReaderText, TextLine } from '../../reader/api';
+import type { Api, GlossLanguage, ReaderText, TextLine } from '../../reader/api';
 import { canSteer, checkScore, isRight, steersDifficulty, type CheckPicks, type CheckQuestion } from '../../reader/check';
 import { choiceText } from '../../reader/choices';
-import { LANGUAGES } from '../../reader/languages';
+import { glossInfo } from '../../reader/languages';
 import { isSlow, NORMAL_RATE, RATES } from '../../reader/playbackRate';
 import { hasSlow } from '../../reader/prefs';
 import { prefs, savePrefs } from '../../reader/storage';
 import { saidAs } from '../../reader/wordAudio';
 import { haptic } from '../haptics';
-import { Button, Card, Chip, Help, Icon, ProgressBar, Segments, Tappable } from '../kit';
+import { answerLook, Button, Card, Chip, Help, Icon, ProgressBar, Segments, Tappable } from '../kit';
 import { Reveal } from '../motion';
 import { PlayPill } from '../PlayButton';
 import { useSoundingButton, useTrackedPlayer } from '../useSoundingButton';
@@ -18,6 +18,8 @@ import { useOutputWake } from '../useOutputWake';
 import type { ReadTextStyle } from './ReadWord';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
 import { TranslationRow } from '../TranslationRow';
+import { PlayCircle, PlayDot } from '../PlayCircle';
+import { RoundScore } from '../RoundScore';
 
 /**
  * The check after reading (reader/check.ts), one question at a time, in place of the reader's end
@@ -33,7 +35,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
   textStyle: ReadTextStyle;
   onPick: (key: string, pick: number | null) => void;
   /** Plays a word: its deck recording, else the phone's voice (useWordAudio). */
-  onPlayWord: (word: string, language: Language, say?: string) => void;
+  onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   onDone: () => void;
 }) {
   const c = useTheme();
@@ -89,7 +91,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
               <Text style={{ ...type.overline, color: c.accentInk }}>Question</Text>
               <Chip label="English" selected={english} onPress={toggleEnglish} />
             </View>
-            <Text selectable style={{ fontSize: textStyle.fontSize * 1.25, lineHeight: textStyle.lineHeight * 1.25, fontFamily: textStyle.font.fontFamily, fontWeight: '600', color: c.text }}>
+            <Text selectable style={{ fontSize: textStyle.fontSize * 1.25, lineHeight: textStyle.lineHeight * 1.25, ...textStyle.font.strong, color: c.text }}>
               {q.question}
             </Text>
             {english || answered ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.english}</Text> : null}
@@ -100,14 +102,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
           {q.kind === 'listen' ? (
             <View style={{ alignItems: 'center', gap: space.s }}>
               <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>Which line did you hear?</Text>
-              <Tappable
-                onPress={() => listenButton.tap(() => play(q.line))}
-                accessibilityRole="button"
-                accessibilityLabel={listenButton.playing ? 'Pause' : 'Play the line again'}
-                style={{ width: 64, height: 64, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon name={listenButton.playing ? 'pause.fill' : 'play.fill'} size={24} color={c.onAccent} />
-              </Tappable>
+              <PlayCircle playing={listenButton.playing} onPress={() => listenButton.tap(() => play(q.line))} accessibilityLabel={listenButton.playing ? 'Pause' : 'Play the line again'} />
               {slowOffered ? (
                 <Segments
                   style={{ alignSelf: 'stretch' }}
@@ -121,7 +116,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
           ) : (
             <View style={{ alignItems: 'center', gap: space.xs }}>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>What does this mean here?</Text>
-              <Text selectable style={{ fontSize: textStyle.fontSize * 1.4, lineHeight: textStyle.lineHeight * 1.4, fontFamily: textStyle.font.fontFamily, fontWeight: '600', color: c.text, textAlign: 'center' }}>
+              <Text selectable style={{ fontSize: textStyle.fontSize * 1.4, lineHeight: textStyle.lineHeight * 1.4, ...textStyle.font.strong, color: c.text, textAlign: 'center' }}>
                 {q.word}
               </Text>
               <LineWords line={line} word={q.word} textStyle={textStyle} centered />
@@ -129,7 +124,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
                 <PlayPill
                   label={`Play ${q.word}`}
                   onPlay={() => onPlayWord(q.word, text.language, saidAs(text.language, q.word, line?.words.find((w) => w.text === q.word)?.translit))}
-                  speech={LANGUAGES[text.language].speech}
+                  speech={glossInfo(text.language).speech}
                 />
               </View>
             </View>
@@ -154,9 +149,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
                 scaleTo={0.98}
                 style={{
                   minHeight: MIN_TAP, justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: under === null ? space.m : space.s,
-                  borderRadius: radius.m, ...smooth,
-                  backgroundColor: right ? c.goodFill : wrongPick ? c.dangerFill : c.surface,
-                  borderColor: mark ?? c.border, borderWidth: mark ? 1 : hairline,
+                  ...answerLook(c, right ? 'right' : wrongPick ? 'wrong' : 'open'),
                   opacity: answered && !mark ? 0.5 : 1,
                 }}
               >
@@ -166,7 +159,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
                   // The text and its English share a line so four answers fit above the evidence and Next;
                   // a long text wraps and the English drops under it.
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.m }}>
-                    <Text style={{ fontSize: textStyle.fontSize, lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily, color: c.text, fontWeight: right ? '600' : '400', flexShrink: 1 }}>{label}</Text>
+                    <Text style={{ fontSize: textStyle.fontSize, lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily, ...(right ? textStyle.font.strong : { fontWeight: '400' as const }), color: c.text, flexShrink: 1 }}>{label}</Text>
                     {under && (english || answered) ? <Text style={{ ...type.footnote, color: c.textSecondary, marginLeft: 'auto', textAlign: 'right' }}>{under}</Text> : null}
                   </View>
                 )}
@@ -182,14 +175,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
           <Button label={last ? 'See how you did' : 'Next'} onPress={() => (last ? onDone() : setAt(at + 1))} />
         </Reveal>
       ) : (
-        <Tappable
-          onPress={() => choose(null)}
-          accessibilityRole="button"
-          accessibilityLabel="I don't know"
-          style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, paddingVertical: space.m, borderRadius: radius.m, ...smooth, backgroundColor: c.accentFill }}
-        >
-          <Text style={{ ...type.body, color: c.accentInk, fontWeight: '600' }}>I don't know</Text>
-        </Tappable>
+        <Button variant="tinted" label="I don't know" onPress={() => choose(null)} />
       )}
     </ScrollView>
   );
@@ -239,15 +225,7 @@ function Evidence({ line, index, word, textStyle, onPlay }: { line: TextLine; in
           <TranslationRow><Text style={{ ...type.footnote, color: c.textSecondary }}>{line.english}</Text></TranslationRow>
         </View>
         {onPlay ? (
-          <Tappable
-            onPress={() => { haptic.tap(); onPlay(); }}
-            accessibilityRole="button"
-            accessibilityLabel={`Play line ${index + 1}`}
-            hitSlop={space.xs}
-            style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name="speaker.wave.2.fill" size={15} color={c.accent} />
-          </Tappable>
+          <PlayDot speaker label={`Play line ${index + 1}`} onPress={() => { haptic.tap(); onPlay(); }} />
         ) : null}
       </View>
     </View>
@@ -286,9 +264,8 @@ export function CheckCard({ text, questions, picks, onStart }: {
   const unanswered = questions.length - asked;
   return (
     <Card style={{ gap: space.s }}>
-      <View style={{ alignItems: 'center', gap: 2, paddingVertical: space.xs }}>
-        <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.accent, fontVariant: ['tabular-nums'] }}>{`${right} of ${asked}`}</Text>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>right on this text</Text>
+      <View style={{ paddingVertical: space.xs }}>
+        <RoundScore right={right} asked={asked} what="right on this text" />
       </View>
       {questions.filter((q) => q.key in picks).map((q) => {
         const ok = isRight(q, picks);

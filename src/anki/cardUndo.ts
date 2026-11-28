@@ -142,7 +142,8 @@ export async function undoCardAction(store: ActionStore, action: CardAction, liv
     if (!done) return null;
   }
   const byId = new Map(live.map((c) => [c.id, c]));
-  const restored = action.before.map((b) => restoreCard(byId.get(b.id) ?? b, b, action.kind));
+  const kind = action.kind === 'schedule' ? 'schedule' : 'state';
+  const restored = action.before.map((b) => restoreCard(byId.get(b.id) ?? b, b, kind));
   for (const c of restored) await store.saveCard(c);
   return restored;
 }

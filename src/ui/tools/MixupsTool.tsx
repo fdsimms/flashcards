@@ -2,15 +2,15 @@ import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { failureText } from '../../core/failure';
-import { hasThai, japaneseFont, thaiTextStyle } from '../../core/script';
+import { hasThai, japaneseFont, romanLanguage, thaiTextStyle } from '../../core/script';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { MIXUP_MODES, mixupQuestion, mixupSet, nextMixup, type MixupMode, type MixupQuestion, type MixupSet, type MixupWord } from '../../tools/mixups';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, Tappable } from '../kit';
+import { answerLook, type AnswerState, Button, Card, ErrorNote, Help, Icon, Loading, Tappable } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
-import { useFont } from '../AppFont';
+import { MIN_TAP, space, type, useTheme } from '../theme';
+import { useLanguageFont } from '../AppFont';
 import { useWordAudio } from '../useWordAudio';
 import type { ToolScreenProps } from './index';
 import { ListenPrompt, PracticeCard } from './PracticeCard';
@@ -195,14 +195,12 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
 /** One choice: the word, and once answered its romanization and meaning, marked right or wrong, with a play button. */
 function Choice({ word, state, onPress, onPlay }: {
   word: MixupWord;
-  state: 'open' | 'right' | 'wrong' | 'other';
+  state: AnswerState;
   onPress: () => void;
   onPlay?: () => void;
 }) {
   const c = useTheme();
-  const marked = state === 'right' || state === 'wrong';
-  const tint = state === 'right' ? c.countDue : state === 'wrong' ? c.danger : c.border;
-  const font = useFont();
+  const font = useLanguageFont(word.language);
   const wordStyle = { ...(hasThai(word.word) ? { ...thaiTextStyle('large'), fontSize: 26 } : { ...type.title, fontWeight: '400' as const }), ...japaneseFont(word.word, word.language, font) };
   return (
     <Tappable
@@ -214,17 +212,16 @@ function Choice({ word, state, onPress, onPlay }: {
       scaleTo={0.98}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 16, paddingHorizontal: space.l, paddingVertical: space.s,
-        backgroundColor: state === 'right' ? c.goodFill : state === 'wrong' ? c.dangerFill : c.surface,
-        borderRadius: radius.m + 2, ...smooth, borderWidth: marked ? 1.5 : hairline, borderColor: tint,
+        ...answerLook(c, state),
       }}
     >
       {state === 'right' ? <Icon name="checkmark.circle.fill" size={20} color={c.countDue} /> : null}
       {state === 'wrong' ? <Icon name="xmark.circle.fill" size={20} color={c.danger} /> : null}
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...wordStyle, color: c.text }}>{word.word}</Text>
+        <Text accessibilityLanguage={LANGUAGES[word.language].speech} style={{ ...wordStyle, color: c.text }}>{word.word}</Text>
         {state === 'open' ? null : (
           <>
-            {word.roman ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{word.roman}</Text> : null}
+            {word.roman ? <Text accessibilityLanguage={romanLanguage(word.roman, LANGUAGES[word.language].speech)} style={{ ...type.subhead, color: c.textSecondary }}>{word.roman}</Text> : null}
             {word.meaning ? <Text style={{ ...type.subhead, color: c.text }}>{word.meaning}</Text> : null}
           </>
         )}

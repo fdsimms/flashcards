@@ -4,14 +4,14 @@ import { ScrollView, Text, TextInput, View, useColorScheme } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import type { Api, ReaderText, RetellCheck } from '../../reader/api';
-import { LANGUAGES } from '../../reader/languages';
+import { glossInfo } from '../../reader/languages';
 import { useKeyboardLanguage } from '../useKeyboardLanguage';
 import { lineText } from '../../reader/lineDrill';
 import { speedFor } from '../../reader/prefs';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { useOutputWake } from '../useOutputWake';
-import { Button, Card, ErrorNote, Help, Tappable } from '../kit';
+import { Button, Card, Chip, ErrorNote, Help, Tappable } from '../kit';
 import { Reveal } from '../motion';
 import type { ReadTextStyle } from './ReadWord';
 import { asksAnotherTry } from '../../reader/production';
@@ -35,8 +35,8 @@ export function ReadRetell({ api, text, textStyle, onDone }: {
 }) {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
-  const name = LANGUAGES[text.language].name;
-  const keyboardLang = useKeyboardLanguage(LANGUAGES[text.language].speech);
+  const name = glossInfo(text.language).name;
+  const keyboardLang = useKeyboardLanguage(glossInfo(text.language).speech);
   const [attempt, setAttempt] = useState('');
   const [check, setCheck] = useState<RetellCheck | null>(null);
   const [checking, setChecking] = useState(false);
@@ -83,26 +83,16 @@ export function ReadRetell({ api, text, textStyle, onDone }: {
     <View style={{ flex: 1, paddingBottom: Math.max(0, keyboard - insets.bottom) }}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }} {...scrollProps}>
         {check && firstTry ? (
-          <Reveal><Card><WritingFirstTry check={check} attempt={attempt} lang={LANGUAGES[text.language].speech} /></Card></Reveal>
+          <Reveal><Card><WritingFirstTry check={check} attempt={attempt} lang={glossInfo(text.language).speech} /></Card></Reveal>
         ) : check ? (
           <Reveal style={{ gap: space.m }}>
-            <Card><WritingResult check={check} attempt={attempt} lang={LANGUAGES[text.language].speech} /></Card>
+            <Card><WritingResult check={check} attempt={attempt} lang={glossInfo(text.language).speech} /></Card>
             {check.words.length ? (
               <Card style={{ gap: space.s }}>
                 <Text style={{ ...type.overline, color: c.textSecondary }}>From the text, you could also use</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                   {check.words.map((w) => (
-                    <Tappable
-                      key={w.word}
-                      onPress={() => { haptic.select(); setOpened(opened === w.line ? null : w.line); }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${w.word}, ${w.english}. Show the line it's in`}
-                      accessibilityState={{ expanded: opened === w.line }}
-                      hitSlop={{ top: space.xs, bottom: space.xs }}
-                      style={{ minHeight: MIN_TAP - 8, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: radius.pill, backgroundColor: c.accentFill }}
-                    >
-                      <Text style={{ ...type.subhead, color: c.accentInk }}>{`${w.word} · ${w.english}`}</Text>
-                    </Tappable>
+                    <Chip key={w.word} label={`${w.word} · ${w.english}`} accessibilityLabel={`${w.word}, ${w.english}. Show the line it's in`} accessibilityState={{ expanded: opened === w.line }} onPress={() => setOpened(opened === w.line ? null : w.line)} />
                   ))}
                 </View>
                 {opened !== null && text.lines[opened] ? (
@@ -149,7 +139,7 @@ export function ReadRetell({ api, text, textStyle, onDone }: {
                 borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP * 4,
               }}
             />
-            <MissingKeyboardNote speechTag={LANGUAGES[text.language].speech} />
+            <MissingKeyboardNote speechTag={glossInfo(text.language).speech} />
           </>
         )}
         {error ? <ErrorNote message={error} onRetry={ask} /> : null}

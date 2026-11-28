@@ -16,11 +16,12 @@ import re
 import time
 import urllib.parse
 from datetime import date, datetime, timedelta
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from anki.collection import Collection  # first: the anki package's modules import each other
 from anki.cards import Card
 from anki.consts import QUEUE_TYPE_DAY_LEARN_RELEARN, QUEUE_TYPE_LRN, QUEUE_TYPE_NEW, QUEUE_TYPE_REV
+from anki import deck_config_pb2
 from anki.decks_pb2 import Deck as DeckProto
 from anki.errors import InvalidInput
 from anki.notes import Note
@@ -29,14 +30,19 @@ from mcp.server.mcpserver.exceptions import ToolError  # its message reaches the
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
+from . import native as native_module
 from . import omnilanguage
 from .articles import article_for, marker_for, with_article
 from .collection import CollectionManager
 from .decks import deck_id
 from .downloads import AudioFetcher, DownloadError, linked_filename
+from .native import NativeRecorder
 from .pronunciation import LANGUAGE_CODES
 from .presets import TIER_PRESET_KEY, share_params, tier_presets_for
 from .reader import ReaderClient
+
+if TYPE_CHECKING:
+    from .audits import AuditStore
 from .speech import (
     TARGET_LUFS,
     TOLERANCE_LU,
@@ -73,12 +79,21 @@ MAX_DAILY_GOAL = 9999  # MAX_DAILY_GOAL in src/core/dailyGoal.ts
 # so a new note is recorded the same wherever it's added. Kept in the collection because the phone's own
 # Voices choice is stored on the phone, where the MCP can't read it.
 AUDIO_VOICES_KEY = "frankiAudioVoices"
+# Languages with no voice of their own, by the Language field's name, to the code their voice is saved under:
+# a nearby language's Azure voice, Finnish for Toki Pona (#932). The app has no Settings > Voices row for one,
+# so it records them from this saved voice too (`STAND_IN_LANGUAGES` in src/core/recording.ts, the same names).
+STAND_IN_CODES = {"toki pona": "tok"}
+# Every language a voice can be saved for, by name.
+VOICE_CODES = {**LANGUAGE_CODES, **STAND_IN_CODES}
 # Franki's "Flag for an agent" (src/core/agentFlag.ts): the purple flag on a card, a flag::<reason> tag on its
 # note and, when the user typed one, a flagnote::<hex> tag with their note (its UTF-8 bytes in lowercase hex,
 # since a tag can't hold a space and Anki merges tags that differ only by case).
 AGENT_FLAG = 7
 FLAG_TAG_PREFIX = "flag::"
 FLAG_NOTE_PREFIX = "flagnote::"
+# The reasons Franki's flag sheet offers, by their tag's last part (AGENT_FLAG_REASONS there; test_audits.py
+# checks the two match). An audit's checks flag what they find with one of these, so Franki names it.
+FLAG_REASONS = ("typo", "audio", "translation", "other")
 
 
 def _flag_note(tags: list[str]) -> str | None:
@@ -130,6 +145,41 @@ def _stage(card: Card) -> str:
     if card.queue in (-2, -3):
         return "buried"
     return {0: "new", 1: "learning", 2: "review", 3: "relearning"}.get(card.type, "unknown")
+
+
+def _totals_by_deck(col: Collection) -> dict[str, dict[str, dict[str, int]]]:
+    """Every deck's notes and cards by state, subdecks rolled up into their parents. A card counts in its
+    home deck (a filtered deck's cards in the deck they came from), as `get_stats`' search does. The states
+    are `get_stats`' (new means new and not suspended or buried), except that a skill card (its note is
+    tagged `skill`) is counted only under `skills`, in any state. A state with nothing in it is left out.
+    A note counts once per state, however many of its cards are in it."""
+    names: dict[int, str] = {}
+    cards: dict[str, dict[str, int]] = {}
+    notes: dict[str, dict[str, set[int]]] = {}
+    for nid, did, odid, queue, ctype, ivl, tags in col.db.all(
+            "select c.nid, c.did, c.odid, c.queue, c.type, c.ivl, n.tags from cards c join notes n on n.id = c.nid"):
+        home = odid or did
+        if home not in names:
+            names[home] = _deck_name(col, home)
+        if "skill" in tags.split():
+            state = "skills"
+        elif queue == -1:
+            state = "suspended"
+        elif queue in (-2, -3):
+            state = "buried"
+        elif ctype == 0:
+            state = "new"
+        elif ctype == 2:
+            state = "mature" if ivl >= MATURE_DAYS else "young"
+        else:
+            state = "learning"
+        parts = names[home].split("::")
+        for i in range(1, len(parts) + 1):
+            deck = "::".join(parts[:i])
+            by_card = cards.setdefault(deck, {})
+            by_card[state] = by_card.get(state, 0) + 1
+            notes.setdefault(deck, {}).setdefault(state, set()).add(nid)
+    return {deck: {state: {"notes": len(notes[deck][state]), "cards": n} for state, n in by_card.items()} for deck, by_card in cards.items()}
 
 
 def _due(col: Collection, card: Card) -> str | int | None:
@@ -311,6 +361,10 @@ instructions off, so each tool's own description holds its details.
   the voice and text for a re-record) before calling update_notes or add_tts_audio. Only after they
   approve, and once the fix is made, call resolve_flag. Leave a flag in place when the user declines
   or you're unsure.
+- Content audits check what needs judgment (does Meaning gloss the right sense? is a Read & Listen
+  text natural?) a batch at a time: list_audits says what each has covered and when it last ran,
+  next_audit_batch gives the items due, and record_audit saves what you checked. A note's findings
+  are flagged for flagged_cards; a page's or text's wait in audit_findings.
 - Find notes with find_notes, using Anki's search syntax: words, "deck:Polski", "tag:travel",
   "note:Basic", "Front:kot", "is:due", "is:new", "added:7", "rated:1", combined with spaces (and),
   "or", "-" (not) and parentheses. Read them in full with get_notes.
@@ -341,10 +395,12 @@ instructions off, so each tool's own description holds its details.
 
 
 def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | None = None,
-             reader: ReaderClient | None = None, downloads: AudioFetcher | None = None) -> None:
+             reader: ReaderClient | None = None, downloads: AudioFetcher | None = None,
+             native: NativeRecorder | None = None, audits: AuditStore | None = None) -> None:
     """Adds every tool to the server. Without `speech`, the audio tools say how to turn them on.
     `reader` (Read & Listen) says which Japanese words to record from their reading. `downloads`
-    fetches add_audio_from_url's links (tests pass one with a faked network)."""
+    fetches add_audio_from_url's links (tests pass one with a faked network). `audits` holds what
+    the content audits found, which flagged_cards shows and resolve_flag closes."""
     fetcher = downloads or AudioFetcher()
 
     # ---- what's in the collection ----
@@ -352,16 +408,21 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     @server.tool(annotations=READ)
     async def list_decks() -> dict[str, Any]:
         """Every deck, with how many new, learning and review cards are due in it today (subdecks
-        included, within the deck's daily limits, as Anki's deck list shows them)."""
+        included, within the deck's daily limits, as Anki's deck list shows them), and its `totals`: the
+        notes and cards in each state (new = new and not suspended, learning, young, mature, suspended,
+        buried; skill cards apart under skills), subdecks included and not limited by the day. A state with none is left out. A note
+        counts in every state one of its cards is in."""
 
         def run(col: Collection) -> dict[str, Any]:
             decks = []
+            totals = _totals_by_deck(col)
 
             def walk(node, parent: str = "") -> None:
                 for child in node.children:
                     name = f"{parent}::{child.name}" if parent else child.name
                     decks.append({"deck": name, "deck_id": child.deck_id, "new": child.new_count,
-                                  "learning": child.learn_count, "review": child.review_count})
+                                  "learning": child.learn_count, "review": child.review_count,
+                                  "totals": totals.get(name, {})})
                     walk(child, name)
 
             walk(col.sched.deck_due_tree())
@@ -504,6 +565,24 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         rows = [r for r in results if "note_id" in r]
         if not rows:
             return
+        # A native speaker's recording first, where Settings, Voices has them on for the language
+        # (native.py); the rest are recorded with Azure as before.
+        if native is not None and native.commons is not None:
+            try:
+                kept = await native.keep([r["note_id"] for r in rows][: native_module.MAX_NOTES], only_silent=True)
+            except Exception as e:  # noqa: BLE001 - Commons out of reach: Azure records them instead
+                kept = [{"note_id": r["note_id"], "error": str(e)} for r in rows]
+            by_id = {k["note_id"]: k for k in kept}
+            for r in rows:
+                k = by_id.get(r["note_id"], {})
+                if "audio" in k:
+                    r["audio"] = k["audio"]
+                    r["audio_credit"] = k["recording"]["credit"]
+                elif "error" in k:
+                    r["native_error"] = k["error"]
+            rows = [r for r in rows if "audio" not in r]
+            if not rows:
+                return
 
         def survey(col: Collection) -> tuple[dict[str, Any], dict[int, str]]:
             voices = col.get_config(AUDIO_VOICES_KEY, {}) or {}
@@ -514,7 +593,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     continue
                 if SOUND.search(note["Audio"]):
                     continue
-                languages[r["note_id"]] = LANGUAGE_CODES.get(_text(col, note["Language"]).strip().lower(), "")
+                languages[r["note_id"]] = VOICE_CODES.get(_text(col, note["Language"]).strip().lower(), "")
             return voices, languages
 
         voices, languages = await cm.read(survey)
@@ -708,8 +787,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         """Cards the user flagged in Franki for an agent to check (the purple flag), oldest note
         first, with the reason they gave (typo, audio, translation, other), what they wrote about it
         (`note_from_user`, or null: do what it says, it is the actual request), the note's fields as
-        HTML and its tags. `deck` narrows it to one deck and its subdecks. Fix a card with
-        update_notes or add_tts_audio after the user approves, then clear it with resolve_flag."""
+        HTML and its tags. `deck` narrows it to one deck and its subdecks. `audit_findings` is what a
+        content audit (record_audit) found on the note: each problem, the check, and the fix it
+        suggested; show them to the user as you would their own note. Fix a card with update_notes or
+        add_tts_audio after the user approves, then clear it with resolve_flag."""
 
         def run(col: Collection) -> dict[str, Any]:
             query = f"flag:{AGENT_FLAG}"
@@ -717,6 +798,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 query += f' "deck:{search_text(_deck_name(col, _deck_id(col, deck)))}"'
             ids = list(col.find_cards(query))
             page = ids[: max(1, min(limit, 100))]
+            findings: dict[int, list[dict[str, Any]]] = {}
+            if audits is not None and page:
+                for f in audits.open_findings(sorted({str(col.get_card(cid).nid) for cid in page})):
+                    findings.setdefault(int(f.pop("item_id")), []).append(f)
             out = []
             for cid in page:
                 card = col.get_card(cid)
@@ -724,7 +809,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 reasons = [t[len(FLAG_TAG_PREFIX):] for t in note.tags if t.lower().startswith(FLAG_TAG_PREFIX)]
                 out.append({
                     "card_id": cid, "card_type": card.template()["name"], "reason": reasons[0] if reasons else None,
-                    "note_from_user": _flag_note(note.tags),
+                    "note_from_user": _flag_note(note.tags), "audit_findings": findings.get(note.id, []),
                     **_note_dict(col, note, full=False), "fields": dict(note.items()),
                 })
             return {"total": len(ids), "cards": out}
@@ -735,7 +820,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     async def resolve_flag(card_ids: list[int]) -> dict[str, Any]:
         """Clears the agent flag on `card_ids` once the user has approved the fix (or decided
         there's nothing to fix). A note's flag:: reason and flagnote:: tags go too when none of its
-        cards is still flagged."""
+        cards is still flagged, and so do its audit_findings: the note as it is then counts as checked
+        for the audit that found them."""
 
         def run(col: Collection) -> dict[str, Any]:
             cards = [_get_card(col, cid) for cid in card_ids]
@@ -744,19 +830,25 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 raise ToolError(f"Card {', '.join(map(str, not_flagged))} isn't flagged for an agent. flagged_cards lists the ones that are. Nothing was changed.")
             col.set_user_flag_for_cards(0, [c.id for c in cards])
             cleared = []
+            unflagged: dict[int, dict[str, str]] = {}
             for nid in {c.nid for c in cards}:
                 if col.find_cards(f"nid:{nid} flag:{AGENT_FLAG}"):
                     continue
                 note = col.get_note(nid)
+                unflagged[nid] = dict(note.items())
                 stale = [t for t in note.tags if _is_flag_tag(t)]
                 if stale:
                     for t in stale:
                         note.remove_tag(t)
                     col.update_note(note)
                     cleared.append(nid)
-            return {"resolved": len(cards), "notes_untagged": cleared}
+            return {"resolved": len(cards), "notes_untagged": cleared}, unflagged
 
-        return await cm.write(run)
+        result, unflagged = await cm.write(run)
+        if audits is not None:
+            closed = {nid: audits.close_findings(str(nid), fields, "resolved") for nid, fields in unflagged.items()}
+            result["audit_findings_closed"] = sorted(nid for nid, found in closed.items() if found)
+        return result
 
     # ---- studying ----
 
@@ -924,34 +1016,56 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         new_per_day: int | None = None,
         reviews_per_day: int | None = None,
         params: list[float] | None = None,
+        reschedule: bool = False,
     ) -> dict[str, Any]:
         """Changes a deck's options preset, which every deck sharing it uses (get_fsrs_settings
-        lists them; tell the user first). desired_retention is 0.7 to 0.99."""
+        lists them; tell the user first). desired_retention is 0.7 to 0.99. Saved as Anki's deck
+        options save it: a new retention or new params reach the cards' memory states, and with
+        reschedule (Anki's "Reschedule cards on change") every review card on the preset also gets
+        a new due date for them; ask the user before turning it on, and say how many
+        cards_rescheduled moved."""
 
         def run(col: Collection) -> dict[str, Any]:
             conf, sharing = _preset(col, deck)
+            did = _deck_id(col, deck)
+            if desired_retention is not None and not 0.7 <= desired_retention <= 0.99:
+                raise ToolError("desired_retention must be between 0.7 and 0.99.")
+            if params is not None and len(params) not in (19, 21):
+                raise ToolError("params must be FSRS's 19 or 21 numbers.")
+            current = col.decks.get_deck_configs_for_update(did)
+            chosen = next(c.config for c in current.all_config if c.config.id == conf["id"])
+            inner = chosen.config
             if desired_retention is not None:
-                if not 0.7 <= desired_retention <= 0.99:
-                    raise ToolError("desired_retention must be between 0.7 and 0.99.")
-                conf["desiredRetention"] = desired_retention
+                inner.desired_retention = desired_retention
             if new_per_day is not None:
-                conf["new"]["perDay"] = new_per_day
+                inner.new_per_day = new_per_day
             if reviews_per_day is not None:
-                conf["rev"]["perDay"] = reviews_per_day
+                inner.reviews_per_day = reviews_per_day
             if params is not None:
-                if len(params) not in (19, 21):
-                    raise ToolError("params must be FSRS's 19 or 21 numbers.")
-                if len(params) == 21:
-                    conf["fsrsParams6"] = params
-                else:
-                    # Anki schedules with the 21 FSRS-6 numbers whenever there are any, so 19 take
-                    # effect only once those are cleared.
-                    conf["fsrsParams5"], conf["fsrsParams6"] = params, []
-            col.decks.update_config(conf)
+                # Anki's deck options keep the parameters in the FSRS-6 field whatever their count
+                # (19 are FSRS-5's), and schedule with that field over the older ones.
+                inner.fsrs_params_6[:] = params
+                del inner.fsrs_params_5[:]
+            rescheduled_before = col.db.scalar("select count() from revlog where type = 5")
+            # Anki's deck options save (rslib deckconfig/update.rs), not the legacy update_config: it
+            # writes a new retention into the cards and reschedules them when asked, as the app does.
+            col.decks.update_deck_configs(deck_config_pb2.UpdateDeckConfigsRequest(
+                target_deck_id=did,
+                configs=[chosen],
+                mode=deck_config_pb2.UpdateDeckConfigsMode.UPDATE_DECK_CONFIGS_MODE_NORMAL,
+                card_state_customizer=current.card_state_customizer,
+                limits=current.current_deck.limits,
+                new_cards_ignore_review_limit=current.new_cards_ignore_review_limit,
+                apply_all_parent_limits=current.apply_all_parent_limits,
+                fsrs=current.fsrs,
+                fsrs_reschedule=reschedule,
+            ))
             # A deck filed into frequency tiers (tiers.py): its tiers' presets keep these parameters.
             if params is not None:
-                share_params(col, conf)
+                share_params(col, col.decks.get_config(conf["id"]))
             out: dict[str, Any] = {"preset": conf["name"], "decks_affected": sharing}
+            if reschedule:
+                out["cards_rescheduled"] = col.db.scalar("select count() from revlog where type = 5") - rescheduled_before
             # A deck kept to a daily goal sets its own new cards per day, which wins over the preset's.
             if new_per_day is not None and (kept := _goal_set_limits(col, sharing)):
                 out["new_per_day_set_by_daily_goal"] = kept
@@ -1620,13 +1734,14 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     @server.tool(annotations=WRITE)
     async def set_audio_voice(language: str, voice: str | None = None, rate: float = 1.0, locale: str | None = None) -> dict[str, Any]:
         """Saves the Azure voice that add_notes records a language's new notes with (`language` is the
-        notes' Language field, e.g. "thai", or its code, "th"). Pass no voice to remove it, so that language's new
+        notes' Language field, e.g. "thai", or its code, "th"; "toki pona", which has no voice of its own, takes a
+        nearby language's, Finnish). Pass no voice to remove it, so that language's new
         notes get no recording. `rate` is the speed (0.5 to 2.0, 1 is normal); `locale` ("th-TH") only
         for a Multilingual voice, as in add_tts_audio. Choose the voice with list_voices, and use the
         one Franki's Settings, Voices has for the language so its cards sound alike. It applies to
         notes added from now on; record the older ones with add_tts_audio."""
         named = language.strip().lower()
-        key = LANGUAGE_CODES.get(named) or (named if named in LANGUAGE_CODES.values() else "")
+        key = VOICE_CODES.get(named) or (named if named in VOICE_CODES.values() else "")
         if not key:
             raise ToolError("Say which language: the notes' Language field (thai) or its code (th).")
         setting: dict[str, Any] | None = None

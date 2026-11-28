@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_EXTRA_PREFS, EXTRA_ANSWERS, isDone, lastPracticed, parseExtraPrefs, parseExtraState, planExtras, recordAnswer, recordRead, turnOrder,
-  EMPTY_EXTRA_STATE, type ExtraPrefs, type ExtraState, type PlanInput,
-} from '../../src/tools/extras';
+import { DEFAULT_EXTRA_PREFS, EXTRA_ANSWERS, isDone, lastPracticed, parseExtraPrefs, parseExtraState, planExtras, recordAnswer, recordRead, turnOrder, EMPTY_EXTRA_STATE, type ExtraPrefs, type ExtraState, type PlanInput, extraDrillNames } from '../../src/tools/extras';
 import { recordMark } from '../../src/tools/marks';
 
 // A Saturday at noon, local time, with the study day starting at 4 AM.
@@ -14,7 +11,7 @@ const ALL = ['th', 'es', 'el', 'nb', 'ru'] as const;
 
 function input(over: Partial<Omit<PlanInput, 'prefs'>> & { prefs?: Partial<ExtraPrefs> } = {}): PlanInput {
   const { prefs, ...rest } = over;
-  return { prefs: { ...DEFAULT_EXTRA_PREFS, ...prefs }, state: EMPTY_EXTRA_STATE, languages: [...ALL], readerOn: true, marks: {}, now: NOW, dayStartsAtHour: 4, ...rest };
+  return { prefs: { ...DEFAULT_EXTRA_PREFS, ...prefs }, state: EMPTY_EXTRA_STATE, languages: [...ALL], readerOn: true, marks: {}, noCounters: [], now: NOW, dayStartsAtHour: 4, ...rest };
 }
 
 describe('planExtras', () => {
@@ -23,6 +20,12 @@ describe('planExtras', () => {
     expect(plan.extras.filter((e) => e.language === 'th')).toHaveLength(2);
     expect(plan.extras.filter((e) => e.why === 'turn')).toHaveLength(1);
     expect(plan.extras.every((e) => e.why === 'focus' || e.language !== 'th')).toBe(true);
+  });
+
+  it("doesn't plan Counting things for a language whose deck knows no counter yet", () => {
+    const counting = (noCounters: ('th')[]) => [0, 1, 2, 3, 4, 5, 6].flatMap((d) => planExtras(input({ prefs: { modes: { th: 'always' }, read: false }, noCounters, now: new Date(2026, 10, 14 + d, 12) })).extras).filter((e) => e.language === 'th' && e.kind === 'counting');
+    expect(counting([]).length).toBeGreaterThan(0);
+    expect(counting(['th'])).toEqual([]);
   });
 
   it('offers a drill and then a text for a focus language', () => {
@@ -39,11 +42,17 @@ describe('planExtras', () => {
     expect(plan.extras[0]).toEqual({ language: 'th', kind: 'script', why: 'focus' });
   });
 
+  it('offers Writing by hand once it is the drill missed most', () => {
+    const marks = recordMark({}, 'writing:th', ['letter:ข'], false, NOW.getTime());
+    const plan = planExtras(input({ prefs: { modes: { th: 'always' } }, marks }));
+    expect(plan.extras[0]).toEqual({ language: 'th', kind: 'writing', why: 'focus' });
+  });
+
   it('never offers a drill the language has no version of', () => {
-    // Counting things has no Spanish version, Reading the script has none either.
+    // Counting things has no Spanish version; Reading the script and Writing by hand have none either.
     for (let day = 0; day < 20; day++) {
       const plan = planExtras(input({ prefs: { modes: { es: 'always' } }, now: new Date(2026, 10, 1 + day, 12) }));
-      for (const e of plan.extras.filter((x) => x.language === 'es')) expect(['counting', 'script']).not.toContain(e.kind);
+      for (const e of plan.extras.filter((x) => x.language === 'es')) expect(['counting', 'script', 'writing']).not.toContain(e.kind);
     }
   });
 
@@ -190,5 +199,11 @@ describe('parsing', () => {
     expect(parseExtraState('nope')).toEqual(EMPTY_EXTRA_STATE);
     expect(parseExtraState(JSON.stringify({ answers: { 'time|th': [1, 'x', 3] }, reads: { th: 'x', es: 4 }, plan: { start: 1, sig: 's', extras: [{ language: 'zz', kind: 'read', why: 'turn' }, { language: 'th', kind: 'read', why: 'turn' }] } })))
       .toEqual({ answers: { 'time|th': [1, 3] }, reads: { es: 4 }, plan: { start: 1, sig: 's', extras: [{ language: 'th', kind: 'read', why: 'turn' }] } });
+  });
+});
+
+describe('extraDrillNames', () => {
+  it('names every drill an extra may be, as the Practice tab does', () => {
+    expect(extraDrillNames()).toBe('Counting things, reading the script, hearing sounds, writing by hand and which case');
   });
 });

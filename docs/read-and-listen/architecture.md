@@ -360,8 +360,8 @@ answers aren't kept.
   already in the retelling, with the line it's in, which a tap shows and plays) and what it left out.
 - **A picture of the word, first on the meaning-to-word card** (21 November 2026, the owner, after a trial of drawn icons and two mocks; the Icon field, `src/core/noteIcon.ts`, `renderOmnilanguage` in `src/core/cards.ts`). A note for a thing that can be pictured may hold a picture in `Icon`: one emoji where an emoji shows exactly the thing, else a Tabler icon (MIT) whose own name is exactly the thing, kept as its SVG path data joined by `|` for a 24 by 24 box (24 November 2026, the owner: a drawing Claude made up is never a picture, since an approximate one such as a stadium for a running track teaches the wrong thing, so a thing with neither stays without one; `server/speech/franki_speech/icons.py`, the set built by `scripts/build_tabler_icons.py`, `note_queue.py`'s `icon_name` and the MCP's `tabler:` names). It shows in two places. With the meaning on the forward and listening cards' answer sides, where the learner meets the picture with what it stands for. And as the headline of the reverse card's front, with the English behind a Show meaning tap, so the word is recalled from the thing itself and not by translating. Never on a front that asks for the meaning. Beside the English on a prompt it would only be decoration (the owner's own question, and what studies of pictures added to a translation find). Of twelve icons drawn in the trial, four could be read as something else; the owner judged them clear enough once the meaning has been seen with them, which is why the answer side shows the picture too, and a reverse card waits for the forward card to settle anyway (`heldReverseCards`). Only path data is kept, never markup, so nothing needs sanitizing: the app (`parsePicture`), the note queue and the MCP's lint (`is_emoji`, `is_drawing`) each take one emoji or path data and nothing else.
 - **A card's answer side shows a line from the learner's reading** (21 November 2026, the owner, from a mock: under the note's sentence, not in place of it; `reading_lines.py`, `POST /api/reading-lines`, `src/reader/readingLines.ts`, `useReadingLines`). A card showed the one example sentence saved on its note, the same at every review, and a word is learned from meeting it in several contexts. Review asks once a session, one call a language, for lines from texts read to the end that use each card's word (up to 5 a word, one a text, the latest read first; a line uses a word when a token is its deck entry, `Checker.entry_of`). The answer side shows one in a box labeled "From your reading: <text's title>", right after the note's own example, and they take turns by the card's answer count, so each review shows the next. No translation is shown with it: the line is from a text written at the learner's level, and the word's meaning is on the card. It's read-only on the server and never a rating, kept only for the session, and absent when Read & Listen is signed out or out of reach.
-- **The home shows the week's time in each language** (21 November 2026, the owner, from a mock of two versions; `ReadInputTime.tsx`, `src/reader/inputTime.ts`, `GET /api/input-time`). With several languages on rotation, one can go a week or more with almost no input and nothing said so. The This week card has one bar a language for the last 7 days, split into reading and listening, most time first, and "Last read N days ago" under a language with none. Reading is the time logged on texts read; listening is the time on texts played with their words hidden plus the length of each lesson played to the end. A text heard again (`listens`) keeps no time, so it isn't counted. It reports only and sets no goal, as the progress card does, and nothing reads it to steer a text. Hidden with fewer than two languages read, and when the server can't be reached.
-- **Sentences work in the grammar being practiced** (21 November 2026, the owner; `sentences.py`). A grammar point was only ever recognized: its drills are multiple choice, and Forms practice is typed forms. The request for a batch of sentences now names the points set to Practice and asks for about a third of the sentences to be built on one, where the word allows it. Prompt only: no sentence is dropped for using none. Which point a sentence uses is found in code when it's served (`grammar_of`, the texts' finders), so the tool can say "Grammar you're practicing: ..." on the answer side, and a sentence written before the point was chosen counts too. A point the finders can't see (docs/grammar.md lists what they skip) is asked for but never named.
+- **The home shows the week's time in each language** (21 November 2026, the owner, from a mock of two versions; `ReadInputTime.tsx`, `src/reader/inputTime.ts`, `GET /api/input-time`). With several languages on rotation, one can go a week or more with almost no input and nothing said so. The This week card has one bar a language for the last 7 days, split into reading and listening, most time first, and "Last read N days ago" under a language with none. Reading is the time logged on texts read; listening is the time on texts played with their words hidden plus the length of each lesson played to the end, plus each text heard again for as long as it played (`listens.seconds`, sent by the app with the listen; 28 November 2026, from #837). It reports only and sets no goal, as the progress card does, and nothing reads it to steer a text. Hidden with fewer than two languages read, and when the server can't be reached.
+- **Sentences work in the grammar being practiced** (21 November 2026, the owner; `sentences.py`). A grammar point was only ever recognized: its drills are multiple choice, and Forms practice is typed forms. The request for a batch of sentences now names the points set to Practice and asks for about a third of the sentences to be built on one, where the word allows it. Prompt only: no sentence is dropped for using none. Which point a sentence uses is found in code when it's served (`grammar_of`, the texts' finders), so the tool can say "Grammar you're practicing: ..." on the answer side, and a sentence written before the point was chosen counts too. Since 28 November 2026 case and aspect have finders too (docs/grammar.md, "Case and aspect"), so every catalog point practiced can be named; a single sentence the finders leave out (книги, which may be a plural) just isn't.
 - **Sentences** (`sentences.py`, `POST /api/sentences`, the Practice tab's Sentences tool): an
   English sentence built around a word, to say or type, then compared with the sentence written for
   it; Check mine asks the check above when one's own wording differs. The words are a text's stretch
@@ -371,6 +371,168 @@ answers aren't kept.
   sentences a word, at most three calls a language a day; generate, then verify (the word used, at
   most one other word outside the known ones), never repaired. The round, with a missed sentence
   coming back at the end, is the line drills' (`src/reader/lineDrill.ts`). Its cost is `sentences`.
+
+## Journal
+
+Decided 27 November 2026, the owner choosing from a mock (`journal.py`, `journal_store.py`,
+`routes/journal.py`; the app's `src/reader/journal.ts`, the Practice tab's Journal tool,
+`src/ui/journal/`). The checks above are each a sentence or a retelling; this is open-ended writing,
+a paragraph or more on anything, kept over time.
+
+- **One call per check, on a tap** (`POST /api/journal/check`), `effort: medium` as the other checks,
+  the cost kept as "journal" (in `other_calls`). Claude splits the entry into sentences and gives each
+  a verdict, the sentence with only its mistakes fixed, its English and up to four mistakes: the words
+  that are wrong, what replaces them, a kind, a reason and a hint. Generate, then verify: the
+  sentences must be the entry as written, in order (`_split`, spacing aside), or the check is refused
+  and nothing is kept; a hint that names a word of the fix gives way to the kind's name
+  (production.py's `_hints`).
+- **A try before the corrections**, as the other checks: the first check of an entry with something
+  to fix marks each mistake in place, numbered, with its hint; Try again or Show the corrections. One
+  try for the whole entry, not one a sentence.
+- **Kinds of mistake are a fixed list**: the language's grammar points by id, else `journal.GENERAL`
+  (case ending, gender, word order, spelling or accents...), anything else "other", so the counts stay
+  comparable. A case ending also names the case it should be in and the word that decides it.
+- **The counts are the first check's mistakes** (`journal_mistakes`), the ones made before any hint,
+  so trying again never changes them. The tool shows the three most frequent of the last 60 days;
+  Mistakes shows them all, 60 days or all time, each with its latest example.
+- **What they steer** (the owner, 27 November 2026, after the mock's "counts as a miss in the drill
+  that practices it" turned out not to hold for grammar, whose drills keep no miss tallies): a case
+  ending counts as a miss in Which case, under its case and the governor that took it
+  (`mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's extras
+  (`EXTRA_TOOLS`), so a language whose writing keeps getting cases wrong is offered it there. A
+  practiced point with a recent mistake isn't rotated out (Grammar, Rotation). Any other point offers
+  Use it in texts, a tap that sets it to Practice. Nothing touches a card's schedule.
+- **Kept on the server**, as Read & Listen's other data, so entries survive a lost phone: each entry's
+  latest text and check (`journal_entries`). An entry checked while the server can't be reached is
+  held on the phone (`held-journal.json`) and sent by HeldWork; its `key` makes one sent twice checked
+  once. One the server refuses waits in the tool until tapped, since checking it again costs a call.
+  What's being typed is kept as a draft, one a language. The tool's last copy shows offline.
+- **The MCP reads it** (`list_journal_entries`, `get_journal_entry` in server/mcp's `reader.py`, through
+  the API like the other Read & Listen tools), so Claude in chat can say what keeps going wrong or
+  suggest cards from it. Read-only: a card still goes through `add_notes` with the owner's agreement.
+- **[brackets]**: an English word the owner didn't know comes back filled in (`filled`, kept only for
+  a bracket the entry has), with Add to deck, which goes through the note queue as Situations' words do.
+- **The day's idea** is one of `journal.IDEAS`, the same all study day, with up to three of the words
+  being learned (`pick_stretch`, never one waiting for its review). Writing about it is optional.
+
+## From zero
+
+Decided 27 November 2026, the owner choosing from a mock (the from-scratch part of #299, for the languages
+Franki has; `src/core/fromZero.ts`, `src/ui/fromZeroActions.ts`, `FromZeroCards.tsx`, `ReadFromZero.tsx`,
+`SoundGuideScreen.tsx`). A deck in a language Read & Listen has, started empty, can be started from zero.
+No server change: it connects what was there.
+
+- **Start from zero** is the empty deck's first choice (`EmptyDeckCard`). It makes the deck Read & Listen's
+  deck for the language (asking first when another deck was), sets the language's common-words setting
+  to 0 and keeps the old value, and gives the deck 10 new cards a day where Franki sets its limit
+  (`setFromZeroNewPerDay`: not under a goal or a gate). The path is the phone's own (Keychain).
+- **The first words** are Suggested words opened with the first 50 ticked. With the setting at 0 they
+  start at word 1 (`from_common` starts past it), so the most common words come first. They go through
+  Words to add and Approve all as any suggested word does. Approve all saves in queue order, and a
+  note's id is when it was added, so the deck's words, and its new cards, come in frequency order with
+  no change to the queue. Running low later brings Today's suggested words as for any deck.
+- **How it sounds** is hand-written per language (`src/tools/soundGuides.ts`, checked by
+  `tests/tools/soundGuides.test.ts`): the letters and sounds that aren't read the way English reads
+  them, each with a word the phone's voice reads. A language with Reading the script, Hearing sounds or
+  Writing by hand links to them. Written once rather than asked of Claude, so it's the same each time
+  and costs nothing. It's also the Practice tab's How it sounds, for any language with a guide (the
+  owner's choice, 27 November 2026).
+- **Lessons before texts.** A text needs most of its words known, and one written from too few comes
+  out as unrelated nouns, so until `TEXTS_AT` (150) words are studied the shelf says when texts start
+  (`ReadFromZero`) and the path offers lessons (`makeLesson` with given phrases): the deck's next 15
+  words not taught yet, in order, each lesson in the next everyday scene (`LESSON_SCENES`).
+- **The path ends when texts can start**, hidden or not: the common-words setting goes back as it was,
+  and Today's card and the shelf's note go.
+- Nothing grades a card: words reach the deck only through Words to add's approval, and the path only
+  reads the cards to count what's studied.
+
+## Native recordings
+
+Decided 28 November 2026, the owner choosing from a mock and a coverage check (`franki_speech/commons.py`,
+the reader's `routes/native.py` and `native_store.py`, the MCP's `native.py`; the app's
+`src/core/nativeRecording.ts`, `src/anki/nativeRecordings.ts`, `NativeRecordingsSetting.tsx`,
+`NativeAudioActions.tsx`, `DeckNative.tsx`). A word's Audio is a native speaker's recording from
+Wikimedia Commons where there is one, in place of an Azure one; a sentence keeps its Azure voice.
+
+- **Where they come from.** Lingua Libre's recordings first (newer, one word each, the speaker named),
+  found through its query service by the language's item and the word, in as written, lowercased
+  and capitalized spellings; then Wiktionary's older files ("De-Hund.ogg"). Measured against the
+  frequency lists in November 2026: over 90% of the 5,000 most common words in German, Russian and
+  French, about 80% in Spanish, half in Norwegian, two thirds of the top 1,000 in Japanese, at least
+  40% in Polish (its older files weren't counted), and few in Thai and Greek.
+- **Each file's own license, read from Commons** (`extmetadata`), never assumed: Lingua Libre's are
+  CC BY-SA 4.0 or CC0, the older ones CC BY, older CC BY-SA versions or public domain. A file under
+  anything that doesn't allow keeping a copy with a credit (GFDL alone, none given) is left out, and so
+  is Lingua Libre's test account.
+- **The credit goes in the note's AudioCredit field**, the owner's choice over a line in Notes: who,
+  the license and its link, the file's page, and "trimmed and loudness-evened" (CC BY-SA 4.0, section
+  3, asks for all four when a deck is shared; for one's own use nothing is owed). The card itself is
+  unchanged (the owner's choice: a badge and a credit line under the play button were too busy). A
+  note type without the field gets no native recording. Franki never adds fields, so the owner adds it
+  with the MCP's `add_field`, after syncing every device.
+- **One setting, off until turned on** (Settings, Voices; the collection value
+  `frankiNativeRecordings`, which the MCP reads too), then on for every language but Thai and Greek,
+  each of which can be changed.
+- **The server asks Commons**, one request a second at most, a 429 waited out, and keeps every lookup
+  (`native_lookups`: 180 days, 30 when none was found) and every prepared file (trimmed at both ends
+  and leveled, `audio_dir/native`). `GET /api/native/audio` serves only a file some lookup found, so
+  it can't fetch anything else. Words beyond the first three of a request are looked up in the
+  background and come back `pending`.
+- **New notes** get one as they're recorded (`recordNote` asks `RecordDeps.native` before Azure;
+  Commons out of reach falls back to Azure); the MCP's `add_notes` does the same, looking a call's
+  words up together (`Commons.find_many`: one Lingua Libre query and one Commons request for up to
+  50 words, then a download for each recording kept). **A note being
+  edited** has Another speaker, Use Azure voice, or Find a native recording. **Words already in a
+  deck**: Deck options' Native recordings looks them up, shows each to play and untick, and replaces
+  the Azure recordings only on Use these (`replaceWithNative`, which leaves a note changed meanwhile
+  alone), as the MCP's `add_native_recordings` does with a preview.
+
+## Your level
+
+Decided 28 November 2026, the owner choosing from a mock with each recommendation picked. A card at
+the top of a language's Read & Listen settings, and its page (`ReadLevel.tsx`, the `read-level`
+route): how many of the 2,000 most common words are studied, the bands they fall in, the share of
+everyday speech they make up, and the trend.
+
+- **Known is what a text counts as known, less the common-words setting** (`level.py`): a deck entry
+  with a studied card, young or mature, and for Japanese the WaniKani words. The setting counts words
+  nobody studied, so the figure would say only what the setting says. Each entry is placed by
+  `frequency.entry_place`, as tiering places it, so an article or a reflexive marker doesn't hide it.
+- **The share of speech is measured, not estimated from ranks.** `scripts/build_common.py` writes
+  `data/<code>_shares.txt` beside each list, each family's summed wordfreq frequency per million words
+  (Thai's from its subtitles alone), so the sum over the known families is the share of running
+  speech they cover. The 90% and 98% marks are the usual figures for following the gist and for
+  reading without a dictionary.
+- **One figure a study day is kept** (`level_days`, `level_store.py`), for a year: by the page, and by
+  the top-up pass for the current language (`Engine.note_level`), so the trend fills in on days the
+  page isn't opened. There's no history from before it shipped. The change line compares with the
+  latest figure from four weeks back or more, and says nothing under a week.
+- Toki Pona has no level (its list is particles that all count): `GET /api/level` is 404 and the card
+  isn't shown. Before a language's deck has been read it's 409, and the page says so.
+
+## Today's plan
+
+Decided 28 November 2026, the owner choosing from a mock with each recommendation picked. A card at the
+top of Today (`TodayPlanCard.tsx`, `useTodayPlan.ts`; the planning in `src/tools/plan.ts`) with a few
+things for the day, in one language, sized to the time set (Settings, Today's plan: 15, 30, 45 or 60
+minutes, 30 by default).
+
+- **Reviews first, then new words, one thing to take in and one to produce.** When reviews would fill the
+  time, the plan is reviews alone and new words wait. Taking in is a shelf text nearest 95% known, a video
+  or podcast on the Your texts row, or a Your words lesson; producing is Daily extras' drill for the
+  language (first when something in it was missed lately), a Situations scene or a journal entry. Each
+  takes its turn day by day (`dayNumberOf`), among those on offer and turned on.
+- **One language a day:** the one with the most due, then new, among the decks Read & Listen knows the
+  language of, or always one chosen. Without Read & Listen's deck settings there's no plan.
+- **Kept for the day once made** (`SavedPlan`), so done items stay listed, and made again for a new
+  study day, language or length.
+- **Ticked off from what Franki records, wherever it's done:** reviews and new words when the deck has
+  none left; a text or a video or episode by Daily extras' reads (Watch's Finished counts now too); a
+  drill by its five answers; a lesson heard, a scene finished and an entry checked or held by the plan's
+  own record (`recordPlanItem`, called from the lesson player, Situations and the journal). The week's
+  dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
+- **It replaces Daily extras' list on Today**, which keeps only Grammar due while the plan shows; their
+  drills are one kind of item here, and the end-of-session card is unchanged. Nothing moves a schedule.
 
 ## Situations
 
@@ -445,6 +607,7 @@ aloud is never heard by the phone.
 - **The role-play never asks for what wasn't taught** (18 November 2026, the owner, after a lesson on "can you say that again", "soon" and "don't forget"): the narrator said "first speaker" while speaker B opened the conversation, a "put them together" sentence was just "soon, don't forget", and the role-play asked for A's lines the lesson never taught. Now the request has A speak first, and the narrator says "first" or "second" as the dialogue really runs (`_role_play`). A line of A's made only of words the phrases taught is asked cold; any other is said by the native voice first and then repeated in a silence, with one narrator line saying so. A lesson on the learner's own words drops a mix that is only whole phrases in a row (`_is_phrases_end_to_end`; not applied to written lessons, whose phrases can make a sentence), and both requests say a mix is one complete sentence a person would say. The request also keeps A's lines short and built from the phrases.
 - **A lesson opens by asking for phrases of earlier lessons** (21 November 2026, the owner; `earlier_phrases` in `lesson.py`). Inside one lesson a phrase is recalled minutes apart; this asks across days. Before the dialogue the narrator says "First, some phrases from earlier lessons." and asks for one phrase from each of the lessons 1, 3 and 6 back (`RECALL_GAPS`, counted in lessons heard), a different phrase each time a lesson comes back, never one this lesson teaches. Only a lesson played to the end counts: the app says so when one finishes (`POST /api/lessons/{id}/heard`, `lessons.heard_at`; held on the phone while the server can't be reached, `heldReader`), since the server otherwise knows only when a lesson was made, and a learner is never asked for what they weren't given. A lesson played before this was kept has no `heard_at` and isn't asked for until it's played again. Not the closing pass that was removed: that asked the lesson's own phrases once more in the same sitting.
 - **Each phrase does a different job** (18 November 2026, the owner: "How Are You?" came out as "how are you" said over and over). A narrow scene gave four phrases that were one question with a word added, and every phrase is heard many times (taught, built up, asked, recalled), so the repeats filled the lesson. The request now asks for different jobs (ask, answer, ask back, react, thank), reaching to what comes before and after a narrow scene, and the ladder rule asks for at least two words the earlier phrases lack. Prompt only: a code check on word overlap was tried and flagged real ladders ("Please" then "The check, please"), so it was dropped.
+- **A written lesson is checked for craft and read by a second model** (26 November 2026, a QA run of six generated lessons in French, Thai, Japanese, Russian and German). Code could prove only that parts re-join and mixes use taught words, and that let through new sentences that were nonsense (a Japanese "Is the platform Tokyo Station?"), lessons of the minimum 3 phrases, 4-word phrases taught in one piece, phrases the dialogue never says, and prices or times from B that the learner was never taught to follow. Now `lesson_writer.craft_problems` asks again for fewer than `lesson.TARGET_PHRASES` (4) phrases, a phrase of `LONG_PHRASE_WORDS` or more in one part, a phrase not in the dialogue word for word, and a line for A over `A_LINE_WORDS_SPACED` / `_UNSPACED` words. These are soft: after `MAX_ATTEMPTS` the plan with the fewest problems is kept, never refused (a hard `problems` failure still drops it). `claude_plan` and `claude_given_plan` then have Sonnet (`MODEL`) read the plan as a native speaker (`_review_claude`, one more call, no more than a few hundred tokens out): a flagged mix is dropped (a lesson is fine with fewer), and a flagged phrase or dialogue line goes back in the retry request under `REVIEW_KEY`, so no new parameter reaches `make_lesson`. A lesson on the learner's own words ignores phrase findings, since the phrases are theirs. A review that fails or can't be read leaves the plan as written. The request also asks for one phrase that is B's key line (not for Thai, whose every phrase carries the learner's polite particle), a title saying what the learner can do, and mixes only if they pass a native speaker's check. The closing role-play no longer replays the dialogue when Claude wrote a second conversation (`Plan.roleplay`, `lesson.clean_roleplay`): A's lines must be made only of taught words and put together in a new way, never a taught phrase, a mix or a line of the dialogue (compared without case, spacing or punctuation), at least `MIN_ROLEPLAY_A` of them, or the whole conversation is dropped and the dialogue is acted out as before, since B answers what A says. A lesson with none is asked for again (`craft_problems`) and the reviewer reads the role-play too; Thai's particle and "I" check covers its lines. A code check for "two phrases side by side" would not have caught the QA run's examples: they are pieces of phrases, not whole ones.
 - **A lesson can teach the learner's own words instead** (18 November 2026, the owner's cram: words
   from a tutor lesson, to use at the next one). `POST /api/lessons` takes `phrases` (each a card's
   word and meaning, up to `lesson.MAX_GIVEN`, 15), and the scene is then the situation they're for (a
@@ -454,7 +617,10 @@ aloud is never heard by the phone.
   taught (`lesson.clean_given_plan`): every given phrase, as the learner has it and with their
   meaning, with Claude's parts only where it wrote the phrase back exactly, and any it left out or
   changed taught whole at the end; phrases Claude added are dropped. A Thai phrase isn't sent back for
-  lacking ครับ or ค่ะ, since it's the learner's own word; the speakers' lines still are. The app
+  lacking ครับ or ค่ะ, since it's the learner's own word; the speakers' lines still are. Around
+  the learner's phrases the dialogue uses very basic words plus up to three the situation itself
+  names (an instrument, a place, an event), in B's lines (28 November 2026, the owner: a lesson asked
+  for "my violin recital last night" came out as "I played music yesterday"). The app
   keeps the lesson's id in the cram (`Cram.lesson`) and offers to make it again once the words change.
   The Lessons tab asks the same way (18 November 2026, the owner's request): the New lesson card's
   "Words to teach (optional)" row takes up to 15 words, chosen from the decks (`LessonWordPicker.tsx`: the
@@ -543,7 +709,7 @@ aloud is never heard by the phone.
   table (`making`) and returns its id; the row becomes `ready` or `failed` with the reason, and the
   app polls `GET /api/lessons` while any is making. At most 2 are made at once. A row still `making`
   when the server starts was cut off by a restart and is marked failed.
-- **Cost**: one Claude call (two if the first plan isn't usable) and Azure's characters for each
+- **Cost**: one Claude call (two if the first plan isn't usable or is weak, each followed by a short Sonnet review of the wording) and Azure's characters for each
   distinct clip, about 600 for five phrases. Its figures are the `lessons` block of `/api/costs`.
 - **Open risk**: Azure's request shapes are unverified against a live key, as for the texts' audio,
   and the narrator's English voice and the Multilingual `<lang>` handling haven't been listened to.
@@ -574,6 +740,30 @@ aloud is never heard by the phone.
   learner already knows. Not run on a device yet: the lock screen controls and background playback
   are untested.
 
+- **Lines from your reading** (27 November 2026, the owner, from a mock; #302; `line_drill.py`,
+  `lesson.build_lines`, `LinesDrillCard.tsx`): a lesson of lines from texts read to the end in the last
+  30 days, made like a review, with no Claude call. The narrator asks for each line in English, a pause
+  sized to it follows, and the line's own recording answers (`Say.recording`), in the voice it was read
+  in, or its slow recording when the card's Slow lines is chosen (made the first time, as the reader's
+  Slow is); only the narrator's English is recorded new, so Azure bills only that and any slow line. Each line once, then all
+  again in reverse. Up to 20 lines of 3 to 12 words with a translation, at most 5 from a text, spread
+  through it, the most recent texts first, none drilled in the last 7 days; offered on the Lessons tab
+  beside Review once there are 4. It's a lesson, so it plays locked, downloads, and takes the lesson
+  microphone settings and Again marks, and it never grades a card.
+- **Your words** (28 November 2026, the owner, from a mock; `src/core/listenWords.ts`,
+  `lesson.build_words`, `YourWordsCard.tsx`): the deck's words to hear with the screen locked. The
+  phone picks them, since it has the freshest answers: notes with a card due today, soonest due first,
+  then notes with a card first answered in the last 14 days, newest first, up to 10, 30 or 60, skill
+  cards and suspended cards left out. It sends each word, its Meaning and its first example with the
+  translation (`POST /api/lessons/your-words`), and the server makes a lesson of them, with no Claude
+  call: each word, a pause of at least 3 seconds to recall it (a turn, so Wait for my answer stops
+  there), its meaning, then the example and its English; or with Meaning first, the meaning, a pause to
+  say the word, then the word. Played once through, since the deck brings the words back. The mock had
+  it play on the phone from the cards' own recordings and the phone's voice; the owner chose the
+  server-made lesson instead, so it plays, downloads and queues like any lesson rather than as a third
+  kind of Up Next item. Azure speaks the words too, so a card's native recording isn't used here. It
+  never grades a card: hearing a word isn't answering it.
+
 ## Cram themes
 
 Themes to talk about at a lesson with a tutor (19 November 2026, the owner: from a video on preparing for tutoring, "a way to help generate themes to talk about"). On a cram's page, Talking points' "Suggest talking points" (or "More talking points") opens Talking points: three themes, each with a title, a reason, chips for the words it reuses (in this cram, from last time, missed, recently added) and new words, and what it holds ("2 to ask · 2 they may ask · your story"). A theme opens to its words (the ones already in the cram in gold), words the deck lacks (a + sends one to the note queue), **You ask** (questions the learner asks to steer the lesson), **They may ask you** (the tutor's likely questions, each with an answer ready), and **Your story**, a short story built from the owner's words that can be edited and listened to; every line is read aloud when tapped. "Use theme" keeps them on the cram (`Cram.themes`, `CramTalk`; an older cram's single `theme` is read as a list of one, and a talking point kept before the two kinds of questions has only `questions`) and tags the theme's words (`applyThemes`). Each card on the list has a checkbox (21 November 2026, the owner), and "Use N themes" in the footer keeps all the checked ones at once; using a theme again adds to the cram's list, replacing one with the same title. **Every theme is an angle on the cram's name** (`topic` in the request, `TOPIC` in the prompt): the owner already knows what the lesson is for, so ideas about something else were noise; a name with no subject ("Thai lesson") leaves Claude free. With nothing in mind, the new cram's sheet has "Not sure yet? Get ideas": the cram starts under a stand-in name (`untitled`), its themes are asked with no topic (`themeTopic`), and the theme used names it (`withThemes`). A word to learn sent to the note queue from a theme shows on the cram as being written (`Cram.requested`).
@@ -594,6 +784,7 @@ Themes to talk about at a lesson with a tutor (19 November 2026, the owner: from
 - **The talking points reach the lesson and Listen** (22 November 2026, the owner's product pass; mocked and picked). Lesson mode shows them first, one open at a time, with You ask checked off as asked (`CramTalk.asked`), then Questions about the language (the typed ones, formerly Ask my tutor), then the word tiles, with the jot field in the footer. Listen's audio lesson teaches up to `LESSON_TALK_LINES` of the learner's own lines (each talking point's first ask, then its first answer, then the rest) and then the words, missed and not-yet-solid first (`cramLessonPhrases`), set in `talkScene`; the lesson counts as made for the words and lines it was given (`lessonIsCurrent`). On the cram's page a talking point is folded to what it holds, and its ⋯ menu edits the story (Read & Listen's writing check writes the English and offers a correction, `StoryEditor`) or removes it.
 - **Keep these** (`src/reader/corrections.ts`, `correctionsStorage.ts`). After a rehearsal's How it went, "Keep these" stores the lines that needed a fix (what was said, the correction, the note) in `kept-corrections.json` in the documents folder, on the phone only, up to 30, none older than 60 days, and only when tapped. Theme ideas adds the newest four for the language to what Practice has been missing, as lines like `Mistake in a rehearsal: said "X", corrected to "Y"` (`combineWeakSpots`: Practice's up to four first). Those lines go to Claude with the theme request, as the lines already do in Situations. Nothing is added to the deck or graded.
 - **Talk it through in English** (22 November 2026, the owner: "use English to figure out what I want to say during a cram session"; mocked and picked, with both ways kept). Its own row on a cram's page, above Suggest talking points (`CramSay.tsx`, the `cram-say` route), since it is a step before them and not part of that screen. Start offers **Claude asks, you answer** (one short English question at a time, up to `SAY_QUESTIONS`, answered by typing or the dictation mic) and **Write it all at once** (one box). Both end on **What you wanted to say**: `POST /api/cram/say/lines` writes up to 8 lines in the language from what was said (`cram_say.py`), built from the numbered words the app sends and the cached block of every studied word, each line kept only when written in the language's script and, in Thai, in the learner's gender, as the themes are. The words a line lacks come back marked (`missing`: the ones Claude named plus any the check against the learner's lexicon finds unknown, glossed from the deck's meanings first) with the count it knows, and each has a + to the note queue, as a theme's new words do. The one difference from themes: unknown words aren't a failure to retry, since they are what this finds. "Keep it as What really happened" saves the server's summary (at most `THEME_FACTS_CHARS`) as `Cram.facts`; "Write talking points from this" saves it and opens Talking points with its earlier ideas cleared, so it asks again from it. The chat's questions are `POST /api/cram/say/ask` (plain text, not checked beyond its length). Cheap model, effort low, cost kept as "cram_say" in `call_costs` (in `other_call_spending`, not a section of its own). The chat and the lines live in memory only. Nothing here grades or writes: a missing word is queued, and saving its note is the approval.
+- **Hands-free** (28 November 2026, the owner, from a mock with each recommendation picked). Talk hands-free, beside Start on the scene screen and the rehearsal screen, turns a scene into a spoken back-and-forth: their line plays, the microphone opens by itself in the scene's language, a pause of about a second ends the owner's line, and the line waits `REVIEW_MS` (2 seconds, a bar) before it's sent, so a misheard word can be fixed with a tap, which puts it in the box to type and send. Holding Say it in English listens in English and puts the word in [brackets], which the turn already handles as a typed one. The loop is `src/reader/handsFree.ts` (pure, tested) run by `useHandsFree` (`src/ui/tools/`): their line counts as over once the sound tracker (`sounding`) has gone quiet after it began, or after `SOUND_START_MS` if it never began; `MAX_SILENT` (2) openings in a row that hear nothing pause it. It needs Answer by speaking (without it the button opens Settings, Speaking), keeps the screen awake while it runs (`expo-keep-awake`), and pauses when the app goes to the background, where iOS opens no microphone. Heard only works as it does for typing. It costs what typing does: one turn a line, and Azure only when it's on for Situations.
 - **No personal data as a seed**: a journal or the calendar is never sent; the seeds are the deck, the rounds and Practice only.
 
 ## Speaking
@@ -615,6 +806,44 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   hardest part for a learner, were wrong. Its leniency in other languages was never measured. A score
   that can't say a take is wrong is worse than none, so it went from every language. Record yourself
   stays: hearing your take next to the recording, which never leaves the phone.
+- **One microphone in Review's footer** (27 November 2026, the owner, from a mock): the card's own Record
+  mic beside the language line is gone. Where the footer has Answer by speaking, that mic also keeps what was
+  said as Record yourself's take: the recognizer saves its own audio (`recordingOptions.persist`,
+  `useSpokenAnswer`'s `keepTake`), so a second recorder never opens the microphone, and `useSelfRecording.adopt`
+  takes the file only if the card it was started for is still the one on screen. A card with a recording but no
+  speaking mic (no Type it word, speaking off, a language iOS can't hear) gets a record-only mic in the same place
+  (`RecordMicButton`). After the answer is shown, the Yours / Compare capsule is on the card as before, and its mic
+  makes a new take with the plain recorder. A take from the recognizer ends on a pause, as listening does.
+- **The pitch line** (26 November 2026, the owner, from a mock; `src/core/pitch.ts`, `src/ui/PitchLine.tsx`,
+  `modules/audio-samples`): after a take of a card's word, its pitch is drawn over the card recording's,
+  each in semitones around its own speaker's middle pitch, so a man's and a woman's voice line up. A
+  picture, never a score, which is what Score it got wrong: it shows a tone going the other way rather
+  than grading it. Measured on the phone (the module decodes both files to samples, YIN finds the pitch
+  in TypeScript), so the take still never leaves it. Shown in Thai, Japanese and Norwegian, where pitch
+  tells words apart, or every language with Settings, Speaking's "Pitch line in every language". Review's
+  cards only for now: a sentence's line is longer and harder to read.
+- **Tone check** (28 November 2026, the owner, from a mock with each recommendation picked;
+  `src/core/toneCheck.ts`, `src/ui/ToneCheck.tsx`): under a Thai card's pitch line, each syllable of the
+  word (from its Transliteration, `thaiSyllables`) with the recording's tone shape, the take's, and Same
+  or Different. It reads the two lines already drawn, so nothing new is measured or sent. A line is cut at
+  its gaps when there's one per syllable, else into equal stretches; a syllable's shape is rising or
+  falling by more than 2 semitones across it (a rising tone may dip first), else high, low or mid by its
+  level around the speaker's middle. It compares the take with the recording, not with a textbook shape,
+  since real speech bends tones, and says "Pitch not clear enough to say" for a syllable with under
+  60 ms of voice in either rather than guessing. Unlike Score it, it names a shape the learner can hear
+  and fix, but it's still a guide: never a score and never a rating. Japanese has its own check (below);
+  Norwegian's word tones work differently and would be their own step.
+- **Pitch accent check** (28 November 2026, the owner, from a mock with each recommendation picked;
+  `src/core/pitchAccent.ts`, `src/ui/AccentCheck.tsx`): under a Japanese card's pitch line, the word's
+  kana reading (KanaReading, or a kana Entry) split into morae, small kana joining the one before, for
+  the recording and for the take: a line over each high mora and ꜜ where the pitch drops, then Same or
+  Different. The line is cut into equal stretches, one a mora; the drop is the biggest fall of at least
+  2.5 semitones from one heard mora to the next, and a mora with no voice (っ, a vowel said without
+  voice) is passed over. The highs and lows are drawn from the drop as Tokyo Japanese pairs them. It
+  compares with the recording, as the tone check does, not with an accent dictionary (adding one, e.g.
+  Kanjium's, was offered and left for later). Words of 2 to 8 morae only: longer ones are read too
+  unreliably. The screen says that a word with no drop inside it sounds the same flat or dropping on the
+  particle after it, since the card has only the word. A guide, never a score or a rating.
 
 ## Hosting
 
@@ -752,7 +981,7 @@ Thai letters, so none of them is a language here. Each new language works as Spa
   language still needs its deck, voices and rules for its entries in code (`languages.py`,
   `spaced.py`) and a list of common words (`scripts/build_common.py`).
 
-- **One setting, `language`** (`th`, `es`, `de`, `fr`, `ru`, `el`, `pl`, `nb`, `ja` or `en`), picks the
+- **One setting, `language`** (`th`, `es`, `de`, `fr`, `ru`, `el`, `pl`, `nb`, `ja`, `en` or `tok`), picks the
   language new texts are written and served in. It's the menu in the shelf's header. **Topics are shared**: a topic like "At a
   coffee shop" has texts in each language. The lexicon snapshot, ready texts, difficulty, progress,
   past texts, marked words, practiced stretch words and failures are per language. Only the current
@@ -878,36 +1107,63 @@ spaced languages do, with these differences:
   `languages.py` keeps a language out of the shelf and settings for a build that has no entry for
   it. Emptied on 17 November 2026, once the owner's build had both (the owner's confirmation).
 
-### Toki Pona (gloss only)
+### Toki Pona (read, not heard)
 
 Added on 24 November 2026, at the owner's request, so the example sentences on its deck's cards
 (`👅 Languages::🙂 toki pona`, Lipu Linku's jan Lakuse words) get the same tap-a-word meanings as
-every other language. It is the one language with `glosses_only=True` (`languages.py`), which means
-nothing is written, recorded or shelved in it: no voices (Azure has none), no common-word list, no
-lemmatizer (simplemma has none, so `spaced.lemma` returns the word as written and
-`common_lemmas` is empty), no grammar points, no Practice tools.
+every other language. On 27 November 2026 it also became a language texts are written in, with no
+audio: Azure has no Toki Pona voice, so texts in it are read and never heard. It is the one language
+with no voices (`Language.speaks` is false in `languages.py`), and that is what the rest follows from.
 
-- **The server keeps it out by one filter.** `TEXT_LANGUAGES` is `LANGUAGES` less the gloss-only
-  ones, and the shelf's language menu, the daily-task list, `/api/settings`' `voices`, `cast` and
-  `daily_tasks`, and the tests that walk every language's voices read it. `/api/settings` still
-  sends its `decks.tok`, which is how the app learns the deck. `PATCH /api/settings` refuses
-  `tok` as the language, a voice, a cast or a common-word count (422), so it can't become the current
-  language.
-- **The app keeps it out of `Language`.** `GlossLanguage` is `Language | 'tok'`, and only the gloss
-  path (`glossRequests`, `useCardGlosses`, the popover's play and meaning lookup) takes it. At the
-  settings boundary (`settingsFromServer`, `splitDecks`) its deck moves out of `decks`, which every
-  feature that walks the languages reads, into `glossOnlyDecks`; `CardGlossing.glossDecks` joins the
-  two for finding a card's language. Reading lines and the sense contrast keep `decks`, so they never
-  ask about it.
+- **Texts work as in any spaced language**: written from the deck's words, checked in code against
+  the 95-98% floor, glossed word by word, on the shelf, in daily tasks and in Your own text. The
+  deck has only about 136 words, so a text written only from them stalls on noun strings, as
+  Polish's 89 words did. Its particles and a few other function words count as known too, all of
+  them (`data/tok_common.txt`, `common_fixed=True`), so the `common` setting doesn't apply to it
+  (`PATCH /api/settings` refuses one, 422) and its settings page leaves out the common-words row.
+- **Its daily task is off until chosen** (`Language.rotates_by_default`, `read_plan.default_mode`;
+  the app's `dailyModeOf` says the same), because a language never read goes first in the rotation
+  and a task for it would have appeared on the first day. It is listed in Daily tasks like the others.
+- **Nothing is ever recorded in it.** `Engine.line_audio` returns None for a language that doesn't
+  speak, so `make_audio`, the audio routes, `rerecord` and the slow recording all skip it, and
+  `rendered_text` sends every line with `audio: false` even when Azure is set up. Settings sends no
+  `voices` or `cast` for it (`SPEAKING_LANGUAGES` is what lists them, and `PATCH` refuses both, 422),
+  and a story gives its characters no voices. There are no lessons, grammar points, forms or
+  Practice tools in it either.
+- **No lemmatizer and no frequency list.** simplemma has none, so `spaced.lemma` returns the word
+  as written (`lemmatizes=False`), and `frequency.has_frequency_list` is false for a language whose
+  common words are all counted, so the popup shows no "Rare".
+- **The app keeps it out of `Language` and puts it in `GlossLanguage`**, which is what a text, the
+  shelf and the server's `language` setting are typed as. `Language` stays the ten with voices, which
+  every voice, Practice, lesson and common-words screen walks (`LANGUAGE_ORDER`), so those never meet
+  it. A screen that asks for a `Language` from the reader's setting takes `spokenLanguage(...)`, and
+  one that only needs its name, font or speech tag takes `glossInfo(...)`. Its deck is in
+  `glossOnlyDecks`, found with `deckOf`. The Your own text picker lists it after the others
+  (`TEXT_LANGUAGE_ORDER`).
+- **The phone's one language never holds it.** Practice and Lessons read `toolPrefs().language`,
+  which `useAppLanguageSync` sets from the server's language only when it is a `Language`, so
+  switching the shelf to Toki Pona leaves them on the language they had. Picking a language in
+  either of them switches the server's language back.
+- **A silent text is already a state of the reader.** The footer drops the player ("No audio for this
+  text."), the line play buttons and listen-first never show, Play all, Play Next, Play Later and
+  Listen without the text are left off for it (`useQueueMenu`, the shelf, `ReadPastTexts`), and a
+  download keeps the words only (`wholeText` is true with no recordings to fetch).
+- **Its flag is a smiley** (`assets/flags/tok.png`, drawn like the others at 26 points in 1x, @2x
+  and @3x), the deck's 🙂.
 - **A tapped word nothing glosses** still gets its meaning from Claude (`/api/word-meaning`, the
   same cached call as any language), which is the one place its quality depends on Claude's Toki Pona.
 - **Add to deck works** from its popover, into its own deck, through the same note queue: it needs
   no Toki Pona rules, since the prompt names the language, `ROMANIZED` and `EXTRAS` leave it with the
   common fields only, and the `Language` field comes out as `toki pona`, as in the deck's own notes
-  (`test_note_queue.py`). The queue's language is a `GlossLanguage` on the app's side for this.
-  Quick add and the other lists of languages don't offer it, since they walk `decks`.
-- **A tapped word is said by the phone's English voice** when its note has no recording
-  (`GLOSS_ONLY.tok.speech`), which reads Toki Pona's spelling well enough for a single word.
+  (`test_note_queue.py`). Quick add and the other lists of languages don't offer it, since they walk
+  `decks`.
+- **A tapped word is said by the phone's Finnish voice** when it has no recording (`GLOSS_ONLY.tok.voice`;
+  the owner's choice, 28 November 2026, #932): Finnish has every Toki Pona sound and reads its spelling as
+  written. Its keyboard and VoiceOver stay English (`speech`). Every word in the deck has a speaker's
+  recording from Lipu Linku, so this is for a word with no note.
+- **A new note in it is recorded in a Finnish Azure voice**, the same choice: the voice saved for `tok` in the
+  collection's `frankiAudioVoices` (set with the MCP's `set_audio_voice`), which both the MCP's `add_notes` and
+  the phone read (`STAND_IN_LANGUAGES`, `src/core/recording.ts`), since Settings, Voices has no Toki Pona row.
 
 ### Japanese
 
@@ -1041,7 +1297,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   past, perfect and pluperfect; Polish past, future with będę, conditional (by), questions with
   czy, and want, must or can + infinitive; Norwegian past, present perfect, past perfect, future
   (skal, kommer til å) and passive. Each was picked to be found from the words alone, without a
-  parser, like Spanish's; aspect and case, which need one, aren't points. Each is **practice** (used at least twice in each text), **avoid**
+  parser, like Spanish's. Since 28 November 2026, at the owner's request, case and aspect are
+  points too: Russian's and Polish's cases and aspect from a morphological analyzer, German's and
+  Greek's cases from their articles (docs/grammar.md, "Case and aspect"), so Sentences names them. Each is **practice** (used at least twice in each text), **avoid**
   (left out, for grammar not learned yet), **normal** (known: allowed, and the least seen worked
   in, Exposure below) or **not set** (never marked: allowed at most twice a text). On the Grammar
   screen these read "Practice", "Don't know it" and "Know it", and a point not set has none of
@@ -1053,16 +1311,28 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   the app reads every language's (`GET /api/grammar/choices`; docs/grammar.md, step 2). Each point has a
   page (`GET /api/grammar/{id}`; docs/grammar.md, step 4), opened from its name here. Points set to
   Practice or Know it are drilled from the Practice tab, with questions from texts read and ones
-  Claude writes ahead (`POST /api/drills`, `drills.py`; docs/grammar.md, step 5).
+  Claude writes ahead (`POST /api/drills`, `drills.py`; docs/grammar.md, step 5). A gap question's
+  English shows only once it's answered (or on Show translation), so the sentence alone must make
+  the answer the only right one: the prompt asks for a word in it that rules the wrong choices out,
+  and for no wrong choice that makes a grammatical sentence with another meaning (28 November 2026,
+  the owner: Thai's เคย drills had จะ and กำลัง as wrong choices that were right Thai). Only the
+  prompt carries it; questions already written stay.
 - **The Grammar dial** (owner's request, 13 November 2026). The end view's "For the next ones"
   card has a Grammar row beside Length: Simpler, Same or Harder, stepped from where it was when the
   view opened. It sets how many times a text may use points not set (`Difficulty.unset_uses`, per
   language, 1 to 4, 2 by default, `PUT /api/grammar/stretch`), which the generator reads in place of
   `UNSET_USES`; a rating never moves it. Harder also suggests the easiest point (the catalog's
   `level`) that isn't practiced or known, with a Practice it button that sets it to Practice, so
-  the owner approves every change and nothing is scheduled or graded. Not a second rating: it sits
+  the owner approves that change (Rotation, below, is the one made without asking) and nothing is
+  scheduled or graded. Not a second rating: it sits
   with Length because grammar has no dial a rating could move, and a "too hard" caused by grammar
   still moves only the words. Texts already on the shelf keep the allowance they were written with.
+- **The New words dial** (owner's request, 28 November 2026: texts felt light on new content). The
+  end view's "For the next ones" card has a New words row between Length and Grammar: Fewer, Same
+  or More, stepped from where it was when the view opened. It moves the language's text difficulty
+  (`PUT /api/difficulty`, the same setting as Settings, Read & Listen) one level, Easier 3 new words in
+  100, Standard 5, Harder 7, held at the ends. Nothing new on the server, and a rating still moves
+  nothing; the check after reading can still step the level by itself.
 - **Generate, then verify, as for coverage.** The request names the points to practice and avoid,
   and the server finds them in the draft. A practiced point used fewer than twice, or an avoided one
   used at all, sends the draft back with the words named ("Don't use the Preterite; this draft has:
@@ -1087,6 +1357,54 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   shows each point's counts and the same 2 points ("Seen least of what you know", each with a
   Practice button), from the same `review_points`, so it names what the next texts are asked for.
   Seen is never learned: nothing here schedules or grades a card.
+- **Rotation** (25 November 2026, the owner, after an audit found เคย and กำลัง required in every Thai
+  text for weeks and lines bent to fit them; picked from a design page and a mock). A practiced point
+  that has been learned moves to Know it by itself, and the language's easiest point not practiced or
+  known (`grammar.next_to_learn`, what the dial suggests, Don't know it included) takes its place.
+  Learned (`rotation.py`) is `TEXTS` (8) texts read to the end that were written to practice it,
+  over `DAYS` (4) study days, with `DRILL_PASS` (80%) of its latest `DRILL_WINDOW` (10) practice
+  answers right; with fewer than `DRILL_MIN` (5) answers it takes `TEXTS_UNDRILLED` (12) texts.
+  And no journal entry in the last `JOURNAL_DAYS` (7) days, since it started being practiced, may
+  have had a mistake on it in its first check (27 November 2026, the owner; `journal_store.slips`,
+  Journal below): a point still wrong in one's own writing isn't learned. Only texts written since the point last started being practiced count (`store.practice_since`,
+  stamped by every change that sets Practice), so a point taken back starts over. The practice
+  answers live on the phone, so the app sends them (`POST /api/grammar/answers`, from a "sent
+  through" mark, after a drill round and when the shelf opens; the server keeps each once). The
+  engine swaps before a text is written (`Engine.rotate_grammar`, in `_request`), so the text
+  already practices the new point, and keeps each swap (`grammar_rotations`). The shelf shows it
+  as a card (`ReadGrammarRotation.tsx`): what is practiced now and why the last point moved on,
+  with the new point's page and Undo. Close keeps the swap. Undo puts both back, and is refused
+  with the reason once either was changed by hand. When no point is left, the learned one still
+  moves on and the card says the list is used up. The owner's own choices are otherwise untouched,
+  and nothing here schedules or grades a card.
+- **Lesson** (25 November 2026, the owner, picked from a mock: one page over three steps). What
+  meets a point when it starts being practiced, opened from the rotation card's Open lesson and a
+  point's page (`ReadGrammarLesson.tsx`, `/read-grammar-lesson`): the catalog's explanation, then
+  example lines written from the known words, each with its English behind a tap and a play button
+  (an Azure recording from the clip cache, `clips.speak_clip`, recorded again once the cache drops
+  it; the phone's voice when there's none), then "Practice 5 questions", a short round of the
+  point's drills. Claude writes the examples once a point (`grammar_lessons.py`, asked for on first
+  open, kept in `grammar_lessons`; `POST` writes fresh ones), and code keeps an example only if it
+  passes Your topics' checks, the point's own finder finds the point in it, and in Thai it fits the
+  woman's voice that reads it (`gender.thai_fits`). The cost is kept as "grammar_lessons". Nothing
+  here grades a card.
+- **Points Claude writes** (25 November 2026, the owner, from the rotation design: Claude writes the
+  next point when the list runs out). When a language has at most `LEFT` (1) point neither practiced
+  nor known, the engine asks Claude for the next one in the background (`Engine._maybe_write_point`,
+  from `rotate_grammar`), at most `PER_DAY` (1) a study day. Claude proposes the point and describes
+  its finder as data (`grammar.FinderSpec`: marker words or phrases, longer words that merely start
+  with one, and neighbors that rule a match out, the shape every Thai finder already has), with
+  example lines and look-alike lines (`written_points.py`). Code keeps the point only when at least
+  3 examples pass Your topics' checks and its finder finds every one, it finds nothing in a
+  look-alike, and no point the language has already finds most of the examples. A kept point is
+  stored in `written_points` (id `<language>.c<n>`, level after the hardest), registered beside the
+  catalog whenever the store opens (`grammar.register`), and from then on chosen, found, drilled,
+  rotated and taught like the catalog's. A swap that found no point left keeps its slot open, and the
+  next text starts the new point in it, showing the card again (`Engine._fill_open_slot`). The app
+  reads them from `GET /api/grammar/written` and keeps a copy (`useWrittenPoints`,
+  `setWrittenPoints`), and a written point's page and lesson say "Written by Claude", as Your topics
+  do, since code can't check its explanation. Japanese is never written for: its finders need
+  Sudachi. The cost is kept as "written_points".
 - **Finding points.** Thai points are words, matched on the coverage segmentation; the segmenter
   sometimes joins one onto the next word (กำลังกิน), so a word starting with the point counts, with
   listed look-alikes left out (ต้องการ, "want", isn't ต้อง, "must"). Spanish points are verb forms,
@@ -1095,7 +1413,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   as words). That's close but not perfect, on purpose: a form shared by two tenses counts as
   neither (hablamos is "we speak" and "we spoke"), words that are also nouns are left out (vino is
   "wine", fuera is also "outside"), and a rare irregular form can be missed. A full parser (spaCy)
-  would be more exact but adds about 100 MB to a process already near 334 MB.
+  would be more exact but adds about 100 MB to a process already near 334 MB. Russian and Polish
+  case and aspect use single-language analyzers instead (pymorphy3, Morfeusz), each loaded on its
+  language's first line, and claim a word only when every reading agrees (`grammar_morph.py`).
 - **What the other languages' finders can't tell apart**, so they leave it out: French regular
   subjunctives look like the present (qu'il parle), so only irregular ones count (soit, fasse);
   Russian говорите after вы is "you speak", not a command; a Norwegian -et past (snakket) counts
@@ -1446,6 +1766,14 @@ topics, favorites and constant setting changes awkward, though the texts themsel
 - **The tab opens on the language read last** (`language`), and its header has a menu of every
   language with how many texts each has waiting. Switching changes `language`, so only the language
   being read is ever written for.
+- **A genre for a dialogue, a story or a series** (27 November 2026, the owner). The New text sheet has a Genre
+  row (Any, Everyday life, Comedy, Mystery, Romance, Adventure, Sci-fi, Fantasy, Horror, Drama, News
+  report) that Surprise me follows too. The list is `genre.py` on the server and `src/reader/genre.ts` in
+  the app. It goes to the model as one sentence in the user message (never the cached system prompt) and
+  shapes plot and tone only: the topic still says what it's about and the 95-98% known-words check is
+  unchanged. Any sends nothing, so a text written without a genre is what it was before. A series takes one too
+  (`stories.genre`, set when it starts), told to the model for every episode, so the kind of story
+  stays the same through the season.
 - **The shelf writes nothing on its own** (13 November 2026, by the owner: 41 of 65 texts written in
   a month were never read, and each language opened filled its own shelf of 3). It holds the texts
   asked for: a typed topic, Surprise me (`asked`), a practice text, and each running story's next
@@ -1499,6 +1827,166 @@ topics, favorites and constant setting changes awkward, though the texts themsel
   summary (moved off the home screen). The story that used to be here (start a new one, Read from the
   start) was removed on 18 November 2026, by the owner: the + sheet, Stories and the banner do both. The `form` setting is no longer shown: the shelf varies it.
 
+## Your own texts
+
+Decided 25 November 2026, the owner choosing from a mock: a text the owner found themselves (an
+article, a chapter, song lyrics), pasted in and read like the texts written for them, as the step
+from texts written to the deck toward native material. `server/reader/src/franki_reader/own_text.py`,
+`routes/own_texts.py`; in the app `src/ui/reader/ReadOwnText.tsx` (New text's Your own text) and
+`src/reader/ownText.ts`.
+
+- **Pasted, not fetched.** A link would have the server fetch any page and pull the article out of
+  it, which paywalls and most news sites defeat. A page comes in through the share sheet instead
+  (#257, `targets/share/`, `src/core/shareInbox.ts`): text selected in any app, or a Safari page's
+  article, read by Safari in the page as shown (`GetPageText.js`), so a page the owner is signed in
+  to works and nothing is fetched. It opens Your own text filled in, with the language set from the
+  script where only one language is written in it. Up to 30,000 characters (`MAX_CHARS`), split into lines (sentences; in Thai, at spaces,
+  short pieces kept with the line they end) and into parts of about 3,000 characters at a paragraph
+  (`split_parts`), each its own text titled "Part 2 of 3", read in order.
+- **A preview before it's added** (`POST /api/own-texts/preview`): its coverage against the deck as
+  it is now, counted as a written text's is, the new words most frequent first, its size, and what
+  translating and recording it will cost. Nothing is checked against a floor: it's the owner's text,
+  and the preview says when it's below the 90% the written texts keep to.
+- **Then as a written text after writing** (`POST /api/own-texts`, `Engine._make_own`): one Claude call
+  per part translates its lines (Haiku, low effort; a failed one leaves the part without English
+  rather than off the shelf, and the reader says so, `untranslated`), then meanings, IPA, forms and every line's audio, as `make_text` does
+  after writing. Stored with reason `own` under a hidden topic named after its title. No
+  comprehension questions are written. A part that fails for any other reason doesn't stop the
+  parts after it, and is served too.
+- **A part left without English is translated again** (28 November 2026, the owner: a restart
+  mid-run made the parts not yet reached ready with no English, `store.connect`, and nothing
+  translated them after). Once the server has started (the app's lifespan, `start_own_retry`) and
+  in each `top_up`, `retry_own_translations` takes the own texts ready or read whose lines have no
+  English, one at a time, through the first run's own code (`_make_own_part`: the translation and
+  its cost, meanings, IPA, forms and audio, none in Toki Pona). Each part is tried once per start
+  and `OWN_TRANSLATION_TRIES` (3) times in all, its first run included (`texts.own_tries`, counted
+  before the call), so one that never translates stops costing a call. A pending part is left to
+  its first run, and only one retry pass runs at a time.
+- **Its own row on the shelf** (`own` in `/api/shelf`, "Your texts"), never in Up next or Play all,
+  which are the texts written for the owner. It comes after them in the reading order (Next, and
+  what's downloaded for offline), and Remove works on it as on any shelf text.
+- **It counts as reading, except for the level.** Its reading time, its lines on cards ("From your
+  reading"), and the words looked up in it count as any text's do. It never moves the language's
+  difficulty (`record_reading`): that level is about texts written to it.
+
+## Videos
+
+Decided 28 November 2026, the owner choosing from a mock, with the embedded player picked over opening
+the YouTube app. A YouTube video's subtitles, read under the video as it plays (Watch,
+`ReadWatch.tsx`, the `watch` route).
+
+- **Off until turned on** (Settings, Reading and listening, Videos; `prefs.videos`), since the server
+  then asks YouTube for subtitles and the phone loads YouTube's player. With it on, New text has A
+  video (`ReadVideo.tsx`), and a YouTube link shared to Franki skips the share card's choices and
+  opens it (`kind: 'video'`, `ShareViewController.isVideo`).
+- **The subtitles come through youtube-transcript-api** (`video.py`), which reads them as YouTube's
+  page does: an unofficial route YouTube can change, so its failures are refusals that say so (422),
+  never a crash. The channel's own subtitles come first; YouTube's automatic ones only when there are
+  none, and the preview and Watch say which. The title and channel are from YouTube's oEmbed, and a
+  failure there only loses the title. A preview's subtitles are kept 30 minutes in memory, so adding
+  the video doesn't ask again. Up to an hour of video.
+- **Cues become lines with their times.** Sound marks ([Music], ♪, >>) go; a cue too short to read
+  alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
+  is what automatic subtitles need. Each line's start and end are kept beside the text
+  (`video_texts`, `video_store.py`).
+- **It's an own text** (`reason = 'own'`, on the Your texts row, never moving the difficulty), made
+  as a pasted one is (`own_text.preview_lines`, `Engine.add_video`): translated a part's worth at a
+  time, glossed, and not recorded, since the video is its sound. Its cover says Video, it opens on
+  Watch, and it's left out of the shelf's reading order and of Up Next, which have no recording to play.
+- **Watch** plays the video in YouTube's privacy-enhanced embedded player (youtube-nocookie.com, its
+  own subtitles off), which posts its time about five times a second; the line being said is shaded
+  and kept in view. A line's time jumps there, Loop line plays the current line again and again,
+  0.75× slows the video, Hide text listens first. A word's tap opens the reader's gloss popover with
+  Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
+  in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
+- Podcasts came next (below).
+
+## Podcasts
+
+Decided 28 November 2026, the owner choosing from a mock with each recommendation picked. A podcast
+episode's published transcript, read under the episode as it plays, on the same Watch screen as a
+video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
+
+- **Off until turned on** (Settings, Reading and listening, Podcasts; `prefs.podcasts`), a switch of
+  its own since it reaches other places than Videos: the server asks Apple's directory and a show's
+  feed, and the phone plays the episode from the show's own site. With it on, New text has A podcast
+  (`ReadPodcast.tsx`), and an Apple Podcasts link shared to Franki opens it (`kind: 'podcast'`,
+  `ShareViewController.isPodcast`).
+- **Finding a show** (`podcast.py`): Apple's directory (the iTunes Search API, no key) searched in
+  the language's own storefront, the first eight results' feeds read to say whether their latest
+  episodes have transcripts; a feed's link; or an Apple Podcasts link, looked up to its feed, and to
+  its episode when the link names one. Feeds are kept 30 minutes in memory. Shows used before are
+  kept on the phone (`podcastStorage.ts`, at most eight) and listed first, with a note when one has a
+  newer episode with a transcript than when it was last used.
+- **Only an episode with a transcript with times can be added**: `<podcast:transcript>` as JSON,
+  WebVTT or SRT, the best kind first (HTML has no times), or one Azure made. Every episode is listed.
+  Episodes up to two hours.
+- **Transcribe** (28 November 2026, the owner, from a mock with each recommendation picked): an
+  episode with no transcript of its own shows its price to transcribe (`transcribe_usd`, at
+  `franki_speech.transcribe.USD_PER_HOUR`, an estimate of about $1 an hour that Azure's pricing page
+  didn't confirm), and a tap asks first with the length and the price. The server has Azure's fast
+  transcription fetch the episode's audio itself (`audioUrl`, so nothing is downloaded), in the
+  background, and the app asks `/api/podcasts/transcript` until it's ready; the phrases become cues,
+  kept in `podcast_transcripts` so an episode is never paid for twice, and the cost goes in
+  `call_costs` ("transcribe"). Then it's checked and added as any episode. Podcasts only: a video
+  without subtitles would need its audio taken from YouTube, which its terms don't allow.
+- **Feeds are untrusted.** Read with defusedxml (no entity expansion), size-capped (15 MB a feed, 5 MB
+  a transcript), and only from a public web address, redirects included (`public_url`), so a feed
+  can't be pointed at the server's own network.
+- **It's an own text** as a video's is (`Engine.add_podcast`, sharing `_add_timed` and
+  `timed_preview` with videos): cues joined into lines with their times (`video.lines_of`), kept in
+  `podcast_texts`, translated and glossed, not recorded (`_make_own_part` skips a text with a video or
+  an episode, retries included). Its cover says Podcast and the show; it opens on Watch and is left
+  out of the shelf's reading order and Up Next (`isWatched`).
+- **Playing**: `expo-audio`, with the lock screen's controls (back 15, forward 30) and playing on
+  with the screen locked while Watch is open; leaving Watch stops it, and opening Watch stops
+  whatever Up Next was playing (`claim`), for videos too.
+
+## The speaker's voice
+
+Decided 28 November 2026, the owner choosing from a mock (a new field, over keeping the clip in
+Source; the rest as recommended). A word added to the deck from a text keeps the line it was met in,
+and the line as it was said (`src/reader/heardLine.ts`).
+
+- **Source holds the line**, as the house style already writes it for a word met somewhere: the
+  line with the tapped word in bold, its translation, and where it's from (a podcast's show and
+  episode, a video's channel and title, a Read & Listen text's title), with a `source::` tag for a
+  show or a channel (`heardTag`, spelled as the MCP's `source_tag`). Watch and the reader both send it,
+  for a phrase selected in the reader too (the owner's choice), as one bold run, when it's within one
+  line: one running across lines has no one line to keep.
+- **SourceAudio holds the clip**, a field of its own added at the end of Omnilanguage with the MCP's
+  `add_field` (the Audio field is the word's own recording). A note type without it keeps the line and
+  no clip, and the note editor says so under Source. The Anki templates don't show it, so Anki and
+  AnkiMobile don't play it on the back; Review's "From" box plays it from its speaker button, in place
+  of the phone's voice (`RenderedCard.sourceAudioFile`).
+- **The clip** (`/api/texts/{id}/lines/{line}/clip`, `routes/clips.py`): a podcast's line is cut from
+  the episode on the show's own site by ffmpeg, which seeks with range requests rather than downloading
+  it (`podcast.episode_clipper`, from a public address only, redirects included), from 150 ms before
+  the line to 150 ms after, at most 20 seconds, leveled, and kept on disk. A Read & Listen text's line
+  is its own recording. A video's line has none: YouTube's player doesn't let its sound be taken.
+- **Fetched once the note is saved**, in the background, so nothing is fetched for a word that isn't
+  (`useLineClip`, `keepLineClip`): Add to deck, a queued word opened from the queue, and Approve all
+  alike. A word sent to the note queue carries where it was heard (`heard`, kept in `note_queue`), and
+  the server puts its Source on the note Claude writes. A clip that can't be had leaves the line, with
+  one alert. Saving a recording and a clip at once take turns (`audioEdits`), since each saves the
+  whole note.
+
+## Shadowing
+
+Decided 28 November 2026, the owner choosing from a mock with each recommendation picked. Shadow in
+Watch (`useShadowing.ts`, `ShadowPanel.tsx`, `src/reader/shadow.ts`): each line plays once and stops,
+for the learner to say it back.
+
+- **Tap to record**, Record yourself's own button: the microphone is on only while a take is made, so
+  Bluetooth headphones keep their quality between takes. Line again replays it, Next line goes on, and
+  a line's time plays that line. Loop line is off while it's on.
+- **A podcast's line gets the pitch line**, the take over the speaker's (PitchLine), from the same
+  clip as above, which Compare plays too. A video's line is compared by ear (Both: the line, then the
+  take), since YouTube's player doesn't let its sound be read. The tone and accent checks stay on
+  cards: a single word's can be read reliably, a sentence's not.
+- **A line stops a little past its end** (250 ms), and only once the player has been seen inside it,
+  so the position before a seek isn't taken for the line ending (`shadowTick`). Never a rating.
+
 ## Stories
 
 Added on 12 November 2026 by the owner, with the shelf: an ongoing story in each language, whose
@@ -1535,6 +2023,14 @@ next episode is the top of the shelf.
   owner: a second series reused the first one's protagonist). The model invents names with no
   view of the other series, so `engine._names_taken` gathers each other story's character names and
   cast sentence, running or ended, and `_taken_names` asks for names none of them has.
+- **A later episode is told how the earlier ones spelled the names, and their titles** (25 November
+  2026, the owner, after an audit of the Thai stories). The cast, recaps, ending and voices are all
+  in English, so each episode spelled a name afresh: Mali as มะลิ and มาลี, Fai as ไฝ, ฝ้าย and ไฟ
+  ("fire"). `generator.name_spellings` counts the spellings the earlier episodes' lines mark
+  (`~name~`), and `_name_spellings` asks for a returning character's name exactly as most episodes
+  wrote it. The latest `STORY_RECAPS` titles are sent too (`_earlier_titles`), since two episodes
+  came out as แหวนสองวง. A title or series name written like a line (ทาง|ป่า) has its markup taken
+  out (`parse_line`), and `store._clean_titles` cleans the ones kept before.
 - **The last episode's ending is quoted too** (added 19 November 2026). A recap is one or two
   sentences, so it dropped small state: an episode ended with the cake still baking and the next
   opened with it burnt. The next request now also quotes the previous episode's last
@@ -1570,7 +2066,10 @@ next episode is the top of the shelf.
   (`stories.plan`, replaced each episode, an episode that gives none leaves the last) and sent with
   the next request. The request says which episode of the season this is, that the next one is the
   finale, or that this one is the finale (resolve the main question, no cliffhanger, the choices
-  being what the next season could be about). The episode after a finale opens a new season with the
+  being what the next season could be about). Since 25 November 2026 the finale is also asked to
+  resolve it in a scene, whatever kind of question it is (a mystery, a romance, a contest): a
+  season ended with its villain "gone far away" in one line of a police officer's. The ask says
+  nothing about secrets or villains, since not every story has one. The episode after a finale opens a new season with the
   same cast and a new problem, and is sent no plan. Every episode's request also says to open in the
   new scene, not retell what happened or repeat a beat from the last episodes. A story that was
   already running has no plan until its next episode writes one.
@@ -1602,6 +2101,16 @@ next episode is the top of the shelf.
   the top of the next episode in the reader (`last_time` on `GET /api/texts/{id}`: the previous
   episode's `recap` and `recap_line`), so the episode doesn't have to retell it. It's the shelf's
   `ReadRecap`: the line in the story's language to tap, its English behind Show English.
+- **Story so far and Welcome back** (27 November 2026, by the owner, who found one line too little
+  after a break). The English `recap` of every episode already told is sent as `so_far` (`recaps`,
+  `away_days`, and `characters` as of the episode before, so nothing from the open one is given
+  away): on the open episode (`GET /api/texts/{id}`) and on the series card (`GET /api/stories/{id}`,
+  not the Stories list). It costs no request to Claude. The series page shows it as the **Story so far**
+  card (`StorySoFar`: the latest three, All episodes for the rest), open by itself after a week away.
+  An episode opened by hand after `WELCOME_BACK_DAYS` (7, `welcomeBack.ts`) days without finishing
+  one opens on the **Welcome back** sheet (`WelcomeBack`: the recaps, who's who, Play episode N or
+  Skip recap) before it plays. Play all and a resumed text skip it. English only: a recap in the
+  story's language for every episode would be a Claude call each. The threshold is not a setting.
 
 ## Topics
 
@@ -1707,6 +2216,20 @@ are listed at the top of `server/reader/src/franki_reader/app.py`.
   the app can show as is.
 - The production app is built by `uvicorn --factory franki_reader.app:production_app`, so importing the
   module opens no database.
+- **What Claude wrote is reviewed through `/api/audit/*`, never through the app's own routes**
+  (28 November 2026, the owner: everything stored that Claude writes should be readable by the MCP).
+  The audit routes cover texts of any status (dropped drafts and skipped texts included) with every
+  answer asked about their lines, audio lessons with their script and marks, grammar pages (Your
+  topics and the points' lessons), and the practice caches (drills, sentences, the vocabulary check,
+  meanings). They only read, because the app's routes for the same things don't:
+  `GET /api/grammar/{id}/lesson` writes a lesson that's missing and records its examples, and
+  `GET /api/lessons` listens to old lessons for their pauses. `audit.py` holds them; the MCP's
+  `reader.py` has a tool for each. A dropped draft says why it was dropped (`texts.dropped_for`:
+  below the floor, over the ceiling, no usable answer and its reason, or the problems its last
+  attempt still had; one dropped earlier says what its row still shows), a text carries its own
+  `meanings`, and a lesson's script names each native line's voice (`gender`). What the phone alone keeps (crams, Situations' conversations,
+  Ask Claude about a card) and what nobody keeps (the production checks, Fix with Claude) stay out
+  of reach.
 
 ## Status
 
@@ -1830,8 +2353,11 @@ in the current language, with when one was last read to the end. Nothing else le
     (`gender.quote_gender_problems`), and a draft that fails it is never kept.
 - **Thai's lines are checked against it in code** (`gender.gender_problems`): a man's line with
   ค่ะ, คะ or ดิฉัน, or a woman's with ครับ or ผม, goes back to the model with the line named, like the
-  vocabulary check. ฉัน isn't checked (men say it too), and ผม counts only as a whole word, since it
-  also means "hair". A draft that fails is never kept, however good its coverage: if every attempt
+  vocabulary check. ฉัน alone isn't checked (men say it too), and ผม counts only as a whole word,
+  since it also means "hair". A man's line with both ฉัน and ครับ goes back to be rewritten with
+  ผม (`gender.polite_i_problems`, 28 November 2026, the owner), but isn't a reason to drop a draft.
+  So that ครับ ending one sentence and ผม starting the next count as two known words, the segmenter
+  always splits ครับผม ("yes, sir" to newmm) into them (`coverage._TWO_WORDS`). A draft that fails is never kept, however good its coverage: if every attempt
   fails, the text is stored as dropped. The other languages mark gender in verb endings and
   adjectives, which code can't check reliably, so they rest on the prompt.
 - **Voices**: four slots per language (`male`, `male2`, `female`, `female2`), defaults in
@@ -2209,6 +2735,26 @@ learner's own Claude plan instead of the server's key; it works without Read & L
 `q` on a plain new chat is documented for desktop only, so on iOS it may open claude.ai in the
 browser. The cost is in `call_costs` (feature `ask_card`), not yet in `/api/costs`.
 
+## Look it up
+
+Decided 27 November 2026, the owner, from a mock (#258; `src/reader/lookUp.ts`, `src/ui/LookUp.tsx`,
+`src/ui/PageLookUp.tsx`, `src/ui/lookUpCache.ts`). Two ways to find what a word means without making a
+card, both through what card sentences already use, so the server gained nothing:
+
+- **On an Anki-template card** (`CardWebView`'s `onLookUp`): a word touched and held on the question
+  side (a tap there still turns the card), or tapped on the answer side, is cut from the page under
+  the finger (`Intl.Segmenter`, which splits Thai and Japanese too) with the text of its block, and that
+  text is glossed (`/api/glosses`) so the word has the sense it has there. The popover is card
+  sentences' (`GlossPopover`): meaning, dictionary form, Hear it, Add to deck. Only a card in a deck
+  whose language Read & Listen has (`cardLanguage`), while it's on; Omnilanguage cards keep their own.
+- **Look up** (Today's magnifier, Decks' menu, and the share sheet's Look it up for a few words): the
+  typed text glossed the same way, each word with its dictionary form ("A form of pieszy"), meaning
+  (`/api/word-meaning` for one nothing has), where it stands in the deck, a line from the reading that
+  uses it (`/api/reading-lines`), Hear it and Add to deck. The name of a form ("genitive plural") isn't
+  shown: nothing the server has says it for any word.
+- **It rides Read & Listen's switch**, reaching no new place, and a text looked up before is kept on the
+  phone (`look-ups.json`, the newest 300) so it shows offline.
+
 ## Fix a flagged card with Claude
 
 The flag sheet (`src/ui/AgentFlagSheet.tsx`) has Fix with Claude now beside Flag for later, shown
@@ -2218,7 +2764,11 @@ once, only on that tap. The server returns `{changes: {field: new html}, explana
 nothing: the app checks it again (`src/core/fixCard.ts`: only fields the note has, only ones that
 change, and no `[sound:]` or `<img>` reference dropped or added), shows each changed field old above
 new, and applies it through `saveNote` only when the owner taps Apply, which also clears the flag
-and its tags. Not now keeps the flag for the MCP. A fix that needs a new recording or image comes
+and its tags. Not now keeps the flag for the MCP. Under a proposal, Reply to Claude asks about it or pushes back:
+the same request goes again with `chat` set (`followUpThread` in `fixCard.ts`: the flag, each earlier
+suggestion as Claude's turn, then the reply), the server's prompt answers the reply in `explanation`,
+and the new proposal replaces the old one, always against the card as it is stored. The thread lives
+only while the sheet is open. A fix that needs a new recording or image comes
 back with no changes and says so. The cost is in `call_costs` (feature `fix_card`), not yet in
 `/api/costs`.
 

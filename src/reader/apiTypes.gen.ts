@@ -309,6 +309,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/own-texts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_own_texts_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/own-texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add */
+        post: operations["add_api_own_texts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/texts": {
         parameters: {
             query?: never;
@@ -335,7 +369,8 @@ export interface paths {
         };
         /**
          * Audit Texts
-         * @description Every language's shown texts, for review (audit.py); `/api/texts` is the app's.
+         * @description Every language's texts, for review (audit.py): the shown ones unless `status` asks for
+         *     those taken off the shelf unread, the dropped drafts, or all; `/api/texts` is the app's.
          */
         get: operations["audit_texts_api_audit_texts_get"];
         put?: never;
@@ -546,6 +581,91 @@ export interface paths {
         put?: never;
         /** Clear Word */
         post: operations["clear_word_api_words_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Lessons */
+        get: operations["audit_lessons_api_audit_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/lessons/{lesson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Lesson */
+        get: operations["audit_lesson_api_audit_lessons__lesson_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/grammar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Grammar */
+        get: operations["audit_grammar_api_audit_grammar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/grammar/{kind}/{page_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Grammar Page */
+        get: operations["audit_grammar_page_api_audit_grammar__kind___page_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Practice */
+        get: operations["audit_practice_api_audit_practice_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -797,6 +917,112 @@ export interface paths {
          * @description Never writes to Anki or grades a card: it only reads the snapshot of the deck.
          */
         post: operations["sentences_route_api_sentences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal Home
+         * @description The language's entries, newest first; the kinds of mistake their first checks found in
+         *     the last `days` days (0: all of them), most frequent first; and the study day's idea, with
+         *     a few of the words being learned. Reads only.
+         */
+        get: operations["journal_home_api_journal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Journal Check
+         * @description Checks an entry (one call to Claude) and keeps it: a new one, or `entry_id` written again.
+         *     A new entry whose `key` was already checked (or is being checked) comes back as it was, with
+         *     no call.
+         */
+        post: operations["journal_check_api_journal_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal Entry */
+        get: operations["journal_entry_api_journal__entry_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Journal Delete
+         * @description Deletes an entry and takes its mistakes out of the counts.
+         */
+        delete: operations["journal_delete_api_journal__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/native/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Native Find
+         * @description Each word's recordings, Lingua Libre's first. Reads only: nothing is kept on a note here.
+         */
+        post: operations["native_find_api_native_find_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/native/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Native Audio
+         * @description One found recording, trimmed of the silence at its ends and leveled, as MP3; kept on disk
+         *     after the first time.
+         */
+        get: operations["native_audio_api_native_audio_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1092,6 +1318,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Lines Route
+         * @description Lines from your reading (line_drill.py): lines of texts read lately, asked for in English
+         *     and answered by their own recordings. Made in the background like a review.
+         */
+        post: operations["make_lines_route_api_lessons_lines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lessons/review": {
         parameters: {
             query?: never;
@@ -1103,6 +1350,28 @@ export interface paths {
         put?: never;
         /** Make Review Route */
         post: operations["make_review_route_api_lessons_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/your-words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Words Route
+         * @description Your words (lesson.build_words): the words the app sends, each said with a pause to
+         *     recall it, its meaning and an example. Made in the background like a review. Never grades a
+         *     card: hearing a word isn't answering it.
+         */
+        post: operations["make_words_route_api_lessons_your_words_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1159,6 +1428,30 @@ export interface paths {
         post?: never;
         /** Delete Lesson Route */
         delete: operations["delete_lesson_route_api_lessons__lesson_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Level
+         * @description The language's level from its last snapshot of the deck: known words by frequency band
+         *     (`bands`, each `start` to `end` places in the list), how many of the `top` most common are
+         *     known, the share of everyday speech they make up (`speech`, 0 to 1, null without
+         *     frequencies), and `history`, one figure a study day, oldest first, today's included. 404 for
+         *     a language with no frequency list (Toki Pona), 409 before its deck has been read.
+         */
+        get: operations["get_level_api_level_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1607,6 +1900,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/grammar/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grammar Answers
+         * @description Practice answers from the phone, so rotation can tell when a point is learned. Sent again
+         *     after a failure, so one already kept is skipped; a point this server doesn't know is too.
+         */
+        post: operations["grammar_answers_api_grammar_answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grammar/written": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grammar Written
+         * @description The grammar points Claude wrote (written_points.py), every language's, in the catalog's
+         *     own fields, for the app to put beside the catalog it bundles.
+         */
+        get: operations["grammar_written_api_grammar_written_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grammar/rotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grammar Rotations
+         * @description The language's automatic grammar swaps not closed or undone yet, for the shelf.
+         */
+        get: operations["grammar_rotations_api_grammar_rotations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grammar/rotations/{rotation_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Rotation */
+        post: operations["dismiss_rotation_api_grammar_rotations__rotation_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grammar/rotations/{rotation_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Rotation */
+        post: operations["undo_rotation_api_grammar_rotations__rotation_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grammar/{point_id}/lesson": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Grammar Lesson */
+        get: operations["get_grammar_lesson_api_grammar__point_id__lesson_get"];
+        put?: never;
+        /**
+         * Rewrite Grammar Lesson
+         * @description Writes the lesson's examples again (after a failure, or for fresh ones).
+         */
+        post: operations["rewrite_grammar_lesson_api_grammar__point_id__lesson_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/grammar/{point_id}": {
         parameters: {
             query?: never;
@@ -1674,6 +2084,174 @@ export interface paths {
         /** Set Grammar Level */
         put: operations["set_grammar_level_api_grammar_level_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Shows matching `term` in Apple's podcast directory, in the language's storefront.
+         */
+        get: operations["search_api_podcasts_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Episodes
+         * @description A show's episodes, newest first, from a feed's link or an Apple Podcasts link.
+         */
+        post: operations["episodes_api_podcasts_episodes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Transcribe
+         * @description Has Azure transcribe an episode with no transcript, in the background; ask
+         *     /api/podcasts/transcript until it's ready. Its cost is kept in `call_costs` ("transcribe").
+         */
+        post: operations["start_transcribe_api_podcasts_transcribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transcript State */
+        get: operations["transcript_state_api_podcasts_transcript_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_podcasts_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add */
+        post: operations["add_api_podcasts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/texts/{text_id}/lines/{line}/clip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Line Clip
+         * @description A podcast's line is cut from the episode, leveled, and kept on disk after the first
+         *     time. A line of a text Read & Listen wrote is its own recording. A video's line has none:
+         *     YouTube's player doesn't let its sound be taken.
+         */
+        get: operations["line_clip_api_texts__text_id__lines__line__clip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/videos/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_videos_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add */
+        post: operations["add_api_videos_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1998,6 +2576,46 @@ export interface components {
              */
             count: number;
         };
+        /** EpisodeIn */
+        EpisodeIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Feed */
+            feed: string;
+            /** Guid */
+            guid: string;
+        };
+        /** EpisodeOut */
+        EpisodeOut: {
+            /** Guid */
+            guid: string;
+            /** Title */
+            title: string;
+            /** Published */
+            published: string | null;
+            /** Seconds */
+            seconds: number | null;
+            /** Transcript */
+            transcript: boolean;
+            /**
+             * Transcribed
+             * @default false
+             */
+            transcribed: boolean;
+            /** Transcribe Usd */
+            transcribe_usd?: number | null;
+        };
+        /** EpisodesOut */
+        EpisodesOut: {
+            show: components["schemas"]["ShowOut"];
+            /** Episodes */
+            episodes: components["schemas"]["EpisodeOut"][];
+            /** Picked */
+            picked: string | null;
+        };
         /** ExpectOut */
         ExpectOut: {
             question: components["schemas"]["LineOut"];
@@ -2119,6 +2737,24 @@ export interface components {
             /** Sentences */
             sentences: components["schemas"]["GlossSentence"][];
         };
+        /** GrammarAnswerIn */
+        GrammarAnswerIn: {
+            /** Point */
+            point: string;
+            /** Drill */
+            drill: string;
+            /** Kind */
+            kind: string;
+            /** Correct */
+            correct: boolean;
+            /** Answered At */
+            answered_at: string;
+        };
+        /** GrammarAnswersIn */
+        GrammarAnswersIn: {
+            /** Answers */
+            answers: components["schemas"]["GrammarAnswerIn"][];
+        };
         /** GrammarChoice */
         GrammarChoice: {
             /**
@@ -2152,6 +2788,183 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * HeardIn
+         * @description Where a word added from a text was heard (store.QueuedHeard): its note's Source, and the
+         *     text and line its clip is cut from (both left out when the line has none, as a video's).
+         */
+        HeardIn: {
+            /** Source */
+            source: string;
+            /** Text Id */
+            text_id?: number | null;
+            /** Line */
+            line?: number | null;
+            /**
+             * Tag
+             * @default
+             */
+            tag: string;
+        };
+        /** JournalCheckIn */
+        JournalCheckIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Text */
+            text: string;
+            /**
+             * Prompt
+             * @default
+             */
+            prompt: string;
+            /** Entry Id */
+            entry_id?: number | null;
+            /** Key */
+            key?: string | null;
+        };
+        /** JournalCheckOut */
+        JournalCheckOut: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "right" | "almost" | "wrong";
+            /** Sentences */
+            sentences: components["schemas"]["JournalSentenceOut"][];
+            /** Filled */
+            filled: components["schemas"]["JournalFilledOut"][];
+        };
+        /** JournalEntryOut */
+        JournalEntryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Prompt */
+            prompt: string;
+            /** Text */
+            text: string;
+            /** Tries */
+            tries: number;
+            /** Created At */
+            created_at: string;
+            check: components["schemas"]["JournalCheckOut"];
+        };
+        /** JournalFilledOut */
+        JournalFilledOut: {
+            /** English */
+            english: string;
+            /** Word */
+            word: string;
+        };
+        /** JournalHomeOut */
+        JournalHomeOut: {
+            /** Entries */
+            entries: components["schemas"]["JournalSummaryOut"][];
+            /** Kinds */
+            kinds: components["schemas"]["JournalKindOut"][];
+            idea: components["schemas"]["JournalIdeaOut"];
+            /** Checks */
+            checks: boolean;
+        };
+        /** JournalIdeaOut */
+        JournalIdeaOut: {
+            /** Prompt */
+            prompt: string;
+            /** Words */
+            words: components["schemas"]["JournalIdeaWordOut"][];
+        };
+        /** JournalIdeaWordOut */
+        JournalIdeaWordOut: {
+            /** Word */
+            word: string;
+            /** Meaning */
+            meaning: string;
+        };
+        /** JournalKindOut */
+        JournalKindOut: {
+            /** Group */
+            group: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Point */
+            point: string | null;
+            /** Count */
+            count: number;
+            /** Was */
+            was: string;
+            /** Now */
+            now: string;
+            /** Written */
+            written: string;
+            /** Corrected */
+            corrected: string;
+        };
+        /** JournalMistakeOut */
+        JournalMistakeOut: {
+            /** Was */
+            was: string;
+            /** Now */
+            now: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Case */
+            case: string | null;
+            /** Governor */
+            governor: string | null;
+            /** Note */
+            note: string;
+            /** Hint */
+            hint: string;
+        };
+        /** JournalSentenceOut */
+        JournalSentenceOut: {
+            /** Written */
+            written: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "right" | "almost" | "wrong";
+            /** Corrected */
+            corrected: string;
+            /** English */
+            english: string;
+            /** Mistakes */
+            mistakes: components["schemas"]["JournalMistakeOut"][];
+        };
+        /** JournalSummaryOut */
+        JournalSummaryOut: {
+            /** Id */
+            id: number;
+            /** Prompt */
+            prompt: string;
+            /** Text */
+            text: string;
+            /** Created At */
+            created_at: string;
+            /** Sentences */
+            sentences: number;
+            /** Fixed */
+            fixed: number;
+        };
+        /** KanaReadingIn */
+        KanaReadingIn: {
+            /** Text */
+            text: string;
+            /** Reading */
+            reading: string;
+        };
         /** LessonIn */
         LessonIn: {
             /**
@@ -2170,12 +2983,62 @@ export interface components {
             /** Phrases */
             phrases?: components["schemas"]["GivenIn"][] | null;
         };
+        /** LevelBand */
+        LevelBand: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Known */
+            known: number;
+        };
+        /** LevelDayOut */
+        LevelDayOut: {
+            /** Day */
+            day: string;
+            /** Known Top */
+            known_top: number;
+            /** Speech */
+            speech: number | null;
+        };
+        /** LevelOut */
+        LevelOut: {
+            /** Top */
+            top: number;
+            /** Known Top */
+            known_top: number;
+            /** Speech */
+            speech: number | null;
+            /** Studied */
+            studied: number;
+            /** Bands */
+            bands: components["schemas"]["LevelBand"][];
+            /** History */
+            history: components["schemas"]["LevelDayOut"][];
+        };
         /** LineOut */
         LineOut: {
             /** Text */
             text: string;
             /** English */
             english: string;
+        };
+        /** LinesDrillIn */
+        LinesDrillIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Narrator */
+            narrator?: string | null;
+            /** Particle */
+            particle?: ("khrap" | "kha") | null;
+            /**
+             * Slow
+             * @default false
+             */
+            slow: boolean;
         };
         /** LinesIn */
         LinesIn: {
@@ -2205,10 +3068,17 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["SaidOut"][];
         };
+        /** LinkIn */
+        LinkIn: {
+            /** Link */
+            link: string;
+        };
         /** ListenIn */
         ListenIn: {
             /** Key */
             key?: string | null;
+            /** Seconds */
+            seconds?: number | null;
         };
         /** MarkIn */
         MarkIn: {
@@ -2244,6 +3114,50 @@ export interface components {
              */
             context: string;
         };
+        /** NativeFindIn */
+        NativeFindIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Words */
+            words: string[];
+        };
+        /** NativeFindOut */
+        NativeFindOut: {
+            /** Results */
+            results: components["schemas"]["NativeWordOut"][];
+            /** Pending */
+            pending: string[];
+        };
+        /** NativeRecordingOut */
+        NativeRecordingOut: {
+            /** Title */
+            title: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "lingualibre" | "wiktionary";
+            /** Speaker */
+            speaker: string;
+            /** License */
+            license: string;
+            /** License Url */
+            license_url: string;
+            /** Page Url */
+            page_url: string;
+            /** Credit */
+            credit: string;
+        };
+        /** NativeWordOut */
+        NativeWordOut: {
+            /** Word */
+            word: string;
+            /** Recordings */
+            recordings: components["schemas"]["NativeRecordingOut"][];
+        };
         /** NewTopic */
         NewTopic: {
             /** Name */
@@ -2272,6 +3186,52 @@ export interface components {
             entries: components["schemas"]["QueuedEntry"][];
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+        };
+        /** OwnAddedOut */
+        OwnAddedOut: {
+            /** Ids */
+            ids: number[];
+        };
+        /**
+         * OwnPreviewOut
+         * @description What adding a text would give, before it's added.
+         */
+        OwnPreviewOut: {
+            /** Title */
+            title: string;
+            /** Coverage */
+            coverage: number;
+            /** Words */
+            words: number;
+            /** New Words */
+            new_words: string[];
+            /** New Count */
+            new_count: number;
+            /** Lines */
+            lines: number;
+            /** Parts */
+            parts: number;
+            /** Characters */
+            characters: number;
+            /** Seconds */
+            seconds: number;
+            /** Cost Usd */
+            cost_usd: number;
+        };
+        /** OwnTextIn */
+        OwnTextIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Text */
+            text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
         /** PhraseIn */
         PhraseIn: {
@@ -2352,6 +3312,37 @@ export interface components {
             /** Phrases */
             phrases: components["schemas"]["PhraseOut"][];
         };
+        /** PodcastAddedOut */
+        PodcastAddedOut: {
+            /** Id */
+            id: number;
+        };
+        /**
+         * PodcastPreviewOut
+         * @description What adding an episode would give, before it's added.
+         */
+        PodcastPreviewOut: {
+            /** Title */
+            title: string;
+            /** Show */
+            show: string;
+            /** Artwork */
+            artwork: string;
+            /** Seconds */
+            seconds: number;
+            /** Coverage */
+            coverage: number;
+            /** Words */
+            words: number;
+            /** New Words */
+            new_words: string[];
+            /** New Count */
+            new_count: number;
+            /** Lines */
+            lines: number;
+            /** Cost Usd */
+            cost_usd: number;
+        };
         /** PoolIn */
         PoolIn: {
             /** Id */
@@ -2415,6 +3406,7 @@ export interface components {
              * @default
              */
             meaning: string;
+            heard?: components["schemas"]["HeardIn"] | null;
         };
         /** RanksIn */
         RanksIn: {
@@ -2435,6 +3427,52 @@ export interface components {
             /** Phrases */
             phrases: string[];
         };
+        /** ReadingIn */
+        ReadingIn: {
+            /** Rating */
+            rating?: ("too_easy" | "about_right" | "too_hard") | null;
+            /**
+             * Finished
+             * @default false
+             */
+            finished: boolean;
+            /**
+             * Words Glossed
+             * @default []
+             */
+            words_glossed: string[];
+            /**
+             * Words Flagged
+             * @default []
+             */
+            words_flagged: string[];
+            /** Audio Speed */
+            audio_speed?: number | null;
+            /**
+             * Listen Only
+             * @default false
+             */
+            listen_only: boolean;
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
+            /** Check Right */
+            check_right?: number | null;
+            /** Check Asked */
+            check_asked?: number | null;
+            /**
+             * Quiz Right
+             * @default []
+             */
+            quiz_right: string[];
+            /**
+             * Quiz Wrong
+             * @default []
+             */
+            quiz_wrong: string[];
+        };
         /** ReadingLinesIn */
         ReadingLinesIn: {
             /**
@@ -2448,7 +3486,7 @@ export interface components {
         /** ReadingsIn */
         ReadingsIn: {
             /** Words */
-            words: components["schemas"]["franki_reader__routes__voices__ReadingIn"][];
+            words: components["schemas"]["KanaReadingIn"][];
         };
         /** RetellIn */
         RetellIn: {
@@ -2477,6 +3515,11 @@ export interface components {
             known: number;
             /** Missing */
             missing: components["schemas"]["WordOut"][];
+        };
+        /** SearchOut */
+        SearchOut: {
+            /** Shows */
+            shows: components["schemas"]["ShowOut"][];
         };
         /** SenseSentenceIn */
         SenseSentenceIn: {
@@ -2572,6 +3615,19 @@ export interface components {
             /** Register */
             register?: ("casual" | "everyday" | "formal") | null;
         };
+        /** ShowOut */
+        ShowOut: {
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Feed */
+            feed: string;
+            /** Artwork */
+            artwork: string;
+            /** Transcripts */
+            transcripts?: string | null;
+        };
         /** SituationFocus */
         SituationFocus: {
             /** Title */
@@ -2665,6 +3721,8 @@ export interface components {
             language?: string | null;
             /** Reading */
             reading?: string | null;
+            /** Ipa */
+            ipa?: string | null;
         };
         /** StoryIn */
         StoryIn: {
@@ -2673,6 +3731,12 @@ export interface components {
              * @default
              */
             about: string;
+            /**
+             * Genre
+             * @default any
+             * @enum {string}
+             */
+            genre: "any" | "everyday" | "comedy" | "mystery" | "romance" | "adventure" | "scifi" | "fantasy" | "horror" | "drama" | "news";
         };
         /** SuggestedWordOut */
         SuggestedWordOut: {
@@ -2796,6 +3860,13 @@ export interface components {
             /** Shown */
             shown?: string[];
         };
+        /** TranscriptStateOut */
+        TranscriptStateOut: {
+            /** State */
+            state: string;
+            /** Error */
+            error?: string | null;
+        };
         /** TurnIn */
         TurnIn: {
             /**
@@ -2828,6 +3899,49 @@ export interface components {
              * @default
              */
             reading: string;
+        };
+        /** VideoAddedOut */
+        VideoAddedOut: {
+            /** Id */
+            id: number;
+        };
+        /** VideoIn */
+        VideoIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Link */
+            link: string;
+        };
+        /**
+         * VideoPreviewOut
+         * @description What adding a video would give, before it's added.
+         */
+        VideoPreviewOut: {
+            /** Video Id */
+            video_id: string;
+            /** Title */
+            title: string;
+            /** Channel */
+            channel: string;
+            /** Generated */
+            generated: boolean;
+            /** Seconds */
+            seconds: number;
+            /** Coverage */
+            coverage: number;
+            /** Words */
+            words: number;
+            /** New Words */
+            new_words: string[];
+            /** New Count */
+            new_count: number;
+            /** Lines */
+            lines: number;
+            /** Cost Usd */
+            cost_usd: number;
         };
         /** WordIn */
         WordIn: {
@@ -2950,59 +4064,42 @@ export interface components {
              * @enum {string}
              */
             model: "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /**
+             * Genre
+             * @default any
+             * @enum {string}
+             */
+            genre: "any" | "everyday" | "comedy" | "mystery" | "romance" | "adventure" | "scifi" | "fantasy" | "horror" | "drama" | "news";
         };
-        /** ReadingIn */
-        franki_reader__routes__texts__ReadingIn: {
-            /** Rating */
-            rating?: ("too_easy" | "about_right" | "too_hard") | null;
-            /**
-             * Finished
-             * @default false
-             */
-            finished: boolean;
-            /**
-             * Words Glossed
-             * @default []
-             */
-            words_glossed: string[];
-            /**
-             * Words Flagged
-             * @default []
-             */
-            words_flagged: string[];
-            /** Audio Speed */
-            audio_speed?: number | null;
-            /**
-             * Listen Only
-             * @default false
-             */
-            listen_only: boolean;
-            /**
-             * Seconds
-             * @default 0
-             */
-            seconds: number;
-            /** Check Right */
-            check_right?: number | null;
-            /** Check Asked */
-            check_asked?: number | null;
-            /**
-             * Quiz Right
-             * @default []
-             */
-            quiz_right: string[];
-            /**
-             * Quiz Wrong
-             * @default []
-             */
-            quiz_wrong: string[];
-        };
-        /** ReadingIn */
-        franki_reader__routes__voices__ReadingIn: {
+        /** YourWordIn */
+        YourWordIn: {
             /** Text */
             text: string;
-            /** Reading */
-            reading: string;
+            /** English */
+            english: string;
+            /** Example */
+            example?: string | null;
+            /** Example English */
+            example_english?: string | null;
+        };
+        /** YourWordsIn */
+        YourWordsIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Narrator */
+            narrator?: string | null;
+            /** Particle */
+            particle?: ("khrap" | "kha") | null;
+            /** Words */
+            words: components["schemas"]["YourWordIn"][];
+            /**
+             * Meaning First
+             * @default false
+             */
+            meaning_first: boolean;
         };
     };
     responses: never;
@@ -3629,6 +4726,76 @@ export interface operations {
             };
         };
     };
+    preview_api_own_texts_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_api_own_texts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     past_texts_api_texts_get: {
         parameters: {
             query?: {
@@ -3671,6 +4838,7 @@ export interface operations {
                 story?: number | null;
                 days?: number | null;
                 limit?: number;
+                status?: "shown" | "skipped" | "dropped" | "all";
             };
             header?: {
                 authorization?: string | null;
@@ -3962,7 +5130,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["franki_reader__routes__texts__ReadingIn"];
+                "application/json": components["schemas"]["ReadingIn"];
             };
         };
         responses: {
@@ -4073,6 +5241,189 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_lessons_api_audit_lessons_get: {
+        parameters: {
+            query?: {
+                language?: string | null;
+                days?: number | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_lesson_api_audit_lessons__lesson_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                lesson_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_grammar_api_audit_grammar_get: {
+        parameters: {
+            query?: {
+                language?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_grammar_page_api_audit_grammar__kind___page_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                kind: "topic" | "point";
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_practice_api_audit_practice_get: {
+        parameters: {
+            query: {
+                kind: "drill" | "sentence" | "vocab" | "meaning" | "sentence_meaning";
+                language?: string | null;
+                point?: string | null;
+                word?: string | null;
+                days?: number | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {
@@ -4668,6 +6019,207 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journal_home_api_journal_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+                days?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalHomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journal_check_api_journal_check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journal_entry_api_journal__entry_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journal_delete_api_journal__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    native_find_api_native_find_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeFindIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeFindOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    native_audio_api_native_audio_get: {
+        parameters: {
+            query: {
+                title: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -5309,6 +6861,43 @@ export interface operations {
             };
         };
     };
+    make_lines_route_api_lessons_lines_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinesDrillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     make_review_route_api_lessons_review_post: {
         parameters: {
             query?: never;
@@ -5321,6 +6910,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_words_route_api_lessons_your_words_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YourWordsIn"];
             };
         };
         responses: {
@@ -5432,6 +7058,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_level_api_level_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LevelOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6263,6 +7922,249 @@ export interface operations {
             };
         };
     };
+    grammar_answers_api_grammar_answers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrammarAnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grammar_written_api_grammar_written_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grammar_rotations_api_grammar_rotations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_rotation_api_grammar_rotations__rotation_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_rotation_api_grammar_rotations__rotation_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_grammar_lesson_api_grammar__point_id__lesson_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                point_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rewrite_grammar_lesson_api_grammar__point_id__lesson_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                point_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_grammar_point_api_grammar__point_id__get: {
         parameters: {
             query?: {
@@ -6438,6 +8340,318 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_podcasts_search_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+                term: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    episodes_api_podcasts_episodes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_transcribe_api_podcasts_transcribe_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcript_state_api_podcasts_transcript_get: {
+        parameters: {
+            query: {
+                feed: string;
+                guid: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_podcasts_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_api_podcasts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    line_clip_api_texts__text_id__lines__line__clip_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                text_id: number;
+                line: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_videos_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_api_videos_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoAddedOut"];
                 };
             };
             /** @description Validation Error */

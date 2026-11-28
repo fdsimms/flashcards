@@ -16,6 +16,8 @@ import { useFont } from './AppFont';
 import { Ruby } from './Ruby';
 import type { FuriganaSetting, Run } from '../core/furigana';
 import { CardSentence } from './CardSentence';
+import { IpaPill } from './IpaPill';
+import { ipaLanguageFor } from '../tools/ipaGuide';
 import { TranslationRow } from './TranslationRow';
 import { EDIT_ICON_ROOM, EditableField } from './EditableField';
 import type { EditableField as FieldName } from '../core/editField';
@@ -88,7 +90,8 @@ function MarkedText({ text, segments, style, c, tones }: { text: string; segment
  */
 export function Side({ side, which, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking }: {
   side: RenderedSide; which: 'front' | 'back'; showHints: boolean; thaiSize?: ThaiTextSize; gloss?: SentenceGloss[] | null;
-  speakSentence?: (text: string) => void;
+  /** `fromSource`: the "From" box's line, which plays its clip where the note has one (`RenderedCard.sourceAudioFile`). */
+  speakSentence?: (text: string, fromSource?: boolean) => void;
   /** The card's language, so Japanese text takes Japanese's face (script.ts). */
   speechLang?: string;
   /** The furigana setting, given once the answer shows (furigana.ts). */
@@ -108,6 +111,8 @@ export function Side({ side, which, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE
   const thai = thaiTextStyle(thaiSize);
   const font = useFont();
   const ja = (text: string) => japaneseFont(text, speechLang, font);
+  // The card's IPA opens what its symbols mean, in a language with a guide (IpaPill.tsx).
+  const ipaLanguage = ipaLanguageFor(speechLang);
   // Blocks with a tapLabel (Anki's {{hint:Field}}) stay hidden until tapped; each Side is keyed by card,
   // so what was tapped open is closed again on the next card.
   const [shownHints, setShownHints] = useState<ReadonlySet<number>>(new Set());
@@ -150,7 +155,7 @@ export function Side({ side, which, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE
   // example's box under its sentence (romanization, translation). A button highlights while its line is open, a second
   // tap closes it, and its name stays as the accessibility label.
   const hintIcons = (items: Item[], inExample = false) => (
-    <View key="icons" style={inExample ? { flexDirection: 'row', gap: space.m, paddingHorizontal: space.m, paddingBottom: space.s } : { flexDirection: 'row', justifyContent: 'center', gap: space.m }}>
+    <View key="icons" style={inExample ? { flexDirection: 'row', gap: space.m, paddingHorizontal: space.m, paddingTop: space.xs, paddingBottom: space.m } : { flexDirection: 'row', justifyContent: 'center', gap: space.m }}>
       {items.map((it) => {
         const on = shownHints.has(it.i);
         const { label, icon } = hintButton(it.b);
@@ -221,9 +226,9 @@ export function Side({ side, which, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE
                 {sentence && speakSentence ? (
                   <Tappable
                     accessibilityRole="button"
-                    accessibilityLabel={sentenceBlock?.source !== undefined ? 'Read the line aloud' : 'Read the example sentence aloud'}
-                    onPress={() => { haptic.tap(); speakSentence(sentence); }}
-                    hitSlop={space.m}
+                    accessibilityLabel={sentenceBlock?.source !== undefined ? 'Play the line' : 'Read the example sentence aloud'}
+                    onPress={() => { haptic.tap(); speakSentence(sentence, sentenceBlock?.source !== undefined); }}
+                    hitSlop={(MIN_TAP - 18) / 2}
                     scaleTo={0.9}
                   >
                     <Icon name="speaker.wave.2.fill" size={18} color={c.accent} />
@@ -232,7 +237,7 @@ export function Side({ side, which, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE
               </View>
               <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, overflow: 'hidden' }}>
                 {group.filter((it) => it.b.role === 'example').map((it) => (
-                  <View key={it.i} style={{ padding: space.m, paddingBottom: space.s }}>{line(it)}</View>))}
+                  <View key={it.i} style={{ padding: space.m, paddingBottom: buttons.length ? space.s : space.m }}>{line(it)}</View>))}
                 {buttons.length ? hintIcons(buttons, true) : null}
                 {opened.map((it) => (it.b.role === 'exampleTranslation' ? translationRow(it)
                   : <View key={it.i} style={{ padding: space.m, paddingTop: buttons.length ? space.s : 0, paddingBottom: space.s }}>{line(it)}</View>))}
@@ -247,12 +252,13 @@ export function Side({ side, which, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE
         if (hidden(first)) return null;
 
         const { b, i } = first;
+        if (b.role === 'pronunciation' && ipaLanguage && !b.text.includes('\n')) return <IpaPill key={i} ipa={b.text} language={ipaLanguage} />;
         if (b.role === 'chips') {
           return (
             <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs + 2 }}>
               {(b.chips ?? []).map((chip) => (
                 <View key={chip} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
-                  {b.gender && chip === GENDER_WORDS[b.gender] ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: genderColor(c, b.gender) }} /> : null}
+                  {b.gender && chip === GENDER_WORDS[b.gender] ? <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: genderColor(c, b.gender) }} /> : null}
                   <Text style={{ ...type.footnote, color: c.textSecondary }}>{chip}</Text>
                 </View>
               ))}

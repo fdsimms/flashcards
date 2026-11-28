@@ -11,7 +11,8 @@ import { COL_MODIFIED_SQL } from './writeback';
  * the MCP reads and writes the same key (`AUDIO_VOICES_KEY` in server/mcp/franki_mcp/tools.py).
  *
  * The phone writes a language's entry when its Azure voice is chosen or cleared, and no other: a
- * language only the MCP has a voice for keeps it.
+ * language only the MCP has a voice for keeps it. The phone reads it only for a language Settings, Voices
+ * has no row for (Toki Pona, `STAND_IN_LANGUAGES` in src/core/recording.ts), whose voice is set here alone.
  */
 export const AUDIO_VOICES_KEY = 'frankiAudioVoices';
 

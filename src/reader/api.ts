@@ -9,10 +9,11 @@
 
 import { OfflineError } from '../core/connection';
 import { Refusal } from '../core/failure';
-import type { DrillQuestionIn } from '../core/grammarDrills';
+import type { DrillQuestionIn, GrammarAnswer } from '../core/grammarDrills';
 import type { LessonWordCandidate } from '../core/lessonWords';
 import type { components } from './apiTypes.gen';
-import { splitDecks } from './languages';
+import { genreChoice, type Genre } from './genre';
+import { isKnownLanguage, knownLanguagesOf, splitDecks } from './languages';
 import { registerChoice, type RegisterLevel } from './registerLevel';
 import { isSlow } from './playbackRate';
 import type { CramReport } from '../core/cramsReport';
@@ -28,6 +29,9 @@ export function readerAddress(syncServer: string): string {
 /** What a text being written is doing, in order (the server's TextStage). */
 export type TextStage = 'writing' | 'translating' | 'recording';
 type Schemas = components['schemas'];
+
+/** What adding a pasted text would give, before it's added (server/reader own_text.py, `preview`). */
+export type OwnTextPreview = Schemas['OwnPreviewOut'];
 
 // 'writing': a text is being written now. 'failed': the last write failed and the server is
 // waiting before it tries that topic again by itself.
@@ -119,6 +123,8 @@ export type GrammarPointPage = {
   state: GrammarState;
   seen: GrammarSeen;
   choices: Record<string, GrammarState>;
+  /** Know it only by the catalog's default, not the owner's choice, so not drilled on a schedule. Absent from a server older than it. */
+  default?: boolean;
   /** How many points may be practiced at once. Absent from a server older than it. */
   max_practice?: number;
   examples: GrammarExample[];
@@ -153,6 +159,29 @@ export type GrammarPoint = { id: string; name: string; note: string; example: st
 export type GrammarStretch = { uses: number; next: { id: string; name: string } | null };
 export type GrammarList = { max_practice: number; points: GrammarPoint[]; least?: string[]; stretch?: GrammarStretch };
 
+// A grammar point's lesson (the server's grammar_lessons.py): example lines Claude wrote from the
+// known words, each with its recording's key for `situationAudio` (null when it couldn't be recorded).
+// While `writing`, ask again; `failed` comes with a `note` to show, and so can `ready` when a rewrite failed.
+export type GrammarLessonExample = { line: string; english: string; words: string[]; audio: string | null };
+export type GrammarLesson = { status: 'writing' | 'ready' | 'failed'; note: string; examples: GrammarLessonExample[] };
+
+// An automatic grammar swap (the server's rotation.py), for the shelf's notice: `graduated` moved to
+// Know it after `texts` texts read over `days` study days and `drill_right` of the latest
+// `drill_asked` practice answers right; `started` took its place (null when none was left).
+// A point the app's catalog doesn't have comes back null.
+export type GrammarRotationPoint = { id: string; name: string };
+export type GrammarRotation = {
+  id: number;
+  language: Language;
+  graduated: GrammarRotationPoint | null;
+  started: GrammarRotationPoint | null;
+  texts: number;
+  days: number;
+  drill_right: number;
+  drill_asked: number;
+  at: string;
+};
+
 // A grammar point a text marks: written to practice or avoid, a known one worked in for review,
 // or one never marked that turned up.
 export type TextGrammarRole = 'practice' | 'avoid' | 'review' | 'unset';
@@ -173,11 +202,11 @@ export type FormPrimer = {
 export type Language = 'th' | 'es' | 'de' | 'fr' | 'ru' | 'el' | 'pl' | 'nb' | 'ja' | 'en';
 
 /**
- * A language whose card sentences are glossed but that has no texts, voices, shelf or settings
- * (the server's `glosses_only`). Kept out of `Language` so nothing that lists the languages picks it up.
+ * A language with no voices, so its texts are read and never heard (the server's `Language.speaks`).
+ * Kept out of `Language` so nothing that lists the languages for voices, Practice or lessons picks it up.
  */
 export type GlossOnlyLanguage = 'tok';
-/** Every language a card's example sentence can be glossed in. */
+/** Every language a text is written in or a card's example sentence is glossed in. */
 export type GlossLanguage = Language | GlossOnlyLanguage;
 
 // Every language but Thai counts this many of its most common words as known, as well as its deck.
@@ -206,6 +235,24 @@ export type RetellCheck = WritingCheck & { words: { word: string; english: strin
 export type WritingRequest =
   | { kind: 'sentence'; language: Language; attempt: string; word: string; meaning: string }
   | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string };
+// A native speaker's recording of a word, found on Wikimedia Commons (server/reader routes/native.py).
+export type NativeRecordingFound = Schemas['NativeRecordingOut'];
+export type NativeFind = Schemas['NativeFindOut'];
+export type VideoPreview = Schemas['VideoPreviewOut'];
+export type PodcastShow = Schemas['ShowOut'];
+export type PodcastEpisodes = Schemas['EpisodesOut'];
+export type PodcastPreview = Schemas['PodcastPreviewOut'];
+export type Level = Schemas['LevelOut'];
+// The writing journal (server/reader journal.py): an entry checked by Claude sentence by sentence and kept on
+// the server. A mistake's `kind` is a grammar point's id or a general kind ("case", "word_order"); `case` and
+// `governor` say which case a case ending should be and the word that decides it. Never graded.
+export type JournalEntry = Schemas['JournalEntryOut'];
+export type JournalCheck = Schemas['JournalCheckOut'];
+export type JournalSentence = Schemas['JournalSentenceOut'];
+export type JournalMistake = Schemas['JournalMistakeOut'];
+export type JournalHome = Schemas['JournalHomeOut'];
+export type JournalKind = Schemas['JournalKindOut'];
+export type JournalCheckRequest = Schemas['JournalCheckIn'];
 // A sentence to say (server/reader sentences.py), built around a word reviewed today or still young.
 // `grammar`: the grammar point set to Practice that the sentence uses, when it uses one (absent from an older server).
 export type SentencePrompt = { id: number; word: string; meaning: string; sentence: string; english: string; reviewed_today: boolean; grammar?: { id: string; name: string } | null };
@@ -285,6 +332,13 @@ export type TextQuestion = {
   answer: number;
 };
 
+// The YouTube video a text was made from (server/reader video.py): its id, its channel, and whether its
+// subtitles were YouTube's automatic ones. The reader's copy adds each line's start and end, in ms.
+export type VideoRef = { id: string; channel: string; generated: boolean };
+// The podcast episode a text was made from (server/reader podcast.py): its show and artwork. The reader's copy
+// adds the episode's audio and each line's start and end, in ms.
+export type PodcastRef = { show: string; artwork: string };
+
 export type ReaderText = {
   id: number;
   topicId: number;
@@ -297,7 +351,7 @@ export type ReaderText = {
   characters?: Partial<Record<'A' | 'B', string>>;
   genders?: Partial<Record<'A' | 'B', string>>;
   form: Form;
-  language: Language;
+  language: GlossLanguage;
   grammar: TextGrammar[];
   lines: TextLine[];
   // Missing from a server older than the shelf: the topic (a story's name for an episode), whether
@@ -308,6 +362,10 @@ export type ReaderText = {
   // Which story an episode is from; null for any other text, and missing from a server older than
   // several stories running at once.
   story_id?: number | null;
+  /** A text made from a video's subtitles: the video, and each line's [start, end] in ms. Missing for any other text. */
+  video?: VideoRef & { times: [number, number][] };
+  /** A text made from a podcast episode's transcript: the episode, and each line's [start, end] in ms. Missing for any other text. */
+  podcast?: PodcastRef & { audio: string; times: [number, number][] };
   // A story episode's options for what happens next, and the index of the one picked (null until
   // one is). Missing from a server older than story choices, and empty for any other text.
   choices?: TextChoice[];
@@ -315,6 +373,8 @@ export type ReaderText = {
   // A story episode's "Last time": what happened in the episode before it, shown above the text.
   // Missing for a first episode, any other text, and a server older than this.
   last_time?: { recap: string; line: RecapLine | null };
+  // The series' recaps before this episode and the days since an episode was last finished, for the Welcome back recap. Missing for a text that isn't a later episode and from a server older than it.
+  so_far?: SoFar;
   // X-Ray: the series' characters as of this episode. Missing for a text that isn't an episode and from a server older than X-Ray.
   xray?: StoryCharacter[];
   // Questions about what happens, for the check after reading. Missing from a server older than
@@ -322,10 +382,10 @@ export type ReaderText = {
   questions?: TextQuestion[];
 };
 
-// Why a text is on the shelf: a topic typed in or a surprise ('asked'), or the ongoing story. 'due',
-// 'liked' and 'new' are from when the shelf wrote ahead on its own, and are no longer written.
-// '' for texts from before the shelf.
-export type ShelfReason = 'due' | 'liked' | 'new' | 'asked' | 'story' | '';
+// Why a text is on the shelf: a topic typed in or a surprise ('asked'), the ongoing story, or a
+// text the learner pasted in ('own', server/reader own_text.py). 'due', 'liked' and 'new' are from
+// when the shelf wrote ahead on its own, and are no longer written. '' for texts from before the shelf.
+export type ShelfReason = 'due' | 'liked' | 'new' | 'asked' | 'story' | 'own' | '';
 
 // A text waiting on the shelf, as its card shows it; its words come with api.text(id).
 export type ShelfText = {
@@ -348,7 +408,14 @@ export type ShelfText = {
   model?: string;
   /** When it was written, with its UTC offset; missing from a server older than the story card's date. */
   created_at?: string | null;
+  /** A text made from a video's subtitles, which opens on Watch; missing for any other text. */
+  video?: VideoRef;
+  /** A text made from a podcast episode's transcript, which opens on Watch too; missing for any other text. */
+  podcast?: PodcastRef;
 };
+
+// A series' "Story so far": one English sentence per episode told, oldest first, and the whole days since the learner last finished an episode (null when none was), and the characters as of the episode before the one it's shown for.
+export type SoFar = { recaps: { episode: number; recap: string }[]; away_days: number | null; characters: StoryCharacter[] };
 
 // A story episode's recap in its own language: words like a line's, and the line's English.
 export type RecapLine = { english: string; words: Word[] };
@@ -369,6 +436,8 @@ export type ShelfStory = {
   // The same in the story's language, as words to tap, with that line's English. Null for an
   // episode written before it was asked for, and missing from a server older than it.
   last_recap_line?: RecapLine | null;
+  // Every earlier recap, for the series page's Story so far. Null on the Stories list's rows, and missing from a server older than it.
+  so_far?: SoFar | null;
   // X-Ray: the characters as of the last episode read. Missing from a server older than X-Ray.
   xray?: StoryCharacter[];
   next: ShelfText | null;
@@ -379,10 +448,13 @@ export type ShelfStory = {
 };
 
 export type Shelf = {
-  language: Language;
-  languages: { code: Language; name: string; ready: number }[];
+  language: GlossLanguage;
+  languages: { code: GlossLanguage; name: string; ready: number }[];
   texts: ShelfText[];
-  // Shelf texts being written now (a typed topic shows here until it's ready).
+  /** The learner's own pasted texts, a row of their own, oldest first; missing from a server older than them. */
+  own?: ShelfText[];
+  // Shelf texts being written now (a typed topic shows here until it's ready), and pasted texts
+  // being translated and recorded (reason 'own', its title as the topic).
   writing: { topic: string; reason: ShelfReason; form: Form; stage?: TextStage | null }[];
   story: ShelfStory | null;
 };
@@ -425,13 +497,13 @@ export type CastKind = 'man' | 'woman' | 'boy' | 'girl' | 'elder_man' | 'elder_w
 export type CastVoice = { voice: string; pitch: number };
 
 export type Settings = {
-  stretch_words: StretchWords; lines: Length; form: Form; language: Language;
+  stretch_words: StretchWords; lines: Length; form: Form; language: GlossLanguage;
   decks: Record<Language, string>; voices: Record<Language, Speakers>;
-  /** The deck of each gloss-only language, apart from `decks` so a feature that walks every language's deck never sees one; missing from a server older than Toki Pona. */
+  /** The deck of each language without voices, apart from `decks` so a feature that walks every language's deck never sees one; missing from a server older than Toki Pona. */
   glossOnlyDecks?: Partial<Record<GlossOnlyLanguage, string>>;
   common?: Partial<Record<Language, CommonCount>>;
   /** How each language is handled by the daily reading tasks other apps show (dailyTasks.ts); missing from a server older than the setting. */
-  daily_tasks?: Partial<Record<Language, DailyTaskMode>>;
+  daily_tasks?: Partial<Record<GlossLanguage, DailyTaskMode>>;
   /** How many rotating languages get a task a day (1 to 10). */
   daily_rotate_count?: number;
   /** Each language's story characters' voices (the defaults where none were chosen); missing from a server older than story voices. */
@@ -443,15 +515,39 @@ export type Settings = {
 /** The settings as the server sends them: `decks` holds every language, gloss-only ones included. */
 type ServerSettings = Omit<Settings, 'decks' | 'glossOnlyDecks'> & { decks?: Record<string, string> };
 
-/** The server's settings with each gloss-only language's deck moved out of `decks` (`splitDecks`). A server older than the deck setting sends no `decks`, and gets none. */
+/**
+ * The language shown in place of one this build doesn't know (`isKnownLanguage`): Thai, as the
+ * server does for a language it hides from an older app (server/reader languages.HIDDEN_LANGUAGES).
+ */
+export const FALLBACK_LANGUAGE: Language = 'th';
+
+/**
+ * The server's settings with each gloss-only language's deck moved out of `decks` (`splitDecks`),
+ * and every language this build doesn't know left out (`isKnownLanguage`), the reader's own
+ * language read as `FALLBACK_LANGUAGE`. A server older than the deck setting sends no `decks`, and
+ * gets none.
+ */
 export function settingsFromServer(raw: ServerSettings): Settings {
-  return (raw.decks ? { ...raw, ...splitDecks(raw.decks) } : raw) as Settings;
+  const known = {
+    ...raw,
+    language: isKnownLanguage(raw.language) ? raw.language : FALLBACK_LANGUAGE,
+    ...(raw.voices ? { voices: knownLanguagesOf(raw.voices) } : {}),
+    ...(raw.common ? { common: knownLanguagesOf(raw.common) } : {}),
+    ...(raw.daily_tasks ? { daily_tasks: knownLanguagesOf(raw.daily_tasks) } : {}),
+    ...(raw.cast ? { cast: knownLanguagesOf(raw.cast) } : {}),
+  };
+  return (raw.decks ? { ...known, ...splitDecks(knownLanguagesOf(raw.decks)) } : known) as Settings;
+}
+
+/** The shelf without the languages this build doesn't know in its language menu (`isKnownLanguage`). */
+export function shelfFromServer(raw: Shelf): Shelf {
+  return { ...raw, languages: raw.languages.filter((l) => isKnownLanguage(l.code)) };
 }
 
 // A change to the settings. A deck or voice named '' goes back to the default, and so does a
 // story character's voice set to null.
 export type SettingsChange = Partial<Omit<Settings, 'decks' | 'voices' | 'common' | 'cast'>> & {
-  decks?: Partial<Record<Language, string>>;
+  decks?: Partial<Record<GlossLanguage, string>>;
   voices?: Partial<Record<Language, Partial<Speakers>>>;
   common?: Partial<Record<Language, CommonCount>>;
   cast?: Partial<Record<Language, Partial<Record<CastKind, CastVoice | null>>>>;
@@ -472,7 +568,8 @@ export type DifficultyLevel = 'harder' | 'standard' | 'easier';
 export type InputTime = { days: number; languages: { language: Language; reading_seconds: number; listening_seconds: number; last_read_at: string | null }[] };
 
 // A line from a text read that uses a card's word (server reading_lines.py), for the card's answer side.
-export type ReadingLine = { text_id: number; title: string; line: string; english: string };
+/** `word`: the word as the line has it, to mark there; missing from a server older than it. */
+export type ReadingLine = { text_id: number; title: string; line: string; english: string; word?: string };
 
 export type Progress = {
   days: number;
@@ -531,6 +628,8 @@ export type AudioLesson = {
 
 /** A review on offer (server lesson.build_review): phrases noted in earlier lessons, and which lessons they're from. */
 export type LessonReview = { phrases: number; lessons: { title: string; count: number }[] };
+// Lines from your reading on offer (server/reader line_drill.py): how many lines, about how long, and from which texts.
+export type LinesDrillOffer = { lines: number; minutes: number; texts: { title: string; count: number }[] };
 
 // A text read to the end, to read or listen to again.
 export type PastText = {
@@ -595,7 +694,19 @@ export type QueuedNote = {
   spelling?: string;
   /** The other words a romanized or misspelled entry could be, for the owner to choose from. */
   alternatives?: { spelling: string; meaning: string }[];
+  /** Where a word added from a text was heard (src/reader/heardLine.ts); null for one typed in, absent from a server before it. */
+  heard?: QueuedHeard | null;
 };
+
+/**
+ * Where a word added from a text was heard, as the note queue keeps it (server/reader store.QueuedHeard):
+ * the note's Source, the text and line its clip is cut from (null for a line with none, a video's), and
+ * its `source::` tag ('' for none).
+ */
+export type QueuedHeard = { source: string; text_id: number | null; line: number | null; tag: string };
+
+/** A word sent to the note queue: the owner's own meaning ('' to leave it to Claude), and where it was heard. */
+export type QueueEntry = { entry: string; meaning: string; heard?: QueuedHeard };
 
 /** A word for a meaning typed in English (Quick add's "Don't know the word?"). */
 export type FoundWord = Schemas['FoundWordOut'];
@@ -660,7 +771,10 @@ export function createApi(
     addTopic: (name: string) => call<Topic>('POST', '/api/topics', { name }),
     suggestions: () => call<Suggestion[]>('GET', '/api/suggestions'),
     progress: () => call<Progress>('GET', '/api/progress'),
-    inputTime: () => call<InputTime>('GET', '/api/input-time'),
+    inputTime: async (): Promise<InputTime> => {
+      const out = await call<InputTime>('GET', '/api/input-time');
+      return { ...out, languages: out.languages.filter((l) => isKnownLanguage(l.language)) };
+    },
     markedWords: () => call<MarkedWord[]>('GET', '/api/words'),
     grammar: () => call<GrammarList>('GET', '/api/grammar'),
     drills: (points: string[], count: number) => call<DrillSet>('POST', '/api/drills', { points, count }),
@@ -668,7 +782,7 @@ export function createApi(
     noteQueue: () => call<NoteQueue>('GET', '/api/note-queue'),
     // These answer 202 with the queue, which `call` would drop.
     // `particle`: the learner's Thai polite ending, so a card's sentence is written as a man or a woman says it; ignored in other languages.
-    queueNotes: async (language: GlossLanguage, deck: string, entries: { entry: string; meaning: string }[], particle?: 'khrap' | 'kha') =>
+    queueNotes: async (language: GlossLanguage, deck: string, entries: QueueEntry[], particle?: 'khrap' | 'kha') =>
       (await send('POST', '/api/note-queue', { language, deck, entries, ...(language === 'th' && particle ? { particle } : {}) })).json() as Promise<NoteQueue>,
     retryQueuedNote: async (id: number) => (await send('POST', `/api/note-queue/${id}/retry`)).json() as Promise<NoteQueue>,
     // After the note is saved in the editor, or when the owner removes the word.
@@ -695,8 +809,23 @@ export function createApi(
     moreTopicExamples: async (id: number): Promise<GrammarTopic> => (await send('POST', `/api/grammar-topics/${id}/examples`)).json(),
     rewriteTopic: async (id: number): Promise<GrammarTopic> => (await send('POST', `/api/grammar-topics/${id}/rewrite`)).json(),
     deleteTopic: (id: number) => call<void>('DELETE', `/api/grammar-topics/${id}`),
-    // Every language's choices by point id (a point not set isn't listed), for Forms practice.
-    grammarChoices: () => call<{ choices: Record<string, GrammarChoice> }>('GET', '/api/grammar/choices'),
+    // Every language's choices by point id (a point not set isn't listed), for Forms practice. `defaults`: the
+    // points that are Know it only by the catalog's default, which aren't drilled (absent from an older server).
+    grammarChoices: () => call<{ choices: Record<string, GrammarChoice>; defaults?: string[] }>('GET', '/api/grammar/choices'),
+    // The grammar points Claude wrote, every language's, for `setWrittenPoints` (read with `parseWrittenPoints`).
+    writtenPoints: () => call<{ points: unknown[] }>('GET', '/api/grammar/written'),
+    // A point's lesson; asking for one that has none starts writing it. Rewrite asks for fresh examples.
+    grammarLesson: (id: string) => call<GrammarLesson>('GET', `/api/grammar/${encodeURIComponent(id)}/lesson`),
+    rewriteGrammarLesson: (id: string) => call<GrammarLesson>('POST', `/api/grammar/${encodeURIComponent(id)}/lesson`),
+    // The phone's practice answers (grammar_answers), so the server can tell when a practiced point is learned; one sent twice is kept once.
+    sendGrammarAnswers: (answers: GrammarAnswer[]) =>
+      call<{ saved: number }>('POST', '/api/grammar/answers', {
+        answers: answers.map((a) => ({ point: a.pointId, drill: a.drillId, kind: a.kind, correct: a.correct, answered_at: a.answeredAt })),
+      }),
+    // Automatic swaps not closed or undone yet, for the shelf's notice. A 409 from undo says which point was changed since.
+    grammarRotations: () => call<{ rotations: GrammarRotation[] }>('GET', '/api/grammar/rotations'),
+    dismissRotation: (id: number) => call<void>('POST', `/api/grammar/rotations/${id}/dismiss`),
+    undoRotation: (id: number) => call<void>('POST', `/api/grammar/rotations/${id}/undo`),
     setGrammar: (id: string, state: GrammarChoice) =>
       call<GrammarList>('PUT', `/api/grammar/${id}`, { state }),
     // "I know through N_" (Japanese): points at that JLPT level or easier become Know it unless practiced, harder ones Don't know it.
@@ -732,8 +861,10 @@ export function createApi(
     // With `story`, that story's episodes, first to last.
     // Audio lessons, newest first, and the languages the server can make them in. One is asked for by a scene and
     // made in the background (poll `lessons` until it's ready or failed).
-    lessons: (language?: Language) =>
-      call<{ languages: Language[]; lessons: AudioLesson[]; review?: LessonReview | null }>('GET', language === undefined ? '/api/lessons' : `/api/lessons?language=${language}`),
+    lessons: async (language?: Language) => {
+      const out = await call<{ languages: Language[]; lessons: AudioLesson[]; review?: LessonReview | null; lines?: LinesDrillOffer | null }>('GET', language === undefined ? '/api/lessons' : `/api/lessons?language=${language}`);
+      return { ...out, languages: out.languages.filter(isKnownLanguage) as Language[] };
+    },
     // `narrator`: an English voice for this lesson's narration; left out, the server's own.
     // `particle`: a Thai lesson's polite ending, khrap or kha; the server ignores it in other languages.
     // `phrases`: the learner's own words and phrases to teach (a cram's), up to 15, instead of ones
@@ -772,6 +903,30 @@ export function createApi(
       const response = await send('POST', '/api/lessons/review', { language, ...(narrator ? { narrator } : {}), ...(particle ? { particle } : {}) });
       return ((await response.json()) as { id: number }).id;
     },
+    // Makes Lines from your reading: lines of texts read lately, asked in English and answered by their own recordings, the slow ones with `slow` (no Claude call).
+    makeLinesDrill: async (language: Language, narrator?: string, particle?: 'khrap' | 'kha', slow = false) => {
+      const response = await send('POST', '/api/lessons/lines', { language, ...(narrator ? { narrator } : {}), ...(particle ? { particle } : {}), ...(slow ? { slow } : {}) });
+      return ((await response.json()) as { id: number }).id;
+    },
+    // Makes Your words: words picked from the deck on the phone (src/core/listenWords.ts), each said with a pause to recall
+    // it, then its meaning and an example; with `meaningFirst`, the meaning then a pause to say the word (no Claude call).
+    makeYourWords: async (language: Language, words: { text: string; english: string; example?: string; exampleEnglish?: string }[], meaningFirst: boolean, narrator?: string, particle?: 'khrap' | 'kha') => {
+      const body = {
+        language,
+        words: words.map((w) => ({ text: w.text, english: w.english, ...(w.example ? { example: w.example, example_english: w.exampleEnglish ?? '' } : {}) })),
+        meaning_first: meaningFirst,
+        ...(narrator ? { narrator } : {}),
+        ...(particle ? { particle } : {}),
+      };
+      const response = await send('POST', '/api/lessons/your-words', body);
+      return ((await response.json()) as { id: number }).id;
+    },
+    // A text's line as it was said: a podcast's cut from its episode, a Read & Listen text's own recording
+    // (server/reader routes/clips.py). A video's line has none (404).
+    lineClip: async (textId: number, line: number): Promise<Uint8Array> => {
+      const response = await send('GET', `/api/texts/${textId}/lines/${line}/clip`);
+      return new Uint8Array(await response.arrayBuffer());
+    },
     // A phrase of the lesson as said at normal speed, cut out for a card's Audio field.
     lessonPhraseAudio: async (id: number, index: number): Promise<Uint8Array> => {
       const response = await send('GET', `/api/lessons/${id}/phrases/${index}/audio`);
@@ -788,18 +943,53 @@ export function createApi(
     relisten: (listens: 0 | 1 | 3 = 3) => call<PastText[]>('GET', `/api/relisten?listens=${listens}`),
     // A finished text was heard again, through to its last line. Only counted: no reading, no difficulty change.
     // `key` is this listen's own id (`listenKey`), sent again with it if it's held and resent, so the server counts it once.
-    logListen: (textId: number, key?: string) => call<void>('POST', `/api/texts/${textId}/listen`, key ? { key } : undefined),
+    // `seconds` is how long it played, for the week's listening time (undefined for one held before it was kept).
+    logListen: (textId: number, seconds: number | undefined, key?: string) => call<void>('POST', `/api/texts/${textId}/listen`, {
+      ...(seconds === undefined ? {} : { seconds: Math.min(86_400, Math.max(0, Math.round(seconds))) }), ...(key ? { key } : {}),
+    }),
     // The text difficulty for the current language, from the next text written (reader/difficulty.ts); answers with `next` as progress does.
     setDifficulty: (level: DifficultyLevel) => call<Progress['next']>('PUT', '/api/difficulty', { level }),
     // The current language's shelf; asking also tops it up in the background.
     // With a language, that language's shelf only read (keeping it for offline): the reader's own language stays, and nothing is written for it.
-    shelf: (language?: Language) => call<Shelf>('GET', language ? `/api/shelf?language=${language}` : '/api/shelf'),
+    shelf: async (language?: GlossLanguage) => {
+      const shelf = await call<Shelf>('GET', language ? `/api/shelf?language=${language}` : '/api/shelf');
+      // The reader's language was set to one this build doesn't know (on a newer build elsewhere):
+      // its shelf would crash this one, so the fallback language's is shown, as the settings say.
+      if (!isKnownLanguage(shelf.language)) return shelfFromServer(await call<Shelf>('GET', `/api/shelf?language=${FALLBACK_LANGUAGE}`));
+      return shelfFromServer(shelf);
+    },
     // Writes a text on a typed topic in the background; it joins the shelf when it's ready.
-    writeAbout: (name: string, form: Form, model?: TextModel) => call<void>('POST', '/api/shelf/write', { name, form, ...(model ? { model } : {}) }),
+    writeAbout: (name: string, form: Form, model?: TextModel, genre: Genre = 'any') => call<void>('POST', '/api/shelf/write', { name, form, ...(model ? { model } : {}), ...genreChoice(genre) }),
     // Starts a new story in the current language ('' lets the server choose what it's about).
-    startStory: (about: string) => call<void>('POST', '/api/story', { about }),
+    startStory: (about: string, genre: Genre = 'any') => call<void>('POST', '/api/story', { about, ...genreChoice(genre) }),
+    // A pasted text: what adding it would give (its coverage, new words, parts and cost), then adding it.
+    ownTextPreview: (language: GlossLanguage, text: string, title: string) =>
+      call<OwnTextPreview>('POST', '/api/own-texts/preview', { language, text, title }),
+    addOwnText: (language: GlossLanguage, text: string, title: string) =>
+      call<Schemas['OwnAddedOut']>('POST', '/api/own-texts', { language, text, title }),
+    // A YouTube video's subtitles as a text (server/reader video.py): what adding it would give (its length,
+    // coverage, new words and cost), then adding it to the Your texts row, translated and glossed in the background.
+    videoPreview: (language: GlossLanguage, link: string) => call<VideoPreview>('POST', '/api/videos/preview', { language, link }),
+    addVideo: (language: GlossLanguage, link: string) => call<Schemas['VideoAddedOut']>('POST', '/api/videos', { language, link }),
+    // Podcasts (server/reader podcast.py): shows in Apple's directory, a show's episodes from its feed or an Apple
+    // Podcasts link, then what adding an episode with a transcript would give, and adding it to the Your texts row.
+    podcastSearch: (language: GlossLanguage, term: string) =>
+      call<Schemas['SearchOut']>('GET', `/api/podcasts/search?language=${language}&term=${encodeURIComponent(term)}`),
+    podcastEpisodes: (link: string) => call<PodcastEpisodes>('POST', '/api/podcasts/episodes', { link }),
+    // An episode with no transcript, transcribed by Azure in the background (its price is the episode's `transcribe_usd`),
+    // then asked about until it's ready.
+    transcribePodcast: (language: GlossLanguage, feed: string, guid: string) =>
+      call<Schemas['TranscriptStateOut']>('POST', '/api/podcasts/transcribe', { language, feed, guid }),
+    podcastTranscript: (feed: string, guid: string) =>
+      call<Schemas['TranscriptStateOut']>('GET', `/api/podcasts/transcript?feed=${encodeURIComponent(feed)}&guid=${encodeURIComponent(guid)}`),
+    podcastPreview: (language: GlossLanguage, feed: string, guid: string) => call<PodcastPreview>('POST', '/api/podcasts/preview', { language, feed, guid }),
+    addPodcast: (language: GlossLanguage, feed: string, guid: string) => call<Schemas['PodcastAddedOut']>('POST', '/api/podcasts', { language, feed, guid }),
     // The reader's language's stories, running first, then ended.
-    stories: () => call<{ language: Language; stories: StoryListItem[] }>('GET', '/api/stories'),
+    stories: async () => {
+      const out = await call<{ language: GlossLanguage; stories: StoryListItem[] }>('GET', '/api/stories');
+      // Stories in a language this build doesn't know (`shelf` above) aren't listed.
+      return isKnownLanguage(out.language) ? out : { language: FALLBACK_LANGUAGE, stories: [] };
+    },
     // One story for its own page: as the card has it (Last time, the next episode's practice words).
     story: (id: number) => call<StoryListItem>('GET', `/api/stories/${id}`),
     // Shows a running story on the shelf's card, in place of the one there.
@@ -824,8 +1014,19 @@ export function createApi(
     // `text` spoken by an Azure voice, as MP3 bytes: a card's recording, or a voice's sample. `language` is
     // the text's (th-TH, or a code: th), which a Multilingual voice would otherwise guess from the text.
     // `reading` is a Japanese word's KanaReading, said in its place where the server reads the kanji otherwise.
-    speech: async (text: string, voice: string, rate = 1, language?: string, reading?: string) =>
-      new Uint8Array(await (await send('POST', '/api/speech', { text, voice, rate, language, reading })).arrayBuffer()),
+    // `ipa` is said in the text's place, for a word its spelling doesn't say how to say (a Russian word told from another by stress alone).
+    // Native speakers' recordings of words on Wikimedia Commons (server/reader routes/native.py): each word's
+    // recordings, Lingua Libre's first, with the credit to keep; words beyond the first few come back
+    // `pending`, to ask again. Then one recording's audio, trimmed and leveled, as MP3 bytes.
+    nativeFind: (language: Language, words: string[]) => call<NativeFind>('POST', '/api/native/find', { language, words }),
+    // Your level (server/reader level.py): the language's studied words by frequency band, the share of
+    // everyday speech they make up, and one figure a study day for the trend. 404 for Toki Pona, 409
+    // before the language's deck has been read.
+    level: (language: GlossLanguage) => call<Level>('GET', `/api/level?language=${language}`),
+    nativeAudio: async (title: string) =>
+      new Uint8Array(await (await send('GET', `/api/native/audio?title=${encodeURIComponent(title)}`)).arrayBuffer()),
+    speech: async (text: string, voice: string, rate = 1, language?: string, reading?: string, ipa?: string) =>
+      new Uint8Array(await (await send('POST', '/api/speech', { text, voice, rate, language, reading, ipa })).arrayBuffer()),
     // One line a story character might say, spoken in `voice` at `pitch` (a percent change), as MP3
     // bytes: the Story characters screen's way to hear a choice. Thai's line has a man's ending or a woman's.
     castSample: async (language: Language, voice: string, pitch: number, gender: 'male' | 'female') =>
@@ -882,6 +1083,13 @@ export function createApi(
     // The owner's own writing, checked by Claude on their tap (production.py). Never kept, never graded.
     checkWriting: (request: WritingRequest) => call<WritingCheck>('POST', '/api/production/check', request),
     retell: (textId: number, attempt: string) => call<RetellCheck>('POST', `/api/texts/${textId}/retell`, { attempt }),
+    // The writing journal (journal.py): the language's entries, the kinds of mistake their first checks found
+    // in the last `days` days (0: all time) and the day's idea; an entry checked and kept; one entry; a delete.
+    journal: (language: Language, days?: number) =>
+      call<JournalHome>('GET', `/api/journal?language=${language}${days === undefined ? '' : `&days=${days}`}`),
+    checkJournal: (request: JournalCheckRequest) => call<JournalEntry>('POST', '/api/journal/check', request),
+    journalEntry: (id: number) => call<JournalEntry>('GET', `/api/journal/${id}`),
+    deleteJournalEntry: (id: number) => call<void>('DELETE', `/api/journal/${id}`),
     // Sentences to say, one a word; more are written in the background. `writing` is false when the server can't write any.
     sentences: (language: Language, count: number) =>
       call<{ sentences: SentencePrompt[]; writing: boolean }>('POST', '/api/sentences', { language, count }),
@@ -931,6 +1139,10 @@ export type Api = ReturnType<typeof createApi>;
 // The longest a typed topic and a story's subject may be (WriteIn and StoryIn in server/reader routes/topics.py).
 // The server refuses longer with a 422 whose detail is a list, so the fields stop at these instead.
 export const MAX_TOPIC_CHARS = 150;
+// The most a pasted text may hold (server/reader own_text.py, MAX_CHARS); the server refuses more, saying how much there is.
+export const MAX_OWN_TEXT_CHARS = 30_000;
+// A pasted text's title (routes/own_texts.py, OwnTextIn.title).
+export const MAX_OWN_TITLE_CHARS = 150;
 export const MAX_STORY_ABOUT_CHARS = 200;
 
 export async function errorMessage(response: Response): Promise<string> {

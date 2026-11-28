@@ -1,17 +1,18 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import {
   ApiError, type Api, type DifficultyLevel, type Progress, type Settings, type SettingsChange, type StretchWords,
 } from '../../reader/api';
 import { LEVEL_HELP, LEVEL_OPTIONS, levelOf } from '../../reader/difficulty';
 import { grammarSummary } from '../../reader/grammar';
-import { LANGUAGES } from '../../reader/languages';
+import { deckOf, glossInfo, splitDecks, spokenLanguage } from '../../reader/languages';
 import { DEFAULT_REGISTER, REGISTER_LEVELS, type RegisterLevel } from '../../reader/registerLevel';
 import { describeProgress } from '../../reader/progress';
 import { voicesSummary } from '../../reader/voiceSlots';
-import { Card, ErrorNote, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, Select } from '../kit';
+import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Select } from '../kit';
 import { CommonWords } from './ReadCommonWords';
+import { LevelCard } from './ReadLevel';
 import { space, type, useTheme, readable } from '../theme';
 
 /** The card a change was made in, where its failure is shown. */
@@ -20,10 +21,10 @@ type FailureArea = 'words' | 'stretch' | 'difficulty' | 'register';
 /**
  * One language's Read & Listen settings, the ones set once and rarely changed
  * (docs/read-and-listen/architecture.md, Shelf): its deck, common words, voices and grammar,
- * practice words, text difficulty, and how reading is going.
+ * practice words, text difficulty, and how reading is going, under the card for Your level.
  * Opened from the shelf's gear button; the language is the one the shelf is showing.
  */
-export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, onVocabCheck }: {
+export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, onVocabCheck, onLevel }: {
   api: Api;
   /** Franki's decks, to choose the language's deck from. */
   deckNames: string[];
@@ -33,8 +34,9 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
   onGrammar: () => void;
   /** The vocabulary check, which suggests the common-words setting. */
   onVocabCheck: () => void;
+  /** Your level, from the card at the top. */
+  onLevel: () => void;
 }) {
-  const c = useTheme();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [grammar, setGrammar] = useState<string | null>(null);
@@ -64,7 +66,14 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
     if (!settings) return;
     const before = settings;
     const mine = ++settingSeq.current;
-    setSettings({ ...settings, ...update, decks: { ...settings.decks, ...update.decks }, voices: settings.voices, cast: settings.cast, common: { ...settings.common, ...update.common } });
+    // A Toki Pona deck is kept apart from the spoken languages' (`glossOnlyDecks`), as the server's answer will have it.
+    const picked = update.decks ? splitDecks(update.decks as Record<string, string>) : undefined;
+    setSettings({
+      ...settings, ...update,
+      decks: { ...settings.decks, ...picked?.decks },
+      ...(picked?.glossOnlyDecks ? { glossOnlyDecks: { ...settings.glossOnlyDecks, ...picked.glossOnlyDecks } } : {}),
+      voices: settings.voices, cast: settings.cast, common: { ...settings.common, ...update.common },
+    });
     setFailed(null);
     try {
       const saved = await api.updateSettings(update);
@@ -91,8 +100,10 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
   };
 
   const language = settings?.language;
-  const name = language ? LANGUAGES[language].name : '';
-  const voices = language ? settings?.voices?.[language] : undefined;
+  const name = language ? glossInfo(language).name : '';
+  // Toki Pona has no voices, so no voices or grammar rows and no common-words setting.
+  const spoken = spokenLanguage(language);
+  const voices = spoken ? settings?.voices?.[spoken] : undefined;
   const failure = (at: FailureArea) => (failed?.at === at ? <ErrorNote message={failed.message} /> : null);
 
   return (
@@ -103,12 +114,13 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
         keyboardShouldPersistTaps="handled"
       >
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {!settings && !error ? <ActivityIndicator color={c.accent} style={{ marginTop: space.xl }} /> : null}
+        {!settings && !error ? <Loading /> : null}
 
         {settings && language ? (
           <>
+            <LevelCard api={api} language={language} onOpen={onLevel} />
             <Section
-              title="Words and voices"
+              title={spoken ? 'Words and voices' : 'Words'}
             >
               <Card>
                 {/* `decks` is missing from a server older than the deck setting. */}
@@ -116,8 +128,8 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
                   <>
                     <Select
                       label="Deck"
-                      options={deckNames.includes(settings.decks[language]) ? deckNames : [settings.decks[language], ...deckNames]}
-                      value={settings.decks[language]}
+                      options={deckNames.includes(deckOf(settings, language) ?? '') ? deckNames : [deckOf(settings, language) ?? '', ...deckNames]}
+                      value={deckOf(settings, language) ?? ''}
                       onChange={(deck) => change({ decks: { [language]: deck } }, 'words')}
                     />
                     <Help>Words come from this deck and its subdecks. Texts already waiting were written from the old one.</Help>
@@ -126,14 +138,16 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
                 <CommonWords settings={settings} onChange={(count) => change({ common: { [language]: count } }, 'words')} />
                 {failure('words')}
               </Card>
-              <Group>
-                {/* Thai counts only its deck, so it has no common words to check. */}
-                {settings.common?.[language] !== undefined ? (
-                  <NavRow first label="Vocabulary check" detail="20 questions to see how many common words you know" onPress={onVocabCheck} />
-                ) : null}
-                <NavRow first={settings.common?.[language] === undefined} label="Voices" detail={voicesSummary(voices) ?? 'The voices texts are read in'} onPress={onVoices} />
-                <NavRow label="Grammar" detail={grammar ?? 'Practice or avoid'} onPress={onGrammar} />
-              </Group>
+              {spoken ? (
+                <Group>
+                  {/* Thai counts only its deck, so it has no common words to check. */}
+                  {settings.common?.[spoken] !== undefined ? (
+                    <NavRow first label="Vocabulary check" detail="20 questions to see how many common words you know" onPress={onVocabCheck} />
+                  ) : null}
+                  <NavRow first={settings.common?.[spoken] === undefined} label="Voices" detail={voicesSummary(voices) ?? 'The voices texts are read in'} onPress={onVoices} />
+                  <NavRow label="Grammar" detail={grammar ?? 'Practice or avoid'} onPress={onGrammar} />
+                </Group>
+              ) : null}
             </Section>
 
             <Section

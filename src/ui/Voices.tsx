@@ -2,7 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutputWake } from './useOutputWake';
-import { ActivityIndicator, Alert, AppState, ScrollView } from 'react-native';
+import { Alert, AppState, ScrollView } from 'react-native';
 import {
   azureVoiceName, chosenVoice, deckLanguages, defaultRate, voiceQuality, voicesIn, VOICE_RATES,
   type DeckLanguage, type PhoneVoice, type VoiceChoice, type VoiceSettings,
@@ -12,10 +12,12 @@ import { RECORDING_RATE } from '../core/recording';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
+import { LANGUAGES } from '../reader/languages';
 import { searchVoices } from '../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from './AzureVoices';
-import { CheckRow, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments } from './kit';
-import { space, useTheme, readable } from './theme';
+import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments } from './kit';
+import { NativeRecordingsSetting } from './NativeRecordingsSetting';
+import { space, readable } from './theme';
 import { stopSpeechIfRunning } from './usePhoneSpeech';
 
 const DOWNLOAD_HELP =
@@ -28,7 +30,7 @@ const DOWNLOAD_HELP =
  * back from the background, so a voice just downloaded in iOS Settings shows up.
  */
 /** The repo these screens use: the voice choices live in SQLite, and an Azure voice is copied to the Anki collection for the MCP. */
-type VoicesRepo = Repo & Pick<AnkiLink, 'setAnkiAudioVoice'>;
+type VoicesRepo = Repo & Pick<AnkiLink, 'setAnkiAudioVoice' | 'ankiNativeRecordings' | 'setAnkiNativeRecordings'>;
 
 function useVoiceChoices(repo: VoicesRepo) {
   const [languages, setLanguages] = useState<DeckLanguage[]>();
@@ -102,7 +104,6 @@ function summary(lang: DeckLanguage, voices: PhoneVoice[], settings: VoiceSettin
 
 /** Settings > Voices: each language the decks are read aloud in, with its voice and speed. */
 export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (key: string) => void }) {
-  const c = useTheme();
   const { languages, voices, settings, error, retry } = useVoiceChoices(repo);
   return (
     <Screen title="Voices">
@@ -125,11 +126,12 @@ export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (ke
               ))}
             </Group>
           ) : languages ? (
-            <Help>None of your decks are read aloud yet. A deck shows up here once its notes have a Language, or its card template reads them aloud with Anki's tts filter.</Help>
+            <EmptyState icon="speaker.wave.2" title="No decks are read aloud yet" body="A deck shows up here once its notes have a Language, or its card template reads them aloud with Anki's tts filter." />
           ) : error ? (
             <ErrorNote message={error} onRetry={retry} />
-          ) : <ActivityIndicator color={c.accent} style={{ marginTop: space.xl }} />}
+          ) : <Loading />}
         </Section>
+        {languages?.length ? <NativeRecordingsSetting repo={repo} languages={languages.filter((l) => l.key in LANGUAGES)} /> : null}
       </ScrollView>
     </Screen>
   );
@@ -141,7 +143,6 @@ export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (ke
  * reads a word from the decks with it.
  */
 export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; api: Api | null; languageKey: string }) {
-  const c = useTheme();
   const { languages, voices, settings, choose, error, retry } = useVoiceChoices(repo);
   const lang = languages?.find((l) => l.key === languageKey);
   const azure = useAzureVoices(api, lang?.key);
@@ -154,7 +155,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
       <Screen title="">
         {languages ? (
           <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
-            <Help>No deck is read aloud in this language anymore.</Help>
+            <EmptyState icon="speaker.slash" title="No deck is read aloud in this language anymore" />
           </ScrollView>
         ) : <Loading error={error} onRetry={retry} />}
       </Screen>
@@ -181,7 +182,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
           ) : azure.error ? (
             <ErrorNote message={azure.error} onRetry={azure.retry} />
           ) : !azure.voices ? (
-            <ActivityIndicator color={c.accent} style={{ marginVertical: space.l }} />
+            <Loading />
           ) : (
             <>
               <Group accessibilityRole="radiogroup">

@@ -17,9 +17,10 @@ from franki_reader import cast, store
 from franki_reader.app import MAX_WRONG, client_source, create_app
 from franki_reader.engine import Engine
 from franki_reader.gateway import AnkiUnavailable
-from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, TEXT_LANGUAGES, Code
+from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, SPEAKING_LANGUAGES, Code
 from franki_reader.lexicon import Entry
-from franki_reader.routes import views
+from franki_reader.routes import health, own_texts, views
+from franki_reader.routes import settings as settings_routes
 from franki_reader.status import DeckDue, DueStatus, LearningLater, StudyDay
 from franki_reader.store import Settings
 from franki_reader.tts import SLOW_RATE, Spoken
@@ -121,7 +122,7 @@ def test_next_text_returns_the_server_split_lines() -> None:
     assert text["title"] == "At the stall"
     first_line = text["lines"][0]
     assert first_line["speaker"] == "A"
-    assert [w["text"] for w in first_line["words"]][:3] == ["ฉัน", "อยาก", "กิน"]
+    assert [w["text"] for w in first_line["words"]][:3] == ["ผม", "อยาก", "กิน"]
     assert text["stretch"] == ["ข้าวเหนียวมะม่วง"]
 
 
@@ -348,6 +349,8 @@ DECKS = {
     "en": "👅 Languages::🗽 English",
     "tok": "👅 Languages::🙂 toki pona",
 }
+# A hidden language's deck isn't reported either (languages.HIDDEN_LANGUAGES).
+DECKS = {code: deck for code, deck in DECKS.items() if code not in HIDDEN_LANGUAGES}
 # How many common words each language counts as known when none was chosen (not Thai: deck only).
 COMMON = {
     "es": 10000,
@@ -425,7 +428,10 @@ VOICES = {
 }
 
 # Every language rotates until chosen otherwise (read_plan.DEFAULT_MODE).
-DAILY_TASKS = {code: "rotate" for code in TEXT_LANGUAGES if code not in HIDDEN_LANGUAGES}
+# Toki Pona has no daily task until one is chosen for it (read_plan.default_mode).
+DAILY_TASKS = {
+    code: "off" if code == "tok" else "rotate" for code in LANGUAGES if code not in HIDDEN_LANGUAGES
+}
 
 # What the first story character of each kind is given in each language when nothing was chosen.
 CAST = {
@@ -561,8 +567,8 @@ def test_input_time_lists_each_language_read_with_its_week() -> None:
 def test_progress_reports_how_well_the_known_words_were_recognized() -> None:
     c = client()
     assert c.get("/api/progress", headers=AUTH).json()["recognition"] is None
-    # ฉัน is known and in the text; ทอน isn't known, so looking it up doesn't count.
-    read(c, "about_right", [], glossed=["ฉัน", "ทอน"])
+    # ผม is known and in the text; ทอน isn't known, so looking it up doesn't count.
+    read(c, "about_right", [], glossed=["ผม", "ทอน"])
     r = c.get("/api/progress", headers=AUTH).json()["recognition"]
     assert r["texts"] == 1
     assert r["looked_up_types"] == 1 and r["known_types"] > 1
@@ -668,7 +674,7 @@ def test_past_texts_lists_texts_read_to_the_end_and_serves_them_again() -> None:
 
     again = c.get(f"/api/texts/{past['id']}", headers=AUTH).json()
     assert again["title"] == "At the stall"
-    assert [w["text"] for w in again["lines"][0]["words"]][:3] == ["ฉัน", "อยาก", "กิน"]
+    assert [w["text"] for w in again["lines"][0]["words"]][:3] == ["ผม", "อยาก", "กิน"]
     assert c.get("/api/texts/999", headers=AUTH).status_code == 404
     assert c.get("/api/texts").status_code == 401
 
@@ -779,6 +785,7 @@ class FakeSpeech:
     def __init__(self) -> None:
         self.spoken: list[tuple[str, str, float, str | None]] = []
         self.readings: list[str | None] = []
+        self.ipas: list[str | None] = []
 
     async def voices(self) -> list[dict[str, Any]]:
         return [
@@ -819,9 +826,11 @@ class FakeSpeech:
         rate: float = 1.0,
         language: str | None = None,
         reading: str | None = None,
+        ipa: str | None = None,
     ) -> bytes:
         self.spoken.append((text, voice, rate, language))
         self.readings.append(reading)
+        self.ipas.append(ipa)
         return b"ID3" + text.encode()
 
 
@@ -920,6 +929,20 @@ def test_a_japanese_card_is_recorded_from_its_reading_where_sudachi_reads_it_oth
     assert speech.readings == ["こんにち", None, None, None]
 
 
+def test_a_word_can_be_said_from_its_ipa() -> None:
+    speech = FakeSpeech()
+    c = voice_client(speech)
+    dmitry = "ru-RU-DmitryNeural"
+    body = {"text": "замок", "voice": dmitry, "ipa": "zɐˈmok"}
+    assert c.post("/api/speech", json=body, headers=AUTH).status_code == 200
+    c.post("/api/speech", json={"text": "замок", "voice": dmitry}, headers=AUTH)
+    assert speech.ipas == ["zɐˈmok", None]
+    # The text is still what's billed and what the voice is given around the IPA.
+    assert speech.spoken[0][0] == "замок"
+    too_long = {"text": "замок", "voice": dmitry, "ipa": "z" * 201}
+    assert c.post("/api/speech", json=too_long, headers=AUTH).status_code == 422
+
+
 def test_conjugates_japanese_verbs_for_the_forms_field() -> None:
     c = voice_client(FakeSpeech())
     body = {"verbs": [{"entry": "帰る", "reading": "かえる"}, {"entry": "劇団"}]}
@@ -970,6 +993,7 @@ def test_a_cards_recording_counts_in_the_costs_and_a_failed_one_doesnt() -> None
         rate: float = 1.0,
         language: str | None = None,
         reading: str | None = None,
+        ipa: str | None = None,
     ) -> bytes:
         raise SpeechError("Azure didn't answer.")
 
@@ -995,16 +1019,63 @@ def test_calls_with_no_section_of_their_own_are_counted_in_other_calls() -> None
     store.save_call_cost(conn, "word_lookup", "es", NOW, 0.25)
     store.save_call_cost(conn, "rare_words", "en", NOW, 1.0)
     store.save_call_cost(conn, "cram_themes", "de", NOW, 9.0)  # has its own section
+    # A grammar lesson: Claude writes it (one call), then each example is recorded as a clip with
+    # no Claude call, which is Azure's audio and not another call.
+    store.save_call_cost(conn, "grammar_lessons", "th", NOW, 0.125)
+    store.save_call_cost(conn, "grammar_lessons", "th", NOW, 0.0, 300_000)
+    store.save_call_cost(conn, "grammar_lessons", "th", NOW, 0.0, 100_000)
     costs = c.get("/api/costs", headers=AUTH).json()
     assert costs["other_calls"] == {
-        "asked": 3,
-        "cost_usd": 1.5,
+        "asked": 4,
+        "cost_usd": 1.625,
+        "audio_chars": 400_000,
+        "azure_usd": 6.0,  # $15 per million characters
         "features": [
-            {"feature": "rare_words", "asked": 1, "cost_usd": 1.0},
-            {"feature": "word_lookup", "asked": 2, "cost_usd": 0.5},
+            # Most expensive first, Azure included: 0.125 + 6.0.
+            {
+                "feature": "grammar_lessons",
+                "asked": 1,
+                "cost_usd": 0.125,
+                "audio_chars": 400_000,
+                "azure_usd": 6.0,
+            },
+            {
+                "feature": "rare_words",
+                "asked": 1,
+                "cost_usd": 1.0,
+                "audio_chars": 0,
+                "azure_usd": 0,
+            },
+            {
+                "feature": "word_lookup",
+                "asked": 2,
+                "cost_usd": 0.5,
+                "audio_chars": 0,
+                "azure_usd": 0,
+            },
         ],
     }
     assert costs["cram_themes"] == {"asked": 1, "cost_usd": 9.0}
+
+
+def test_a_feature_with_only_clips_in_other_calls_shows_their_audio_and_no_calls() -> None:
+    conn = store.connect(":memory:")
+    engine = Engine(conn, ScriptedModel(IN_RANGE).ask_for, None, lambda: NOW, random.Random(1))
+    c = started(create_app(engine, "open sesame"))
+    # The lesson was written before the window; only its examples were recorded in it.
+    store.save_call_cost(conn, "grammar_lessons", "th", NOW - timedelta(days=60), 0.125)
+    store.save_call_cost(conn, "grammar_lessons", "th", NOW, 0.0, 2_000)
+    other = c.get("/api/costs", headers=AUTH).json()["other_calls"]
+    assert other["asked"] == 0 and other["audio_chars"] == 2_000 and other["azure_usd"] == 0.03
+    assert other["features"] == [
+        {
+            "feature": "grammar_lessons",
+            "asked": 0,
+            "cost_usd": 0.0,
+            "audio_chars": 2_000,
+            "azure_usd": 0.03,
+        }
+    ]
 
 
 def test_says_what_to_set_when_there_is_no_azure_key() -> None:
@@ -1124,6 +1195,17 @@ def shelf_settled(c: TestClient, want: int) -> Any:
 def write_asked(c: TestClient, name: str = "Haggling", form: str = "story") -> None:
     answer = c.post("/api/shelf/write", json={"name": name, "form": form}, headers=AUTH)
     assert answer.status_code == 202 and answer.json() == {"writing": True, "topic": name}
+
+
+def test_the_genre_asked_for_reaches_the_prompt_and_a_bad_one_is_refused() -> None:
+    model = ScriptedModel(IN_RANGE)
+    c = client(model)
+    asked = c.post("/api/shelf/write", json={"name": "Haggling", "genre": "mystery"}, headers=AUTH)
+    assert asked.status_code == 202
+    shelf_settled(c, 1)
+    assert "Genre: write a mystery" in str(model.messages_seen[0])
+    bad = c.post("/api/shelf/write", json={"name": "x", "genre": "nonsense"}, headers=AUTH)
+    assert bad.status_code == 422
 
 
 def test_a_text_is_written_by_the_model_asked_for_and_the_shelf_says_which() -> None:
@@ -1269,6 +1351,12 @@ def test_a_story_is_started_and_its_episodes_are_listed_once_read() -> None:
     second = c.get(f"/api/texts/{story['next']['id']}", headers=AUTH).json()
     last_time = second["last_time"]
     assert last_time["recap"] == "Noi opens." and last_time["line"]["english"] == "I eat."
+    # The series' recaps so far, with the days since an episode was last finished (the app opens its
+    # Welcome back recap after a week away), on the episode and on the story's card.
+    so_far = {"recaps": [{"episode": 1, "recap": "Noi opens."}], "away_days": 0, "characters": []}
+    assert second["so_far"] == so_far
+    assert story["so_far"] == so_far
+    assert "so_far" not in full
 
 
 def test_the_shelf_and_stories_answer_writing_when_a_story_has_no_episode_waiting() -> None:
@@ -1286,6 +1374,23 @@ def test_the_shelf_and_stories_answer_writing_when_a_story_has_no_episode_waitin
         time.sleep(0.02)
     listed = c.get("/api/stories", headers=AUTH).json()["stories"]
     assert [(s["id"], s["writing"]) for s in listed] == [(story.id, False)]
+
+
+def test_a_series_keeps_the_genre_it_was_started_with_for_its_episodes() -> None:
+    model = ScriptedModel(
+        {**IN_RANGE, "series": "Noi's stall", "cast": "Noi.", "recap": "Noi opens.", "choices": []}
+    )
+    c = client(model)
+    started = c.post("/api/story", json={"about": "", "genre": "horror"}, headers=AUTH)
+    assert started.status_code == 202
+    deadline = time.time() + 10
+    while c.get("/api/shelf", headers=AUTH).json()["story"]["next"] is None:
+        assert time.time() < deadline
+        time.sleep(0.02)
+    assert "Genre: write a mild horror story" in str(model.messages_seen[0])
+    plain = c.post("/api/story", json={"about": "a noodle stall"}, headers=AUTH)
+    assert plain.status_code == 202
+    assert c.post("/api/story", json={"genre": "nonsense"}, headers=AUTH).status_code == 422
 
 
 def test_a_story_episodes_choices_are_shown_and_the_pick_is_recorded_until_it_is_read() -> None:
@@ -1420,7 +1525,7 @@ def test_status_says_whats_due_and_whether_a_text_is_waiting() -> None:
         "read_and_listen": {"language": "th", "name": "Thai", "waiting": 0, "last_read_at": None},
         "read_and_listen_languages": [
             {"language": code, "name": LANGUAGES[code].name, "waiting": 0, "last_read_at": None}
-            for code in TEXT_LANGUAGES
+            for code in LANGUAGES
             if code not in HIDDEN_LANGUAGES
         ],
         "study_days": [
@@ -1645,20 +1750,28 @@ def test_only_the_passphrase_reports_crams_and_a_bad_one_is_refused() -> None:
     assert c.put("/api/franki-crams", json=too_many, headers=AUTH).status_code == 422
 
 
-@pytest.mark.parametrize("hidden", ["ja", "en"])
+def hide_languages(monkeypatch: pytest.MonkeyPatch, hidden: frozenset[Code]) -> None:
+    """Sets languages.HIDDEN_LANGUAGES in every module that reads it."""
+    for module in (store, views, settings_routes, health, own_texts):
+        monkeypatch.setattr(module, "HIDDEN_LANGUAGES", hidden)
+
+
+@pytest.mark.parametrize("hidden", ["ja", "en", "tok"])
 def test_a_new_language_is_hidden_from_the_app_until_its_build_has_it(
     hidden: Code, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # An app built before a language has no entry for it and crashes on one, so a saved setting
-    # for it reads as Thai and the shelf doesn't list it (languages.HIDDEN_LANGUAGES).
-    monkeypatch.setattr(store, "HIDDEN_LANGUAGES", frozenset({hidden}))
-    monkeypatch.setattr(views, "HIDDEN_LANGUAGES", frozenset({hidden}))
+    # for it reads as Thai, and neither the shelf nor the settings name it (languages.HIDDEN_LANGUAGES).
+    hide_languages(monkeypatch, frozenset({hidden}))
     conn = store.connect(":memory:")
     store.save_snapshot(conn, ENTRIES, NOW)
     store.save_settings(conn, Settings(language=hidden))
     engine = Engine(conn, ScriptedModel(IN_RANGE).ask_for, None, lambda: NOW, random.Random(1))
     c = started(create_app(engine, "open sesame"))
-    assert c.get("/api/settings", headers=AUTH).json()["language"] == "th"
+    settings = c.get("/api/settings", headers=AUTH).json()
+    assert settings["language"] == "th"
+    assert hidden not in settings["decks"]
+    assert hidden not in settings["daily_tasks"]
     shelf = c.get("/api/shelf", headers=AUTH).json()
     assert shelf["language"] == "th"
     assert hidden not in [language["code"] for language in shelf["languages"]]
@@ -1706,18 +1819,26 @@ def test_glosses_work_for_toki_pona_with_no_lemmatizer_voices_or_common_list() -
     assert all(w["status"] == "known" for w in words if w["status"])
 
 
-def test_toki_pona_only_glosses_so_it_has_no_voices_shelf_or_daily_task() -> None:
+def test_toki_pona_is_on_the_shelf_and_in_daily_tasks_but_has_no_voices_or_common_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hide_languages(monkeypatch, frozenset())
     c = client()
     settings = c.get("/api/settings", headers=AUTH).json()
     assert settings["decks"]["tok"] == "👅 Languages::🙂 toki pona"
-    for key in ("voices", "cast", "common", "daily_tasks"):
+    for key in ("voices", "cast", "common"):
         assert "tok" not in settings[key]
+    assert settings["daily_tasks"]["tok"] == "off"
     shelf = c.get("/api/shelf", headers=AUTH).json()
-    assert "tok" not in [language["code"] for language in shelf["languages"]]
-    for change in ({"language": "tok"}, {"common": {"tok": 250}}, {"daily_tasks": {"tok": "off"}}):
+    assert "tok" in [language["code"] for language in shelf["languages"]]
+    assert c.patch("/api/settings", json={"language": "tok"}, headers=AUTH).status_code == 200
+    for change, said in (
+        ({"common": {"tok": 250}}, "always counts its particles"),
+        ({"voices": {"tok": {"male": "en-US-GuyNeural"}}}, "has no voices"),
+    ):
         refused = c.patch("/api/settings", json=change, headers=AUTH)
         assert refused.status_code == 422
-        assert "only glosses card sentences" in refused.json()["detail"]
+        assert said in refused.json()["detail"]
 
 
 def test_glosses_arent_ready_for_a_language_whose_deck_hasnt_been_read() -> None:
@@ -1962,10 +2083,10 @@ def test_a_sample_or_scene_counts_as_a_recording_and_needs_azure() -> None:
     assert c.post("/api/cast/scene", json={"language": "ru"}).status_code == 401
 
 
-def test_every_language_has_a_scene() -> None:
+def test_every_speaking_language_has_a_scene() -> None:
     from franki_reader.cast_samples import SCENES, sample_line
 
-    assert set(SCENES) == set(TEXT_LANGUAGES)
+    assert set(SCENES) == set(SPEAKING_LANGUAGES)
     assert all(all(line.strip() for line in lines) for lines in SCENES.values())
     assert sample_line("th", "male") != sample_line("th", "female")
 
@@ -1984,7 +2105,7 @@ def test_audit_lists_and_reads_a_shown_text_for_review() -> None:
     assert detail["title"] == "At the stall"
     assert detail["practice_words"] == ["ข้าวเหนียวมะม่วง"]
     first = detail["lines"][0]
-    assert first["speaker"] == "A" and first["text"].startswith("ฉันอยากกิน")
+    assert first["speaker"] == "A" and first["text"].startswith("ผมอยากกิน")
     assert first["english"] and isinstance(first["unknown"], list)
     assert first["quotes"] == []
     assert detail["readings"] == []

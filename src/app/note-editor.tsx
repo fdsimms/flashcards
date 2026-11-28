@@ -13,7 +13,7 @@ import { DECKS_PATH } from '../ui/tabPaths';
  */
 export default function NoteEditorRoute() {
   const router = useRouter();
-  const { repo, decks, finishNoteEditor } = useApp();
+  const { repo, decks, finishNoteEditor, undo } = useApp();
   const recorder = useRecorder();
   const { noteId, deck, model, fields, fieldNotes, tags, choice } = useLocalSearchParams<{ noteId?: string; deck?: string; model?: string; fields?: string; fieldNotes?: string; tags?: string; choice?: string }>();
   const filled = useMemo(() => {
@@ -40,6 +40,8 @@ export default function NoteEditorRoute() {
       recorder={recorder}
       onCardsChanged={() => { result.current ??= { cardsChanged: true }; }}
       onSaved={(note) => { result.current = { saved: note }; }}
+      onRecorded={(change) => undo.record(change)}
+      onAmend={undo.amend}
       onClose={(r) => { if (r) result.current = r; leaveScreen(router, DECKS_PATH); }}
     />
   );

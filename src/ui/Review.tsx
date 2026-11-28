@@ -9,8 +9,8 @@ import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type Fi
 import { autoplayFor, canRecordYourself, isOmnilanguage, playbackFor, renderCard, speechLangFor, type Playback } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
-import { availableFonts } from '../core/fontDownloads';
-import { cardFontFor, isBundled } from '../core/fonts';
+import { availableFont, availableFonts } from '../core/fontDownloads';
+import { cardFontFor, isBundled, languageChoice } from '../core/fonts';
 import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
 import { boostFor } from '../core/priority';
 import { answerParams, isSkillNote } from '../core/skillTag';
@@ -29,6 +29,7 @@ import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../cor
 import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, sessionSummary, upNext, type AnswerRecord, type CardAction } from '../core/session';
 import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
+import { DEFAULT_QUIET_CHOICE, isListeningCard, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
 import { vacationPlan } from '../core/vacation';
 import { durationText } from '../core/stats';
 import { secondsPerCard } from '../core/todaySummary';
@@ -36,7 +37,6 @@ import { wantedLines } from '../core/synonyms';
 import { cardDocument, renderTemplateCard, sideAudio } from '../core/template';
 import type { TtsTag } from '../core/tts';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType } from '../core/types';
-import type { AnkiUndo } from '../anki/writeback';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
@@ -47,6 +47,8 @@ import { mediaBaseUri, mediaFileUri } from '../media/mediaFiles';
 import { mathjaxUri } from '../media/mathjax';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardFontScope, useFontSettings } from './AppFont';
+import { useTextFont, useTextSize } from './textMenu';
+import { textScale } from '../reader/fonts';
 import { CardWebView } from './CardWebView';
 import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
@@ -59,8 +61,11 @@ import { stateChip } from '../core/stateChip';
 import { isLiveLeech } from '../core/leechRecovery';
 import { useCardGlosses, type CardGlossing } from './useCardGlosses';
 import { useReadingLines } from './useReadingLines';
-import { withReadingLine } from '../reader/readingLines';
+import { lineWord, withReadingLine } from '../reader/readingLines';
 import { capDays } from '../core/cram';
+import { QuietChip } from './QuietChip';
+import { chooseQuietLength } from './quietSheet';
+import { saveQuiet, useQuiet } from './quietPrefs';
 import { useVacationPrefs } from './vacationPrefs';
 import { useCrams } from './useCrams';
 import { useStudyDay } from './useStudyDay';
@@ -70,13 +75,15 @@ import { wordsToUse, type WordToUse } from '../reader/production';
 import { headword, type DrillRequest } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import { SkillBackButton, SkillDrillCard, SkillDrillFooter, useSkillDrill, type Drill } from './SkillDrill';
-import { AspectQuestion, AspectResult, useAspectCheck } from './AspectCheck';
+import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { useSkillRelease } from './useSkillRelease';
 import { drillOfTags, knownHeadwords, skillLanguageDeck, skillOffer } from '../tools/skills';
 import { knownDays, knownMonths } from '../tools/skillWords';
 import { haptic } from './haptics';
-import { idleRecording, RecordIconButton, RecordYourself } from './RecordYourself';
+import { idleRecording, RecordMicButton, RecordYourself } from './RecordYourself';
+import { ReviewPitchLine } from './PitchLine';
+import { usePageLookUp } from './PageLookUp';
 import { useSelfRecording } from './useSelfRecording';
 import { htmlToText } from '../core/html';
 import { notePreview } from '../core/noteEditing';
@@ -87,7 +94,7 @@ import { useSheetQueue } from './useSheetQueue';
 import { cardForClaude, withNotesAnswer, type AskTurn, type CardForClaude } from '../core/askCard';
 import { addPendingHint, removePendingHint, removePendingHintForCard, type PendingHint } from '../core/pendingHints';
 import { asksEarlyHint, canAddMnemonic, hasMnemonic, mnemonicQuestion, type MnemonicQuestion } from '../core/leechHint';
-import { PLAY_BUTTON_CLEARANCE, PlayButton } from './PlayButton';
+import { PLAY_BUTTON_CLEARANCE, PlayButton, playButtonScrollInsets } from './PlayButton';
 import { useOutputWake } from './useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
 import { trackPlayer } from './useSoundingButton';
@@ -112,19 +119,22 @@ import { useKeyboardLanguage } from './useKeyboardLanguage';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { languageName } from '../core/voices';
 import { TypedDiff } from './TypedDiff';
-import { SessionMissList, useSessionMisses, type MixupRequest } from './SessionMisses';
+import { SessionMissList, useSessionMisses, type PracticeRequest } from './SessionMisses';
 import { useNewWordsStep } from './useNewWords';
 import { reviewMenu } from './ReviewMenu';
 import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
-import { asksOwnHook, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
+import { asksOwnHook, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
 import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable } from './kit';
-import { CountingText, Pop, Reveal, useReduceMotion } from './motion';
+import { Pop, Reveal } from './motion';
 import { LastAnswerLine, buttonHaptic, useLastAnswer } from './ChangeRating';
 import { HoldStrip, useHoldOffer } from './HoldUndo';
+import type { RecordedChange } from '../anki/changeUndo';
+import { MissMnemonicCover, useMissMnemonic } from './MissMnemonic';
+import { missMnemonic } from '../core/missMnemonic';
 import { AnswerTimer } from './AnswerTimer';
 import { useTimebox } from './useTimebox';
 import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
@@ -138,6 +148,8 @@ import { ReviewFooter, FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { afterPaint, painted } from './afterPaint';
 import { useAnswerTiming } from './useAnswerTiming';
 import { MissingKeyboardNote } from './useMissingKeyboard';
+import { READABLE_WIDTH } from '../core/wide';
+import { Figure } from './Figure';
 export { CardSurface };
 
 /** The audio mode Review plays in (AppContext's), put back after Record yourself records. */
@@ -162,12 +174,7 @@ function SessionSummary({ history, delay = 0 }: { history: AnswerRecord[]; delay
   const [counting, setCounting] = useState(false);
   useEffect(() => { const t = setTimeout(() => setCounting(true), delay + 80); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const tile = (value: string | number, label: string) => (
-    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      {typeof value === 'number'
-        ? <CountingText value={counting ? value : 0} style={{ ...type.title, color: c.text, fontVariant: ['tabular-nums'] }} />
-        : <Text style={{ ...type.title, color: c.text, fontVariant: ['tabular-nums'] }}>{value}</Text>}
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{label}</Text>
-    </View>
+    <Figure centered value={typeof value === 'number' && !counting ? 0 : value} label={label} style={{ flex: 1 }} />
   );
   return (
     <View
@@ -188,7 +195,7 @@ function SessionSummary({ history, delay = 0 }: { history: AnswerRecord[]; delay
  * every deck's daily limits apply (`treeQueue`). Omnilanguage cards render natively with TTS;
  * other note types render their Anki templates in a WebView.
  */
-export function Review({ repo, deck, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, onPracticeForms, onPracticeMixups, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
+export function Review({ repo, deck, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
   repo: Repo & AnkiLink;
   deck: string;
   /** Whether a card can be flagged for Claude to check: only with sync on, which is how the MCP reaches the collection. */
@@ -216,10 +223,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   onDone: () => void;
   /** Opens the note editor over this screen, calling `onClose` with what happened. */
   onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void;
+  /** Takes back a note saved or deleted from the note editor, on the app's Undo (useUndo.ts). True when it was. */
+  undoChange: (change: RecordedChange) => Promise<boolean>;
   /** Opens a forms drill (src/ui/FormsDrill.tsx) over this screen. */
   onPracticeForms: (request: DrillRequest) => void;
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
-  onPracticeMixups?: (request: MixupRequest) => void;
+  onPracticeMisses?: (request: PracticeRequest) => void;
   /** Replaces this screen with the next deck in the list that has cards to study; absent when there is none. */
   onNextDeck?: () => void;
   /** That deck's name, for the button. */
@@ -299,6 +308,10 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The line above the answer buttons offering Undo, or to change the last answer to Good or Again (ChangeRating.tsx).
   const lastAnswer = useLastAnswer();
   const holdOffer = useHoldOffer();
+  // The strip Quiet mode shows when it starts, with Undo to turn it off again.
+  const quietStrip = useHoldOffer();
+  // A missed card's mnemonic, held over the next card until Continue (MissMnemonic.tsx).
+  const missCover = useMissMnemonic();
   // Anki's session time limit, from the collection's settings (useTimebox.ts).
   useTimebox(collection.timeLimitSecs, history.length, onDone);
   // Set while an answer or an undo is being written. A second tap during the await would
@@ -377,25 +390,46 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // Words linked as ones that get mixed up (src/core/confusedPairs.ts), and the sheet that links one.
   const confused = useConfusedPairs(repo);
   const vacation = useVacationPrefs();
+  // Quiet mode (src/core/quietMode.ts): listening cards are left out of the queue and nothing plays.
+  const quiet = useQuiet();
   // Running crams: a review of one of their words isn't put off past the cram's day (src/core/cram.ts).
   const { crams } = useCrams(repo as NoteStore);
   const deckOf = useMemo(() => new Map([...notes.values()].map((n) => [n.id, n.deck])), [notes]);
   // The queue as last built, for this deck and study day: each rebuild keeps its order (`keepSessionOrder`).
   const sessionQueue = useRef<{ key: string; queue: Queue } | undefined>(undefined);
+  // Held back for the queue only: `forms.held` is the lookalike hold, which the done screen counts apart from this one.
+  const quietIds = useMemo(() => quietHeldIds(cards ?? undefined, quiet.active), [cards, quiet.active]);
+  const queueHeld = useMemo(() => (quietIds.size ? new Set([...(forms.held ?? []), ...quietIds]) : forms.held), [forms.held, quietIds]);
   const rebuilt = useMemo(() => {
     if (!cards || settle) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
     const q = keepSessionOrder(sessionQueue.current?.key === key ? sessionQueue.current.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held: forms.held, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held: queueHeld, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })));
     sessionQueue.current = { key, queue: q };
     timing.queueTook(performance.now() - started);
     return q;
-  }, [cards, notes, allParams, studied, deckSettings, collection, deck, now, forms.held, vacation, settle]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cards, notes, allParams, studied, deckSettings, collection, deck, now, queueHeld, vacation, settle]); // eslint-disable-line react-hooks/exhaustive-deps
   const queue = settle ? settle.queue : rebuilt;
   // Reviews a lookalike seen today holds until tomorrow, for the done screen (`heldDue`).
   const heldToday = useMemo(() => (cards ? heldDue(deck, groupByDeck(cards, deckOf), forms.held, now, H) : 0), [cards, deckOf, deck, forms.held, now, H]);
+  // Reviews Quiet mode is holding, for the done screen.
+  const quietToday = useMemo(() => (cards && quietIds.size ? heldDue(deck, groupByDeck(cards, deckOf), quietIds, now, H) : 0), [cards, deckOf, deck, quietIds, now, H]);
+  // Quiet mode: start it for a length (the card's chip uses the default), turn it off, or pick (the header chip and the menu).
+  const startQuietMode = (choice: QuietChoice) => {
+    const when = new Date();
+    saveQuiet(startQuiet(choice, when, H));
+    setNow(when);
+    haptic.success();
+    quietStrip.show({ label: `Listening cards set aside ${choice === 'manual' ? 'until you turn it off' : choice === 'tomorrow' ? 'until tomorrow' : `for ${choice === 'hour' ? '1 hour' : '3 hours'}`}` });
+  };
+  const turnQuietOff = () => {
+    saveQuiet(null);
+    quietStrip.show(null);
+    setNow(new Date());
+  };
+  const chooseQuiet = () => chooseQuietLength({ active: quiet.active, onStart: startQuietMode, onOff: turnQuietOff });
   // While settling, `queue` still holds the card just answered, so a bar worked out from it would move
   // once on that count and again when the queue is rebuilt. It holds still until the rebuilt queue is in.
   const progressRef = useRef(0);
@@ -434,7 +468,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards]);
   const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
-  useSkillRelease(repo, cards, notes, H);
+  // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
+  useSkillRelease(repo, cards, notes, H, useCallback((saved: Card[], savedNotes: Note[]) => {
+    if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
+    const byId = new Map(saved.map((cd) => [cd.id, cd]));
+    setCards((prev) => prev && prev.map((cd) => byId.get(cd.id) ?? cd));
+  }, []));
   // After a drill card's sixth clean week, an offer to stop practicing its step (SkillStopStrip.tsx).
   const stopSuggestion = useStopSuggestion(repo, H, useCallback((n: Note, ids: string[]) => {
     setNotes((prev) => new Map(prev).set(n.id, n));
@@ -446,6 +485,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // A miss on the aspect check suggests Hard; with Hard turned off it's Again, the button that's there.
   const suggestedRating = skill.suggested ?? (aspectCheck.suggested === 2 && !ratingsShown(answerButtons).includes(2) ? 1 : aspectCheck.suggested);
   const glossFor = useCardGlosses(glossing, queue?.order, notes);
+  // Look it up on an Anki-template card: a word held, or tapped on the answer side (PageLookUp.tsx).
+  const pageLookUp = usePageLookUp(glossing, current, note);
   useEffect(() => { forms.showing({ card: current, note, revealed }); }, [current, note, revealed, forms.showing]); // eslint-disable-line react-hooks/exhaustive-deps
   // A deck that holds several languages (Languages: Polish, Thai, German...) marks each card with its own. A frequency tier ("Thai::Tier 3") is part of its language, not a language of its own, so it's looked past.
   const tintOf = useDeckTint();
@@ -478,11 +519,19 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
   // The card's preset says whether a template card's sounds and {{tts:}} play on their own (Anki's autoplay).
-  const autoplay = cardParams?.autoplay ?? true;
-  // The font this card is set in: its deck's cycle, else the app's font when cards use it, else the system font (`cardFontFor`).
-  const fontOf = (card: Card, n: Note) =>
-    cardFontFor(availableFonts(deckCardFonts(cardHomeDeck(card, n.deck), deckSettings), appFont.installed), card.id, fontSession) ?? (appFont.settings.onCards ? appFont.font : 'system');
+  // Quiet mode plays nothing, whatever the preset says.
+  const autoplay = (cardParams?.autoplay ?? true) && !quiet.active;
+  // The font this card is set in: its deck's cycle, else the font chosen for its language (the Text menu), else the app's font when cards use it, else the system font (`cardFontFor`).
+  const fontOf = (card: Card, n: Note) => {
+    const pool = availableFonts(deckCardFonts(cardHomeDeck(card, n.deck), deckSettings), appFont.installed);
+    const chosen = languageChoice(appFont.settings, speechLangFor(n));
+    return cardFontFor(pool, card.id, fontSession) ?? (chosen ? availableFont(chosen, appFont.installed) : undefined) ?? (appFont.settings.onCards ? appFont.font : 'system');
+  };
   const cardFont = note && current ? fontOf(current, note) : appFont.settings.onCards ? appFont.font : 'system';
+  // The Text menu's font rows, for the card's language. A deck with fonts of its own keeps them, so the menu has none for its cards.
+  const [textSize, chooseTextSize] = useTextSize();
+  const cardText = useTextFont(note ? speechLangFor(note) : undefined);
+  const deckOwnsFont = !!note && !!current && deckCardFonts(cardHomeDeck(current, note.deck), deckSettings).length > 0;
   /**
    * A template card's sides as pages, or undefined for a card that renders natively. The card showing
    * and the one loaded ahead of it (below) both come from here, so the page loaded ahead is the very
@@ -493,18 +542,19 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     const model = n && card.kind.startsWith('t') && !isOmnilanguage(n) ? noteTypes.get(n.model) : undefined;
     if (!card || !n || !model) return undefined;
     const ord = Number(card.kind.slice(1));
-    const { front, back, typeAnswer } = renderTemplateCard(n, model, ord, typedIn);
+    const { front, back, typeAnswer } = renderTemplateCard(n, model, ord, typedIn, card);
     const font = fontOf(card, n);
     const opts = {
-      css: model.css, ord, dark, autoplay: paramsForDeck(cardHomeDeck(card, n.deck), allParams)?.autoplay ?? true,
+      css: model.css, ord, dark, autoplay: (paramsForDeck(cardHomeDeck(card, n.deck), allParams)?.autoplay ?? true) && !quiet.active,
       mediaBase: mediaBaseUri(), mathjax: mathjaxUri(),
       colors: { background: c.surface, text: c.text, cloze: c.countNew },
       font: font === 'system' ? undefined : { id: font, base: isBundled(font) ? cardFontsBase() : downloadedFontsBase() },
-      language: speechLangFor(n), thai: thaiTextStyle(thaiSize),
+      language: speechLangFor(n), thai: thaiTextStyle(thaiSize), scale: textScale(textSize),
     };
     return { front: cardDocument(front, opts), back: cardDocument(back, opts), typeAnswer, frontAudio: sideAudio(front), backAudio: sideAudio(back) };
   };
-  const page = useMemo(() => templatePage(current, typedShown), [note, noteType, current?.id, current?.kind, dark, c, typedShown, autoplay, cardFont, thaiSize]); // eslint-disable-line react-hooks/exhaustive-deps
+  // This memo and aheadPage's below render the same page, so they take the same inputs: keep their dependency lists in step.
+  const page = useMemo(() => templatePage(current, typedShown), [note, noteType, current?.id, current?.kind, dark, c, typedShown, autoplay, cardFont, thaiSize, textSize]); // eslint-disable-line react-hooks/exhaustive-deps
   // The next card's question, loaded out of sight while this one is studied, so a template card
   // comes up without a blank card while its page loads. After a native card too (a Basic skill card in a
   // Languages deck comes after word cards): the WebView slot below is then kept offstage just to hold it.
@@ -515,7 +565,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const ahead = upcomingNote && !drillOfTags(upcomingNote.tags) ? upcoming : undefined;
   const aheadPage = useMemo(
     () => templatePage(ahead, ''),
-    [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize], // eslint-disable-line react-hooks/exhaustive-deps
+    [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize, textSize], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Which word a reverse card wants when other notes share its meaning (synonyms.ts), from every note loaded.
   const wanted = useMemo(() => wantedLines(notes.values()), [notes]);
@@ -523,7 +573,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The card as drawn, its answer side with a line from a text read under the note's own example (reader/readingLines.ts).
   const rendered = useMemo(() => {
     const drawn = current && note && !page ? renderCard(note, current.kind, wanted.get(note.id)) : undefined;
-    return drawn ? { ...drawn, back: { ...drawn.back, blocks: withReadingLine(drawn.back.blocks, readingLineFor(current!, note!)) } } : undefined;
+    return drawn ? { ...drawn, back: { ...drawn.back, blocks: withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)) } } : undefined;
   }, [current, note, page, wanted, readingLineFor]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
   const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined);
@@ -582,7 +632,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const speak = useCallback(
     async (what: Playback | undefined) => {
       const mine = ++speakSeq.current;
-      if (!what || !rendered) return;
+      if (!what || !rendered || quiet.active) return;
       self.stopTake();
       await stopSpeechIfRunning();
       // A notification, call or alarm can end the app's audio session, and nothing starts it again: set the mode
@@ -625,25 +675,40 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       if (!what.text) return;
       phoneSpeech.sayWord(what.text, rendered.speechLang);
     },
-    [rendered, phoneSpeech, self.stopTake, wake],
+    [rendered, phoneSpeech, self.stopTake, wake, quiet.active],
   );
+  // Turning Quiet mode on stops what's playing.
+  useEffect(() => {
+    if (!quiet.active) return;
+    speakSeq.current++;
+    phoneSpeech.cancelPending();
+    player.current?.pause();
+    void stopSpeechIfRunning();
+  }, [quiet.active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The Example sentence's speaker button: the phone's voice for the note's language, at the speed chosen
-  // for it (Settings, Voices). Never the note's recording, which is of the word and not the sentence.
+  // for it (Settings, Voices). Never the note's recording, which is of the word and not the sentence. The
+  // "From" box's line plays its own clip instead, where the note keeps one (SourceAudio) and it's on the phone.
   const speechLang = rendered?.speechLang;
-  const speakSentence = useCallback((text: string) => {
+  const sourceAudio = rendered?.sourceAudioFile;
+  const speakSentence = useCallback((text: string, fromSource?: boolean) => {
+    if (quiet.active) return;
+    if (fromSource && sourceAudio && mediaFileUri(sourceAudio)) {
+      void speak({ file: sourceAudio });
+      return;
+    }
     if (!speechLang) return;
     self.stopTake();
     player.current?.pause();
     phoneSpeech.sayLine(text, speechLang, false);
-  }, [speechLang, phoneSpeech, self.stopTake]);
+  }, [speechLang, sourceAudio, speak, phoneSpeech, self.stopTake, quiet.active]);
 
   // Anki's {{tts:}} tags, read with the phone's voices: on their own when a side without a
   // recording is shown and the preset autoplays (a recording plays instead, in the page), and
   // from each play button.
   const readAloud = useCallback((tags: TtsTag[]) => {
-    phoneSpeech.readTags(tags);
-  }, [phoneSpeech]);
+    if (!quiet.active) phoneSpeech.readTags(tags);
+  }, [phoneSpeech, quiet.active]);
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (!pageAudio) return;
@@ -675,10 +740,15 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
   const typedKeyboard = useKeyboardLanguage(typedTag);
+  // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
+  const listenedFor = useRef<string | null>(null);
   const spoken = useSpokenAnswer(rendered?.speechLang, {
     expected: rendered && note && current ? typeItAnswers(note, current) : undefined,
-    onBeforeListen: () => { Keyboard.dismiss(); self.stop(false); },
+    onBeforeListen: () => { Keyboard.dismiss(); self.stop(false); listenedFor.current = current?.id ?? null; },
     onHeard: (text) => { setTyping(true); setSpokenIn(true); setTyped(text); },
+    // One microphone for both: on a card with a recording to compare against, what's said is also the take.
+    keepTake: !!rendered && canRecordYourself(rendered),
+    onTake: (uri) => self.adopt(uri, listenedFor.current),
   });
   useEffect(() => { spoken.cancel(); }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
   const ownHook = useOwnHook(repo, showing, useCallback((n: Note) => setNotes((prev) => new Map(prev).set(n.id, n)), []));
@@ -690,7 +760,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     onSaved: useCallback((n: Note) => setNotes((prev) => new Map(prev).set(n.id, n)), []),
   });
   // The session end's list of misses, and what of them Similar words can practice (SessionMisses.tsx).
-  const sessionMisses = useSessionMisses(history, notes, cards, !!onPracticeMixups, noteTypes, confused.pairs, !current || !note || (!rendered && !page));
+  const sessionMisses = useSessionMisses(history, notes, cards, !!onPracticeMisses, noteTypes, confused.pairs, !current || !note || (!rendered && !page));
   const newWordsStep = useNewWordsStep(deck, c.teal);
 
   // A natively drawn card is on screen the frame after it's committed (a template card says so itself: CardWebView's onShown).
@@ -804,14 +874,16 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       // The last answer stays on the line above the buttons until the next one, to undo or change. A
       // redo's card isn't the one `intervals` is for, so its buttons' intervals are worked out here.
       holdOffer.show(null);
-      if (!redo && !preview) stopSuggestion.answered(cur, nt, rating, when);
+      if (redo) stopSuggestion.withdraw(nt.id);
+      else if (!preview) stopSuggestion.answered(cur, nt, rating, when);
+      missCover.show(missMnemonic(nt, rating, !!preview) ?? null);
       lastAnswer.show(preview ? null : { cardId: cur.id, rating, interval: (redo ? previewIntervals(cur.sched, when, params, answerContext(cur, when)) : intervals)?.[rating], word: headword(nt) });
       // The next card goes up now, from the queue as it was, and the queue is rebuilt once it's on
       // screen (`settling`). Not while the last answer is still settling (that queue still has its
       // card), nor for a Change to Good or Again's `redo` (its queue is from before the undo).
       const buriedIds = new Set(siblings.map((sb) => sb.id));
       const heldAfter = forms.holdsAfter({ cardId: cur.id, ...res.log }, when, [updated, ...buried]);
-      const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd)) : undefined;
+      const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, quiet.active)) : undefined;
       // A marked card whose return is due comes up before the queue's next card (the queue is rebuilt as usual).
       const comesBack = !redo && !preview ? cram.answered(cur.id, rating, !next, usableAfter(new Map([updated, ...buried].map((cd) => [cd.id, cd])), pool)) : undefined;
       setSettling(next && !comesBack && queue && cards ? { at: history.length + 1, next, queue, cards, now } : null);
@@ -982,6 +1054,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       await repo.deleteReview(last.reviewId);
       misses.undone(last.before.id);
       skill.undone(String(last.before.id));
+      stopSuggestion.withdraw(last.before.noteId);
       setPendingHints((list) => removePendingHintForCard(list, last.before.id));
       forgetCard(loadSnapshot.current, last.before.id);
       undone.current.add(last);
@@ -1146,7 +1219,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         note={flagged?.flag === AGENT_FLAG ? flagNoteOf(sheetNote.tags) : ''}
         onSave={(reason, text) => writeFlag(AGENT_FLAG, { tags: withFlagReason(sheetNote.tags, reason, text) })}
         onRemove={flagged?.flag === AGENT_FLAG ? () => writeFlag(0) : undefined}
-        fix={fixFlaggedCard ? async (reason, text) => checkFix(sheetNote, await fixFlaggedCard(fixRequest(sheetNote, reason, text))) : undefined}
+        fix={fixFlaggedCard ? async (reason, text, thread) => checkFix(sheetNote, await fixFlaggedCard(fixRequest(sheetNote, reason, text, thread))) : undefined}
         onApply={(proposal) => writeFlag(0, { tags: withoutFlag(sheetNote.tags), fields: withFix(sheetNote.fields, proposal) })}
         onClose={() => sheets.close(sheet.key)}
       />
@@ -1220,7 +1293,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         onPress: () => pendingHints.forEach((p, i) => sheets.request({ key: `leech:${p.noteId}`, kind: 'leech', noteId: p.noteId, misses: p.misses, ...(p.suspendedCardId ? { suspendedCardId: p.suspendedCardId } : {}), step: { n: i + 1, of: pendingHints.length } })),
       }] : []),
       ...sessionMisses.practice.map((p) => ({
-        key: `${p.request.mode}|${p.request.language}`, label: p.label, icon: { name: 'shuffle' as const, color: c.violet }, onPress: () => onPracticeMixups?.(p.request),
+        key: p.key, label: p.label, icon: { name: p.request.tool === 'hearing' ? 'ear' as const : 'shuffle' as const, color: c.violet }, onPress: () => onPracticeMisses?.(p.request),
       })),
       ...(reading ? [{
         key: 'read', label: 'Read a text with these words', icon: { name: 'book' as const, color: c.easy }, busy: openingText,
@@ -1259,7 +1332,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       <Screen
         title={title}
         largeTitle={false}
-        toolbar={undoButton ? <Stack.Toolbar placement="right">{undoButton}</Stack.Toolbar> : undefined}
+        toolbar={undoButton || quiet.active ? <Stack.Toolbar placement="right">{quiet.active ? <Stack.Toolbar.Button icon="speaker.slash.fill" tintColor={c.accent} accessibilityLabel={`Quiet mode is on ${quiet.prefs ? quietEndsText(quiet.prefs, now) : ''}. Change it`} onPress={chooseQuiet} /> : null}{undoButton}</Stack.Toolbar> : undefined}
         footer={footer}
       >
         <View style={{ flex: 1 }}>
@@ -1288,6 +1361,13 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
               </Text>
             </Reveal>
           ) : null}
+          {quietToday && !waitingFor ? (
+            <Reveal rise={8} delay={520}>
+              <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
+                {`Quiet mode is holding ${quietToday} ${quietToday === 1 ? 'listening card' : 'listening cards'}. They're due again when it ends.`}
+              </Text>
+            </Reveal>
+          ) : null}
           {history.length ? <Reveal rise={8} delay={560} style={{ alignSelf: 'stretch' }}><SessionSummary history={history} delay={560} /></Reveal> : null}
           {sessionMisses.rows.length || steps.length || extraCard ? (
             <Reveal rise={8} delay={760} style={{ alignSelf: 'stretch', gap: space.s }}>
@@ -1295,8 +1375,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
                 rows={sessionMisses.rows}
                 onOpen={(noteId) => onEditNote({ noteId }, (result) => {
                   if (!result) return;
-                  // As the toolbar's edit button: a deleted note's cards are gone, so an answer to one can't be undone.
-                  if ('deleted' in result) { setHistory([]); setActions([]); lastAnswer.show(null); }
+                  editorClosed(result);
                   setReloads((n) => n + 1);
                 })}
               />
@@ -1321,6 +1400,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   };
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;
+  // The footer's one microphone: Answer by speaking where the card asks for a typed word and iOS can hear the language
+  // (which also keeps the take, `keepTake` above), else Record yourself on a card with a recording to compare against.
+  // None in Quiet mode, which is for where nothing can be said aloud either.
+  const footerMic = quiet.active ? null : typeItWord && spoken.available
+    ? <SpeakButton spoken={spoken} />
+    : rendered && canRecordYourself(rendered) ? <RecordMicButton rec={self} label="Record" /> : null;
   const asksHook = !!rendered && ownHook.on && asksOwnHook(note, current, noteCards(current, cards));
   // Under the answer: what was typed against the word, the offer to show the card sooner, the suggestion to practice its forms, and the hook.
   const extras = revealed ? (
@@ -1350,10 +1435,11 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     { r: 4, label: 'Easy', color: c.easy },
   ] as { r: RatingValue; label: string; color: string; on?: string }[]).filter((b) => shown.includes(b.r));
 
-  // A word typed wrong (Type it, or a template card's type-in box) is a miss, whatever it felt like (`typedMiss`). Not a spoken one.
-  const typedWrong = revealed && !spokenIn && !!typed.trim() && (
-    typing && typeItWord ? typedMiss(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
-      : typeInExpected ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
+  // A word typed wrong (Type it, or a template card's type-in box) is a miss, whatever it felt like (`typedMiss`); a
+  // spoken one only when it was nothing like the word (`spokenMiss`), since the recognizer mishears.
+  const typedWrong = revealed && !!typed.trim() && (
+    typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
+      : typeInExpected && !spokenIn ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
   const suggested = suggestedRating ?? (senseMarks.miss || typedWrong ? 1 : undefined);
   const footer = revealed && returned ? (
@@ -1373,8 +1459,6 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       ))}
     </Reveal>
   ) : revealed ? (
-    <>
-    <AspectResult check={aspectCheck} />
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {drill ? <SkillBackButton skill={skill} onBack={() => setRevealedAt(undefined)} /> : null}
       {buttons.map((b) => b.r === 1 && missReasons.length && !senseMarks.miss ? (
@@ -1392,7 +1476,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           style={{
             flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, paddingVertical: space.s,
             alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: b.color,
-            ...(suggested === b.r ? { borderWidth: 3, borderColor: c.text } : null),
+            // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
+            borderWidth: 3, borderColor: suggested === b.r ? c.text : 'transparent',
           }}
         >
           {/* The interval sits above the label, as in Anki, so the eye lands on when it's next due. */}
@@ -1401,12 +1486,10 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         </Tappable>
       ))}
     </Reveal>
-    </>
   ) : drill && skill.question ? (
     <SkillDrillFooter skill={skill} onFinished={reveal} say={(text, speech) => phoneSpeech.sayWord(text, speech)} />
   ) : (
     <>
-      {typing ? null : <AspectQuestion check={aspectCheck} />}
       {page?.typeAnswer || (typing && typeItWord) ? (
         <TextInput
           key={current.id}
@@ -1435,16 +1518,19 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       {typeItWord && !typing ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <TypeItButton onPress={() => setTyping(true)} />
-          <SpeakButton spoken={spoken} />
+          {footerMic}
           <Button label="Show answer" onPress={reveal} style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT }} />
         </View>
       ) : typeItWord ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-          <SpeakButton spoken={spoken} />
+          {footerMic}
           <Button label="Check" onPress={() => { spoken.cancel(); reveal(); }} style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT }} />
         </View>
       ) : (
-        <Button label={typing ? 'Check' : 'Show answer'} onPress={reveal} style={{ minHeight: FOOTER_BUTTON_HEIGHT }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+          {footerMic}
+          <Button label={typing ? 'Check' : 'Show answer'} onPress={reveal} style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT }} />
+        </View>
       )}
     </>
   );
@@ -1478,6 +1564,14 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       writes.current++;
     }
   };
+  // A note saved or deleted in the note editor joins Undo, latest first, as the menu's actions do. A
+  // delete that isn't on Undo (it couldn't be recorded) leaves its cards' answers with nothing to undo
+  // them onto, so Undo starts over.
+  const editorClosed = (result: NoteEditorResult) => {
+    const change = 'change' in result ? result.change : undefined;
+    if (change) addAction({ kind: 'change', label: change.summary, before: [], change, noteDeleted: 'deleted' in result }, true);
+    else if ('deleted' in result) { setHistory([]); setActions([]); lastAnswer.show(null); }
+  };
   // A menu action joins Undo. The last answer's line goes, so its Undo can't take back an answer from
   // under a later action: Undo always takes back the latest thing first.
   const addAction = (a: Omit<CardAction, 'afterAnswers'>, strip: boolean) => {
@@ -1497,6 +1591,14 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     try {
       await reviewWrites.idle(); // as in setStates above
       const when = new Date();
+      if (last.change) {
+        // The app's Undo says why when it can't; a delete it couldn't take back leaves its cards' answers with nothing to undo onto.
+        const done = await undoChange(last.change);
+        setActions((list) => list.filter((x) => x !== last));
+        if (!done && last.noteDeleted) { setHistory([]); setActions([]); }
+        setReloads((n) => n + 1);
+        return;
+      }
       const restored = await undoCardAction(repo as NoteStore, last, cards ?? [], when);
       if (!restored) {
         setActions([]);
@@ -1601,19 +1703,21 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           {current.flag ? (
             <Stack.Toolbar.Button icon="flag.fill" tintColor={c.flags[current.flag]} accessibilityLabel={`Flagged ${FLAG_NAMES[current.flag]}. Change the flag`} onPress={chooseFlag} />
           ) : null}
+          {quiet.active ? <Stack.Toolbar.Button icon="speaker.slash.fill" tintColor={c.accent} accessibilityLabel={`Quiet mode is on ${quiet.prefs ? quietEndsText(quiet.prefs, now) : ''}. Change it`} onPress={chooseQuiet} /> : null}
           {undoButton}
           <Stack.Toolbar.Button
             icon="square.and.pencil"
             accessibilityLabel="Edit this card's note"
             onPress={() => onEditNote({ noteId: note.id }, (result) => {
               if (!result) return;
-              // A deleted note's cards are gone, so an answer to one can't be undone any more.
-              if ('deleted' in result) { setHistory([]); setActions([]); lastAnswer.show(null); }
-              else setPreferId(current.id);
+              if (!('deleted' in result)) setPreferId(current.id);
+              editorClosed(result);
               setReloads((n) => n + 1);
             })}
           />
           {reviewMenu({
+            text: deckOwnsFont ? { ...cardText, code: undefined } : cardText,
+            textSize: { value: textSize, onChange: chooseTextSize },
             flag: current.flag ?? 0,
             onMnemonic: canAddMnemonic(note) ? () => sheets.request({ key: `leech:${note.id}`, kind: 'leech', noteId: note.id }) : undefined,
             onLinkConfused: canLinkConfused(note) ? () => sheets.request(confusedSheetFor(note.id)) : undefined,
@@ -1635,6 +1739,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             // The deck is loaded again when Card Info closes: the same card stays on screen.
             onCardInfo: () => { setPreferId(current.id); onCardInfo(current.id); },
             onBrowse: paramsForDeck(deck, allParams)?.filtered ? undefined : onBrowse,
+            quietOn: quiet.active,
+            onQuiet: chooseQuiet,
             timingOn: timing.on,
             onTiming: timing.toggle,
             onSettings,
@@ -1642,7 +1748,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         </Stack.Toolbar>
       }
       footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} /> : null}{footer}</ReviewFooter>}
-      floating={holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
+      floating={holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {queue ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
@@ -1669,9 +1775,10 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
               up, React keeps that WebView, already loaded, and shows it. While a native or drill card is on screen
               this card is offstage and holds only that second one, in the same place, so it's kept the same way. */}
           {[
-            page && !drill ? <CardWebView key={`${current.id}:${turn}`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed ? undefined : () => { haptic.select(); reveal(); }} /> : null,
+            page && !drill ? <CardWebView key={`${current.id}:${turn}`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed ? undefined : () => { haptic.select(); reveal(); }} onLookUp={pageLookUp.onLookUp} /> : null,
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={() => { haptic.select(); reveal(); }} /> : null,
           ]}
+          {pageLookUp.popover}
         </SwipeCard>
       ) : null}
       {page && extras && !drill ? (
@@ -1684,37 +1791,42 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         <SwipeCard enabled={swipeOn && revealed && !fieldEdit.editing} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={shown} motion={cardMotion} onRate={answer}>
           {/* Tapping the card shows the answer. Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable accessible={false} disabled={revealed} onPress={() => { haptic.select(); reveal(); }} style={{ flex: 1 }}>
-          <ScrollView {...cardScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          <ScrollView {...cardScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
-              <CardFontScope font={cardFont}><Side key={current.id} side={rendered.front} which="front" showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
-              {/* Record is a mic beside the language line until a take is made or being made, then its capsule takes a row. */}
-              <LanguageCue kind={current.kind} speechLang={speechLang} trailing={canRecordYourself(rendered) && idleRecording(self) ? <RecordIconButton rec={self} label="Record" /> : undefined} />
+              <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
+              <LanguageCue kind={current.kind} speechLang={speechLang} />
+              {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
               {senseCountOn && !senseMarks.reminder && !revealed && senseCountLabel(senseMarks.count) ? <SenseCount text={senseCountLabel(senseMarks.count)!} /> : null}
-              {senseMarks.reminder && !revealed ? <SenseReminder key={current.id} text={senseMarks.reminder.text} got={senseMarks.reminder.got} /> : null}
-              {canRecordYourself(rendered) && !idleRecording(self) ? (
+              {senseMarks.reminder && !revealed ? <SenseReminder key={current.id} {...senseMarks.reminder} /> : null}
+              {canRecordYourself(rendered) && !quiet.active && !idleRecording(self) ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}>
                   <RecordYourself rec={self} label="Record" size="card" />
                 </View>
               ) : null}
+              {isListeningCard(current) && !quiet.active && !revealed ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null}
+              <ReviewPitchLine rec={self} recordingUri={recordingUri} speechLang={speechLang} note={note} />
             </Reveal>
             {revealed ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
                 <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-                <CardFontScope font={cardFont}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
+                <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
                 {fragile !== undefined ? <MemoryStrength percent={fragile} /> : null}
                 {extras}
               </Reveal>
             ) : null}
           </ScrollView>
+          {/* A band along the card's foot, not in the footer: the footer holds the tallest height it has shown (ReviewFooter.tsx). */}
+          {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} />}
           </Pressable>
         </SwipeCard>
         {/* Fixed in the card's bottom right corner, so it's under the thumb whatever the card's length. */}
-        {playbackFor(rendered, revealed) ? (
+        {playbackFor(rendered, revealed) && !quiet.active ? (
           <PlayButton
+            lift={typing ? 0 : aspectCheck.bandHeight}
             onPlay={() => speak(playbackFor(rendered, revealed))}
             speech={rendered.speechLang}
           />
@@ -1722,6 +1834,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         </View>
       ) : null}
     </Screen>
+    {missCover.shown ? <MissMnemonicCover shown={missCover.shown} onContinue={() => { shownAt.current = Date.now(); missCover.hide(); }} /> : null}
     </View>
     </>
   );

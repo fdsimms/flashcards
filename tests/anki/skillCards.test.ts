@@ -232,7 +232,7 @@ describe('deleting a deck\'s skill cards', () => {
     const { store } = await franki();
     const before = store.notes.size;
     await addSkillCards(store, { ...add, groups: ['time'] });
-    expect(await deleteSkillCards(store, 'Thai', NOW)).toBe(4);
+    expect((await deleteSkillCards(store, 'Thai', async () => {}, NOW)).result).toBe(4);
     expect(store.notes.size).toBe(before);
   });
 });

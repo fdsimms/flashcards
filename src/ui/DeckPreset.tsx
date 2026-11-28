@@ -1,22 +1,28 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { loadPreset, savePreset, type PresetView } from '../anki/presetService';
+import { countRescheduled, loadPreset, type PresetView } from '../anki/presetService';
+import { savePresetRecorded } from '../anki/optionsUndo';
+import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
-import { ownValuesNote, parsePresetForm, presetForm, presetIntro, RETENTION_MAX, RETENTION_MIN, type PresetForm } from '../core/presetOptions';
+import { ownValuesNote, parsePresetForm, presetForm, presetIntro, rescheduleQuestion, RETENTION_MAX, RETENTION_MIN, type PresetForm, type PresetOptions } from '../core/presetOptions';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Button, Card, Field, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import { HoldStrip } from './HoldUndo';
+import type { UndoState } from './useUndo';
 
 /**
  * Anki options (from Deck options): the daily limits, learning steps, maximum interval and
  * desired retention of the Anki preset a deck uses, written into the Anki collection
  * (`savePreset`) so every device follows after sync. A preset is shared, so the screen lists
- * every deck the change applies to, and what any of them keeps for itself, before Save.
+ * every deck the change applies to, and what any of them keeps for itself, before Save. Saving a
+ * new retention asks whether to reschedule the cards it reaches (Anki's "Reschedule cards on
+ * change"), with the count `countRescheduled` gives, and only when there's one to move.
  */
-export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string }) {
+export function DeckPreset({ repo, undo, deck }: { repo: Repo & AnkiLink; /** The app's Undo (useUndo.ts): a save joins it. */ undo: UndoState; deck: string }) {
   const c = useTheme();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [preset, setPreset] = useState<PresetView>();
@@ -39,7 +45,7 @@ export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string
   useEffect(() => {
     setLoadError(null);
     load().catch((e) => setLoadError(failureText(e, { what: "Couldn't load this deck's Anki options.", next: 'Try again.' })));
-  }, [repo, deck, attempt]);
+  }, [repo, deck, attempt, undo.version]);
 
   const changed = !!preset && !!form && (Object.keys(form) as (keyof PresetForm)[]).some((k) => form[k] !== presetForm(preset.options)[k]);
 
@@ -55,19 +61,41 @@ export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
 
-  const save = async () => {
-    if (!preset || !form || busy) return;
-    const parsed = parsePresetForm(form);
-    if ('errors' in parsed) { setErrors(parsed.errors); return; }
-    setBusy(true);
+  const write = async (options: PresetOptions, reschedule: boolean) => {
     try {
-      await savePreset(repo, deck, preset.presetId, parsed.options);
+      const { change } = await savePresetRecorded(repo, deck, preset!.presetId, options, { reschedule, refresh: () => refreshFromKeptCollection(repo) });
+      undo.record(change, { strip: true });
       await load();
     } catch (e) {
       Alert.alert("Couldn't save these options", failureText(e, { next: 'Try again.' }));
     } finally {
       setBusy(false);
     }
+  };
+
+  const save = async () => {
+    if (!preset || !form || busy) return;
+    const parsed = parsePresetForm(form);
+    if ('errors' in parsed) { setErrors(parsed.errors); return; }
+    const options = parsed.options;
+    setBusy(true);
+    let count = 0;
+    if (Math.abs(options.desiredRetention - preset.options.desiredRetention) >= 1e-4) {
+      try {
+        count = await countRescheduled(repo, deck, preset.presetId);
+      } catch (e) {
+        Alert.alert("Couldn't save these options", failureText(e, { next: 'Try again.' }));
+        setBusy(false);
+        return;
+      }
+    }
+    if (count === 0) { await write(options, false); return; }
+    const q = rescheduleQuestion(count, options.desiredRetention);
+    Alert.alert(q.title, q.message, [
+      { text: 'Reschedule', style: 'default', isPreferred: true, onPress: () => { void write(options, true); } },
+      { text: 'Keep dates', onPress: () => { void write(options, false); } },
+      { text: 'Cancel', style: 'cancel', onPress: () => setBusy(false) },
+    ], { cancelable: false });
   };
 
   const field = (key: keyof PresetForm, label: string, opts: { keyboard?: 'number-pad' | 'decimal-pad'; hint?: string; placeholder?: string } = {}) => (
@@ -89,7 +117,7 @@ export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string
   );
 
   return (
-    <Screen title="Anki options" footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
+    <Screen title="Anki options" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
       {!preset || !form ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Help>{presetIntro(preset.presetName)}</Help>
@@ -110,7 +138,7 @@ export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string
               {field('maxInterval', 'Maximum interval (days)', { keyboard: 'number-pad' })}
               {field('desiredRetention', 'Desired retention', {
                 keyboard: 'decimal-pad',
-                hint: `Between ${RETENTION_MIN.toFixed(2)} and ${RETENTION_MAX.toFixed(2)}. Cards already scheduled keep their dates until their next review.`,
+                hint: `Between ${RETENTION_MIN.toFixed(2)} and ${RETENTION_MAX.toFixed(2)}. Saving a new one asks whether to move the due dates of cards already scheduled.`,
               })}
             </Card>
           </Section>

@@ -8,14 +8,18 @@ import { CasesTool } from './CasesTool';
 import { ContrastTool } from './ContrastTool';
 import { CountingTool } from './CountingTool';
 import { DateTool } from './DateTool';
+import { HearingTool } from './HearingTool';
+import { JournalTool } from './JournalTool';
 import { MixupsTool } from './MixupsTool';
 import { MoneyTool } from './MoneyTool';
 import { NumbersTool } from './NumbersTool';
 import { ScriptTool } from './ScriptTool';
 import { SentencesTool } from './SentencesTool';
+import { SoundsTool } from './SoundsTool';
 import { SituationsTool } from './SituationsTool';
 import { GrammarTool } from './GrammarTool';
 import { TimeTool } from './TimeTool';
+import { WritingTool } from './WritingTool';
 
 /** What every tool's screen is given. */
 export interface ToolScreenProps {
@@ -40,7 +44,10 @@ export const TOOL_SCREENS: Record<ToolId, {
   color: (c: Colors) => string;
 }> = {
   mixups: { Screen: MixupsTool, icon: 'arrow.left.arrow.right', color: (c) => c.indigo },
+  sounds: { Screen: SoundsTool, icon: 'mouth.fill', color: (c) => c.rose },
+  hearing: { Screen: HearingTool, icon: 'ear.fill', color: (c) => c.teal },
   contrast: { Screen: ContrastTool, icon: 'text.badge.checkmark', color: (c) => c.teal },
+  journal: { Screen: JournalTool, icon: 'square.and.pencil', color: (c) => c.orange },
   sentences: { Screen: SentencesTool, icon: 'text.bubble.fill', color: (c) => c.hard },
   situations: { Screen: SituationsTool, icon: 'bubble.left.and.bubble.right.fill', color: (c) => c.good },
   time: { Screen: TimeTool, icon: 'clock.fill', color: (c) => c.easy },
@@ -49,6 +56,7 @@ export const TOOL_SCREENS: Record<ToolId, {
   numbers: { Screen: NumbersTool, icon: 'number', color: (c) => c.orange },
   counting: { Screen: CountingTool, icon: 'square.stack.3d.up.fill', color: (c) => c.teal },
   script: { Screen: ScriptTool, icon: 'character.book.closed.fill', color: (c) => c.rose },
+  writing: { Screen: WritingTool, icon: 'pencil.and.scribble', color: (c) => c.orange },
   grammar: { Screen: GrammarTool, icon: 'text.book.closed.fill', color: (c) => c.violet },
   cases: { Screen: CasesTool, icon: 'arrow.right.square.fill', color: (c) => c.indigo },
 };

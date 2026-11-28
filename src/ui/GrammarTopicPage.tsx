@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { explanationParagraphs } from '../core/grammar';
 import { ApiError, type Api, type GrammarTopic } from '../reader/api';
 import { TOPIC_POLL_MS, topicWriting } from '../reader/topics';
 import { GrammarExamples } from './GrammarExamples';
-import { Button, Card, ErrorNote, Group, Help, NavRow, Screen, SectionTitle } from './kit';
+import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, SectionTitle } from './kit';
 import { MakingCard } from './MakingCard';
-import { hairline, radius, space, type, useTheme, readable, smooth } from './theme';
+import { hairline, space, type, useTheme, readable } from './theme';
+import { WrittenByClaude } from './WrittenByClaude';
 
 /**
  * A grammar topic's page (Your topics): what Claude wrote for the topic, laid out as a point's page is, with
@@ -88,7 +89,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
     <Screen title={topic?.title ?? ''} largeTitle={false}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.l }}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {!topic && !error ? <ActivityIndicator color={c.accent} /> : null}
+        {!topic && !error ? <Loading /> : null}
 
         {topic && !hasPage && topic.status === 'writing' ? (
           <MakingCard title={topic.title} detail="Writing the page. Each example is checked against the words you know." />
@@ -105,10 +106,9 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
 
         {topic && hasPage ? (
           <>
-            <View style={{ backgroundColor: c.accentFill, borderRadius: radius.l, ...smooth, padding: space.l, gap: space.xs }}>
-              <Text style={{ ...type.subhead, color: c.text }}>{`Written by Claude on ${written}, and not checked against a grammar book. Trust what you hear and read over it.`}</Text>
+            <WrittenByClaude on={written}>
               {topic.note ? <Text style={{ ...type.subhead, color: c.danger }}>{topic.note}</Text> : null}
-            </View>
+            </WrittenByClaude>
 
             <View style={{ gap: space.s }}>
               <SectionTitle>About it</SectionTitle>

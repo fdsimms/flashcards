@@ -30,6 +30,8 @@ export function ReadListening({ voices, onVoices }: {
   const [listenTwice, setListenTwice] = useState(prefs().listenTwice);
   const [situationsAzure, setSituationsAzure] = useState(prefs().situationsAzure);
   const [topicImages, setTopicImages] = useState(prefs().topicImages);
+  const [videos, setVideos] = useState(prefs().videos);
+  const [podcasts, setPodcasts] = useState(prefs().podcasts);
   const [slowLanguages, setSlowLanguages] = useState(prefs().slowLanguages);
   const [guessFirst, setGuessFirst] = useState(prefs().guessFirst);
   const [quizKnown, setQuizKnown] = useState(prefs().quizKnown);
@@ -176,6 +178,51 @@ export function ReadListening({ voices, onVoices }: {
               onValueChange={(on) => {
                 savePrefs({ topicImages: on });
                 setTopicImages(on);
+              }}
+            />
+          </Group>
+        </Section>
+        <Section
+          title="Videos"
+          footer={(
+            <Help>
+              Adds A video to New text: share a YouTube video to Franki or paste its link, and read its subtitles under it
+              as it plays. Your server asks YouTube for the subtitles, and the video plays in YouTube's own player, with its
+              ads. YouTube can change how its subtitles are read, so a video may sometimes fail to add.
+            </Help>
+          )}
+        >
+          <Group>
+            <SwitchRow
+              first
+              label="Watch videos with their subtitles"
+              value={videos}
+              onValueChange={(on) => {
+                savePrefs({ videos: on });
+                setVideos(on);
+              }}
+            />
+          </Group>
+        </Section>
+        <Section
+          title="Podcasts"
+          footer={(
+            <Help>
+              Adds A podcast to New text: find a show in Apple's podcast directory, paste its feed or an Apple Podcasts
+              link, or share an episode to Franki, and read its transcript as it plays. Only episodes that publish a
+              transcript can be added. Your server asks Apple's directory and the show's feed, and this iPhone plays the
+              episode from the show's own site.
+            </Help>
+          )}
+        >
+          <Group>
+            <SwitchRow
+              first
+              label="Listen to podcasts with their transcripts"
+              value={podcasts}
+              onValueChange={(on) => {
+                savePrefs({ podcasts: on });
+                setPodcasts(on);
               }}
             />
           </Group>

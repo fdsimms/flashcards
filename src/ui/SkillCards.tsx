@@ -14,9 +14,10 @@ import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
 import { cleanWeeks, DRILL_STEPS, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
+import { HoldStrip } from './HoldUndo';
 import { haptic } from './haptics';
-import { Button, Card, Group, HeaderAction, Help, Icon, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
-import { hairline, radius, readable, space, type, useTheme } from './theme';
+import { Button, Card, EmptyState, Group, HeaderAction, Help, Icon, Meter, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { hairline, readable, space, type, useTheme } from './theme';
 
 /**
  * Skill cards (src/tools/skills.ts, src/anki/skillCards.ts), from a deck's options: how the deck's
@@ -29,7 +30,7 @@ import { hairline, radius, readable, space, type, useTheme } from './theme';
  */
 export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void }) {
   const c = useTheme();
-  const { repo, refresh } = useApp();
+  const { repo, refresh, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   const groups = useMemo(() => (found ? skillGroups(found.language) : []), [found]);
   const [settings, setSettings] = useState<SkillSettings>(DEFAULT_SKILL_SETTINGS);
@@ -54,7 +55,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
         const n = skillNotes.get(cd.noteId)!;
         const r = retrievability(cd, now, paramsForDeck(n.deck, params)?.weights ?? []);
         // A drill card's run of clean weeks, from every device's answers: six or more offers Stop practicing.
-        const weeks = isDrillNote(n) && cd.sched.state === 2 ? cleanWeeks(await cardHistory(repo, cd).catch(() => [])) : undefined;
+        const weeks = isDrillNote(n) && cd.sched.state === 2 ? cleanWeeks(await cardHistory(repo, cd).catch(() => []), H) : undefined;
         return {
           noteId: n.id, weeks,
           tags: n.tags, suspended: !!cd.suspended, started: cd.sched.state !== 0, settled: cd.sched.state !== 0 && !isInProgress(cd),
@@ -66,7 +67,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
       if (live) { setSections(skillSections(info)); setNotes(notes); setCanWords(canWriteWords(noteTypes.get(SKILL_WORD_NOTE_TYPE))); setSettings(saved.get(deck) ?? DEFAULT_SKILL_SETTINGS); }
     })().catch(() => { if (live) setSections([]); });
     return () => { live = false; };
-  }, [repo, deck, loads]);
+  }, [repo, deck, loads, undo.version]);
   const onGroups = groups.filter((g) => !settings.off.includes(g.id)).map((g) => g.id);
   const missing = useMemo(() => (found ? missingDrafts(notes, found.language, found.name, onGroups).length : 0), [notes, found, settings.off]);
   // The words the skills that are on need (the months and weekdays for dates) that the deck doesn't have: added with the cards.
@@ -125,7 +126,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
 
   const confirmDelete = () => Alert.alert(
     `Delete ${skillCount} skill ${skillCount === 1 ? 'card' : 'cards'}?`,
-    "They're removed from Anki too, with their review history, and automatic adding turns off. The words added for them stay in your deck.",
+    "They're removed from Anki too, with their review history, and automatic adding turns off. The words added for them stay in your deck. You can undo this until the next sync.",
     [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -134,8 +135,9 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
           if (busy.current) return;
           busy.current = true;
           try {
-            await deleteSkillCards(repo, deck);
-            await save({ ...settings, auto: false });
+            // One change on Undo, which puts the cards back and automatic adding as it was.
+            const { change } = await deleteSkillCards(repo, deck, () => save({ ...settings, auto: false }));
+            undo.record(change, { strip: true });
             await refresh();
             haptic.success();
             setLoads((n) => n + 1);
@@ -178,6 +180,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
 
   return (
     <Screen
+      floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
       title="Skill cards"
       largeTitle={false}
       footer={found && groups.length && settings.on && (missing || missingWords || progress) ? (
@@ -193,7 +196,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
         {!found ? (
           <Card><Help>{"This deck's name doesn't say which language it's in. Skill cards need a deck named after its language, e.g. Thai or Polski."}</Help></Card>
         ) : !groups.length ? (
-          <Card><Help>{`There are no skill cards for ${found.name} yet.`}</Help></Card>
+          <EmptyState icon="square.stack.3d.up" title={`No skill cards for ${found.name} yet`} />
         ) : (
           <>
             {sections.map((sec, si) => (
@@ -212,9 +215,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
                           onPress={() => void setStopped(row.action!.noteId, row.action!.kind === 'stop')}
                         />
                       ) : row.covered ? <Icon name="checkmark" size={14} color={c.textTertiary} /> : row.locked ? <Icon name="lock" size={14} color={c.textTertiary} /> : row.meter !== undefined ? (
-                        <View style={{ width: 64, height: 6, borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }}>
-                          <View style={{ width: `${row.meter}%`, height: '100%', borderRadius: radius.pill, backgroundColor: row.meter >= 80 ? c.good : c.warning }} />
-                        </View>
+                        <Meter width={64} value={row.meter / 100} color={row.meter >= 80 ? c.good : c.warning} />
                       ) : null}
                     </View>
                   ))}

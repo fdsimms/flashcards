@@ -1,22 +1,29 @@
-import { Stack, usePreventRemove } from 'expo-router';
+import { Stack, usePreventRemove, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ipaGuideFor } from '../../tools/ipaGuide';
 import type { SFSymbol } from 'expo-symbols';
 import { ActivityIndicator, Alert, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ApiError, type Api, type GrammarChoice, type Language, type Length, type PastText, type ReaderText, type Settings, type StoryCharacter, type TextGrammar, type TextStage, type Word } from '../../reader/api';
+import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Language, type Length, type PastText, type ReaderText, type Settings, type StoryCharacter, type TextGrammar, type TextStage, type Word } from '../../reader/api';
+import { heardIn, type Heard } from '../../reader/heardLine';
 import { countOutsideDeck, isName, isOutsideDeck, underFloor } from '../../reader/deckWords';
 import { marksIn, withMark, type HideableMark, type Mark } from '../../reader/marks';
 import { lineSide, scrollTarget, type Box } from '../../reader/follow';
 import { saidAs } from '../../reader/wordAudio';
 import { helperNote } from '../../reader/formPrimer';
-import { TEXT_SIZES, TEXT_SIZE_LABELS, THAI_FONTS, THAI_FONT_LABELS, readFont, scaledFontSize, type TextSize, type ThaiFont } from '../../reader/fonts';
-import { COMMON_WORD_STATUS, LANGUAGES, inDeck, needsMeaning, wordStatus } from '../../reader/languages';
+import { readFont, scaledFontSize, type TextSize } from '../../reader/fonts';
+import { useTextFont, textRows } from '../textMenu';
+import { useReadingFont } from './useReadingFont';
+import type { AppFont } from '../../core/fonts';
+import { COMMON_WORD_STATUS, inDeck, needsMeaning, wordStatus, glossInfo, spokenLanguage } from '../../reader/languages';
 import { wordFrequency } from '../../reader/frequency';
 import { LineScrubber } from './LineScrubber';
 import { firstLine, LOOP_BREAK_NOTE, paragraphs, playableNear, rangeOf, repeatBadge } from '../../reader/playback';
-import { isSlow, RATES, SLOW_RATE } from '../../reader/playbackRate';
+import { isSlow, RATES } from '../../reader/playbackRate';
 import { nextInOrder, playOrder, stepLength, upNextOrder, type LengthStep } from '../../reader/shelf';
+import { shelfCards } from '../../reader/downloads';
+import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
 import { answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
 import { phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
 import { choicesView, holdsPlayAll } from '../../reader/choices';
@@ -35,6 +42,7 @@ import { ReadGlossLine } from './ReadWordTips';
 import { LoopTextIcon, RepeatLineIcon, StartOverIcon } from './PlayerIcons';
 import { ReaderJumpToLine } from './ReaderJumpToLine';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
+import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
 import { ReadChoices } from './ReadChoices';
 import { CheckCard, ReaderCheck } from './ReaderCheck';
 import { LineDrillCard, ReadLineDrill } from './ReadLineDrill';
@@ -42,6 +50,7 @@ import { ReadRetell } from './ReadRetell';
 import type { LineDrillKind } from '../../reader/lineDrill';
 import { usePhraseDrag } from './usePhraseDrag';
 import { ReadGrammarDial } from './ReadGrammarDial';
+import { ReadNewWordsDial } from './ReadNewWordsDial';
 import { ReadGrammarNote } from './ReadGrammarNote';
 import { ReadFormChip, ReadFormSheet } from './ReadFormSheet';
 import { ReaderFormQuiz } from './ReaderFormQuiz';
@@ -52,7 +61,10 @@ import { GuessPrompt, QuizChoices, rightAnswer } from './ReadWordGuess';
 import { PracticeWordPill, TintPill } from './PracticeWordPill';
 import { WordView } from './ReadWord';
 import { ReaderKey } from './ReaderKey';
+import { ReaderWordPanel } from './ReaderWordPanel';
 import { ReaderXray } from './ReaderXray';
+import { WelcomeBack } from './ReadStorySoFar';
+import { welcomeBackDue } from '../../reader/welcomeBack';
 import { characterOfWord, firstSeen } from '../../reader/xray';
 import { WordActionGroup, WordActionRow, WordPlayButton } from './ReadWordActions';
 import { Speaker, speakerSize } from './ReadSpeaker';
@@ -63,10 +75,12 @@ import { idleRecording, RecordIconButton, RecordYourself } from '../RecordYourse
 import type { SelfRecording } from '../useSelfRecording';
 import { recordExtraRead } from '../../tools/extrasStorage';
 import type { ReaderPlayerHost } from '../useReaderPlayer';
-import { Button, Card, ErrorNote, HeaderAction, Help, Icon, Screen, Segments, Tappable } from '../kit';
+import { Button, Card, ErrorNote, HeaderAction, Help, Icon, Screen, Segments, Tappable, TextButton } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { textSteps } from '../../reader/making';
 import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
+import { PlayCircle } from '../PlayCircle';
+import { Figure } from '../Figure';
 
 /**
  * The reader: a text split into words by the server, a gloss on tap, audio line by line, and a
@@ -79,7 +93,7 @@ import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readabl
  * words marked unknown). The gloss popover is a transparent Modal, so a tap's page coordinates
  * place it directly.
  *
- * Reading options (Show English, Paragraphs, Thai letters) are one header menu, so the text
+ * Reading options (Show English, Paragraphs, and Text for the font and size) are one header menu, so the text
  * starts right under the practice words. The key to the marks on words, with a switch for each, is a
  * sheet that a button beside that menu opens (ReaderKey.tsx).
  *
@@ -160,7 +174,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   /** Adding a selected phrase to the deck through the note editor; missing when there's no deck to add to. */
   mining?: PhraseMining;
   /** Plays a tapped word: its deck recording, else the phone's voice (useWordAudio). */
-  onPlayWord: (word: string, language: Language, say?: string) => void;
+  onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   /** Read & Listen's settings, for the length new texts are written at; null until loaded. */
   settings: Settings | null;
   onSettings: (settings: Settings) => void;
@@ -176,6 +190,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const [english, setEnglish] = useState(false);
   const [keyOpen, setKeyOpen] = useState(false);
   const [xrayOpen, setXrayOpen] = useState(false);
+  // Welcome back: a story's episode opened after a week or more away starts on the recap, once per opening.
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   // Lines whose English was shown on their own, while Show English is off.
   const [lineEnglish, setLineEnglish] = useState<number[]>([]);
   // Lines whose explanation is open (each asks the server when it opens; the server keeps the answer).
@@ -185,8 +201,11 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const [markNames, setMarkNames] = useState(prefs().markNames);
   const [hiddenMarks, setHiddenMarks] = useState(prefs().hiddenMarks);
   const [paragraphMode, setParagraphMode] = useState(prefs().paragraphs);
-  const [thaiFont, setThaiFont] = useState(prefs().thaiFont);
   const [textSize, setTextSize] = useState(prefs().textSize);
+  const { width: windowWidth } = useWindowDimensions();
+  // The font chosen for this text's language (Text menu), else the app's; the same one Review and Cram show it in.
+  const readingFont = useReadingFont(text?.language ?? 'th');
+  const textFont = useTextFont(text?.language ?? 'th');
   // The fill-in slots on a few known words (reader/formQuiz.ts), and whether they're shown.
   const [formQuizOn, setFormQuizOn] = useState(prefs().formQuiz);
   const quiz = useFormQuiz(text, formQuizOn);
@@ -397,6 +416,12 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setListenOnly(true);
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps -- once per text
 
+  // Only an episode opened by hand: Play all and a resumed text start playing as soon as they open.
+  useEffect(() => {
+    const byHand = source.kind === 'shelf' && !source.playAll && source.resume === undefined;
+    setWelcomeOpen(!!text && byHand && welcomeBackDue(text.so_far));
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps -- once per text
+
   // A past text played through with the words hidden counts as heard again (relisten.py), however
   // it was started: the listen-again card, a Past texts row's button, or the text's own button. A
   // listen-again run then moves on to its next text, in place, so Back still returns where it began.
@@ -404,7 +429,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     if (!text || source.kind !== 'past' || listenLogged.current) return;
     listenLogged.current = true;
     try {
-      await api.logListen(text.id);
+      await api.logListen(text.id, session ? (Date.now() - session.startedAt) / 1000 : undefined);
     } catch {
       // Not counted: it's offered again, which is the better way to be wrong.
     }
@@ -444,7 +469,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     const order = (playingAll ? upNextOrder(shelf) : playOrder(shelf)).filter((id) => id !== text.id);
     const listed = nextInOrder(source.order, text.id);
     const id = listed !== null && order.includes(listed) ? listed : (order[0] ?? null);
-    const card = [...(shelf.story?.next ? [shelf.story.next] : []), ...shelf.texts].find((t) => t.id === id);
+    const card = shelfCards(shelf).find((t) => t.id === id);
     return card ? { id: card.id, title: card.title, lines: card.lines, order } : null;
   };
 
@@ -510,8 +535,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       setLeaving(then);
       try {
         await api.logReading(text.id, toLog(session, Date.now(), true, checkPicks ? loggedScore(check, checkPicks) : null));
-        // Counts toward today's extra for this language (Daily extras).
-        recordExtraRead(text.language ?? 'th');
+        // Counts toward today's extra for this language (Daily extras), which Toki Pona has none of.
+        const read = spokenLanguage(text.language ?? 'th');
+        if (read) recordExtraRead(read);
       } catch {
         // The reading is lost, not your place: carry on either way.
       } finally {
@@ -589,11 +615,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setParagraphMode(on);
   };
 
-  const chooseThaiFont = (font: ThaiFont) => {
-    savePrefs({ thaiFont: font });
-    setThaiFont(font);
-  };
-
   const chooseTextSize = (size: TextSize) => {
     savePrefs({ textSize: size });
     setTextSize(size);
@@ -645,6 +666,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
   const seconds = session ? Math.round((Date.now() - session.startedAt) / 1000) : 0;
   const hasAudio = text ? firstLine(text.lines) !== null : false;
+  // A wide window (an iPad in landscape) keeps the tapped word in a panel beside the text while it's being read.
+  const wordPanel = sidePanelFits(windowWidth) && !!text && !!session && !ended && !listenOnly;
 
   return (
     <Screen
@@ -674,18 +697,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             {marked ? (
               <Stack.Toolbar.MenuAction isOn={paragraphMode} onPress={() => turnOnParagraphs(!paragraphMode)}>Paragraphs</Stack.Toolbar.MenuAction>
             ) : null}
-            <Stack.Toolbar.Menu inline title="Text size">
-              {TEXT_SIZES.map((s) => (
-                <Stack.Toolbar.MenuAction key={s} isOn={textSize === s} onPress={() => chooseTextSize(s)}>{TEXT_SIZE_LABELS[s]}</Stack.Toolbar.MenuAction>
-              ))}
+            <Stack.Toolbar.Menu title="Text" icon="textformat.size">
+              {textRows(textFont, { value: textSize, onChange: chooseTextSize })}
             </Stack.Toolbar.Menu>
-            {text.language === 'th' || text.language === undefined ? (
-              <Stack.Toolbar.Menu inline title="Thai letters">
-                {THAI_FONTS.map((f) => (
-                  <Stack.Toolbar.MenuAction key={f} isOn={thaiFont === f} onPress={() => chooseThaiFont(f)}>{THAI_FONT_LABELS[f]}</Stack.Toolbar.MenuAction>
-                ))}
-              </Stack.Toolbar.Menu>
-            ) : null}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       ) : undefined}
@@ -720,16 +734,26 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         </ScrollView>
       ) : null}
 
+      {welcomeOpen && text?.so_far && text.episode ? (
+        <WelcomeBack
+          soFar={text.so_far}
+          episode={text.episode}
+          onPlay={() => { setWelcomeOpen(false); const start = firstLine(text.lines); if (start !== null) playLine(start, true); }}
+          onClose={() => setWelcomeOpen(false)}
+        />
+      ) : null}
+
       {xrayOpen && text?.xray ? <ReaderXray characters={text.xray} episode={text.episode} onClose={() => setXrayOpen(false)} /> : null}
 
       {keyOpen && text ? (
-        <ReaderKey examples={keyMarks} language={text.language ?? 'th'} textStyle={readStyle(text, thaiFont, textSize)} shown={markShown} onChange={showMark} onClose={() => setKeyOpen(false)} />
+        <ReaderKey examples={keyMarks} language={text.language ?? 'th'} textStyle={readStyle(text, readingFont, textSize)} shown={markShown} onChange={showMark} onClose={() => setKeyOpen(false)} />
       ) : null}
 
       {text && session && !ended ? (
         <ScrollView
           ref={scroller}
           contentInsetAdjustmentBehavior="automatic"
+          style={wordPanel ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
           contentContainerStyle={{ ...readable, paddingBottom: space.l }}
           onLayout={(e) => {
             viewHeight.current = e.nativeEvent.layout.height;
@@ -744,11 +768,15 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             <View style={{ gap: space.xs }}>
               <Text style={{ ...type.title, color: c.text }}>{text.title}</Text>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                {[
-                  text.episode ? `${text.topic} · Episode ${text.episode}` : (text.topic ?? (source.kind === 'topic' ? source.topic.name : source.kind === 'past' ? source.text.topic : '')),
-                  !listenOnly && underFloor(text) ? `${Math.round(text.coverage * 100)}% words known` : '',
-                ].filter(Boolean).join(' · ')}
+                {(text.reason === 'own'
+                  // A pasted text's topic is its own title, and its coverage is whatever it is, so it's always said.
+                  ? ['Your text', listenOnly ? '' : `${Math.round(text.coverage * 100)}% words known`]
+                  : [
+                    text.episode ? `${text.topic} · Episode ${text.episode}` : (text.topic ?? (source.kind === 'topic' ? source.topic.name : source.kind === 'past' ? source.text.topic : '')),
+                    !listenOnly && underFloor(text) ? `${Math.round(text.coverage * 100)}% words known` : '',
+                  ]).filter(Boolean).join(' · ')}
               </Text>
+              {untranslated(text) ? <Help>{UNTRANSLATED_NOTE}</Help> : null}
               {text.last_time ? (
                 <ReadRecap
                   recap={text.last_time.recap}
@@ -823,7 +851,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                             <WordView
                               key={m}
                               word={word}
-                              textStyle={readStyle(text, thaiFont, textSize)}
+                              textStyle={readStyle(text, readingFont, textSize)}
                               grammar={grammarOf(text, word)}
                               flagged={isFlagged(session, word.text)}
                               highlighted={highlight && isOutsideDeck(word)}
@@ -842,7 +870,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                           {/* The gap before the next sentence trails this one's last chunk, never starts a row of its own:
                               a lone spacer that wrapped to a new row indented that row. */}
                           {j === chunks.length - 1 && k < lines.length - 1
-                            ? <View style={{ width: readStyle(text, thaiFont, textSize).fontSize * 0.5 }} /> : null}
+                            ? <View style={{ width: readStyle(text, readingFont, textSize).fontSize * 0.5 }} /> : null}
                         </View>
                       ))}
                     </React.Fragment>
@@ -869,7 +897,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
               {line.speaker === 'N' ? null : (
                 // Centered on the first line of words, which is a word's line height plus its
                 // padding and underline border (4.5) tall; the speaker's mark is `speakerSize` tall.
-                <View style={{ paddingTop: listenOnly ? 0 : Math.max(0, (readStyle(text, thaiFont, textSize).lineHeight + 4.5 - speakerSize(text, line.speaker)) / 2) }}>
+                <View style={{ paddingTop: listenOnly ? 0 : Math.max(0, (readStyle(text, readingFont, textSize).lineHeight + 4.5 - speakerSize(text, line.speaker)) / 2) }}>
                   <Speaker text={text} who={line.speaker} />
                 </View>
               )}
@@ -890,7 +918,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                           <WordView
                             key={k}
                             word={word}
-                            textStyle={readStyle(text, thaiFont, textSize)}
+                            textStyle={readStyle(text, readingFont, textSize)}
                             grammar={grammarOf(text, word)}
                             flagged={isFlagged(session, word.text)}
                             highlighted={highlight && isOutsideDeck(word)}
@@ -923,15 +951,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                     <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.english}</Text>
                   </Tappable>
                 ) : !listenOnly ? (
-                  <Tappable
-                    onPress={() => { haptic.tap(); toggleLineEnglish(i); }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Show translation for line ${i + 1}`}
-                    hitSlop={{ top: space.s, bottom: space.s }}
-                    style={{ alignSelf: 'flex-start', marginTop: space.xs }}
-                  >
-                    <Text style={{ ...type.subhead, color: c.accent }}>Show translation</Text>
-                  </Tappable>
+                  <TextButton label="Show translation" accessibilityLabel={`Show translation for line ${i + 1}`} onPress={() => toggleLineEnglish(i)} style={{ alignSelf: 'flex-start' }} />
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: space.xs, marginTop: space.s }}>
                   {line.audio ? (
@@ -959,7 +979,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           ))}
           {!listenOnly && choicesView(text, review) ? (
             <View style={{ paddingHorizontal: space.l, paddingBottom: space.l }}>
-              <ReadChoices choices={text.choices ?? []} chosen={chosen} textStyle={readStyle(text, thaiFont, textSize)} onChoose={review ? null : choose} error={choiceError} showEnglish={english} />
+              <ReadChoices choices={text.choices ?? []} chosen={chosen} textStyle={readStyle(text, readingFont, textSize)} onChoose={review ? null : choose} error={choiceError} showEnglish={english} />
             </View>
           ) : null}
           {review ? null : (
@@ -981,7 +1001,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       ) : null}
 
       {text && session && !ended && !listenOnly && lineOff && current !== null ? (
-        <ReaderJumpToLine line={current + 1} side={lineOff} onPress={followCurrent} />
+        <ReaderJumpToLine line={current + 1} side={lineOff} dock={wordPanel ? SIDE_PANEL_WIDTH : 0} onPress={followCurrent} />
       ) : null}
 
       {text && session && ended && checking && !drilling ? (
@@ -990,7 +1010,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           text={text}
           questions={check}
           picks={checkPicks ?? {}}
-          textStyle={readStyle(text, thaiFont, textSize)}
+          textStyle={readStyle(text, readingFont, textSize)}
           onPick={(key, pick) => setCheckPicks((prev) => ({ ...prev, [key]: pick }))}
           onPlayWord={onPlayWord}
           onDone={() => setChecking(false)}
@@ -998,7 +1018,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       ) : null}
 
       {text && session && ended && drilling === 'retell' ? (
-        <ReadRetell api={api} text={text} textStyle={readStyle(text, thaiFont, textSize)} onDone={() => setDrilling(null)} />
+        <ReadRetell api={api} text={text} textStyle={readStyle(text, readingFont, textSize)} onDone={() => setDrilling(null)} />
       ) : null}
 
       {text && session && ended && drilling && drilling !== 'retell' ? (
@@ -1006,7 +1026,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           api={api}
           text={text}
           kind={drilling}
-          textStyle={readStyle(text, thaiFont, textSize)}
+          textStyle={readStyle(text, readingFont, textSize)}
           explain={(line) => <LineExplanation api={api} textId={text.id} line={line} grammarChosen={grammarChosen} onGrammarChosen={chooseGrammar} onOpenGrammar={onOpenGrammar} />}
           onDone={() => setDrilling(null)}
         />
@@ -1055,6 +1075,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                     onChange={chooseLength}
                   />
                 </View>
+                <ReadNewWordsDial api={api} />
                 <ReadGrammarDial api={api} />
                 {steerError ? <ErrorNote message={steerError} /> : null}
               </Card>
@@ -1069,9 +1090,10 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
       <GlossPopover
         tapped={tapped}
+        docked={wordPanel}
         characters={text?.xray}
         onXray={text?.xray?.length ? () => { setTapped(null); setXrayOpen(true); } : undefined}
-        language={text?.language}
+        language={spokenLanguage(text?.language)}
         // The line the word is in tells Claude which sense is meant; a recap's word is in "Last time"'s line.
         meaningLookup={text ? (word) => api.wordMeaning(text.language, word.text, text.lines.find((l) => l.words.includes(word))?.english ?? (text.last_time?.line?.words.includes(word) ? text.last_time.line.english : undefined)) : undefined}
         grammar={tapped && text ? grammarOf(text, tapped.word) : null}
@@ -1093,7 +1115,10 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           // The popover is a modal, so it closes before the note editor opens over the reader.
           const word = tapped.word.text;
           setTapped(null);
-          void mining.onAdd(word, tapped.word.gloss ?? "", tapped.word).then((saved) => {
+          // The line it was read in goes with it, with the line's recording (src/reader/heardLine.ts).
+          const line = text ? text.lines.findIndex((l) => l.words.includes(tapped.word)) : -1;
+          const heard = text && line >= 0 ? heardIn(text, line, text.lines[line].words.indexOf(tapped.word)) : null;
+          void mining.onAdd(word, tapped.word.gloss ?? "", tapped.word, heard).then((saved) => {
             // In the deck now, so no longer marked unknown.
             if (saved) setSession((s) => (s && isFlagged(s, word) ? toggleFlag(s, word) : s));
           });
@@ -1101,7 +1126,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         onClose={() => setTapped(null)}
       />
       {quiz.current ? (
-        <ReaderFormQuiz key={quiz.current.key} api={api} language={text?.language ?? 'th'} textId={quiz.current.textId} line={quiz.current.line} word={quiz.current.word} before={quiz.current.before} after={quiz.current.after} onSettle={quiz.settle} onClose={quiz.close} />
+        <ReaderFormQuiz key={quiz.current.key} api={api} language={spokenLanguage(text?.language) ?? 'th'} textId={quiz.current.textId} line={quiz.current.line} word={quiz.current.word} before={quiz.current.before} after={quiz.current.after} onSettle={quiz.settle} onClose={quiz.close} />
       ) : null}
       {/* The selected phrase's explanation, keyed by the phrase so a new one asks again. */}
       {text && phrase && phraseAnchor && !listenOnly && !phraseDrag.dragging ? (
@@ -1112,9 +1137,11 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           line={phraseRange(phrase).from.line}
           toLine={phraseRange(phrase).to.line}
           phrase={phraseText(text.lines, phrase)}
+          heard={phraseHeard(text, phrase)}
           anchor={phraseAnchor}
           // Only into the deck of the language being read.
           mining={mining?.language === text.language ? mining : undefined}
+          dock={wordPanel ? SIDE_PANEL_WIDTH : 0}
           onClose={() => setPhrase(null)}
         />
       ) : null}
@@ -1122,12 +1149,18 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   );
 }
 
+/** The line a selected phrase was read in, with the phrase in bold; null when it runs across lines. */
+function phraseHeard(text: ReaderText, pick: PhrasePick): Heard | null {
+  const { from, to } = phraseRange(pick);
+  return from.line === to.line ? heardIn(text, from.line, [from.index, to.index]) : null;
+}
+
 /** The reading size for a text's language. */
-function readStyle(text: ReaderText, thaiFont: ThaiFont, textSize: TextSize) {
+function readStyle(text: ReaderText, font: AppFont, textSize: TextSize) {
   const language = text.language ?? 'th';
-  const info = LANGUAGES[language];
+  const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, textSize);
-  return { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, thaiFont) };
+  return { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, font) };
 }
 
 function practicedGrammar(text: ReaderText): TextGrammar[] {
@@ -1195,8 +1228,13 @@ const POPOVER_WIDTH = 290;
 // Space between the tap and the popover's edge, enough to clear the tapped word.
 const POPOVER_GAP = 28;
 
-export function GlossPopover({ tapped, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onReveal, onQuizAnswer, onPlay, onAddToDeck, onClose }: {
+export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onReveal, onQuizAnswer, onPlay, onAddToDeck, onClose }: {
   tapped: Tapped | null;
+  /**
+   * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
+   * (ReaderWordPanel.tsx) instead of opening over the text: there with no word tapped too, so the text never shifts.
+   */
+  docked?: boolean;
   /** The series' characters as of this episode (X-Ray): a name word that is one shows who they are in place of "A name". */
   characters?: StoryCharacter[];
   /** Opens the X-Ray sheet, offered on a character's name. */
@@ -1226,6 +1264,7 @@ export function GlossPopover({ tapped, characters, onXray, language, meaningLook
   onClose: () => void;
 }) {
   const c = useTheme();
+  const router = useRouter();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Measured on first layout (drawn invisible until then), since a long gloss wraps.
@@ -1255,16 +1294,18 @@ export function GlossPopover({ tapped, characters, onXray, language, meaningLook
     meaningLookup(tapped.word).then((meaning) => { if (current) setLooked(meaning ?? ''); }, () => { if (current) setLooked(''); });
     return () => { current = false; };
   }, [tapped]); // eslint-disable-line react-hooks/exhaustive-deps -- a new lookup function each render is the same lookup; the tap is what changes it
-  if (!tapped) return null;
+  if (!tapped) return docked ? <ReaderWordPanel /> : null;
   const character = characterOfWord(tapped.word, characters);
-  if (showForm && language && tapped.word.form) return <ReadFormSheet api={api} language={language} word={tapped.word} onClose={onClose} />;
+  // The form chip's explanation: in place of the popover, and over the panel, which stays and shows the word again once it's closed.
+  const formSheet = showForm && language && tapped.word.form ? <ReadFormSheet api={api} language={language} word={tapped.word} onClose={docked ? () => setShowForm(false) : onClose} /> : null;
+  if (formSheet && !docked) return formSheet;
   const popWidth = Math.min(POPOVER_WIDTH, width - 2 * space.l);
   const left = Math.min(Math.max(tapped.x - 40, space.l), width - popWidth - space.l);
   // Above the word when it clears the status bar, so the finger and the word both stay visible;
   // otherwise below it, and never past the bottom edge. `side` keeps the choice made at first measure.
   const top = Math.min(side === 'below' ? tapped.y + POPOVER_GAP : tapped.y - POPOVER_GAP - popHeight, height - popHeight - insets.bottom - space.s);
   // The IPA's and the deck icon's tooltips open above the popover's text, and below it when the popover is too near the top of the screen.
-  const tipBelow = top < insets.top + 40;
+  const tipBelow = docked || top < insets.top + 40;
   const mode = tapped.guess ?? null;
   // Meaning held back until asked for.
   const answered = tapped.answered ?? null;
@@ -1280,23 +1321,12 @@ export function GlossPopover({ tapped, characters, onXray, language, meaningLook
     if (character && onXray) actions.push({ icon: 'person.2', label: 'See all characters', onPress: onXray });
     if (onAddToDeck) actions.push({ icon: 'plus.circle', label: 'Add to deck', accessibilityLabel: `Add ${tapped.word.text} to your deck`, onPress: onAddToDeck });
     if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: onToggleFlag, chevron: false });
+    // What the IPA's symbols mean (IpaSheet.tsx). The popup closes first: iOS won't open a sheet over it. The IPA's own tap keeps saying where it's from.
+    const ipaLanguage = language && tapped.word.ipa ? ipaGuideFor(language) : undefined;
+    if (ipaLanguage) actions.push({ icon: 'waveform', label: "How it's said", accessibilityLabel: `How ${tapped.word.text} is said, sound by sound`, onPress: () => { onClose(); router.push({ pathname: '/ipa', params: { ipa: tapped.word.ipa!, language: ipaLanguage } }); } });
   }
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-      <View
-        onLayout={(e) => setPopHeight(e.nativeEvent.layout.height)}
-        onAccessibilityEscape={onClose}
-        style={{ position: 'absolute', top, left, width: popWidth, opacity: popHeight > 0 && side ? 1 : 0 }}
-      >
-      {/* Springs up from the word once measured; the box that measures is the one around it. */}
-      <Pop
-        ready={popHeight > 0 && !!side}
-        style={{
-          backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.l, ...smooth,
-          padding: space.l, gap: space.xs, ...lift(c, 'high'),
-        }}
-      >
+  const content = (
+    <>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
           <View style={{ flex: 1, gap: space.xs }}>
             <ReadWordTitle text={tapped.word.text} pronunciation={tapped.word} ipaTip={{ below: tipBelow }} />
@@ -1346,6 +1376,21 @@ export function GlossPopover({ tapped, characters, onXray, language, meaningLook
             {actions.map((a, i) => <WordActionRow key={a.label} first={i === 0} {...a} />)}
           </WordActionGroup>
         ) : null}
+    </>
+  );
+  const card = { backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.l, ...smooth, padding: space.l, gap: space.xs };
+  if (docked) return <><ReaderWordPanel><View style={card}>{content}</View></ReaderWordPanel>{formSheet}</>;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+      <View
+        onLayout={(e) => setPopHeight(e.nativeEvent.layout.height)}
+        onAccessibilityEscape={onClose}
+        style={{ position: 'absolute', top, left, width: popWidth, opacity: popHeight > 0 && side ? 1 : 0 }}
+      >
+      {/* Springs up from the word once measured; the box that measures is the one around it. */}
+      <Pop ready={popHeight > 0 && !!side} style={{ ...card, ...lift(c, 'high') }}>
+        {content}
       </Pop>
       </View>
     </Modal>
@@ -1387,15 +1432,7 @@ function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rat
   const [scrubbing, setScrubbing] = useState<number | null>(null);
   const repeating = repeat > 1;
   const play = (
-    <Tappable
-      onPress={() => { haptic.tap(); onToggle(); }}
-      accessibilityRole="button"
-      accessibilityLabel={playing ? 'Pause' : 'Play'}
-      scaleTo={0.92}
-      style={{ width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent }}
-    >
-      <Icon name={playing ? 'pause.fill' : 'play.fill'} size={22} color={c.onAccent} weight="semibold" />
-    </Tappable>
+    <PlayCircle size="bar" playing={playing} onPress={() => { haptic.tap(); onToggle(); }} accessibilityLabel={playing ? 'Pause' : 'Play'} />
   );
   const repeatNote = repeat === Infinity ? 'Repeating this line' : `Repeating this line (${Math.min(played, repeat)} of ${repeat})`;
   const loopNote = repeating ? `${repeatNote}. Looping the whole text.` : 'Looping the whole text';
@@ -1498,8 +1535,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   const c = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.m, ...smooth, padding: space.m }}>
-      <Text style={{ ...type.title, color: c.text }}>{value}</Text>
-      <Text style={{ ...type.caption, color: c.textSecondary }}>{label}</Text>
+      <Figure value={value} label={label} />
     </View>
   );
 }

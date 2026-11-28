@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { Image, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { JAPANESE_FONT } from '../core/script';
-import { chooseTier, fitShape, TIER_LAYOUT, type FitTier, type TierLayout } from '../wanikani/cardFit';
+import { chooseTier, fitShape, TIER_LAYOUT, WELL_PAD_X, WELL_PAD_Y, type FitTier, type TierLayout } from '../wanikani/cardFit';
 import { mnemonicParts, mnemonicSections, otherMeanings, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
-import { haptic } from './haptics';
-import { Icon, Tappable } from './kit';
+import { Icon, Tappable, TextButton } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
+import { READABLE_WIDTH } from '../core/wide';
 
 /** Japanese on a card: the system's Japanese face, so kanji don't fall back to Chinese forms. */
 const JA = { fontFamily: JAPANESE_FONT } as const;
@@ -177,7 +177,7 @@ function ToolButton({ icon, label, onPress }: { icon: React.ComponentProps<typeo
       scaleTo={0.9}
       style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
     >
-      <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wkWell }}>
+      <View style={{ width: 30, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wkWell }}>
         <Icon name={icon} size={15} color={c.onWkSoft} />
       </View>
     </Tappable>
@@ -212,9 +212,7 @@ export function MnemonicsPanel({ subject, showMeaning, showReading, onClose }: {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TAP }}>
         <Text style={{ ...type.headline, color: c.text }}>Mnemonics</Text>
-        <Tappable onPress={() => { haptic.tap(); onClose(); }} accessibilityRole="button" accessibilityLabel="Close mnemonics" scaleTo={0.94} style={{ minHeight: MIN_TAP, justifyContent: 'center', paddingHorizontal: space.s }}>
-          <Text style={{ ...type.callout, fontWeight: '600', color: c.accentInk }}>Close</Text>
-        </Tappable>
+        <TextButton label="Close" accessibilityLabel="Close mnemonics" onPress={onClose} style={{ paddingHorizontal: space.s }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.s, paddingBottom: space.m }}>
         {mnemonicSections(subject, showMeaning, showReading).map((m, i) => <Mnemonic key={i} title={m.title} markup={m.markup} onCard={false} />)}
@@ -245,9 +243,13 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
   const others = otherMeanings(subject);
   const groups = readingGroups(subject);
   const readings = groups.map((g) => (
-    <View key={g.type ?? 'reading'} style={{ alignItems: 'center', gap: 2 }}>
+    // The reading WaniKani asks for sits in a well; every reading is the same size and weight.
+    <View
+      key={g.type ?? 'reading'}
+      style={{ alignItems: 'center', gap: 2, ...(g.asked && { backgroundColor: c.wkWell, borderRadius: radius.m, ...smooth, paddingHorizontal: WELL_PAD_X, paddingVertical: WELL_PAD_Y }) }}
+    >
       <FieldLabel>{g.type ? READING_TYPE_NAMES[g.type] : 'Reading'}</FieldLabel>
-      <Text accessibilityLanguage="ja-JP" style={{ ...JA, ...type.cardBack, fontSize: g.primary ? t.readingPrimary : t.readingOther, fontWeight: g.primary ? '600' : '400', color: g.primary ? c.onWk : c.onWkSoft, textAlign: 'center' }}>
+      <Text accessibilityLanguage="ja-JP" style={{ ...JA, ...type.cardBack, fontSize: t.reading, color: c.onWk, textAlign: 'center' }}>
         {g.readings.join('、')}
       </Text>
     </View>
@@ -256,7 +258,7 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
     <View style={{ gap: t.blockGap }}>
       {showMeaning && parts.length ? <MadeOf parts={parts} layout={t} /> : null}
       {showMeaning ? (
-        <View style={{ alignItems: 'center', gap: 2 }}>
+        <View style={{ alignItems: 'center', gap: 2, paddingTop: parts.length ? t.meaningLead : 0 }}>
           <FieldLabel>Meaning</FieldLabel>
           <Text style={{ ...type.cardBack, fontSize: t.meaning, color: c.onWk, textAlign: 'center' }}>{primaryMeaning(subject)}</Text>
           {others.length ? <Text style={{ ...type.subhead, color: c.onWkSoft, textAlign: 'center' }}>{others.join(', ')}</Text> : null}
@@ -265,8 +267,8 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
       ) : null}
       {showReading && readings.length ? (
         t.readingsInRow
-          ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.l, rowGap: space.s }}>{readings}</View>
-          : readings
+          ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: space.l, rowGap: space.s }}>{readings}</View>
+          : <View style={{ alignItems: 'center', gap: t.blockGap }}>{readings}</View>
       ) : null}
       {lesson ? mnemonicSections(subject, showMeaning, showReading).map((m, i) => <Mnemonic key={i} title={m.title} markup={m.markup} onCard />) : null}
       {lesson && shownSentences(subject, showMeaning, showReading).length ? (
@@ -308,7 +310,7 @@ export function CardContent({ subject, label, parts, showMeaning, showReading, s
         const { width, height } = e.nativeEvent.layout;
         setRoom((r) => (r && Math.abs(r.width - width) < 1 && Math.abs(r.height - height) < 1 ? r : { width, height }));
       }}
-      contentContainerStyle={{ paddingTop: t.padTop, paddingBottom: t.padBottom, paddingHorizontal: t.padX, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 640, alignSelf: 'center' }}
+      contentContainerStyle={{ paddingTop: t.padTop, paddingBottom: t.padBottom, paddingHorizontal: t.padX, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
     >
       {/* No fade or rise on a new question: a native-driven fade started as the keyboard's layout animation runs can stay at invisible (the card came up blank), and a 240 ms fade on every card read as slow. The answer flash is the feedback. */}
       <View key={contentKey} style={{ gap: t.gap }}>

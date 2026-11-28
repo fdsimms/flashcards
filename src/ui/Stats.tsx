@@ -18,6 +18,8 @@ import { Bars } from './StatsBars';
 import { ForecastBox } from './StatsForecast';
 import { AnswerCalendar } from './StatsCalendar';
 import { space, type, useTheme, readable } from './theme';
+import { WordsKnown } from './WordsKnown';
+import { Figure } from './Figure';
 
 /** How many study days the charts cover, back and ahead. */
 const DAYS = 30;
@@ -79,6 +81,8 @@ export function Stats({ repo, wanikani = [], onTrouble }: { repo: Repo & AnkiLin
     const since = calendarStart(now, dayStartsAtHour, rangeDays);
     return {
       ...computeStats({ cards, answers, now, dayStartsAtHour, days: DAYS }),
+      // The cards in view, for Words you know.
+      cards,
       // What sets how often a review is passed in the forecast: the cards' answers, not WaniKani's.
       cardAnswers: scope === null ? data.answers : scope === WANIKANI_SCOPE ? [] : answers,
       calendar: answerCalendar({ answers, now, dayStartsAtHour }),
@@ -127,12 +131,14 @@ export function Stats({ repo, wanikani = [], onTrouble }: { repo: Repo & AnkiLin
           <Box>
             <Text style={{ ...type.headline, color: c.text }}>Today</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m }}>
-              <Tile value={stats.today.answered.toLocaleString()} label={stats.today.answered === 1 ? 'answer' : 'answers'} />
-              <Tile value={durationText(stats.today.takenMs)} label="studying" />
-              <Tile value={stats.today.newCards.toLocaleString()} label={onWaniKani ? 'lessons' : 'new cards'} />
-              <Tile value={stats.today.again.toLocaleString()} label={onWaniKani ? 'missed along the way' : 'answered Again'} />
+              <Figure style={{ width: '50%' }} value={stats.today.answered.toLocaleString()} label={stats.today.answered === 1 ? 'answer' : 'answers'} />
+              <Figure style={{ width: '50%' }} value={durationText(stats.today.takenMs)} label="studying" />
+              <Figure style={{ width: '50%' }} value={stats.today.newCards.toLocaleString()} label={onWaniKani ? 'lessons' : 'new cards'} />
+              <Figure style={{ width: '50%' }} value={stats.today.again.toLocaleString()} label={onWaniKani ? 'missed along the way' : 'answered Again'} />
             </View>
           </Box>
+
+          {onWaniKani || !data ? null : <WordsKnown notes={data.notes} cards={stats.cards} params={data.params} now={data.now} />}
 
           {onWaniKani ? (
             <Help>WaniKani answers given in Franki. Answers given on wanikani.com aren't counted here.</Help>
@@ -229,16 +235,6 @@ function pastSummary(past: { learn: number; review: number; relearn: number; tak
   return `Studied on ${studied} of ${past.length} days: ${plural(total, 'answer', 'answers')}`
     + `${time ? ` in ${durationText(time)}` : ''} (${plural(sum('review'), 'review', 'reviews')}, `
     + `${sum('learn').toLocaleString()} learning, ${sum('relearn').toLocaleString()} relearning).`;
-}
-
-function Tile({ value, label }: { value: string; label: string }) {
-  const c = useTheme();
-  return (
-    <View style={{ width: '50%', gap: 2 }}>
-      <Text style={{ ...type.title, color: c.text, fontVariant: ['tabular-nums'] }}>{value}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
-    </View>
-  );
 }
 
 function Row({ label, hint, value }: { label: string; hint?: string; value: number }) {

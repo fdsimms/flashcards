@@ -51,7 +51,7 @@ const NAMES: Record<string, string> = {
   en: 'English', es: 'Spanish', fi: 'Finnish', fr: 'French', he: 'Hebrew', hi: 'Hindi', hr: 'Croatian',
   hu: 'Hungarian', id: 'Indonesian', it: 'Italian', ja: 'Japanese', ko: 'Korean', ms: 'Malay', nb: 'Norwegian',
   nl: 'Dutch', no: 'Norwegian', pl: 'Polish', pt: 'Portuguese', ro: 'Romanian', ru: 'Russian', sk: 'Slovak',
-  sl: 'Slovenian', sv: 'Swedish', th: 'Thai', tr: 'Turkish', uk: 'Ukrainian', vi: 'Vietnamese', yue: 'Cantonese', zh: 'Chinese',
+  sl: 'Slovenian', sv: 'Swedish', th: 'Thai', tok: 'Toki Pona', tr: 'Turkish', uk: 'Ukrainian', vi: 'Vietnamese', yue: 'Cantonese', zh: 'Chinese',
 };
 
 /** The language's name in English, or its code when it isn't one listed. */

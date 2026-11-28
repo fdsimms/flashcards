@@ -1,21 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
-import { ApiError, type Api, type AudioLesson, type Language, type LessonReview } from '../../reader/api';
+import { Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { ApiError, type Api, type AudioLesson, type Language, type LessonReview, type LinesDrillOffer } from '../../reader/api';
+import { LinesDrillCard } from './LinesDrillCard';
+import { YourWordsCard } from './YourWordsCard';
 import { LANGUAGES } from '../../reader/languages';
 import { anyMaking, lessonDetail, POLL_MS, type Particle } from '../../reader/lessons';
 import { lessonRequestWords } from '../../core/lessonWords';
-import { Button, Card, ErrorNote, Field, Group, Help, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
 import { LessonMakingRow } from './LessonMakingRow';
 import { LessonReviewCard } from './LessonReviewCard';
 import { LessonTopics } from './LessonTopics';
 import { LessonWords } from './LessonWords';
 import { useLessonWords } from './useLessonWords';
 import { useConnectionProblem } from '../connection';
+import { useApp } from '../AppContext';
 import { useLessonDownloads } from './useLessonDownloads';
 import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, useTheme, readable } from '../theme';
+import { space, readable } from '../theme';
 
 /**
  * Audio lessons (docs/read-and-listen/architecture.md, Audio lessons): a scene typed in, a guided
@@ -34,7 +37,6 @@ export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen
   particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
 }) {
-  const c = useTheme();
   const [lessons, setLessons] = useState<AudioLesson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,11 +45,15 @@ export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen
   const [askError, setAskError] = useState<string | null>(null);
   // The review on offer, and asking for it.
   const [review, setReview] = useState<LessonReview | null>(null);
+  // Lines from your reading on offer (LinesDrillCard).
+  const [lines, setLines] = useState<LinesDrillOffer | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   // The row slid open on its Delete action; one at a time.
   const [openLesson, setOpenLesson] = useState<number | null>(null);
   const chosen = useLessonWords(language);
+  // The language's deck, which Your words picks from; missing from a server older than the deck setting.
+  const deck = useApp().reader.settings?.decks?.[language];
   const downloadButton = useLessonDownloads(api);
   const queueMenu = useQueueMenu();
   const problem = useConnectionProblem();
@@ -66,6 +72,7 @@ export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen
       if (languageNow.current !== language) return;
       setLessons(listed.lessons);
       setReview(listed.review ?? null);
+      setLines(listed.lines ?? null);
       setError(null);
     } catch (e) {
       if (languageNow.current !== language) return;
@@ -150,6 +157,8 @@ export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
         {review ? <LessonReviewCard review={review} onMake={makeReview} busy={reviewing} error={reviewError} /> : null}
+        {deck ? <YourWordsCard api={api} language={language} deck={deck} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
+        {lines ? <LinesDrillCard api={api} language={language} offer={lines} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
         <Card>
           <Field
             label="New lesson"
@@ -172,9 +181,9 @@ export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen
           {' '}It takes about a minute, and the spoken parts cost a few cents.
         </Help>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {lessons === null && !error ? <ActivityIndicator color={c.accent} style={{ marginTop: space.xl }} /> : null}
+        {lessons === null && !error ? <Loading /> : null}
         {problem ? <Help>{problem === 'offline' ? "You're offline, so only lessons on this iPhone are listed." : "Couldn't reach your server, so only lessons on this iPhone are listed."}</Help> : null}
-        {lessons !== null && lessons.length === 0 && !problem ? <Help>No lessons yet. Type a scene above to make your first.</Help> : null}
+        {lessons !== null && lessons.length === 0 && !problem ? <EmptyState icon="text.bubble" title="No lessons yet" body="Type a scene above to make your first." /> : null}
         {lessons !== null && lessons.length > 0 ? (
           <View onLayout={(e) => { listTop.current = e.nativeEvent.layout.y; }}>
           <Group>

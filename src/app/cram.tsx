@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useRef } from 'react';
 import { useApp } from '../ui/AppContext';
 import { CramPage } from '../ui/cram/CramPage';
 import { useNoteQueue } from '../ui/useNoteQueue';
@@ -8,14 +8,18 @@ import { useReviewQueued } from '../ui/useReviewQueued';
 
 /** A cram's page, by its `id`. Read a text writes one with the cram's words and opens it, as Review's does (useReadWithWords). */
 export default function CramRoute() {
-  const { repo, reader, openNoteEditor } = useApp();
+  const { repo, reader, openNoteEditor, undo } = useApp();
   const readWithWords = useReadWithWords();
   const { id } = useLocalSearchParams<{ id: string }>();
   const queue = useNoteQueue(reader.api);
   const review = useReviewQueued(queue.add);
+  // Read a text waits on a sync and the server: once this page is out of sight (Back, or another tab), the reader doesn't open.
+  const here = useRef(false);
+  useFocusEffect(useCallback(() => { here.current = true; return () => { here.current = false; }; }, []));
   return (
     <CramPage
       repo={repo}
+      undo={undo}
       id={id}
       readerApi={reader.api}
       serverRegister={reader.settings?.register}
@@ -28,7 +32,7 @@ export default function CramRoute() {
       } : undefined}
       retry={reader.api ? queue.retry : undefined}
       onEditNote={(noteId, onClose) => openNoteEditor({ noteId }, () => onClose())}
-      onRead={(language, words, own) => { readWithWords(language, words, undefined, own); }}
+      onRead={(language, words, own) => { readWithWords(language, words, () => here.current, own); }}
     />
   );
 }

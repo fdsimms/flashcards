@@ -12,10 +12,12 @@ import { COL_MODIFIED_SQL } from './writeback';
  * the kept collection (`withSyncConnection`), inside `lockAnki`.
  */
 
-async function writeConfig(db: SyncDb, presetId: number, config: Uint8Array, now: Date) {
+/** `then` runs in the same transaction, after the preset is written: a change it makes to cards rolls back with the preset. */
+async function writeConfig(db: SyncDb, presetId: number, config: Uint8Array, now: Date, then?: () => Promise<void>) {
   await db.transaction(async () => {
     await db.run('UPDATE deck_config SET config = ?, mtime_secs = ?, usn = -1 WHERE id = ?', config, Math.floor(now.getTime() / 1000), presetId);
     await db.run(COL_MODIFIED_SQL, now.getTime());
+    if (then) await then();
   });
 }
 
@@ -41,19 +43,27 @@ const NORMAL_NEW_LIMIT = 7;
  * theirs. The deck's bytes are edited in place, so everything else in it survives; the field is
  * optional, so 0 is written as 0 (no new cards), not left out. False when Anki has no such normal deck.
  */
-export async function setAnkiDeckNewLimit(db: SyncDb, deck: string, limit: number, now: Date): Promise<boolean> {
+export async function setAnkiDeckNewLimit(db: SyncDb, deck: string, limit: number | null, now: Date): Promise<boolean> {
   const native = deck.split('::').join('\x1f');
   const row = (await db.all<{ id: number; name: string; kind: Uint8Array }>('SELECT id, name, kind FROM decks NOT INDEXED')).find((r) => r.name === native);
   const normal = row ? decodeMessage(row.kind).get(KIND_NORMAL)?.[0] : undefined;
   if (!row || normal?.wire !== 2) return false;
-  if (readDeckKind(row.kind)?.newLimit === limit) return true;
-  const bytes = withFields(normal.value, { [NORMAL_NEW_LIMIT]: [{ wire: 0, value: BigInt(limit) }] });
+  if ((readDeckKind(row.kind)?.newLimit ?? null) === limit) return true;
+  // null takes the deck's own limit off (the field is optional in Anki's Deck.Normal), so its preset's applies again.
+  const bytes = withFields(normal.value, { [NORMAL_NEW_LIMIT]: limit === null ? [] : [{ wire: 0, value: BigInt(limit) }] });
   const kind = withField(row.kind, KIND_NORMAL, bytes);
   await db.transaction(async () => {
     await db.run('UPDATE decks SET kind = ?, mtime_secs = ?, usn = -1 WHERE id = ?', kind, Math.floor(now.getTime() / 1000), row.id);
     await db.run(COL_MODIFIED_SQL, now.getTime());
   });
   return true;
+}
+
+/** A deck's own daily new card limit in the collection (Anki's "This deck"): null when it has none, undefined when Anki has no such deck. */
+export async function readAnkiDeckNewLimit(db: SyncDb, deck: string): Promise<number | null | undefined> {
+  const native = deck.split('::').join('\x1f');
+  const row = (await db.all<{ name: string; kind: Uint8Array }>('SELECT name, kind FROM decks NOT INDEXED')).find((r) => r.name === native);
+  return row ? (readDeckKind(row.kind)?.newLimit ?? null) : undefined;
 }
 
 /** One deck on a preset, and the values it sets for itself (Deck.Normal), which the preset's don't reach. */
@@ -116,8 +126,11 @@ export async function readAnkiPreset(db: SyncDb, presetId: number): Promise<Anki
  * Sets a preset's daily limits, steps, maximum interval and desired retention. Only the options
  * that changed are rewritten, so a value Franki reads rounded (a step of a few seconds) keeps
  * Anki's own bits when it wasn't touched. False when Anki has no such preset.
+ *
+ * `onRetentionChange` runs when the retention changed, in the same transaction after the preset is
+ * written, for what Anki writes into the cards then (`applyRetentionChange`, retentionWrites.ts).
  */
-export async function setAnkiPresetOptions(db: SyncDb, presetId: number, options: PresetOptions, now: Date): Promise<boolean> {
+export async function setAnkiPresetOptions(db: SyncDb, presetId: number, options: PresetOptions, now: Date, onRetentionChange?: () => Promise<void>): Promise<boolean> {
   const current = await readAnkiPreset(db, presetId);
   if (!current) return false;
   const row = (await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', presetId))!;
@@ -132,6 +145,6 @@ export async function setAnkiPresetOptions(db: SyncDb, presetId: number, options
   if (!sameSteps(options.learnSteps, was.learnSteps)) set[F.learnSteps] = options.learnSteps.length ? [packedFloatsField(options.learnSteps)] : [];
   if (!sameSteps(options.relearnSteps, was.relearnSteps)) set[F.relearnSteps] = options.relearnSteps.length ? [packedFloatsField(options.relearnSteps)] : [];
   if (Object.keys(set).length === 0) return true;
-  await writeConfig(db, presetId, withFields(row.config, set), now);
+  await writeConfig(db, presetId, withFields(row.config, set), now, set[F.desiredRetention] ? onRetentionChange : undefined);
   return true;
 }

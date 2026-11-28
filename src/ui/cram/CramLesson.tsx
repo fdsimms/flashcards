@@ -8,17 +8,17 @@ import { headword } from '../../core/forms';
 import { talkTextStyle } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, Field, Group, Help, Icon, Loading, Screen, SectionTitle, Tappable } from '../kit';
-import { radius, readable, space, type, useTheme } from '../theme';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, Loading, RemovableChip, Screen, SectionTitle, Tappable } from '../kit';
+import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { cramsNow, finishCram, saveCram, useCollection, useCrams } from '../useCrams';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useWordAudio } from '../useWordAudio';
 import { phraseIsUsed, withPhraseUsed } from '../../core/cramPhrases';
-import { CheckRow } from './CramBits';
 import { TalkLine } from './TalkLine';
 import { talkSizeMenu, useTalkSize } from './talkSize';
+import { useTextFont } from '../textMenu';
 import { withThaiLineHeight } from '../../core/script';
 
 /**
@@ -53,6 +53,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   useEffect(() => { if (cram?.used) setUsed(new Set(cram.used)); }, [cram?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [size, chooseSize] = useTalkSize();
+  const lessonText = useTextFont(cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined);
   if (!cram || !collection.loaded) return <Screen title="Lesson"><Loading /></Screen>;
   const notes = cramNotes(cram, collection.notes);
   const language = cramLanguageOf(cram, collection.notes);
@@ -107,11 +108,11 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
     <Screen
       title="Lesson"
       largeTitle={false}
-      toolbar={<Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize)}</Stack.Toolbar>}
+      toolbar={<Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, lessonText)}</Stack.Toolbar>}
       footerStyle={keyboard ? { marginBottom: Math.max(0, keyboard - insets.bottom) } : undefined}
       footer={(
         <>
-          {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
+          {problem ? <ErrorNote message={problem} /> : null}
           <Field
             label="Jot down a word your tutor used"
             value={draft}
@@ -149,7 +150,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
             <SectionTitle>{`Questions about ${language ? LANGUAGES[language].name : 'the language'} · ${asked} of ${questions.length} asked`}</SectionTitle>
             <Group>
               {questions.map((q, i) => (
-                <CheckRow key={q.id} first={i === 0} big color={c.countDue} label={q.text} labelSize={language ? talkTextStyle(LANGUAGES[language], size, 0.9) : undefined} checked={!!q.asked} onPress={() => { haptic.select(); keep((now) => withQuestionAsked(now, q.id, !q.asked), "Couldn't save that check mark."); }} />
+                <CheckboxRow key={q.id} first={i === 0} big color={c.countDue} label={q.text} labelSize={language ? talkTextStyle(LANGUAGES[language], size, 0.9) : undefined} checked={!!q.asked} onPress={() => { haptic.select(); keep((now) => withQuestionAsked(now, q.id, !q.asked), "Couldn't save that check mark."); }} />
               ))}
             </Group>
           </>
@@ -160,7 +161,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
             <SectionTitle>{`Phrases · ${phrases.filter((p) => phraseIsUsed(cram, p)).length} of ${phrases.length} used`}</SectionTitle>
             <Group>
               {phrases.map((p, i) => (
-                <CheckRow
+                <CheckboxRow
                   key={p.text}
                   first={i === 0}
                   big
@@ -195,7 +196,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
                     accessibilityHint={language ? 'Long press to hear it.' : undefined}
                     scaleTo={0.96}
                     style={{
-                      flexGrow: 1, flexBasis: '45%', minHeight: 72, gap: space.xs, padding: space.m, borderRadius: radius.m, borderWidth: 1.5,
+                      flexGrow: 1, flexBasis: '45%', minHeight: 72, gap: space.xs, padding: space.m, borderRadius: radius.m, ...smooth, borderWidth: 1.5,
                       backgroundColor: on ? c.goodFill : c.surface, borderColor: on ? c.countDue : c.border,
                     }}
                   >
@@ -217,17 +218,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
           <Card>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {captured.map((text) => (
-                <Tappable
-                  key={text}
-                  onPress={() => { haptic.tap(); keep((now) => withoutCapture(now, text), "Couldn't change the cram."); }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove ${text}`}
-                  scaleTo={0.95}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: c.fill, borderRadius: radius.pill, paddingVertical: space.xs + 2, paddingLeft: space.m, paddingRight: space.s }}
-                >
-                  <Text style={{ ...type.subhead, ...(language ? talkTextStyle(LANGUAGES[language], size, 0.8) : {}), color: c.text }}>{text}</Text>
-                  <Icon name="xmark" size={11} color={c.textSecondary} />
-                </Tappable>
+                <RemovableChip key={text} label={text} labelStyle={language ? talkTextStyle(LANGUAGES[language], size, 0.8) : undefined} onRemove={() => keep((now) => withoutCapture(now, text), "Couldn't change the cram.")} />
               ))}
             </View>
             <Help>These stay with the cram. Make cards from them on its page after the lesson.</Help>

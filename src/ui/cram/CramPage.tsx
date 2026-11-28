@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, ScrollView, Text, View } from 'react-native';
 import {
   cramLanguageOf, cramNotes, cramTag, daysUntil, fullDate, isAwaitingFinish, isRunning, lessonPhrases, meaningOf, MISSED_MAX, pendingRequests, practiceLabel, practiceOrder, practiceProgress,
-  practiceSummary, phrasesSummary, preparedLines, cramTextTopic, talkScene, textWords, themeTopic, withoutCapture, withoutRequest, withoutTalk, wordState, type Cram, type CramPhrase, type CramTalk as Talk, type WordState,
+  practiceSummary, preparedLines, cramTextTopic, talkScene, textWords, themeTopic, withoutCapture, withoutRequest, withoutTalk, wordState, type Cram, type CramPhrase, type CramTalk as Talk, type WordState,
 } from '../../core/cram';
 import { phraseIsUsed, withoutPhrase } from '../../core/cramPhrases';
 import { cramTextAbout } from '../../core/cramThemes';
@@ -18,11 +18,13 @@ import { LANGUAGES } from '../../reader/languages';
 import { rehearsalParams } from '../../reader/situations';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, Card as Box, Group, Help, Loading, NavRow, PageTitle, ProgressBar, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
+import { Button, Card as Box, CheckboxRow, ErrorNote, Group, Help, Loading, NavRow, PageTitle, ProgressBar, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
 import { readable, space, type, useTheme, type Colors } from '../theme';
 import { capCramCards, deleteCramWords, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
-import { CheckRow, Pill } from './CramBits';
+import { Pill } from './CramBits';
 import { SelectBar } from '../SelectBar';
+import { HoldStrip } from '../HoldUndo';
+import type { UndoState } from '../useUndo';
 import { useSelection } from '../useSelection';
 import { RegisterPicker } from '../reader/RegisterPicker';
 import type { RegisterLevel } from '../../reader/registerLevel';
@@ -30,6 +32,7 @@ import { CramListen } from './CramListen';
 import { CramQuestions } from './CramQuestions';
 import { CramTalk } from './CramTalk';
 import { talkSizeMenu, useTalkSize } from './talkSize';
+import { useTextFont } from '../textMenu';
 import { useMissedLately } from './useMissedLately';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { leaveScreen } from '../leaveScreen';
@@ -50,6 +53,8 @@ const WORDS_SHOWN = 8;
  */
 export function CramPage(props: {
   repo: AppRepo;
+  /** The app's Undo (useUndo.ts): words deleted here join it, with the strip right after. */
+  undo: UndoState;
   id: string;
   readerApi: Api | null;
   /** The register Settings holds, for the picker's Default (undefined while unknown). */
@@ -71,6 +76,8 @@ export function CramPage(props: {
   const { crams, loaded } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
   const collection = useCollection(repo);
+  // Read again after an Undo or Redo, which may put deleted words back.
+  useEffect(() => { if (props.undo.version) collection.reload(); }, [props.undo.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const cram = crams.find((x) => x.id === id);
   const notes = useMemo(() => (cram ? cramNotes(cram, collection.notes) : []), [cram, collection.notes]);
   const cardsOf = useMemo(() => {
@@ -99,6 +106,7 @@ export function CramPage(props: {
   }, [repo, notes.length]);
 
   const [talkSize, chooseTalkSize] = useTalkSize();
+  const talkText = useTextFont(language);
   const phone = usePhoneSpeech(repo);
   const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
   const sel = useSelection(noteIds);
@@ -132,7 +140,6 @@ export function CramPage(props: {
     );
   };
   const takeOutSelected = () => {
-    haptic.tap();
     setProblem(undefined);
     setCramTag(repo, cram, sel.selected, false).then(
       () => { collection.reload(); sel.stop(); },
@@ -149,7 +156,8 @@ export function CramPage(props: {
         text: 'Delete', style: 'destructive',
         onPress: async () => {
           setProblem(undefined);
-          const { failed, error } = await deleteCramWords(repo, picked);
+          const { result: { failed, error }, change } = await deleteCramWords(repo, picked);
+          props.undo.record(change, { strip: true });
           collection.reload();
           if (failed.length) setProblem(failureText(error, { what: `Couldn't delete ${failed.length === 1 ? '1 note' : `${failed.length} notes`}.`, next: 'They are still selected. Try again.' }));
           else sel.stop();
@@ -254,6 +262,7 @@ export function CramPage(props: {
   return (
     // No native title: the large one is a single line and cut a long name short, so the name is a heading in the page.
     <Screen
+      floating={props.undo.offer && !sel.selecting ? <HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /> : undefined}
       footer={sel.selecting ? (
         <SelectBar
           count={sel.selected.size}
@@ -272,7 +281,7 @@ export function CramPage(props: {
         </Stack.Toolbar>
       ) : (
         <Stack.Toolbar placement="right">
-          {!cram.finishedAt && (cram.themes?.length || cram.questions?.length) ? talkSizeMenu(talkSize, chooseTalkSize) : null}
+          {!cram.finishedAt && (cram.themes?.length || cram.questions?.length) ? talkSizeMenu(talkSize, chooseTalkSize, talkText) : null}
           <Stack.Toolbar.Button accessibilityLabel="Edit the cram" onPress={() => go('/cram-edit')}>Edit</Stack.Toolbar.Button>
         </Stack.Toolbar>
       )}
@@ -300,7 +309,7 @@ export function CramPage(props: {
             </>
           ) : (
             <>
-              <Text style={{ ...type.headline, color: c.text }}>{!ids.length && phrases.length ? phrasesSummary(phrases.length) : practiceSummary(cram, ids)}</Text>
+              <Text style={{ ...type.headline, color: c.text }}>{practiceSummary(cram, ids)}</Text>
               {cram.rounds.length && ids.length ? <ProgressBar value={solid / ids.length} label="Solid words" /> : null}
               {ids.length || phrases.length ? <Button label={practiceLabel(cram, ids, phrases.length)} onPress={() => go('/cram-round')} /> : null}
               {!ids.length && !phrases.length && props.readerApi && language ? <Button label="Suggest words" onPress={() => go('/cram-suggest')} /> : null}
@@ -308,7 +317,7 @@ export function CramPage(props: {
             </>
           )}
         </Box>
-        {capProblem ? <Text style={{ ...type.subhead, color: c.danger }}>{capProblem}</Text> : null}
+        {capProblem ? <ErrorNote message={capProblem} /> : null}
 
         {!cram.finishedAt ? (
           <>
@@ -382,7 +391,7 @@ export function CramPage(props: {
         {sel.selecting ? (
           <Group>
             {listed.map((note, i) => (
-              <CheckRow key={note.id} first={i === 0} label={headword(note) || 'Untitled'} detail={meaningOf(note) || undefined} checked={sel.selected.has(note.id)} onPress={() => { haptic.select(); sel.toggle(note.id); }} />
+              <CheckboxRow key={note.id} first={i === 0} label={headword(note) || 'Untitled'} detail={meaningOf(note) || undefined} checked={sel.selected.has(note.id)} onPress={() => { haptic.select(); sel.toggle(note.id); }} />
             ))}
           </Group>
         ) : (
@@ -485,7 +494,7 @@ export function CramPage(props: {
           </>
         ) : null}
 
-        {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
+        {problem ? <ErrorNote message={problem} /> : null}
         {running ? <Help>{`These words come up for review by ${fullDate(cram).split(',')[0]}. After that, they go back to their usual schedule.`}</Help> : null}
         {!cram.finishedAt ? <Help>{`These words have the tag ${cramTag(cram)} in Anki, so Claude can find them too.`}</Help> : null}
       </ScrollView>

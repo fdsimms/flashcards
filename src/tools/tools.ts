@@ -8,6 +8,8 @@ import { sayFrenchMoney } from './french/money';
 import { sayFrenchNumber } from './french/number';
 import { sayFrenchTime } from './french/time';
 import { CASE_LANGUAGES } from './cases';
+import { HEARING } from './hearing';
+import { SOUND_GUIDES } from './soundGuides';
 import { GERMAN_COUNTING } from './german/counting';
 import { sayGermanDate } from './german/date';
 import { sayGermanMoney } from './german/money';
@@ -57,6 +59,11 @@ import type { CurrencyCode, MoneySaying } from './money';
 import type { ScriptLanguage } from './script';
 import type { NumberQuestion, NumberSaying } from './number';
 import type { ClockTime, TimeSaying } from './time';
+import type { WritingLanguage } from './writing';
+import { GREEK_WRITING } from './greek/writing';
+import { JAPANESE_WRITING } from './japanese/writing';
+import { RUSSIAN_WRITING } from './russian/writing';
+import { THAI_WRITING } from './thai/writing';
 
 /**
  * Practice tools: small drills outside the decks, listed on the Practice tab, each a screen of its
@@ -70,7 +77,7 @@ import type { ClockTime, TimeSaying } from './time';
 /** The languages the tools come in: every app language but English, which the app is already in. */
 export const TOOL_LANGUAGES: Language[] = LANGUAGE_ORDER.filter((l) => l !== 'en');
 
-export type ToolId = 'mixups' | 'contrast' | 'sentences' | 'situations' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'grammar' | 'cases';
+export type ToolId = 'mixups' | 'sounds' | 'hearing' | 'contrast' | 'journal' | 'sentences' | 'situations' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'writing' | 'grammar' | 'cases';
 
 export interface ToolInfo {
   id: ToolId;
@@ -158,6 +165,17 @@ export const SCRIPTS: Partial<Record<Language, ScriptLanguage>> = {
   ru: RUSSIAN_SCRIPT,
 };
 
+/**
+ * Each language Writing by hand can be written in: the ones with a script of their own to learn.
+ * Japanese's kanji come from WaniKani once its token is entered (src/wanikani/writingKanji.ts).
+ */
+export const WRITING: Partial<Record<Language, WritingLanguage>> = {
+  th: THAI_WRITING,
+  el: GREEK_WRITING,
+  ja: JAPANESE_WRITING,
+  ru: RUSSIAN_WRITING,
+};
+
 /** The money each language is practiced with: Mexican pesos for Spanish, as its voice is Mexican. */
 export const CURRENCY_OF: Partial<Record<Language, CurrencyCode>> = {
   th: 'THB', es: 'MXN', fr: 'EUR', de: 'EUR', el: 'EUR', pl: 'PLN', ru: 'RUB', nb: 'NOK', ja: 'JPY',
@@ -179,11 +197,35 @@ export const TOOLS: ToolInfo[] = [
     languages: TOOL_LANGUAGES,
   },
   {
+    // The letters and sounds that aren't read the way English reads them, each with a word to hear
+    // (soundGuides.ts). Also the first step of a language started from zero (src/core/fromZero.ts).
+    id: 'sounds',
+    title: 'How it sounds',
+    summary: "The letters that aren't read the way English reads them, with words to hear.",
+    languages: TOOL_LANGUAGES.filter((l) => !!SOUND_GUIDES[l]),
+  },
+  {
+    // Hand-written sets of words differing by one sound (hearing.ts), each played in several voices:
+    // which was it? Azure's voices through Read & Listen's server, else the phone's one voice.
+    id: 'hearing',
+    title: 'Hearing sounds',
+    summary: 'Hear a word in different voices and pick which one it was.',
+    languages: withSayer(HEARING),
+  },
+  {
     // Hand-written sentences that only one word of a set fits (contrasts.ts): จน or จนกว่า. Also skill cards in Review.
     id: 'contrast',
     title: 'Which word fits',
     summary: 'Pick the word that fits a sentence, from words easily mixed up.',
     languages: TOOL_LANGUAGES.filter((l) => contrastSetsFor(l).length > 0),
+  },
+  {
+    // Anything written in the language, checked by Claude sentence by sentence and kept (server/reader
+    // journal.py, src/reader/journal.ts). Needs Read & Listen; an entry written offline is held until it answers.
+    id: 'journal',
+    title: 'Journal',
+    summary: 'Write anything in the language. Claude checks it.',
+    languages: TOOL_LANGUAGES,
   },
   {
     // English sentences around words reviewed today or young, to say in the language (server/reader
@@ -236,6 +278,13 @@ export const TOOLS: ToolInfo[] = [
     title: 'Reading the script',
     summary: 'Read a syllable, word or letter, then hear it.',
     languages: withSayer(SCRIPTS),
+  },
+  {
+    // A letter, a word or a kanji written with a finger, then compared with the real one (writing.ts, ink.ts).
+    id: 'writing',
+    title: 'Writing by hand',
+    summary: 'Write a letter or word with your finger, then compare.',
+    languages: withSayer(WRITING),
   },
   {
     // The grammar points in a language: read about one, and practice it (docs/grammar.md, steps 4 and 5).

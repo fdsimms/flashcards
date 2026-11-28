@@ -1,7 +1,8 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { ApiError, type Api, type Language, type PastText, type StoryListItem } from '../../reader/api';
+import { spokenLanguage } from '../../reader/languages';
+import { ApiError, type Api, type GlossLanguage, type PastText, type StoryListItem } from '../../reader/api';
 import { bannerOverline } from '../../reader/browse';
 import { saidAs } from '../../reader/wordAudio';
 import type { EpisodeOrder } from '../../reader/prefs';
@@ -13,10 +14,11 @@ import { haptic } from '../haptics';
 import { Button, Divider, ErrorNote, Group, Icon, Screen, SectionTitle } from '../kit';
 import { SkeletonList } from '../Skeleton';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
-import { useCoverTint } from './Cover';
+import { SERIES_TITLE, useCoverTint } from './Cover';
 import { PracticeWordRow } from './PracticeWordPill';
 import { ReadSeasonHeader } from './ReadSeasonHeader';
 import { ReadRecap } from './ReadRecap';
+import { StorySoFar } from './ReadStorySoFar';
 import { ReadStoryCharacters } from './ReadStoryCharacters';
 import { GlossPopover, type Tapped } from './Reader';
 import { HoverPressable } from '../hover';
@@ -32,12 +34,12 @@ const POLL_MS = 10_000;
 export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayWord }: {
   api: Api;
   storyId: number;
-  language: Language;
+  language: GlossLanguage;
   /** Opens the episode waiting to be read. */
   onOpen: (textId: number) => void;
   /** Opens an episode already read, to read or listen to again. */
   onReadAgain: (text: PastText) => void;
-  onPlayWord: (word: string, language: Language, say?: string) => void;
+  onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
 }) {
   const c = useTheme();
   const [story, setStory] = useState<StoryListItem | null>(null);
@@ -138,7 +140,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
           <>
             <View style={{ padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
               <Text style={{ ...type.overline, color: c.accentInk }}>{overline}</Text>
-              <Text accessibilityRole="header" style={{ fontSize: 32, fontWeight: '800', lineHeight: 36, color: c.text }}>{name}</Text>
+              <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{name}</Text>
               {story.about ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{story.about}</Text> : null}
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{storyPlace(story)}</Text>
               {next && next.stretch.length > 0 ? (
@@ -154,6 +156,8 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
               tapped={tapped?.word ?? null}
               onTap={(word, x, y) => { haptic.tap(); setTapped({ word, x, y }); }}
             />
+
+            {story.so_far ? <StorySoFar soFar={story.so_far} /> : null}
 
             {story.xray?.length ? <ReadStoryCharacters characters={story.xray} read={story.read} /> : null}
 
@@ -185,7 +189,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
       </ScrollView>
       <GlossPopover
         tapped={tapped}
-        language={language}
+        language={spokenLanguage(language)}
         // A word of "Last time" is looked up in the sense of its line.
         meaningLookup={(word) => api.wordMeaning(language, word.text, story?.last_recap_line?.words.includes(word) ? story.last_recap_line.english : undefined)}
         grammar={null}
@@ -222,7 +226,7 @@ function EpisodeLine({ row, first, onOpen, onReadAgain }: { row: EpisodeRow; fir
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : 'transparent', opacity: tappable ? 1 : 0.6 })}
     >
       {first ? null : <Divider inset={space.l + 30 + space.m} />}
-      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: ready ? c.accent : c.fill, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ minWidth: 30, minHeight: 30, borderRadius: radius.pill, backgroundColor: ready ? c.accent : c.fill, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ ...type.subhead, fontWeight: '700', color: ready ? c.onAccent : c.textSecondary }}>{row.episode}</Text>
       </View>
       <View style={{ flex: 1, gap: space.xs }}>

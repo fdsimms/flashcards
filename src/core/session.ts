@@ -1,3 +1,4 @@
+import type { RecordedChange } from '../anki/changeUndo';
 import { nextCard, type Queue, type StudiedToday } from './queue';
 import type { AnkiActionUndo } from '../anki/cardUndo';
 import type { AnkiUndo } from '../anki/writeback';
@@ -70,9 +71,15 @@ export interface AnswerRecord {
 /**
  * Something Review's menu did to cards, enough to take it back (`undoCardAction`, src/anki/cardUndo.ts).
  * `state` is a bury, suspend or flag; `schedule` is Set Due Date or Forget, which change the schedule too.
+ * `change` is a note saved or deleted from Review's note editor, which the app's Undo takes back
+ * (`change`, src/anki/changeUndo.ts; `before` is empty).
  */
 export interface CardAction {
-  kind: 'state' | 'schedule';
+  kind: 'state' | 'schedule' | 'change';
+  /** A note saved or deleted in the note editor, for `change`. */
+  change?: RecordedChange;
+  /** The change deleted the note, so an answer to one of its cards can't be undone unless it is. */
+  noteDeleted?: boolean;
   /** What was done, as the undo offer says it ("Suspended this card"). */
   label: string;
   /** The cards as they were before. */
@@ -100,7 +107,7 @@ export function nextUndo(answers: number, actions: readonly CardAction[]): 'acti
  * fields the action can change go back, and the rest stays as it is now. A bury, suspend or flag
  * changes only the card's state; Set Due Date and Forget change its schedule and bring it home too.
  */
-export function restoreCard(live: Card, before: Card, kind: CardAction['kind']): Card {
+export function restoreCard(live: Card, before: Card, kind: 'state' | 'schedule'): Card {
   const state = { ...live, suspended: before.suspended, buriedAt: before.buriedAt, flag: before.flag, ankiMod: before.ankiMod };
   if (kind === 'state') return state;
   return {

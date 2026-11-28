@@ -3,7 +3,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Animated, Easing, LayoutAnimation, Pressable, Switch, Text, TextInput, useColorScheme, View,
-  type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type ViewStyle,
+  type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { accessibilityLabel, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useConnectionProblem } from './connection';
 import { splitFailure } from '../core/failure';
+import { withThaiLineHeight } from '../core/script';
 import { haptic } from './haptics';
 import { showsHomeButton } from './homeButton';
 import { useKeyboardLanguage } from './useKeyboardLanguage';
@@ -21,8 +22,8 @@ import { useReduceMotion } from './motion';
 import { makingSpoken, type StageStep } from '../reader/making';
 import { MakingProgress } from './MakingProgress';
 import { WorkingMark } from './WorkingMark';
-import { Hoverable } from './hover';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
+import { Hoverable, HoverPressable } from './hover';
+import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
 
 /**
  * The shared pieces every screen is built from, so a header, a button or a card looks the same
@@ -104,6 +105,12 @@ export function Screen(props: {
   title?: string;
   /** False for an inline title: a sheet's, or a screen that's mostly its own content. */
   largeTitle?: boolean;
+  /**
+   * A tab's title drawn at the left of the button row, in place of the large title, which iOS puts on
+   * its own row under the buttons. Fixed rather than collapsing, so the scroll content needs no
+   * `contentInsetAdjustmentBehavior`. For a screen with no left-hand toolbar of its own: it takes that side.
+   */
+  leadingTitle?: boolean;
   /** `Stack.Toolbar` elements, e.g. `<Stack.Toolbar placement="right">` holding buttons. */
   toolbar?: React.ReactNode;
   /** Pinned to the bottom, above the home indicator: the screen's main buttons. */
@@ -121,6 +128,7 @@ export function Screen(props: {
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const c = useTheme();
   const router = useRouter();
   const problem = useConnectionProblem();
   // Read once, while this screen is the one just pushed: its place in the stack and its name.
@@ -156,7 +164,14 @@ export function Screen(props: {
     : withHome;
   const head = (
     <>
-      <Stack.Screen options={{ title: props.title ?? '', headerLargeTitleEnabled: !!props.title && props.largeTitle !== false, gestureEnabled: !props.lockGesture }} />
+      <Stack.Screen options={{ title: props.title ?? '', headerLargeTitleEnabled: !!props.title && props.largeTitle !== false && !props.leadingTitle, gestureEnabled: !props.lockGesture }} />
+      {props.leadingTitle && props.title ? (
+        <Stack.Toolbar placement="left">
+          <Stack.Toolbar.View hidesSharedBackground>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ ...type.largeTitle, fontSize: 28, color: c.text }}>{props.title}</Text>
+          </Stack.Toolbar.View>
+        </Stack.Toolbar>
+      ) : null}
       {toolbar}
     </>
   );
@@ -220,7 +235,7 @@ export function Divider({ inset }: { inset: number }) {
  * `icon`, a colored tile holds the symbol, as in iOS Settings; `icon.color` should be a theme
  * color that white reads on (the rating colors are).
  */
-export function NavRow({ label, detail, badge, facts, loading, making, onPress, onLongPress, first, icon, disabled, action, indent = 0 }: {
+export function NavRow({ label, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, disabled, action, indent = 0 }: {
   label: string;
   detail?: string;
   /** A colored `Tag` at the start of the line under the name, before `detail` (a grammar point's state). */
@@ -231,6 +246,8 @@ export function NavRow({ label, detail, badge, facts, loading, making, onPress, 
   loading?: boolean;
   /** Something is being made in the background: the step under way and a bar of its steps stand in for `detail`, and a turning mark for the chevron. The row should be `disabled`. */
   making?: StageStep[];
+  /** Something is being made for it in the background, with no steps to show (a series' next episode): a turning mark for the chevron, `detail` saying what. The row stays tappable. */
+  working?: boolean;
   onPress: () => void;
   /** A menu of more things to do with it (Up Next's Play Next and Play Later). */
   onLongPress?: () => void;
@@ -289,25 +306,39 @@ export function NavRow({ label, detail, badge, facts, loading, making, onPress, 
           scaleTo={0.92}
           style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Icon name={action.icon} size={18} color={c.accent} weight="semibold" />
+          {/* The same mark as PlayDot (PlayCircle.tsx), which kit can't import. */}
+          <Icon name={action.icon} size={16} color={c.accent} weight="semibold" />
         </Tappable>
       ) : null}
-      {making ? <WorkingMark /> : <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />}
+      {making || working ? <WorkingMark /> : <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />}
     </Pressable>
     </Hoverable>
   );
 }
 
-type TagProps = { text: string; color: string; fill: string; /** What VoiceOver says when the text alone is cryptic ("AI", "N5"). */ accessibilityLabel?: string };
+type TagProps = {
+  text: string;
+  color: string;
+  fill: string;
+  /** What VoiceOver says when the text alone is cryptic ("AI", "N5"). */
+  accessibilityLabel?: string;
+  /** A symbol before the text (a card's state, a verdict). */
+  icon?: SFSymbol;
+  /** The symbol's color, when it isn't the text's (an amber mark beside amber ink). */
+  iconColor?: string;
+  /** Drawn before the text in place of a symbol (a learning card's step dots). */
+  leading?: React.ReactNode;
+};
 
 /**
  * A short colored label (a grammar point's state, a count beside a heading): its text in a color
  * on a faint fill of the same color, which the theme pairs to pass 4.5:1 (`violetInk` on
  * `violetFill`, `goodInk` on `goodFill`).
  */
-export function Tag({ text, color, fill, accessibilityLabel }: TagProps) {
+export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, leading }: TagProps) {
   return (
-    <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={{ borderRadius: radius.pill, ...smooth, backgroundColor: fill, paddingHorizontal: space.s, paddingVertical: 2 }}>
+    <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.pill, ...smooth, backgroundColor: fill, paddingHorizontal: space.s, paddingVertical: 2 }}>
+      {leading ?? (icon ? <Icon name={icon} size={12} color={iconColor ?? color} weight="semibold" /> : null)}
       <Text style={{ ...type.footnote, fontWeight: '600', color, fontVariant: ['tabular-nums'] }}>{text}</Text>
     </View>
   );
@@ -340,7 +371,7 @@ export function CheckRow({ label, hint, selected, onPress, first }: { label: str
 }
 
 /** A row in a `Group` with an on/off switch. The whole row is labelled for VoiceOver, which flips it. */
-export function SwitchRow({ label, hint, value, onValueChange, first }: { label: string; hint?: string; value: boolean; onValueChange: (on: boolean) => void; first?: boolean }) {
+export function SwitchRow({ label, hint, value, onValueChange, first, style }: { label: string; hint?: string; value: boolean; onValueChange: (on: boolean) => void; first?: boolean; /** For a switch inside a `Card` rather than a `Group`: `{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }` keeps the card's own padding. */ style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
   return (
     <View
@@ -350,7 +381,7 @@ export function SwitchRow({ label, hint, value, onValueChange, first }: { label:
       accessibilityState={{ checked: value }}
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={() => { haptic.select(); onValueChange(!value); }}
-      style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l }}
+      style={[{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l }, style]}
     >
       {first ? null : <Divider inset={space.l} />}
       <View style={{ flex: 1, gap: space.xs }}>
@@ -491,7 +522,7 @@ export function HeaderAction({ label, onPress, accessibilityLabel, busy }: { lab
         backgroundColor: c.accentFill, borderWidth: hairline, borderColor: c.accent,
       }}
     >
-      {busy ? <ActivityIndicator color={c.accentInk} /> : <Text style={{ ...type.body, fontWeight: '600', color: c.accentInk }}>{label}</Text>}
+      {busy ? <ActivityIndicator color={c.accentInk} /> : <Text style={{ ...type.headline, color: c.accentInk }}>{label}</Text>}
     </Tappable>
   );
 }
@@ -525,8 +556,12 @@ export function SheetHeader({ children, onClose, disabled }: { children: React.R
 export function Button(props: {
   label: string;
   onPress: () => void;
-  /** `destructive` is for what deletes or switches something off: quiet until pressed, red text. */
-  variant?: 'primary' | 'secondary' | 'destructive';
+  /**
+   * `destructive` is for what deletes or switches something off: quiet until pressed, red text.
+   * `tinted` is a way out beside a question's answers (I don't know): gold-tinted, so it reads as
+   * neither an answer nor the screen's main action.
+   */
+  variant?: 'primary' | 'secondary' | 'destructive' | 'tinted';
   disabled?: boolean;
   /** Shows a spinner in place of the label, and can't be pressed. */
   busy?: boolean;
@@ -534,12 +569,20 @@ export function Button(props: {
   busyLabel?: string;
   /** What VoiceOver says when the label alone isn't enough: a button repeated down a list names its row. */
   accessibilityLabel?: string;
+  /** `small` is 44pt with the label in subhead, for buttons side by side in a bar or under a card (Look up's Hear it and Add to deck). */
+  size?: 'regular' | 'small';
+  /** A symbol before the label. */
+  icon?: SFSymbol;
+  /** A caption under the label, saying what the button will act on ("3 notes"). */
+  hint?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
   const variant = props.variant ?? 'primary';
+  const small = props.size === 'small';
+  const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
-  const fg = variant === 'primary' ? c.onAccent : variant === 'destructive' ? c.danger : c.text;
+  const fg = variant === 'primary' ? c.onAccent : variant === 'destructive' ? c.danger : variant === 'tinted' ? c.accentInk : c.text;
   return (
     <Tappable
       onPress={() => { haptic.tap(); props.onPress(); }}
@@ -552,11 +595,11 @@ export function Button(props: {
       restOpacity={off ? 0.45 : 1}
       style={[
         {
-          minHeight: 52, borderRadius: radius.m + 2, ...smooth, paddingHorizontal: space.l, paddingVertical: space.m,
+          minHeight: small ? MIN_TAP : 52, borderRadius: radius.m + 2, ...smooth, paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
           alignItems: 'center', justifyContent: 'center',
-          backgroundColor: variant === 'primary' ? c.accent : c.fill,
+          backgroundColor: variant === 'primary' ? c.accent : variant === 'tinted' ? c.accentFill : c.fill,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
-          ...(variant === 'primary' ? null : { borderWidth: 1, borderColor: c.controlEdge }),
+          ...(variant === 'primary' || variant === 'tinted' ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
         props.style,
       ]}
@@ -564,9 +607,223 @@ export function Button(props: {
       {props.busy && props.busyLabel ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <WorkingMark color={fg} />
-          <Text style={{ ...type.headline, color: fg }}>{props.busyLabel}</Text>
+          <Text style={{ ...labelType, color: fg }}>{props.busyLabel}</Text>
         </View>
-      ) : props.busy ? <ActivityIndicator color={fg} /> : <Text style={{ ...type.headline, color: fg }}>{props.label}</Text>}
+      ) : props.busy ? <ActivityIndicator color={fg} /> : (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
+            {props.icon ? <Icon name={props.icon} size={small ? 15 : 18} color={fg} weight="semibold" /> : null}
+            <Text style={{ ...labelType, color: fg, textAlign: 'center', flexShrink: 1 }}>{props.label}</Text>
+          </View>
+          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
+        </>
+      )}
+    </Tappable>
+  );
+}
+
+/**
+ * A button that is only words in the gold ink ("Show English", "Add anyway", "More ideas"): for a
+ * small action beside content, where a `Button` would be too heavy. 44 tall, with an optional
+ * symbol before the words and a chevron after them for something that opens and closes.
+ * `busyLabel` replaces the words, beside the turning mark, while a request runs. It sets no
+ * `alignSelf`: pass one in `style` where it stands alone in a column.
+ */
+export function TextButton({ label, onPress, icon, chevron, disabled, busy, busyLabel, accessibilityLabel, accessibilityState, style }: {
+  label: string;
+  onPress: () => void;
+  icon?: SFSymbol;
+  /** Which way the chevron after the words points: down while closed, up while open. */
+  chevron?: 'up' | 'down';
+  disabled?: boolean;
+  busy?: boolean;
+  busyLabel?: string;
+  accessibilityLabel?: string;
+  accessibilityState?: AccessibilityState;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const c = useTheme();
+  const off = disabled || busy;
+  return (
+    <Tappable
+      onPress={() => { haptic.tap(); onPress(); }}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ ...accessibilityState, disabled: !!off, busy: !!busy }}
+      restOpacity={disabled && !busy ? 0.45 : 1}
+      scaleTo={0.97}
+      style={[{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center', gap: space.xs }, style]}
+    >
+      {busy && busyLabel ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+          <WorkingMark />
+          <Text style={{ ...type.subhead, color: c.textSecondary }}>{busyLabel}</Text>
+        </View>
+      ) : (
+        <>
+          {icon ? <Icon name={icon} size={16} color={c.accentInk} weight="semibold" /> : null}
+          <Text style={{ ...type.subhead, fontWeight: '600', color: c.accentInk, flexShrink: 1 }}>{label}</Text>
+          {chevron ? <Icon name={chevron === 'up' ? 'chevron.up' : 'chevron.down'} size={12} color={c.accentInk} weight="semibold" /> : null}
+        </>
+      )}
+    </Tappable>
+  );
+}
+
+/**
+ * A small × that closes or removes the thing beside it (a notice, a queued word, a suggestion): a
+ * 44pt target around a 14pt mark in the quiet gray. `label` says what it closes ("Remove kot").
+ * The round gray button that closes a sheet is `SheetHeader`'s.
+ */
+export function CloseButton({ label, onPress, disabled, busy, style }: { label: string; onPress: () => void; disabled?: boolean; /** A spinner in place of the ×, while what it started runs. */ busy?: boolean; style?: StyleProp<ViewStyle> }) {
+  const c = useTheme();
+  return (
+    <Tappable
+      onPress={() => { haptic.tap(); onPress(); }}
+      disabled={disabled || busy}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
+      scaleTo={0.9}
+      style={[{ minWidth: MIN_TAP, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center' }, style]}
+    >
+      {busy ? <ActivityIndicator size="small" color={c.textSecondary} /> : <Icon name="xmark" size={14} color={c.textTertiary} weight="semibold" />}
+    </Tappable>
+  );
+}
+
+/**
+ * A lifted card that says something has happened and opens it: a deck shared to Franki, new words
+ * running low, notes ready from Claude, vacation, reviews to do first. An icon, the news, a line
+ * on what a tap does, then a close button when it can be dismissed or a chevron when it can't.
+ * The caller wraps it in `Reveal` where it should fade in.
+ */
+export function Banner({ icon, iconColor, title, hint, onPress, onDismiss, dismissLabel = 'Dismiss', accessibilityHint }: {
+  icon: SFSymbol;
+  iconColor: string;
+  title: string;
+  hint: string;
+  onPress: () => void;
+  onDismiss?: () => void;
+  /** What VoiceOver says for the close button ("Dismiss until tomorrow"). */
+  dismissLabel?: string;
+  accessibilityHint?: string;
+}) {
+  const c = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row', alignItems: 'center', borderRadius: radius.l, ...smooth,
+        backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, ...lift(c, 'high'),
+      }}
+    >
+      <Tappable
+        onPress={() => { haptic.tap(); onPress(); }}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}. ${hint}`}
+        accessibilityHint={accessibilityHint}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 56, paddingVertical: space.m, paddingLeft: space.l, paddingRight: onDismiss ? 0 : space.l }}
+      >
+        <Icon name={icon} size={22} color={iconColor} />
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={2} style={{ ...type.callout, color: c.text }}>{title}</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>
+        </View>
+        {onDismiss ? null : <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />}
+      </Tappable>
+      {onDismiss ? (
+        <CloseButton label={dismissLabel} onPress={onDismiss} style={{ marginRight: space.xs }} />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A row in a `Group` that shows something rather than opening it: a label, a symbol before it if
+ * any, and what's at its end (a status, a count) as children. The line above it starts at the
+ * label, as in every other group. VoiceOver reads the row as one.
+ */
+export function ValueRow({ label, icon, first, children }: { label: string; icon?: { name: SFSymbol; color: string }; first?: boolean; children?: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    <View accessible style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingHorizontal: space.l }}>
+      {first ? null : <Divider inset={space.l + (icon ? VALUE_ICON + space.m : 0)} />}
+      {icon ? <Icon name={icon.name} size={VALUE_ICON} color={icon.color} /> : null}
+      <Text style={{ ...type.body, color: c.text, flex: 1 }}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+const VALUE_ICON = 18;
+
+/**
+ * A row in a `Group` with a check circle, for picking several (`CheckRow` is a checkmark, for picking
+ * one): tapping it checks it or takes the check off. `big` is a cram lesson's, for a glance
+ * mid-conversation. The label is often a word in the language being learned, so it takes Thai's
+ * taller line where it needs one.
+ */
+export function CheckboxRow({ label, detail, checked, onPress, first, big, color, trailing, disabled, labelSize, accessibilityLabel }: {
+  label: string;
+  detail?: string;
+  checked: boolean;
+  onPress: () => void;
+  first?: boolean;
+  big?: boolean;
+  /** The check's fill when on: the accent, unless this says otherwise (lesson mode's green). */
+  color?: string;
+  /** Something small after the text ("Saving"). */
+  trailing?: React.ReactNode;
+  disabled?: boolean;
+  /** Replaces the label's size and line height (a cram's text size, for a label in the cram's language). */
+  labelSize?: { fontSize: number; lineHeight: number };
+  /** What VoiceOver says when the label and detail leave something out (what `trailing` shows). */
+  accessibilityLabel?: string;
+}) {
+  const c = useTheme();
+  return (
+    <HoverPressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked, disabled: !!disabled }}
+      accessibilityLabel={accessibilityLabel ?? (detail ? `${label}, ${detail}` : label)}
+      style={({ pressed }) => ({
+        minHeight: MIN_TAP + (big ? space.l : space.m), flexDirection: 'row', alignItems: 'center', gap: space.m,
+        paddingVertical: big ? space.m : space.s + 2, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : c.surface,
+      })}
+    >
+      {first ? null : <Divider inset={space.l} />}
+      <Icon name={checked ? 'checkmark.circle.fill' : 'circle'} size={big ? 26 : 22} color={checked ? color ?? c.accent : c.textTertiary} weight="regular" />
+      <View style={{ flex: 1, gap: space.xs }}>
+        <Text style={{ ...withThaiLineHeight(big ? type.headline : type.body, label), ...labelSize, color: checked && big ? c.textSecondary : c.text }}>{label}</Text>
+        {detail ? <Text numberOfLines={2} style={{ ...(big ? type.subhead : type.footnote), color: c.textSecondary }}>{detail}</Text> : null}
+      </View>
+      {trailing}
+    </HoverPressable>
+  );
+}
+
+/**
+ * Something added that a tap takes back out (a tag, a word added to a lesson, a phrase caught in a
+ * cram lesson): its text in the gold ink on the gold tint, a line after it if any, and a ×.
+ * `labelStyle` replaces the label's size (a cram's text size); a word in the language being
+ * learned takes Thai's taller line where it needs one.
+ */
+export function RemovableChip({ label, detail, onRemove, accessibilityLabel, labelStyle }: { label: string; detail?: string; onRemove: () => void; accessibilityLabel?: string; labelStyle?: TextStyle }) {
+  const c = useTheme();
+  return (
+    <Tappable
+      onPress={() => { haptic.tap(); onRemove(); }}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? `Remove ${detail ? `${label}, ${detail}` : label}`}
+      scaleTo={0.95}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: 36, paddingVertical: space.xs, paddingLeft: space.m, paddingRight: space.s, borderRadius: radius.pill, backgroundColor: c.accentFill }}
+    >
+      <Text style={{ ...withThaiLineHeight(type.subhead, label), ...labelStyle, color: c.accentInk }}>{label}</Text>
+      {detail ? <Text style={{ ...type.caption, color: c.textSecondary }}>{detail}</Text> : null}
+      <Icon name="xmark" size={12} color={c.accentInk} weight="semibold" />
     </Tappable>
   );
 }
@@ -693,7 +950,7 @@ export function Select({ label, options, value, onChange }: { label: string; opt
       <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
       <Hoverable effect="highlight">
       <Pressable
-        onPress={() => toggle(!open)}
+        onPress={() => { haptic.select(); toggle(!open); }}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value || 'none'}`}
         accessibilityState={{ expanded: open }}
@@ -737,21 +994,34 @@ export function Select({ label, options, value, onChange }: { label: string; opt
 }
 
 /** A choice among a few (a deck, a note type): pill-shaped, filled when chosen. */
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function Chip({ label, selected = false, onPress, disabled, accessibilityLabel, accessibilityLanguage, accessibilityState }: {
+  label: string;
+  /** A choice that's on. Leave it off for a suggestion that fills something in when tapped (a topic, a question to ask). */
+  selected?: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  /** The label's language, for a word in the language being learned (it also picks the font). */
+  accessibilityLanguage?: string;
+  accessibilityState?: AccessibilityState;
+}) {
   const c = useTheme();
   return (
     <Tappable
       onPress={() => { haptic.select(); onPress(); }}
+      disabled={disabled}
+      restOpacity={disabled ? 0.45 : 1}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ ...accessibilityState, selected, disabled: !!disabled }}
       scaleTo={0.95}
       hitSlop={{ top: 4, bottom: 4 }}
       style={{
-        minHeight: 36, justifyContent: 'center', paddingHorizontal: space.m + 2, borderRadius: radius.pill,
+        minHeight: 36, justifyContent: 'center', paddingHorizontal: space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
         backgroundColor: selected ? c.accent : c.surface, borderWidth: hairline, borderColor: selected ? c.accent : c.border,
       }}
     >
-      <Text style={{ ...type.subhead, color: selected ? c.onAccent : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
+      <Text accessibilityLanguage={accessibilityLanguage} style={{ ...type.subhead, color: selected ? c.onAccent : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
     </Tappable>
   );
 }
@@ -798,7 +1068,7 @@ function DrawnSegments<T extends string | number>({ options, value, onChange, st
 }) {
   const c = useTheme();
   return (
-    <View accessibilityRole="radiogroup" style={[{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: radius.s, padding: 2 }, style]}>
+    <View accessibilityRole="radiogroup" style={[{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: radius.s, ...smooth, padding: 2 }, style]}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -810,7 +1080,7 @@ function DrawnSegments<T extends string | number>({ options, value, onChange, st
             accessibilityState={{ selected, disabled: o.disabled }}
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             hitSlop={{ top: 4, bottom: 4 }}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: radius.s - 2, backgroundColor: selected ? c.surface : 'transparent', opacity: o.disabled ? 0.4 : 1 }}
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: radius.s - 2, ...smooth, backgroundColor: selected ? c.surface : 'transparent', opacity: o.disabled ? 0.4 : 1 }}
           >
             <Text style={{ ...type.subhead, fontWeight: '600', color: selected ? c.text : c.textSecondary }}>{o.label}</Text>
           </Pressable>
@@ -842,6 +1112,63 @@ export function ProgressBar({ value, label = 'Progress through this session', st
     >
       <Animated.View style={{ height: '100%', borderRadius: radius.pill, backgroundColor: c.accent, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' }) }} />
     </View>
+  );
+}
+
+/** Where an answer choice stands: not answered yet, the right one, the one picked wrongly, or another after answering. */
+export type AnswerState = 'open' | 'right' | 'wrong' | 'other';
+
+/**
+ * The box of a quiz's answer choice, spread into its style: the same in every quiz, a pill grid or
+ * a list of rows. The right answer is tinted green and the wrong pick red. The border is the same
+ * width in every state, so answering doesn't shift the choice's text.
+ */
+export function answerLook(c: Colors, state: AnswerState) {
+  return {
+    borderRadius: radius.m + 2, ...smooth, borderWidth: 1.5,
+    backgroundColor: state === 'right' ? c.goodFill : state === 'wrong' ? c.dangerFill : c.surface,
+    borderColor: state === 'right' ? c.countDue : state === 'wrong' ? c.danger : c.border,
+  } as const;
+}
+
+/**
+ * A reading as a bar: a share known, a chance of remembering, how far a lesson has played. 6 high
+ * with round ends wherever it appears. `value` is 0 to 1. A session's or a drill's progress is
+ * `ProgressBar`. With `label`, VoiceOver reads it as a progress bar; leave it off where the
+ * surrounding row already says the number. `track` is for a bar on a tinted surface, where the
+ * usual fill wouldn't show.
+ */
+export function Meter({ value, color, width, track, label, style }: { value: number; color: string; width?: number; track?: string; label?: string; style?: StyleProp<ViewStyle> }) {
+  const c = useTheme();
+  const share = Math.max(0, Math.min(1, value));
+  return (
+    <View
+      accessible={label ? true : undefined}
+      accessibilityRole={label ? 'progressbar' : undefined}
+      accessibilityLabel={label}
+      accessibilityValue={label ? { min: 0, max: 100, now: Math.round(share * 100) } : undefined}
+      style={[{ height: 6, width, borderRadius: radius.pill, backgroundColor: track ?? c.fill, overflow: 'hidden' }, style]}
+    >
+      <View style={{ width: `${share * 100}%`, height: '100%', borderRadius: radius.pill, backgroundColor: color }} />
+    </View>
+  );
+}
+
+/**
+ * What a list or a page shows when there's nothing in it yet: an icon, a title saying so, a line on
+ * how something gets there, and, as children, what to do about it (Buttons, a Help line). The same
+ * everywhere a screen's whole list is empty; a search that matches nothing, or one empty part of a
+ * page, says so in a line instead.
+ */
+export function EmptyState({ icon, title, body, children }: { icon: SFSymbol; title: string; body?: string; children?: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    <Card style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.s }}>
+      <Icon name={icon} size={40} color={c.textTertiary} weight="regular" />
+      <Text accessibilityRole="header" style={{ ...type.title, color: c.text, marginTop: space.s, textAlign: 'center' }}>{title}</Text>
+      {body ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21, textAlign: 'center' }}>{body}</Text> : null}
+      {children ? <View style={{ alignSelf: 'stretch', gap: space.s, marginTop: space.m }}>{children}</View> : null}
+    </Card>
   );
 }
 

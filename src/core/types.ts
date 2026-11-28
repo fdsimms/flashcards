@@ -207,9 +207,9 @@ export interface RenderedSide {
      * under a reverse card's meaning that says which of the words with that meaning is asked for
      * (`wantedLine` in synonyms.ts), `counting` is a Thai noun counted with its counting word (`rows`: label the counting word, value the counted phrase), a `gloss` is a meaning shown under the word it translates,
      * smaller and quieter than that word (the audio card's back), and `reading` is a Japanese word's kana, which the
-     * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, and `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts). A block with no role is plain labeled text.
+     * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts), and `pronunciation` is the word's IPA, which opens what its symbols mean when the language has a guide (ipaGuide.ts). A block with no role is plain labeled text.
      */
-    role?: 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture';
+    role?: 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation';
     /** A `picture` block's emoji or drawing (the note's Icon field, noteIcon.ts); its `text` is what a screen reader says for it. */
     picture?: Picture;
     /** The note field this block shows whole, when the card lets it be edited in place (Mnemonic, Notes; see `editField.ts`). */
@@ -270,6 +270,11 @@ export interface RenderedCard {
   audioFile?: string;
   audioSide?: 'front' | 'back';
   /**
+   * The clip of the line in Source as it was said (the media file named in SourceAudio,
+   * src/reader/heardLine.ts): the "From" box's speaker button plays it in place of the phone's voice.
+   */
+  sourceAudioFile?: string;
+  /**
    * The front shows the word itself (an Omnilanguage forward card, which asks for the meaning).
    * Play there may play the recording, which gives nothing away, but nothing plays by itself:
    * hearing the word as it comes up would make a reading card a listening one.
@@ -303,6 +308,14 @@ export interface DeckSettings {
   dailyGoal?: number;
   /** The latest day's tuning for `dailyGoal`, this phone's own, for Deck options to show. */
   goalTuned?: GoalResult;
+  /**
+   * What the goal's first tuning replaced, put back when the goal is turned off (`goalTurnedOff`): the
+   * gate's cap, the deck's own daily new limit in Anki, or Deck options' own limit, whichever the goal
+   * sets (`goalTarget`, which can't change while the goal is on: Deck options hides the gate then);
+   * null where the deck had none of its own. Kept in the collection for a deck Anki has, so whichever
+   * device turns the goal off puts it back (src/anki/dailyGoals.ts), and on the phone otherwise.
+   */
+  goalReplaced?: number | null;
   /**
    * Subdecks hidden on the deck list, for a deck Anki doesn't have. A deck in the kept collection
    * keeps this in Anki's own `study_collapsed` instead (src/anki/deckWrites.ts).

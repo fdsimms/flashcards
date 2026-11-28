@@ -22,7 +22,7 @@ import { useReadWithWords } from '../ui/useReadWithWords';
 /** Studies the deck named by the `deck` parameter, and its subdecks. */
 export default function ReviewRoute() {
   const router = useRouter();
-  const { repo, sync, syncSettings, decks, collapse, openNoteEditor, reader: { settings: readerSettings, api: readerApi } } = useApp();
+  const { repo, sync, syncSettings, decks, collapse, openNoteEditor, undo, reader: { settings: readerSettings, api: readerApi } } = useApp();
   const { deck } = useLocalSearchParams<{ deck: string }>();
   // The Home Screen's "Study" quick action opens the deck studied last (useHomeShortcuts).
   useEffect(() => { if (deck) lastStudiedDeck.save(deck); }, [deck]);
@@ -65,8 +65,15 @@ export default function ReviewRoute() {
   const nextDeck = nextDeckToStudy(decks, collapse.collapsed, deck);
   // With nothing further down the list, offer the first earlier deck that still has cards.
   const earlierDeck = nextDeck ? undefined : earlierDeckToStudy(decks, collapse.collapsed, deck);
+  // A filtered deck (Custom Study Session) holds no notes of its own, so "Add your first words" can't apply.
+  const [filtered, setFiltered] = useState(false);
+  useEffect(() => {
+    let live = true;
+    repo.listDeckParams().then((all) => { if (live) setFiltered(!!all.get(deck)?.filtered); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [repo, deck, reloadKey]);
   // A deck with no cards yet (just made): what to do next, in place of "All done for now".
-  if (decks.find((r) => r.deck === deck)?.cards === 0) {
+  if (!filtered && decks.find((r) => r.deck === deck)?.cards === 0) {
     return (
       <Screen title={deck.split('::').pop() ?? deck}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
@@ -77,7 +84,7 @@ export default function ReviewRoute() {
   }
   return (
     <Review
-      repo={repo} deck={deck} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={language ? <ExtraCard extras={extras} language={language} /> : undefined} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor}
+      repo={repo} deck={deck} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={language ? <ExtraCard extras={extras} language={language} /> : undefined} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis}
       nextDeck={nextDeck?.split('::').pop()}
       onNextDeck={nextDeck ? () => router.replace({ pathname: '/review', params: { deck: nextDeck } }) : undefined}
       earlierDeck={earlierDeck?.split('::').pop()}
@@ -88,7 +95,9 @@ export default function ReviewRoute() {
       onCardInfo={(card) => router.push({ pathname: '/card-info', params: { card } })}
       onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'decks' } })}
       onPracticeForms={(request) => router.push({ pathname: '/forms-drill', params: { request: JSON.stringify(request) } })}
-      onPracticeMixups={(request) => router.push({ pathname: '/tool', params: { id: 'mixups', notes: JSON.stringify(request.noteIds), mode: request.mode, language: request.language } })}
+      onPracticeMisses={(request) => router.push({ pathname: '/tool', params: request.tool === 'hearing'
+        ? { id: 'hearing', language: request.language, group: request.group }
+        : { id: 'mixups', notes: JSON.stringify(request.noteIds), mode: request.mode, language: request.language } })}
     />
   );
 }

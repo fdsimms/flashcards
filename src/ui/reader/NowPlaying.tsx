@@ -4,7 +4,7 @@ import type { SFSymbol } from 'expo-symbols';
 import React, { useEffect, useState } from 'react';
 import { ActionSheetIOS, Image, ScrollView, Text, View } from 'react-native';
 import { itemDetail, languageOf, nextRepeat, repeatLabel, sleepIn, sleepLabel, SLEEP_MINUTES, titleOf } from '../../reader/audioQueue';
-import { LANGUAGES } from '../../reader/languages';
+import { glossInfo } from '../../reader/languages';
 import { clock, SKIP_SECONDS } from '../../reader/lessons';
 import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { FLAG_IMAGES } from '../flagImages';
@@ -16,6 +16,7 @@ import { useReaderPlayerHost } from '../useReaderPlayer';
 import { LessonScrubber } from './LessonScrubber';
 import { LineScrubber } from './LineScrubber';
 import type { ReaderSource } from './Reader';
+import { PlayCircle } from '../PlayCircle';
 
 /**
  * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), with
@@ -114,12 +115,12 @@ export function NowPlaying() {
 
         <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : 'Opens the text in Read & Listen'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${LANGUAGES[language].name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>
+          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>
         </Tappable>
 
         {queue.shown ? (
           <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, paddingVertical: space.m, paddingHorizontal: space.l, gap: space.xs }}>
-            <Text style={{ fontSize: LANGUAGES[language].fontSize, lineHeight: LANGUAGES[language].fontSize * LANGUAGES[language].lineHeight, color: c.text, textAlign: 'center' }}>{queue.shown.text}</Text>
+            <Text style={{ fontSize: glossInfo(language).fontSize, lineHeight: glossInfo(language).fontSize * glossInfo(language).lineHeight, color: c.text, textAlign: 'center' }}>{queue.shown.text}</Text>
             {queue.shown.english ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{queue.shown.english}</Text> : null}
           </View>
         ) : null}
@@ -153,15 +154,7 @@ export function NowPlaying() {
           {lesson
             ? control('gobackward.15', `Back ${SKIP_SECONDS} seconds`, () => host.skip(-1), !queue.live)
             : control('chevron.left', 'Previous line', () => host.skip(-1), !queue.live)}
-          <Tappable
-            onPress={tap(queue.toggle)}
-            accessibilityRole="button"
-            accessibilityLabel={yourTurn ? 'Continue' : queue.playing ? 'Pause' : 'Play'}
-            scaleTo={0.92}
-            style={{ width: 68, height: 68, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name={queue.playing && !yourTurn ? 'pause.fill' : 'play.fill'} size={30} color={c.onAccent} weight="bold" />
-          </Tappable>
+          <PlayCircle playing={queue.playing && !yourTurn} onPress={tap(queue.toggle)} accessibilityLabel={yourTurn ? 'Continue' : queue.playing ? 'Pause' : 'Play'} />
           {lesson
             ? control('goforward.15', `Forward ${SKIP_SECONDS} seconds`, () => host.skip(1), !queue.live)
             : control('chevron.right', 'Next line', () => host.skip(1), !queue.live)}
@@ -170,7 +163,7 @@ export function NowPlaying() {
 
         <View style={{ flexDirection: 'row', gap: space.s }}>
           {queue.speed?.slowOffered ? (
-            <Chip
+            <PlayerToggle
               icon="tortoise"
               label={queue.speed.rate < NORMAL_RATE ? 'Slow' : 'Normal'}
               on={queue.speed.rate < NORMAL_RATE}
@@ -178,15 +171,15 @@ export function NowPlaying() {
               onPress={() => queue.setRate(queue.speed!.rate < NORMAL_RATE ? NORMAL_RATE : SLOW_RATE)}
             />
           ) : null}
-          <Chip icon="moon.zzz" label={sleepLabel(queue.sleep, clockNow)} on={queue.sleep !== null} accessibilityLabel={`Sleep timer: ${queue.sleep ? sleepLabel(queue.sleep, clockNow) : 'off'}`} onPress={chooseSleep} />
-          <Chip
+          <PlayerToggle icon="moon.zzz" label={sleepLabel(queue.sleep, clockNow)} on={queue.sleep !== null} accessibilityLabel={`Sleep timer: ${queue.sleep ? sleepLabel(queue.sleep, clockNow) : 'off'}`} onPress={chooseSleep} />
+          <PlayerToggle
             icon={queue.queue.repeat === 'one' ? 'repeat.1' : 'repeat'}
             label={repeatLabel(queue.queue.repeat)}
             on={queue.queue.repeat !== 'off'}
             accessibilityLabel={`${repeatLabel(queue.queue.repeat)}${queue.queue.repeat === 'off' ? ': off' : ''}. Changes to ${repeatLabel(nextRepeat(queue.queue.repeat)).toLowerCase()}${nextRepeat(queue.queue.repeat) === 'off' ? ' off' : ''}`}
             onPress={() => queue.setRepeat(nextRepeat(queue.queue.repeat))}
           />
-          <Chip icon="list.bullet" label="Up Next" on={false} accessibilityLabel={`Up Next: ${queue.queue.next.length} after this`} onPress={() => router.push('/up-next')} />
+          <PlayerToggle icon="list.bullet" label="Up Next" on={false} accessibilityLabel={`Up Next: ${queue.queue.next.length} after this`} onPress={() => router.push('/up-next')} />
         </View>
 
         <Button label={lesson ? 'Open the lesson' : 'Open in Read & Listen'} variant="secondary" onPress={open} />
@@ -209,7 +202,7 @@ function LessonTimes({ player, fallback }: { player: AudioPlayer; fallback: numb
 }
 
 /** A setting under the controls: a symbol over a short label, tinted while it's on. */
-function Chip({ icon, label, on, accessibilityLabel, onPress }: { icon: SFSymbol; label: string; on: boolean; accessibilityLabel: string; onPress: () => void }) {
+function PlayerToggle({ icon, label, on, accessibilityLabel, onPress }: { icon: SFSymbol; label: string; on: boolean; accessibilityLabel: string; onPress: () => void }) {
   const c = useTheme();
   return (
     <Tappable

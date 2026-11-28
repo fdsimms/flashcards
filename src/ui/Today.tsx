@@ -1,21 +1,27 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { deckListTotals, todayDeckRows, type DeckRow } from '../core/deckTree';
 import { todayProgress } from '../core/todaySummary';
 import { EmptyDeckCard } from './EmptyDeckCard';
 import { DeckRowLink, groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
-import { Group, Icon, Screen } from './kit';
-import { CountingText, Reveal, useLeaveAnimation, useReduceMotion } from './motion';
+import { Group, Icon, Loading, Screen } from './kit';
+import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
 import type { StudiedToday } from './useTodaySummary';
 import { NewWordsCards } from './NewWordsCard';
+import { FromZeroCards } from './FromZeroCards';
 import { NoteQueueCard, useNoteQueueBanner } from './NoteQueueBanner';
+import { QuietCard } from './QuietCard';
+import { SharedCard, useSharedBanner } from './SharedBanner';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
-import { hairline, radius, readable, smooth, space, type, useTheme } from './theme';
+import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { TodaySkeleton } from './TodaySkeleton';
 import { useHeaderInset } from './useHeaderInset';
 import { VacationCard, useVacationBanner } from './vacationNotice';
 import { useVocabReady, VocabReadyCard } from './VocabReadyBanner';
+import { TodayColumns } from './TodayColumns';
+import { TWO_COLUMNS_WIDTH } from '../core/wide';
+import { Figure } from './Figure';
 
 /** What's waiting across every deck, or that nothing is: the first thing Today says. */
 function TodaySummary({ due, fresh, studied }: { due: number; fresh: number; studied?: StudiedToday }) {
@@ -23,10 +29,7 @@ function TodaySummary({ due, fresh, studied }: { due: number; fresh: number; stu
   const caughtUp = due + fresh === 0;
   // The figures tick to a new value (back from studying, after a sync) rather than jumping.
   const figure = (value: number, label: string, color: string) => (
-    <View style={{ flex: 1, gap: 2, alignItems: 'center' }}>
-      <CountingText value={value} style={{ ...type.largeTitle, color: value ? color : c.textDim, fontVariant: ['tabular-nums'] }} />
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
-    </View>
+    <Figure large centered value={value} label={label} color={value ? color : c.textDim} style={{ flex: 1 }} />
   );
   return (
     <View
@@ -95,6 +98,8 @@ function ProgressTrack({ value }: { value: number }) {
  */
 export function Today(props: {
   decks: DeckRow[];
+  /** Decks that are Anki filtered decks: they hold no notes of their own, so "Add your first words" never applies to one. */
+  filteredDecks?: ReadonlySet<string>;
   /** False until the first load of the decks has finished, so an empty list isn't "No decks yet" yet. */
   loaded?: boolean;
   /**
@@ -108,6 +113,8 @@ export function Today(props: {
   /** Crams due soon (CramCards), under the day's count: they have a date. */
   crams?: React.ReactNode;
   /** Today's extras (DailyExtras.tsx), under the decks. */
+  /** Today's plan (TodayPlanCard), at the top. */
+  plan?: React.ReactNode;
   extrasStrip?: React.ReactNode;
   /** When the last backup was made, and whether another is due (`backupStatus`); warned about only when overdue, and not while sync is on. */
   backup?: { text: string; overdue: boolean };
@@ -118,6 +125,8 @@ export function Today(props: {
   onImport: () => void;
   onBackup: () => void;
   onSettings: () => void;
+  /** Look up a word (LookUp.tsx). */
+  onLookUp: () => void;
   onOptions: (deck: string) => void;
   onDeckMenu: (deck: string) => void;
   onDeckAction: (deck: string, action: DeckAction) => void;
@@ -131,9 +140,10 @@ export function Today(props: {
   const header = useHeaderInset();
   const { banner: vocabReady } = useVocabReady();
   const noteQueue = useNoteQueueBanner();
+  const shared = useSharedBanner();
   const vacation = useVacationBanner();
   // A card that goes away (notes reviewed, a cram finished) fades out and the ones below slide up.
-  useLeaveAnimation([vocabReady, noteQueue, vacation, props.crams].filter(Boolean).length);
+  useLeaveAnimation([vocabReady, noteQueue, shared, vacation, props.crams].filter(Boolean).length);
   const groups = useMemo(() => groupByTopLevel(todayDeckRows(props.decks, props.collapsed ?? new Set())), [props.decks, props.collapsed]);
   // The deck whose row is slid open on its Options action; one at a time.
   const [openDeck, setOpenDeck] = useState<string | null>(null);
@@ -145,16 +155,19 @@ export function Today(props: {
   const backup = props.sync ? undefined : props.backup;
   const anyDecks = props.decks.length > 0 || !!props.extra;
   // Decks made in Franki with nothing in them yet: what to do next, in place of "All caught up".
-  const firstEmpty = !props.extra && props.decks.length && props.decks.every((r) => r.cards === 0) ? props.decks[0].deck : undefined;
+  const ownDecks = props.decks.filter((r) => !props.filteredDecks?.has(r.deck));
+  const firstEmpty = !props.extra && ownDecks.length && ownDecks.every((r) => r.cards === 0) ? ownDecks[0].deck : undefined;
   const ready = props.ready !== false;
   return (
     <Screen
       title="Today"
+      leadingTitle
       toolbar={
         <Stack.Toolbar placement="right">
           {props.sync ? (
             <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={syncTap.busy} tintColor={syncTap.busy ? c.accent : undefined} accessibilityLabel={syncTap.busy ? 'Syncing' : 'Sync now'} onPress={syncTap.tap} />
           ) : null}
+          <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Look up a word" onPress={props.onLookUp} />
           <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Today settings" onPress={props.onSettings} />
         </Stack.Toolbar>
       }
@@ -163,52 +176,67 @@ export function Today(props: {
       {!ready ? <TodaySkeleton /> : (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={readable}
+        // Two columns at most (TodayColumns narrows it to one where they don't fit).
+        contentContainerStyle={{ width: '100%', maxWidth: TWO_COLUMNS_WIDTH, alignSelf: 'center' }}
         // Always mounted, as on Decks: one added once sync's settings load moved the content down.
         refreshControl={<RefreshControl refreshing={syncTap.pulling} onRefresh={syncTap.pull} tintColor={c.textSecondary} />}
       >
-        {/* One fade for the whole screen, the first time it shows (ready). */}
-        <Reveal style={{ paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
-          {/* Today's count first; what needs doing sits under it, so a few banners never push it off the screen. */}
-          {anyDecks && !firstEmpty ? <TodaySummary due={totals.due} fresh={totals.fresh} studied={props.studied} /> : null}
-          {firstEmpty ? <EmptyDeckCard deck={firstEmpty} /> : null}
-          {backup?.overdue ? (
-            <WarningBanner title={backup.text} detail="Everything is stored only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
-          ) : null}
-          {props.loadProblem ? (
-            <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
-          ) : null}
-          {props.sync?.failed ? (
-            // A failed sync sits right under today's count, where it can't be scrolled past; a tap tries again.
-            <WarningBanner title="Sync didn't finish" detail={props.sync.status} action="Tap to try again" hint="Syncs now" onPress={syncTap.tap} />
-          ) : null}
-          {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}
-          {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
-          <NewWordsCards />
-          {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
-          {props.crams}
-          {!anyDecks ? (props.loaded === false ? <ActivityIndicator color={c.accent} style={{ marginTop: space.xl }} /> : <NoDecksCard onImport={props.onImport} />) : (
-            groups.map((g) => (
-              <Group key={g[0].deck}>
-                {g.map((row, i) => (
-                  <DeckRowLink
-                    key={row.deck}
-                    row={row}
-                    first={i === 0}
-                    toggleSlot={!!props.onToggleCollapsed}
-                    open={openDeck === row.deck}
-                    onOpenChange={(open) => setOpenDeck(open ? row.deck : null)}
-                    onOptions={() => props.onOptions(row.deck)}
-                    onMenu={() => props.onDeckMenu(row.deck)}
-                    onAction={(action) => props.onDeckAction(row.deck, action)}
-                    onToggle={props.onToggleCollapsed ? () => props.onToggleCollapsed!(row.deck) : undefined}
-                  />
-                ))}
-              </Group>
-            ))
-          )}
-          {props.extra && props.extra.due + props.extra.fresh > 0 ? props.extra.node : null}
-          {props.extrasStrip}
+        {/* One fade for the whole screen, the first time it shows (ready). The columns keep their own width and margins (TodayColumns). */}
+        <Reveal>
+          <TodayColumns
+            lead={(
+              <>
+                {/* Today's count first; what needs doing sits under it, so a few banners never push it off the screen. */}
+                {props.plan}
+                {anyDecks && !firstEmpty ? <TodaySummary due={totals.due} fresh={totals.fresh} studied={props.studied} /> : null}
+                {firstEmpty ? <EmptyDeckCard deck={firstEmpty} /> : null}
+                {backup?.overdue ? (
+                  <WarningBanner title={backup.text} detail="Everything is stored only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
+                ) : null}
+                {props.loadProblem ? (
+                  <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
+                ) : null}
+                {props.sync?.failed ? (
+                  // A failed sync sits right under today's count, where it can't be scrolled past; a tap tries again.
+                  <WarningBanner title="Sync didn't finish" detail={props.sync.status} action="Tap to try again" hint="Syncs now" onPress={syncTap.tap} />
+                ) : null}
+                {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}
+                {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
+                {shared ? <SharedCard banner={shared} /> : null}
+                <FromZeroCards />
+                <NewWordsCards />
+                {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
+                <QuietCard />
+              </>
+            )}
+            crams={props.crams}
+            decks={(
+              <>
+                {!anyDecks ? (props.loaded === false ? <Loading /> : <NoDecksCard onImport={props.onImport} />) : (
+                  groups.map((g) => (
+                    <Group key={g[0].deck}>
+                      {g.map((row, i) => (
+                        <DeckRowLink
+                          key={row.deck}
+                          row={row}
+                          first={i === 0}
+                          toggleSlot={!!props.onToggleCollapsed}
+                          open={openDeck === row.deck}
+                          onOpenChange={(open) => setOpenDeck(open ? row.deck : null)}
+                          onOptions={() => props.onOptions(row.deck)}
+                          onMenu={() => props.onDeckMenu(row.deck)}
+                          onAction={(action) => props.onDeckAction(row.deck, action)}
+                          onToggle={props.onToggleCollapsed ? () => props.onToggleCollapsed!(row.deck) : undefined}
+                        />
+                      ))}
+                    </Group>
+                  ))
+                )}
+                {props.extra && props.extra.due + props.extra.fresh > 0 ? props.extra.node : null}
+              </>
+            )}
+            extras={props.extrasStrip}
+          />
         </Reveal>
       </ScrollView>
       )}

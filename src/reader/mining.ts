@@ -1,4 +1,4 @@
-import { htmlToText } from '../core/html';
+import { fieldText as textOf, sameVerb } from '../core/aspectPairs';
 import type { Note } from '../core/types';
 import { isNoForm } from '../core/wordGrammar';
 import type { AspectPair, GlossLanguage, Language, Word } from './api';
@@ -22,6 +22,15 @@ export const ASPECT_LANGUAGES: Language[] = ['ru', 'pl'];
 /** Whether `language` is one whose verbs come in aspect pairs (a gloss-only language is not). */
 export function hasAspectPairs(language: GlossLanguage): language is Language {
   return (ASPECT_LANGUAGES as GlossLanguage[]).includes(language);
+}
+
+/**
+ * Whether the aspect lookup found a partner, which is what sends an added word to the note editor instead of the note
+ * queue (the queue doesn't write aspect tags). The server answers a word that isn't a verb, or has one aspect only, with a
+ * pair whose fields are all null, so a pair being there isn't enough.
+ */
+export function hasAspectPartner(pair: AspectPair | null): pair is AspectPair & { partner: string } {
+  return !!pair?.partner;
 }
 
 const AI_NOTE = 'Written by AI. Check it before saving.';
@@ -71,13 +80,6 @@ export function minedNote(
 
 const OTHER_ASPECT = { perfective: 'imperfective', imperfective: 'perfective' } as const;
 const ASPECT_TAGS: string[] = Object.keys(OTHER_ASPECT);
-
-/** A field as plain text, for comparing two verbs written the same way. */
-function textOf(value: string | undefined): string {
-  return htmlToText(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
-}
-
-const sameVerb = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 
 /** What to offer after saving one half of a pair. */
 export type PairFollowUp =

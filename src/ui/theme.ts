@@ -1,4 +1,5 @@
 import { StyleSheet, useColorScheme } from 'react-native';
+import { READABLE_WIDTH } from '../core/wide';
 
 /**
  * The design tokens. Screens take every color, gap, corner and text size from here, never a
@@ -28,6 +29,10 @@ const light = {
   /** The edge of a control whose fill alone is too faint to show its shape (a secondary button): about 3:1 on the screen and on a card, WCAG's floor for a control's boundary. */
   controlEdge: '#8c887c',
   border: '#e3dfd4',
+  /** The dimming behind a centered modal (the confused-word link). */
+  scrim: 'rgba(0, 0, 0, 0.35)',
+  /** Behind a video, where it doesn't fill its box: black in both themes, as a player's is. */
+  videoBack: '#000000',
   accent: '#876a1e',
   /** Text in the accent's gold on `accentFill` (a HeaderAction, a marked word, a practice word's pill): the accent itself is 4:1 there in light mode. */
   accentInk: '#765c18',
@@ -170,6 +175,8 @@ const dark: typeof light = {
   textDim: '#8a909b',
   controlEdge: '#6e7480',
   border: '#2a2e38',
+  scrim: 'rgba(0, 0, 0, 0.55)',
+  videoBack: '#000000',
   accent: '#d4b46a',
   accentInk: '#d4b46a',
   // Gold is light in dark mode, so what sits on it is dark.
@@ -305,7 +312,7 @@ export const type = {
  * `contentContainerStyle`. On an iPhone the screen is narrower than this, so nothing changes; on an
  * iPad the rows stop at a readable width, centered, as Review's card already does.
  */
-export const readable = { width: '100%', maxWidth: 640, alignSelf: 'center' } as const;
+export const readable = { width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' } as const;
 
 /** The smallest a tap target gets, per Apple's guidelines. */
 export const MIN_TAP = 44;

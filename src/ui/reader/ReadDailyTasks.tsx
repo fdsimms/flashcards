@@ -2,13 +2,13 @@ import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, useColorScheme, View } from 'react-native';
-import { ApiError, type Api, type DailyTaskMode, type Language, type Settings, type SettingsChange } from '../../reader/api';
+import { ScrollView, Text, useColorScheme, View } from 'react-native';
+import { ApiError, type Api, type DailyTaskMode, type GlossLanguage, type Settings, type SettingsChange } from '../../reader/api';
 import { clampRotateCount, DAILY_MODES, dailyModeOf, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
-import { flaggedName, LANGUAGE_ORDER } from '../../reader/languages';
+import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Divider, ErrorNote, Group, Help, Icon, Screen, Section, SECTION_GAP, Tappable } from '../kit';
-import { MIN_TAP, readable, space, type, useTheme } from '../theme';
+import { Divider, ErrorNote, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Tappable } from '../kit';
+import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 
 /**
  * The daily reading tasks: which languages dundundun adds a Read & Listen task for each day. Each
@@ -79,7 +79,7 @@ export function ReadDailyTasks({ api, onSettings }: {
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}
       >
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {!settings && !error ? <ActivityIndicator color={c.accent} style={{ marginTop: space.xl }} /> : null}
+        {!settings && !error ? <Loading /> : null}
         {settings && !supported ? (
           <Help>Your Read & Listen server hasn't been updated for this yet. It updates itself within about 15 minutes of a new version, so open this again then.</Help>
         ) : null}
@@ -96,7 +96,7 @@ export function ReadDailyTasks({ api, onSettings }: {
               )}
             >
               <Group>
-                {LANGUAGE_ORDER.map((language: Language, i) => (
+                {TEXT_LANGUAGE_ORDER.map((language: GlossLanguage, i) => (
                   <View
                     key={language}
                     style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l }}
@@ -134,7 +134,8 @@ export function ReadDailyTasks({ api, onSettings }: {
                     disabled={count <= ROTATE_COUNT_RANGE.min}
                     accessibilityRole="button"
                     accessibilityLabel="One fewer rotating language a day"
-                    style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: count <= ROTATE_COUNT_RANGE.min ? 0.4 : 1 }}
+                    hitSlop={space.xs}
+                    style={{ width: 36, height: 36, borderRadius: radius.s, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: count <= ROTATE_COUNT_RANGE.min ? 0.4 : 1 }}
                   >
                     <Icon name="minus" size={16} color={c.text} weight="semibold" />
                   </Tappable>
@@ -144,7 +145,8 @@ export function ReadDailyTasks({ api, onSettings }: {
                     disabled={count >= ROTATE_COUNT_RANGE.max}
                     accessibilityRole="button"
                     accessibilityLabel="One more rotating language a day"
-                    style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: count >= ROTATE_COUNT_RANGE.max ? 0.4 : 1 }}
+                    hitSlop={space.xs}
+                    style={{ width: 36, height: 36, borderRadius: radius.s, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: count >= ROTATE_COUNT_RANGE.max ? 0.4 : 1 }}
                   >
                     <Icon name="plus" size={16} color={c.text} weight="semibold" />
                   </Tappable>

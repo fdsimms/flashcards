@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
 import { ActionSheetIOS, Alert } from 'react-native';
-import { deckDeletionPreview, DeckRefused, deleteDeck, moveDeck, renameDeck } from '../anki/deckService';
+import { deckDeletionPreview, DeckRefused, moveDeck, renameDeck } from '../anki/deckService';
+import { deleteDeckRecorded, setCardStatesRecorded } from '../anki/changeUndo';
+import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { deckDeletionWarning } from '../core/deckNames';
 import { deckSuspension, deckSuspensionWarning } from '../core/deckSuspension';
-import { setCardStates } from '../anki/noteService';
 import { reviewWrites } from '../core/writeQueue';
 import type { DeckMove } from '../core/deckOrder';
 import { isInDeck } from '../core/deckTree';
@@ -17,11 +18,11 @@ import { failureText, NOT_IN_ANKI } from '../core/failure';
 
 /**
  * Making, renaming, moving and deleting decks from the deck list (src/anki/deckService.ts): "New
- * deck" in the toolbar (a sheet of its own, NewDeck.tsx), a menu on each deck's row (Suspend all and Unsuspend all included), and dragging a row (DeckDrag.tsx). A new name is asked for in the system's text prompt;
+ * deck" in the toolbar (a sheet of its own, NewDeck.tsx), a menu on each deck's row (Deck counts, Suspend all and Unsuspend all included), and dragging a row (DeckDrag.tsx). A new name is asked for in the system's text prompt;
  * a name that's refused (taken, empty, inside the deck itself) asks again, saying why.
  */
 export function useDeckActions(onOptions: (deck: string) => void) {
-  const { repo, decks, refresh, openNoteEditor, collapse } = useApp();
+  const { repo, decks, refresh, openNoteEditor, collapse, undo } = useApp();
   const router = useRouter();
   // One change at a time: a second tap while one is being written does nothing.
   const busy = useRef(false);
@@ -68,9 +69,15 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     const subdecks = decks.filter((r) => r.deck !== deck && isInDeck(r.deck, deck)).length;
     Alert.alert(`Delete "${deck}"?`, deckDeletionWarning(preview, subdecks), [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => run("Couldn't delete the deck", () => deleteDeck(repo, deck, fromAnki)) },
+      {
+        text: 'Delete', style: 'destructive',
+        onPress: () => run("Couldn't delete the deck", async () => {
+          const { change } = await deleteDeckRecorded(repo, deck, preview.cards, fromAnki);
+          undo.record(change, { strip: true });
+        }),
+      },
     ]);
-  }, [repo, decks, run, fromAnki]);
+  }, [repo, decks, run, fromAnki, undo.record]);
 
   /** Suspends or unsuspends every card of a deck and its subdecks, after saying how many and which subdecks. */
   const setSuspended = useCallback(async (deck: string, suspend: boolean) => {
@@ -97,12 +104,16 @@ export function useDeckActions(onOptions: (deck: string) => void) {
       {
         text: verb, style: suspend ? 'destructive' : 'default',
         onPress: () => run(`Couldn't ${verb.toLowerCase()} the cards`, async () => {
-          const { ankiError } = await setCardStates(repo, targets, (s) => ({ ...s, suspended: suspend }), new Date(), dayStartsAtHour);
+          const count = `${targets.length.toLocaleString('en-US')} ${targets.length === 1 ? 'card' : 'cards'}`;
+          const { result: { ankiError }, change } = await setCardStatesRecorded(repo, targets, (s) => ({ ...s, suspended: suspend }), {
+            now: new Date(), dayStartsAtHour, label: `${verb} all`, summary: `${suspend ? 'Suspended' : 'Unsuspended'} ${count} in ${deck}.`,
+          });
+          undo.record(change, { strip: true });
           if (ankiError) Alert.alert("Couldn't save this change for Anki", failureText(ankiError, { next: NOT_IN_ANKI }));
         }),
       },
     ]);
-  }, [repo, run]);
+  }, [repo, run, undo.record]);
 
   /** A deck dragged to a new place. Dropped into a collapsed deck, that deck opens to show it there. */
   const move = useCallback((m: DeckMove) => {
@@ -112,28 +123,59 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     });
   }, [repo, run, fromAnki, collapse]);
 
+  const isFiltered = useCallback((deck: string) => !!decks.find((r) => r.deck === deck)?.filtered, [decks]);
+
+  /** A filtered deck gathered again, or its cards sent home; said when Rebuild found nothing. */
+  const rebuild = useCallback((deck: string) => run("Couldn't rebuild the filtered deck", async () => {
+    const { result: count, change } = await rebuildFilteredDeckRecorded(repo, deck, fromAnki);
+    undo.record(change, { strip: true });
+    if (count === 0) Alert.alert('No cards match', `"${deck}" is empty: no cards match its searches now. Change them in its options, or rebuild it later.`);
+  }), [repo, run, fromAnki, undo.record]);
+  const empty = useCallback((deck: string) => run("Couldn't empty the filtered deck", async () => {
+    const { change } = await emptyFilteredDeckRecorded(repo, deck, fromAnki);
+    undo.record(change, { strip: true });
+  }), [repo, run, fromAnki, undo.record]);
+
   /** One thing done to a deck, from the long-press menu or the ⋯ sheet. */
   const act = useCallback((deck: string, action: DeckAction) => {
+    if (action === 'rebuild') rebuild(deck);
+    if (action === 'empty') empty(deck);
+    // A filtered deck's options are its searches (FilteredDeckEditor.tsx).
+    if (action === 'options' && isFiltered(deck)) { router.push({ pathname: '/filtered-deck', params: { deck } }); return; }
     if (action === 'quick') router.push({ pathname: '/quick-add', params: { deck } });
     // The note editor starts in this deck, which may have no notes yet (one just made).
-    if (action === 'note') openNoteEditor({ deck }, (result) => { if (result) refresh(); });
+    if (action === 'note') openNoteEditor({ deck }, (result) => {
+      if (!result) return;
+      // The editor put the note on Undo already; the strip shows it here.
+      if ('change' in result && result.change) undo.show(result.change);
+      refresh();
+    });
     if (action === 'rename') rename(deck);
     if (action === 'options') onOptions(deck);
     if (action === 'export') shareDeckNotes(repo, deck).catch((e) => Alert.alert("Couldn't export the notes", failureText(e, { next: 'Try again.' })));
+    if (action === 'counts') router.push({ pathname: '/deck-counts', params: { deck } });
     if (action === 'suspend') setSuspended(deck, true);
     if (action === 'unsuspend') setSuspended(deck, false);
     if (action === 'delete') remove(deck);
-  }, [router, openNoteEditor, refresh, rename, onOptions, remove, setSuspended, repo]);
+  }, [router, openNoteEditor, refresh, rename, onOptions, remove, setSuspended, repo, rebuild, empty, isFiltered, undo.show]);
 
   /** The sheet the ⋯ button on a deck's row opens: the same choices as the long-press menu. */
   const menu = useCallback((deck: string) => {
     haptic.tap();
-    const options = ['Quick add', 'Add note', 'Rename', 'Deck options', 'Export notes', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
-    const actions: DeckAction[] = ['quick', 'note', 'rename', 'options', 'export', 'suspend', 'unsuspend', 'delete'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: deck, options, cancelButtonIndex: 8, destructiveButtonIndex: 7 }, (i) => {
+    if (isFiltered(deck)) {
+      const filteredOptions = ['Rebuild', 'Empty', 'Options', 'Rename', 'Delete', 'Cancel'];
+      const filteredActions: DeckAction[] = ['rebuild', 'empty', 'options', 'rename', 'delete'];
+      ActionSheetIOS.showActionSheetWithOptions({ title: deck, options: filteredOptions, cancelButtonIndex: 5, destructiveButtonIndex: 4 }, (i) => {
+        if (i < filteredActions.length) act(deck, filteredActions[i]);
+      });
+      return;
+    }
+    const options = ['Quick add', 'Add note', 'Rename', 'Deck options', 'Export notes', 'Deck counts', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
+    const actions: DeckAction[] = ['quick', 'note', 'rename', 'options', 'export', 'counts', 'suspend', 'unsuspend', 'delete'];
+    ActionSheetIOS.showActionSheetWithOptions({ title: deck, options, cancelButtonIndex: 9, destructiveButtonIndex: 8 }, (i) => {
       if (i < actions.length) act(deck, actions[i]);
     });
-  }, [act]);
+  }, [act, isFiltered]);
 
   return { create: () => create(), menu, act, move };
 }

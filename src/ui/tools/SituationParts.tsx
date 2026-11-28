@@ -5,11 +5,12 @@ import type { SituationFeedback, SituationTurn } from '../../reader/api';
 import { needsMeaning } from '../../reader/languages';
 import { lineParts } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Button, Icon, Tappable } from '../kit';
+import { Button, TextButton } from '../kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import { TypedDiff } from '../TypedDiff';
-import { RoundRing } from './RoundRing';
+import { RoundScore } from '../RoundScore';
+import { PlayDot } from '../PlayCircle';
 
 type TextLook = { fontSize: number; lineHeight: number; fontFamily?: string };
 
@@ -68,31 +69,20 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, lookup }:
             ))) : turn.line}
           </Text>
         ) : (
-          <Tappable onPress={() => { haptic.select(); setShown(true); }} accessibilityRole="button" style={{ flexShrink: 1, minHeight: MIN_TAP, justifyContent: 'center' }}>
-            <Text style={{ ...type.callout, color: c.accent }}>Show the text</Text>
-          </Tappable>
+          <TextButton label="Show the text" onPress={() => setShown(true)} style={{ flexShrink: 1 }} />
         )}
         {onPlay ? (
-          <Tappable
-            onPress={() => tap(onPlay)}
-            accessibilityRole="button"
-            accessibilityLabel={playing ? 'Pause' : `Play ${name}'s line`}
-            hitSlop={space.xs}
-            style={{ width: MIN_TAP - 8, height: MIN_TAP - 8, borderRadius: radius.pill, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name={playing ? 'pause.fill' : 'play.fill'} size={13} color={c.accent} />
-          </Tappable>
+          <PlayDot label={`Play ${name}'s line`} playing={playing} onPress={() => tap(onPlay)} />
         ) : null}
       </View>
       {word ? (
         <Text style={{ ...type.footnote, color: c.textSecondary }}>
-          {`${word.text}${word.translit ? ` (${word.translit})` : ''}: ${meaning || 'no meaning yet'}`}
+          <Text accessibilityLanguage={lang}>{word.text}</Text>
+          {`${word.translit ? ` (${word.translit})` : ''}: ${meaning || 'no meaning yet'}`}
         </Text>
       ) : null}
       {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (
-        <Tappable onPress={() => { haptic.select(); setEnglish(true); }} accessibilityRole="button" hitSlop={{ top: space.s, bottom: space.s }} style={{ alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
-          <Text style={{ ...type.footnote, color: c.accent }}>Show English</Text>
-        </Tappable>
+        <TextButton label="Show English" onPress={() => setEnglish(true)} style={{ alignSelf: 'flex-start' }} />
       )}
     </View>
   );
@@ -138,11 +128,7 @@ export function SituationResult({ feedback, mine, look, lang, added, inDeck, onA
   return (
     <View style={{ gap: space.l, width: '100%' }}>
       {feedback.lines.length ? (
-        <View style={{ alignItems: 'center', gap: space.s }}>
-          <Text numberOfLines={2} style={{ ...type.overline, color: c.textSecondary, textAlign: 'center' }}>{scene}</Text>
-          <RoundRing right={right} asked={feedback.lines.length} what="lines right" />
-          <Text style={{ ...type.body, color: c.text }}>of your lines were right</Text>
-        </View>
+        <RoundScore heading={scene} right={right} asked={feedback.lines.length} what="lines right" />
       ) : null}
       <View style={{ gap: space.m }}>
         <Text style={{ ...type.overline, color: c.textSecondary }}>Your lines</Text>

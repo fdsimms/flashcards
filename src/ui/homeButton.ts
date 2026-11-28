@@ -8,6 +8,8 @@
 export const SHEET_ROUTES: readonly string[] = [
   'note-editor',
   'quick-add',
+  'look-up',
+  'journal-entry',
   'read-write',
   'lesson-words',
   'lesson-add',
@@ -15,6 +17,7 @@ export const SHEET_ROUTES: readonly string[] = [
   'cram-edit',
   'deck-new',
   'offline',
+  'ipa',
   'now-playing',
   'up-next',
 ];

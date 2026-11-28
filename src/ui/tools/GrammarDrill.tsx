@@ -8,16 +8,19 @@ import { grammarPoint, noteWithExample } from '../../core/grammar';
 import { DRILL_QUESTIONS, drillPrompts, missingNote, type DrillPrompt } from '../../core/grammarDrills';
 import type { Repo } from '../../db/repo';
 import { ApiError, type Api } from '../../reader/api';
+import { sendGrammarAnswers } from '../reader/useGrammarRotation';
 import { LANGUAGES } from '../../reader/languages';
 import { ChoiceButton, type ChoiceState } from '../FormsDrill';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Help, Loading, ProgressBar, Screen, Segments, Tappable } from '../kit';
-import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
+import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, ProgressBar, Screen, Segments, TextButton } from '../kit';
+import { hairline, radius, space, type, useTheme, readable } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { PlayPill } from '../PlayButton';
 import { TranslationRow } from '../TranslationRow';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { Status } from './ToolScreen';
+import { READABLE_WIDTH } from '../../core/wide';
+import { RoundScore } from '../RoundScore';
 
 type AnswerMode = 'pick' | 'type';
 
@@ -37,7 +40,7 @@ interface Answered {
 /** The language a prompt's sentence is read in. */
 const promptSpeech = (p: DrillPrompt) => LANGUAGES[grammarPoint(p.pointId)?.language ?? 'es'].speech;
 
-export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Repo; points: string[]; onDone: () => void }) {
+export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDone }: { api: Api; repo: Repo; points: string[]; /** Questions in the round. */ count?: number; onDone: () => void }) {
   // The keyboard's height pads the whole screen, not just the list, so Check and Next in the footer stay above it.
   const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
   const insets = useSafeAreaInsets();
@@ -64,7 +67,7 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
   const load = async () => {
     setError(null);
     try {
-      const [set, saved] = await Promise.all([api.drills(points, DRILL_QUESTIONS), repo.formsAnswerMode()]);
+      const [set, saved] = await Promise.all([api.drills(points, count), repo.formsAnswerMode()]);
       setMode(saved);
       setNote(missingNote(set.missing, set.writing));
       setPrompts(drillPrompts(set.questions));
@@ -73,6 +76,10 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
     }
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A finished round's answers go to Read & Listen's server, which moves a practiced point on once
+  // it's learned (src/reader/rotation.ts); one left partway goes when the shelf next opens.
+  const finished = !!prompts && prompts.length > 0 && index >= prompts.length;
+  useEffect(() => { if (finished) void sendGrammarAnswers(api, repo); }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const title = points.length === 1 ? grammarPoint(points[0])?.name ?? 'Grammar' : 'Grammar';
   if (error) {
@@ -90,8 +97,7 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
     return (
       <Screen title={title} largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-          <Text style={{ ...type.headline, color: c.text }}>No questions yet</Text>
-          {note ? <Help>{note}</Help> : null}
+          <EmptyState icon="questionmark.bubble" title="No questions yet" body={note} />
         </ScrollView>
       </Screen>
     );
@@ -107,8 +113,9 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
       return { id, right: mine.filter((a) => a.right).length, total: mine.length };
     });
     return (
-      <Screen title={`${right} of ${answered.length} right`} footer={<Button label="Done" onPress={onDone} />}>
+      <Screen title="Round done" footer={<Button label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
+          <RoundScore right={right} asked={answered.length} what="right" />
           <Card style={{ gap: space.s }}>
             {byPoint.map((p) => (
               <Text key={p.id} style={{ ...type.body, color: c.text }}>
@@ -161,7 +168,7 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
     <Screen title={`${index + 1} of ${prompts.length}`} largeTitle={false} footer={footer}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: space.l, gap: space.xl, width: '100%', maxWidth: 640, alignSelf: 'center' }}
+        contentContainerStyle={{ padding: space.l, gap: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
         {...scrollProps}
       >
@@ -178,6 +185,7 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
           ) : null}
           <Text
             // Until it's answered, VoiceOver reads the gap as "blank" rather than the underscores.
+            accessibilityLanguage={promptSpeech(prompt)}
             accessibilityLabel={prompt.kind === 'which' || current ? undefined : `${prompt.before.trimEnd()} blank ${prompt.after.trimStart()}`.trim()}
             style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
           >
@@ -194,14 +202,7 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
               <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.english}</Text>
             </TranslationRow>
           ) : (
-            <Tappable
-              accessibilityRole="button"
-              accessibilityLabel="Show translation"
-              onPress={() => { haptic.tap(); setTranslated(index); }}
-              style={{ minHeight: MIN_TAP, justifyContent: 'center' }}
-            >
-              <Text style={{ ...type.subhead, color: c.accent }}>Show translation</Text>
-            </Tappable>
+            <TextButton label="Show translation" onPress={() => setTranslated(index)} style={{ alignSelf: 'flex-start' }} />
           )}
           {prompt.source ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{prompt.source}</Text> : null}
           {current ? (
@@ -212,7 +213,7 @@ export function GrammarDrill({ api, repo, points, onDone }: { api: Api; repo: Re
         {picking ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
             {prompt.choices.map((choice) => (
-              <ChoiceButton key={choice} label={choice} state={state(choice)} onPress={() => answer(choice, true)} />
+              <ChoiceButton key={choice} speech={promptSpeech(prompt)} label={choice} state={state(choice)} onPress={() => answer(choice, true)} />
             ))}
           </View>
         ) : (

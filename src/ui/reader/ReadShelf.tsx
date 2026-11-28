@@ -1,26 +1,28 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { ApiError, type Api, type Form, type TextStage, type Language, type PastText, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
+import { ApiError, type Api, type TextStage, type GlossLanguage, type Language, type PastText, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
 import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
-import { LANGUAGES, flaggedName } from '../../reader/languages';
+import { flaggedName, glossInfo, isGlossOnly, spokenLanguage } from '../../reader/languages';
 import { saidAs } from '../../reader/wordAudio';
 import { FLAG_IMAGES } from '../flagImages';
 import { SAVED_LABEL, savedState, type SavedState } from '../../reader/downloads';
 import { ReadInputTime } from './ReadInputTime';
 import { ReadListenAgain } from './ReadListenAgain';
+import { ReadGrammarRotation } from './ReadGrammarRotation';
+import { ReadFromZero } from './ReadFromZero';
 import { ReadReviewFirst } from './ReadReviewFirst';
-import { cardDetail, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
+import { cardDetail, isWatched, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
-import { Cover, CoverRow, useCoverTint } from './Cover';
+import { COVER_KIND, COVER_TITLE, Cover, CoverRow, SERIES_TITLE, useCoverTint } from './Cover';
 import { PracticeWordRow } from './PracticeWordPill';
 import { GlossPopover, type Tapped } from './Reader';
 import { MakingSteps } from '../MakingCard';
 import { currentStep, textSteps } from '../../reader/making';
 import { SkeletonList } from '../Skeleton';
-import { radius, smooth, space, type, useTheme, readable } from '../theme';
+import { radius, smooth, space, type, useTheme, readable, type Colors } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { prefs } from '../../reader/storage';
 import { useDownloads, useSaving } from './readerDownloads';
@@ -44,15 +46,18 @@ import { useQueueMenu } from '../useQueueMenu';
 // While something is being written, check back this often.
 const POLL_MS = 10_000;
 
-export type OpenText = { textId: number; order: number[]; playAll?: boolean };
+/** `watch`: a video's or a podcast episode's text, which opens on Watch rather than in the reader. */
+export type OpenText = { textId: number; order: number[]; playAll?: boolean; watch?: boolean };
 
-export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onNew, onNewSeries, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, onListenAgain, openLanguage, onOpenedLanguage }: {
+export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLesson, onNew, onNewSeries, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, onListenAgain, openLanguage, onOpenedLanguage }: {
   api: Api;
   /** The language the settings already name, so the header shows it while the shelf loads. */
-  knownLanguage?: Language;
+  knownLanguage?: GlossLanguage;
   /** Says a practice word aloud from its popover. */
-  onPlayWord: (word: string, language: Language, say?: string) => void;
+  onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   onOpen: (open: OpenText) => void;
+  /** A grammar point's lesson, from the notice when practiced grammar rotates. */
+  onGrammarLesson: (id: string) => void;
   /** Opens having a series, dialogue or story written. */
   onNew: () => void;
   /** Opens having a series written, past the choice of kind. */
@@ -99,14 +104,14 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onNew, onNew
   };
   const [actionError, setActionError] = useState<string | null>(null);
   // The language just picked, shown in the header while its shelf loads.
-  const [picked, setPicked] = useState<Language | null>(null);
+  const [picked, setPicked] = useState<GlossLanguage | null>(null);
 
   // Bumped when the language changes, so a load started before it is dropped rather than shown.
   const loadSeq = useRef(0);
   const load = useCallback(async () => {
     const started = loadSeq.current;
     // The language this load's shelf is for, once it's known.
-    let shelfLanguage: Language | null = null;
+    let shelfLanguage: GlossLanguage | null = null;
     try {
       const loaded = await api.shelf();
       if (started !== loadSeq.current) return;
@@ -146,7 +151,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onNew, onNew
   // the last one shows its outcome: picking A, then B before A's answer, leaves B on screen.
   const switchSeq = useRef(0);
   const switching = useRef<Promise<unknown>>(Promise.resolve());
-  const changeLanguage = async (language: Language) => {
+  const changeLanguage = async (language: GlossLanguage) => {
     if (language === shelf?.language) return;
     const mine = ++switchSeq.current;
     loadSeq.current++;
@@ -212,7 +217,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onNew, onNew
   };
 
   const language = shelf?.language ?? picked ?? knownLanguage;
-  const name = language ? LANGUAGES[language].name : 'Read & Listen';
+  const name = language ? glossInfo(language).name : 'Read & Listen';
 
   return (
     <Screen
@@ -258,7 +263,9 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onNew, onNew
 
         {shelf ? (
           <>
-            <View style={{ paddingHorizontal: space.l }}>
+            <View style={{ paddingHorizontal: space.l, gap: space.m }}>
+              <ReadGrammarRotation api={api} onOpenLesson={onGrammarLesson} />
+              <ReadFromZero language={shelf.language} />
               <ReadReviewFirst language={shelf.language} onReview={onReview} />
             </View>
             <StoryBanner api={api} shelf={shelf} saved={shelf.story?.next ? markOf(shelf.story.next.id) : null} onPlayWord={onPlayWord} onOpen={(id) => open(id)} onStory={onStory} onNew={onNewSeries} offline={!!problem} />
@@ -269,25 +276,36 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onNew, onNew
               </CoverRow>
             ) : null}
 
-            {shelf.texts.length > 0 || shelf.writing.length > 0 ? (
+            {shelf.texts.length > 0 || written(shelf).length > 0 ? (
               <CoverRow
                 title={problem ? 'Downloaded' : 'Texts'}
-                action={summary ? { label: `Play all · ${playMinutes(shelf)} min`, accessibilityLabel: `Play all: ${summary}`, onPress: playAll } : null}
+                // Toki Pona has no voices, so there is nothing to play through.
+                action={summary && !isGlossOnly(shelf.language) ? { label: `Play all · ${playMinutes(shelf)} min`, accessibilityLabel: `Play all: ${summary}`, onPress: playAll } : null}
               >
                 {shelf.texts.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
-                {shelf.writing.map((w, i) => (
-                  <WritingCover key={`${w.topic}:${i}`} title={w.reason === 'asked' ? w.topic : 'A new text'} form={w.form} stage={w.stage} />
+                {written(shelf).map((w, i) => (
+                  <WritingCover key={`${w.topic}:${i}`} title={w.reason === 'asked' ? w.topic : 'A new text'} kind={w.form === 'story' ? 'Story' : 'Dialogue'} stage={w.stage} />
                 ))}
               </CoverRow>
             ) : problem ? (
               <View style={{ paddingHorizontal: space.l }}>
-                <Help>{`No ${LANGUAGES[shelf.language].name} texts are on this iPhone yet. They download when you're back online (Settings, Read & Listen).`}</Help>
+                <Help>{`No ${glossInfo(shelf.language).name} texts are on this iPhone yet. They download when you're back online (Settings, Read & Listen).`}</Help>
               </View>
             ) : (
               <CoverRow title="Texts">
                 <NewCover onPress={onNew} />
               </CoverRow>
             )}
+
+            {(shelf.own?.length ?? 0) > 0 || making(shelf).length > 0 ? (
+              <CoverRow title="Your texts">
+                {(shelf.own ?? []).map((t) => (isWatched(t)
+                  // A video's or an episode's text has no recordings to queue in Up Next: it's watched.
+                  ? <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => onOpen({ textId: t.id, order: [], watch: true })} />
+                  : <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />))}
+                {making(shelf).map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Your text" stage={w.stage} />)}
+              </CoverRow>
+            ) : null}
 
             <ReadListenAgain api={api} onPlay={onListenAgain} />
 
@@ -335,14 +353,23 @@ function QuickTextCover({ text, saved, onPress, onLongPress }: { text: ShelfText
   );
 }
 
-/** A text being written: shown where it'll land, and not tappable until it does. */
-function WritingCover({ title, form, stage }: { title: string; form: Form; stage?: TextStage | null }) {
+/** The dashed outline of a cover that isn't there yet: one being written, or the way to write one. */
+function placeholderCover(c: Colors) {
+  return { width: 220, minHeight: 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
+}
+
+// Texts being written for the shelf, and pasted texts being translated and recorded (Your texts).
+const written = (shelf: Shelf) => shelf.writing.filter((w) => w.reason !== 'own');
+const making = (shelf: Shelf) => shelf.writing.filter((w) => w.reason === 'own');
+
+/** A text being written, or a pasted one being translated and recorded: shown where it'll land, and not tappable until it does. */
+function WritingCover({ title, kind, stage }: { title: string; kind: string; stage?: TextStage | null }) {
   const c = useTheme();
   return (
-    <View accessible accessibilityLabel={`${title}. ${currentStep(textSteps(stage))}.`} style={{ width: 220, minHeight: 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge, justifyContent: 'space-between' }}>
+    <View accessible accessibilityLabel={`${title}. ${currentStep(textSteps(stage))}.`} style={{ ...placeholderCover(c), justifyContent: 'space-between' }}>
       <View style={{ gap: space.xs + 2 }}>
-        <Text style={{ ...type.overline, fontSize: 11, color: c.textSecondary }}>{form === 'story' ? 'Story' : 'Dialogue'}</Text>
-        <Text style={{ fontSize: 19, fontWeight: '800', lineHeight: 22, color: c.text }}>{title}</Text>
+        <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
+        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <ActivityIndicator size="small" color={c.textSecondary} />
@@ -360,7 +387,7 @@ function NewCover({ onPress }: { onPress: () => void }) {
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel="New series, dialogue or story"
-      style={{ width: 220, minHeight: 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge, alignItems: 'center', justifyContent: 'center', gap: space.s }}
+      style={{ ...placeholderCover(c), alignItems: 'center', justifyContent: 'center', gap: space.s }}
     >
       <Icon name="plus" size={24} color={c.textSecondary} />
       <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary, textAlign: 'center' }}>{"Tap to write a new text."}</Text>
@@ -408,7 +435,7 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
   api: Api;
   shelf: Shelf;
   saved: SavedState | null;
-  onPlayWord: (word: string, language: Language, say?: string) => void;
+  onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   onOpen: (textId: number) => void;
   onStory: (storyId: number) => void;
   onNew: () => void;
@@ -422,9 +449,9 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
   if (!story) {
     if (offline) return null;
     return (
-      <View style={{ marginHorizontal: space.l, padding: space.l, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.m }}>
+      <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.m }}>
         <Text style={{ ...type.overline, color: c.accentInk }}>Series</Text>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: c.text }}>Start a series</Text>
+        <Text style={{ ...SERIES_TITLE, color: c.text }}>Start a series</Text>
         <Help>A story told in episodes. Each one picks up where the last ended, with the same people and places, and is written from the words in your deck.</Help>
         <Button label="Start a series" onPress={onNew} />
       </View>
@@ -434,7 +461,7 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
   return (
     <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
       <Text style={{ ...type.overline, color: c.accentInk }}>{bannerOverline(story)}</Text>
-      <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: '800', lineHeight: 34, color: c.text }}>{story.title || 'Your series'}</Text>
+      <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{story.title || 'Your series'}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>{bannerLine(story)}</Text>
         {saved ? <SavedMark state={saved} /> : null}
@@ -449,7 +476,7 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
       </View>
       <GlossPopover
         tapped={tapped}
-        language={shelf.language}
+        language={spokenLanguage(shelf.language)}
         // A word of "Last time" is looked up in the sense of its line.
         meaningLookup={(word) => api.wordMeaning(shelf.language, word.text, story.last_recap_line?.words.includes(word) ? story.last_recap_line.english : undefined)}
         grammar={null}

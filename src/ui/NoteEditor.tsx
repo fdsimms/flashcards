@@ -1,7 +1,8 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-native';
-import { cardsFor, deleteNote, saveNote, setCardStates, type NoteStore } from '../anki/noteService';
+import { cardsFor, setCardStates, type NoteStore } from '../anki/noteService';
+import { deleteNotesRecorded, saveNoteRecorded, type RecordedChange } from '../anki/changeUndo';
 import { cardStateOf, FLAG_NAMES, type CardState } from '../core/cardState';
 import { runningCramTags, type Cram } from '../core/cram';
 import { omnilanguageFieldNames } from '../import/models';
@@ -16,10 +17,14 @@ import { suggestTags, tagCounts } from '../core/priority';
 import { addDraftChanged, asEdited, checksDuplicate, deleteNoteWarning, duplicateOf, editTextToField, fieldToEditText, notesStillThere, parseTags, startNoteFor } from '../core/noteEditing';
 import type { WordChoice } from '../core/quickAdd';
 import type { Note, NoteType } from '../core/types';
+import { CARD_SWITCHES, hasCardSwitches, SWITCH_FIELDS, switchOn, withSwitch } from '../core/noteSwitches';
+import { parsePicture } from '../core/noteIcon';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult } from './AppContext';
 import type { RecordDeps, Recording } from '../anki/recordService';
-import { Button, Card, Chip, Field, Help, Loading, Screen, Select } from './kit';
+import { Button, Card, Chip, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Select, SwitchRow } from './kit';
+import { NoteIcon } from './NoteIcon';
+import { NativeAudioActions } from './NativeAudioActions';
 import { afterSave, RecordAudio, useVoiceSettings } from './RecordAudio';
 import { radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
@@ -38,7 +43,7 @@ const TAG_SUGGESTIONS = 6;
  * or a swipe down) asks first.
  */
 export function NoteEditor(props: {
-  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates'>;
+  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiAudioVoices'>;
   /**
    * Edit this note, or add one (starting in `deck`, and with `model` and `fields` filled in when
    * given, as Read & Listen's marked words do). `fieldNotes` is a line under a field to check
@@ -55,6 +60,10 @@ export function NoteEditor(props: {
   recorder?: RecordDeps | null;
   /** A note saved with Save and add another, while the editor stays open for the next one. */
   onSaved?: (note: Note) => void;
+  /** A note saved (edited or added) or deleted, for the app's Undo (useUndo.ts); also handed back in `onClose`. */
+  onRecorded?: (change: RecordedChange) => void;
+  /** A new note's background recording, to fold into its add on Undo once it's done (`UndoState.amend`). */
+  onAmend?: (change: RecordedChange, work: Promise<unknown>) => void;
 }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const c = useTheme();
@@ -178,6 +187,9 @@ export function NoteEditor(props: {
 
   const stored = useMemo(() => Object.fromEntries(fieldNames.map((f) => [f, editTextToField(fields[f] ?? '')])), [fieldNames, fields]);
   const draftNote: Note = { id: original?.id ?? '', deck, model, fields: stored, tags: parseTags(tags) };
+  // An Omnilanguage note's three card switches are toggles, not fields holding "y" (noteSwitches.ts). They stay as set for the next note of Save and add another.
+  const showSwitches = isOmnilanguage(draftNote) && hasCardSwitches(fieldNames);
+  const keptNow = useMemo(() => (showSwitches ? new Set([...kept, ...SWITCH_FIELDS]) : kept), [kept, showSwitches]);
   // A new note joins the running crams in its own language. Those tags were worked out from the deck
   // and Language field it started with, so when either changes the language, the crams' tags put
   // there are swapped for the new language's; any other tag, typed or kept, stays.
@@ -220,24 +232,28 @@ export function NoteEditor(props: {
     setBusy(true);
     setError(undefined);
     try {
-      const saved = await saveNote(props.repo, { id: original?.id, deck, model, fields: stored, tags: parseTags(tags) });
-      afterSave(props.recorder ?? null, saved, { added: !editing, recording, settings: voiceSettings });
+      // Joins Undo (src/anki/changeUndo.ts), an edit or a note added.
+      const { result: saved, change } = await saveNoteRecorded(props.repo, { id: original?.id, deck, model, fields: stored, tags: parseTags(tags) });
+      if (change) props.onRecorded?.(change);
+      // A new note's recording, made in the background, goes with the add on Undo.
+      const recorded = afterSave(props.recorder ?? null, saved, { added: !editing, recording, settings: voiceSettings });
+      if (change && !editing) props.onAmend?.(change, recorded);
       if (another) {
         // The form starts over in the same deck and note type with the same tags, the kept fields
         // still filled in; the note just added counts for the duplicate warning and the tag suggestions.
-        const next = nextNoteFields(fieldNames, fields, kept);
+        const next = nextNoteFields(fieldNames, fields, keptNow);
         setNotes((all) => [...all, saved]);
-        for (const f of fieldNames) if (!kept.has(f)) selections.current.delete(f);
+        for (const f of fieldNames) if (!keptNow.has(f)) selections.current.delete(f);
         setFields(next);
         setStart({ fields: next, tags });
         setAdded((n) => n + 1);
         props.onSaved?.(saved);
-        const first = fieldNames.find((f) => !kept.has(f));
+        const first = fieldNames.find((f) => !keptNow.has(f));
         if (first) requestAnimationFrame(() => inputs.current.get(first)?.focus());
         return;
       }
       stopAsking();
-      props.onClose({ saved });
+      props.onClose({ saved, change });
     } catch (e) {
       setError(failureText(e, { what: "Couldn't save the note.", next: 'Try again.' }));
     } finally {
@@ -275,9 +291,11 @@ export function NoteEditor(props: {
           text: 'Delete', style: 'destructive', onPress: async () => {
             setBusy(true);
             try {
-              await deleteNote(props.repo, original.id);
+              const { result, change } = await deleteNotesRecorded(props.repo, [original.id]);
+              if (result.failed.length) throw result.error;
+              if (change) props.onRecorded?.(change);
               stopAsking();
-              props.onClose({ deleted: original.id });
+              props.onClose({ deleted: original.id, change });
             } catch (e) {
               setError(failureText(e, { what: "Couldn't delete the note.", next: 'Try again.' }));
               setBusy(false);
@@ -311,11 +329,7 @@ export function NoteEditor(props: {
       ) : (
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1 }}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} keyboardShouldPersistTaps="handled" {...scrollProps}>
-          {error ? (
-            <View accessibilityRole="alert" style={{ backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, padding: space.m }}>
-              <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text>
-            </View>
-          ) : null}
+          {error ? <ErrorNote message={error} /> : null}
           {added ? <Help>Added {added === 1 ? '1 note' : `${added} notes`} to {untiered(deck)}.</Help> : null}
           {'choice' in props.target && props.target.choice ? (
             <WordChoiceCard
@@ -338,7 +352,27 @@ export function NoteEditor(props: {
             )}
           </Card>
           <Card>
-            {fieldNames.map((name) => (
+            {fieldNames.map((name) => {
+              if (showSwitches && SWITCH_FIELDS.includes(name)) return null;
+              const picture = name === 'Icon' ? parsePicture(fields.Icon ?? '') : null;
+              // A picture the card can draw is shown as that picture, with a way to clear it. A value that isn't one stays a text field, so it can be fixed or removed.
+              if (picture) {
+                return (
+                  <View key={name} style={{ gap: space.s }}>
+                    <Text style={{ ...type.subhead, color: c.textSecondary }}>Picture</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
+                      <View style={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                        <NoteIcon picture={picture} size={64} label="The note's picture" />
+                      </View>
+                      <Button label="Remove picture" variant="secondary" onPress={() => { setFields((f) => ({ ...f, Icon: '' })); setError(undefined); }} />
+                    </View>
+                    {'fieldNotes' in props.target && props.target.fieldNotes?.[name] ? (
+                      <Text style={{ ...type.footnote, color: c.warning }}>{props.target.fieldNotes[name]}</Text>
+                    ) : null}
+                  </View>
+                );
+              }
+              return (
               <View key={name} style={{ gap: space.s }}>
                 <Field
                   ref={(r) => { inputs.current.set(name, r); }}
@@ -372,7 +406,8 @@ export function NoteEditor(props: {
                   <Text style={{ ...type.footnote, color: c.warning }}>{props.target.fieldNotes[name]}</Text>
                 ) : null}
               </View>
-            ))}
+              );
+            })}
             <View style={{ gap: space.s }}>
               <Field label="Tags" value={tags} onChangeText={setTags} onFocus={() => { setTagsFocused(true); setFocused(null); }} autoCapitalize="none" autoCorrect={false} placeholder="Separated by spaces" />
               {tagsFocused && suggestedTags.length ? (
@@ -390,7 +425,31 @@ export function NoteEditor(props: {
                 onRecorded={(r) => { setRecording(r); setFields((f) => ({ ...f, Audio: [f.Audio?.trim(), `[sound:${r.name}]`].filter(Boolean).join(' ') })); }}
               />
             ) : null}
+            {editing ? (
+              <NativeAudioActions
+                recorder={props.recorder ?? null}
+                note={draftNote}
+                onChange={(next, r) => { if (r) setRecording(r); setFields(next); }}
+              />
+            ) : null}
           </Card>
+          {showSwitches ? (
+            <>
+              <SectionTitle>Cards to make</SectionTitle>
+              <Group>
+                {CARD_SWITCHES.map((sw, i) => (
+                  <SwitchRow
+                    key={sw.field}
+                    first={i === 0}
+                    label={sw.label}
+                    hint={sw.hint}
+                    value={switchOn(fields, sw)}
+                    onValueChange={(on) => { setFields((f) => withSwitch(f, sw, on)); setError(undefined); }}
+                  />
+                ))}
+              </Group>
+            </>
+          ) : null}
           {duplicate ? (
             <Text style={{ ...type.subhead, color: c.warning }}>
               {untiered(duplicate.deck)} already has a note with this {fieldNames[0]}, so this note can't be saved.

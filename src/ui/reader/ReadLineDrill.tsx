@@ -4,14 +4,14 @@ import { ScrollView, Text, TextInput, View, useColorScheme } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { compareTypedAnswer } from '../../core/typedCompare';
 import type { Api, ReaderText } from '../../reader/api';
-import { LANGUAGES } from '../../reader/languages';
+import { glossInfo } from '../../reader/languages';
 import { useKeyboardLanguage } from '../useKeyboardLanguage';
 import { drillLines, lineAnswers, lineText, markLine, roundLine, roundProgress, roundScore, startRound, type LineDrillKind } from '../../reader/lineDrill';
 import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { hasSlow, speedFor } from '../../reader/prefs';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
-import { Button, Card, Chip, Help, Icon, NavRow, ProgressBar, Tappable } from '../kit';
+import { Button, Card, Chip, Help, NavRow, ProgressBar } from '../kit';
 import { Reveal } from '../motion';
 import type { ReadTextStyle } from './ReadWord';
 import { RecordYourself } from '../RecordYourself';
@@ -26,6 +26,8 @@ import { useSelfRecording } from '../useSelfRecording';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
+import { PlayCircle, PlayDot } from '../PlayCircle';
+import { RoundScore } from '../RoundScore';
 
 const AUDIO_MODE = LISTENING_MODE;
 
@@ -95,14 +97,14 @@ export function ReadLineDrill({ api, text, kind, textStyle, explain, onDone }: {
   const expected = line ? lineText(line) : '';
   const answers = useMemo(() => (line ? lineAnswers(line, text.language) : []), [line, text.language]);
   // Say it back can be spoken (Answer by speaking): what's heard fills the box.
-  const keyboardLang = useKeyboardLanguage(LANGUAGES[text.language].speech);
-  const spoken = useSpokenAnswer(LANGUAGES[text.language].speech, {
+  const keyboardLang = useKeyboardLanguage(glossInfo(text.language).speech);
+  const spoken = useSpokenAnswer(glossInfo(text.language).speech, {
     expected: answers,
     mode: AUDIO_MODE,
     onBeforeListen: () => { player.pause(); self.stop(false); },
     onHeard: (heard) => setTyped(heard),
   });
-  const comparison = useMemo(() => compareTypedAnswer(answers, typed, LANGUAGES[text.language].speech), [answers, typed, text.language]);
+  const comparison = useMemo(() => compareTypedAnswer(answers, typed, glossInfo(text.language).speech), [answers, typed, text.language]);
   // Japanese typed in kana is checked against the line's reading; the line itself is then shown as written, unmarked.
   const againstLine = comparison.expected.map((p) => p.text).join('') === expected.trim();
   const check = () => {
@@ -121,9 +123,8 @@ export function ReadLineDrill({ api, text, kind, textStyle, explain, onDone }: {
     const { right, asked } = roundScore(round);
     return (
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
-        <Card style={{ alignItems: 'center', gap: space.xs, paddingVertical: space.xl }}>
-          <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.accent, fontVariant: ['tabular-nums'] }}>{`${right} of ${asked}`}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary }}>right the first time</Text>
+        <Card style={{ paddingVertical: space.xl }}>
+          <RoundScore right={right} asked={asked} what="right the first time" />
         </Card>
         <Button label="Done" onPress={onDone} />
       </ScrollView>
@@ -152,18 +153,11 @@ export function ReadLineDrill({ api, text, kind, textStyle, explain, onDone }: {
             <Card style={{ gap: space.s, paddingVertical: space.l }}>
               {speaker ? <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{speaker}</Text> : null}
               <Text selectable style={{ ...type.cardBack, color: c.text }}>{line.english}</Text>
-              <Help>{`Say it in ${LANGUAGES[text.language].name}, out loud or typed below, then check.`}</Help>
+              <Help>{`Say it in ${glossInfo(text.language).name}, out loud or typed below, then check.`}</Help>
             </Card>
           ) : (
             <Card style={{ alignItems: 'center', gap: space.m, paddingVertical: space.l }}>
-              <Tappable
-                onPress={() => hearButton.tap(() => play())}
-                accessibilityRole="button"
-                accessibilityLabel={hearButton.playing ? 'Pause' : 'Play the line again'}
-                style={{ width: 72, height: 72, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon name={hearButton.playing ? 'pause.fill' : 'play.fill'} size={28} color={c.onAccent} />
-              </Tappable>
+              <PlayCircle playing={hearButton.playing} onPress={() => hearButton.tap(() => play())} accessibilityLabel={hearButton.playing ? 'Pause' : 'Play the line again'} />
               {hasSlow(prefs(), text.language) ? <View style={{ flexDirection: 'row', gap: space.s }}>
                 <Chip label="Slow" selected={rate === SLOW_RATE} onPress={() => { setRate(SLOW_RATE); play(SLOW_RATE); }} />
                 <Chip label="Normal" selected={rate === NORMAL_RATE} onPress={() => { setRate(NORMAL_RATE); play(NORMAL_RATE); }} />
@@ -173,25 +167,18 @@ export function ReadLineDrill({ api, text, kind, textStyle, explain, onDone }: {
           )}
           {checked ? (
             <Card style={{ gap: space.m }}>
-              {typed.trim() ? <TypedDiff comparison={comparison} showExpected={false} size="body" lang={LANGUAGES[text.language].speech} /> : null}
+              {typed.trim() ? <TypedDiff comparison={comparison} showExpected={false} size="body" lang={glossInfo(text.language).speech} /> : null}
               {typed.trim() ? <View style={{ height: hairline, backgroundColor: c.border }} /> : null}
               <View style={{ gap: space.xs }}>
                 <Text style={{ ...type.overline, color: c.textSecondary }}>The line</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
-                  <Text selectable accessibilityLanguage={LANGUAGES[text.language].speech} style={{ ...readFont, fontWeight: '600', color: c.text, flex: 1 }}>
+                  <Text selectable accessibilityLanguage={glossInfo(text.language).speech} style={{ ...readFont, ...textStyle.font.strong, color: c.text, flex: 1 }}>
                     {typed.trim() && againstLine ? comparison.expected.map((p, i) => (p.kind === 'same' ? p.text : (
                       <Text key={i} style={{ color: c.goodInk, backgroundColor: c.goodFill }}>{p.text}</Text>
                     ))) : expected}
                   </Text>
                   {line.audio ? (
-                    <Tappable
-                      onPress={() => lineButton.tap(() => play())}
-                      accessibilityRole="button"
-                      accessibilityLabel={lineButton.playing ? 'Pause' : 'Play the line'}
-                      style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      <Icon name={lineButton.playing ? 'pause.fill' : 'play.fill'} size={16} color={c.accent} />
-                    </Tappable>
+                    <PlayDot label="Play the line" playing={lineButton.playing} onPress={() => lineButton.tap(() => play())} />
                   ) : null}
                 </View>
                 {kind === 'hear' ? <TranslationRow><Text style={{ ...type.subhead, color: c.textSecondary }}>{line.english}</Text></TranslationRow> : null}
@@ -225,8 +212,8 @@ export function ReadLineDrill({ api, text, kind, textStyle, explain, onDone }: {
             />
             {kind === 'say' ? <SpeakButton spoken={spoken} /> : null}
             </View>
-            <MissingKeyboardNote speechTag={LANGUAGES[text.language].speech} />
-            {kind === 'say' ? <ListeningNote spoken={spoken} language={LANGUAGES[text.language].name} /> : null}
+            <MissingKeyboardNote speechTag={glossInfo(text.language).speech} />
+            {kind === 'say' ? <ListeningNote spoken={spoken} language={glossInfo(text.language).name} /> : null}
             </View>
           )}
           {checked ? <Help>A line you miss comes back at the end of the round.</Help> : null}
@@ -257,7 +244,7 @@ export function LineDrillCard({ text, onStart, onRetell }: { text: ReaderText; o
   const c = useTheme();
   const say = drillLines(text, 'say').length;
   const hear = drillLines(text, 'hear').length;
-  const name = LANGUAGES[text.language].name;
+  const name = glossInfo(text.language).name;
   return (
     <Card style={{ gap: space.s }}>
       <Text accessibilityRole="header" style={{ ...type.title, color: c.text }}>Use the lines yourself</Text>

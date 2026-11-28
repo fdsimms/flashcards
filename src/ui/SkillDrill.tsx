@@ -12,13 +12,15 @@ import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
-import { Button, Icon, Tappable } from './kit';
+import { Button, Icon, Tag, Tappable } from './kit';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
-import { AnswerContent, Status } from './tools/ToolScreen';
+import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
 import { contrastSet, showSentence } from '../tools/contrasts';
+import { READABLE_WIDTH } from '../core/wide';
+import { RoundScore } from './RoundScore';
 
 /**
  * A skill card's drill in Review (src/tools/skills.ts): a few questions from its step, each shown,
@@ -54,6 +56,8 @@ interface DrillState {
   /** When the question came up, and how long each answer took to give (to Show answer, or to the end of speaking it). */
   askedAt: number;
   times: number[];
+  /** Whether each answer in `times` was said aloud (`isSlow` gives those more time). */
+  spoken: boolean[];
   /** What the phone heard, when the answer was said aloud, and whether it's the answer. */
   heard?: { text: string; right: boolean };
   /** Which word fits: the word tapped (its index in the set), which is the answer to the question. */
@@ -82,12 +86,12 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     return { questions, at: Date.now() };
   }, [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<DrillState | null>(null);
-  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], askedAt: first.at, times: [], trail: [] } : null;
+  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
   const done = !!live && live.results.length >= live.total;
   const reveal = (heard?: string) => {
     if (!live || live.shown || !drill) return;
     setState({
-      ...live, shown: true, times: [...live.times, Date.now() - live.askedAt],
+      ...live, shown: true, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, heard !== undefined],
       heard: heard === undefined ? undefined : { text: heard, right: heardRight(live.question, heard, drill.language) },
     });
   };
@@ -101,10 +105,10 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     results: live?.results ?? [],
     done,
     /** Right throughout but slow (`SLOW_MS`): the reason Hard is outlined. */
-    slow: !!drill && done && isSlow(live!.times, drill.step.group),
+    slow: !!drill && done && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown) : undefined,
+    suggested: drill && done ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken) : undefined,
     show: () => reveal(),
     /** Which word fits: the word picked, by its index in the set. */
     picked: live?.picked,
@@ -113,7 +117,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     /** Which word fits: a word tapped. It's the answer, so the question is shown with it; Next marks it. */
     pick: (index: number) => {
       if (!live || live.shown || !drill) return;
-      setState({ ...live, shown: true, picked: index, times: [...live.times, Date.now() - live.askedAt] });
+      setState({ ...live, shown: true, picked: index, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
     },
     /** The answer said aloud: it's shown, with what was heard and whether that's it. */
     heardAnswer: (text: string) => reveal(text),
@@ -125,7 +129,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       // A dates drill's next round asks a month missed here first, until it's had right (`nextMonth`).
       if (live.question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, live.question.date.month, right);
       const missed = right ? live.missed : [...live.missed, live.question];
-      setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, askedAt: Date.now(), times: live.times, trail: [...live.trail, live] });
+      setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
       return last;
     },
     /** Whether an earlier question can be gone back to. */
@@ -165,7 +169,7 @@ function Dots({ results, total, at }: { results: boolean[]; total: number; at?: 
   return (
     <View accessible accessibilityLabel={`${results.filter(Boolean).length} of ${results.length} right so far`} style={{ flexDirection: 'row', gap: space.xs + 2, justifyContent: 'center' }}>
       {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: i < results.length ? (results[i] ? c.good : c.again) : 'transparent', borderWidth: i === at ? 2 : i < results.length ? 0 : 1, borderColor: i === at ? c.accent : c.textTertiary }} />
+        <View key={i} style={{ width: 10, height: 10, borderRadius: radius.pill, backgroundColor: i < results.length ? (results[i] ? c.good : c.again) : 'transparent', borderWidth: i === at ? 2 : i < results.length ? 0 : 1, borderColor: i === at ? c.accent : c.textTertiary }} />
       ))}
     </View>
   );
@@ -184,15 +188,13 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'contrast'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
-    <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.l, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-      <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.m, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.accentFill }}>
-        <Icon name={GROUP_ICONS[drill.step.group]} size={12} color={c.accentInk} />
-        <Text style={{ ...type.caption, fontWeight: '600', color: c.accentInk }}>{`Skill · ${GROUP_TITLES[drill.step.group]}`}</Text>
+    <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.l, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+      <View style={{ alignSelf: 'center' }}>
+        <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
       </View>
       {revealed && skill.done ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
-          <Text style={{ ...type.overline, color: c.textSecondary, textAlign: 'center' }}>{drill.step.title}</Text>
-          <Text style={{ ...type.largeTitle, fontSize: 44, color: c.text, fontVariant: ['tabular-nums'] }}>{`${right} of ${skill.total}`}</Text>
+          <RoundScore heading={drill.step.title} right={right} asked={skill.total} what="right" />
           <Dots results={skill.results} total={skill.total} />
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
             {right === skill.total
@@ -207,7 +209,7 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
           <Dots results={skill.results} total={skill.total} at={skill.results.length} />
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
-          {question.kind === 'contrast' ? null : <Text selectable maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {answer && question.kind !== 'contrast' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
@@ -218,7 +220,7 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
                   <Text accessibilityLanguage={LANGUAGES[drill.language].speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${skill.heard.text || 'nothing'}`}</Text>
                 </View>
               ) : null}
-              <AnswerContent centered answer={answer} onPlay={() => undefined} />
+              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={() => undefined} /></ToolLanguage.Provider>
             </View>
           ) : null}
         </Reveal>
@@ -236,7 +238,7 @@ function ContrastFace({ skill }: { skill: SkillDrillState }) {
   const shown = found && showSentence(found.set, q.index, found.language);
   if (!shown) return null;
   const answered = skill.picked !== undefined;
-  return <ContrastSentenceView shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === found.set.sentences[q.index].answer} answer={shown.answer.word} /> : undefined} />;
+  return <ContrastSentenceView speech={LANGUAGES[found.language].speech} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === found.set.sentences[q.index].answer} answer={shown.answer.word} /> : undefined} />;
 }
 
 /** A sentence missed in this drill, filled in, on the card's back once the drill is done. */
@@ -248,7 +250,7 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
   if (!shown) return null;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}>
-      <Text selectable style={{ ...type.body, color: c.text }}>{shown.before}<Text style={{ fontWeight: '700' }}>{shown.fill}</Text>{shown.after}</Text>
+      <Text selectable accessibilityLanguage={LANGUAGES[found.language].speech} style={{ ...type.body, color: c.text }}>{shown.before}<Text style={{ fontWeight: '700' }}>{shown.fill}</Text>{shown.after}</Text>
       <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{shown.english}</Text>
     </View>
   );

@@ -8,7 +8,7 @@ import { scriptOf } from '../../reader/lessonScript';
 import { CardSentence } from '../CardSentence';
 import { haptic } from '../haptics';
 import { useOutputWake } from '../useOutputWake';
-import { Button, Divider, ErrorNote, Group, Icon, NavRow, Screen, Tappable } from '../kit';
+import { Button, Divider, ErrorNote, Group, Icon, Meter, NavRow, Screen, Tappable } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
 import type { CardGlossing, SentenceGloss } from '../useCardGlosses';
 import { lessonAudioMode } from '../useLessonTurns';
@@ -19,6 +19,8 @@ import { LessonTranscript } from './LessonTranscript';
 import { LoopTextIcon, StartOverIcon } from './PlayerIcons';
 import { LessonTurnPanel } from './LessonTurnPanel';
 import { LessonTurnSettings } from './LessonTurnSettings';
+import { PlayCircle } from '../PlayCircle';
+import { recordPlanItem } from '../../tools/planStorage';
 
 /**
  * A lesson, playing (docs/read-and-listen/architecture.md, Audio lessons): play or pause, skip back
@@ -82,6 +84,8 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     return words ? { api, onPlayWord, onAddWord, language: lesson.language, words, english: [...lesson.phrases, ...lesson.dialogue].find((l) => l.text === text)?.english } : null;
   };
 
+  // A start in flight (`toggle`), so a Pause or leaving the screen while it waits calls it off.
+  const starting = useRef({ seq: 0, pending: false });
   useEffect(() => {
     // Opened from the mini-player: this lesson is already on the player, and plays on.
     const resumed = host.resumeLesson(lesson.id);
@@ -89,6 +93,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     setMine(resumed);
     if (resumed) showActivity(); else host.lessonLoop.clear(lesson.id);
     return () => {
+      starting.current = { seq: starting.current.seq + 1, pending: false };
       if (!owned.current) return;
       owned.current = false;
       // Playing carries on in the mini-player; a paused or finished lesson stops, as the reader's does,
@@ -131,6 +136,8 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     if (!mine || !live.didJustFinish || heardSent.current === lesson.id) return;
     heardSent.current = lesson.id;
     api.lessonHeard(lesson.id).catch(() => undefined);
+    // Today's plan's Listen item (src/tools/plan.ts).
+    recordPlanItem('listen', lesson.language);
   }, [mine, live.didJustFinish, lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps -- `api` is the reader's, stable
   const duration = status.duration > 0 ? status.duration : lesson.duration_ms / 1000;
   const progress = progressOf(status.currentTime, duration);
@@ -141,15 +148,25 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
       waits.goOn();
       return;
     }
-    if (mine && status.playing) {
+    // A tap while a start is still waking the output counts as Pause: the start is called off.
+    if ((mine && status.playing) || starting.current.pending) {
+      starting.current = { seq: starting.current.seq + 1, pending: false };
       player.pause();
       return;
     }
-    await takeOver();
-    if (atEnd(status.currentTime, status.duration)) await player.seekTo(0);
-    // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
-    await wake();
-    player.play();
+    const seq = starting.current.seq + 1;
+    starting.current = { seq, pending: true };
+    try {
+      await takeOver();
+      if (atEnd(status.currentTime, status.duration)) await player.seekTo(0);
+      // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
+      await wake();
+      // Paused again or left while waking: the host has already put the lesson down, so nothing starts.
+      if (starting.current.seq !== seq) return;
+      player.play();
+    } finally {
+      if (starting.current.seq === seq) starting.current = { seq, pending: false };
+    }
   };
   const skip = (by: number) => {
     haptic.tap();
@@ -205,9 +222,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     <Screen title={lesson.title}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.l }}>
         <View style={{ gap: space.xs }}>
-          <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }}>
-            <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: c.accent }} />
-          </View>
+          <Meter value={progress} color={c.accent} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{clock(status.currentTime)}</Text>
             <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{clock(duration)}</Text>
@@ -242,14 +257,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
               <Icon name="play.fill" size={16} color={c.onAccent} />
             </Tappable>
           ) : (
-            <Tappable
-              onPress={toggle}
-              accessibilityRole="button"
-              accessibilityLabel={status.playing ? 'Pause' : 'Play'}
-              style={{ width: 68, height: 68, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Icon name={status.playing ? 'pause.fill' : 'play.fill'} size={30} color={c.onAccent} />
-            </Tappable>
+            <PlayCircle playing={status.playing} onPress={toggle} accessibilityLabel={status.playing ? 'Pause' : 'Play'} />
           )}
           <Tappable onPress={() => skip(SKIP_SECONDS)} accessibilityRole="button" accessibilityLabel={`Forward ${SKIP_SECONDS} seconds`} style={round}>
             <Icon name="goforward.15" size={30} color={c.text} />
@@ -293,7 +301,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
         </Group>
 
         {showTranscript && script ? (
-          <LessonTranscript entries={script} seconds={status.currentTime} onSeek={(ms) => {
+          <LessonTranscript entries={script} seconds={status.currentTime} language={lesson.language} onSeek={(ms) => {
             if (!owned.current) return;
             waits.moved();
             player.seekTo(ms / 1000).catch(() => undefined);

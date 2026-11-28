@@ -262,11 +262,17 @@ describe('clean weeks', () => {
   it('counts the reviews a week apart answered Good or Easy, newest first, until an Again or Hard', () => {
     // Learned, reviewed at 2 and 5 days while climbing (not weeks), then weekly.
     const history = [rev(54), rev(47, 4), rev(40), rev(33), rev(26), rev(19), rev(12), rev(5), rev(2), { at: day(0), kind: 'Learn', rating: 3 }];
-    expect(cleanWeeks(history)).toBe(7);
-    expect(cleanWeeks([rev(54), rev(47), rev(40, 2), rev(33)])).toBe(2);
-    expect(cleanWeeks([{ at: day(55), kind: 'Relearn', rating: 3 }, rev(47)])).toBe(0);
+    expect(cleanWeeks(history, 4)).toBe(7);
+    expect(cleanWeeks([rev(54), rev(47), rev(40, 2), rev(33)], 4)).toBe(2);
+    expect(cleanWeeks([{ at: day(55), kind: 'Relearn', rating: 3 }, rev(47)], 4)).toBe(0);
     // A change made by hand isn't an answer: passed over.
-    expect(cleanWeeks([rev(54), { at: day(50), kind: 'Manual', rating: 0 }, rev(47), rev(40)])).toBe(2);
+    expect(cleanWeeks([rev(54), { at: day(50), kind: 'Manual', rating: 0 }, rev(47), rev(40)], 4)).toBe(2);
+    // A week at the cap is fuzzed to 5 to 7 days, and counts in study days: 5 days apart is a week, an
+    // answer at 9 AM six days after one at 8 PM is too, and one 4 days on isn't.
+    const at = (n: number, hour: number) => ({ at: new Date(2026, 9, 1 + n, hour), kind: 'Review', rating: 3 });
+    expect(cleanWeeks([at(10, 12), at(5, 12), at(0, 12)], 4)).toBe(2);
+    expect(cleanWeeks([at(6, 9), at(0, 20)], 4)).toBe(1);
+    expect(cleanWeeks([at(4, 12), at(0, 12)], 4)).toBe(0);
     expect(STOP_SUGGESTED_AFTER).toBe(6);
   });
 });
@@ -372,6 +378,15 @@ describe('the five additions', () => {
     // With Hard turned off the suggestion names a button that is there.
     expect(suggestedRating([true, false, true], [1000, 1000, 1000], 'time', false)).toBe(1);
     expect(suggestedRating([true, true, true], [9000, 7000, 1000], 'time', false)).toBe(3);
+  });
+
+  it('gives a spoken answer 2 seconds more before it counts as slow', () => {
+    // 7 s is slow for a time tapped, but not said aloud (6 + 2).
+    expect(suggestedRating([true, true, true], [7000, 7000, 7000], 'time', true, [false, false, false])).toBe(2);
+    expect(suggestedRating([true, true, true], [7000, 7000, 7000], 'time', true, [true, true, true])).toBe(3);
+    expect(suggestedRating([true, true, true], [9000, 9000, 9000], 'time', true, [true, true, true])).toBe(2);
+    // Mixed: each answer gets its own allowance before the middle one is taken.
+    expect(suggestedRating([true, true, true], [7000, 7500, 1000], 'time', true, [true, true, false])).toBe(3);
   });
 
   it('takes a spoken answer said any accepted way, or as the digits the phone wrote', () => {
@@ -572,8 +587,8 @@ describe('counting things drills', () => {
     const q = { kind: 'count' as const, question: { noun: 0, n: 5 } };
     expect(questionText(q, 'pl')).toBe('5 kot');
     expect(questionText(q, 'ru')).toBe('5 кот');
-    expect(questionNote(q, 'pl')).toBe('cat');
-    expect(questionNote(q, 'ru')).toBe('kot · cat');
+    expect(questionNote(q, 'pl')).toBe('cat · masculine');
+    expect(questionNote(q, 'ru')).toBe('kot · cat · masculine');
     expect(questionNote({ kind: 'money', amount: 100 }, 'pl')).toBeUndefined();
     expect(drillAnswer(q, 'pl')?.everyday.text).toBe('pięć kotów');
     expect(drillAnswer(q, 'ru')?.everyday.text).toBe('пять котов');
