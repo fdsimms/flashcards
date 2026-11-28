@@ -1,8 +1,13 @@
 import { recordingName } from '../core/recording';
 import type { AzureVoice, Language } from '../reader/api';
+import { FRENCH_HEARING } from './french/hearing';
+import { GERMAN_HEARING } from './german/hearing';
+import { GREEK_HEARING } from './greek/hearing';
 import { JAPANESE_HEARING } from './japanese/hearing';
+import { NORWEGIAN_HEARING } from './norwegian/hearing';
 import { POLISH_HEARING } from './polish/hearing';
 import { RUSSIAN_HEARING } from './russian/hearing';
+import { SPANISH_HEARING } from './spanish/hearing';
 import { THAI_HEARING } from './thai/hearing';
 import { toneOfRoman, TONE_NAMES, TONES, type Tone } from './thai/script';
 
@@ -35,6 +40,16 @@ export interface HearingWord {
    * word can't be played in the phone's voice, which would say the spelling (`needsRecording`).
    */
   ipa?: string;
+  /**
+   * The word's tone in a language whose tones aren't Thai's (Norwegian's 1 or 2, `HearingLanguage.tones`).
+   * A Thai word's is read from `roman`.
+   */
+  tone?: string;
+  /**
+   * A word from the learner's deck: its card's own recording (a media file name), played in place of an
+   * Azure voice. It isn't recorded ahead.
+   */
+  file?: string;
 }
 
 /** One sound to tell apart, e.g. Polish sz or ś. */
@@ -61,15 +76,21 @@ export interface HearingGroup {
 export interface HearingSet {
   sound: string;
   words: HearingWord[];
+  /** The group it's practiced under, where it isn't its sound's (a tone set's is Tones): Norwegian's Your words. */
+  group?: string;
+  /** Words that only share their kind, not a near-identical sound: each is only asked for its tone (Your words). */
+  toneOnly?: boolean;
 }
 
 export interface HearingLanguage {
   groups: HearingGroup[];
   sounds: HearingSound[];
   sets: HearingSet[];
+  /** The language's tones as sounds, where they aren't Thai's five (Norwegian's two). */
+  tones?: HearingSound[];
 }
 
-/** A Thai set whose words differ only by tone. */
+/** A set whose words differ only by tone. */
 export const TONE_SET = 'tone';
 
 /** What to listen for in each tone, read off the tone pictures in ToneContour.tsx. */
@@ -90,6 +111,11 @@ export const HEARING: Partial<Record<Language, HearingLanguage>> = {
   pl: POLISH_HEARING,
   ru: RUSSIAN_HEARING,
   ja: JAPANESE_HEARING,
+  nb: NORWEGIAN_HEARING,
+  es: SPANISH_HEARING,
+  de: GERMAN_HEARING,
+  fr: FRENCH_HEARING,
+  el: GREEK_HEARING,
 };
 
 /** How many questions a round has before its results. */
@@ -114,14 +140,17 @@ export interface HearingQuestion {
 
 export const questionKey = (q: HearingQuestion): string => `${q.kind}:${q.set}:${q.target}`;
 
+/** A word's tone in a tone set: its own `tone`, else a Thai word's from its romanization. */
+export const toneOf = (word: HearingWord): string => word.tone ?? toneOfRoman(word.roman);
+
 /** The sound a word stands for in its set: the set's, or in a tone set, the word's own tone. */
 export function soundOf(set: HearingSet, word: HearingWord): string {
-  return set.sound === TONE_SET ? `tone:${toneOfRoman(word.roman)}` : set.sound;
+  return set.sound === TONE_SET ? `tone:${toneOf(word)}` : set.sound;
 }
 
-/** Every sound a language has, tones included where it has tone sets. */
+/** Every sound a language has, its tones included where it has tone sets (Thai's five unless it names its own). */
 export function soundsOf(language: HearingLanguage): HearingSound[] {
-  return language.sets.some((s) => s.sound === TONE_SET) ? [...TONE_SOUNDS, ...language.sounds] : language.sounds;
+  return language.sets.some((s) => s.sound === TONE_SET) ? [...(language.tones ?? TONE_SOUNDS), ...language.sounds] : language.sounds;
 }
 
 export function soundById(language: HearingLanguage, id: string): HearingSound | undefined {
@@ -137,7 +166,7 @@ export function hearingPatterns(language: HearingLanguage, q: HearingQuestion): 
 
 /** The group a set is practiced under. */
 function groupOf(language: HearingLanguage, set: HearingSet): string | undefined {
-  return set.sound === TONE_SET ? 'tones' : language.sounds.find((s) => s.id === set.sound)?.group;
+  return set.group ?? (set.sound === TONE_SET ? 'tones' : language.sounds.find((s) => s.id === set.sound)?.group);
 }
 
 /**
@@ -168,7 +197,8 @@ export function drawHearing(language: HearingLanguage, focus: HearingFocus, prev
   if (!targets.length) return undefined;
   const pickOne = (): HearingQuestion => {
     const [set, target] = targets[Math.floor(random() * targets.length)];
-    const tone = language.sets[set].sound === TONE_SET && random() < TONE_QUESTION_SHARE;
+    const asked = language.sets[set];
+    const tone = asked.sound === TONE_SET && (asked.toneOnly || random() < TONE_QUESTION_SHARE);
     return { kind: tone ? 'tone' : 'pick', set, target };
   };
   let q = pickOne();
@@ -256,10 +286,10 @@ export function clipName(w: HearingWord, voice: string): string {
   return recordingName(spokenText(w), voice, 1, [w.reading, w.ipa].filter(Boolean).join('\n') || undefined);
 }
 
-/** Every word a language has, once each, for recording them all ahead. */
+/** Every word a language has, once each, for recording them all ahead; a deck word plays its own recording. */
 export function allWords(language: HearingLanguage): HearingWord[] {
   const seen = new Map<string, HearingWord>();
-  for (const set of language.sets) for (const w of set.words) if (!seen.has(voiceKey(w))) seen.set(voiceKey(w), w);
+  for (const set of language.sets) for (const w of set.words) if (!w.file && !seen.has(voiceKey(w))) seen.set(voiceKey(w), w);
   return [...seen.values()];
 }
 
@@ -270,6 +300,7 @@ export function allWords(language: HearingLanguage): HearingWord[] {
  */
 export const HEARING_FOR_MISS: Partial<Record<Language, Record<string, string>>> = {
   th: { tone: 'tones', 'vowel-length': 'vowels' },
+  nb: { tone: 'tones' },
 };
 
 /** Whether a miss is one Hearing sounds practices. */

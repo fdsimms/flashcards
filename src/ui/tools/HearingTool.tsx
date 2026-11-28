@@ -2,11 +2,14 @@ import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { hasThai, japaneseFont, thaiTextStyle } from '../../core/script';
+import { readerLanguageOf } from '../../core/leechHint';
 import {
-  drawHearing, HEARING, hearingPatterns, targetsFor, questionKey, ROUND_LENGTH, roundResults, soundById, soundOf, validFocus, weakestSound,
-  type HearingAnswer, type HearingFocus, type HearingLanguage, type HearingQuestion, type HearingWord, type SoundResult,
+  drawHearing, HEARING, hearingPatterns, targetsFor, questionKey, ROUND_LENGTH, roundResults, soundById, soundOf, toneOf, validFocus, weakestSound, TONE_SET,
+  type HearingAnswer, type HearingFocus, type HearingLanguage, type HearingQuestion, type HearingSet, type HearingWord, type SoundResult,
 } from '../../tools/hearing';
-import { toneOfRoman, TONE_NAMES, type Tone } from '../../tools/thai/script';
+import { YOUR_WORDS, yourToneSets } from '../../tools/norwegian/hearing';
+import { TONE_NAMES, type Tone } from '../../tools/thai/script';
+import { loadNorwegianTones } from '../norwegianTonesFile';
 import { useLanguageFont } from '../AppFont';
 import { haptic } from '../haptics';
 import { answerLook, type AnswerState, Button, Card, Help, Icon, Meter, Tappable } from '../kit';
@@ -22,8 +25,8 @@ import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 import { RoundScore } from '../RoundScore';
 
-/** An answer: the word picked (its index in the set), the tone picked, or null for I don't know. */
-type Picked = { choice: number | Tone | null };
+/** An answer: the word picked (its index in the set), the tone picked (Thai's name, Norwegian's 1 or 2), or null for I don't know. */
+type Picked = { choice: number | string | null };
 
 /** What the line under the play button says about the voice. */
 function voiceLine(heard: HeardIn | null): string | undefined {
@@ -51,7 +54,21 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   const opened = useMemo(() => tool.languages.find((l) => l === params.language), [tool.languages, params.language]);
   const [openedLanguage, setOpenedLanguage] = useState(opened);
   const language = openedLanguage ?? savedLanguage;
-  const def = HEARING[language] as HearingLanguage;
+  // Norwegian's Your words: the deck's words, asked for their tone (src/tools/norwegian/hearing.ts).
+  const [yours, setYours] = useState<{ language: string; sets: HearingSet[] } | null>(null);
+  useEffect(() => {
+    if (language !== 'nb' || yours?.language === language) return;
+    let live = true;
+    Promise.all([repo.listNotes(), loadNorwegianTones()]).then(([notes, tones]) => {
+      if (live) setYours({ language, sets: tones ? yourToneSets(notes.filter((n) => readerLanguageOf(n) === 'nb'), tones) : [] });
+    }, () => undefined);
+    return () => { live = false; };
+  }, [language, repo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const def = useMemo(() => {
+    const base = HEARING[language] as HearingLanguage;
+    const sets = yours?.language === language ? yours.sets : [];
+    return sets.length ? { ...base, groups: [...base.groups, { id: YOUR_WORDS, label: 'Your words' }], sets: [...base.sets, ...sets] } : base;
+  }, [language, yours]);
   const [groups, setGroups] = useToolPref('hearingGroups');
   // A focus not saved as the language's choice: the group Review opened on, or one sound from a
   // round's results. Cleared by choosing sounds in the menu or another language.
@@ -104,8 +121,10 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     ask(undefined);
   }, [scope, audio.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rightTone = target ? toneOfRoman(target.roman) : undefined;
-  const choose = (choice: number | Tone | null) => {
+  const rightTone = target && set?.sound === TONE_SET ? toneOf(target) : undefined;
+  // A tone as said after an answer: Thai's by its name, else the language's own (Tone 2).
+  const toneLabel = (t: string) => def.tones?.find((s) => s.id === `tone:${t}`)?.label ?? `${TONE_NAMES[t as Tone]} tone`;
+  const choose = (choice: number | string | null) => {
     if (!question || !set || !target || picked) return;
     const right = question.kind === 'tone' ? choice === rightTone : choice === question.target;
     setPicked({ choice });
@@ -177,12 +196,12 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
       <View style={{ gap: space.m }}>
         <View style={{ alignItems: 'center' }}>
           {right
-            ? <Status tone="good">{isTone && rightTone ? `Right. ${TONE_NAMES[rightTone]} tone.` : 'Right.'}</Status>
-            : <Status tone="bad">{isTone && rightTone ? `Incorrect. It's ${TONE_NAMES[rightTone].toLowerCase()}.` : `Incorrect. It was ${target.word}.`}</Status>}
+            ? <Status tone="good">{isTone && rightTone ? `Right. ${toneLabel(rightTone)}.` : 'Right.'}</Status>
+            : <Status tone="bad">{isTone && rightTone ? `Incorrect. It's ${def.tones ? toneLabel(rightTone).toLowerCase() : TONE_NAMES[rightTone as Tone].toLowerCase()}.` : `Incorrect. It was ${target.word}.`}</Status>}
         </View>
         {isTone && rightTone ? (
           <View style={{ alignItems: 'center', gap: space.s }}>
-            <ToneContour tone={rightTone} width={64} />
+            {def.tones ? null : <ToneContour tone={rightTone as Tone} width={64} />}
             <WordLines word={target} centered />
             <PlayButton label={`Play ${target.word}`} onPress={() => play(target)} />
           </View>
@@ -209,8 +228,13 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     );
     footer = (
       <View style={{ gap: space.s }}>
-        {isTone && rightTone
-          ? <ToneContours tone={rightTone} picked={picked ? { tone: picked.choice as Tone | null } : null} onChoose={(t) => choose(t)} />
+        {isTone && rightTone && def.tones
+          ? def.tones.map((t) => {
+            const id = t.id.slice('tone:'.length);
+            return <ToneChoice key={t.id} label={t.label} hint={t.tip} state={!picked ? 'open' : id === rightTone ? 'right' : id === picked.choice ? 'wrong' : 'other'} onPress={() => choose(id)} />;
+          })
+          : isTone && rightTone
+          ? <ToneContours tone={rightTone as Tone} picked={picked ? { tone: picked.choice as Tone | null } : null} onChoose={(t) => choose(t)} />
           : set.words.map((w, i) => (
             <Choice
               key={`${w.word}|${i}`}
@@ -300,6 +324,29 @@ function Choice({ word, state, onPress, onPlay }: {
       {state === 'wrong' ? <Icon name="xmark.circle.fill" size={20} color={c.danger} /> : null}
       <View style={{ flex: 1 }}><WordLines word={word} /></View>
       {onPlay ? <PlayButton label={`Play ${word.word}`} onPress={onPlay} /> : null}
+    </Tappable>
+  );
+}
+
+/** A tone to choose where the language's tones aren't Thai's (Norwegian's two): its name and what it sounds like. */
+function ToneChoice({ label, hint, state, onPress }: { label: string; hint: string; state: AnswerState; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Tappable
+      onPress={onPress}
+      disabled={state !== 'open'}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${hint}${state === 'right' ? ', right' : state === 'wrong' ? ', your pick, wrong' : ''}`}
+      accessibilityState={{ disabled: state !== 'open' }}
+      scaleTo={0.98}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 16, paddingHorizontal: space.l, paddingVertical: space.s, ...answerLook(c, state) }}
+    >
+      {state === 'right' ? <Icon name="checkmark.circle.fill" size={20} color={c.countDue} /> : null}
+      {state === 'wrong' ? <Icon name="xmark.circle.fill" size={20} color={c.danger} /> : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ ...type.headline, color: c.text }}>{label}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>
+      </View>
     </Tappable>
   );
 }

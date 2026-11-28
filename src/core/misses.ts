@@ -38,13 +38,23 @@ const GENDERED: MissReason[] = [
   MEANING,
 ];
 
-// Languages where stress isn't the usual slip: gender, the written form (Spanish accents, French and
-// Norwegian spelling, Polish ó/u, rz/ż, ą/ę), and the ending a verb or noun takes. Polish stress is
+// Languages where stress isn't the usual slip: gender, the written form (Spanish accents, French
+// spelling, Polish ó/u, rz/ż, ą/ę), and the ending a verb or noun takes. Polish stress is
 // fixed (the second-to-last syllable), so it's never why a Polish word was missed.
 const WRITTEN: MissReason[] = [
   { key: 'gender', label: 'Gender' },
   { key: 'spelling', label: 'Spelling' },
   { key: 'ending', label: 'Ending' },
+  MEANING,
+];
+
+// Norwegian's as the written languages', with its word tone: two words can differ by tone alone
+// (bønder, farmers, and bønner, beans), and Hearing sounds practices it (src/tools/norwegian/hearing.ts).
+const NORWEGIAN: MissReason[] = [
+  { key: 'gender', label: 'Gender' },
+  { key: 'spelling', label: 'Spelling' },
+  { key: 'ending', label: 'Ending' },
+  { key: 'tone', label: 'Tone' },
   MEANING,
 ];
 
@@ -66,7 +76,7 @@ const REASONS_BY_LANGUAGE: Record<string, MissReason[]> = {
   el: GENDERED,
   es: WRITTEN,
   fr: WRITTEN,
-  nb: WRITTEN,
+  nb: NORWEGIAN,
   ja: JAPANESE,
 };
 

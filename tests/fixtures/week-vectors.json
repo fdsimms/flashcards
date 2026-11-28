@@ -1,0 +1,41 @@
+{
+ "about": "A study week's cards and misses, counted by the app (src/core/week.ts, tests/core/weekVectors.test.ts) and by the MCP (server/mcp/franki_mcp/week.py, server/mcp/tests/test_week.py), so the two can't drift. Times are local.",
+ "cards": {
+  "start": "2026-11-23T04:00:00",
+  "dayStartsAtHour": 4,
+  "revlog": [
+   { "cid": 1, "at": "2026-11-25T09:00:00", "ease": 3, "type": 1, "ivl": 8, "lastIvl": 3, "time": 4000 },
+   { "cid": 2, "at": "2026-11-10T09:00:00", "ease": 3, "type": 1, "ivl": 9, "lastIvl": 3, "time": 3000 },
+   { "cid": 2, "at": "2026-11-19T09:00:00", "ease": 1, "type": 1, "ivl": -600, "lastIvl": 9, "time": 3000 },
+   { "cid": 2, "at": "2026-11-24T09:00:00", "ease": 3, "type": 2, "ivl": 10, "lastIvl": -600, "time": 2000 },
+   { "cid": 3, "at": "2026-11-26T09:00:00", "ease": 3, "type": 1, "ivl": 30, "lastIvl": 12, "time": 1000 },
+   { "cid": 4, "at": "2026-11-27T09:00:00", "ease": 3, "type": 1, "ivl": 5, "lastIvl": 2, "time": 1000 },
+   { "cid": 4, "at": "2026-11-30T05:00:00", "ease": 3, "type": 1, "ivl": 12, "lastIvl": 5, "time": 1000 },
+   { "cid": 5, "at": "2026-11-24T10:00:00", "ease": 1, "type": 0, "ivl": -60, "lastIvl": 0, "time": 6000 },
+   { "cid": 6, "at": "2026-11-24T11:00:00", "ease": 1, "type": 3, "ivl": 0, "lastIvl": 0, "time": 500 },
+   { "cid": 7, "at": "2026-11-24T12:00:00", "ease": 0, "type": 4, "ivl": 20, "lastIvl": 3, "time": 0 },
+   { "cid": 8, "at": "2026-11-23T03:00:00", "ease": 3, "type": 1, "ivl": 9, "lastIvl": 2, "time": 1000 },
+   { "cid": 8, "at": "2026-11-28T09:00:00", "ease": 4, "type": 1, "ivl": 25, "lastIvl": 9, "time": 1000 },
+   { "cid": 9, "at": "2026-11-25T10:00:00", "ease": 3, "type": 1, "ivl": 9, "lastIvl": 4, "time": 1000 }
+  ],
+  "language": [1, 2, 3, 4, 5, 6, 7, 8],
+  "expected": { "learned": 1, "started": 1, "reviews": 4, "passed": 4, "answers": 6, "days": [0, 2, 1, 1, 1, 1, 0], "takenMs": 15000 }
+ },
+ "misses": {
+  "cards": { "ending": 4, "gender": 2, "meaning": 1 },
+  "forms": { "endings": 3, "gender": 0 },
+  "grammar": [{ "point": "pl.aspect", "name": "Verb aspect", "misses": 9 }],
+  "journal": [
+   { "kind": "case:instrumental", "name": "Instrumental ending", "point": null, "count": 2 },
+   { "kind": "pl.aspect", "name": "Verb aspect", "point": "pl.aspect", "count": 1 },
+   { "kind": "word_order", "name": "Word order", "point": null, "count": 1 }
+  ],
+  "expected": [
+   { "key": "grammar:pl.aspect", "label": "Verb aspect", "count": 10, "sources": ["grammar", "journal"] },
+   { "key": "endings", "label": "Endings", "count": 9, "sources": ["cards", "forms", "journal"] },
+   { "key": "gender", "label": "Gender", "count": 2, "sources": ["cards"] },
+   { "key": "meaning", "label": "Meanings", "count": 1, "sources": ["cards"] },
+   { "key": "journal:word_order", "label": "Word order", "count": 1, "sources": ["journal"] }
+  ]
+ }
+}

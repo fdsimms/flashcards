@@ -562,10 +562,24 @@ the next. It only reads what's kept, and nothing in it changes a card.
   forms practice misses (Gender for a gender asked, else Endings), grammar drill misses by point, and the
   journal's corrections (a grammar point's under that point, a case ending under Endings), each under one
   name (`missThemes`). Tone and accent checks keep nothing, so they aren't in it.
+- **The phone's misses go to Read & Listen** (29 November 2026, the owner's choice; `src/reader/missSync.ts`,
+  `src/ui/missSync.ts`, `POST /api/misses`): the reasons given on Again and Forms practice misses, sent as
+  grammar answers are (everything from the last one the server has, each kept once by its key) when Today
+  shows and when the review opens, so the review counts every device's (`serverMisses`, this phone's own
+  when the server can't be reached) and the MCP sees them.
 - **The focus**, for the week just finished only: the three themes missed most that have a drill
-  (`focusDrill`: a grammar point's questions, else its forms; Endings and Gender in forms practice; Thai
-  tones in Hearing sounds), or none. It's kept on the phone (Keychain) for the week it's chosen in and
-  lapses when that week ends; Today's plan offers its drill first (above).
+  (`focusDrill`: a grammar point's questions, else its forms; Endings and Gender in forms practice; what
+  Hearing sounds practices for a miss, `HEARING_FOR_MISS`: Thai and Norwegian tones, Thai vowel length),
+  or none. **It's kept in the collection's config** (`frankiWeekFocus`, `src/anki/weekFocus.ts`; the
+  owner's choice, 29 November 2026), so a sync carries it to every device and the MCP can read and set it;
+  on this phone's Keychain only without a collection. It's for the week it's chosen in and lapses when that
+  week ends; Today's plan offers its drill first (above).
+- **Claude reads it through the MCP** (`server/mcp/franki_mcp/week.py`: `weekly_review`, `set_week_focus`).
+  The cards' side is counted from the collection's review log, which has every device's answers, and held
+  to the app's count by shared vectors (`tests/fixtures/week-vectors.json`); the rest comes from `GET
+  /api/week`. How a miss is named and which can be a focus come from `week_catalog.json`, which the app
+  writes from week.ts (`npm run catalog:week`; `tests/core/weekCatalog.test.ts` fails when it's stale).
+  `set_week_focus` takes only a theme the week just finished offers as a focus.
 
 ## Situations
 

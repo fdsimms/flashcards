@@ -23,6 +23,27 @@ class SpeakingIn(BaseModel):
     key: str = Field(min_length=1, max_length=64)
 
 
+class MissIn(BaseModel):
+    # The phone's id for it: one sent twice is kept once.
+    key: str = Field(min_length=1, max_length=200)
+    language: Code
+    # The reason given on Again, or a Forms practice miss.
+    source: Literal["card", "forms"]
+    reason: str = Field(min_length=1, max_length=40)
+    # When, as the phone has it (an ISO time).
+    at: str = Field(min_length=10, max_length=40)
+
+
+class MissesIn(BaseModel):
+    misses: list[MissIn] = Field(max_length=500)
+
+
+class MissCountOut(BaseModel):
+    source: str
+    reason: str
+    count: int
+
+
 class GrammarMissesOut(BaseModel):
     point: str
     name: str
@@ -41,6 +62,8 @@ class WeekOut(BaseModel):
     reading_seconds: int
     listening_seconds: int
     speaking_seconds: int
+    # The reasons given on Again and Forms practice misses, sent by the phone.
+    misses: list[MissCountOut]
     grammar: list[GrammarMissesOut]
     journal: list[JournalMissesOut]
 
@@ -58,11 +81,22 @@ def router(ctx: AppContext) -> APIRouter:
         )
         return Response(status_code=204)
 
+    @routes.post("/api/misses", dependencies=authed)
+    async def add_misses(body: MissesIn) -> dict[str, int]:
+        """Keeps what went wrong on the phone (a reason given on Again, a Forms practice miss), each
+        key once, for the weekly review."""
+        saved = week_store.add_misses(
+            engine.conn,
+            [week_store.Miss(m.key, m.language, m.source, m.reason, m.at) for m in body.misses],
+        )
+        return {"saved": saved}
+
     @routes.get("/api/week", dependencies=authed, response_model=WeekOut)
     async def get_week(language: Code, start: str) -> WeekOut:
         """A study week in a language, from `start` (the phone's start of its study week, an ISO time
-        with its offset) for seven days: time spent reading, listening and speaking, and the grammar
-        points and journal corrections missed most."""
+        with its offset) for seven days: time spent reading, listening and speaking, the phone's
+        misses (reasons given on Again, Forms practice), and the grammar points and journal
+        corrections missed most."""
         try:
             at = datetime.fromisoformat(start)
         except ValueError as e:
@@ -74,6 +108,10 @@ def router(ctx: AppContext) -> APIRouter:
             reading_seconds=time.reading_seconds,
             listening_seconds=time.listening_seconds,
             speaking_seconds=time.speaking_seconds,
+            misses=[
+                MissCountOut(source=m.source, reason=m.reason, count=m.count)
+                for m in week_store.phone_misses(engine.conn, language, begin, end)
+            ],
             grammar=[
                 GrammarMissesOut(point=g.point, name=g.name, misses=g.misses, asked=g.asked)
                 for g in week_store.grammar_misses(engine.conn, language, begin, end)

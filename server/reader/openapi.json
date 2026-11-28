@@ -6802,10 +6802,71 @@
         }
       }
     },
+    "/api/misses": {
+      "post": {
+        "summary": "Add Misses",
+        "description": "Keeps what went wrong on the phone (a reason given on Again, a Forms practice miss), each\nkey once, for the weekly review.",
+        "operationId": "add_misses_api_misses_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Add Misses Api Misses Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/week": {
       "get": {
         "summary": "Get Week",
-        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, and the grammar\npoints and journal corrections missed most.",
+        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), and the grammar points and journal\ncorrections missed most.",
         "operationId": "get_week_api_week_get",
         "parameters": [
           {
@@ -11106,6 +11167,102 @@
         ],
         "title": "MarkIn"
       },
+      "MissCountOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "reason",
+          "count"
+        ],
+        "title": "MissCountOut"
+      },
+      "MissIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "card",
+              "forms"
+            ],
+            "title": "Source"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 10,
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "language",
+          "source",
+          "reason",
+          "at"
+        ],
+        "title": "MissIn"
+      },
+      "MissesIn": {
+        "properties": {
+          "misses": {
+            "items": {
+              "$ref": "#/components/schemas/MissIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Misses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "misses"
+        ],
+        "title": "MissesIn"
+      },
       "MnemonicIn": {
         "properties": {
           "language": {
@@ -13879,6 +14036,13 @@
             "type": "integer",
             "title": "Speaking Seconds"
           },
+          "misses": {
+            "items": {
+              "$ref": "#/components/schemas/MissCountOut"
+            },
+            "type": "array",
+            "title": "Misses"
+          },
           "grammar": {
             "items": {
               "$ref": "#/components/schemas/GrammarMissesOut"
@@ -13899,6 +14063,7 @@
           "reading_seconds",
           "listening_seconds",
           "speaking_seconds",
+          "misses",
           "grammar",
           "journal"
         ],

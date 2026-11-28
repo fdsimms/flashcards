@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { shiftWeek, studyWeekStart, weekKey, weekRange } from '../core/week';
 import { useApp } from './AppContext';
+import { sendMisses } from './missSync';
 import { Banner } from './kit';
 import { Reveal } from './motion';
 import { useTheme } from './theme';
@@ -14,13 +15,15 @@ import { useWeekState } from './weekStorage';
  */
 export function WeekCard() {
   const c = useTheme();
-  const { repo } = useApp();
+  const { repo, reader } = useApp();
   const { today, dayStartsAtHour } = useStudyToday();
   const weekState = useWeekState();
   const last = shiftWeek(studyWeekStart(new Date(), dayStartsAtHour), -1, dayStartsAtHour);
   const key = weekKey(last);
   const [studied, setStudied] = useState<{ key: string; any: boolean } | null>(null);
   const unseen = !!weekState && weekState.seen !== key;
+  // The phone's misses, sent while Today shows, so the weekly review and Claude's weekly_review have them.
+  useEffect(() => { if (reader.api) void sendMisses(reader.api, repo); }, [reader.api, repo, today]);
 
   useEffect(() => {
     if (!unseen || studied?.key === key) return;

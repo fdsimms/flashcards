@@ -74,6 +74,9 @@ const EXEMPT: Record<string, string[]> = {
   // (`paramsForDeck`) to count a week, as Stats does, and asks Read & Listen for the week's time and misses.
   // It writes nothing to a card or the collection: the focus it keeps is on the phone, for Today's plan.
   'the weekly review, which only reads the history': ['src/ui/WeekReview.tsx'],
+  // The phone's misses sent to Read & Listen (src/reader/missSync.ts): it reads the review log's reasons given on
+  // Again and Forms practice's answers, and sends them. Nothing is written to a card or the collection.
+  'the phone\'s misses sent for the weekly review, which only reads the history': ['src/ui/missSync.ts'],
 };
 const ALL_EXEMPT = Object.values(EXEMPT).flat();
 
