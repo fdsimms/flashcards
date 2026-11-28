@@ -8,6 +8,7 @@ import type { Language, SituationFeedback, SituationFocus, SituationTurn } from 
 import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
+import { useSpeakingTime } from '../useSpeakingTime';
 import { useApp } from '../AppContext';
 import { useKeyboardLanguage } from '../useKeyboardLanguage';
 import type { RegisterLevel } from '../../reader/registerLevel';
@@ -317,6 +318,8 @@ function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedb
   const phone = usePhoneSpeech(repo);
   const wordInDeck = useWordInDeck(repo);
   useEffect(() => () => { asking.current++; saying.current++; phone.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The conversation's time, for the weekly review's speaking time: until its feedback shows.
+  useSpeakingTime(api, chat.language, !feedback);
   // Their line, aloud: Azure's recording when one was made (the setting is on), else the phone's voice
   // (also when Azure failed, so the button always plays). A slow line asks the server for a slow
   // recording, and falls back to stretching the normal one if there isn't one.

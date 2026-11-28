@@ -6752,6 +6752,134 @@
         }
       }
     },
+    "/api/speaking": {
+      "post": {
+        "summary": "Log Speaking",
+        "description": "Keeps time spent speaking, for the weekly review.",
+        "operationId": "log_speaking_api_speaking_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/week": {
+      "get": {
+        "summary": "Get Week",
+        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, and the grammar\npoints and journal corrections missed most.",
+        "operationId": "get_week_api_week_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/grammar": {
       "get": {
         "summary": "Get Grammar",
@@ -9897,6 +10025,34 @@
         ],
         "title": "GrammarLevelIn"
       },
+      "GrammarMissesOut": {
+        "properties": {
+          "point": {
+            "type": "string",
+            "title": "Point"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "misses": {
+            "type": "integer",
+            "title": "Misses"
+          },
+          "asked": {
+            "type": "integer",
+            "title": "Asked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "point",
+          "name",
+          "misses",
+          "asked"
+        ],
+        "title": "GrammarMissesOut"
+      },
       "GrammarStretchIn": {
         "properties": {
           "uses": {
@@ -10304,6 +10460,41 @@
           "corrected"
         ],
         "title": "JournalKindOut"
+      },
+      "JournalMissesOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "point",
+          "count"
+        ],
+        "title": "JournalMissesOut"
       },
       "JournalMistakeOut": {
         "properties": {
@@ -12934,6 +13125,55 @@
         ],
         "title": "SlowClipIn"
       },
+      "SpeakingIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "situation",
+              "lesson"
+            ],
+            "title": "Kind"
+          },
+          "seconds": {
+            "type": "integer",
+            "maximum": 14400.0,
+            "minimum": 1.0,
+            "title": "Seconds"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "kind",
+          "seconds",
+          "key"
+        ],
+        "title": "SpeakingIn"
+      },
       "SpeechIn": {
         "properties": {
           "text": {
@@ -13624,6 +13864,45 @@
         ],
         "title": "VideoPreviewOut",
         "description": "What adding a video would give, before it's added."
+      },
+      "WeekOut": {
+        "properties": {
+          "reading_seconds": {
+            "type": "integer",
+            "title": "Reading Seconds"
+          },
+          "listening_seconds": {
+            "type": "integer",
+            "title": "Listening Seconds"
+          },
+          "speaking_seconds": {
+            "type": "integer",
+            "title": "Speaking Seconds"
+          },
+          "grammar": {
+            "items": {
+              "$ref": "#/components/schemas/GrammarMissesOut"
+            },
+            "type": "array",
+            "title": "Grammar"
+          },
+          "journal": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMissesOut"
+            },
+            "type": "array",
+            "title": "Journal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reading_seconds",
+          "listening_seconds",
+          "speaking_seconds",
+          "grammar",
+          "journal"
+        ],
+        "title": "WeekOut"
       },
       "WordIn": {
         "properties": {

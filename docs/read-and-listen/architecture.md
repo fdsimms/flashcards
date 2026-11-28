@@ -533,6 +533,39 @@ minutes, 30 by default).
   dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
 - **It replaces Daily extras' list on Today**, which keeps only Grammar due while the plan shows; their
   drills are one kind of item here, and the end-of-session card is unchanged. Nothing moves a schedule.
+- **The week's focus takes the drill's place** (below, "Weekly review"): every day of the week it was
+  chosen in, the producing slot is the focus's drill ("Focus: Endings"), and the card says the focus.
+  It's ticked off once opened that day, since forms practice and the grammar tool keep no count the
+  plan can read; choosing a focus makes the day's plan again (`SavedPlan.focus`).
+
+## Weekly review
+
+Decided 28 November 2026, the owner choosing from a mock with each recommendation picked
+(`src/core/week.ts`, `src/ui/WeekReview.tsx`, `WeekCard.tsx`; the server's side `week_store.py`,
+`routes/week.py`). A study week runs from Monday's study day (the collection's "next day starts at") to
+the next. It only reads what's kept, and nothing in it changes a card.
+
+- **Where:** a card on Today from Monday's study day until that week's review is opened (and only when
+  cards were studied in it), and Stats' "Your week" row for any week, the earlier ones a tap back each.
+- **One language at a time**, the most answered first, the others in the header's flag menu.
+- **Words:** learned is the cards whose interval reached a week (`GURU_INTERVAL_DAYS`, the line a progress
+  gate draws) for the first time, read from the review history a year back (Anki's `revlog.ivl`, or a
+  Franki answer's due); kept is the share of review answers passed, beside the deck's desired retention.
+  Then the new words started, the reviews, and the study days with an answer. Skill cards are left out.
+- **Time:** on cards from the review log (Anki's answer times; Franki-only cards have none), and with Read
+  & Listen on, reading and listening as `/api/input-time` counts them, and speaking. **Speaking is kept for
+  this alone** (`POST /api/speaking`, the `speaking` table): a Situations conversation's time on screen
+  with the app in front until its feedback shows (`useSpeakingTime`), and an audio lesson's time held at
+  its turns while the learner answers (`useLessonTurns`, away over a minute not counted), each sent when it
+  ends, under ten seconds not, held while offline like a listen and kept once per key.
+- **Missed most:** the reasons given on Again (the answer's own row; a missed sense counts as Meanings),
+  forms practice misses (Gender for a gender asked, else Endings), grammar drill misses by point, and the
+  journal's corrections (a grammar point's under that point, a case ending under Endings), each under one
+  name (`missThemes`). Tone and accent checks keep nothing, so they aren't in it.
+- **The focus**, for the week just finished only: the three themes missed most that have a drill
+  (`focusDrill`: a grammar point's questions, else its forms; Endings and Gender in forms practice; Thai
+  tones in Hearing sounds), or none. It's kept on the phone (Keychain) for the week it's chosen in and
+  lapses when that week ends; Today's plan offers its drill first (above).
 
 ## Situations
 

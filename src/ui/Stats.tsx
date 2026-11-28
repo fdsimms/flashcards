@@ -36,7 +36,7 @@ const dayLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short'
  * with the rest and have a chip of their own; its items aren't cards, so the charts about cards
  * leave them out.
  */
-export function Stats({ repo, wanikani = [], onTrouble }: { repo: Repo & AnkiLink; wanikani?: Answer[]; onTrouble: () => void }) {
+export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo & AnkiLink; wanikani?: Answer[]; onTrouble: () => void; /** Opens the weekly review (src/core/week.ts). */ onWeek: () => void }) {
   const c = useTheme();
   const [data, setData] = useState<{ notes: Note[]; cards: Card[]; answers: Answer[]; params: Map<string, DeckParams>; now: Date; dayStartsAtHour: number }>();
   const [scope, setScope] = useState<string | null>(null);
@@ -217,7 +217,8 @@ export function Stats({ repo, wanikani = [], onTrouble }: { repo: Repo & AnkiLin
 
           {onWaniKani ? null : (
             <Group>
-              <NavRow first icon={{ name: 'exclamationmark.triangle.fill', color: c.again }} label="Trouble cards" detail="The cards you forget most, and what to do about them" onPress={onTrouble} />
+              <NavRow first icon={{ name: 'calendar', color: c.accent }} label="Your week" detail="Words learned, time and what you missed most, week by week" onPress={onWeek} />
+              <NavRow icon={{ name: 'exclamationmark.triangle.fill', color: c.again }} label="Trouble cards" detail="The cards you forget most, and what to do about them" onPress={onTrouble} />
             </Group>
           )}
         </ScrollView>

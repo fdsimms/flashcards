@@ -32,6 +32,10 @@ export interface Answer {
   wasNew: boolean;
   /** The interval in days before the answer, when known (Anki's review log has it; Franki's table doesn't). */
   lastIntervalDays?: number;
+  /** The interval in days the answer gave (0 for a step within the day), when known: Anki's review log, or Franki's row's due. */
+  intervalDays?: number;
+  /** The reason given on Again (`ReviewLogEntry.miss`, src/core/misses.ts), when Franki logged the answer. */
+  miss?: string;
   /** An answer to a learning step that had crossed into a later day (Anki's queue 3): it counts as a review. */
   interday?: boolean;
   /** An answer in a filtered deck that only previews (review log type 3): it uses no deck's limits. */
@@ -48,9 +52,17 @@ export interface RevlogRow {
   id: number;
   cid: number;
   ease: number;
+  /** The interval the answer gave: days when positive, seconds when negative (a learning step). Absent in older test rows. */
+  ivl?: number;
   lastIvl: number;
   time: number;
   type: number;
+}
+
+/** The whole days from a Franki answer to the due it gave: 0 for a step within the day; undefined when its due doesn't read. */
+function intervalOf(r: ReviewLogEntry): number | undefined {
+  const ms = Date.parse(r.due) - Date.parse(r.reviewedAt);
+  return Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 86_400_000)) : undefined;
 }
 
 /**
@@ -67,11 +79,12 @@ export function answersFrom(input: { revlog: RevlogRow[]; reviews: ReviewLogEntr
   // Where Franki answered an Anki card: its own log row for the answer, which has the deck the
   // review log lacks. The review log row is stamped with the answer's time in ms
   // (`nextRevlogId`, a little later only when two answers share a millisecond).
-  const answeredIn = new Map<string, { at: number; deck: string }[]>();
+  // Its miss reason is only in Franki's row too.
+  const answeredIn = new Map<string, { at: number; deck?: string; miss?: string }[]>();
   for (const r of input.reviews) {
-    if (r.deck && ankiCards.has(r.cardId)) (answeredIn.get(r.cardId) ?? answeredIn.set(r.cardId, []).get(r.cardId)!).push({ at: Date.parse(r.reviewedAt), deck: r.deck });
+    if ((r.deck || r.miss) && ankiCards.has(r.cardId)) (answeredIn.get(r.cardId) ?? answeredIn.set(r.cardId, []).get(r.cardId)!).push({ at: Date.parse(r.reviewedAt), deck: r.deck, miss: r.miss });
   }
-  const deckOf = (cardId: string, revlogId: number) => answeredIn.get(cardId)?.find((f) => revlogId >= f.at && revlogId - f.at < 1000)?.deck;
+  const frankiRow = (cardId: string, revlogId: number) => answeredIn.get(cardId)?.find((f) => revlogId >= f.at && revlogId - f.at < 1000);
   // The review log's rows for each of Franki's Anki cards, to tell which of Franki's answers it has.
   const logged = new Map<string, number[]>();
   for (const r of input.revlog) {
@@ -92,9 +105,11 @@ export function answersFrom(input: { revlog: RevlogRow[]; reviews: ReviewLogEntr
       kind: r.type === 0 ? 'learn' : r.type === 2 ? 'relearn' : 'review',
       wasNew: r.type === 0 && r.lastIvl === 0,
       lastIntervalDays: r.lastIvl > 0 ? r.lastIvl : undefined,
+      ...(r.ivl === undefined ? {} : { intervalDays: Math.max(0, r.ivl) }),
       interday: (r.type === 0 || r.type === 2) && r.lastIvl > 0,
       preview: r.type === 3,
-      deck: deckOf(cardId, r.id),
+      deck: frankiRow(cardId, r.id)?.deck,
+      ...(frankiRow(cardId, r.id)?.miss ? { miss: frankiRow(cardId, r.id)!.miss } : {}),
       takenMs: r.time,
       inCollection: true,
     });
@@ -110,6 +125,8 @@ export function answersFrom(input: { revlog: RevlogRow[]; reviews: ReviewLogEntr
       wasNew: r.state === 0,
       interday: !!r.interday,
       deck: r.deck,
+      ...(intervalOf(r) === undefined ? {} : { intervalDays: intervalOf(r) }),
+      ...(r.miss ? { miss: r.miss } : {}),
       takenMs: 0,
     });
   }

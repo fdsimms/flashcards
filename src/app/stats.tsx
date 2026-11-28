@@ -7,5 +7,5 @@ import { answersFromLog } from '../wanikani/log';
 export default function StatsRoute() {
   const { repo, wanikani } = useApp();
   const answers = useMemo(() => answersFromLog(wanikani.log), [wanikani.log]);
-  return <Stats repo={repo} wanikani={answers} onTrouble={() => router.push('/trouble')} />;
+  return <Stats repo={repo} wanikani={answers} onTrouble={() => router.push('/trouble')} onWeek={() => router.push('/week')} />;
 }
