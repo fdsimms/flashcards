@@ -109,6 +109,8 @@ export interface AnkiDeckConfig {
   /** Today-only limits: the limit, and the Anki day number it's for. */
   newLimitToday?: { limit: number; today: number };
   reviewLimitToday?: { limit: number; today: number };
+  /** The deck's own description (Anki's deck overview shows it), as Anki keeps it: HTML, or Markdown. */
+  description?: string;
   /** Set for a filtered deck, which has no preset of its own. */
   filtered?: { reschedule: boolean; previewSecs?: { again: number; hard: number; good: number } };
 }
@@ -166,6 +168,7 @@ export function deckParamsFromConfigs(configs: Record<string, AnkiDeckConfig>, d
       ...(c.stopTimerOnAnswer ? { stopTimerOnAnswer: true } : {}),
       newLimitToday: dayLimit(c.newLimitToday),
       reviewLimitToday: dayLimit(c.reviewLimitToday),
+      ...(c.description ? { description: c.description } : {}),
     });
   }
   return out;

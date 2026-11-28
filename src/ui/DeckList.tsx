@@ -24,7 +24,7 @@ import { HoverPressable } from './hover';
 export type ShownRow = DeckRow & { hasSubdecks: boolean; collapsed: boolean };
 
 /** What a deck's long-press menu and its ⋯ button offer besides studying it. */
-export type DeckAction = 'quick' | 'note' | 'rename' | 'options' | 'export' | 'counts' | 'suspend' | 'unsuspend' | 'delete' | 'rebuild' | 'empty';
+export type DeckAction = 'overview' | 'quick' | 'note' | 'rename' | 'options' | 'export' | 'counts' | 'suspend' | 'unsuspend' | 'delete' | 'rebuild' | 'empty';
 
 /** Rows grouped under their top-level deck, so each family of decks sits in one card. */
 export function groupByTopLevel(rows: ShownRow[]): ShownRow[][] {
@@ -98,7 +98,7 @@ function DeckChip({ row }: { row: ShownRow }) {
 /** How long a family of decks waits to settle in, by its place in the list (Decks and Today): 45 ms apart, none after the seventh. */
 export const settleDelay = (group: number) => Math.min(group, 6) * 45;
 
-export function DeckRowView({ row, first, picked = false, toggleSlot = false, detail, menuHint = 'Quick add, add a note, rename, options, export, counts, suspend or delete', below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
+export function DeckRowView({ row, first, picked = false, toggleSlot = false, detail, menuHint = 'Overview, quick add, add a note, rename, options, export, counts, suspend or delete', below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
   row: ShownRow;
   first: boolean;
   /** The deck showing beside the list on a wide screen (DeckPanel.tsx): its row is tinted. */
@@ -315,6 +315,7 @@ export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOp
         {row.filtered ? (
           // A filtered deck borrows cards from other decks: no notes of its own to add or export.
           <Link.Menu title={row.name}>
+            <Link.MenuAction icon="rectangle.stack" onPress={() => onAction('overview')}>Overview</Link.MenuAction>
             <Link.MenuAction icon="arrow.clockwise" onPress={() => onAction('rebuild')}>Rebuild</Link.MenuAction>
             <Link.MenuAction icon="tray.and.arrow.up" onPress={() => onAction('empty')}>Empty</Link.MenuAction>
             <Link.MenuAction icon="gearshape" onPress={() => onAction('options')}>Options</Link.MenuAction>
@@ -323,6 +324,7 @@ export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOp
           </Link.Menu>
         ) : (
           <Link.Menu title={row.name}>
+            <Link.MenuAction icon="rectangle.stack" onPress={() => onAction('overview')}>Overview</Link.MenuAction>
             <Link.MenuAction icon="text.badge.plus" onPress={() => onAction('quick')}>{`Quick add to ${row.name}`}</Link.MenuAction>
             <Link.MenuAction icon="plus" onPress={() => onAction('note')}>Add note</Link.MenuAction>
             <Link.MenuAction icon="pencil" onPress={() => onAction('rename')}>Rename</Link.MenuAction>
