@@ -9,6 +9,7 @@ import { repositionProblem } from '../core/browseActions';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
 import { accentsOf, readingWithAccents, withAccentOnReading } from '../core/accentDictionary';
+import { isNorwegian, toneChip, tonesOf, withToneChip } from '../core/norwegianTones';
 import { autoplayFor, canRecordYourself, isOmnilanguage, playbackFor, renderCard, speechLangFor, type Playback } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
@@ -52,6 +53,7 @@ import { useKeyboardInset } from './useKeyboardInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
 import { useAccentDictionary } from './accentDictionaryFile';
+import { useNorwegianTones } from './norwegianTonesFile';
 import { mediaBaseUri, mediaFileUri } from '../media/mediaFiles';
 import { mathjaxUri } from '../media/mathjax';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -598,14 +600,17 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The card as drawn, its answer side with a line from a text read under the note's own example (reader/readingLines.ts).
   // The Japanese accent dictionary, once downloaded (Settings, Speaking): a card's reading shows its accent.
   const accentDictionary = useAccentDictionary();
+  // The Norwegian tone dictionary, shipped in the app: a Norwegian card's back shows its word's tone as a chip.
+  const norwegianTones = useNorwegianTones(!!note && isNorwegian(speechLangFor(note)));
   const rendered = useMemo(() => {
     const drawn = current && note && !page ? renderCard(note, current.kind, wanted.get(note.id)) : undefined;
     if (!drawn) return undefined;
     const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? htmlToText(note!.fields.KanaReading ?? '').trim() : '';
     const marked = kana ? readingWithAccents(kana, accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana)) : '';
-    const back = withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), marked);
+    const tone = norwegianTones && isNorwegian(drawn.speechLang) ? toneChip(tonesOf(norwegianTones, htmlToText(note!.fields.Entry ?? ''))) : '';
+    const back = withToneChip(withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), marked), tone);
     return { ...drawn, back: { ...drawn.back, blocks: back } };
-  }, [current, note, page, wanted, readingLineFor, accentDictionary]);
+  }, [current, note, page, wanted, readingLineFor, accentDictionary, norwegianTones]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
   const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined);
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
