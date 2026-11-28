@@ -9,6 +9,7 @@ import { DECK_OPTIONS_LIST, settingsPage, type SettingsPageId } from '../core/se
 import type { Repo } from '../db/repo';
 import { Group, Help, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import { useToolPref } from './tools/ToolScreen';
+import { StudyScreenRows } from './StudyScreenRows';
 import { reminderTime, useReminderPrefs } from './studyReminder';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 import { vacationDetail } from './vacationNotice';
@@ -137,6 +138,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
           <NavRow label="Furigana" loading={furigana === undefined} detail={furigana === 'off' ? 'Off' : furigana === 'all' ? 'Every kanji' : furigana ? 'Not learned' : undefined} onPress={() => onOpen('/furigana')} />
         </Group>
       </Section>
+      <StudyScreenRows onOpen={onOpen} />
       <Group>
         <NavRow first label="Scheduling" detail="When the next day starts, learn ahead, time limit, daily limits, load balancer" onPress={() => onOpen('/scheduling')} />
         <NavRow label="Note types" detail="How each note type's cards look: templates and styling" onPress={() => onOpen('/note-types')} />

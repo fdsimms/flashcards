@@ -1,0 +1,57 @@
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Alert } from 'react-native';
+import { saveCollectionPrefsRecorded } from '../anki/optionsUndo';
+import { prefsOf, type CollectionPrefs } from '../core/collectionPrefs';
+import { failureText } from '../core/failure';
+import { useApp } from './AppContext';
+import { Group, NavRow, SwitchRow } from './kit';
+
+/**
+ * Settings, Decks and cards: what Review shows while studying, kept in the Anki collection as Anki keeps
+ * them (`estTimes`, `dueCounts`, `flagLabels`), so Anki and AnkiMobile follow after a sync. Each change
+ * joins the app's Undo (useUndo.ts).
+ */
+export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void }) {
+  const { repo, undo } = useApp();
+  const [prefs, setPrefs] = useState<CollectionPrefs>();
+  // Read each time the page shows: Flag names are changed on a screen over this one.
+  useFocusEffect(useCallback(() => {
+    repo.collectionSettings().then((cs) => setPrefs(prefsOf(cs))).catch(() => undefined);
+  }, [repo, undo.version]));
+
+  // Saved first, then shown, so the screen never shows a setting that isn't stored.
+  const save = async (change: Partial<CollectionPrefs>) => {
+    try {
+      const { result, change: recorded } = await saveCollectionPrefsRecorded(repo, change);
+      undo.record(recorded);
+      setPrefs(prefsOf(result));
+    } catch (e) {
+      Alert.alert("Couldn't save this setting", failureText(e, { next: 'Try again.' }));
+    }
+  };
+  const renamed = prefs ? Object.keys(prefs.flagLabels).length : 0;
+  return (
+    <Group>
+      <SwitchRow
+        first
+        label="Show intervals on answer buttons"
+        hint="Above each button, when the card comes back for that answer, e.g. 10m or 4d."
+        value={prefs?.showIntervals ?? true}
+        onValueChange={(on) => void save({ showIntervals: on })}
+      />
+      <SwitchRow
+        label="Show remaining card count"
+        hint="The due, again and new counts above the card while you study."
+        value={prefs?.showRemaining ?? true}
+        onValueChange={(on) => void save({ showRemaining: on })}
+      />
+      <NavRow
+        label="Flag names"
+        loading={!prefs}
+        detail={renamed ? `${renamed} renamed` : 'Red, Orange, Green and the rest'}
+        onPress={() => onOpen('/flag-names')}
+      />
+    </Group>
+  );
+}

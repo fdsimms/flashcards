@@ -89,6 +89,7 @@ export function NoteEditor(props: {
   // The note's cards, for undoing a suspend, bury or flag set while studying.
   const [noteCardList, setNoteCardList] = useState<CardRow[]>([]);
   const [dayStartsAtHour, setDayStartsAtHour] = useState(4);
+  const [flagLabels, setFlagLabels] = useState<Record<string, string>>();
   const editing = 'noteId' in props.target;
   // The field being typed in, its selection, and each field's input, for the formatting buttons.
   const [focused, setFocused] = useState<string | null>(null);
@@ -130,6 +131,7 @@ export function NoteEditor(props: {
         if (!n) { setMissing(true); setLoaded(true); return; }
         const cs = await props.repo.collectionSettings();
         setDayStartsAtHour(cs.dayStartsAtHour);
+        setFlagLabels(cs.flagLabels);
         setNoteCardList(cards.filter((x) => x.noteId === n.id && !x.retired));
         setOriginal(n);
         setDeck(n.deck);
@@ -468,6 +470,7 @@ export function NoteEditor(props: {
               cards={noteCardList}
               nameOf={(kind) => (original && isOmnilanguage(original) ? OMNI_CARD_NAMES[kind] ?? kind : noteTypes.get(model)?.templates.find((t) => `t${t.ord}` === kind)?.name ?? 'Card')}
               dayStartsAtHour={dayStartsAtHour}
+              flagLabels={flagLabels}
               onChange={async (card, change) => {
                 let result: Awaited<ReturnType<typeof setCardStates>>;
                 try {
@@ -497,8 +500,8 @@ type CardRow = import('../core/types').Card;
  * The note's cards that are suspended, buried or flagged (set while studying, or in Anki), each
  * with the button that undoes it. Shows nothing when none is.
  */
-function CardStates({ cards, nameOf, dayStartsAtHour, onChange }: {
-  cards: CardRow[]; nameOf: (kind: string) => string; dayStartsAtHour: number;
+function CardStates({ cards, nameOf, dayStartsAtHour, flagLabels, onChange }: {
+  cards: CardRow[]; nameOf: (kind: string) => string; dayStartsAtHour: number; flagLabels: Record<string, string> | undefined;
   onChange: (card: CardRow, change: (s: CardState) => CardState) => Promise<void>;
 }) {
   const c = useTheme();
@@ -511,7 +514,7 @@ function CardStates({ cards, nameOf, dayStartsAtHour, onChange }: {
       {marked.map(({ card, s }) => (
         <View key={card.id} style={{ gap: space.s }}>
           <Text style={{ ...type.body, color: c.text }}>
-            {nameOf(card.kind)}: {[s.suspended && 'suspended', s.buried && 'buried until tomorrow', s.flag && `flagged ${FLAG_NAMES[s.flag].toLowerCase()}`].filter(Boolean).join(', ')}
+            {nameOf(card.kind)}: {[s.suspended && 'suspended', s.buried && 'buried until tomorrow', s.flag && `flagged ${flagLabels?.[String(s.flag)] ?? FLAG_NAMES[s.flag].toLowerCase()}`].filter(Boolean).join(', ')}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
             {s.suspended ? <Button label="Unsuspend" variant="secondary" onPress={() => onChange(card, (x) => ({ ...x, suspended: false }))} /> : null}

@@ -1,6 +1,7 @@
 import { FLAG_NAMES } from './cardState';
 import { isBuried } from './queue';
 import { isLiveLeech } from './leechRecovery';
+import { isMarked } from './noteEditing';
 import type { Card, Note } from './types';
 
 /**
@@ -11,8 +12,8 @@ import type { Card, Note } from './types';
  * tested.
  */
 export interface NoteMarker {
-  kind: 'suspended' | 'buried' | 'leech' | 'flag';
-  /** What the marker says beside its color: "Suspended", "Buried until tomorrow", "Leech", "Red flag". */
+  kind: 'suspended' | 'buried' | 'leech' | 'marked' | 'flag';
+  /** What the marker says beside its color: "Suspended", "Buried until tomorrow", "Leech", "Marked", "Red flag". */
   label: string;
   /** "1 of 3", when some but not all of the note's cards are in the state; none for the whole note. */
   partial?: string;
@@ -20,7 +21,7 @@ export interface NoteMarker {
   flag?: number;
 }
 
-export function noteMarkers(note: Note, cards: Card[], now: Date, dayStartsAtHour: number): NoteMarker[] {
+export function noteMarkers(note: Note, cards: Card[], now: Date, dayStartsAtHour: number, flagLabels: Record<string, string> | undefined): NoteMarker[] {
   const live = cards.filter((c) => !c.retired);
   const out: NoteMarker[] = [];
   const count = (kind: NoteMarker['kind'], label: string, n: number, flag?: number) => {
@@ -32,8 +33,10 @@ export function noteMarkers(note: Note, cards: Card[], now: Date, dayStartsAtHou
   count('buried', 'Buried until tomorrow', live.filter((c) => !c.suspended && isBuried(c, now, dayStartsAtHour)).length);
   // A leech that has recovered isn't marked, though Anki's tag stays on it (`isLiveLeech`).
   if (isLiveLeech(note, cards)) out.push({ kind: 'leech', label: 'Leech' });
+  // Mark note's `marked` tag (Review's menu), as Anki's browser marks the row.
+  if (isMarked(note)) out.push({ kind: 'marked', label: 'Marked' });
   const flags = [...new Set(live.map((c) => c.flag ?? 0).filter((f) => f > 0 && f < FLAG_NAMES.length))].sort((a, b) => a - b);
-  for (const f of flags) count('flag', `${FLAG_NAMES[f]} flag`, live.filter((c) => c.flag === f).length, f);
+  for (const f of flags) count('flag', flagLabels?.[String(f)] ?? `${FLAG_NAMES[f]} flag`, live.filter((c) => c.flag === f).length, f);
   return out;
 }
 

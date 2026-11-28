@@ -64,7 +64,7 @@ export async function savePresetRecorded(
 }
 
 /** The config values Scheduling's preferences are kept in (`collectionPrefsService.ts`'s KEYS). */
-const PREF_KEYS = ['rollover', 'collapseTime', 'timeLim', 'newCardsIgnoreReviewLimit', 'applyAllParentLimits', 'loadBalancerEnabled'];
+const PREF_KEYS = ['rollover', 'collapseTime', 'timeLim', 'newCardsIgnoreReviewLimit', 'applyAllParentLimits', 'loadBalancerEnabled', 'estTimes', 'dueCounts', 'flagLabels'];
 
 /** Saves collection preferences (`saveCollectionPrefs`), recorded for Undo. */
 export async function saveCollectionPrefsRecorded(store: NoteStore, change: Partial<CollectionPrefs>, now: Date = new Date()) {
