@@ -57,6 +57,12 @@ export function hasMedia(name: string): boolean {
   return !name.includes('/') && new File(folder(), name).exists;
 }
 
+/** A media file here, to read from (one a deck package carries). Check `hasMedia` first. */
+export function mediaFile(name: string): File {
+  if (name.includes('/') || name === '.' || name === '..') throw new Error(`Refused media file name "${name}"`);
+  return new File(folder(), name);
+}
+
 /** Removes one media file, if it's here. */
 export function removeMedia(name: string): void {
   if (name.includes('/')) return;

@@ -1,0 +1,195 @@
+{
+ "mine": {
+  "DZL+%Ofb+M": {
+   "flds": "Capital of Bolivia?\u001fSucre (mine)",
+   "mod": 1795892681
+  },
+  "DOEBJVQ0:X": {
+   "flds": "{{c1::Lima}} is the capital of {{c2::Peru::country}}\u001fmine, later",
+   "mod": 1795892681
+  }
+ },
+ "notes": {
+  "I(wCiN#QiH": {
+   "mid": "Basic",
+   "flds": "Capital of Chile?\u001fSantiago de Chile",
+   "tags": [
+    "geo",
+    "updated"
+   ],
+   "updated": true,
+   "cards": [
+    {
+     "ord": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4
+    }
+   ]
+  },
+  "DZL+%Ofb+M": {
+   "mid": "Basic",
+   "flds": "Capital of Bolivia?\u001fSucre (mine)",
+   "tags": [],
+   "updated": false,
+   "cards": [
+    {
+     "ord": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5
+    }
+   ]
+  },
+  "v/if?2:_%n": {
+   "mid": "Basic",
+   "flds": "Flag of Peru?<br><img src=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\">\u001fPeru [sound:hello-a0e3b12a16bc8d9ad0b1b8a7696b744d60658e9f.mp3] (updated)",
+   "tags": [],
+   "updated": true,
+   "cards": [
+    {
+     "ord": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6
+    }
+   ]
+  },
+  "DOEBJVQ0:X": {
+   "mid": "Cloze",
+   "flds": "{{c1::Lima}} is the capital of {{c2::Peru::country}}\u001fmine, later",
+   "tags": [],
+   "updated": false,
+   "cards": [
+    {
+     "ord": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7
+    },
+    {
+     "ord": 1,
+     "type": 0,
+     "queue": 0,
+     "due": 7
+    },
+    {
+     "ord": 2,
+     "type": 0,
+     "queue": 0,
+     "due": 7
+    }
+   ]
+  },
+  "tBUe5qNZSp": {
+   "mid": "Basic",
+   "flds": "Capital of Peru?\u001fLima",
+   "tags": [],
+   "updated": false,
+   "cards": [
+    {
+     "ord": 0,
+     "type": 2,
+     "queue": 2,
+     "due": -100000
+    }
+   ]
+  }
+ },
+ "log": {
+  "updated": 2,
+  "duplicate": 2,
+  "conflicting": 1,
+  "new": 1
+ },
+ "forms": [
+  [
+   "[sound:hello.mp3]",
+   "[sound:hello-a0e3b12a16bc8d9ad0b1b8a7696b744d60658e9f.mp3]"
+  ],
+  [
+   "<img src=\"flag.svg\">",
+   "<img src=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\">"
+  ],
+  [
+   "<img src='flag.svg'>",
+   "<img src='flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg'>"
+  ],
+  [
+   "<img src=flag.svg>",
+   "<img src=flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg>"
+  ],
+  [
+   "<img src=flag.svg alt=\"x\">",
+   "<img src=flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg alt=\"x\">"
+  ],
+  [
+   "<IMG SRC=\"flag.svg\">",
+   "<IMG SRC=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\">"
+  ],
+  [
+   "<img alt=\"a>b\" src=\"flag.svg\">",
+   "<img alt=\"a>b\" src=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\">"
+  ],
+  [
+   "<img class=\"x\" src=\"flag.svg\" width=3>",
+   "<img class=\"x\" src=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\" width=3>"
+  ],
+  [
+   "<audio src=\"hello.mp3\">",
+   "<audio src=\"hello-a0e3b12a16bc8d9ad0b1b8a7696b744d60658e9f.mp3\">"
+  ],
+  [
+   "<video src=\"hello.mp3\">",
+   "<video src=\"hello-a0e3b12a16bc8d9ad0b1b8a7696b744d60658e9f.mp3\">"
+  ],
+  [
+   "<object data=\"flag.svg\">",
+   "<object data=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\">"
+  ],
+  [
+   "<source src=\"hello.mp3\">",
+   "<source src=\"hello-a0e3b12a16bc8d9ad0b1b8a7696b744d60658e9f.mp3\">"
+  ],
+  [
+   "<img data-src=\"flag.svg\">",
+   "<img data-src=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\">"
+  ],
+  [
+   "<img src=\"flag.svg\"/>",
+   "<img src=\"flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg\"/>"
+  ],
+  [
+   "<img src=\"./flag.svg\">",
+   "<img src=\"./flag.svg\">"
+  ],
+  [
+   "<img  src = \"flag.svg\">",
+   "<img  src = \"flag.svg\">"
+  ],
+  [
+   "<a href=\"flag.svg\">",
+   "<a href=\"flag.svg\">"
+  ],
+  [
+   "flag.svg",
+   "flag.svg"
+  ],
+  [
+   "[sound:flag.svg] and <img src=\"hello.mp3\">",
+   "[sound:flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg] and <img src=\"hello-a0e3b12a16bc8d9ad0b1b8a7696b744d60658e9f.mp3\">"
+  ]
+ ],
+ "media": [
+  "flag-0b7bce3596fd3cf572f76265aa339d58478397d3.svg",
+  "flag.svg",
+  "hello-a0e3b12a16bc8d9ad0b1b8a7696b744d60658e9f.mp3",
+  "hello.mp3",
+  "unused.png"
+ ],
+ "clozeCss": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n.cloze {\n    font-weight: bold;\n    color: blue;\n}\n.nightMode .cloze {\n    color: lightblue;\n}\n",
+ "clozeMtime": 1795892680,
+ "clozeUsn": -1,
+ "notesTotal": 8,
+ "cardsTotal": 12
+}

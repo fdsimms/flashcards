@@ -5,8 +5,9 @@ import type { Repo } from '../db/repo';
 import type { AnkiLink } from '../db/ankiLink';
 import { importAnkiJson } from '../import/ankiJson';
 import { reconcileIds } from '../import/reconcile';
-import { clearMedia, hasMedia, listMedia, moveIntoMedia, readMedia } from '../media/mediaFiles';
-import { mergeDeckPackage, packageMediaPlan, planDeckPackage, type DeckPackagePlan, type PackageMediaFile } from './apkgMerge';
+import { clearMedia, hasMedia, listMedia, mediaFile, moveIntoMedia, readMedia } from '../media/mediaFiles';
+import { changesSomething, mergeDeckPackage, nameWithHash, packageMediaPlan, planDeckPackage, type DeckPackagePlan, type PackageMediaFile } from './apkgMerge';
+import { collectionHasDeck, writeDeckCollection } from './apkgExport';
 import { buildExport } from './collection';
 import { fileSink, fileSource, pathOf, workFolder } from './files';
 import { sha1Hex } from './sha1';
@@ -108,13 +109,47 @@ export async function buildPackageForAnki(repo: AnkiLink, now = new Date()): Pro
   return out;
 }
 
+/** Whether `deck` is in the kept collection, so it can be exported as a deck package (`buildDeckPackage`). */
+export async function canPackageDeck(repo: AnkiLink, deck: string): Promise<boolean> {
+  if (!(await repo.keptCollection())) return false;
+  return repo.withSyncConnection((db) => collectionHasDeck(db, deck));
+}
+
+/**
+ * Packs `deck` and its subdecks from the kept collection as a deck package for Anki (`apkgExport.ts`), with
+ * or without its study history, and the images and sounds its notes use. Call inside `lockAnki`, once the
+ * answers Review is writing are in. Written to the caches folder, which iOS clears.
+ */
+export async function buildDeckPackage(repo: AnkiLink, deck: string, withScheduling: boolean, now = new Date()): Promise<{ file: File; notes: number }> {
+  if (!(await repo.keptCollection())) throw new PackageRefused(NO_COLLECTION);
+  const work = workFolder('apkg-export');
+  try {
+    const collection = new File(work, 'deck.anki2');
+    const path = pathOf(collection);
+    const made = await repo.withSyncConnection((db) => writeDeckCollection(db, path, deck, { withScheduling, now, hasMedia }));
+    const out = new File(Paths.cache, `${deck.replace(/::/g, ' - ')}.apkg`);
+    if (out.exists) out.delete();
+    await writePackage(
+      fileSink(out),
+      async () => fileSource(collection),
+      made.media.map((name) => ({ name, open: async () => fileSource(mediaFile(name)) })),
+    );
+    return { file: out, notes: made.notes };
+  } finally {
+    if (work.exists) work.delete();
+  }
+}
+
 /** A deck package unpacked and looked over, waiting for the person to import it or not. */
 export interface OpenedDeckPackage {
   plan: DeckPackagePlan;
-  /** Media files it would add, and those it keeps because a different file here has the name. */
-  media: { add: number; kept: string[] };
+  /**
+   * Media files it would add; those that come in under a new name because a different file here has
+   * theirs (the new names); and those it keeps because the package gives no SHA-1 to rename them by.
+   */
+  media: { add: number; renamed: string[]; kept: string[] };
   /** Merges it into the kept collection. Call inside `lockAnki`. The work files are gone after. */
-  merge(): Promise<{ plan: DeckPackagePlan; media: number; kept: string[] }>;
+  merge(): Promise<{ plan: DeckPackagePlan; media: number; renamed: string[]; kept: string[] }>;
   /** Removes the work files without importing. */
   discard(): void;
 }
@@ -147,38 +182,44 @@ export async function openDeckPackage(repo: Repo & AnkiLink, picked: File): Prom
         ? 'It was exported with "Support older Anki versions" turned on. Export it again from Anki with that turned off.'
         : "It isn't an Anki deck package. In Anki, use Export and choose Anki Deck Package (.apkg).");
     }
-    const dayStartsAtHour = (await repo.collectionSettings()).dayStartsAtHour;
-    const path = pathOf(collection);
-    const plan = await repo.withSyncConnection((db) => planDeckPackage(db, path, { now: new Date(), dayStartsAtHour }));
     const files: PackageMediaFile[] = unpacked.mediaNames.map((name, index) => ({ index, name, sha1: unpacked.mediaSha1[index] }));
-    const existing = new Map<string, string>();
+    // What's here under each name a package file has, or would come in as (`nameWithHash`): its SHA-1, or
+    // null when it can't be read. A name with nothing here isn't in the map.
+    const existing = new Map<string, string | null>();
     for (const f of files) {
-      const bytes = f.name && hasMedia(f.name) ? await readMedia(f.name) : undefined;
-      if (bytes) existing.set(f.name, sha1Hex(bytes));
+      for (const name of [f.name, f.sha1 ? nameWithHash(f.name, f.sha1) : '']) {
+        if (!name || existing.has(name) || !hasMedia(name)) continue;
+        const bytes = await readMedia(name);
+        existing.set(name, bytes ? sha1Hex(bytes) : null);
+      }
     }
     const media = packageMediaPlan(files, (name) => existing.get(name));
+    const dayStartsAtHour = (await repo.collectionSettings()).dayStartsAtHour;
+    const path = pathOf(collection);
+    const plan = await repo.withSyncConnection((db) => planDeckPackage(db, path, { now: new Date(), dayStartsAtHour }, media.renames));
+    const renamed = [...media.renames.values()];
 
     return {
       plan,
-      media: { add: media.add.length, kept: media.kept },
+      media: { add: media.add.length, renamed, kept: media.kept },
       discard,
       async merge() {
         try {
           // Worked out again in the write's own transaction: the collection may have changed since the preview.
-          const merged = await repo.withSyncConnection((db) => mergeDeckPackage(db, path, { now: new Date(), dayStartsAtHour }));
+          const merged = await repo.withSyncConnection((db) => mergeDeckPackage(db, path, { now: new Date(), dayStartsAtHour }, media.renames));
           const state = repo.mediaSyncState();
           let added = 0;
           for (const f of media.add) {
             const src = new File(mediaDir, String(f.index));
             // A file that turned up here since the preview (a sync's media pull) is left as it is.
-            if (!src.exists || hasMedia(f.name)) continue;
-            await moveIntoMedia(src, f.name);
+            if (!src.exists || hasMedia(f.as)) continue;
+            await moveIntoMedia(src, f.as);
             added++;
             // Joins the files the next media sync sends, as a recording made here does.
-            if (f.sha1 && (await state.recorded(f.name)) !== f.sha1) await state.setPending(f.name, f.sha1);
+            if (f.sha1 && (await state.recorded(f.as)) !== f.sha1) await state.setPending(f.as, f.sha1);
           }
-          if (merged.newNotes) await refreshFromKeptCollection(repo);
-          return { plan: merged, media: added, kept: media.kept };
+          if (changesSomething(merged)) await refreshFromKeptCollection(repo);
+          return { plan: merged, media: added, renamed, kept: media.kept };
         } finally {
           discard();
         }

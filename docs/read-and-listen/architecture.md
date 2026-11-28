@@ -834,8 +834,8 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   level around the speaker's middle. It compares the take with the recording, not with a textbook shape,
   since real speech bends tones, and says "Pitch not clear enough to say" for a syllable with under
   60 ms of voice in either rather than guessing. Unlike Score it, it names a shape the learner can hear
-  and fix, but it's still a guide: never a score and never a rating. Japanese has its own check (below);
-  Norwegian's word tones work differently and would be their own step.
+  and fix, but it's still a guide: never a score and never a rating. Japanese and Norwegian have their
+  own checks (below).
 - **Pitch accent check** (28 November 2026, the owner, from a mock with each recommendation picked;
   `src/core/pitchAccent.ts`, `src/ui/AccentCheck.tsx`): under a Japanese card's pitch line, the word's
   kana reading (KanaReading, or a kana Entry) split into morae, small kana joining the one before, for
@@ -847,6 +847,22 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   Kanjium's, was offered and left for later). Words of 2 to 8 morae only: longer ones are read too
   unreliably. The screen says that a word with no drop inside it sounds the same flat or dropping on the
   particle after it, since the card has only the word. A guide, never a score or a rating.
+- **Accent dictionary** (28 November 2026, the owner, from a mock with each recommendation picked;
+  `src/core/accentDictionary.ts`, `src/ui/accentDictionaryFile.ts`): Kanjium's accents.txt (about
+  124,000 words, CC BY-SA 4.0, credited in Settings, Speaking), downloaded to the phone once from
+  jsDelivr at a fixed commit as the Japanese fonts are, and kept in the documents folder, so it works
+  offline and no card is sent anywhere. A word is found by its Entry and reading (`accentsOf`; with no
+  reading only when the word has one). It shows on a Japanese card's reading (たまꜜご, "flat" for none,
+  both when there are two), on a tapped word's reading in the reader's popover, and as the accent
+  check's Dictionary row above the recording's and the take's (a drop on the particle after the word
+  marked after its last mora).
+- **Word tone check** (28 November 2026, the owner, from a mock; `src/core/wordTone.ts`,
+  `src/ui/WordToneCheck.tsx`): under a Norwegian card's pitch line, for one word of two syllables or more
+  (one syllable is always tone 1), the recording's word tone and the take's, as East Norwegian has them
+  (Oslo's and the Azure voices'): tone 1 starts low on the stressed syllable and rises; tone 2 starts high
+  and falls at least 2 semitones before rising. Compared with the recording, as the other checks are,
+  and "Pitch not clear enough to say" rather than a guess. A tone dictionary (Språkbanken's NB Uttale,
+  CC0) comes in its own change (the owner's choice), once its file can be fetched and checked.
 
 ## Hosting
 

@@ -1,0 +1,37 @@
+import React from 'react';
+import { Text, View } from 'react-native';
+import { wordToneLabel, wordToneShape, type WordTone, type WordToneCheck as Check } from '../core/wordTone';
+import { radius, space, type, useTheme } from './theme';
+
+/**
+ * The word tone check under Record yourself's pitch line (src/core/wordTone.ts): a Norwegian word's tone
+ * in the card's recording and in the take, tone 1 or tone 2, and whether they match. A guide, never a
+ * score or a rating.
+ */
+export function WordToneCheck({ check }: { check: Check }) {
+  const c = useTheme();
+  const different = check.verdict === 'different';
+  return (
+    <View style={{ gap: space.s, padding: space.s, borderRadius: radius.m, backgroundColor: c.fill }} accessible accessibilityLabel={`Word tone check. ${wordToneLabel(check)}`}>
+      <Row label="Recording" tone={check.recording} />
+      <Row label="You" tone={check.yours} />
+      <Text style={{ ...type.footnote, fontWeight: '600', color: check.verdict === 'unclear' ? c.textSecondary : different ? c.danger : c.goodInk }}>{wordToneLabel(check)}</Text>
+      <Text style={{ ...type.footnote, color: c.textSecondary }}>
+        A guide, not a score: these are East Norwegian's tones, as the recordings speak them. It never changes how a card is rated.
+      </Text>
+    </View>
+  );
+}
+
+function Row({ label, tone }: { label: string; tone: WordTone | undefined }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
+      <Text style={{ ...type.footnote, color: c.textSecondary, width: 76 }}>{label}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>
+        {tone ? <Text style={{ fontWeight: '600', color: c.text }}>{`Tone ${tone}`}</Text> : null}
+        {tone ? ` · ${wordToneShape(tone)}` : 'Pitch not clear enough to say'}
+      </Text>
+    </View>
+  );
+}
