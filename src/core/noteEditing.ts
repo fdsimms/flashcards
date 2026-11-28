@@ -29,12 +29,12 @@ export function editTextToField(text: string): string {
 /** What the "Delete this note?" alert says, in the editor and on Browse's swipe: one wording for both. */
 export function deleteNoteWarning(cardCount: number): string {
   const one = cardCount === 1;
-  return `Its ${one ? 'card is' : 'cards are'} deleted too, with ${one ? 'its' : 'their'} review history in Franki. Anki deletes them at the next sync, or when you send your collection back.`;
+  return `Its ${one ? 'card is' : 'cards are'} deleted too, with ${one ? 'its' : 'their'} review history in Franki. Anki deletes them at the next sync, or when you send your collection back. You can undo this until the next sync.`;
 }
 
 /** What the "Delete 3 notes?" alert says when Select deletes several: the same facts as `deleteNoteWarning`. */
 export function deleteNotesWarning(cardCount: number): string {
-  return `Their cards are deleted too, with their review history in Franki${cardCount ? ` (${cardCount} ${cardCount === 1 ? 'card' : 'cards'})` : ''}. Anki deletes them at the next sync, or when you send your collection back.`;
+  return `Their cards are deleted too, with their review history in Franki${cardCount ? ` (${cardCount} ${cardCount === 1 ? 'card' : 'cards'})` : ''}. Anki deletes them at the next sync, or when you send your collection back. You can undo this until the next sync.`;
 }
 
 /**

@@ -18,6 +18,7 @@ import { withCollectionGates } from '../anki/progressGates';
 import { restorePlan, sqliteFileKind, type BackupInfo, type BackupProgress } from './backup';
 import type { Repo } from './repo';
 import { transact } from './transact';
+import { readRows, writeRows, type RowDb } from './rowSnapshot';
 import { ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_ROWS_SQL, CARD_UPSERT_SQL, NOTE_COLUMNS, NOTE_ROWS_SQL, NOTE_UPSERT_SQL, rowValues, type SqlValue } from './ankiApply';
 
 const SCHEMA = `
@@ -94,6 +95,14 @@ const MIGRATIONS: { table: string; column: string; sql: string }[] = [
   { table: 'reviews', column: 'deck', sql: 'ALTER TABLE reviews ADD COLUMN deck TEXT' },
   { table: 'reviews', column: 'miss', sql: 'ALTER TABLE reviews ADD COLUMN miss TEXT' },
 ];
+
+/** The repo's connection as rowSnapshot.ts reads and writes it. */
+function rowDb(db: SQLite.SQLiteDatabase): RowDb {
+  return {
+    all: (sql, params) => db.getAllAsync<Record<string, unknown>>(sql, params as SQLite.SQLiteBindValue[]),
+    run: async (sql, params) => { await db.runAsync(sql, params as SQLite.SQLiteBindValue[]); },
+  };
+}
 
 async function migrate(db: SQLite.SQLiteDatabase) {
   const columns = new Map<string, Set<string>>();
@@ -316,6 +325,12 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
           await db.runAsync('DELETE FROM cards WHERE id = ?', id);
         }
       });
+    },
+    async snapshotRows(scope) {
+      return readRows(rowDb(db), scope);
+    },
+    async restoreRows(scope, rows) {
+      await transact(db, () => writeRows(rowDb(db), scope, rows));
     },
     async renameDeck(from, to) {
       // The deck and those under it, in each column: "A" takes "A" and "A::...", not "AB".

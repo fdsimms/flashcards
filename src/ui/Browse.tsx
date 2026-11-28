@@ -1,7 +1,8 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { deleteNote, deleteNotes, type NoteStore } from '../anki/noteService';
+import type { NoteStore } from '../anki/noteService';
+import { deleteNotesRecorded } from '../anki/changeUndo';
 import { browseProblem, parseSearch, readsAnswers } from '../core/ankiSearch';
 import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { cardHomeDeck } from '../core/deckTree';
@@ -26,6 +27,9 @@ import { useKeyboardScroll } from './useKeyboardScroll';
 import { HoverPressable } from './hover';
 import { BrowseNotePanel } from './BrowseNotePanel';
 import { useBrowseActions } from './BrowseActions';
+import { HoldStrip } from './HoldUndo';
+import { undoMenu } from './UndoMenu';
+import type { UndoState } from './useUndo';
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../core/wide';
 import { withThaiLineHeight } from '../core/script';
 
@@ -45,7 +49,7 @@ const SYNTAX_HINT = 'Search also takes Anki\'s syntax, e.g. deck:Polski, tag:ver
  * On a window wide enough for a panel beside the list (`sidePanelFits`), a tap picks the note and
  * shows it there instead (BrowseNotePanel.tsx), with Edit note to open the editor.
  */
-export function Browse({ repo, onEditNote, onCardInfo, initialDeck }: { repo: NoteStore & Pick<AnkiLink, 'ankiReviewLog' | 'ankiDecks'>; onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void; /** Opens Card info on one of the picked note's cards (the wide window's panel). */ onCardInfo: (cardId: string) => void; initialDeck: string | null }) {
+export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { repo: NoteStore & Pick<AnkiLink, 'ankiReviewLog' | 'ankiDecks'>; /** The app's Undo (useUndo.ts): deletes made here join it, and it shows in the header. */ undo: UndoState; onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void; /** Opens Card info on one of the picked note's cards (the wide window's panel). */ onCardInfo: (cardId: string) => void; initialDeck: string | null }) {
   const { bottomPadding } = useKeyboardScroll();
   const c = useTheme();
   const [notes, setNotes] = useState<Note[] | null>(null);
@@ -77,7 +81,8 @@ export function Browse({ repo, onEditNote, onCardInfo, initialDeck }: { repo: No
       setError(failureText(e, { what: "Couldn't load your notes.", next: 'Try again.' }));
     }
   }, [repo]);
-  useEffect(() => { load(); }, [load]);
+  // Loaded again after an Undo or Redo, which may put notes back or take them away.
+  useEffect(() => { load(); }, [load, undo.version]);
 
   const parsedQuery = useMemo(() => parseSearch(query), [query]);
   const wantsAnswers = parsedQuery.ok && readsAnswers(parsedQuery.node);
@@ -109,7 +114,9 @@ export function Browse({ repo, onEditNote, onCardInfo, initialDeck }: { repo: No
       text: 'Delete', style: 'destructive',
       onPress: async () => {
         try {
-          await deleteNote(repo, note.id);
+          const { result, change } = await deleteNotesRecorded(repo, [note.id]);
+          if (result.failed.length) throw result.error;
+          undo.record(change, { strip: true });
           setNotes((all) => (all ? all.filter((n) => n.id !== note.id) : all));
         } catch (e) {
           Alert.alert("Couldn't delete the note", failureText(e, { next: 'Try again.' }));
@@ -129,7 +136,8 @@ export function Browse({ repo, onEditNote, onCardInfo, initialDeck }: { repo: No
         onPress: async () => {
           // Notes deleted can't have the last action undone on them.
           actions.selectionChanged();
-          const { deleted, failed, error } = await deleteNotes(repo, picked);
+          const { result: { deleted, failed, error }, change } = await deleteNotesRecorded(repo, picked);
+          undo.record(change, { strip: true });
           const gone = new Set(deleted);
           setNotes((all) => (all ? all.filter((n) => !gone.has(n.id)) : all));
           if (failed.length) Alert.alert(`Couldn't delete ${failed.length === 1 ? '1 note' : `${failed.length} notes`}`, failureText(error, { next: 'They are still selected. Try again.' }));
@@ -140,9 +148,14 @@ export function Browse({ repo, onEditNote, onCardInfo, initialDeck }: { repo: No
   };
   // Suspend, Tags and More (src/ui/BrowseActions.tsx), on the notes picked in the list's order.
   const pickedIds = useMemo(() => foundIds.filter((id) => sel.selected.has(id)), [foundIds, sel.selected]);
-  const actions = useBrowseActions({ repo, picked: pickedIds, cardsOf: (id) => cards?.byNote.get(id) ?? [], dayStartsAtHour: cards?.dayStartsAtHour ?? DAY_STARTS_AT_HOUR, reload: load });
+  const actions = useBrowseActions({ repo, undo, picked: pickedIds, cardsOf: (id) => cards?.byNote.get(id) ?? [], dayStartsAtHour: cards?.dayStartsAtHour ?? DAY_STARTS_AT_HOUR, reload: load });
   const pick = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { actions.selectionChanged(); f(...a); };
-  const edit = (target: NoteEditorTarget) => onEditNote(target, (result) => { if (result) load(); });
+  const edit = (target: NoteEditorTarget) => onEditNote(target, (result) => {
+    if (!result) return;
+    // The editor put an edit or a delete on Undo already; the strip shows it here.
+    if ('change' in result && result.change) undo.show(result.change);
+    load();
+  });
   // A wide window: the note picked shows beside the list, while it's still among those found.
   const wide = sidePanelFits(useWindowDimensions().width);
   const [picked, setPicked] = useState<string | null>(null);
@@ -151,6 +164,7 @@ export function Browse({ repo, onEditNote, onCardInfo, initialDeck }: { repo: No
   return (
     <Screen
       title="Browse"
+      floating={undo.offer && !sel.selecting ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
       footer={sel.selecting ? (
         actions.repositionPanel ?? (
           <SelectBar
@@ -165,6 +179,7 @@ export function Browse({ repo, onEditNote, onCardInfo, initialDeck }: { repo: No
       ) : undefined}
       toolbar={
         <Stack.Toolbar placement="right">
+          {sel.selecting ? null : undoMenu(undo)}
           {sel.selecting ? <Stack.Toolbar.Button accessibilityLabel="Done selecting" onPress={pick(sel.stop)}>Done</Stack.Toolbar.Button> : null}
           {!sel.selecting && found.length ? <Stack.Toolbar.Button accessibilityLabel="Select notes" onPress={sel.start}>Select</Stack.Toolbar.Button> : null}
           {!sel.selecting && !searchProblem && (query.trim() || scope || filter) ? (

@@ -12,7 +12,7 @@ import { useReadWhileShown } from '../../../ui/useReadWhileShown';
 /** The Decks tab: every deck, to study, organize and edit. What's for today is on Today. */
 export default function DecksRoute() {
   const router = useRouter();
-  const { decks, backup, ankiUnsent, syncSettings, syncing, sync, refresh, loadProblem, collapse, wanikani } = useApp();
+  const { decks, backup, ankiUnsent, syncSettings, syncing, sync, refresh, loadProblem, collapse, wanikani, undo } = useApp();
   const problem = useConnectionProblem();
   // Counts change while studying, so load them again each time this screen comes back into view.
   // `decks` starts empty until the first load from the database finishes, which is not the same as
@@ -43,6 +43,7 @@ export default function DecksRoute() {
       onDeckMenu={deckActions.menu}
       onDeckAction={deckActions.act}
       onMoveDeck={deckActions.move}
+      undo={undo}
       collapsed={collapse.collapsed}
       onToggleCollapsed={collapse.toggle}
       extra={wanikani.on ? {

@@ -2,8 +2,7 @@ import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { moveAnkiNotesUndoable, repositionAnkiCards, setAnkiNoteTags } from '../../src/anki/bulkWrites';
-import { undoAnkiAction } from '../../src/anki/cardUndo';
+import { moveAnkiNotes, repositionAnkiCards, setAnkiNoteTags } from '../../src/anki/bulkWrites';
 import { deckName } from '../../src/anki/collection';
 import { withTagsAdded, withTagsRemoved } from '../../src/core/browseActions';
 import { nodeSyncDb } from '../support/syncDb';
@@ -37,28 +36,24 @@ async function state(db: Awaited<ReturnType<typeof nodeSyncDb>>) {
   return { cards, notes };
 }
 
-describe("Browse's actions in the kept collection, as Anki writes them, and undone", () => {
+describe("Browse's actions in the kept collection, as Anki writes them", () => {
   for (const v of VECTORS) {
     it(v.name, async () => {
       const db = await kept();
       const before = await state(db);
-      let undo;
       if (v.op === 'reposition') {
-        undo = (await repositionAnkiCards(db, v.cids!, { start: v.start!, step: v.step!, randomize: false, shift: v.shift! }, NOW)).undo;
+        await repositionAnkiCards(db, v.cids!, { start: v.start!, step: v.step!, randomize: false, shift: v.shift! }, NOW);
       } else if (v.op === 'deck') {
-        undo = await moveAnkiNotesUndoable(db, v.nids!, v.deckId!, NOW);
+        await moveAnkiNotes(db, v.nids!, v.deckId!, NOW);
       } else {
         const tagsOf = new Map<number, string[]>();
         for (const n of before.notes.filter((x) => v.nids!.includes(x.id))) {
           const tags = n.tags.trim().split(/\s+/).filter(Boolean);
           tagsOf.set(n.id, v.op === 'addTags' ? withTagsAdded(tags, v.tags!) : withTagsRemoved(tags, v.tags!));
         }
-        undo = await setAnkiNoteTags(db, tagsOf, NOW);
+        await setAnkiNoteTags(db, tagsOf, NOW);
       }
       expect(await state(db)).toEqual({ cards: v.cards, notes: v.notes });
-      // Undo puts every row back as it was.
-      expect(await undoAnkiAction(db, undo, NOW)).toBe(true);
-      expect(await state(db)).toEqual(before);
       db.close();
     });
   }

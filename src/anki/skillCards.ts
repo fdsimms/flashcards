@@ -8,7 +8,9 @@ import { drillOfTags, stepWaits, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, ski
 import { knownAmong } from '../tools/knownWords';
 import { SKILL_WORD_NOTE_TYPE, type SkillWordDraft } from '../tools/skillWords';
 import { ensureDeck } from './deckService';
-import { deleteNote, NoteRefused, saveNote, setCardStates, type NoteStore } from './noteService';
+import { NoteRefused, saveNote, setCardStates, type NoteStore } from './noteService';
+import { deleteNotesRecorded } from './changeUndo';
+import { SKILL_CARDS_KEY } from './skillSettings';
 
 /**
  * Adding skill cards (src/tools/skills.ts) to a deck: Basic notes in its `::Skills` subdeck, made
@@ -174,9 +176,19 @@ export async function setStepStopped(
   return saved;
 }
 
-/** Deletes a deck's skill notes, which takes their review history. Returns how many notes went. */
-export async function deleteSkillCards(store: NoteStore, deck: string, now: Date = new Date()): Promise<number> {
+/**
+ * Deletes a deck's skill notes, which takes their review history, and then runs `turnOff` (automatic
+ * adding off, in the collection's skill settings), recorded for Undo as one change, which puts both back.
+ * `result` is how many notes went.
+ */
+export async function deleteSkillCards(store: NoteStore, deck: string, turnOff: () => Promise<unknown>, now: Date = new Date()) {
   const notes = skillNotesIn(await store.listNotes(), deck);
-  for (const n of notes) await deleteNote(store, n.id, now);
-  return notes.length;
+  const r = await deleteNotesRecorded(store, notes.map((n) => n.id), now, {
+    label: 'Delete skill cards',
+    summary: (n) => `Deleted ${n.toLocaleString('en-US')} skill ${n === 1 ? 'card' : 'cards'}.`,
+    also: turnOff,
+    config: [SKILL_CARDS_KEY],
+  });
+  if (r.result.failed.length) throw r.result.error;
+  return { result: r.result.deleted.length, change: r.change };
 }

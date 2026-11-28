@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Text, View } from 'react-native';
-import { runBulkAction, undoBulkAction, type BulkUndo } from '../anki/browseActionService';
+import { runBulkActionRecorded } from '../anki/browseActionService';
+import type { RecordedChange } from '../anki/changeUndo';
 import type { NoteStore } from '../anki/noteService';
 import { allSuspended, repositionProblem, tagsTyped, type BulkAction } from '../core/browseActions';
 import { FLAG_NAMES } from '../core/cardState';
@@ -11,6 +12,7 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import { haptic } from './haptics';
 import { Button, Field, SwitchRow } from './kit';
+import type { UndoState } from './useUndo';
 import { space, type, useTheme } from './theme';
 
 /**
@@ -20,8 +22,10 @@ import { space, type, useTheme } from './theme';
  * notes and cards again after a change. Browse calls `selectionChanged` when the learner picks or drops
  * a note, not when a note leaves the list: a note moved out of the deck being browsed still has its Undo.
  */
-export function useBrowseActions({ repo, picked, cardsOf, dayStartsAtHour, reload }: {
+export function useBrowseActions({ repo, undo: appUndo, picked, cardsOf, dayStartsAtHour, reload }: {
   repo: NoteStore & Pick<AnkiLink, 'ankiDecks'>;
+  /** The app's Undo (useUndo.ts): each action joins it, and the line's Undo takes it back through it. */
+  undo: UndoState;
   /** The notes picked, in Browse's order. */
   picked: string[];
   /** A note's cards, as Browse has them. */
@@ -29,7 +33,7 @@ export function useBrowseActions({ repo, picked, cardsOf, dayStartsAtHour, reloa
   dayStartsAtHour: number;
   reload: () => Promise<void>;
 }) {
-  const [status, setStatus] = useState<{ text: string; undo?: BulkUndo }>();
+  const [status, setStatus] = useState<{ text: string; change?: RecordedChange }>();
   const [repositioning, setRepositioning] = useState(false);
   const busy = useRef(false);
   // A new selection is a new subject: the last action's line and its Undo go.
@@ -41,9 +45,10 @@ export function useBrowseActions({ repo, picked, cardsOf, dayStartsAtHour, reloa
     try {
       // After the answers Review has shown but not yet written (src/core/writeQueue.ts).
       await reviewWrites.idle();
-      const r = await runBulkAction(repo, picked, action, { now: new Date(), dayStartsAtHour });
+      const { result: r, change } = await runBulkActionRecorded(repo, picked, action, { now: new Date(), dayStartsAtHour });
       haptic.success();
-      setStatus({ text: r.summary, undo: r.undo });
+      appUndo.record(change);
+      setStatus({ text: r.summary, change });
       if (r.ankiError) Alert.alert("Couldn't save this change for Anki", failureText(r.ankiError, { next: NOT_IN_ANKI }));
     } catch (e) {
       Alert.alert("Couldn't change these notes", failureText(e, { next: 'Nothing was changed. Try again.' }));
@@ -51,26 +56,14 @@ export function useBrowseActions({ repo, picked, cardsOf, dayStartsAtHour, reloa
       busy.current = false;
       await reload();
     }
-  }, [repo, picked, dayStartsAtHour, reload]);
+  }, [repo, picked, dayStartsAtHour, reload, appUndo.record]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The line's Undo is the app's for this change, which says why when it can't, and reads Browse again.
   const undo = useCallback(async () => {
-    const u = status?.undo;
-    if (!u || busy.current) return;
-    busy.current = true;
-    try {
-      if (await undoBulkAction(repo, u)) {
-        haptic.success();
-        setStatus({ text: 'Undone.' });
-      } else {
-        Alert.alert("Couldn't undo this", 'It has already been synced to your Anki server. Undo only goes back to the last sync.');
-      }
-    } catch (e) {
-      Alert.alert("Couldn't undo this", failureText(e, { next: 'Try again.' }));
-    } finally {
-      busy.current = false;
-      await reload();
-    }
-  }, [repo, status, reload]);
+    const change = status?.change;
+    if (!change || busy.current) return;
+    if (await appUndo.undoThis(change)) setStatus({ text: 'Undone.' });
+  }, [status, appUndo.undoThis]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sheet = (title: string, options: string[], onPick: (i: number) => void, o: { message?: string; destructive?: number } = {}) => {
     ActionSheetIOS.showActionSheetWithOptions(
@@ -158,7 +151,7 @@ export function useBrowseActions({ repo, picked, cardsOf, dayStartsAtHour, reloa
     />
   ) : undefined;
 
-  return { selectionChanged, barActions, status: status ? { text: status.text, onUndo: status.undo ? undo : undefined } : undefined, repositionPanel };
+  return { selectionChanged, barActions, status: status ? { text: status.text, onUndo: status.change ? undo : undefined } : undefined, repositionPanel };
 }
 
 /** Anki's Reposition dialog, in the bar's place: where the new cards go, and how. */

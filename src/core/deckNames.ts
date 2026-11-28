@@ -110,7 +110,7 @@ export function deckDeletion(notes: Note[], cards: Card[], deck: string): DeckDe
 
 /**
  * What the deck list says before deleting a deck: what goes with it (`deckDeletionPreview`'s
- * count, and its subdecks), whether Anki follows, and that it can't be undone.
+ * count, and its subdecks), whether Anki follows, and that Undo can take it back (useUndo.ts).
  */
 export function deckDeletionWarning(p: { cards: number; returned: number; inAnki: boolean; keepsDeck: boolean }, subdecks: number): string {
   const count = (n: number, one: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : `${one}s`}`;
@@ -124,6 +124,6 @@ export function deckDeletionWarning(p: { cards: number; returned: number; inAnki
     : [gone ? `${gone} with it.` : back ? '' : 'It has no cards.'];
   if (back) lines.push(back);
   if (p.inAnki && (gone || !p.keepsDeck)) lines.push(`Anki ${gone ? 'deletes' : 'does'} the same at the next sync, or when you send your collection back.`);
-  lines.push("This can't be undone.");
+  lines.push('You can undo this until the next sync.');
   return lines.filter(Boolean).join(' ');
 }

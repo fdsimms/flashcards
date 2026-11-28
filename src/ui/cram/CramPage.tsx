@@ -23,6 +23,8 @@ import { readable, space, type, useTheme, type Colors } from '../theme';
 import { capCramCards, deleteCramWords, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { Pill } from './CramBits';
 import { SelectBar } from '../SelectBar';
+import { HoldStrip } from '../HoldUndo';
+import type { UndoState } from '../useUndo';
 import { useSelection } from '../useSelection';
 import { RegisterPicker } from '../reader/RegisterPicker';
 import type { RegisterLevel } from '../../reader/registerLevel';
@@ -51,6 +53,8 @@ const WORDS_SHOWN = 8;
  */
 export function CramPage(props: {
   repo: AppRepo;
+  /** The app's Undo (useUndo.ts): words deleted here join it, with the strip right after. */
+  undo: UndoState;
   id: string;
   readerApi: Api | null;
   /** The register Settings holds, for the picker's Default (undefined while unknown). */
@@ -72,6 +76,8 @@ export function CramPage(props: {
   const { crams, loaded } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
   const collection = useCollection(repo);
+  // Read again after an Undo or Redo, which may put deleted words back.
+  useEffect(() => { if (props.undo.version) collection.reload(); }, [props.undo.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const cram = crams.find((x) => x.id === id);
   const notes = useMemo(() => (cram ? cramNotes(cram, collection.notes) : []), [cram, collection.notes]);
   const cardsOf = useMemo(() => {
@@ -150,7 +156,8 @@ export function CramPage(props: {
         text: 'Delete', style: 'destructive',
         onPress: async () => {
           setProblem(undefined);
-          const { failed, error } = await deleteCramWords(repo, picked);
+          const { result: { failed, error }, change } = await deleteCramWords(repo, picked);
+          props.undo.record(change, { strip: true });
           collection.reload();
           if (failed.length) setProblem(failureText(error, { what: `Couldn't delete ${failed.length === 1 ? '1 note' : `${failed.length} notes`}.`, next: 'They are still selected. Try again.' }));
           else sel.stop();
@@ -255,6 +262,7 @@ export function CramPage(props: {
   return (
     // No native title: the large one is a single line and cut a long name short, so the name is a heading in the page.
     <Screen
+      floating={props.undo.offer && !sel.selecting ? <HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /> : undefined}
       footer={sel.selecting ? (
         <SelectBar
           count={sel.selected.size}
