@@ -2,7 +2,7 @@ import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
-import { saveCollectionPrefs } from '../anki/collectionPrefsService';
+import { saveCollectionPrefsRecorded } from '../anki/optionsUndo';
 import { NO_COLLECTION } from '../anki/noteService';
 import { parseMinutes, prefsOf, type CollectionPrefs } from '../core/collectionPrefs';
 import { failureText } from '../core/failure';
@@ -12,6 +12,8 @@ import { haptic } from './haptics';
 import { Card, Field, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import { HoldStrip } from './HoldUndo';
+import type { UndoState } from './useUndo';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const hourText = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
@@ -22,7 +24,7 @@ const hourText = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undef
  * written into the Anki collection (`saveCollectionPrefs`) so every device follows after sync.
  * Each saves as it's changed; a number field saves when it's left. `onSaved` recounts the decks.
  */
-export function SchedulingSettings({ repo, onSaved }: { repo: Repo & AnkiLink; onSaved: () => void }) {
+export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiLink; /** The app's Undo (useUndo.ts): each change joins it. */ undo: UndoState; onSaved: () => void }) {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
   const { scrollProps, bottomPadding } = useKeyboardScroll();
@@ -41,12 +43,14 @@ export function SchedulingSettings({ repo, onSaved }: { repo: Repo & AnkiLink; o
       setText({ learnAhead: String(p.learnAheadMinutes), timeLimit: String(p.timeLimitMinutes) });
       setHasCollection(!!kept);
     }).catch(() => undefined);
-  }, [repo]);
+  }, [repo, undo.version]);
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
   const save = async (change: Partial<CollectionPrefs>) => {
     try {
-      const next = prefsOf(await saveCollectionPrefs(repo, change));
+      const { result, change: recorded } = await saveCollectionPrefsRecorded(repo, change);
+      undo.record(recorded, { strip: true });
+      const next = prefsOf(result);
       if (!live.current) return;
       setPrefs(next);
       onSaved();
@@ -82,7 +86,7 @@ export function SchedulingSettings({ repo, onSaved }: { repo: Repo & AnkiLink; o
   );
 
   return (
-    <Screen title="Scheduling">
+    <Screen title="Scheduling" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!prefs || hasCollection === undefined ? <Loading /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           {!hasCollection ? <Help>{NO_COLLECTION}</Help> : (

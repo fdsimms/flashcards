@@ -10,10 +10,11 @@ import { FilteredDeckEditor } from '../ui/FilteredDeckEditor';
  */
 export default function FilteredDeckRoute() {
   const router = useRouter();
-  const { repo, refresh } = useApp();
+  const { repo, refresh, undo } = useApp();
   const { deck, search } = useLocalSearchParams<{ deck?: string; search?: string }>();
   return (
     <FilteredDeckEditor
+      undo={undo}
       repo={repo}
       existing={deck || undefined}
       initialSearch={search || undefined}

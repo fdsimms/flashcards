@@ -4,7 +4,7 @@ import { useApp } from '../ui/AppContext';
 import { DeckPreset } from '../ui/DeckPreset';
 
 export default function DeckPresetRoute() {
-  const { repo } = useApp();
+  const { repo, undo } = useApp();
   const { deck } = useLocalSearchParams<{ deck: string }>();
-  return <DeckPreset repo={repo} deck={deck} />;
+  return <DeckPreset repo={repo} undo={undo} deck={deck} />;
 }

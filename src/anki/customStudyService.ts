@@ -22,6 +22,7 @@ export type CustomStudyResult =
 /**
  * `refresh` reads Franki's decks from the kept collection again (`refreshFromKeptCollection`), so
  * the cards that moved show up in the session deck.
+ * For a change a person makes on a screen, call `runCustomStudyRecorded` (optionsUndo.ts) instead, so it joins Undo (useUndo.ts).
  */
 export async function runCustomStudy(store: NoteStore, deck: string, study: CustomStudy, refresh: () => Promise<void>, now: Date = new Date()): Promise<CustomStudyResult> {
   const problem = customStudyProblem(study);

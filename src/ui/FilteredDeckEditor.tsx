@@ -3,7 +3,8 @@ import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
-import { loadFilteredDeck, saveFilteredDeckFor } from '../anki/filteredDeckService';
+import { loadFilteredDeck } from '../anki/filteredDeckService';
+import { saveFilteredDeckRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
 import { FILTERED_ORDERS, filteredDeckProblem, newFilteredDeck, SECOND_TERM, type FilteredDeckConfig } from '../core/filteredDeck';
@@ -14,6 +15,7 @@ import { haptic } from './haptics';
 import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Tappable } from './kit';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import type { UndoState } from './useUndo';
 
 type TermText = { search: string; limit: string; order: number };
 
@@ -23,7 +25,9 @@ type TermText = { search: string; limit: string; order: number };
  * into the Anki collection and gathers its cards (`saveFilteredDeckFor`); `existing` names a deck
  * being changed, which Save rebuilds. `onBuilt` gets the deck's name as stored.
  */
-export function FilteredDeckEditor({ repo, existing, initialSearch, onBuilt }: {
+export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuilt }: {
+  /** The app's Undo (useUndo.ts): building joins it, with the strip on the screen it goes back to. */
+  undo: UndoState;
   repo: Repo & AnkiLink & NoteStore;
   existing?: string;
   initialSearch?: string;
@@ -84,7 +88,8 @@ export function FilteredDeckEditor({ repo, existing, initialSearch, onBuilt }: {
     if (p) { setProblem(p); return; }
     setBusy(true);
     try {
-      const saved = await saveFilteredDeckFor(repo, existing, cfg, () => refreshFromKeptCollection(repo));
+      const { result: saved, change } = await saveFilteredDeckRecorded(repo, existing, cfg, () => refreshFromKeptCollection(repo));
+      undo.record(change, { strip: true });
       haptic.success();
       done.current = true;
       onBuilt(saved.name);

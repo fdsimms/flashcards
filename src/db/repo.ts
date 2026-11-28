@@ -215,6 +215,8 @@ export class MemoryRepo implements Repo {
       case 'confused_pairs': return this.confusedPairs.filter((p) => notes.has(p.a) || notes.has(p.b));
       case 'deck_params': return [...this.deckParams].filter(([d]) => decks.has(d)).map(([deck, params]) => ({ deck, params }));
       case 'deck_settings': return [...this.deckSettings].filter(([d]) => decks.has(d)).map(([deck, settings]) => ({ deck, settings }));
+      // Of the settings, only the collection's are kept by key here, as the SQLite repo keeps them.
+      case 'settings': return (scope.settingKeys ?? []).includes('collection_settings') ? [{ key: 'collection_settings', value: this.collectionSettingsValue }] : [];
     }
   }
   async snapshotRows(scope: RowScope) {
@@ -245,6 +247,7 @@ export class MemoryRepo implements Repo {
     this.confusedPairs.push(...((put.confused_pairs ?? []) as unknown as ConfusedPair[]));
     for (const r of (put.deck_params ?? []) as { deck: string; params: DeckParams }[]) this.deckParams.set(r.deck, r.params);
     for (const r of (put.deck_settings ?? []) as { deck: string; settings: DeckSettings }[]) this.deckSettings.set(r.deck, r.settings);
+    for (const r of (put.settings ?? []) as { key: string; value: CollectionSettings }[]) if (r.key === 'collection_settings') this.collectionSettingsValue = r.value;
   }
   async renameDeck(from: string, to: string) {
     const rename = (d: string) => renamedDeck(d, from, to) ?? d;

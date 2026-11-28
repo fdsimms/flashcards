@@ -5,12 +5,16 @@
  */
 
 /** The tables a change is recorded in. */
-export type FrankiTable = 'notes' | 'cards' | 'reviews' | 'form_practice' | 'confused_pairs' | 'deck_params' | 'deck_settings';
+export type FrankiTable = 'notes' | 'cards' | 'reviews' | 'form_practice' | 'confused_pairs' | 'deck_params' | 'deck_settings' | 'settings';
 
-/** Which rows: those of the notes `noteIds` and of the decks `decks` (each by its exact name), in `tables`. */
+/**
+ * Which rows: those of the notes `noteIds`, of the decks `decks` (each by its exact name) and the settings
+ * `settingKeys` (the `settings` table's keys, e.g. `collection_settings`), in `tables`.
+ */
 export interface RowScope {
   noteIds?: string[];
   decks?: string[];
+  settingKeys?: string[];
   tables: FrankiTable[];
 }
 
@@ -23,7 +27,7 @@ export const NOTE_TABLES: FrankiTable[] = ['notes', 'cards', 'reviews', 'form_pr
 export const DECK_TABLES: FrankiTable[] = ['deck_params', 'deck_settings'];
 
 /** The order rows are deleted in: a review is found through its card, so it goes before the card. */
-const DELETE_ORDER: FrankiTable[] = ['reviews', 'form_practice', 'confused_pairs', 'cards', 'notes', 'deck_params', 'deck_settings'];
+const DELETE_ORDER: FrankiTable[] = ['reviews', 'form_practice', 'confused_pairs', 'cards', 'notes', 'deck_params', 'deck_settings', 'settings'];
 
 const CHUNK = 400;
 function chunks<T>(list: T[]): T[][] {
@@ -43,10 +47,61 @@ function whereOf(table: FrankiTable, ids: string[]): { sql: string; params: stri
     case 'confused_pairs': return { sql: `note_a IN (${marks}) OR note_b IN (${marks})`, params: [...ids, ...ids] };
     case 'deck_params':
     case 'deck_settings': return { sql: `deck IN (${marks})`, params: ids };
+    case 'settings': return { sql: `key IN (${marks})`, params: ids };
   }
 }
 
-const idsFor = (table: FrankiTable, scope: RowScope) => (DECK_TABLES.includes(table) ? scope.decks ?? [] : scope.noteIds ?? []);
+const idsFor = (table: FrankiTable, scope: RowScope) =>
+  (table === 'settings' ? scope.settingKeys ?? [] : DECK_TABLES.includes(table) ? scope.decks ?? [] : scope.noteIds ?? []);
+
+/**
+ * Whose row it is, for `changedOnly`: the note a card is of, the deck of a deck's settings, a setting's
+ * key. Rows are the SQLite repo's (`note_id`) or the memory repo's (`noteId`).
+ */
+function ownerOf(table: FrankiTable, r: Record<string, unknown>): string | undefined {
+  switch (table) {
+    case 'notes': return String(r.id);
+    case 'cards': return String(r.note_id ?? r.noteId);
+    case 'deck_params':
+    case 'deck_settings': return String(r.deck);
+    case 'settings': return String(r.key);
+    default: return undefined;
+  }
+}
+
+/**
+ * The scope narrowed to the notes, decks and settings whose rows differ between the two snapshots, and
+ * the snapshots narrowed to it, for a change read broadly (src/anki/changeUndo.ts). Only for the tables
+ * a row's owner can be read from (`ownerOf`): notes, cards, the deck tables and settings.
+ */
+export function changedOnly(scope: RowScope, before: RowSnapshot, after: RowSnapshot): { scope: RowScope; before: RowSnapshot; after: RowSnapshot } {
+  const changed = new Set<string>();
+  for (const table of scope.tables) {
+    const group = (rows: Record<string, unknown>[] = []) => {
+      const out = new Map<string, string[]>();
+      for (const r of rows) {
+        const o = ownerOf(table, r);
+        if (o === undefined) throw new Error(`changedOnly can't narrow ${table}`);
+        (out.get(o) ?? out.set(o, []).get(o)!).push(stable(r));
+      }
+      return out;
+    };
+    const b = group(before[table]);
+    const a = group(after[table]);
+    for (const o of new Set([...b.keys(), ...a.keys()])) {
+      const x = (b.get(o) ?? []).sort();
+      const y = (a.get(o) ?? []).sort();
+      if (x.length !== y.length || x.some((v, i) => v !== y[i])) changed.add(`${table === 'settings' ? 's' : DECK_TABLES.includes(table) ? 'd' : 'n'}:${o}`);
+    }
+  }
+  const keep = (prefix: string, ids?: string[]) => ids?.filter((id) => changed.has(`${prefix}:${id}`));
+  const narrowed: RowScope = { tables: scope.tables, noteIds: keep('n', scope.noteIds), decks: keep('d', scope.decks), settingKeys: keep('s', scope.settingKeys) };
+  const pick = (snap: RowSnapshot): RowSnapshot => Object.fromEntries(scope.tables.map((t) => {
+    const prefix = t === 'settings' ? 's' : DECK_TABLES.includes(t) ? 'd' : 'n';
+    return [t, (snap[t] ?? []).filter((r) => changed.has(`${prefix}:${ownerOf(t, r)}`))];
+  }));
+  return { scope: narrowed, before: pick(before), after: pick(after) };
+}
 
 /** What the repo hands these functions: a read and a write on its connection. */
 export interface RowDb {

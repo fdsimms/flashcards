@@ -8,11 +8,12 @@ import { DECKS_PATH } from '../ui/tabPaths';
 /** Custom study for the deck named by the `deck` parameter, over the review screen or the deck's options. */
 export default function CustomStudyRoute() {
   const router = useRouter();
-  const { repo, refresh } = useApp();
+  const { repo, refresh, undo } = useApp();
   const { deck } = useLocalSearchParams<{ deck: string }>();
   return (
     <CustomStudy
       repo={repo}
+      undo={undo}
       deck={deck}
       onStarted={async (result) => {
         // A raised limit goes back to where it was asked from: Review loads the deck again on focus,

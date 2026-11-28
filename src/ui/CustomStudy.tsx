@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { refreshFromKeptCollection } from '../anki/transfer';
-import { runCustomStudy, type CustomStudyResult } from '../anki/customStudyService';
+import type { CustomStudyResult } from '../anki/customStudyService';
+import { runCustomStudyRecorded } from '../anki/optionsUndo';
 import {
   CRAM_CHOICES, CUSTOM_STUDY_OPTIONS, customStudyFrom, customStudyProblem, type CramSelect, type CustomStudyKind,
 } from '../core/customStudy';
@@ -14,6 +15,7 @@ import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
 import { Button, CheckRow, Card, ErrorNote, Field, Group, Help, Screen, Select } from './kit';
 import { TagTokenField } from './TagTokenField';
+import type { UndoState } from './useUndo';
 import { space, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
@@ -22,8 +24,10 @@ import { useKeyboardScroll } from './useKeyboardScroll';
  * by state or tag) into a "Custom Study Session" deck that is studied next. The work is
  * `runCustomStudy`; this is the sheet that asks for it.
  */
-export function CustomStudy({ repo, deck, onStarted }: {
+export function CustomStudy({ repo, undo, deck, onStarted }: {
   repo: Repo & AnkiLink;
+  /** The app's Undo (useUndo.ts): what this does joins it, with the strip on the screen it goes back to. */
+  undo: UndoState;
   deck: string;
   /** Called once it's done, with what happened: a limit raised, or the deck to study now. */
   onStarted: (result: CustomStudyResult) => void;
@@ -73,7 +77,8 @@ export function CustomStudy({ repo, deck, onStarted }: {
     setBusy(true);
     setError(undefined);
     try {
-      const result = await runCustomStudy(repo, deck, study, () => refreshFromKeptCollection(repo));
+      const { result, change } = await runCustomStudyRecorded(repo, deck, study, () => refreshFromKeptCollection(repo));
+      undo.record(change, { strip: true });
       haptic.success();
       onStarted(result);
     } catch (e) {

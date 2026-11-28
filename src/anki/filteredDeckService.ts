@@ -44,6 +44,7 @@ export async function loadFilteredDeck(store: NoteStore, deck: string): Promise<
 /**
  * Makes a filtered deck, or with `existing` (its name) changes that one, and builds it. Returns its
  * name as stored and how many cards went in. A search that gathers nothing is refused, changing nothing.
+ * For a change a person makes on a screen, call `saveFilteredDeckRecorded` (optionsUndo.ts) instead, so it joins Undo (useUndo.ts).
  */
 export async function saveFilteredDeckFor(
   store: NoteStore, existing: string | undefined, config: FilteredDeckConfig, refresh: () => Promise<void>, now: Date = new Date(),
@@ -60,7 +61,10 @@ export async function saveFilteredDeckFor(
   return { name: saved.name, count: saved.count };
 }
 
-/** Rebuilds a filtered deck as it's set (Anki's Rebuild). Returns how many cards went in. */
+/**
+ * Rebuilds a filtered deck as it's set (Anki's Rebuild). Returns how many cards went in.
+ * For a change a person makes on a screen, call `rebuildFilteredDeckRecorded` (optionsUndo.ts) instead, so it joins Undo (useUndo.ts).
+ */
 export async function rebuildFilteredDeck(store: NoteStore, deck: string, refresh: () => Promise<void>, now: Date = new Date()): Promise<number> {
   const { timing, knownFields } = await ready(store, now);
   const count = await store.lockAnki(() => store.withSyncConnection(async (db) => {
@@ -72,7 +76,10 @@ export async function rebuildFilteredDeck(store: NoteStore, deck: string, refres
   return count;
 }
 
-/** Sends a filtered deck's cards back to their own decks (Anki's Empty). Returns how many went. */
+/**
+ * Sends a filtered deck's cards back to their own decks (Anki's Empty). Returns how many went.
+ * For a change a person makes on a screen, call `emptyFilteredDeckRecorded` (optionsUndo.ts) instead, so it joins Undo (useUndo.ts).
+ */
 export async function emptyFilteredDeckNamed(store: NoteStore, deck: string, refresh: () => Promise<void>, now: Date = new Date()): Promise<number> {
   if (!(await store.keptCollection())) throw new DeckRefused(NO_COLLECTION);
   const count = await store.lockAnki(() => store.withSyncConnection(async (db) => {

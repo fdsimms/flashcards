@@ -1,7 +1,8 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { countRescheduled, loadPreset, savePreset, type PresetView } from '../anki/presetService';
+import { countRescheduled, loadPreset, type PresetView } from '../anki/presetService';
+import { savePresetRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
 import { ownValuesNote, parsePresetForm, presetForm, presetIntro, rescheduleQuestion, RETENTION_MAX, RETENTION_MIN, type PresetForm, type PresetOptions } from '../core/presetOptions';
@@ -10,6 +11,8 @@ import type { Repo } from '../db/repo';
 import { Button, Card, Field, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import { HoldStrip } from './HoldUndo';
+import type { UndoState } from './useUndo';
 
 /**
  * Anki options (from Deck options): the daily limits, learning steps, maximum interval and
@@ -19,7 +22,7 @@ import { useKeyboardScroll } from './useKeyboardScroll';
  * new retention asks whether to reschedule the cards it reaches (Anki's "Reschedule cards on
  * change"), with the count `countRescheduled` gives, and only when there's one to move.
  */
-export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string }) {
+export function DeckPreset({ repo, undo, deck }: { repo: Repo & AnkiLink; /** The app's Undo (useUndo.ts): a save joins it. */ undo: UndoState; deck: string }) {
   const c = useTheme();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [preset, setPreset] = useState<PresetView>();
@@ -42,7 +45,7 @@ export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string
   useEffect(() => {
     setLoadError(null);
     load().catch((e) => setLoadError(failureText(e, { what: "Couldn't load this deck's Anki options.", next: 'Try again.' })));
-  }, [repo, deck, attempt]);
+  }, [repo, deck, attempt, undo.version]);
 
   const changed = !!preset && !!form && (Object.keys(form) as (keyof PresetForm)[]).some((k) => form[k] !== presetForm(preset.options)[k]);
 
@@ -60,7 +63,8 @@ export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string
 
   const write = async (options: PresetOptions, reschedule: boolean) => {
     try {
-      await savePreset(repo, deck, preset!.presetId, options, { reschedule, refresh: () => refreshFromKeptCollection(repo) });
+      const { change } = await savePresetRecorded(repo, deck, preset!.presetId, options, { reschedule, refresh: () => refreshFromKeptCollection(repo) });
+      undo.record(change, { strip: true });
       await load();
     } catch (e) {
       Alert.alert("Couldn't save these options", failureText(e, { next: 'Try again.' }));
@@ -113,7 +117,7 @@ export function DeckPreset({ repo, deck }: { repo: Repo & AnkiLink; deck: string
   );
 
   return (
-    <Screen title="Anki options" footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
+    <Screen title="Anki options" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
       {!preset || !form ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Help>{presetIntro(preset.presetName)}</Help>
