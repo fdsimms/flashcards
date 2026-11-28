@@ -16,7 +16,7 @@ export default function ReadBookRoute() {
     <ReadBook
       api={reader.api}
       bookId={bookId}
-      onOpenText={(textId) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', textId, order: [] }) } })}
+      onOpenText={(textId, after) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', textId, order: [textId, ...after] }) } })}
       onRemoved={() => leaveScreen(router, READ_PATH)}
     />
   );

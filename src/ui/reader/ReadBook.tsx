@@ -23,7 +23,8 @@ type Asking = { index: number; preview: ChapterPreview | null; busy: boolean };
 export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
   api: Api;
   bookId: number;
-  onOpenText: (textId: number) => void;
+  /** Opens a chapter's text in the reader, with the chapter's texts after it for Next. */
+  onOpenText: (textId: number, after: number[]) => void;
   onRemoved: () => void;
 }) {
   const c = useTheme();
@@ -56,7 +57,7 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
     if (!chapter) return;
     haptic.tap();
     if ((chapter.state === 'ready' || chapter.state === 'read') && chapter.text_id !== null) {
-      onOpenText(chapter.text_id);
+      onOpenText(chapter.text_id, chapter.unread.filter((t) => t !== chapter.text_id));
       return;
     }
     if (chapter.state !== 'new') return;

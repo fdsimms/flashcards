@@ -101,6 +101,7 @@ def test_a_chapter_opened_to_read_only_is_never_recorded(tmp_path: Path) -> None
         assert c.get(f"/api/texts/{text_id}/lines/0/audio", headers=AUTH).status_code == 404
         book = c.get(f"/api/books/{book_id}", headers=AUTH).json()
         assert book["chapters"][0]["state"] == "ready" and book["chapters"][0]["text_id"] == text_id
+        assert book["chapters"][0]["unread"] == [text_id]
 
 
 def test_a_chapter_opened_to_listen_is_recorded_and_read_to_the_end(tmp_path: Path) -> None:

@@ -3,7 +3,7 @@ import type { BookDetail } from '../../src/reader/api';
 import { bookLanguage, bookProgress, chapterDetail, fitChapters, nextChapter } from '../../src/reader/books';
 
 type Ch = BookDetail['chapters'][number];
-const ch = (over: Partial<Ch>): Ch => ({ index: 0, title: 'I', characters: 6000, coverage: 0.912, minutes: 14, state: 'new', text_id: null, ...over });
+const ch = (over: Partial<Ch>): Ch => ({ index: 0, title: 'I', characters: 6000, coverage: 0.912, minutes: 14, state: 'new', text_id: null, unread: [], ...over });
 
 describe('books', () => {
   it("reads the book's language where it's one of the app's, else keeps the reader's", () => {

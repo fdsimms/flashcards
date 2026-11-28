@@ -141,7 +141,7 @@ def router(ctx: AppContext) -> APIRouter:
     async def get_book(book_id: int) -> dict[str, Any]:
         """A book's chapters, each with how much of it the deck knows now (null while there's no
         word list), its reading time, and whether it's opened, being made, ready or read; `text_id`
-        is the text to open it on (its first not read)."""
+        is the text to open it on (its first not read), and `unread` its texts still to read."""
         book = book_store.book(engine.conn, book_id)
         if book is None:
             raise HTTPException(404, "This book is gone.")
@@ -163,6 +163,8 @@ def router(ctx: AppContext) -> APIRouter:
                     "text_id": next(
                         (t for t, s in texts if s != "read"), texts[0][0] if texts else None
                     ),
+                    # The chapter's texts still to read, in order, for the reader's Next.
+                    "unread": [t for t, s in texts if s != "read"],
                 }
             )
         return {

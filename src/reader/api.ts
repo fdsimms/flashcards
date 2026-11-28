@@ -723,7 +723,7 @@ export type BookDetail = {
   title: string;
   author: string;
   language: GlossLanguage;
-  chapters: { index: number; title: string; characters: number | null; coverage: number | null; minutes: number | null; state: ChapterState; text_id: number | null }[];
+  chapters: { index: number; title: string; characters: number | null; coverage: number | null; minutes: number | null; state: ChapterState; text_id: number | null; unread: number[] }[];
 };
 
 /** A word for a meaning typed in English (Quick add's "Don't know the word?"). */
