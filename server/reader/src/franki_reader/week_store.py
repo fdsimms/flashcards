@@ -1,0 +1,128 @@
+"""A study week, for the app's weekly review (src/core/week.ts; docs/read-and-listen/architecture.md,
+"Weekly review"): time spent reading, listening and speaking in a language over [start, end), and
+what went wrong most in grammar drills and the journal. Reads what's already kept; the one thing
+kept for it alone is speaking time (`log_speaking`)."""
+
+import sqlite3
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from franki_reader import grammar, journal
+from franki_reader.languages import Code
+
+
+@dataclass(frozen=True)
+class WeekTime:
+    reading_seconds: int
+    listening_seconds: int
+    speaking_seconds: int
+
+
+@dataclass(frozen=True)
+class GrammarMisses:
+    point: str
+    name: str
+    misses: int
+    asked: int
+
+
+@dataclass(frozen=True)
+class JournalMisses:
+    kind: str
+    name: str
+    # The grammar point the kind is, when it is one.
+    point: str | None
+    count: int
+
+
+def log_speaking(
+    conn: sqlite3.Connection, language: Code, kind: str, seconds: int, key: str, now: datetime
+) -> None:
+    """Keeps time spent speaking; one already kept under `key` is kept once."""
+    with conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO speaking (language, kind, seconds, at, key) VALUES (?, ?, ?, ?, ?)",
+            (language, kind, seconds, now.isoformat(), key),
+        )
+
+
+def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: datetime) -> WeekTime:
+    """Seconds spent in [start, end), as /api/input-time counts reading and listening (a text heard
+    without reading it, an audio lesson heard to the end, a text heard again), and speaking."""
+    window = (start.isoformat(), end.isoformat(), language)
+    reading = listening = 0
+    for listen_only, seconds in conn.execute(
+        """SELECT r.listen_only, COALESCE(SUM(r.seconds), 0) FROM readings r JOIN texts x ON x.id = r.text_id
+           WHERE r.logged_at >= ? AND r.logged_at < ? AND x.language = ? GROUP BY r.listen_only""",
+        window,
+    ):
+        if listen_only:
+            listening += int(seconds)
+        else:
+            reading += int(seconds)
+    (lessons,) = conn.execute(
+        """SELECT COALESCE(SUM(duration_ms), 0) FROM lessons
+           WHERE heard_at IS NOT NULL AND heard_at >= ? AND heard_at < ? AND language = ?""",
+        window,
+    ).fetchone()
+    (again,) = conn.execute(
+        """SELECT COALESCE(SUM(l.seconds), 0) FROM listens l JOIN texts x ON x.id = l.text_id
+           WHERE l.seconds IS NOT NULL AND l.listened_at >= ? AND l.listened_at < ? AND x.language = ?""",
+        window,
+    ).fetchone()
+    (speaking,) = conn.execute(
+        "SELECT COALESCE(SUM(seconds), 0) FROM speaking WHERE at >= ? AND at < ? AND language = ?",
+        window,
+    ).fetchone()
+    return WeekTime(reading, listening + int(lessons) // 1000 + int(again), int(speaking))
+
+
+def _utc(text: str) -> datetime | None:
+    """A time the phone sent (ISO, with its offset) or one kept here (naive UTC), as naive UTC."""
+    try:
+        at = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return at.astimezone(UTC).replace(tzinfo=None) if at.tzinfo else at
+
+
+def grammar_misses(
+    conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
+) -> list[GrammarMisses]:
+    """Each grammar point practiced in [start, end) with a question missed, most missed first. The
+    answers' times are the phone's, so they're read as times rather than compared as text."""
+    asked: Counter[str] = Counter()
+    missed: Counter[str] = Counter()
+    for point_id, correct, answered_at in conn.execute(
+        "SELECT point_id, correct, answered_at FROM grammar_answers WHERE point_id LIKE ?",
+        (f"{language}.%",),
+    ):
+        at = _utc(answered_at)
+        if at is None or not start <= at < end:
+            continue
+        asked[point_id] += 1
+        if not correct:
+            missed[point_id] += 1
+    out = []
+    for point_id, misses in missed.items():
+        point = grammar.POINTS.get(point_id)
+        if point is not None:
+            out.append(GrammarMisses(point_id, point.name, misses, asked[point_id]))
+    return sorted(out, key=lambda g: (-g.misses, g.name))
+
+
+def journal_misses(
+    conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
+) -> list[JournalMisses]:
+    """The journal's corrections in [start, end), counted by kind (a case ending by its case), most first."""
+    out = []
+    for grp, kind, count in conn.execute(
+        """SELECT grp, kind, COUNT(*) FROM journal_mistakes WHERE language = ? AND at >= ? AND at < ?
+           GROUP BY grp, kind""",
+        (language, start.isoformat(), end.isoformat()),
+    ):
+        case = grp[5:] if grp.startswith("case:") else None
+        point = kind if kind not in journal.GENERAL and kind in grammar.POINTS else None
+        out.append(JournalMisses(grp, journal.kind_name(kind, case), point, int(count)))
+    return sorted(out, key=lambda j: (-j.count, j.name))

@@ -4,7 +4,9 @@ import {
 import { File } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutputWake } from './useOutputWake';
-import type { Api, AudioLesson } from '../reader/api';
+import type { Api, AudioLesson, Language } from '../reader/api';
+import { listenKey } from '../reader/offlineApi';
+import { MIN_SPEAKING_SECONDS } from './useSpeakingTime';
 import { loadTurnPrefs, saveTurnPref, type TurnPrefs } from '../reader/lessonStorage';
 import { markOf, scriptOf, slowAnswer, takeAfter, turnAt, type MarkReason, type ScriptEntry, type ScriptTurn } from '../reader/lessonScript';
 import { pauseAt, pausesOf, type Pause } from '../reader/lessonWaits';
@@ -66,7 +68,8 @@ export function useLessonTurns(player: AudioPlayer, waits: LessonWaits): LessonT
     return () => { live = false; };
   }, []);
 
-  const lesson = useRef<{ id: number; script: ScriptEntry[] | null; pauses: Pause[]; api: Api | null } | null>(null);
+  // `spokenMs`: the time held at its turns, the learner answering, for the weekly review's speaking time.
+  const lesson = useRef<{ id: number; language: Language; script: ScriptEntry[] | null; pauses: Pause[]; api: Api | null; spokenMs: number } | null>(null);
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
   const rec = useRef<Recording | null>(null);
   const [recording, setRecording] = useState(false);
@@ -189,10 +192,10 @@ export function useLessonTurns(player: AudioPlayer, waits: LessonWaits): LessonT
     const since = heldAt.current;
     heldAt.current = null;
     const r = rec.current;
-    if (since !== null && r?.script) {
-      const took = Date.now() - since;
-      if (took < AWAY_MS && slowAnswer(r.script, took)) note(r.script, 'slow');
-    }
+    const took = since === null ? null : Date.now() - since;
+    // Away from the phone isn't speaking.
+    if (took !== null && took < AWAY_MS && l) l.spokenMs += took;
+    if (took !== null && r?.script && took < AWAY_MS && slowAnswer(r.script, took)) note(r.script, 'slow');
     void stopRecording(true);
   }, [waits.held]); // eslint-disable-line react-hooks/exhaustive-deps -- reacts to holding and going on only
 
@@ -212,7 +215,15 @@ export function useLessonTurns(player: AudioPlayer, waits: LessonWaits): LessonT
   const watch = useCallback((next: AudioLesson | null, api?: Api | null) => {
     void stopRecording(false);
     dropTake();
-    lesson.current = next ? { id: next.id, script: scriptOf(next), pauses: pausesOf(next), api: api ?? null } : null;
+    // The lesson left behind: the time spent answering at its turns, sent for the weekly review.
+    const left = lesson.current;
+    const seconds = left ? Math.round(left.spokenMs / 1000) : 0;
+    if (left?.api && seconds >= MIN_SPEAKING_SECONDS && left.id !== next?.id) {
+      left.api.logSpeaking({ language: left.language, kind: 'lesson', seconds, key: listenKey() }).catch(() => undefined);
+    }
+    lesson.current = next
+      ? { id: next.id, language: next.language, script: scriptOf(next), pauses: pausesOf(next), api: api ?? null, spokenMs: left && left.id === next.id ? left.spokenMs : 0 }
+      : null;
   }, [stopRecording, dropTake]);
 
   // A setting changed while a lesson is on: the session allows recording only while one needs it.

@@ -43,7 +43,7 @@ export const keptSql = (schema = 'anki') => ({
     + ` + (SELECT COUNT(*) FROM ${schema}.decks NOT INDEXED WHERE usn = -1)`
     + ` + (SELECT COUNT(*) FROM ${schema}.cards WHERE usn = -1 AND id NOT IN (SELECT cid FROM ${schema}.revlog WHERE usn = -1)) AS n`,
   revlogUsn: `SELECT usn FROM ${schema}.revlog WHERE id = ?`,
-  revlogSince: `SELECT id, cid, ease, lastIvl, time, type FROM ${schema}.revlog WHERE id >= ? ORDER BY id`,
+  revlogSince: `SELECT id, cid, ease, ivl, lastIvl, time, type FROM ${schema}.revlog WHERE id >= ? ORDER BY id`,
   // Every deck, for the deck list, which shows a deck with no cards too. Read by scanning, so no collation is needed.
   decks: `SELECT id, name FROM ${schema}.decks NOT INDEXED`,
   // Franki's progress gates (progressGates.ts), a config value Anki keeps without knowing it.

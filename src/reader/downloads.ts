@@ -3,7 +3,7 @@
 // kept when Download is tapped; and what's done offline (a reading finished, a story choice) held
 // until the server can be reached. The decisions are here, pure and tested; src/ui/readerDownloads.ts
 // keeps the files, and offlineApi.ts answers from them.
-import type { AudioLesson, GlossLanguage, Language, ReaderText, ReadingLog, Shelf, ShelfText, Word } from './api';
+import type { AudioLesson, GlossLanguage, Language, ReaderText, ReadingLog, Shelf, SpeakingLog, ShelfText, Word } from './api';
 import type { NetworkPath } from '../core/connection';
 import type { OfflineDownloads } from './prefs';
 import { playOrder } from './shelf';
@@ -208,11 +208,12 @@ export type HeldReaderAction =
   | { kind: 'choice'; textId: number; choice: number }
   | { kind: 'reading'; textId: number; log: ReadingLog }
   | { kind: 'listen'; textId: number; key?: string; seconds?: number }
-  | { kind: 'lessonHeard'; lessonId: number };
+  | { kind: 'lessonHeard'; lessonId: number }
+  | { kind: 'speaking'; log: SpeakingLog };
 
 export function parseHeldReader(raw: unknown): HeldReaderAction[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((a): a is HeldReaderAction => (a?.kind === 'language' && typeof a.language === 'string') || (a?.kind === 'lessonHeard' && typeof a.lessonId === 'number') || (typeof a?.textId === 'number'
+  return raw.filter((a): a is HeldReaderAction => (a?.kind === 'language' && typeof a.language === 'string') || (a?.kind === 'lessonHeard' && typeof a.lessonId === 'number') || (a?.kind === 'speaking' && !!a.log && typeof a.log === 'object') || (typeof a?.textId === 'number'
     && ((a.kind === 'choice' && typeof a.choice === 'number') || (a.kind === 'reading' && a.log && typeof a.log === 'object') || a.kind === 'listen')));
 }
 

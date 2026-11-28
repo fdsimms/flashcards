@@ -44,6 +44,7 @@ export function TodayPlanCard({ plan }: { plan: Plan }) {
           <Icon name="gearshape" size={16} color={c.textSecondary} />
         </Tappable>
       </View>
+      {plan.focus ? <Text style={{ ...type.footnote, color: c.textSecondary, marginTop: -space.s }}>{`This week's focus: ${plan.focus}`}</Text> : null}
       {plan.items.length ? (
         <View style={{ backgroundColor: c.fill, borderRadius: radius.m, overflow: 'hidden', ...smooth }}>
           {plan.items.map((item, i) => (

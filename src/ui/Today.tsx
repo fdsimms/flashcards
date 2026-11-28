@@ -12,6 +12,7 @@ import { NewWordsCards } from './NewWordsCard';
 import { FromZeroCards } from './FromZeroCards';
 import { NoteQueueCard, useNoteQueueBanner } from './NoteQueueBanner';
 import { QuietCard } from './QuietCard';
+import { WeekCard } from './WeekCard';
 import { SharedCard, useSharedBanner } from './SharedBanner';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { hairline, radius, smooth, space, type, useTheme } from './theme';
@@ -207,6 +208,7 @@ export function Today(props: {
                 <NewWordsCards />
                 {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
                 <QuietCard />
+                <WeekCard />
               </>
             )}
             crams={props.crams}

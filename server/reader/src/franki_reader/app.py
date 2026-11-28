@@ -89,6 +89,10 @@ marked words, ideas) is in the current language, the `language` setting.
     GET   /api/input-time             {days, languages: [{language, reading_seconds, listening_seconds,
                                       last_read_at}]} time read and listened to in each language over
                                       the last 7 days, most first; it only reports
+    POST  /api/speaking               {language, kind: situation|lesson, seconds, key} time spent
+                                      speaking, kept once per key, for the weekly review (204)
+    GET   /api/week?language&start    the study week from `start` (seven days): reading, listening and
+                                      speaking seconds, and grammar points and journal kinds missed most
     GET   /api/progress               finished texts, coverage and ratings over the last 14 days,
                                       the check after reading's answers over them, how well the
                                       known words were recognized (recognition.py), and the

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, dayNumberOf, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, dayNumberOf, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
 
@@ -37,6 +37,15 @@ describe("Today's plan", () => {
     // Nothing on offer for a kind: it isn't planned.
     expect(planDay(prefs(), { due: 0, fresh: 0 }, 0)).toEqual([]);
     expect(planDay(prefs(), { due: 0, fresh: 0, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
+  });
+
+  it("gives the week's focus the drill's place every day, unless drills are turned off", () => {
+    const focus = { ...OFFER, due: 0, fresh: 0, focus: { label: 'Endings' } };
+    for (const day of [0, 1, 2]) expect(planDay(prefs(), focus, day).at(-1)).toEqual({ kind: 'drill', title: 'Focus: Endings', detail: "This week's focus", minutes: 3, ref: FOCUS_REF });
+    expect(planDay(prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, drill: false } }), focus, 1).at(-1)?.kind).toBe('write');
+    // Kept with the day's plan, so choosing a focus makes the day's plan again.
+    const kept = parsePlanState(JSON.stringify({ saved: { day: '2026-11-30', language: 'pl', minutes: 20, focus: 'endings', items: [] } }));
+    expect(kept.saved?.focus).toBe('endings');
   });
 
   it('picks the chosen language, else the one with the most to do', () => {

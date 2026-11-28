@@ -40,6 +40,28 @@ describe('answers for stats', () => {
   });
 });
 
+describe('answers for stats: the interval given and the miss reason', () => {
+  it('reads the interval from the review log or Franki\'s due, and the reason from Franki\'s row', () => {
+    const cards = [card('a', { ankiId: '100' }), card('b')];
+    const at = new Date(2026, 10, 11, 9);
+    const revlog = [
+      { id: at.getTime() + 1, cid: 100, ease: 1, ivl: -600, lastIvl: 9, time: 4000, type: 1 },
+      { id: new Date(2026, 10, 12, 9).getTime(), cid: 100, ease: 3, ivl: 8, lastIvl: 1, time: 3000, type: 2 },
+    ];
+    const reviews: ReviewLogEntry[] = [
+      { cardId: 'a', rating: 1, reviewedAt: at.toISOString(), state: 2, due: '', stability: 1, difficulty: 1, deck: 'Polski', miss: 'ending' },
+      { cardId: 'b', rating: 3, reviewedAt: at.toISOString(), state: 2, due: new Date(2026, 10, 20, 9).toISOString(), stability: 1, difficulty: 1, miss: 'gender' },
+      { cardId: 'b', rating: 3, reviewedAt: at.toISOString(), state: 2, due: '', stability: 1, difficulty: 1 },
+    ];
+    expect(answersFrom({ revlog, reviews, cards }).map((a) => [a.cardId, a.intervalDays, a.miss, a.deck])).toEqual([
+      ['a', 0, 'ending', 'Polski'],
+      ['a', 8, undefined, undefined],
+      ['b', 9, 'gender', undefined],
+      ['b', undefined, undefined, undefined],
+    ]);
+  });
+});
+
 describe('answers for stats, when the review log lacks one', () => {
   it("counts Franki's own row for an Anki card's answer whose Anki write failed", () => {
     const cards = [card('a', { ankiId: '100' })];

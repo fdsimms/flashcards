@@ -70,6 +70,10 @@ const EXEMPT: Record<string, string[]> = {
   // types: the queue takes off a filled-in word the deck already has (useNoteQueue), and Practice and the
   // crams don't offer one (useWordInDeck). Neither saves a note or touches a card.
   'the note queue\'s duplicate check, which only reads the deck': ['src/ui/useNoteQueue.ts', 'src/ui/useWordInDeck.ts'],
+  // The weekly review (src/core/week.ts) reads the review history and the deck options' desired retention
+  // (`paramsForDeck`) to count a week, as Stats does, and asks Read & Listen for the week's time and misses.
+  // It writes nothing to a card or the collection: the focus it keeps is on the phone, for Today's plan.
+  'the weekly review, which only reads the history': ['src/ui/WeekReview.tsx'],
 };
 const ALL_EXEMPT = Object.values(EXEMPT).flat();
 

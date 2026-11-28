@@ -62,6 +62,8 @@ export interface PlanOffer {
   listen?: { words: number; minutes: number };
   /** A drill, with why: what was missed in it lately, or none. */
   drill?: { tool: string; title: string; missed: boolean };
+  /** The week's focus, chosen on the weekly review (src/core/week.ts): its drill comes first. */
+  focus?: { label: string };
   speak?: boolean;
   write?: boolean;
 }
@@ -71,8 +73,13 @@ export interface SavedPlan {
   day: string;
   language: Language;
   minutes: number;
+  /** The week's focus it was made with, so choosing one makes the day's plan again. */
+  focus?: string;
   items: PlanItem[];
 }
+
+/** A drill item's `ref` when it's the week's focus, whose drill the weekly review's focus names. */
+export const FOCUS_REF = 'focus';
 
 export interface PlanState {
   saved?: SavedPlan;
@@ -133,7 +140,10 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
       left -= item.minutes;
     }
   }
-  if (left >= ROOM_TO_PRODUCE) {
+  if (left >= ROOM_TO_PRODUCE && offer.focus && prefs.kinds.drill) {
+    // The week's focus takes the drill's place: it's what was missed most last week.
+    items.push({ kind: 'drill', title: `Focus: ${offer.focus.label}`, detail: "This week's focus", minutes: MINUTES.drill, ref: FOCUS_REF });
+  } else if (left >= ROOM_TO_PRODUCE) {
     const open = PRODUCE.filter((k) => prefs.kinds[k] && (k === 'drill' ? offer.drill : offer[k as 'speak' | 'write']));
     // A drill with misses comes first: it's what's been going wrong. Otherwise each in turn.
     const pick = offer.drill?.missed && open.includes('drill') ? 'drill' : rotate(open, dayNumber);
@@ -151,7 +161,7 @@ export function withDone(items: readonly PlanItem[], done: (kind: PlanKind) => b
 }
 
 /** `state` with a lesson heard, a scene played or an entry written at `now`. */
-export function recordPlanDone(state: PlanState, kind: 'listen' | 'speak' | 'write', language: Language, now: number): PlanState {
+export function recordPlanDone(state: PlanState, kind: 'listen' | 'speak' | 'write' | 'focus', language: Language, now: number): PlanState {
   return { ...state, done: { ...state.done, [`${kind}|${language}`]: now } };
 }
 
@@ -211,7 +221,9 @@ export function parsePlanState(raw: string | null): PlanState {
       : []))
     : [];
   const language = isRecord(s) ? LANGUAGE_ORDER.find((l) => l === s.language) : undefined;
-  const plan = isRecord(s) && typeof s.day === 'string' && typeof s.minutes === 'number' && language ? { day: s.day, language, minutes: s.minutes, items } : undefined;
+  const plan = isRecord(s) && typeof s.day === 'string' && typeof s.minutes === 'number' && language
+    ? { day: s.day, language, minutes: s.minutes, ...(typeof s.focus === 'string' ? { focus: s.focus } : {}), items }
+    : undefined;
   return { days, done, ...(plan ? { saved: plan } : {}) };
 }
 
