@@ -225,7 +225,7 @@ new one with its own `paths:`; this file is for rules that cut across the app.
 
 A few of those rules apply far from their own folder, so they're repeated here:
 
-- **Nothing feeds FSRS but the answer button pressed.** Practice, typed or spoken answers, miss
+- **Nothing feeds FSRS but a rating the learner chose.** Practice, typed or spoken answers, miss
   reasons, and everything Read & Listen and the tools do are never ratings
   (`tests/reader/noGrading.test.ts`, `tests/tools/noGrading.test.ts`).
 - **A check that predicts what another code path will do calls that code path's function**; don't

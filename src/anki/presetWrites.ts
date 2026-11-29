@@ -1,6 +1,8 @@
 import type { PresetOptions } from '../core/presetOptions';
+import { easyDaysOf, type DeckOwnChange, type PresetMore } from '../core/presetMore';
 import { DECK_CONFIG_FIELDS as F, deckName, readDeckConfig, readDeckKind } from './collection';
-import { floatField, packedFloatsField, uint, withField, withFields, withUint, decodeMessage, type Field } from './protobuf';
+import { floatField, floats, packedFloatsField, withField, withFields, decodeMessage, type Field } from './protobuf';
+import { adjustRemainingSteps } from './presetEdits';
 import type { SyncDb } from './sync/collectionSync';
 import { COL_MODIFIED_SQL } from './writeback';
 
@@ -21,49 +23,71 @@ async function writeConfig(db: SyncDb, presetId: number, config: Uint8Array, now
   });
 }
 
-/**
- * Sets a preset's "New/review order" (0 mix with reviews, 1 after reviews, 2 before reviews).
- * False when Anki has no such preset.
- */
-export async function setAnkiNewMix(db: SyncDb, presetId: number, newMix: number, now: Date): Promise<boolean> {
-  const row = await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', presetId);
-  if (!row) return false;
-  if ((uint(decodeMessage(row.config), F.newMix) ?? 0) === newMix) return true;
-  await writeConfig(db, presetId, withUint(row.config, F.newMix, newMix), now);
-  return true;
+/** Deck.KindContainer.normal, and Deck.Normal's own values (proto/anki/decks.proto): "This deck" limits and retention, and today-only limits (DayLimit). */
+const KIND_NORMAL = 1;
+const NORMAL = { reviewLimit: 6, newLimit: 7, reviewLimitToday: 8, newLimitToday: 9, desiredRetention: 10 };
+const DAY_LIMIT = { limit: 1, today: 2 };
+
+export type { DeckOwnChange };
+
+/** A deck's row, found by reading the whole table and comparing names (a lookup by name needs Anki's collation). */
+async function deckRowNamed(db: SyncDb, deck: string) {
+  const native = deck.split('::').join('\x1f');
+  return (await db.all<{ id: number; name: string; kind: Uint8Array }>('SELECT id, name, kind FROM decks NOT INDEXED')).find((r) => r.name === native);
 }
 
-/** Deck.KindContainer.normal, and Deck.Normal's own daily new card limit (proto/anki/decks.proto: `optional uint32 new_limit = 7`). */
-const KIND_NORMAL = 1;
-const NORMAL_NEW_LIMIT = 7;
+/** A normal deck's id and the preset it uses, or undefined when Anki has no such normal deck. */
+export async function readAnkiDeckRef(db: SyncDb, deck: string): Promise<{ id: number; presetId: number } | undefined> {
+  const row = await deckRowNamed(db, deck);
+  const kind = row ? readDeckKind(row.kind) : undefined;
+  return row && kind ? { id: Number(row.id), presetId: kind.configId } : undefined;
+}
 
 /**
- * Sets a deck's own daily new card limit (Anki's deck options, "This deck"), which wins over its
- * preset's, as the daily goal does (src/core/dailyGoal.ts) so the other decks on the preset keep
- * theirs. The deck's bytes are edited in place, so everything else in it survives; the field is
- * optional, so 0 is written as 0 (no new cards), not left out. False when Anki has no such normal deck.
+ * Sets a deck's own values (Anki's "This deck" and "Today only"; `DeckOwnChange`, src/core/presetMore.ts),
+ * which win over its preset's for that deck alone, so the other decks on the preset keep theirs. The
+ * deck's bytes are edited in place, so everything else in it survives; the fields are optional, so 0 is
+ * written as 0, not left out. False when Anki has no such normal deck. `onRetentionChange` runs when the
+ * retention is named, in the same transaction after the deck is written, given the deck's id and preset,
+ * for what Anki writes into its cards then (`applyRetentionChange`, retentionWrites.ts).
  */
-export async function setAnkiDeckNewLimit(db: SyncDb, deck: string, limit: number | null, now: Date): Promise<boolean> {
-  const native = deck.split('::').join('\x1f');
-  const row = (await db.all<{ id: number; name: string; kind: Uint8Array }>('SELECT id, name, kind FROM decks NOT INDEXED')).find((r) => r.name === native);
+export async function setAnkiDeckOwn(db: SyncDb, deck: string, change: DeckOwnChange, today: number, now: Date, onRetentionChange?: (deck: { id: number; presetId: number }) => Promise<void>): Promise<boolean> {
+  const row = await deckRowNamed(db, deck);
   const normal = row ? decodeMessage(row.kind).get(KIND_NORMAL)?.[0] : undefined;
   if (!row || normal?.wire !== 2) return false;
-  if ((readDeckKind(row.kind)?.newLimit ?? null) === limit) return true;
-  // null takes the deck's own limit off (the field is optional in Anki's Deck.Normal), so its preset's applies again.
-  const bytes = withFields(normal.value, { [NORMAL_NEW_LIMIT]: limit === null ? [] : [{ wire: 0, value: BigInt(limit) }] });
-  const kind = withField(row.kind, KIND_NORMAL, bytes);
+  const set: Record<number, Field[]> = {};
+  const opt = (v: number | null): Field[] => (v === null ? [] : [{ wire: 0, value: BigInt(v) }]);
+  const day = (v: number | null): Field[] => (v === null ? [] : [{ wire: 2, value: withFields(new Uint8Array(0), { [DAY_LIMIT.limit]: [{ wire: 0, value: BigInt(v) }], [DAY_LIMIT.today]: [{ wire: 0, value: BigInt(today) }] }) }]);
+  if (change.newLimit !== undefined) set[NORMAL.newLimit] = opt(change.newLimit);
+  if (change.reviewLimit !== undefined) set[NORMAL.reviewLimit] = opt(change.reviewLimit);
+  if (change.desiredRetention !== undefined) set[NORMAL.desiredRetention] = change.desiredRetention === null ? [] : [floatField(change.desiredRetention)];
+  if (change.newToday !== undefined) set[NORMAL.newLimitToday] = day(change.newToday);
+  if (change.reviewToday !== undefined) set[NORMAL.reviewLimitToday] = day(change.reviewToday);
+  if (Object.keys(set).length === 0) return true;
+  const kind = withField(row.kind, KIND_NORMAL, withFields(normal.value, set));
   await db.transaction(async () => {
     await db.run('UPDATE decks SET kind = ?, mtime_secs = ?, usn = -1 WHERE id = ?', kind, Math.floor(now.getTime() / 1000), row.id);
     await db.run(COL_MODIFIED_SQL, now.getTime());
+    if (change.desiredRetention !== undefined && onRetentionChange) await onRetentionChange({ id: Number(row.id), presetId: readDeckKind(kind)!.configId });
   });
   return true;
 }
 
-/** A deck's own daily new card limit in the collection (Anki's "This deck"): null when it has none, undefined when Anki has no such deck. */
+/**
+ * Sets a deck's own daily new card limit (Anki's deck options, "This deck"), as the daily goal does
+ * (src/core/dailyGoal.ts) so the other decks on the preset keep theirs (`setAnkiDeckOwn`); null takes it
+ * off. False when Anki has no such normal deck.
+ */
+export async function setAnkiDeckNewLimit(db: SyncDb, deck: string, limit: number | null, now: Date): Promise<boolean> {
+  if ((await readAnkiDeckNewLimit(db, deck)) === limit) return true;
+  return setAnkiDeckOwn(db, deck, { newLimit: limit }, 0, now);
+}
+
+/** A deck's own daily new card limit in the collection (Anki's "This deck"): null when it has none, undefined when Anki has no such normal deck. */
 export async function readAnkiDeckNewLimit(db: SyncDb, deck: string): Promise<number | null | undefined> {
-  const native = deck.split('::').join('\x1f');
-  const row = (await db.all<{ name: string; kind: Uint8Array }>('SELECT name, kind FROM decks NOT INDEXED')).find((r) => r.name === native);
-  return row ? (readDeckKind(row.kind)?.newLimit ?? null) : undefined;
+  const row = await deckRowNamed(db, deck);
+  const kind = row ? readDeckKind(row.kind) : undefined;
+  return kind ? (kind.newLimit ?? null) : undefined;
 }
 
 /** One deck on a preset, and the values it sets for itself (Deck.Normal), which the preset's don't reach. */
@@ -76,6 +100,8 @@ export interface AnkiPreset {
   id: number;
   name: string;
   options: PresetOptions;
+  /** The rest of its options, as Anki options' other groups show them (src/core/presetMore.ts). */
+  more: PresetMore;
   /** Every normal deck that uses it, by name. */
   decks: PresetDeck[];
 }
@@ -118,8 +144,65 @@ export async function readAnkiPreset(db: SyncDb, presetId: number): Promise<Anki
       maxInterval: c.maxInterval || 36500,
       desiredRetention: c.desiredRetention ?? 0.9,
     },
+    more: presetMoreOf(row.config),
     decks,
   };
+}
+
+/** A preset's other options (src/core/presetMore.ts), from its stored config, with Anki's defaults where it leaves one out. */
+export function presetMoreOf(config: Uint8Array): PresetMore {
+  const c = readDeckConfig(config);
+  return {
+    buryNew: c.buryNew, buryReviews: c.buryReviews, buryInterdayLearning: c.buryInterdayLearning,
+    leechThreshold: c.leechThreshold, leechAction: c.leechAction,
+    easyDays: easyDaysOf(c.easyDays),
+    autoplay: c.autoplay, replayQuestion: c.replayQuestion, maxAnswerSecs: c.maxAnswerSecs, showTimer: c.showTimer, stopTimerOnAnswer: c.stopTimerOnAnswer,
+    questionSecs: c.autoAdvance.questionSecs, answerSecs: c.autoAdvance.answerSecs,
+    questionAction: c.autoAdvance.questionAction, answerAction: c.autoAdvance.answerAction, waitForAudio: c.autoAdvance.waitForAudio,
+    newGatherPriority: c.newGatherPriority, newSortOrder: c.newSortOrder, newMix: c.newMix, interdayLearningMix: c.interdayLearningMix, reviewOrder: c.reviewOrder,
+  };
+}
+
+/**
+ * Sets the preset's other options that `change` names (Anki options' other groups), edited in place
+ * as `setAnkiPresetOptions` does, and not written at all when nothing differs: a proto3 value at its default (false, 0) is left out, as Anki writes
+ * it, and the two Anki keeps inverted (`disable_autoplay`, `skip_question_when_replaying_answer`) are
+ * written that way round. False when Anki has no such preset.
+ */
+export async function setAnkiPresetMore(db: SyncDb, presetId: number, change: Partial<PresetMore>, now: Date): Promise<boolean> {
+  const row = await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', presetId);
+  if (!row) return false;
+  const set: Record<number, Field[]> = {};
+  const u = (v: number): Field[] => (v ? [{ wire: 0, value: BigInt(Math.round(v)) }] : []);
+  const b = (on: boolean): Field[] => (on ? [{ wire: 0, value: 1n }] : []);
+  const f = (v: number): Field[] => (v ? [floatField(v)] : []);
+  const c = change;
+  if (c.buryNew !== undefined) set[F.buryNew] = b(c.buryNew);
+  if (c.buryReviews !== undefined) set[F.buryReviews] = b(c.buryReviews);
+  if (c.buryInterdayLearning !== undefined) set[F.buryInterdayLearning] = b(c.buryInterdayLearning);
+  if (c.leechThreshold !== undefined) set[F.leechThreshold] = u(c.leechThreshold);
+  if (c.leechAction !== undefined) set[F.leechAction] = u(c.leechAction);
+  if (c.easyDays !== undefined) set[F.easyDays] = [packedFloatsField(c.easyDays)];
+  if (c.autoplay !== undefined) set[F.disableAutoplay] = b(!c.autoplay);
+  if (c.replayQuestion !== undefined) set[F.skipQuestion] = b(!c.replayQuestion);
+  if (c.maxAnswerSecs !== undefined) set[F.capAnswerSecs] = u(c.maxAnswerSecs);
+  if (c.showTimer !== undefined) set[F.showTimer] = b(c.showTimer);
+  if (c.stopTimerOnAnswer !== undefined) set[F.stopTimerOnAnswer] = b(c.stopTimerOnAnswer);
+  if (c.questionSecs !== undefined) set[F.secondsToShowQuestion] = f(c.questionSecs);
+  if (c.answerSecs !== undefined) set[F.secondsToShowAnswer] = f(c.answerSecs);
+  if (c.questionAction !== undefined) set[F.questionAction] = u(c.questionAction);
+  if (c.answerAction !== undefined) set[F.answerAction] = u(c.answerAction);
+  if (c.waitForAudio !== undefined) set[F.waitForAudio] = b(c.waitForAudio);
+  if (c.newGatherPriority !== undefined) set[F.newGatherPriority] = u(c.newGatherPriority);
+  if (c.newSortOrder !== undefined) set[F.newSortOrder] = u(c.newSortOrder);
+  if (c.newMix !== undefined) set[F.newMix] = u(c.newMix);
+  if (c.interdayLearningMix !== undefined) set[F.interdayLearningMix] = u(c.interdayLearningMix);
+  if (c.reviewOrder !== undefined) set[F.reviewOrder] = u(c.reviewOrder);
+  const next = withFields(row.config, set);
+  // Nothing that differs (the same order chosen again) leaves the preset as it is, unsent by a sync.
+  if (next.length === row.config.length && next.every((b, i) => b === row.config[i])) return true;
+  await writeConfig(db, presetId, next, now);
+  return true;
 }
 
 /**
@@ -130,7 +213,10 @@ export async function readAnkiPreset(db: SyncDb, presetId: number): Promise<Anki
  * `onRetentionChange` runs when the retention changed, in the same transaction after the preset is
  * written, for what Anki writes into the cards then (`applyRetentionChange`, retentionWrites.ts).
  */
-export async function setAnkiPresetOptions(db: SyncDb, presetId: number, options: PresetOptions, now: Date, onRetentionChange?: () => Promise<void>): Promise<boolean> {
+export async function setAnkiPresetOptions(
+  db: SyncDb, presetId: number, options: PresetOptions, now: Date,
+  hooks: { onRetentionChange?: () => Promise<void>; onStepsAdjusted?: (cards: number) => void } = {},
+): Promise<boolean> {
   const current = await readAnkiPreset(db, presetId);
   if (!current) return false;
   const row = (await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', presetId))!;
@@ -145,6 +231,19 @@ export async function setAnkiPresetOptions(db: SyncDb, presetId: number, options
   if (!sameSteps(options.learnSteps, was.learnSteps)) set[F.learnSteps] = options.learnSteps.length ? [packedFloatsField(options.learnSteps)] : [];
   if (!sameSteps(options.relearnSteps, was.relearnSteps)) set[F.relearnSteps] = options.relearnSteps.length ? [packedFloatsField(options.relearnSteps)] : [];
   if (Object.keys(set).length === 0) return true;
-  await writeConfig(db, presetId, withFields(row.config, set), now, set[F.desiredRetention] ? onRetentionChange : undefined);
+  const next = withFields(row.config, set);
+  await writeConfig(db, presetId, next, now, async () => {
+    // As Anki's deck options do, a card partway through its steps keeps the step it had reached
+    // (`adjust_remaining_steps_in_deck`), in every deck on the preset.
+    if (set[F.learnSteps] || set[F.relearnSteps]) {
+      const steps = (c: Uint8Array) => { const m = decodeMessage(c); return { learn: floats(m, F.learnSteps), relearn: floats(m, F.relearnSteps) }; };
+      let adjusted = 0;
+      for (const d of await db.all<{ id: number; kind: Uint8Array }>('SELECT id, kind FROM decks NOT INDEXED')) {
+        if (readDeckKind(d.kind)?.configId === presetId) adjusted += await adjustRemainingSteps(db, Number(d.id), steps(row.config), steps(next), now);
+      }
+      hooks.onStepsAdjusted?.(adjusted);
+    }
+    if (set[F.desiredRetention]) await hooks.onRetentionChange?.();
+  });
   return true;
 }

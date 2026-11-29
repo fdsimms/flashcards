@@ -50,6 +50,8 @@ describe('reading a collection', () => {
       showIntervals: false, showRemaining: false, flagLabels: { 1: 'Hard words' },
     });
     expect(collectionSettings(undefined)).toEqual({ dayStartsAtHour: 4, learnAheadMinutes: 20, newCardsIgnoreReviewLimit: false, applyAllParentLimits: false, loadBalancer: true, showIntervals: true, showRemaining: true });
+    // Auto Advance: 5 s on the question (a float, field 41), Show reminder (36), Answer Good (43), Wait for audio (44).
+    expect(readDeckConfig(hex('CD020000A040D80202E00201A00201')).autoAdvance).toEqual({ questionSecs: 5, answerSecs: 0, questionAction: 1, answerAction: 2, waitForAudio: true });
     // A deck's description (Deck.Normal field 4), which its overview shows.
     expect(readDeckKind(hex('0A06080122024869'))?.description).toBe('Hi');
     expect(readDeckKind(hex('0A020801'))?.description).toBeUndefined();

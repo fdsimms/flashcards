@@ -75,6 +75,9 @@ export interface Repo {
   /** Whether a revealed card can be swiped to answer it (right Good, left Again). Off by default; this phone's own. */
   swipeToRate(): Promise<boolean>;
   saveSwipeToRate(on: boolean): Promise<void>;
+  /** Review's taps and swipes, as saved (src/core/gestures.ts reads them, `gesturesFrom`); null before any are. */
+  gestures(): Promise<string | null>;
+  saveGestures(json: string): Promise<void>;
   /** Whether a card's romanization and translation show without a tap. Off by default; this phone's own. */
   showCardHints(): Promise<boolean>;
   saveShowCardHints(on: boolean): Promise<void>;
@@ -282,6 +285,9 @@ export class MemoryRepo implements Repo {
   async saveCollectionSettings(settings: CollectionSettings) { this.collectionSettingsValue = settings; }
   async swipeToRate() { return this.swipeToRateSetting; }
   async saveSwipeToRate(on: boolean) { this.swipeToRateSetting = on; }
+  gesturesSetting: string | null = null;
+  async gestures() { return this.gesturesSetting; }
+  async saveGestures(json: string) { this.gesturesSetting = json; }
   async showCardHints() { return this.showCardHintsSetting; }
   async saveShowCardHints(on: boolean) { this.showCardHintsSetting = on; }
   async askOwnHook() { return this.askOwnHookSetting; }

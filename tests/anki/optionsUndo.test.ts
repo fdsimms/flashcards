@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { redoChange, undoChange } from '../../src/anki/changeUndo';
 import { buildExport } from '../../src/anki/collection';
 import type { NoteStore } from '../../src/anki/noteService';
-import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveFilteredDeckRecorded, savePresetRecorded } from '../../src/anki/optionsUndo';
+import { choosePresetRecorded, emptyFilteredDeckRecorded, newPresetRecorded, rebuildFilteredDeckRecorded, renamePresetRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveDeckOwnRecorded, saveFilteredDeckRecorded, savePresetMoreRecorded, savePresetRecorded, useForSubdecksRecorded } from '../../src/anki/optionsUndo';
+import { countChooseReschedule, countRemoveReschedule, loadPresets, removePreset } from '../../src/anki/presetsService';
 import { loadPreset } from '../../src/anki/presetService';
 import { newFilteredDeck } from '../../src/core/filteredDeck';
 import { MemoryRepo } from '../../src/db/repo';
@@ -82,6 +83,20 @@ describe('Undo for Anki options, Scheduling and filtered decks', () => {
     await roundTrip(store, dump, change!, before);
   });
 
+  it("takes back one of Anki options' other groups, and a deck's own limits", async () => {
+    const { store, readIn, dump } = await franki();
+    const thai = await loadPreset(store, THAI, NOW);
+    const before = await dump();
+    const more = await savePresetMoreRecorded(store, THAI, thai.presetId, { buryNew: !thai.more.buryNew, leechThreshold: 4 }, 'burying options', readIn, NOW);
+    expect(more.change!.summary).toBe('Saved the burying options.');
+    await roundTrip(store, dump, more.change!, before);
+    const beforeOwn = await dump();
+    const own = await saveDeckOwnRecorded(store, THAI, { reviewLimit: 40, newToday: 12, desiredRetention: 0.8 }, { reschedule: true, refresh: readIn }, NOW);
+    expect(own.result.rescheduled).toBe(2);
+    expect(own.change!.summary).toBe(`Saved ${THAI}'s own settings and rescheduled 2 cards.`);
+    await roundTrip(store, dump, own.change!, beforeOwn);
+  });
+
   it('takes back a change to the scheduling settings', async () => {
     const { store, dump } = await franki();
     const before = await dump();
@@ -129,5 +144,55 @@ describe('Undo for Anki options, Scheduling and filtered decks', () => {
     const gathered = await runCustomStudyRecorded(store, '🧠 Trivia', { kind: 'previewNew', days: 365 }, readIn, NOW);
     expect(gathered.result.kind).toBe('deck');
     await roundTrip(store, dump, gathered.change!, before);
+  });
+});
+
+describe('Undo for presets', () => {
+  const LANGUAGES = '👅 Languages';
+  const TRIVIA = '🧠 Trivia';
+  const THAI_PRESET = 1794408857993;
+
+  it('takes back moving a deck to another preset, with the cards its retention rescheduled', async () => {
+    const { store, readIn, dump } = await franki();
+    const before = await dump();
+    const counted = await countChooseReschedule(store, TRIVIA, THAI_PRESET);
+    const { result, change } = await choosePresetRecorded(store, TRIVIA, THAI_PRESET, 'Thai preset', { reschedule: true, refresh: readIn }, NOW);
+    expect(result.rescheduled).toBe(counted);
+    expect((await loadPresets(store, TRIVIA)).current).toBe(THAI_PRESET);
+    expect((await store.listDeckParams()).get(TRIVIA)!.presetId).toBe(THAI_PRESET);
+    await roundTrip(store, dump, change!, before);
+  });
+
+  it('takes back a new preset, the preset itself included, and a rename and a use for subdecks', async () => {
+    const { store, readIn, dump } = await franki();
+    const before = await dump();
+    const made = await newPresetRecorded(store, TRIVIA, ' Trivia ', null, { reschedule: false, refresh: readIn }, NOW);
+    const view = await loadPresets(store, TRIVIA);
+    expect(view.presets.find((p) => p.id === view.current)).toMatchObject({ name: 'Trivia', decks: [TRIVIA] });
+    await roundTrip(store, dump, made.change!, before);
+    const beforeRename = await dump();
+    const renamed = await renamePresetRecorded(store, THAI_PRESET, 'Thai', readIn, NOW);
+    await roundTrip(store, dump, renamed.change!, beforeRename);
+    const beforeSubdecks = await dump();
+    const sub = await useForSubdecksRecorded(store, LANGUAGES, { reschedule: false, refresh: readIn }, NOW);
+    expect(sub.result.decks).toBe(1);
+    expect((await loadPresets(store, THAI)).current).toBe(1);
+    await roundTrip(store, dump, sub.change!, beforeSubdecks);
+  });
+
+  it('refuses a name that is empty or taken, and removing Default', async () => {
+    const { store, readIn } = await franki();
+    await expect(newPresetRecorded(store, TRIVIA, '  ', null, { reschedule: false, refresh: readIn }, NOW)).rejects.toThrow('Enter a name');
+    await expect(newPresetRecorded(store, TRIVIA, 'thai PRESET', null, { reschedule: false, refresh: readIn }, NOW)).rejects.toThrow('A preset called "Thai preset" already exists.');
+    await expect(renamePresetRecorded(store, THAI_PRESET, 'default', readIn, NOW)).rejects.toThrow('already exists');
+    await expect(removePreset(store, 1, { reschedule: false, refresh: readIn }, NOW)).rejects.toThrow("can't be removed");
+  });
+
+  it('removes a preset, its decks moving to Default, rescheduling the number it said', async () => {
+    const { store, readIn } = await franki();
+    const counted = await countRemoveReschedule(store, THAI_PRESET);
+    expect((await removePreset(store, THAI_PRESET, { reschedule: true, refresh: readIn }, NOW)).rescheduled).toBe(counted);
+    expect((await loadPresets(store, THAI)).presets.map((p) => p.id)).toEqual([1]);
+    expect((await store.listDeckParams()).get(THAI)!.presetId).toBe(1);
   });
 });

@@ -8,7 +8,7 @@ import { skillCardIds } from '../core/skillTag';
 import { GURU_INTERVAL_DAYS, parseGateCap } from '../core/progress';
 import { deckHasAspectLanguage } from '../core/aspectCheck';
 import { deckHasForms } from '../core/forms';
-import { newCardOrderOf } from '../core/newCardOrder';
+import { deckPresetOf } from '../core/deckPreset';
 import { paramsForDeck } from '../core/scheduler';
 import { goalTarget, goalTurnedOff } from '../core/dailyGoal';
 import type { DeckParams, DeckSettings, Note } from '../core/types';
@@ -23,7 +23,6 @@ import { DeckDailyLimits } from './DeckDailyLimits';
 import { tuneDeck, turnGoalOff } from './dailyGoals';
 import { DeckFontOptions } from './DeckFontOptions';
 import { DeckFormsOptions } from './DeckFormsOptions';
-import { DeckNewCardOrder } from './DeckNewCardOrder';
 import { DeckBatchOptions } from './DeckBatchOptions';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
@@ -31,7 +30,7 @@ import { Card, Field, Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_G
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
-/** Settings made in the app for one deck: the progress gate, new card order, Anki options, skill cards, forms practice, lookalike words and recordings. */
+/** Settings made in the app for one deck: the progress gate, Anki options, skill cards, forms practice, lookalike words and recordings. */
 export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const c = useTheme();
@@ -66,7 +65,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       await saving.current; // a reload after a failed save reads what the saves still queued wrote
       const [all, cards, notes, params] = await Promise.all([repo.listDeckSettings(), repo.listCards(deck), repo.listNotes(), repo.listDeckParams()]);
       setFiltered(!!paramsForDeck(deck, params)?.filtered);
-      setHasPreset(!!newCardOrderOf(deck, params));
+      setHasPreset(!!deckPresetOf(deck, params));
       setScripts(deckScripts(deck, notes));
       setAllNotes(notes);
       setAspectApplies(deckHasAspectLanguage(deck, notes));
@@ -188,7 +187,6 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
           {goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={(patch) => save({ ...settings, ...patch })} retune={retune} turnOff={turnGoalOffHere} /> : gateSection}
         </View>
         {goalShown ? gateSection : null}
-        {filtered ? null : <DeckNewCardOrder repo={repo} deck={deck} />}
         {!filtered && !hasPreset && settings ? <DeckDailyLimits settings={settings} onChange={(patch) => save({ ...settings, ...patch })} newSetByGoal={settings.dailyGoal !== undefined && target === 'own'} /> : null}
         {filtered ? null : (
           <Group>

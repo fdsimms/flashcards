@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardDocument, fieldIsEmpty, holdMediaAutoplay, playSoundScript, replayScript, soundFiles, renderTemplate, renderTemplateCard, sideAudio, soundTapped, START_AUTOPLAY, templateOrdinals } from '../../src/core/template';
+import { cardDocument, fieldIsEmpty, holdMediaAutoplay, pageAudioMessage, playSoundScript, replayScript, soundFiles, renderTemplate, renderTemplateCard, sideAudio, soundTapped, START_AUTOPLAY, templateOrdinals } from '../../src/core/template';
 import type { Note, NoteType } from '../../src/core/types';
 import vectors from '../fixtures/anki/template-vectors.json';
 
@@ -272,9 +272,14 @@ describe('autoplay', () => {
   /** Runs a page's player script with a stand-in Audio, and says which files played, in order. `shown` runs START_AUTOPLAY, as the app does once the page is on screen. */
   function runPlayer(page: string, shown = true, app?: { postMessage(data: string): void }) {
     const played: string[] = [];
-    const players: { file: string; onended?: () => void; paused: boolean; pause(): void; play(): void }[] = [];
+    const players: { file: string; onended?: () => void; paused: boolean; pause(): void; play(): void; listeners: Record<string, (() => void)[]>; emit(ev: string): void }[] = [];
     function Audio(this: (typeof players)[number], file: string) {
-      Object.assign(this, { file, paused: false, pause() { this.paused = true; }, play() { played.push(file); } });
+      const listeners: Record<string, (() => void)[]> = {};
+      Object.assign(this, {
+        file, paused: false, listeners, pause() { this.paused = true; }, play() { played.push(file); },
+        addEventListener(ev: string, fn: () => void) { (listeners[ev] ??= []).push(fn); },
+        emit(ev: string) { for (const fn of listeners[ev] ?? []) fn(); },
+      });
       players.push(this);
     }
     const files = [...page.matchAll(/data-sound="([^"]+)"/g)].map((m) => m[1]);
@@ -288,6 +293,17 @@ describe('autoplay', () => {
     return { played, players, playSound, tapSound, window, start };
   }
   const opts = { css: '', ord: 0, dark: false };
+
+  it('tells the app when each sound starts and ends, for Auto Advance to wait on', () => {
+    const sent: string[] = [];
+    const { players, playSound } = runPlayer(cardDocument('[sound:a.mp3]', { ...opts, autoplay: false }), true, { postMessage: (d) => sent.push(d) });
+    playSound('a.mp3');
+    players[0].emit('playing');
+    players[0].emit('ended');
+    expect(sent.map(pageAudioMessage)).toEqual(['start', 'end']);
+    expect(pageAudioMessage('{"sound":"a.mp3"}')).toBeUndefined();
+    expect(pageAudioMessage('not json')).toBeUndefined();
+  });
 
   it("plays each of a side's sounds in turn, as Anki does", () => {
     const { played, players } = runPlayer(cardDocument('[sound:word.mp3] a sentence [sound:sentence.mp3]', { ...opts, autoplay: true }));

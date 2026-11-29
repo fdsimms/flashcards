@@ -13,6 +13,8 @@ const NOW = new Date(2026, 10, 11, 12);
 interface Vector {
   name: string;
   preset: number;
+  /** A deck whose own retention changed, rather than the preset's. */
+  deck?: number;
   retention: number;
   reschedule: boolean;
   setup: string[];
@@ -35,16 +37,15 @@ async function kept(v: Vector) {
 
 // Card data is compared as JSON, not text: Anki writes 1.0 where JavaScript writes 1, and reads either.
 const comparable = (r: any) => ({ ...r, data: JSON.parse(r.data || '{}') });
-const before = (v: Vector) => VECTORS.find((w) => w.setup.join() === v.setup.join() && !w.reschedule && w.preset === v.preset);
 
 describe('a retention change in the kept collection, as Anki writes it', () => {
   for (const v of VECTORS) {
     it(v.name, async () => {
       const db = await kept(v);
-      const counted = await countRetentionReschedule(db, v.preset);
+      const counted = await countRetentionReschedule(db, v.preset, v.deck);
       let result!: { rescheduled: number };
       await db.transaction(async () => {
-        result = await applyRetentionChange(db, { presetId: v.preset, retention: v.retention, reschedule: v.reschedule, today: v.today, nextDayStartSecs: v.nextDayAt }, NOW);
+        result = await applyRetentionChange(db, { presetId: v.preset, deckId: v.deck, retention: v.retention, reschedule: v.reschedule, today: v.today, nextDayStartSecs: v.nextDayAt }, NOW);
       });
       const rows = await db.all<any>('SELECT id, did, odid, odue, type, queue, due, ivl, factor, reps, lapses, data FROM cards ORDER BY id');
       expect(rows.map(comparable)).toEqual(v.rows.map(comparable));

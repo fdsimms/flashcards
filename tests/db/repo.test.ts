@@ -12,6 +12,10 @@ describe('repo', () => {
     expect(await repo.swipeToRate()).toBe(false);
     await repo.saveSwipeToRate(true);
     expect(await repo.swipeToRate()).toBe(true);
+    // Taps and swipes are kept as saved, null before any are.
+    expect(await repo.gestures()).toBeNull();
+    await repo.saveGestures('{"swipeRight":"easy"}');
+    expect(await repo.gestures()).toBe('{"swipeRight":"easy"}');
   });
 
   it('shows a card\'s romanization and translation only on a tap until the setting is turned on', async () => {

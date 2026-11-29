@@ -45,16 +45,6 @@ export function lastAnswerOf(entries: readonly RevlogEntryLite[]): LastAnswer | 
   return last;
 }
 
-/** How many real answers count toward the card's memory state: the ones after its latest Forget. */
-export function answersSinceReset(entries: readonly RevlogEntryLite[]): number {
-  let n = 0;
-  for (const e of [...entries].sort((a, b) => a.id - b.id)) {
-    if (e.ease > 0 && !(e.type === 3 && e.factor === 0)) n++;
-    else if (e.type === 4 && e.factor === 0) n = 0;
-  }
-  return n;
-}
-
 /**
  * The days a card is rescheduled to, counted from its last answer: FSRS's interval at the new
  * retention, at least past the previous interval as an answer's is, then placed by the load

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SyncClient, type HttpPost } from '../../../src/anki/sync/client';
 import { setAnkiDeckCollapsed } from '../../../src/anki/deckWrites';
 import { setAnkiNoteTypeLook } from '../../../src/anki/notetypeWrites';
-import { setAnkiNewMix } from '../../../src/anki/presetWrites';
+import { setAnkiPresetMore } from '../../../src/anki/presetWrites';
 import { deckConfigJson } from '../../../src/anki/sync/deckConfigRow';
 import { prepareForUpload, syncCollection } from '../../../src/anki/sync/collectionSync';
 import type { CardEntry, SyncMeta } from '../../../src/anki/sync/protocol';
@@ -217,7 +217,7 @@ describe('syncing the kept collection', () => {
     const db = await collection();
     const id = (await db.first<{ id: number }>('SELECT id FROM deck_config ORDER BY id LIMIT 1'))!.id;
     const before = await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', id);
-    expect(await setAnkiNewMix(db, id, 1, new Date(NOW - 60_000))).toBe(true);
+    expect(await setAnkiPresetMore(db, id, { newMix: 1 }, new Date(NOW - 60_000))).toBe(true);
     const col = await colRow(db);
     const s = fakeServer(quietRoutes(col, { 'sync/meta': () => meta({ mod: col.mod - 1000 }, col) }));
     expect(await syncCollection(db, s.client, () => NOW)).toMatchObject({ kind: 'synced' });

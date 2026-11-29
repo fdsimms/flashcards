@@ -78,7 +78,7 @@ export async function localMeta(db: SyncDb): Promise<Local & { empty: boolean }>
 
 /**
  * Rows marked as changed here that only a full upload can send. Decks and presets changed here
- * (a deck made, renamed or collapsed on the deck list, a preset's new card order) are sent in
+ * (a deck made, renamed or collapsed on the deck list, a preset's options) are sent in
  * applyChanges, deleted decks as graves, and so is a note type (its templates or styling edited
  * here, `notetypeWrites.ts`), but only with Anki's collation: its fields and templates can't be
  * read without it. (Tags can't be read at all without the collation.)

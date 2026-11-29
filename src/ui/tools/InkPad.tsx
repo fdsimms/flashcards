@@ -98,7 +98,7 @@ export function InkPad({ strokes, onChange, width, height, guide, guideStrokes, 
 }
 
 /** Finished strokes: memoized, so a move of the finger redraws only the stroke under it. */
-const Ink = React.memo(function Ink({ strokes, color, width }: { strokes: Stroke[]; color: string; width: number }) {
+export const Ink = React.memo(function Ink({ strokes, color, width }: { strokes: Stroke[]; color: string; width: number }) {
   return <>{strokes.map((s, i) => <Path key={i} d={strokePath(s)} stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}</>;
 });
 
