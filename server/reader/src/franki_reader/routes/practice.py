@@ -66,6 +66,8 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(422, "A sentence is checked for a word: send `word`.")
         if body.kind == "translate" and not body.english.strip():
             raise HTTPException(422, "A translation is checked against `english`: send it.")
+        if body.kind == "frame" and not body.english.strip():
+            raise HTTPException(422, "A pattern is checked against the `english` it says: send it.")
         request = production.AttemptRequest(
             body.language,
             body.kind,

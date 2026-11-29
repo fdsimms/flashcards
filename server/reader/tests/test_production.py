@@ -286,3 +286,55 @@ def test_needs_the_passphrase() -> None:
     app, text_id = client()
     assert app.post("/api/production/check", json={}).status_code == 401
     assert app.post(f"/api/texts/{text_id}/retell", json={"attempt": "x"}).status_code == 401
+
+
+# ==== A sentence pattern ====
+
+FRAME = AttemptRequest("th", "frame", "ขอ___หน่อย", english="Can I have ___?", meaning="food, thing")
+FRAME_JUDGED = {
+    "verdict": "almost",
+    "corrected": "ขอ___ด้วย",
+    "english": "Could I have ___ too?",
+    "notes": ["ด้วย asks for more of something."],
+    "hints": ["The ending says please, not also."],
+}
+
+
+def test_a_pattern_is_asked_with_its_english_and_the_kinds_of_word_that_fill_it() -> None:
+    message = attempt_message(FRAME)
+    assert "Language: Thai" in message
+    assert "Meant to say: Can I have ___?" in message
+    assert "Kinds of word that go in the gap: food, thing" in message
+    assert "The learner wrote: ขอ___หน่อย" in message
+
+
+def test_a_corrected_pattern_keeps_its_gap_once() -> None:
+    assert clean_attempt(FRAME_JUDGED, FRAME) is not None
+    for corrected in ("ขอน้ำด้วย", "ขอ___และ___ด้วย"):
+        assert clean_attempt({**FRAME_JUDGED, "corrected": corrected}, FRAME) is None
+    assert clean_attempt({**FRAME_JUDGED, "english": "Could I have water too?"}, FRAME) is None
+
+
+def test_a_right_pattern_is_returned_as_written() -> None:
+    answer = clean_attempt({**FRAME_JUDGED, "verdict": "right", "corrected": "x"}, FRAME)
+    assert answer is not None and answer["corrected"] == "ขอ___หน่อย" and answer["hints"] == []
+
+
+def test_claude_checks_a_pattern_with_the_pattern_prompt() -> None:
+    fake = FakeClient(response("end_turn", json.dumps(FRAME_JUDGED)))
+    answer, _ = finish(claude_attempt(fake)(FRAME))  # type: ignore[arg-type]
+    assert answer["corrected"] == "ขอ___ด้วย"
+    assert "sentence pattern" in fake.calls[0]["system"]
+
+
+def test_a_pattern_is_checked_against_its_english() -> None:
+    async def check(request: AttemptRequest) -> tuple[dict[str, Any], Usage]:
+        return FRAME_JUDGED, COST
+
+    app, _ = client(check)
+    body = {"kind": "frame", "language": "th", "attempt": "ขอ___หน่อย", "meaning": "food"}
+    assert app.post("/api/production/check", json=body, headers=AUTH).status_code == 422
+    got = app.post(
+        "/api/production/check", json={**body, "english": "Can I have ___?"}, headers=AUTH
+    )
+    assert got.status_code == 200 and got.json() == FRAME_JUDGED

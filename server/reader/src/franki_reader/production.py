@@ -31,7 +31,8 @@ MAX_WORDS = 4  # words from the text a retelling could have used
 
 VERDICTS = ("right", "almost", "wrong")
 Verdict = Literal["right", "almost", "wrong"]
-Kind = Literal["sentence", "translate"]
+Kind = Literal["sentence", "translate", "frame"]
+GAP = "___"  # where a sentence pattern's word goes, as the owner types it
 
 _JUDGE = (
     'Give `verdict`: "right" (correct, and something a native speaker would say), "almost" '
@@ -50,6 +51,15 @@ _JUDGE = (
     "after a preposition) and never gives the fix: it contains no word of the language that is in "
     "`corrected` and not in their writing. For a right answer, no hints. Never mark the learner down for wording that differs from what you would "
     "have written, as long as it is correct and natural. Do not use em dashes."
+)
+
+FRAME_SYSTEM = (
+    "You are a native-speaker tutor. The learner wrote a sentence pattern in the language for an "
+    "everyday phrase, with ___ where a word goes (any word of the kinds named fills it), to say the "
+    "English given. Judge whether a native speaker would say it that way in everyday speech, "
+    "polite but not formal, with such a word in the gap, and whether it says what the English "
+    "says. Keep ___ exactly once in `corrected` and in `english`, in the same place the meaning "
+    "puts the word. " + _JUDGE
 )
 
 SENTENCE_SYSTEM = (
@@ -151,6 +161,9 @@ def attempt_message(request: AttemptRequest) -> str:
     lines = [f"Language: {LANGUAGES[request.language].name}"]
     if request.kind == "sentence":
         lines.append(f"The word: {request.word} ({request.meaning})")
+    elif request.kind == "frame":
+        lines.append(f"Meant to say: {request.english}")
+        lines.append(f"Kinds of word that go in the gap: {request.meaning}")
     else:
         lines.append(f"Asked to say: {request.english}")
         lines.append(f"Written for the exercise: {request.reference}")
@@ -273,6 +286,11 @@ def clean_attempt(answer: dict[str, Any], request: AttemptRequest) -> dict[str, 
     if judged is None:
         return None
     # A sentence that doesn't use the word isn't right, however good it is otherwise.
+    # A pattern's correction keeps its gap, once, or it can't be used in its place.
+    if request.kind == "frame" and (
+        judged["corrected"].count(GAP) != 1 or judged["english"].count(GAP) != 1
+    ):
+        return None
     used = answer.get("used_word") is not False or request.kind != "sentence"
     if not used and judged["verdict"] == "right":
         judged["verdict"] = "almost"
@@ -354,7 +372,9 @@ async def ask_structured(
 
 def claude_attempt(client: anthropic.AsyncAnthropic) -> CheckAttempt:
     async def check(request: AttemptRequest) -> tuple[dict[str, Any], Usage]:
-        system = SENTENCE_SYSTEM if request.kind == "sentence" else TRANSLATE_SYSTEM
+        system = {"sentence": SENTENCE_SYSTEM, "frame": FRAME_SYSTEM}.get(
+            request.kind, TRANSLATE_SYSTEM
+        )
         answer, used = await ask_structured(client, system, attempt_message(request), SCHEMA)
         cleaned = clean_attempt(answer, request)
         if cleaned is None:

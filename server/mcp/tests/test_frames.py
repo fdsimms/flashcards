@@ -84,7 +84,7 @@ async def test_lists_the_apps_frames_and_what_a_language_lacks(client):
     go = next(f for f in th["frames"] if f["id"] == "go-to")
     assert go["pattern"]["text"] == "อยากไป_"
     # A frame Japanese lacks says so with no pattern.
-    assert next(f for f in (await call(client, "list_frames", language="ja"))["frames"] if f["id"] == "could-you")["pattern"] is None
+    assert next(f for f in (await call(client, "list_frames", language="ja"))["frames"] if f["id"] == "help")["pattern"] is None
     assert "not a language" in await call_error(client, "list_frames", language="klingon")
 
 
