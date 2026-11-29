@@ -38,6 +38,8 @@ class SearchOut(BaseModel):
 class LinkIn(BaseModel):
     # A feed's address or an Apple Podcasts link (a show's, or an episode's with ?i=).
     link: str = Field(min_length=1, max_length=1000)
+    # The language the show is being used in, to say which episodes are on the shelf already.
+    language: Code | None = None
 
 
 class EpisodeOut(BaseModel):
@@ -51,6 +53,10 @@ class EpisodeOut(BaseModel):
     # About what transcribing it would cost; null when it has a transcript, its length isn't
     # known, or Azure isn't set up.
     transcribe_usd: float | None = None
+    # The text it already is on the shelf (in the language asked for), and whether that text is
+    # still being translated and glossed.
+    text_id: int | None = None
+    preparing: bool = False
 
 
 class TranscriptStateOut(BaseModel):
@@ -168,6 +174,11 @@ def router(ctx: AppContext) -> APIRouter:
         except podcast.PodcastRefused as e:
             raise HTTPException(422, str(e)) from e
         made = podcast_store.transcribed(engine.conn, feed.url)
+        shelf = (
+            podcast_store.added(engine.conn, feed.url, language_of(body.language))
+            if body.language
+            else {}
+        )
         return EpisodesOut(
             show=show_of(feed),
             episodes=[
@@ -187,6 +198,8 @@ def router(ctx: AppContext) -> APIRouter:
                         and e.seconds <= MAX_SECONDS
                         else None
                     ),
+                    text_id=shelf[e.guid][0] if e.guid in shelf else None,
+                    preparing=shelf[e.guid][1] if e.guid in shelf else False,
                 )
                 for e in feed.episodes
             ],
@@ -292,6 +305,12 @@ def router(ctx: AppContext) -> APIRouter:
         "/api/podcasts", status_code=202, dependencies=authed, response_model=PodcastAddedOut
     )
     async def add(body: EpisodeIn) -> PodcastAddedOut:
+        # An episode already on the shelf is not made twice, so a batch that is run again after a
+        # failure doesn't pay for the ones that went through.
+        language = language_of(body.language)
+        have = podcast_store.added(engine.conn, body.feed, language).get(body.guid)
+        if have is not None:
+            return PodcastAddedOut(id=have[0])
         feed, episode, cues = await episode_of(body)
         try:
             text_id = engine.add_podcast(language_of(body.language), feed, episode, cues)

@@ -84,7 +84,9 @@ describe('moving words that are only in Franki into the Anki collection', () => 
     expect(note.tags).toBe(' oceania ');
     const row = (await db.first<any>('SELECT id, did, type, queue, due, ivl, reps, lapses, data FROM cards WHERE nid = ?', note.id))!;
     const crt = (await db.first<{ crt: number }>('SELECT crt FROM col'))!.crt;
-    const clock = { crt, dayStartsAtHour: 4 };
+    // The collection's own offset, as the move reads it: left out, the day number falls back to this machine's zone and is a day off in some.
+    const offsetRow = await db.first<{ val: Uint8Array }>("SELECT val FROM config WHERE KEY = 'creationOffset'");
+    const clock = { crt, dayStartsAtHour: 4, ...(offsetRow ? { creationOffset: Number(new TextDecoder().decode(offsetRow.val)) } : {}) };
     expect(row).toMatchObject({ type: 2, queue: 2, ivl: card.sched.scheduledDays, reps: card.sched.reps, lapses: card.sched.lapses });
     expect(row.due).toBe(ankiDayNumber(Math.floor(Date.parse(card.sched.due) / 1000), clock));
     expect(JSON.parse(row.data)).toMatchObject({ s: Number(card.sched.stability.toFixed(4)), d: Number(card.sched.difficulty.toFixed(3)), lrt: Math.floor(ANSWERS[3][0].getTime() / 1000) });

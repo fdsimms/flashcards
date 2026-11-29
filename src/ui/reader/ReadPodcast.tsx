@@ -6,16 +6,21 @@ import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/langua
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
 import { canPick, episodeRowDetail, hasNewEpisode, isLink, newestWithTranscript, rememberShow, transcribeAsk, transcriptsLabel, type RememberedShow } from '../../reader/podcasts';
 import { loadShows, saveShows } from '../../reader/podcastStorage';
+import { canPick as canSelect, itemState, MAX_BATCH, prepareLabel, skippedNote, toggled } from '../../reader/library';
 import { prefs } from '../../reader/storage';
 import { videoLength } from '../../reader/video';
 import type { SharedItem } from '../../core/shareInbox';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Group, Help, Loading, Meter, NavRow, Screen, Select } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Meter, NavRow, Screen, Select, TextButton } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { BatchProgress, BatchReview } from './LibraryBatch';
+import { usePrepareBatch } from './usePrepareBatch';
 
 /** How often a transcription is asked about while Azure works. */
 const TRANSCRIBE_POLL_MS = 4000;
+/** How often the list asks which episodes are done while any is being prepared. */
+const PREPARING_POLL_MS = 5000;
 
 type Step =
   | { kind: 'find' }
@@ -41,6 +46,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
   const [newer, setNewer] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const batch = usePrepareBatch();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const name = glossInfo(language).name;
   const on = prefs().podcasts;
@@ -53,7 +60,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
       if (!live) return;
       setRemembered(list);
       for (const show of list) {
-        api.podcastEpisodes(show.feed).then((got) => {
+        api.podcastEpisodes(language, show.feed).then((got) => {
           if (live && hasNewEpisode(show, newestWithTranscript(got.episodes))) setNewer((s) => new Set(s).add(show.feed));
         }, () => undefined);
       }
@@ -69,7 +76,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
     setBusy('show');
     setError(null);
     try {
-      const listed = await api.podcastEpisodes(link);
+      const listed = await api.podcastEpisodes(language, link);
       // An Apple Podcasts link to an episode goes straight to its check.
       if (listed.picked) await check(listed, listed.picked);
       else setStep({ kind: 'episodes', listed });
@@ -166,6 +173,48 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
     }
   };
 
+  // While an episode is being translated and glossed, its row asks again for whether it's ready.
+  const listedShow = step.kind === 'episodes' ? step.listed : null;
+  const anyPreparing = !!listedShow?.episodes.some((e) => e.preparing);
+  useEffect(() => {
+    if (!listedShow || !anyPreparing) return;
+    const feed = listedShow.show.feed;
+    const timer = setInterval(() => {
+      api.podcastEpisodes(language, feed).then((got) => setStep((now) => (now.kind === 'episodes' && now.listed.show.feed === feed ? { kind: 'episodes', listed: got } : now)), () => undefined);
+    }, PREPARING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [api, language, listedShow?.show.feed, anyPreparing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const checkPicked = (listed: PodcastEpisodes) => {
+    if (!picked?.size || batch.phase !== 'idle') return;
+    setError(null);
+    const feed = listed.show.feed;
+    void batch.check(listed.episodes.filter((e) => picked.has(e.guid)).map((e) => ({
+      key: e.guid,
+      title: e.title,
+      check: async () => {
+        const found = await api.podcastPreview(language, feed, e.guid);
+        return { seconds: found.seconds, cost_usd: found.cost_usd, coverage: found.coverage };
+      },
+      add: async () => { await api.addPodcast(language, feed, e.guid); },
+    })));
+  };
+
+  const preparePicked = async (listed: PodcastEpisodes) => {
+    const added = await batch.prepare();
+    if (added) {
+      const { show, episodes } = listed;
+      saveShows(rememberShow(remembered, { title: show.title, author: show.author, feed: show.feed, artwork: show.artwork, usedAt: Date.now(), newestGuid: newestWithTranscript(episodes) }));
+      haptic.success();
+    }
+    setPicked(null);
+    try {
+      setStep({ kind: 'episodes', listed: await api.podcastEpisodes(language, listed.show.feed) });
+    } catch {
+      // The rows keep their old state until the next poll or visit.
+    }
+  };
+
   if (!on) {
     return (
       <Screen title="A podcast" largeTitle={false} toolbar={toolbar}>
@@ -180,7 +229,11 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
   const footer = step.kind === 'preview'
     ? <Button label="Add to shelf" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
     : step.kind === 'episodes'
-      ? <Button label="Back to search" variant="secondary" onPress={() => { setError(null); setStep({ kind: 'find' }); }} />
+      ? picked
+        ? batch.phase === 'review'
+          ? <Button label={prepareLabel(batch.checked.length)} onPress={() => void preparePicked(step.listed)} />
+          : <Button label={picked.size ? `Check ${picked.size}` : 'Pick episodes'} onPress={() => checkPicked(step.listed)} busy={batch.phase !== 'idle'} busyLabel={batch.phase === 'adding' ? 'Preparing' : 'Checking'} disabled={!picked.size || batch.phase !== 'idle'} />
+        : <Button label="Back to search" variant="secondary" onPress={() => { setError(null); setStep({ kind: 'find' }); }} />
       : <Button label={isLink(query) ? 'Open' : 'Search'} onPress={search} busy={busy === 'search' || busy === 'show'} busyLabel={isLink(query) ? 'Opening' : 'Searching'} disabled={!query.trim() || busy !== null} />;
 
   return (
@@ -229,18 +282,17 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
                 <Loading />
               </Card>
             ) : (
-              <Group>
-                {step.listed.episodes.map((e, i) => (
-                  <NavRow
-                    key={e.guid}
-                    first={i === 0}
-                    label={e.title}
-                    detail={episodeRowDetail(e, new Date())}
-                    disabled={!canPick(e)}
-                    onPress={() => (e.transcript ? void check(step.listed, e.guid) : askTranscribe(step.listed, e))}
-                  />
-                ))}
-              </Group>
+              <EpisodeList
+                listed={step.listed}
+                picked={picked}
+                batch={batch}
+                busy={busy !== null}
+                onPick={(guid) => setPicked((p) => (p ? toggled(p, guid) : p))}
+                onSelect={() => { setError(null); setPicked(new Set()); }}
+                onStopSelecting={() => { batch.cancel(); setPicked(null); }}
+                onOpen={(e) => (e.transcript ? void check(step.listed, e.guid) : askTranscribe(step.listed, e))}
+                onOpenText={(id) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id) } }); }}
+              />
             )
           )
         ) : (
@@ -248,6 +300,67 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
         )}
       </ScrollView>
     </Screen>
+  );
+}
+
+type BatchState = ReturnType<typeof usePrepareBatch>;
+
+/**
+ * A show's episodes (docs/read-and-listen/architecture.md, "Playlists"): each says whether it's on the
+ * shelf, being prepared, or not asked for yet, and a tap on one that isn't opens its check as before.
+ * Select several picks up to `MAX_BATCH` with a transcript, checks them all for a total price, then
+ * prepares them one after another.
+ */
+function EpisodeList({ listed, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText }: {
+  listed: PodcastEpisodes;
+  picked: ReadonlySet<string> | null;
+  batch: BatchState;
+  busy: boolean;
+  onPick: (guid: string) => void;
+  onSelect: () => void;
+  onStopSelecting: () => void;
+  onOpen: (e: PodcastEpisodes['episodes'][number]) => void;
+  onOpenText: (id: number) => void;
+}) {
+  if (batch.phase === 'checking' || batch.phase === 'adding') {
+    return <BatchProgress label={batch.phase === 'checking' ? 'Checking episodes' : 'Preparing episodes'} done={batch.progress.done} total={batch.progress.total} />;
+  }
+  if (batch.phase === 'review') {
+    return (
+      <>
+        <BatchReview checked={batch.checked} skipped={batch.skipped} />
+        <TextButton label="Not now" onPress={batch.cancel} />
+      </>
+    );
+  }
+  const now = new Date();
+  const left = skippedNote(batch.skipped);
+  return (
+    <>
+      {picked ? (
+        <>
+          <Help>{`Pick up to ${MAX_BATCH} episodes. Nothing is translated until you've seen the price.`}</Help>
+          <TextButton label="Cancel" onPress={onStopSelecting} />
+        </>
+      ) : (
+        <TextButton label="Select several" icon="checkmark.circle" onPress={onSelect} disabled={busy} />
+      )}
+      {left ? <Help>{left}</Help> : null}
+      <Group>
+        {listed.episodes.map((e, i) => {
+          const state = itemState({ textId: e.text_id, preparing: e.preparing });
+          const detail = episodeRowDetail(e, now);
+          if (picked) {
+            const can = e.transcript && canSelect(state, picked, e.guid);
+            const note = state === 'ready' ? 'On your shelf' : state === 'preparing' ? 'Being prepared' : !e.transcript ? 'Transcribe it first' : null;
+            return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join(' · ')} checked={picked.has(e.guid)} disabled={!can} onPress={() => onPick(e.guid)} />;
+          }
+          if (state === 'preparing') return <NavRow key={e.guid} first={i === 0} label={e.title} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} />;
+          if (state === 'ready' && e.text_id != null) return <NavRow key={e.guid} first={i === 0} label={e.title} detail={`On your shelf · ${detail}`} onPress={() => onOpenText(e.text_id as number)} />;
+          return <NavRow key={e.guid} first={i === 0} label={e.title} detail={detail} disabled={!canPick(e)} onPress={() => onOpen(e)} />;
+        })}
+      </Group>
+    </>
   );
 }
 

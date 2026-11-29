@@ -2420,6 +2420,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/videos/shelf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shelf
+         * @description Which of a playlist's videos are on the shelf already, so the list can say so.
+         */
+        post: operations["shelf_api_videos_shelf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/videos/preview": {
         parameters: {
             query?: never;
@@ -2885,6 +2905,13 @@ export interface components {
             transcribed: boolean;
             /** Transcribe Usd */
             transcribe_usd?: number | null;
+            /** Text Id */
+            text_id?: number | null;
+            /**
+             * Preparing
+             * @default false
+             */
+            preparing: boolean;
         };
         /** EpisodesOut */
         EpisodesOut: {
@@ -3372,6 +3399,8 @@ export interface components {
         LinkIn: {
             /** Link */
             link: string;
+            /** Language */
+            language?: ("th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok") | null;
         };
         /** ListenIn */
         ListenIn: {
@@ -3969,6 +3998,33 @@ export interface components {
             } | null;
             /** Register */
             register?: ("casual" | "everyday" | "formal") | null;
+        };
+        /** ShelfIn */
+        ShelfIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Ids */
+            ids: string[];
+        };
+        /**
+         * ShelfOut
+         * @description Which of the videos asked about are on the shelf already.
+         */
+        ShelfOut: {
+            /** Videos */
+            videos: components["schemas"]["ShelfVideoOut"][];
+        };
+        /** ShelfVideoOut */
+        ShelfVideoOut: {
+            /** Video Id */
+            video_id: string;
+            /** Text Id */
+            text_id: number;
+            /** Preparing */
+            preparing: boolean;
         };
         /** ShowOut */
         ShowOut: {
@@ -9354,6 +9410,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shelf_api_videos_shelf_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShelfIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfOut"];
                 };
             };
             /** @description Validation Error */

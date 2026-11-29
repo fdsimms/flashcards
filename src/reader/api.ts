@@ -1020,11 +1020,14 @@ export function createApi(
     // `captions` is what the phone read from YouTube (youtubeCaptions.ts): the server can't ask for them.
     videoPreview: (language: GlossLanguage, link: string, captions: VideoCaptions) => call<VideoPreview>('POST', '/api/videos/preview', { language, link, captions }),
     addVideo: (language: GlossLanguage, link: string, captions: VideoCaptions) => call<Schemas['VideoAddedOut']>('POST', '/api/videos', { language, link, captions }),
+    // Which of a playlist's videos are on the shelf already (and whether still being made).
+    videoShelf: (language: GlossLanguage, ids: string[]) => call<Schemas['ShelfOut']>('POST', '/api/videos/shelf', { language, ids }),
     // Podcasts (server/reader podcast.py): shows in Apple's directory, a show's episodes from its feed or an Apple
     // Podcasts link, then what adding an episode with a transcript would give, and adding it to the Your texts row.
     podcastSearch: (language: GlossLanguage, term: string) =>
       call<Schemas['SearchOut']>('GET', `/api/podcasts/search?language=${language}&term=${encodeURIComponent(term)}`),
-    podcastEpisodes: (link: string) => call<PodcastEpisodes>('POST', '/api/podcasts/episodes', { link }),
+    // `language` is the one the show is used in: each episode then says whether it is on the shelf already.
+    podcastEpisodes: (language: GlossLanguage, link: string) => call<PodcastEpisodes>('POST', '/api/podcasts/episodes', { link, language }),
     // An episode with no transcript, transcribed by Azure in the background (its price is the episode's `transcribe_usd`),
     // then asked about until it's ready.
     transcribePodcast: (language: GlossLanguage, feed: string, guid: string) =>

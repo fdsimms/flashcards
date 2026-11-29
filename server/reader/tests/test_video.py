@@ -169,6 +169,22 @@ def test_subtitles_with_no_words_are_refused_saying_why() -> None:
         assert r.status_code == 422 and "no words" in r.json()["detail"]
 
 
+def test_the_shelf_route_says_which_videos_are_added_and_adding_twice_makes_one() -> None:
+    e = engine(Translator())
+    body = {"language": "th", "link": f"https://youtu.be/{ID}", "captions": sent()}
+    ask = {"language": "th", "ids": [ID, "AAAAAAAAAAA"]}
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        assert c.post("/api/videos/shelf", json=ask, headers=AUTH).json() == {"videos": []}
+        first = c.post("/api/videos", json=body, headers=AUTH).json()["id"]
+        assert c.post("/api/videos", json=body, headers=AUTH).json()["id"] == first
+        [have] = c.post("/api/videos/shelf", json=ask, headers=AUTH).json()["videos"]
+        assert (have["video_id"], have["text_id"]) == (ID, first)
+        other = c.post("/api/videos/shelf", json={**ask, "language": "pl"}, headers=AUTH)
+        assert other.json() == {"videos": []}
+    asyncio.run(settle(e))
+    assert len(store.own_texts(e.conn, "th")) == 1
+
+
 def test_a_speaker_mark_starts_a_cue_of_its_own_and_is_never_joined_to_the_one_before() -> None:
     cues = video.timed([(0.0, 4.0, "สวัสดีค่ะ >> สวัสดีค่ะ"), (4.0, 2.0, ">> ครับ"), (6.0, 1.0, "ไป")])
     assert [(c.text, c.turn) for c in cues] == [

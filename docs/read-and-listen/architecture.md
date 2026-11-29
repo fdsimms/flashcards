@@ -2048,6 +2048,37 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   with the screen locked while Watch is open; leaving Watch stops it, and opening Watch stops
   whatever Up Next was playing (`claim`), for videos too.
 
+## Playlists and whole shows
+
+Decided 29 November 2026, the owner choosing from a mock (podcasts and playlists together, followed
+shows kept on the phone, nothing prepared without a tap). A show or a playlist is listed whole, and an
+episode or video is translated and glossed only when asked for, so a course costs what is picked.
+
+- **Nothing is made until it's picked.** A list holds every episode or video as it is; Select several
+  (episodes) or ticking rows (a playlist's videos) picks up to `MAX_BATCH` (20), Check asks what each
+  would give (`/api/podcasts/preview`, `/api/videos/preview`, which pay for nothing), the total price is
+  shown (`BatchReview`), and Prepare adds them one after another (`usePrepareBatch`). One that can't be
+  checked or added is left out with the reason and never stops the rest. A one-episode tap still opens
+  its own check and its Transcribe, as before.
+- **A row says where its text stands** (`itemState`): on the shelf (opens on Watch), being prepared (the
+  text is still `pending`; the list asks again every 5 seconds), or not asked for. The server says which:
+  `/api/podcasts/episodes` takes the `language` and returns each episode's `text_id` and `preparing`
+  (`podcast_store.added`), and `/api/videos/shelf` does the same for a playlist's video ids
+  (`video_store.added`). The match is by feed and guid, or video id, within the language.
+- **Adding twice makes one text.** `POST /api/podcasts` and `/api/videos` return the existing text's id
+  for an episode or video already on the shelf in that language, so a batch run again after a failure
+  doesn't pay for what went through.
+- **The phone lists a playlist** (`youtubePlaylist.ts`), as it reads subtitles, because YouTube refuses
+  the server's address: the browse route YouTube's own page uses, with continuations followed to
+  `MAX_VIDEOS` (300), searched for `playlistVideoRenderer` rather than walked down a fixed path. It is
+  unofficial and can change, so a failure is a `Refusal` saying so. A video's subtitles are read when
+  it's checked, not when the list opens, so opening a playlist asks YouTube for the list only. Paste a
+  playlist's own link (`youtube.com/playlist?list=`) into A video; a watch link that names a playlist
+  is still that video, and automatic mixes (`RD`) can't be listed. A playlist shared to Franki is `kind: 'video'` (`ShareViewController.isVideo` accepts a `/playlist` link with a `list`) and opens its list at once.
+- **Followed shows are the ones already remembered** (`podcastStorage.ts`, eight, newest first, with
+  their New note). There is no automatic preparing of a new episode: it would need the server to fetch
+  feeds and spend on Claude and Azure with no tap, and would need its own switch and spending cap.
+
 ## The speaker's voice
 
 Decided 28 November 2026, the owner choosing from a mock (a new field, over keeping the clip in

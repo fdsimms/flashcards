@@ -90,3 +90,14 @@ def transcribed(conn: sqlite3.Connection, feed: str) -> set[str]:
     return {
         g for (g,) in conn.execute("SELECT guid FROM podcast_transcripts WHERE feed = ?", (feed,))
     }
+
+
+def added(conn: sqlite3.Connection, feed: str, language: str) -> dict[str, tuple[int, bool]]:
+    """The episodes of a show already on the shelf in `language`, by guid: the text's id and whether
+    it is still being translated and glossed (pending)."""
+    rows = conn.execute(
+        "SELECT p.guid, t.id, t.status FROM podcast_texts p JOIN texts t ON t.id = p.text_id"
+        " WHERE p.feed = ? AND t.language = ? ORDER BY t.id",
+        (feed, language),
+    )
+    return {guid: (text_id, status == "pending") for guid, text_id, status in rows}

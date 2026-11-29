@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from franki_reader import video
+from franki_reader import video, video_store
 from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.routes.context import AppContext
@@ -55,6 +55,24 @@ class VideoPreviewOut(BaseModel):
     cost_usd: float  # translating it, as an estimate
 
 
+class ShelfIn(BaseModel):
+    language: Code
+    # Ids as video.video_id reads them: the 11 characters of a YouTube video's id.
+    ids: list[str] = Field(max_length=500)
+
+
+class ShelfVideoOut(BaseModel):
+    video_id: str
+    text_id: int
+    preparing: bool  # still being translated and glossed
+
+
+class ShelfOut(BaseModel):
+    """Which of the videos asked about are on the shelf already."""
+
+    videos: list[ShelfVideoOut]
+
+
 class VideoAddedOut(BaseModel):
     id: int  # pending until translated and glossed
 
@@ -86,6 +104,15 @@ def router(ctx: AppContext) -> APIRouter:
             sent.description,
         )
 
+    @routes.post("/api/videos/shelf", dependencies=authed, response_model=ShelfOut)
+    async def shelf(body: ShelfIn) -> ShelfOut:
+        """Which of a playlist's videos are on the shelf already, so the list can say so."""
+        language_of(body.language)
+        have = video_store.added(engine.conn, body.ids, body.language)
+        return ShelfOut(
+            videos=[ShelfVideoOut(video_id=i, text_id=t, preparing=p) for i, (t, p) in have.items()]
+        )
+
     @routes.post("/api/videos/preview", dependencies=authed, response_model=VideoPreviewOut)
     async def preview(body: VideoIn) -> VideoPreviewOut:
         captions = captions_for(body)
@@ -112,6 +139,12 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.post("/api/videos", status_code=202, dependencies=authed, response_model=VideoAddedOut)
     async def add(body: VideoIn) -> VideoAddedOut:
         captions = captions_for(body)
+        # A video already on the shelf is not made twice (see the podcast route's add).
+        have = video_store.added(engine.conn, [captions.video_id], body.language).get(
+            captions.video_id
+        )
+        if have is not None:
+            return VideoAddedOut(id=have[0])
         try:
             text_id = engine.add_video(body.language, captions)
         except video.VideoRefused as e:

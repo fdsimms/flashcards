@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Keyboard, ScrollView, Text, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type VideoPreview } from '../../reader/api';
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
@@ -7,13 +7,15 @@ import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } fro
 import { prefs } from '../../reader/storage';
 import { videoIdOf, videoLength } from '../../reader/video';
 import { fetchVideoCaptions, type VideoCaptions } from '../../reader/youtubeCaptions';
-import { Refusal } from '../../core/failure';
+import { fetchPlaylist, playlistIdOf, type Playlist } from '../../reader/youtubePlaylist';
+import { failureText, Refusal } from '../../core/failure';
 import { guardedFetch } from '../connection';
 import { shareSource, type SharedItem } from '../../core/shareInbox';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Field, Help, Meter, Screen, Select } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { ReadPlaylist } from './ReadPlaylist';
 
 /**
  * A YouTube video to watch with its subtitles (docs/read-and-listen/architecture.md, "Videos";
@@ -33,12 +35,14 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [link, setLink] = useState(shared?.url ?? shared?.text ?? '');
   const [preview, setPreview] = useState<{ language: GlossLanguage; link: string; found: VideoPreview; captions: VideoCaptions } | null>(null);
-  const [busy, setBusy] = useState<'check' | 'add' | null>(null);
+  const [busy, setBusy] = useState<'check' | 'add' | 'playlist' | null>(null);
+  const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const name = glossInfo(language).name;
   const on = prefs().videos;
   const id = videoIdOf(link);
+  const listId = playlistIdOf(link);
   const current = preview && preview.language === language && preview.link === link ? preview.found : null;
 
   const check = async () => {
@@ -58,6 +62,24 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
       setBusy(null);
     }
   };
+
+  // A playlist's link lists its videos, read on the phone for the same reason the subtitles are.
+  const openPlaylist = async () => {
+    if (busy || !listId) return;
+    Keyboard.dismiss();
+    setBusy('playlist');
+    setError(null);
+    try {
+      setPlaylist(await fetchPlaylist(youtubeFetch(), listId));
+    } catch (e) {
+      setError(failureText(e, { what: "Couldn't open the playlist.", next: 'Try again.' }));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // A playlist shared to Franki opens its list at once, as a shared podcast link opens its show.
+  useEffect(() => { if (on && shared && playlistIdOf(link)) void openPlaylist(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = async () => {
     if (busy || !current || !preview) return;
@@ -84,7 +106,13 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
     );
   }
 
-  const footer = current
+  if (playlist) {
+    return <ReadPlaylist api={api} language={language} playlist={playlist} youtube={youtubeFetch()} toolbar={toolbar} onBack={() => setPlaylist(null)} onDone={onDone} />;
+  }
+
+  const footer = listId
+    ? <Button label="Open playlist" onPress={openPlaylist} busy={busy === 'playlist'} busyLabel="Opening" disabled={busy !== null} />
+    : current
     ? <Button label="Add to shelf" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
     : <Button label="Check" onPress={check} busy={busy === 'check'} busyLabel="Checking" disabled={!id || busy !== null} />;
 
@@ -99,7 +127,7 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
         <Help>
           {shared
             ? `${shareSource(shared)}. Its ${name} subtitles become a text under the video, translated like the texts written for you, and you can tap any word.`
-            : `Paste a YouTube video's link. Its ${name} subtitles become a text under the video, translated like the texts written for you, and you can tap any word.`}
+            : `Paste a YouTube video's link, or a playlist's to pick from all its videos. A video's ${name} subtitles become a text under the video, translated like the texts written for you, and you can tap any word.`}
         </Help>
         <Select
           label="Language"
@@ -118,7 +146,7 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
           returnKeyType="go"
           onSubmitEditing={check}
         />
-        {link.trim() && !id ? <Text style={{ ...type.footnote, color: c.danger }}>That isn't a link to a YouTube video.</Text> : null}
+        {link.trim() && !id && !listId ? <Text style={{ ...type.footnote, color: c.danger }}>That isn't a link to a YouTube video.</Text> : null}
         {current ? <VideoPreviewCards preview={current} /> : preview ? <Help>You changed the link or the language. Check it again before adding it.</Help> : null}
         {error ? <ErrorNote message={error} /> : null}
       </ScrollView>

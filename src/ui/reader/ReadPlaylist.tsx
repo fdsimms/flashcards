@@ -1,0 +1,127 @@
+import { router } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ScrollView, Text } from 'react-native';
+import { type Api, type GlossLanguage } from '../../reader/api';
+import { glossInfo } from '../../reader/languages';
+import { canPick, itemState, MAX_BATCH, prepareLabel, rowDetail, skippedNote, toggled } from '../../reader/library';
+import { videoLength, youtubeLink } from '../../reader/video';
+import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
+import type { Playlist } from '../../reader/youtubePlaylist';
+import { haptic } from '../haptics';
+import { Button, Card, CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, TextButton } from '../kit';
+import { readable, space, type, useTheme } from '../theme';
+import { BatchProgress, BatchReview } from './LibraryBatch';
+import { usePrepareBatch } from './usePrepareBatch';
+
+/** How often the list asks which videos are done while any is being prepared. */
+const PREPARING_POLL_MS = 5000;
+
+/**
+ * A YouTube playlist's videos (docs/read-and-listen/architecture.md, "Playlists"), listed by the phone
+ * (youtubePlaylist.ts). Nothing is read or translated until videos are picked: Check reads each one's
+ * subtitles on the phone and asks the server what adding it would give, then Prepare adds them one
+ * after another, and each opens on Watch once its text is made. A video already on the shelf says so.
+ * `youtube` is the phone's guarded connection to YouTube, kept by ReadVideo.
+ */
+export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack, onDone }: {
+  api: Api;
+  language: GlossLanguage;
+  playlist: Playlist;
+  youtube: typeof fetch;
+  toolbar: React.ReactNode;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const c = useTheme();
+  const name = glossInfo(language).name;
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [shelf, setShelf] = useState<Map<string, { textId: number; preparing: boolean }>>(new Map());
+  const [error, setError] = useState<string | null>(null);
+  const batch = usePrepareBatch();
+  const ids = useMemo(() => playlist.videos.map((v) => v.id), [playlist]);
+
+  const loadShelf = async () => {
+    const got = await api.videoShelf(language, ids);
+    setShelf(new Map(got.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing }])));
+  };
+  useEffect(() => { void loadShelf().catch(() => undefined); }, [language, ids]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const anyPreparing = [...shelf.values()].some((s) => s.preparing);
+  useEffect(() => {
+    if (!anyPreparing) return;
+    const timer = setInterval(() => { void loadShelf().catch(() => undefined); }, PREPARING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [anyPreparing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const checkPicked = () => {
+    if (!picked.size || batch.phase !== 'idle') return;
+    setError(null);
+    void batch.check(playlist.videos.filter((v) => picked.has(v.id)).map((v) => {
+      const link = youtubeLink(v.id);
+      let captions: Awaited<ReturnType<typeof fetchVideoCaptions>> | null = null;
+      return {
+        key: v.id,
+        title: v.title,
+        check: async () => {
+          captions = await fetchVideoCaptions(youtube, v.id, language, name);
+          const found = await api.videoPreview(language, link, captions);
+          return { seconds: found.seconds, cost_usd: found.cost_usd, coverage: found.coverage };
+        },
+        add: async () => {
+          if (!captions) throw new Error('not checked');
+          await api.addVideo(language, link, captions);
+        },
+      };
+    }));
+  };
+
+  const prepare = async () => {
+    const added = await batch.prepare();
+    if (added) haptic.success();
+    setPicked(new Set());
+    await loadShelf().catch(() => undefined);
+  };
+
+  const busy = batch.phase === 'checking' || batch.phase === 'adding';
+  const footer = batch.phase === 'review'
+    ? <Button label={prepareLabel(batch.checked.length)} onPress={() => void prepare()} />
+    : <Button label={picked.size ? `Check ${picked.size}` : 'Pick videos'} onPress={checkPicked} busy={busy} busyLabel={batch.phase === 'adding' ? 'Preparing' : 'Checking'} disabled={!picked.size || batch.phase !== 'idle'} />;
+  const left = skippedNote(batch.skipped);
+
+  return (
+    <Screen title={playlist.title} largeTitle={false} toolbar={toolbar} footer={footer}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.m }}>
+        {error ? <ErrorNote message={error} /> : null}
+        {batch.phase === 'checking' || batch.phase === 'adding' ? (
+          <BatchProgress label={batch.phase === 'checking' ? 'Checking videos' : 'Preparing videos'} done={batch.progress.done} total={batch.progress.total} />
+        ) : batch.phase === 'review' ? (
+          <>
+            <BatchReview checked={batch.checked} skipped={batch.skipped} />
+            <TextButton label="Not now" onPress={batch.cancel} />
+          </>
+        ) : (
+          <>
+            <Card style={{ gap: space.xs }}>
+              <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${playlist.videos.length}${playlist.truncated ? '+' : ''} videos`}</Text>
+              <Help>{`Pick the videos to read along with. Each one's ${name} subtitles are read on this phone, and nothing is translated until you've seen the price. Videos with no ${name} subtitles are left out when checked.`}</Help>
+              {playlist.truncated ? <Help>{`Only the first ${playlist.videos.length} videos are listed.`}</Help> : null}
+            </Card>
+            {left ? <Help>{left}</Help> : null}
+            <Group>
+              {playlist.videos.map((v, i) => {
+                const have = shelf.get(v.id);
+                const state = itemState({ textId: have?.textId, preparing: have?.preparing });
+                const length = v.seconds ? videoLength(v.seconds) : null;
+                if (state === 'preparing') return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'Being prepared' })} working disabled onPress={() => undefined} />;
+                if (state === 'ready' && have) return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'On your shelf' })} onPress={() => { onDone(); router.push({ pathname: '/watch', params: { text: String(have.textId) } }); }} />;
+                return <CheckboxRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={() => setPicked((p) => toggled(p, v.id))} />;
+              })}
+            </Group>
+            {picked.size >= MAX_BATCH ? <Help>{`${MAX_BATCH} is the most to prepare at once. Prepare these, then pick more.`}</Help> : null}
+            <TextButton label="Another link" onPress={onBack} />
+          </>
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}
