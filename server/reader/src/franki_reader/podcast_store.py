@@ -18,13 +18,16 @@ class PodcastText:
     audio: str
     # Each line's start and end in milliseconds, line for line with the text's.
     times: tuple[tuple[int, int], ...]
+    # The start of the episode's notes, which translating it is told (own_text.Context).
+    description: str = ""
 
 
 def keep(conn: sqlite3.Connection, text_id: int, episode: PodcastText) -> None:
     with conn:
         conn.execute(
-            "INSERT OR REPLACE INTO podcast_texts (text_id, feed, guid, show, artwork, audio, times)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO podcast_texts"
+            " (text_id, feed, guid, show, artwork, audio, times, description)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 text_id,
                 episode.feed,
@@ -33,19 +36,27 @@ def keep(conn: sqlite3.Connection, text_id: int, episode: PodcastText) -> None:
                 episode.artwork,
                 episode.audio,
                 json.dumps([list(t) for t in episode.times]),
+                episode.description,
             ),
         )
 
 
 def of(conn: sqlite3.Connection, text_id: int) -> PodcastText | None:
     row = conn.execute(
-        "SELECT feed, guid, show, artwork, audio, times FROM podcast_texts WHERE text_id = ?",
+        "SELECT feed, guid, show, artwork, audio, times, description FROM podcast_texts"
+        " WHERE text_id = ?",
         (text_id,),
     ).fetchone()
     if row is None:
         return None
     return PodcastText(
-        row[0], row[1], row[2], row[3], row[4], tuple((a, b) for a, b in json.loads(row[5]))
+        row[0],
+        row[1],
+        row[2],
+        row[3],
+        row[4],
+        tuple((a, b) for a, b in json.loads(row[5])),
+        row[6],
     )
 
 

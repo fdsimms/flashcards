@@ -45,6 +45,7 @@ they win and this is stale. The rules that must not break:
 - **The owner asks for each text.** The shelf (`architecture.md`, Shelf) holds only texts asked for
   (a typed topic, Surprise me) and each running story's next episode, once its last is read; nothing is written ahead. Already rejected, don't
   revisit: cloze cards, saving generated sentences as Anki cards, rescheduling Thai cards.
+- **A video or an episode is translated with its `own_text.Context`** (what it is, its title and source, who turns, the lines before each run), never as bare lines: told nothing, the translator read two speakers as one. A new kind of timed text builds one in `Engine.translation_context`.
 - **It reads Anki as a sync client of the sync server beside it**, through Anki's own `anki`
   package like the MCP, every read under `with_timeout` (45 seconds) so a server that stops
   answering leaves it on the last snapshot. Keep `anki` in `server/reader/pyproject.toml` at the
