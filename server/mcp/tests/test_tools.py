@@ -158,6 +158,10 @@ async def test_stats_and_fsrs(client):
     assert sum(stats["cards"].values()) == 4
     fsrs = await call(client, "get_fsrs_settings", deck=THAI)
     assert fsrs["fsrs_enabled"] and THAI in fsrs["decks_sharing_it"]
+    # A new preset has Anki's defaults, named as Deck options names them.
+    assert (fsrs["new_card_gather_order"], fsrs["new_card_sort_order"], fsrs["new_cards_mix"]) == (
+        "Deck", "Card type, then order gathered", "Mix with reviews")
+    assert fsrs["day_long_learning_mix"] == "Mix with reviews" and fsrs["review_order"] == "Due date, then random"
     out = await call(client, "set_fsrs_settings", deck=THAI, desired_retention=0.85, new_per_day=7)
     assert THAI in out["decks_affected"]
     fsrs = await call(client, "get_fsrs_settings", deck=THAI)
