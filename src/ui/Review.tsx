@@ -90,7 +90,7 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { useSkillRelease } from './useSkillRelease';
 import { drillOfTags, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep } from '../tools/skills';
-import { fillersFor, frameSaying } from '../tools/frames';
+import { fillersFor, frameSaying, KEEP_FILLERS } from '../tools/frames';
 import { knownDays, knownMonths } from '../tools/skillWords';
 import { haptic } from './haptics';
 import { idleRecording, RecordMicButton, RecordYourself } from './RecordYourself';
@@ -497,12 +497,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // A dates drill asks only about the months and days whose words the deck knows, settled cards (src/tools/skillWords.ts).
   const drill = useMemo((): Drill | undefined => {
     const found = note ? drillOfTags(note.tags) : undefined;
-    // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with none to draw (a deck edited since it was released) shows as a plain card, not an empty drill.
+    // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with too few to draw a round from (a deck edited since it was released) shows as a plain card, not a drill that repeats a word.
     if (found?.step.group === 'frames') {
       if (!cards) return undefined;
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
       const saying = frameSaying(found.language, (found.step as FramesStep).frame);
-      return saying && fillersFor(fillers, saying.slot).length ? { ...found, fillers } : undefined;
+      return saying && fillersFor(fillers, saying.slot).length >= KEEP_FILLERS ? { ...found, fillers } : undefined;
     }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));

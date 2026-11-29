@@ -72,7 +72,7 @@ export function queuedFor(items: QueuedNote[], text: string): QueuedNote | undef
 
 /**
  * The new note a ready word starts as, for the note editor: the fields Claude wrote under the Entry,
- * and its part of speech as the tag, as the owner's finished notes carry it. A noun's article is left off
+ * and its source:: and cat:: tags when it has them (the part of speech is a field, not a tag). A noun's article is left off
  * the Entry when its Gender gives that same article (the card shows it from the Gender), and a Norwegian
  * verb's å likewise (the card shows it before a verb). A word typed the way it sounds opens on how it's
  * really written (`spelling`), with what was typed under the Entry, or, when it could be more than one

@@ -719,6 +719,22 @@ describe('Sentence frames skill cards', () => {
     expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(more as never, more.map((n) => settled(n.id)) as never)).size).toBe(0);
   });
 
+  it('holds a card back below release only once it falls under what a round needs', () => {
+    const skill = { id: 'k', deck: 'Thai::Skills', model: 'Basic', fields: {}, tags: cards[0].tags };
+    const four = Array.from({ length: 4 }, (_, i) => place(String(i + 1), `w${i}`, `m${i}`));
+    const two = four.slice(0, 2);
+    const run = (words: typeof four, suspended: boolean | undefined) => {
+      const all = new Map<string, unknown>([['k', skill], ...words.map((n) => [n.id, n] as [string, unknown])]);
+      return missingByCard([{ id: 'c', noteId: 'k', suspended }], all as never, () => [], fillersIn(words as never, words.map((n) => settled(n.id)) as never));
+    };
+    // Four words: a waiting card needs five, a running one keeps going.
+    expect(run(four, true)).toEqual(new Map([['c', ['1 more place words']]]));
+    expect(run(four, undefined)).toEqual(new Map([['c', ['1 more place words']]]));
+    expect(run(four, false).size).toBe(0);
+    // Two words is under a round: it is held back, and told how many more bring it to release.
+    expect(run(two, false)).toEqual(new Map([['c', ['3 more place words']]]));
+  });
+
   it('asks for each word in turn, shows the English, and answers in the language with the learner\'s ending', () => {
     const words = ['ธนาคาร', 'ตลาด', 'โรงเรียน'].map((text, i) => ({ id: String(i), text, roman: `r${i}`, meaning: `m${i}`, categories: ['place' as const] }));
     const round = drawRound(drillStep(goTo)!, seq([0.1, 0.5, 0.9]), 'th', undefined, [], [], words);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, frameById, frameQuestionKey, englishOverride, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
+import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
 const BANK = filler('1', 'ธนาคาร', 'thá-naa-khaan', 'bank', 'place');
@@ -128,6 +128,38 @@ describe('English wording', () => {
     expect(frameView('th', { frame: 'help', filler: OPEN })).toMatchObject({ text: 'ช่วยเปิดหน่อยครับ' });
     // A request takes ค่ะ for a woman, like a statement, and not คะ.
     expect(frameView('th', { frame: 'help', filler: OPEN }, 'kha')?.text).toBe('ช่วยเปิดหน่อยค่ะ');
+  });
+});
+
+describe('review fixes', () => {
+  it('reads tags without regard to case, as Anki does, keeping the case of an English phrase', () => {
+    expect(categoriesOf(['Cat::Place', 'CAT::food', 'cat::none'])).toEqual(['place', 'food']);
+    expect(englishOverride(['Eng::New_York'])).toBe('New York');
+  });
+  it('treats a "$&" in a meaning as text, not a replacement pattern', () => {
+    expect(frameView('th', { frame: 'go-to', filler: { ...BANK, meaning: 'cost $& more' } })?.english).toBe('I want to go to the cost $& more.');
+    expect(frameView('th', { frame: 'go-to', filler: { ...BANK, english: 'the $& place' } })?.english).toBe('I want to go to the $& place.');
+  });
+  it('asks a verb bare in the help frame, without its "to" or a hanging preposition, and keeps "to" in the like frame', () => {
+    const wait = { id: '7', text: 'รอ', roman: 'raaw', meaning: 'to wait for', categories: ['action' as const] };
+    expect(frameView('th', { frame: 'help', filler: wait })?.english).toBe('Can you wait for me?');
+    // A word that is both an activity and an action: "to" stays where the frame does not take actions.
+    const swim = { id: '8', text: 'ว่ายน้ำ', roman: 'wâai-náam', meaning: 'to swim', categories: ['activity' as const, 'action' as const] };
+    expect(frameView('th', { frame: 'like', filler: swim })?.english).toBe('I like to swim.');
+    expect(frameView('th', { frame: 'help', filler: swim })?.english).toBe('Can you swim for me?');
+  });
+  it('splits a meaning only outside parentheses and never returns just a note', () => {
+    expect(firstSense('bank (the kind, financial)')).toBe('bank (the kind, financial)');
+    expect(firstSense('(finance) bank, shore')).toBe('bank');
+    expect(firstSense('(rare)')).toBe('(rare)');
+  });
+  it('shows a word with no transliteration as written in the romanization line', () => {
+    const plain = { id: '9', text: 'ธนาคาร', meaning: 'bank', categories: ['place' as const] };
+    expect(frameView('th', { frame: 'where-is', filler: plain })?.roman?.slot).toBe('ธนาคาร');
+  });
+  it('lets a running card keep going on fewer words than release needs, but not fewer than a round', () => {
+    expect(KEEP_FILLERS).toBeGreaterThanOrEqual(3);
+    expect(KEEP_FILLERS).toBeLessThan(MIN_FILLERS);
   });
 });
 

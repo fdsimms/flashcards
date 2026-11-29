@@ -21,7 +21,7 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_PATTERNS, FRAMES_STEP_PREFIX, MIN_FILLERS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameFiller, type FrameQuestion } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_PATTERNS, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameFiller, type FrameQuestion } from './frames';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -884,7 +884,7 @@ export function knownIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (dec
 }
 
 /** What each skill card's step still waits for, by card id, given the known headwords of its language deck (`knownIn`). */
-export function missingByCard(cards: Iterable<{ id: string; noteId: string }>, notes: Map<string, Note>, known: (languageDeck: string) => readonly string[], fillers: (languageDeck: string) => readonly FrameFiller[]): Map<string, string[]> {
+export function missingByCard(cards: Iterable<{ id: string; noteId: string; suspended?: boolean }>, notes: Map<string, Note>, known: (languageDeck: string) => readonly string[], fillers: (languageDeck: string) => readonly FrameFiller[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const c of cards) {
     const n = notes.get(c.noteId);
@@ -894,7 +894,9 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string }>, n
       // A frames card waits for words of its slot's categories (cat:: tags), not for named words.
       const saying = frameSaying(drill.language, (drill.step as FramesStep).frame);
       const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying.slot).length : 0;
-      if (saying && have < MIN_FILLERS) out.set(c.id, [`${MIN_FILLERS - have} more ${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`]);
+      // Hysteresis: a waiting card needs MIN_FILLERS to be released, a running one keeps going down to KEEP_FILLERS.
+      const needs = c.suspended === false ? KEEP_FILLERS : MIN_FILLERS;
+      if (saying && have < needs) out.set(c.id, [`${MIN_FILLERS - have} more ${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`]);
       continue;
     }
     const words = known(skillLanguageDeck(n.deck));
