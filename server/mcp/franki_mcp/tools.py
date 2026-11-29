@@ -38,7 +38,7 @@ from .decks import deck_id
 from .downloads import AudioFetcher, DownloadError, linked_filename
 from .native import NativeRecorder
 from .pronunciation import LANGUAGE_CODES
-from .presets import GATHER_ORDERS, MIXES, REVIEW_ORDERS, SORT_ORDERS, TIER_PRESET_KEY
+from .presets import GATHER_ORDERS, MIXES, REVIEW_ORDERS, SORT_ORDERS, TIER_PRESET_KEY, tier_presets_for
 from .reader import ReaderClient
 
 if TYPE_CHECKING:
@@ -1050,10 +1050,13 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         new_per_day: int | None = None,
         reviews_per_day: int | None = None,
         params: list[float] | None = None,
+        new_card_gather_order: str | None = None,
         reschedule: bool = False,
     ) -> dict[str, Any]:
         """Changes a deck's options preset, which every deck sharing it uses (get_fsrs_settings
-        lists them; tell the user first). desired_retention is 0.7 to 0.99. Saved as Anki's deck
+        lists them; tell the user first). new_card_gather_order is how new cards are gathered, named
+        as get_fsrs_settings shows it ("Deck", "Ascending position", "Random cards"...); the tier
+        presets of a deck filed into frequency tiers get it too. desired_retention is 0.7 to 0.99. Saved as Anki's deck
         options save it: a new retention or new params reach the cards' memory states, and with
         reschedule (Anki's "Reschedule cards on change") every review card on the preset also gets
         a new due date for them; ask the user before turning it on, and say how many
@@ -1066,6 +1069,11 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 raise ToolError("desired_retention must be between 0.7 and 0.99.")
             if params is not None and len(params) not in (19, 21):
                 raise ToolError("params must be FSRS's 19 or 21 numbers.")
+            gather = None
+            if new_card_gather_order is not None:
+                gather = next((n for n, label in GATHER_ORDERS.items() if label.lower() == new_card_gather_order.strip().lower()), None)
+                if gather is None:
+                    raise ToolError(f"new_card_gather_order must be one of: {', '.join(GATHER_ORDERS.values())}.")
             current = col.decks.get_deck_configs_for_update(did)
             chosen = next(c.config for c in current.all_config if c.config.id == conf["id"])
             inner = chosen.config
@@ -1075,6 +1083,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 inner.new_per_day = new_per_day
             if reviews_per_day is not None:
                 inner.reviews_per_day = reviews_per_day
+            if gather is not None:
+                inner.new_card_gather_priority = gather
             if params is not None:
                 # Anki's deck options keep the parameters in the FSRS-6 field whatever their count
                 # (19 are FSRS-5's), and schedule with that field over the older ones.
@@ -1099,6 +1109,12 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             if params is not None:
                 fsrs.save_tier_params(col, col.decks.get_config(conf["id"]), list(params), reschedule)
             out: dict[str, Any] = {"preset": conf["name"], "decks_affected": sharing}
+            if gather is not None:
+                tiers = tier_presets_for(col, col.decks.get_config(conf["id"]))
+                for tier in tiers:
+                    tier["newGatherPriority"] = gather
+                    col.decks.update_config(tier)
+                out["tier_presets_changed"] = [t["name"] for t in tiers]
             if reschedule:
                 out["cards_rescheduled"] = col.db.scalar("select count() from revlog where type = 5") - rescheduled_before
             # A deck kept to a daily goal sets its own new cards per day, which wins over the preset's.

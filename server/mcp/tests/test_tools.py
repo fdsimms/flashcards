@@ -167,6 +167,13 @@ async def test_stats_and_fsrs(client):
     fsrs = await call(client, "get_fsrs_settings", deck=THAI)
     assert fsrs["desired_retention"] == pytest.approx(0.85) and fsrs["new_per_day"] == 7
     assert "between 0.7 and 0.99" in await call_error(client, "set_fsrs_settings", deck=THAI, desired_retention=1.5)
+    # The gather order is set by the name get_fsrs_settings gives it, and a name it doesn't know lists the ones it does.
+    await call(client, "set_fsrs_settings", deck=THAI, new_card_gather_order="Random cards")
+    assert (await call(client, "get_fsrs_settings", deck=THAI))["new_card_gather_order"] == "Random cards"
+    out = await call(client, "set_fsrs_settings", deck=THAI, new_card_gather_order="deck")
+    assert out["decks_affected"] and "tier_presets_changed" in out
+    assert (await call(client, "get_fsrs_settings", deck=THAI))["new_card_gather_order"] == "Deck"
+    assert "Ascending position" in await call_error(client, "set_fsrs_settings", deck=THAI, new_card_gather_order="shuffled")
     # 19 numbers take effect even over 21 already there, which Anki would otherwise schedule with.
     p6 = [round(0.1 + i / 10, 4) for i in range(21)]
     await call(client, "set_fsrs_settings", deck=THAI, params=p6)
