@@ -121,6 +121,10 @@ TextStage = Literal["writing", "translating", "recording"]
 log = logging.getLogger(__name__)
 
 
+class Retranslating(Exception):
+    """A text is already being translated again; the message says so, for the app to show."""
+
+
 class NotAvailable(Exception):
     """Something the request needs isn't set up yet, or the last write for this topic failed. The
     message says what, for the app to show."""
@@ -264,6 +268,8 @@ class Engine:
         # per start (retry_own_translations).
         self._own_retrying = asyncio.Lock()
         self._own_retried: set[int] = set()
+        # Videos and episodes being translated again (`retranslate`).
+        self._retranslating: set[int] = set()
         self._writing_points: set[Code] = set()
 
     # ==== Lexicon ====
@@ -1406,11 +1412,17 @@ class Engine:
             language,
             preview.title,
             captions.cues,
-            lambda text_id, times: video_store.keep(
+            lambda text_id, lines: video_store.keep(
                 self.conn,
                 text_id,
                 video_store.VideoText(
-                    captions.video_id, captions.channel, captions.generated, times
+                    captions.video_id,
+                    captions.channel,
+                    captions.generated,
+                    tuple((c.start_ms, c.end_ms) for c in lines),
+                    captions.title,
+                    captions.description,
+                    tuple(c.turn for c in lines),
                 ),
             ),
         )
@@ -1429,11 +1441,17 @@ class Engine:
             language,
             episode.title,
             cues,
-            lambda text_id, times: podcast_store.keep(
+            lambda text_id, lines: podcast_store.keep(
                 self.conn,
                 text_id,
                 podcast_store.PodcastText(
-                    feed.url, episode.guid, feed.title, feed.artwork, episode.audio, times
+                    feed.url,
+                    episode.guid,
+                    feed.title,
+                    feed.artwork,
+                    episode.audio,
+                    tuple((c.start_ms, c.end_ms) for c in lines),
+                    episode.description,
                 ),
             ),
         )
@@ -1443,11 +1461,11 @@ class Engine:
         language: Code,
         title: str,
         cues: Sequence[video.Cue],
-        keep: Callable[[int, tuple[tuple[int, int], ...]], None],
+        keep: Callable[[int, Sequence[video.Cue]], None],
     ) -> int:
         """Adds a timed text as one text on the own row, pending until its lines are translated
-        and glossed in the background, with what it plays with kept by `keep` (its id and each
-        line's times) before that starts. It isn't recorded: the video or the episode is its sound."""
+        and glossed in the background, with what it plays with kept by `keep` (its id and its
+        lines, with their times) before that starts. It isn't recorded: the video or the episode is its sound."""
         if self.write_translation is None:
             raise NotAvailable("The server has no Claude API key yet.")
         lines_of = video.lines_of(cues, language)
@@ -1469,7 +1487,7 @@ class Engine:
             language,
             reason="own",
         )
-        keep(text_id, tuple((c.start_ms, c.end_ms) for c in lines_of))
+        keep(text_id, lines_of)
         job = Job(topic_id, language, reason="own", form="story")
         self._writing.add(job.key)
         self._jobs[job.key] = job
@@ -1506,21 +1524,7 @@ class Engine:
             return
         if job is not None:
             self._stage(job, "translating")
-        assert self.write_translation is not None
-        store.count_own_try(self.conn, text_id)
-        # A long text (a video's subtitles are one text however long) is translated a part's worth
-        # at a time; the runs translated before a failure keep their English.
-        english: list[str] = []
-        cost = 0.0
-        try:
-            for chunk in own_text.chunks([line.text for line in text.lines]):
-                got, used = await self.write_translation(text.language, chunk)
-                english += got
-                cost += used.cost_usd()
-            store.set_own_translation(self.conn, text_id, english, cost)
-        except own_text.TranslationFailed as e:
-            log.warning("Couldn't translate pasted text %d: %s", text_id, e)
-            store.set_own_translation(self.conn, text_id, english, cost + e.usage.cost_usd())
+        await self._translate_own(text)
         text = store.get_text(self.conn, text_id)
         if text is None:
             return
@@ -1534,6 +1538,80 @@ class Engine:
         if job is not None:
             self._stage(job, "recording")
         await self.make_audio(text)
+
+    async def _translate_own(self, text: store.StoredText) -> None:
+        """Translates a pasted text's lines and keeps the English (and what it cost) on the text. A
+        run that fails keeps the English of the runs before it, and lines past those are left as
+        they were. Raises only what isn't a failed translation."""
+        assert self.write_translation is not None
+        store.count_own_try(self.conn, text.id)
+        # A long text (a video's subtitles are one text however long) is translated a part's worth
+        # at a time; the runs translated before a failure keep their English.
+        english: list[str] = []
+        cost = 0.0
+        earlier = own_text.CONTEXT_LINES
+        lines = [line.text for line in text.lines]
+        about = self.translation_context(text)
+        try:
+            for chunk in own_text.chunks(lines):
+                at = len(english)
+                run = about and about.for_run(
+                    tuple(about.turns[at : at + len(chunk)]),
+                    tuple(
+                        zip(lines[max(0, at - earlier) : at], english[max(0, at - earlier) : at])
+                    ),
+                )
+                got, used = await self.write_translation(text.language, chunk, run)
+                english += got
+                cost += used.cost_usd()
+            store.set_own_translation(self.conn, text.id, english, cost)
+        except own_text.TranslationFailed as e:
+            log.warning("Couldn't translate pasted text %d: %s", text.id, e)
+            store.set_own_translation(self.conn, text.id, english, cost + e.usage.cost_usd())
+
+    def retranslate(self, text_id: int) -> None:
+        """Translates a video's or an episode's lines again, in the background, with what it is
+        told now (`translation_context`), for a text made before the translator was given any. The
+        English under each line is replaced as its run finishes, and what it costs is added to the
+        text's. Raises KeyError for a text that isn't one, NotAvailable with no Claude key, and
+        `Retranslating` while it already is."""
+        text = store.get_text(self.conn, text_id)
+        if text is None or text.reason != "own" or self.translation_context(text) is None:
+            raise KeyError(text_id)
+        if self.write_translation is None:
+            raise NotAvailable("The server has no Claude API key yet.")
+        if text_id in self._retranslating:
+            raise Retranslating("This text is already being translated again.")
+        self._retranslating.add(text_id)
+        task = asyncio.create_task(self._retranslate(text))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _retranslate(self, text: store.StoredText) -> None:
+        """Never raises: this runs unattended."""
+        try:
+            await self._translate_own(text)
+        except Exception:
+            log.exception("Translating text %d again failed", text.id)
+        finally:
+            self._retranslating.discard(text.id)
+
+    def translation_context(self, text: store.StoredText) -> own_text.Context | None:
+        """What a video's or an episode's translation is told about it (own_text.Context), or None
+        for a text with no such source. `turns` is for every line, and what's told for each run is
+        cut from it. A video from before these were kept has its channel and its text's title."""
+        found = video_store.of(self.conn, text.id)
+        if found is not None:
+            turns = found.turns + (False,) * (len(text.lines) - len(found.turns))
+            return own_text.Context(
+                "YouTube video", found.title or text.title, found.channel, found.description, turns
+            )
+        episode = podcast_store.of(self.conn, text.id)
+        if episode is not None:
+            return own_text.Context(
+                "podcast episode", text.title, episode.show, episode.description
+            )
+        return None
 
     def silent(self, text_id: int) -> bool:
         """Whether a text is never recorded: a video's or an episode's (its sound is the video's or

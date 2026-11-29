@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from franki_reader.engine import NotAvailable
+from franki_reader.engine import NotAvailable, Retranslating
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.own_text import MAX_CHARS, OwnTextRefused
 from franki_reader.routes.context import AppContext
@@ -66,5 +66,20 @@ def router(ctx: AppContext) -> APIRouter:
         except NotAvailable as e:
             raise HTTPException(503, str(e)) from e
         return OwnAddedOut(ids=ids)
+
+    @routes.post("/api/texts/{text_id}/translate-again", status_code=202, dependencies=authed)
+    async def translate_again(text_id: int) -> dict[str, bool]:
+        """Translates a video's or an episode's lines again, in the background, as the translator
+        now does: for one added before it was told what it is (own_text.Context). The English is
+        replaced run by run, so reading it again in a few minutes shows the new."""
+        try:
+            engine.retranslate(text_id)
+        except KeyError as e:
+            raise HTTPException(404, "That isn't a video or an episode.") from e
+        except NotAvailable as e:
+            raise HTTPException(503, str(e)) from e
+        except Retranslating as e:
+            raise HTTPException(409, str(e)) from e
+        return {"started": True}
 
     return routes

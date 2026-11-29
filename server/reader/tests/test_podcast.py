@@ -346,3 +346,10 @@ def test_a_failed_transcription_says_why_and_without_azure_it_says_so() -> None:
         assert c.post("/api/podcasts/transcribe", json=body, headers=AUTH).status_code == 503
         listed = c.post("/api/podcasts/episodes", json={"link": FEED}, headers=AUTH).json()
         assert all(x["transcribe_usd"] is None for x in listed["episodes"])
+
+
+def test_an_episodes_notes_become_the_start_of_its_description_without_markup_or_links() -> None:
+    notes = b"<description><![CDATA[<p>Rozmowa o <b>kawie</b>. https://example.com/x</p>]]></description>"
+    body = FEED_BODY.replace(b"<enclosure", notes + b"<enclosure", 1)
+    feed = podcast.parse_feed(body, FEED)
+    assert feed.episodes[0].description == "Rozmowa o kawie."

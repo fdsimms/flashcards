@@ -30,7 +30,7 @@ from defusedxml import ElementTree
 from franki_speech.transcribe import Transcription
 
 from franki_reader.languages import Code
-from franki_reader.video import Cue, clean_cue
+from franki_reader.video import Cue, clean_cue, describe
 
 MAX_FEED_BYTES = 15_000_000
 MAX_TRANSCRIPT_BYTES = 5_000_000
@@ -166,6 +166,9 @@ class Episode:
     seconds: int | None
     audio: str
     transcript: Transcript | None
+    # The start of the episode's notes in the feed, as plain words (video.describe): context for
+    # translating its transcript.
+    description: str = ""
 
 
 @dataclass(frozen=True)
@@ -298,6 +301,9 @@ def parse_feed(body: bytes, url: str) -> Feed:
                 seconds=_seconds(_text(item, f"{{{_ITUNES_NS}}}duration")),
                 audio=audio,
                 transcript=transcript_of(item),
+                description=describe(
+                    _text(item, "description") or _text(item, f"{{{_ITUNES_NS}}}summary")
+                ),
             )
         )
     episodes.sort(key=lambda e: e.published or datetime.min, reverse=True)
