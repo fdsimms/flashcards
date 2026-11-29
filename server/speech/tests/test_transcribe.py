@@ -78,3 +78,11 @@ def test_no_words_heard_is_a_refusal() -> None:
     )
     with pytest.raises(TranscribeFailed, match="no words"):
         asyncio.run(transcribe(http, "k", "r", "https://x.example.com/a.mp3", "pl-PL"))
+
+
+def test_an_answer_that_is_not_json_is_a_refusal() -> None:
+    http = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, content=b"<html>"))
+    )
+    with pytest.raises(TranscribeFailed, match="can't read"):
+        asyncio.run(transcribe(http, "k", "r", "https://x.example.com/a.mp3", "pl-PL"))

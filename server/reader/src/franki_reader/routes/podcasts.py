@@ -210,9 +210,9 @@ def router(ctx: AppContext) -> APIRouter:
             failed.pop(key, None)
         except TranscribeFailed as e:
             failed[key] = str(e)
-        except Exception:
+        except Exception as e:
             log.exception("Transcribing %s failed", episode.audio)
-            failed[key] = "Couldn't transcribe the episode. Try again."
+            failed[key] = f"Couldn't transcribe the episode. Try again ({type(e).__name__})."
         finally:
             transcribing.discard(key)
 
