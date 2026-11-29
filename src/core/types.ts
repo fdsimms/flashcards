@@ -358,6 +358,8 @@ export interface DeckSettings {
   lookalikeDays?: number;
   /** Offer to show a card sooner when a lookalike may have given it away (default on). */
   offerSooner?: boolean;
+  /** Hold back a compound word's new cards until its parts are known (default off; `heldCompoundCards`). */
+  holdCompounds?: boolean;
   /** Ask "imperfective or perfective?" on a Russian or Polish verb's front (default on). */
   aspectCheck?: boolean;
   /** Tagged cards first (`prioritySettings`): the switch. Set on a subdeck, it overrides the deck above. */

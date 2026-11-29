@@ -3,6 +3,8 @@ import React from 'react';
 import { FORM_PROMPT_CHOICES, formsSettings } from '../core/forms';
 import { LOOKALIKE_DAY_CHOICES, lookalikeSettings } from '../core/lookalikes';
 import { aspectCheckOn } from '../core/aspectCheck';
+import { inheritedSetting } from '../core/deckTree';
+import { GURU_INTERVAL_DAYS } from '../core/progress';
 import type { DeckSettings } from '../core/types';
 import { Group, Help, NavRow, Section, Segments, SwitchRow } from './kit';
 
@@ -11,12 +13,14 @@ import { Group, Help, NavRow, Section, Segments, SwitchRow } from './kit';
  * unless a subdeck sets its own, so what's shown is what applies here (`formsSettings`,
  * `lookalikeSettings`), and a change is saved as this deck's own.
  */
-export function DeckFormsOptions({ deck, formsApply, aspectApplies, all, onChange }: {
+export function DeckFormsOptions({ deck, formsApply, compoundsApply, aspectApplies, all, onChange }: {
   deck: string;
   /** Whether any note in the deck lists forms (`deckHasForms`); Forms practice is hidden without. */
   formsApply: boolean;
   /** Whether the deck has Russian or Polish notes (`deckHasAspectLanguage`); the verb aspect setting is hidden without. */
   aspectApplies: boolean;
+  /** Whether the deck has compound words (`hasCompounds`); the compound words setting is hidden without. */
+  compoundsApply: boolean;
   /** Every deck's settings, this deck's as it is now. */
   all: Map<string, DeckSettings>;
   onChange: (patch: DeckSettings) => void;
@@ -69,6 +73,23 @@ export function DeckFormsOptions({ deck, formsApply, aspectApplies, all, onChang
         </Section>
       ) : null}
 
+      {compoundsApply ? (
+        <Section
+          title="Compound words"
+          footer={(
+            <Help>
+              A word tagged compound, such as jan pali, stays out of your new cards until each of its parts (jan and pali) is a
+              card you know: its next review is {GURU_INTERVAL_DAYS} days or more away. A part that isn't in your collection, or
+              is suspended, doesn't wait. Cards you've already started aren't held.
+            </Help>
+          )}
+        >
+          <Group>
+            <SwitchRow first label="Wait for a compound's parts" value={inheritedSetting(deck, all, 'holdCompounds') ?? false} onValueChange={(v) => onChange({ holdCompounds: v })} />
+          </Group>
+        </Section>
+      ) : null}
+
       <Section
         title="Lookalike words"
         footer={(
@@ -94,7 +115,7 @@ export function DeckFormsOptions({ deck, formsApply, aspectApplies, all, onChang
           />
         </Section>
       ) : null}
-      <Section footer={<Help>Forms practice and lookalike settings apply to this deck and its subdecks, unless a subdeck sets its own.</Help>} />
+      <Section footer={<Help>Forms practice, compound word and lookalike settings apply to this deck and its subdecks, unless a subdeck sets its own.</Help>} />
     </>
   );
 }

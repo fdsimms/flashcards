@@ -7,6 +7,7 @@ import {
   type DrillRequest, type FormsSuggestion, type PracticeRecord,
 } from '../core/forms';
 import { heldCards, lookalikeIndex, lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
+import { heldCompoundCards } from '../core/compoundHold';
 import { heldReverseCards } from '../core/reverseHold';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from '../core/types';
 import type { Repo } from '../db/repo';
@@ -57,7 +58,7 @@ export function useReviewForms(repo: Repo, input: {
   const held = useMemo(() => {
     if (settling && lastHeld.current) return lastHeld.current;
     // With them, a new reverse card whose word isn't recognized yet (`heldReverseCards`), as `loadHeld` holds it.
-    lastHeld.current = cards ? new Set([...heldCards({ cards, deckOf, index, events: seen, settings: deckSettings, now, dayStartsAtHour: H }), ...heldReverseCards(cards, notes.values())]) : undefined;
+    lastHeld.current = cards ? new Set([...heldCards({ cards, deckOf, index, events: seen, settings: deckSettings, now, dayStartsAtHour: H }), ...heldReverseCards(cards, notes.values()), ...heldCompoundCards(cards, [...notes.values()], deckSettings)]) : undefined;
     return lastHeld.current;
   }, [cards, deckOf, index, seen, deckSettings, now, H, settling]);
 
@@ -93,13 +94,14 @@ export function useReviewForms(repo: Repo, input: {
     /**
      * Whether `entry`, once `answered`, holds `card` back, as `held` will once the queue is rebuilt: as a
      * lookalike of the word just answered (`heldCards` for that one card), or as a reverse card whose
-     * forward card the answer put back in progress (`heldReverseCards`, over `cards` as the answer left
-     * them, `changed`). So Review can tell whether the queue rebuilt after an answer will have it.
+     * forward card the answer put back in progress (`heldReverseCards`), or as a compound whose part
+     * it did (`heldCompoundCards`), both over `cards` as the answer left them, `changed`. So Review can tell whether the queue rebuilt after an answer will have it.
      */
     holdsAfter: (entry: ReviewLogEntry, when: Date, changed: readonly Card[]) => {
       const events = seenEvents([...recent, entry], noteOfCard, practice);
       const now = new Map(changed.map((c) => [c.id, c]));
-      const reverse = heldReverseCards((cards ?? []).map((c) => now.get(c.id) ?? c), notes.values());
+      const after = (cards ?? []).map((c) => now.get(c.id) ?? c);
+      const reverse = new Set([...heldReverseCards(after, notes.values()), ...heldCompoundCards(after, [...notes.values()], deckSettings)]);
       return (card: Card) => reverse.has(card.id) || heldCards({ cards: [card], deckOf, index, events, settings: deckSettings, now: when, dayStartsAtHour: H }).size > 0;
     },
     /** An answer taken back: it no longer counts as seeing the word. */

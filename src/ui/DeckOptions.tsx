@@ -22,6 +22,7 @@ import { DeckDailyGoal } from './DeckDailyGoal';
 import { DeckDailyLimits } from './DeckDailyLimits';
 import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';
 import { DeckFontOptions } from './DeckFontOptions';
+import { hasCompounds } from '../core/compoundHold';
 import { DeckFormsOptions } from './DeckFormsOptions';
 import { DeckBatchOptions } from './DeckBatchOptions';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
@@ -54,6 +55,8 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
   const [aspectApplies, setAspectApplies] = useState(false);
   // Whether any note in the deck lists forms, which Forms practice needs.
   const [formsApply, setFormsApply] = useState(false);
+  // Whether the deck has compound words a hold could apply to (`hasCompounds`).
+  const [compoundsApply, setCompoundsApply] = useState(false);
   // Every deck's Anki settings, for what a daily goal can set here (`goalTarget`).
   const [params, setParams] = useState<Map<string, DeckParams>>(new Map());
   const { refresh } = useApp();
@@ -70,6 +73,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       setAllNotes(notes);
       setAspectApplies(deckHasAspectLanguage(deck, notes));
       setFormsApply(deckHasForms(deck, notes));
+      setCompoundsApply(hasCompounds(deck, notes));
       setParams(params);
       // A goal and a gate set before they excluded each other: the gate goes (`withoutGateUnderGoal`).
       const s = await dropGateUnderGoal(repo, deck, all.get(deck) ?? {});
@@ -197,7 +201,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
         {settings ? <DeckBatchOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckPriorityOptions deck={deck} notes={allNotes} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckFontOptions deck={deck} scripts={scripts} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
-        {settings ? <DeckFormsOptions deck={deck} formsApply={formsApply} aspectApplies={aspectApplies} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
+        {settings ? <DeckFormsOptions deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} aspectApplies={aspectApplies} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
       </ScrollView>
       )}

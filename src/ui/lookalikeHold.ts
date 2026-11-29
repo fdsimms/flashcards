@@ -1,3 +1,4 @@
+import { heldCompoundCards } from '../core/compoundHold';
 import { heldCards, lookalikeIndex, seenEvents, seenSince } from '../core/lookalikes';
 import { quietHeldIds } from '../core/quietMode';
 import { heldReverseCards } from '../core/reverseHold';
@@ -8,6 +9,7 @@ import type { Repo } from '../db/repo';
  * The cards held back because a lookalike was just seen, for the deck list's counts: the same
  * `heldCards` Review applies (src/ui/ReviewForms.tsx), from the answers and practice that can matter.
  * A new reverse card waiting for its word to be recognized is held with them (`heldReverseCards`),
+ * and so is a compound word's whose parts aren't known yet (`heldCompoundCards`),
  * and every listening card while Quiet mode is on (`quietHeldIds`).
  */
 export async function loadHeld(repo: Repo, a: {
@@ -30,5 +32,5 @@ export async function loadHeld(repo: Repo, a: {
     now: a.now,
     dayStartsAtHour: a.dayStartsAtHour,
   });
-  return new Set([...lookalikes, ...heldReverseCards(a.cards, a.notes), ...quietHeldIds(a.cards, a.quiet)]);
+  return new Set([...lookalikes, ...heldReverseCards(a.cards, a.notes), ...heldCompoundCards(a.cards, a.notes, a.settings), ...quietHeldIds(a.cards, a.quiet)]);
 }
