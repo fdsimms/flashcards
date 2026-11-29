@@ -780,12 +780,30 @@
    "right-now": {
     "text": "_います",
     "roman": "_います",
-    "form": "te-form · plain"
+    "form": "te-form · plain",
+    "skip": [
+     "行く",
+     "来る",
+     "入る",
+     "出る",
+     "落ちる",
+     "生まれる",
+     "汚れる"
+    ]
    },
    "still": {
     "text": "まだ_います",
     "roman": "まだ_います",
-    "form": "te-form · plain"
+    "form": "te-form · plain",
+    "skip": [
+     "行く",
+     "来る",
+     "入る",
+     "出る",
+     "落ちる",
+     "生まれる",
+     "汚れる"
+    ]
    },
    "just": {
     "text": "_ばかりです",

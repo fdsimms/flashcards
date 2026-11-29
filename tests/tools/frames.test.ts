@@ -293,3 +293,13 @@ describe('the Grammar words frames', () => {
     expect(fillersFor([plain, withTe], frameSaying('ja', 'planning')!).map((f) => f.id)).toEqual(['1', '2']);
   });
 });
+
+describe('words a pattern leaves out', () => {
+  it('keeps a Japanese motion verb out of the in-progress patterns only', () => {
+    const forms = { 'te-form · plain': { text: '行って', roman: 'いって' }, 'past · plain': { text: '行った', roman: 'いった' } };
+    const go: FrameFiller = { id: '1', text: '行く', roman: 'いく', meaning: 'to go', categories: ['action'], forms };
+    const eat: FrameFiller = { id: '2', text: '食べる', roman: 'たべる', meaning: 'to eat', categories: ['action'], forms };
+    for (const frame of ['right-now', 'still']) expect(fillersFor([go, eat], frameSaying('ja', frame)!).map((f) => f.id)).toEqual(['2']);
+    for (const frame of ['planning', 'just', 'before']) expect(fillersFor([go, eat], frameSaying('ja', frame)!).map((f) => f.id)).toEqual(['1', '2']);
+  });
+});

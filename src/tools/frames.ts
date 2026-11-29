@@ -177,6 +177,8 @@ export interface FramePattern {
   inflect?: EnglishForm;
   /** Under it, for a language whose words change with the sentence (Japanese verbs): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`). A word without that form does not fit. */
   form?: string;
+  /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
+  skip?: readonly string[];
 }
 
 /** The patterns the app ships, by language and frame. */
@@ -250,8 +252,8 @@ export interface FrameFiller {
 export interface FrameQuestion { frame: string; filler: FrameFiller }
 
 /** The words of `fillers` that fit a slot taking `slot`. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'>): FrameFiller[] =>
-  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]));
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip'> }): FrameFiller[] =>
+  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text));
 
 /** How many words a frame needs before its card is released. */
 export const MIN_FILLERS = 5;
