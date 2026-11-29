@@ -15,11 +15,15 @@ describe('which notes offer reasons', () => {
     }
   });
 
-  it('gives Spanish, French, Norwegian and Polish gender, spelling, ending and meaning', () => {
+  it('gives Spanish, French and Polish gender, spelling, ending and meaning', () => {
     // Polish stress is fixed, so a Polish word is missed by its spelling, not its stress.
-    for (const language of ['Spanish', 'French', 'Norwegian', 'Polish']) {
+    for (const language of ['Spanish', 'French', 'Polish']) {
       expect(missReasonsFor(omniNote({ Language: language, deck: 'x' })).map((r) => r.key)).toEqual(['gender', 'spelling', 'ending', 'meaning', 'confused']);
     }
+  });
+
+  it('gives Norwegian its word tone as well', () => {
+    expect(missReasonsFor(omniNote({ Language: 'Norwegian', deck: 'x' })).map((r) => r.key)).toEqual(['gender', 'spelling', 'ending', 'tone', 'meaning', 'confused']);
   });
 
   it('gives Japanese reading, pitch accent and meaning', () => {

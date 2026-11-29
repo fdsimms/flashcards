@@ -418,6 +418,18 @@ CREATE TABLE IF NOT EXISTS speaking (
     key TEXT NOT NULL UNIQUE
 );
 
+-- What went wrong on the phone (week_store.py), sent for the weekly review: the reason given on
+-- Again (`source` card, `reason` a MissReason key, or `sense:2`), and a Forms practice miss (`forms`,
+-- `gender` or `endings`). `key` is the phone's id for it, so one sent twice is kept once; `at` is the
+-- phone's time, an ISO string.
+CREATE TABLE IF NOT EXISTS misses (
+    key TEXT PRIMARY KEY,
+    language TEXT NOT NULL,
+    source TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    at TEXT NOT NULL
+);
+
 -- Native speakers' recordings found on Wikimedia Commons for a word (native_store.py,
 -- franki_speech.commons): the recordings as JSON, newest lookup kept, so a word is asked about
 -- again only once its answer is old (`native_store.FOUND_DAYS`, `NONE_DAYS`).

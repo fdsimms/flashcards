@@ -4,6 +4,7 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Repo } from '../../db/repo';
 import type { Api, Language } from '../../reader/api';
+import { mediaFileUri } from '../../media/mediaFiles';
 import { LANGUAGES } from '../../reader/languages';
 import { allWords, clipName, hearingVoices, HEARING, needsRecording, spokenText, type HearingWord } from '../../tools/hearing';
 import { useOutputWake } from '../useOutputWake';
@@ -127,6 +128,19 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language)
     const mine = ++latest.current;
     await stopSpeechIfRunning();
     player.current?.pause();
+    // A word from the deck (Norwegian's Your words) plays its card's own recording.
+    const own = word.file ? mediaFileUri(word.file) : undefined;
+    if (own) {
+      await wake();
+      if (mine !== latest.current) return { kind: 'voice', index: 0, of: 1 };
+      if (!player.current) {
+        player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
+        untrack.current = trackPlayer(player.current);
+      }
+      player.current.replace({ uri: own });
+      player.current.play();
+      return { kind: 'voice', index: 0, of: 1 };
+    }
     if (list?.length) {
       const index = ((turn % list.length) + list.length) % list.length;
       let file: File | undefined;

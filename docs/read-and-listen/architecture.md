@@ -562,10 +562,24 @@ the next. It only reads what's kept, and nothing in it changes a card.
   forms practice misses (Gender for a gender asked, else Endings), grammar drill misses by point, and the
   journal's corrections (a grammar point's under that point, a case ending under Endings), each under one
   name (`missThemes`). Tone and accent checks keep nothing, so they aren't in it.
+- **The phone's misses go to Read & Listen** (29 November 2026, the owner's choice; `src/reader/missSync.ts`,
+  `src/ui/missSync.ts`, `POST /api/misses`): the reasons given on Again and Forms practice misses, sent as
+  grammar answers are (everything from the last one the server has, each kept once by its key) when Today
+  shows and when the review opens, so the review counts every device's (`serverMisses`, this phone's own
+  when the server can't be reached) and the MCP sees them.
 - **The focus**, for the week just finished only: the three themes missed most that have a drill
-  (`focusDrill`: a grammar point's questions, else its forms; Endings and Gender in forms practice; Thai
-  tones in Hearing sounds), or none. It's kept on the phone (Keychain) for the week it's chosen in and
-  lapses when that week ends; Today's plan offers its drill first (above).
+  (`focusDrill`: a grammar point's questions, else its forms; Endings and Gender in forms practice; what
+  Hearing sounds practices for a miss, `HEARING_FOR_MISS`: Thai and Norwegian tones, Thai vowel length),
+  or none. **It's kept in the collection's config** (`frankiWeekFocus`, `src/anki/weekFocus.ts`; the
+  owner's choice, 29 November 2026), so a sync carries it to every device and the MCP can read and set it;
+  on this phone's Keychain only without a collection. It's for the week it's chosen in and lapses when that
+  week ends; Today's plan offers its drill first (above).
+- **Claude reads it through the MCP** (`server/mcp/franki_mcp/week.py`: `weekly_review`, `set_week_focus`).
+  The cards' side is counted from the collection's review log, which has every device's answers, and held
+  to the app's count by shared vectors (`tests/fixtures/week-vectors.json`); the rest comes from `GET
+  /api/week`. How a miss is named and which can be a focus come from `week_catalog.json`, which the app
+  writes from week.ts (`npm run catalog:week`; `tests/core/weekCatalog.test.ts` fails when it's stale).
+  `set_week_focus` takes only a theme the week just finished offers as a focus.
 
 ## Situations
 
@@ -1939,16 +1953,21 @@ Decided 28 November 2026, the owner choosing from a mock, with the embedded play
 the YouTube app. A YouTube video's subtitles, read under the video as it plays (Watch,
 `ReadWatch.tsx`, the `watch` route).
 
-- **Off until turned on** (Settings, Reading and listening, Videos; `prefs.videos`), since the server
-  then asks YouTube for subtitles and the phone loads YouTube's player. With it on, New text has A
+- **Off until turned on** (Settings, Reading and listening, Videos; `prefs.videos`), since the phone
+  then asks YouTube for subtitles and loads YouTube's player. With it on, New text has A
   video (`ReadVideo.tsx`), and a YouTube link shared to Franki skips the share card's choices and
   opens it (`kind: 'video'`, `ShareViewController.isVideo`).
-- **The subtitles come through youtube-transcript-api** (`video.py`), which reads them as YouTube's
-  page does: an unofficial route YouTube can change, so its failures are refusals that say so (422),
-  never a crash. The channel's own subtitles come first; YouTube's automatic ones only when there are
-  none, and the preview and Watch say which. The title and channel are from YouTube's oEmbed, and a
-  failure there only loses the title. A preview's subtitles are kept 30 minutes in memory, so adding
-  the video doesn't ask again. Up to an hour of video.
+- **The phone reads the subtitles, not the server** (`src/reader/youtubeCaptions.ts`). The server asked
+  through youtube-transcript-api until 29 November 2026, when YouTube started refusing the droplet's
+  address ("YouTube refused to give your server the subtitles"), which no server-side code can fix.
+  The phone's connection isn't refused, so Check reads them there (the player endpoint with the
+  Android app's identity, then the track's link) and sends them with the link (`captions` on
+  `/api/videos/preview` and `/api/videos`, both times, so the server keeps nothing between the two).
+  The server never contacts YouTube and `youtube-transcript-api` is gone from it. It is still an
+  unofficial route YouTube can change, so its failures are refusals that say so, never a crash, and a
+  proof-of-origin token on a track's link is reported as YouTube turning the phone away. The channel's
+  own subtitles come first; YouTube's automatic ones only when there are none, and the preview and
+  Watch say which. The title and channel are from the player's reply. Up to an hour of video.
 - **Cues become lines with their times.** Sound marks ([Music], ♪, >>) go; a cue too short to read
   alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
   is what automatic subtitles need. Each line's start and end are kept beside the text

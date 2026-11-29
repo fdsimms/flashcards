@@ -1937,6 +1937,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/misses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Misses
+         * @description Keeps what went wrong on the phone (a reason given on Again, a Forms practice miss), each
+         *     key once, for the weekly review.
+         */
+        post: operations["add_misses_api_misses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/week": {
         parameters: {
             query?: never;
@@ -1947,8 +1968,9 @@ export interface paths {
         /**
          * Get Week
          * @description A study week in a language, from `start` (the phone's start of its study week, an ISO time
-         *     with its offset) for seven days: time spent reading, listening and speaking, and the grammar
-         *     points and journal corrections missed most.
+         *     with its offset) for seven days: time spent reading, listening and speaking, the phone's
+         *     misses (reasons given on Again, Forms practice), and the grammar points and journal
+         *     corrections missed most.
          */
         get: operations["get_week_api_week_get"];
         put?: never;
@@ -2658,6 +2680,21 @@ export interface components {
             /** Chapters */
             chapters: components["schemas"]["ChapterIn"][];
         };
+        /**
+         * CaptionsIn
+         * @description The subtitles the phone read from YouTube (src/reader/youtubeCaptions.ts). YouTube refuses a
+         *     server's address, so the phone asks and the server only reads what it's given.
+         */
+        CaptionsIn: {
+            /** Title */
+            title: string;
+            /** Channel */
+            channel: string;
+            /** Generated */
+            generated: boolean;
+            /** Cues */
+            cues: components["schemas"]["CueIn"][];
+        };
         /** CardTurnIn */
         CardTurnIn: {
             /**
@@ -2752,6 +2789,15 @@ export interface components {
         ConjugationsIn: {
             /** Verbs */
             verbs: components["schemas"]["VerbIn"][];
+        };
+        /** CueIn */
+        CueIn: {
+            /** Start */
+            start: number;
+            /** Duration */
+            duration: number;
+            /** Text */
+            text: string;
         };
         /** DifficultyIn */
         DifficultyIn: {
@@ -3318,6 +3364,39 @@ export interface components {
              * @enum {string}
              */
             reason: "again" | "slow";
+        };
+        /** MissCountOut */
+        MissCountOut: {
+            /** Source */
+            source: string;
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
+        };
+        /** MissIn */
+        MissIn: {
+            /** Key */
+            key: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "card" | "forms";
+            /** Reason */
+            reason: string;
+            /** At */
+            at: string;
+        };
+        /** MissesIn */
+        MissesIn: {
+            /** Misses */
+            misses: components["schemas"]["MissIn"][];
         };
         /** MnemonicIn */
         MnemonicIn: {
@@ -4180,6 +4259,7 @@ export interface components {
             language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
             /** Link */
             link: string;
+            captions: components["schemas"]["CaptionsIn"];
         };
         /**
          * VideoPreviewOut
@@ -4217,6 +4297,8 @@ export interface components {
             listening_seconds: number;
             /** Speaking Seconds */
             speaking_seconds: number;
+            /** Misses */
+            misses: components["schemas"]["MissCountOut"][];
             /** Grammar */
             grammar: components["schemas"]["GrammarMissesOut"][];
             /** Journal */
@@ -8294,6 +8376,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_misses_api_misses_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {

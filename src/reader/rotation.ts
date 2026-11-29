@@ -12,23 +12,23 @@ import { LANGUAGES } from './languages';
 export const ANSWER_BATCH = 500;
 
 /**
- * The answers still to send: those answered at or after `sentThrough` (every one when nothing has
+ * The answers still to send (grammar practice, or the phone's misses, missSync.ts): those answered at or after `sentThrough` (every one when nothing has
  * been sent), oldest first, at most `ANSWER_BATCH`. The boundary is sent again rather than risk
  * missing an answer given in the same instant; the server keeps each answer once.
  */
-export function answersToSend(all: readonly GrammarAnswer[], sentThrough: string | null): GrammarAnswer[] {
+export function answersToSend<T extends Pick<GrammarAnswer, 'answeredAt'>>(all: readonly T[], sentThrough: string | null): T[] {
   const sorted = [...all].sort((a, b) => a.answeredAt.localeCompare(b.answeredAt));
   return (sentThrough ? sorted.filter((a) => a.answeredAt >= sentThrough) : sorted).slice(0, ANSWER_BATCH);
 }
 
 /** What `sentThrough` becomes once `sent` reached the server: its latest answer's time. */
-export function sentThroughAfter(sent: readonly GrammarAnswer[], before: string | null): string | null {
+export function sentThroughAfter(sent: readonly Pick<GrammarAnswer, 'answeredAt'>[], before: string | null): string | null {
   const last = sent.reduce<string | null>((m, a) => (m === null || a.answeredAt > m ? a.answeredAt : m), null);
   return last ?? before;
 }
 
 /** Whether the answers up to `sentThrough` leave nothing new: another batch is needed when not. */
-export const allSent = (all: readonly GrammarAnswer[], sentThrough: string | null): boolean =>
+export const allSent = (all: readonly Pick<GrammarAnswer, 'answeredAt'>[], sentThrough: string | null): boolean =>
   answersToSend(all, sentThrough).every((a) => a.answeredAt === sentThrough);
 
 /** A point's name without its gloss: "จะ" for "จะ (will)", for a button. */

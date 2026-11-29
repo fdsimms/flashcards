@@ -14,6 +14,7 @@ import type { LessonWordCandidate } from '../core/lessonWords';
 import type { components } from './apiTypes.gen';
 import { genreChoice, type Genre } from './genre';
 import { isKnownLanguage, knownLanguagesOf, splitDecks } from './languages';
+import type { VideoCaptions } from './youtubeCaptions';
 import { registerChoice, type RegisterLevel } from './registerLevel';
 import { isSlow } from './playbackRate';
 import type { CramReport } from '../core/cramsReport';
@@ -716,6 +717,8 @@ export type ChapterPreview = Schemas['ChapterPreviewOut'];
 export type WeekSummary = Schemas['WeekOut'];
 /** Time spent speaking (`POST /api/speaking`): a Situations conversation, or an audio lesson's turns. `key` is its own id, so one sent twice is kept once. */
 export type SpeakingLog = Schemas['SpeakingIn'];
+/** Something gone wrong on the phone, as sent to the server (missSync.ts): `answeredAt` is when, as the phone has it. */
+export type MissRecord = { key: string; language: Language; source: 'card' | 'forms'; reason: string; answeredAt: string };
 /** A chapter not opened yet, being made into texts, ready to read, or read to the end. */
 export type ChapterState = 'new' | 'making' | 'ready' | 'read';
 /**
@@ -842,6 +845,11 @@ export function createApi(
     grammarLesson: (id: string) => call<GrammarLesson>('GET', `/api/grammar/${encodeURIComponent(id)}/lesson`),
     rewriteGrammarLesson: (id: string) => call<GrammarLesson>('POST', `/api/grammar/${encodeURIComponent(id)}/lesson`),
     // The phone's practice answers (grammar_answers), so the server can tell when a practiced point is learned; one sent twice is kept once.
+    // What went wrong on the phone (a reason given on Again, a Forms practice miss), for the weekly review (missSync.ts).
+    sendMisses: (misses: MissRecord[]) =>
+      call<{ saved: number }>('POST', '/api/misses', {
+        misses: misses.map((m) => ({ key: m.key, language: m.language, source: m.source, reason: m.reason, at: m.answeredAt })),
+      }),
     sendGrammarAnswers: (answers: GrammarAnswer[]) =>
       call<{ saved: number }>('POST', '/api/grammar/answers', {
         answers: answers.map((a) => ({ point: a.pointId, drill: a.drillId, kind: a.kind, correct: a.correct, answered_at: a.answeredAt })),
@@ -1007,8 +1015,9 @@ export function createApi(
     removeBook: (id: number) => call<void>('DELETE', `/api/books/${id}`),
     // A YouTube video's subtitles as a text (server/reader video.py): what adding it would give (its length,
     // coverage, new words and cost), then adding it to the Your texts row, translated and glossed in the background.
-    videoPreview: (language: GlossLanguage, link: string) => call<VideoPreview>('POST', '/api/videos/preview', { language, link }),
-    addVideo: (language: GlossLanguage, link: string) => call<Schemas['VideoAddedOut']>('POST', '/api/videos', { language, link }),
+    // `captions` is what the phone read from YouTube (youtubeCaptions.ts): the server can't ask for them.
+    videoPreview: (language: GlossLanguage, link: string, captions: VideoCaptions) => call<VideoPreview>('POST', '/api/videos/preview', { language, link, captions }),
+    addVideo: (language: GlossLanguage, link: string, captions: VideoCaptions) => call<Schemas['VideoAddedOut']>('POST', '/api/videos', { language, link, captions }),
     // Podcasts (server/reader podcast.py): shows in Apple's directory, a show's episodes from its feed or an Apple
     // Podcasts link, then what adding an episode with a transcript would give, and adding it to the Your texts row.
     podcastSearch: (language: GlossLanguage, term: string) =>

@@ -1,0 +1,179 @@
+{
+ "cardThemes": {
+  "tone": {
+   "key": "tone",
+   "label": "Tones"
+  },
+  "vowel-length": {
+   "key": "vowel-length",
+   "label": "Vowel length"
+  },
+  "similar-letter": {
+   "key": "similar-letter",
+   "label": "Similar letters"
+  },
+  "spelling": {
+   "key": "spelling",
+   "label": "Spelling"
+  },
+  "meaning": {
+   "key": "meaning",
+   "label": "Meanings"
+  },
+  "gender": {
+   "key": "gender",
+   "label": "Gender"
+  },
+  "stress": {
+   "key": "stress",
+   "label": "Stress"
+  },
+  "ending": {
+   "key": "endings",
+   "label": "Endings"
+  },
+  "reading": {
+   "key": "reading",
+   "label": "Readings"
+  },
+  "pitch": {
+   "key": "pitch",
+   "label": "Pitch accent"
+  },
+  "confused": {
+   "key": "confused",
+   "label": "Mixed-up words"
+  }
+ },
+ "journalThemes": {
+  "case": "endings",
+  "gender": "gender",
+  "spelling": "spelling"
+ },
+ "formsThemes": {
+  "gender": "gender",
+  "endings": "endings"
+ },
+ "focusable": {
+  "th": [
+   "endings",
+   "gender",
+   "grammar:th.already",
+   "grammar:th.because",
+   "grammar:th.comparison",
+   "grammar:th.ever",
+   "grammar:th.future",
+   "grammar:th.if",
+   "grammar:th.ongoing",
+   "grammar:th.superlative",
+   "grammar:th.yes_no",
+   "tone",
+   "vowel-length"
+  ],
+  "es": [
+   "endings",
+   "gender",
+   "grammar:es.conditional",
+   "grammar:es.future",
+   "grammar:es.imperfect",
+   "grammar:es.imperfect_subjunctive",
+   "grammar:es.pluperfect",
+   "grammar:es.present_perfect",
+   "grammar:es.present_subjunctive",
+   "grammar:es.preterite",
+   "grammar:es.progressive"
+  ],
+  "fr": [
+   "endings",
+   "gender",
+   "grammar:fr.conditional",
+   "grammar:fr.future",
+   "grammar:fr.imperfect",
+   "grammar:fr.near_future",
+   "grammar:fr.passe_compose",
+   "grammar:fr.subjunctive"
+  ],
+  "de": [
+   "endings",
+   "gender",
+   "grammar:de.accusative",
+   "grammar:de.dative",
+   "grammar:de.future",
+   "grammar:de.genitive",
+   "grammar:de.modals",
+   "grammar:de.passive",
+   "grammar:de.past",
+   "grammar:de.perfect",
+   "grammar:de.pluperfect",
+   "grammar:de.subjunctive",
+   "grammar:de.subordinate"
+  ],
+  "el": [
+   "endings",
+   "gender",
+   "grammar:el.accusative",
+   "grammar:el.genitive",
+   "grammar:el.na",
+   "grammar:el.past",
+   "grammar:el.perfect",
+   "grammar:el.pluperfect",
+   "grammar:el.tha"
+  ],
+  "en": [
+   "endings",
+   "gender"
+  ],
+  "ja": [
+   "endings",
+   "gender",
+   "grammar:ja.causative",
+   "grammar:ja.conditional",
+   "grammar:ja.keigo",
+   "grammar:ja.masu",
+   "grammar:ja.past",
+   "grammar:ja.tai",
+   "grammar:ja.te_iru",
+   "grammar:ja.te_kudasai",
+   "grammar:ja.te_shimau",
+   "grammar:ja.volitional"
+  ],
+  "nb": [
+   "endings",
+   "gender",
+   "grammar:nb.future",
+   "grammar:nb.passive",
+   "grammar:nb.past",
+   "grammar:nb.perfect",
+   "grammar:nb.pluperfect",
+   "tone"
+  ],
+  "pl": [
+   "endings",
+   "gender",
+   "grammar:pl.accusative",
+   "grammar:pl.dative",
+   "grammar:pl.genitive",
+   "grammar:pl.imperfective",
+   "grammar:pl.instrumental",
+   "grammar:pl.locative",
+   "grammar:pl.modals",
+   "grammar:pl.past",
+   "grammar:pl.perfective"
+  ],
+  "ru": [
+   "endings",
+   "gender",
+   "grammar:ru.accusative",
+   "grammar:ru.comparative",
+   "grammar:ru.dative",
+   "grammar:ru.genitive",
+   "grammar:ru.gerund",
+   "grammar:ru.imperative",
+   "grammar:ru.imperfective",
+   "grammar:ru.instrumental",
+   "grammar:ru.past",
+   "grammar:ru.perfective",
+   "grammar:ru.prepositional"
+  ]
+ }
+}
