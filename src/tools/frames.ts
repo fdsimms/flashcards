@@ -2,6 +2,7 @@ import type { Language } from '../reader/api';
 import { pastParticiple } from './englishVerbs';
 import { pickOther } from './random';
 import type { Particle } from '../reader/lessons';
+import { JAPANESE_FRAMES } from './japanese/frames';
 import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
 
 /**
@@ -47,9 +48,21 @@ export const categoriesOf = (tags: readonly string[]): FrameCategory[] => {
 /** A question or a statement: the polite ending a language adds differs between them (Thai women's คะ and ค่ะ). */
 export type SentenceKind = 'question' | 'statement';
 
+/** The themes the frames are grouped in on the Sentence frames screen: each is a switch in Skill cards (`frames-<theme>`). */
+export const FRAME_THEMES = [
+  { id: 'order', title: 'Ordering and shopping' },
+  { id: 'go', title: 'Getting around' },
+  { id: 'help', title: 'Asking for help' },
+  { id: 'people', title: 'People and feelings' },
+  { id: 'describe', title: 'Describing' },
+  { id: 'time', title: 'Time' },
+] as const;
+export type FrameThemeId = (typeof FRAME_THEMES)[number]['id'];
+
 export interface Frame {
   /** Stable: it is written into the card (`frames-<language>-<id>`). */
   id: string;
+  theme: FrameThemeId;
   /** The English the learner is asked to say it from. `{}` is where the slot word's meaning goes. */
   english: string;
   /** The categories of word that fit the slot. */
@@ -62,38 +75,38 @@ export interface Frame {
 }
 
 export const FRAMES: readonly Frame[] = [
-  { id: 'go-to', english: 'I want to go to the {}.', slot: ['place'], kind: 'statement' },
-  { id: 'where-is', english: 'Where is the {}?', slot: ['place', 'thing'], kind: 'question' },
-  { id: 'do-you-have', english: 'Do you have any {}?', slot: ['thing', 'food'], kind: 'question' },
-  { id: 'can-i-have', english: 'Can I have the {}?', slot: ['food', 'thing'], kind: 'question' },
-  { id: 'how-much', english: 'How much is the {}?', slot: ['thing', 'food'], kind: 'question' },
-  { id: 'looking-for', english: "I'm looking for the {}.", slot: ['thing', 'place'], kind: 'statement' },
-  { id: 'need', english: 'I need the {}.', slot: ['thing'], kind: 'statement' },
-  { id: 'like', english: 'I like {}.', slot: ['food', 'thing', 'activity'], kind: 'statement' },
-  { id: 'get-to', english: 'How do I get to the {}?', slot: ['place'], kind: 'question' },
-  { id: 'help', english: 'Can you help me with the {}?', slot: ['thing'], kind: 'question' },
+  { id: 'go-to', theme: 'go', english: 'I want to go to the {}.', slot: ['place'], kind: 'statement' },
+  { id: 'where-is', theme: 'go', english: 'Where is the {}?', slot: ['place', 'thing'], kind: 'question' },
+  { id: 'do-you-have', theme: 'order', english: 'Do you have any {}?', slot: ['thing', 'food'], kind: 'question' },
+  { id: 'can-i-have', theme: 'order', english: 'Can I have the {}?', slot: ['food', 'thing'], kind: 'question' },
+  { id: 'how-much', theme: 'order', english: 'How much is the {}?', slot: ['thing', 'food'], kind: 'question' },
+  { id: 'looking-for', theme: 'order', english: "I'm looking for the {}.", slot: ['thing', 'place'], kind: 'statement' },
+  { id: 'need', theme: 'order', english: 'I need the {}.', slot: ['thing'], kind: 'statement' },
+  { id: 'like', theme: 'people', english: 'I like {}.', slot: ['food', 'thing', 'activity'], kind: 'statement' },
+  { id: 'get-to', theme: 'go', english: 'How do I get to the {}?', slot: ['place'], kind: 'question' },
+  { id: 'help', theme: 'help', english: 'Can you help me with the {}?', slot: ['thing'], kind: 'question' },
   // Ordering and asking about things.
-  { id: 'without', english: 'No {}, please.', slot: ['food', 'thing'], kind: 'statement' },
-  { id: 'allergic', english: "I'm allergic to {}.", slot: ['food', 'thing'], kind: 'statement' },
-  { id: 'what-kinds', english: 'What kinds of {} do you have?', slot: ['food', 'thing'], kind: 'question' },
-  { id: 'what-kind', english: 'What kind of {} is it?', slot: ['food', 'thing'], kind: 'question' },
-  { id: 'dont-have', english: "We don't have any {}.", slot: ['thing', 'food'], kind: 'statement' },
-  { id: 'dont-forget', english: "Don't forget the {}.", slot: ['thing'], kind: 'statement' },
+  { id: 'without', theme: 'order', english: 'No {}, please.', slot: ['food', 'thing'], kind: 'statement' },
+  { id: 'allergic', theme: 'order', english: "I'm allergic to {}.", slot: ['food', 'thing'], kind: 'statement' },
+  { id: 'what-kinds', theme: 'order', english: 'What kinds of {} do you have?', slot: ['food', 'thing'], kind: 'question' },
+  { id: 'what-kind', theme: 'order', english: 'What kind of {} is it?', slot: ['food', 'thing'], kind: 'question' },
+  { id: 'dont-have', theme: 'order', english: "We don't have any {}.", slot: ['thing', 'food'], kind: 'statement' },
+  { id: 'dont-forget', theme: 'help', english: "Don't forget the {}.", slot: ['thing'], kind: 'statement' },
   // Getting around, and asking for something to be done.
-  { id: 'opens', english: 'What time does the {} open?', slot: ['place'], kind: 'question' },
-  { id: 'closes', english: 'What time does the {} close?', slot: ['place'], kind: 'question' },
-  { id: 'could-you', english: 'Could you {}?', slot: ['action'], kind: 'question', verb: true },
+  { id: 'opens', theme: 'go', english: 'What time does the {} open?', slot: ['place'], kind: 'question' },
+  { id: 'closes', theme: 'go', english: 'What time does the {} close?', slot: ['place'], kind: 'question' },
+  { id: 'could-you', theme: 'help', english: 'Could you {}?', slot: ['action'], kind: 'question', verb: true },
   // Describing: the slot takes a quality (an adjective, a color).
-  { id: 'is-it', english: 'Is it {}?', slot: ['quality'], kind: 'question' },
-  { id: 'not-anymore', english: "It's not {} anymore.", slot: ['quality'], kind: 'statement' },
+  { id: 'is-it', theme: 'describe', english: 'Is it {}?', slot: ['quality'], kind: 'question' },
+  { id: 'not-anymore', theme: 'describe', english: "It's not {} anymore.", slot: ['quality'], kind: 'statement' },
   // People.
-  { id: 'visit', english: "I'm going to see {}.", slot: ['person'], kind: 'statement' },
-  { id: 'worried', english: "I'm worried about {}.", slot: ['person'], kind: 'statement' },
-  { id: 'miss', english: 'I miss {}.', slot: ['person'], kind: 'statement' },
+  { id: 'visit', theme: 'people', english: "I'm going to see {}.", slot: ['person'], kind: 'statement' },
+  { id: 'worried', theme: 'people', english: "I'm worried about {}.", slot: ['person'], kind: 'statement' },
+  { id: 'miss', theme: 'people', english: 'I miss {}.', slot: ['person'], kind: 'statement' },
   // Time, finishing things, and asking what something is called.
-  { id: 'last', english: 'Last {}.', slot: ['time'], kind: 'statement' },
-  { id: 'done-yet', english: 'Have you {} yet?', slot: ['task', 'action'], kind: 'question', verb: true, participle: true },
-  { id: 'call-in-thai', english: 'What do you call the {} in Thai?', slot: ['thing', 'food', 'place'], kind: 'question' },
+  { id: 'last', theme: 'time', english: 'Last {}.', slot: ['time'], kind: 'statement' },
+  { id: 'done-yet', theme: 'help', english: 'Have you {} yet?', slot: ['task', 'action'], kind: 'question', verb: true, participle: true },
+  { id: 'call-in-thai', theme: 'help', english: 'What do you call the {} in Thai?', slot: ['thing', 'food', 'place'], kind: 'question' },
 ];
 
 /** What a frames step's id starts with: `frames-<language>-<frame id>`, written into its card. */
@@ -129,7 +142,7 @@ export interface FramePattern {
   participle?: boolean;
 }
 
-export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = { th: THAI_FRAMES };
+export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES };
 
 /** A polite ending said after a sentence. */
 export interface Ending { text: string; roman: string }

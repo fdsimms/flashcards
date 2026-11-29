@@ -21,7 +21,7 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_PATTERNS, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameFiller, type FrameQuestion } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -60,7 +60,7 @@ interface CountStep extends DrillStep { group: 'counting'; ending: 'one' | 'few'
 /** One set of Which word fits (contrasts.ts): its own language, and a card of its own, waiting for the set's words. */
 export interface ContrastStep extends DrillStep { group: 'contrast'; language: Language; set: string }
 /** One frame (frames.ts) in one language, and a card of its own: its slot takes the learner's words of the frame's categories. */
-export interface FramesStep extends DrillStep { group: 'frames'; language: Language; frame: string }
+export interface FramesStep extends DrillStep { group: 'frames'; language: Language; frame: string; theme: FrameThemeId }
 
 export const TIME_STEPS: TimeStep[] = [
   { id: 'time-hours', group: 'time', title: "O'clock and half past", minutes: 'hours', selfCheck: 'Say three times aloud: one on the hour, one at half past, one in the evening.' },
@@ -112,6 +112,7 @@ export const FRAMES_STEPS: FramesStep[] = (Object.keys(FRAME_PATTERNS) as Langua
   group: 'frames',
   language,
   frame: saying.frame.id,
+  theme: saying.frame.theme,
   title: saying.english.replace(ENGLISH_SLOT, '___'),
   selfCheck: `Say it aloud with three different ${CATEGORY_LABELS[saying.slot[0]]} words from your deck.`,
 })));
@@ -448,10 +449,16 @@ export { SKILL_TAG };
 export const SKILL_NOTE_TYPE = 'Basic';
 export { SKILLS_SUBDECK };
 
-export type SkillGroup = DrillGroup | 'consonants' | 'vowels' | 'cases' | 'classifiers';
+/** A theme of Sentence frames is a skill group of its own (`frames-order`), so each can be switched off. */
+export type FrameGroup = `frames-${FrameThemeId}`;
+export const frameGroupId = (theme: FrameThemeId): FrameGroup => `frames-${theme}`;
+/** The theme a skill group id names, or undefined for any other group. */
+export const frameGroupTheme = (group: SkillGroup): FrameThemeId | undefined => FRAME_THEMES.find((t) => frameGroupId(t.id) === group)?.id;
+
+export type SkillGroup = DrillGroup | FrameGroup | 'consonants' | 'vowels' | 'cases' | 'classifiers';
 
 /** Every skill group, for reading a saved list of them back (src/anki/skillSettings.ts) without trusting it. */
-export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'frames'];
+export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
 
 /** The languages that count with a classifier or counter, and what it's called. */
 const CLASSIFIER_NAMES: Partial<Record<Language, { one: string; title: string }>> = { th: { one: 'classifier', title: 'Classifiers' }, ja: { one: 'counter', title: 'Counters' } };
@@ -492,8 +499,10 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   if (cases) out.push({ id: 'cases', title: 'Which case', detail: `${cases.governors.length} cards, one per preposition or verb`, count: cases.governors.length });
   const contrasts = CONTRAST_STEPS.filter((s) => s.language === language);
   if (contrasts.length) out.push({ id: 'contrast', title: GROUP_TITLES.contrast, detail: `${contrasts.length} cards, one per set of words easily mixed up`, count: contrasts.length });
-  const frames = FRAMES_STEPS.filter((s) => s.language === language);
-  if (frames.length) out.push({ id: 'frames', title: GROUP_TITLES.frames, detail: `${frames.length} cards, one per sentence pattern, each said with words from your deck`, count: frames.length });
+  for (const theme of FRAME_THEMES) {
+    const frames = FRAMES_STEPS.filter((s) => s.language === language && s.theme === theme.id);
+    if (frames.length) out.push({ id: frameGroupId(theme.id), title: `${GROUP_TITLES.frames}: ${theme.title}`, detail: `${frames.length} ${frames.length === 1 ? 'card' : 'cards'}, one per sentence pattern, each said with words from your deck`, count: frames.length });
+  }
   return out;
 }
 
@@ -598,12 +607,15 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
       }
       continue;
     }
-    if (!hasDrills(group, language)) continue;
-    for (const step of DRILL_STEPS.filter((s) => s.group === group && stepIn(s, language))) {
+    // A frames theme is its own group, of the one drill group `frames`: only its own steps are written.
+    const theme = frameGroupTheme(group);
+    const drillGroup = (theme ? 'frames' : group) as DrillGroup;
+    if (!hasDrills(drillGroup, language)) continue;
+    for (const step of DRILL_STEPS.filter((s) => s.group === drillGroup && stepIn(s, language) && (!theme || (s as FramesStep).theme === theme))) {
       drafts.push({
         fields: {
           // The language leads, so the same step for two languages isn't the same first field.
-          Front: `<div><b>${esc(languageName)} · ${esc(GROUP_TITLES[group])}: ${esc(step.title)}</b></div><div>${esc(step.selfCheck)}</div>`,
+          Front: `<div><b>${esc(languageName)} · ${esc(GROUP_TITLES[drillGroup])}: ${esc(step.title)}</b></div><div>${esc(step.selfCheck)}</div>`,
           Back: `${contrastRules(step)}${frameRules(step)}<div>Rate how it went. In Franki this card is a short drill.</div>`,
         },
         tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${step.id}`, lang],
@@ -783,27 +795,54 @@ export interface SkillSection { title: string; rows: SkillRow[] }
 const due = (days: number) => (days <= 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Next in ${days} days`);
 
 /** What Skills shows for a deck's skill cards: each drill step in ladder order, and a set of single cards as how many have settled. */
+/** What Skills says of one drill step: its row, or undefined while its card isn't in the deck. */
+function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | undefined {
+  const card = cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${step.id}`));
+  if (!card) return undefined;
+  const before = step.after ? drillStep(step.after)?.title : undefined;
+  const aside = setAsideOf(card.tags);
+  if (aside === 'covered') {
+    const by = coveringSteps(step.id).find((s) => cards.some((c) => c.settled && c.tags.includes(`${SKILL_DRILL_TAG}${s.id}`))) ?? coveringSteps(step.id)[0];
+    return { title: step.title, detail: by ? `Covered by “${by.title}”` : 'Covered by a later step', locked: false, covered: true };
+  }
+  if (aside === 'stopped') return { title: step.title, detail: 'Stopped', locked: false, ...(card.noteId ? { action: { kind: 'start' as const, noteId: card.noteId } } : {}) };
+  if (card.suspended && card.missing?.length) return { title: step.title, detail: `Starts once you know ${card.missing.join(', ')} well`, locked: true };
+  // A frames card with enough words waits only for its turn: a couple start at a time (`FRAMES_AT_ONCE`).
+  if (card.suspended && step.group === 'frames') return { title: step.title, detail: 'Starts once you have reviewed the frames before it', locked: true };
+  if (card.suspended) return { title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true };
+  if (!card.started) return { title: step.title, detail: 'Not started yet', locked: false };
+  if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return { title: step.title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } };
+  return { title: step.title, detail: due(card.dueInDays), meter: card.percent, locked: false };
+}
+
+/** One theme of Sentence frames on its screen: every frame the language has in it, in the order of the shared list, whether or not its card is added yet. */
+export interface FrameThemeSection {
+  id: FrameThemeId;
+  title: string;
+  /** The skill group that switches the theme on and off. */
+  group: FrameGroup;
+  rows: SkillRow[];
+  added: number;
+  /** Added, released (not suspended) and not stopped. */
+  running: number;
+}
+
+export function frameSections(language: Language, cards: readonly SkillCardInfo[]): FrameThemeSection[] {
+  return FRAME_THEMES.flatMap((theme): FrameThemeSection[] => {
+    const steps = FRAMES_STEPS.filter((s) => s.language === language && s.theme === theme.id);
+    if (!steps.length) return [];
+    const rows = steps.map((step) => stepRow(step, cards) ?? { title: step.title, detail: 'Not added yet', locked: false });
+    const have = steps.flatMap((step) => cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${step.id}`)) ?? []);
+    const running = have.filter((c) => !c.suspended && !setAsideOf(c.tags)).length;
+    return [{ id: theme.id, title: theme.title, group: frameGroupId(theme.id), rows, added: have.length, running }];
+  });
+}
+
 export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
   const sections: SkillSection[] = [];
-  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast', 'frames'] as DrillGroup[]) {
-    const rows = DRILL_STEPS.filter((s) => s.group === group).flatMap((step): SkillRow[] => {
-      const card = cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${step.id}`));
-      if (!card) return [];
-      const before = step.after ? drillStep(step.after)?.title : undefined;
-      const aside = setAsideOf(card.tags);
-      if (aside === 'covered') {
-        const by = coveringSteps(step.id).find((s) => cards.some((c) => c.settled && c.tags.includes(`${SKILL_DRILL_TAG}${s.id}`))) ?? coveringSteps(step.id)[0];
-        return [{ title: step.title, detail: by ? `Covered by “${by.title}”` : 'Covered by a later step', locked: false, covered: true }];
-      }
-      if (aside === 'stopped') return [{ title: step.title, detail: 'Stopped', locked: false, ...(card.noteId ? { action: { kind: 'start' as const, noteId: card.noteId } } : {}) }];
-      if (card.suspended && card.missing?.length) return [{ title: step.title, detail: `Starts once you know ${card.missing.join(', ')} well`, locked: true }];
-      // A frames card with enough words waits only for its turn: a couple start at a time (`FRAMES_AT_ONCE`).
-      if (card.suspended && group === 'frames') return [{ title: step.title, detail: 'Starts once you have reviewed the frames before it', locked: true }];
-      if (card.suspended) return [{ title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true }];
-      if (!card.started) return [{ title: step.title, detail: 'Not started yet', locked: false }];
-      if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return [{ title: step.title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } }];
-      return [{ title: step.title, detail: due(card.dueInDays), meter: card.percent, locked: false }];
-    });
+  // Sentence frames have a screen of their own (`frameSections`).
+  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast'] as DrillGroup[]) {
+    const rows = DRILL_STEPS.filter((s) => s.group === group).flatMap((step) => stepRow(step, cards) ?? []);
     if (rows.length) sections.push({ title: GROUP_TITLES[group], rows });
   }
   const sets: { section: string; tag: string; title: string }[] = [
@@ -869,6 +908,8 @@ export function countNounsKnown(language: Language, notes: readonly Note[], card
 export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): FrameFiller[] {
   const settled = new Set<string>();
   for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
+  // The line under the slot word: its romanization, or for Japanese its reading in kana.
+  const romanField = languageOfDeck(deck)?.language === 'ja' ? 'KanaReading' : 'Transliteration';
   const out: FrameFiller[] = [];
   for (const n of notes) {
     if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
@@ -876,7 +917,7 @@ export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, 
     const text = headword(n);
     const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
     if (!categories.length || !text || !meaning) continue;
-    const roman = htmlToText(n.fields.Transliteration ?? '').replace(/\s+/g, ' ').trim();
+    const roman = htmlToText(n.fields[romanField] ?? '').replace(/\s+/g, ' ').trim();
     const english = englishOverride(n.tags);
     out.push({ id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}) });
   }
@@ -893,6 +934,37 @@ export function fillersIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (d
     if (!found) memo.set(deck, found = frameFillers(allNotes, allCards, deck));
     return found;
   };
+}
+
+/** What the Words screen of Sentence frames says of a language deck's words. */
+export interface FrameWordCounts {
+  /** For each kind: the words known (settled) and the words tagged with it. */
+  byCategory: Record<FrameCategory, { known: number; tagged: number }>;
+  /** Words marked `cat::none`: looked at, and no frame takes them. */
+  none: number;
+  /** Nouns and verbs with no `cat::` tag at all: never looked at, so no frame uses them. */
+  untagged: { id: string; text: string }[];
+}
+
+/**
+ * The words of `deck` as frames see them (`frameFillers`): how many of each kind are tagged and how many of
+ * those are known, how many are marked none, and which nouns and verbs have no category yet. Skill cards are left out.
+ */
+export function frameWordCounts(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): FrameWordCounts {
+  const all = [...notes].filter((n) => !n.tags.includes(SKILL_TAG) && isInDeck(n.deck, deck));
+  const known = frameFillers(all, cards, deck);
+  const byCategory = Object.fromEntries(FRAME_CATEGORIES.map((c) => [c, { known: known.filter((f) => f.categories.includes(c)).length, tagged: 0 }])) as FrameWordCounts['byCategory'];
+  let none = 0;
+  const untagged: { id: string; text: string }[] = [];
+  for (const n of all) {
+    const categories = categoriesOf(n.tags);
+    for (const c of categories) byCategory[c].tagged++;
+    const lower = n.tags.map((t) => t.toLowerCase());
+    if (lower.includes('cat::none')) none++;
+    const pos = htmlToText(n.fields.PartOfSpeech ?? '').trim().toLowerCase();
+    if (!categories.length && !lower.some((t) => t.startsWith('cat::')) && (pos === 'noun' || pos === 'proper noun' || pos === 'verb')) untagged.push({ id: n.id, text: headword(n) });
+  }
+  return { byCategory, none, untagged };
 }
 
 /** `knownHeadwords` for any language deck, each worked out once. */

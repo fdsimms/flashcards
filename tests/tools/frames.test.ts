@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FRAME_THEMES } from '../../src/tools/frames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
@@ -17,6 +18,15 @@ describe('the shared frames', () => {
   });
   it('label every category', () => {
     for (const c of FRAME_CATEGORIES) expect(CATEGORY_LABELS[c]).toBeTruthy();
+  });
+});
+
+describe('the frame themes', () => {
+  it('are unique, and every frame is in one that exists, and every theme has a frame', () => {
+    const ids = FRAME_THEMES.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const f of FRAMES) expect(ids, f.id).toContain(f.theme);
+    for (const id of ids) expect(FRAMES.some((f) => f.theme === id), id).toBe(true);
   });
 });
 
@@ -192,6 +202,23 @@ describe('the time, done-yet and call-in-thai frames', () => {
     expect(frameSaying('th', 'last')?.slot).toEqual(['time']);
     expect(frameSaying('th', 'done-yet')).toMatchObject({ slot: ['task', 'action'], participle: true, verb: true });
     expect(categoriesOf(['cat::time', 'cat::task'])).toEqual(['time', 'task']);
+  });
+});
+
+describe('Japanese frames', () => {
+  const bank = { id: 'b', text: '銀行', roman: 'ぎんこう', meaning: 'bank', categories: ['place' as const] };
+  it('puts the word in the slot with the particle after it, and its reading under it, with no polite ending to add', () => {
+    const v = frameView('ja', { frame: 'go-to', filler: bank })!;
+    expect(v).toMatchObject({ english: 'I want to go to the bank.', before: '', slot: '銀行', after: 'に行きたいです', text: '銀行に行きたいです' });
+    expect(v.roman).toEqual({ before: '', slot: 'ぎんこう', after: 'にいきたいです' });
+    expect(frameView('ja', { frame: 'where-is', filler: bank }, 'kha')?.text).toBe('銀行はどこですか');
+    expect(frameView('ja', { frame: 'without', filler: { ...bank, text: 'ネギ', roman: 'ねぎ', meaning: 'green onion', categories: ['food' as const] } })?.text).toBe('ネギ抜きでお願いします');
+  });
+  it('says only the frames that need no conjugated slot, and takes the English override', () => {
+    expect(framesIn('ja').map((f) => f.frame.id)).not.toContain('could-you');
+    expect(framesIn('ja').map((f) => f.frame.id)).not.toContain('done-yet');
+    expect(framesIn('ja').length).toBeGreaterThan(15);
+    expect(frameView('ja', { frame: 'need', filler: bank })?.english).toBe('I want the bank.');
   });
 });
 
