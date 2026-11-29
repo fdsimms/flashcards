@@ -83,6 +83,11 @@ export async function signIn(repo: AnkiLink, server: string, user: string, passw
   await repo.saveSyncSettings({ enabled: true, server: endpoint, user, lastError: null });
 }
 
+/** The sync key this phone signed in with (Anki's host key), or null when it isn't signed in: what Optimize sends its server (fsrsOptimize.ts). */
+export async function syncHostKey(): Promise<string | null> {
+  return SecureStore.getItemAsync(HOST_KEY);
+}
+
 export async function turnOffSync(repo: AnkiLink): Promise<void> {
   await SecureStore.deleteItemAsync(HOST_KEY);
   await repo.saveSyncSettings({ enabled: false, lastError: null });

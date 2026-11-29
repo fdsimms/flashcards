@@ -7,6 +7,7 @@ import {
   type PresetMove,
 } from './presetEdits';
 import { presetIdOf, PresetRefused } from './presetService';
+import { countRescheduleIn } from './retentionWrites';
 import { readAnkiDeckRef } from './presetWrites';
 import type { SyncDb } from './sync/collectionSync';
 
@@ -150,4 +151,13 @@ export async function removePreset(store: NoteStore, presetId: number, opts: Opt
   if (!moved) throw new PresetRefused(NO_PRESET);
   await opts.refresh();
   return { rescheduled: moved.rescheduled };
+}
+
+/** How many cards new FSRS weights for `deck`'s preset would reschedule: the review cards of every deck on it. */
+export async function countWeightsReschedule(store: NoteStore, deck: string): Promise<number> {
+  const presetId = await presetIdOf(store, deck);
+  return inAnki(store, async (db) => {
+    const on = (await readAnkiPresets(db)).find((p) => p.id === presetId);
+    return countRescheduleIn(db, await Promise.all((on?.decks ?? []).map((d) => deckId(db, d))));
+  });
 }

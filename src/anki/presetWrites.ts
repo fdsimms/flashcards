@@ -102,6 +102,8 @@ export interface AnkiPreset {
   options: PresetOptions;
   /** The rest of its options, as Anki options' other groups show them (src/core/presetMore.ts). */
   more: PresetMore;
+  /** Its FSRS weights, none when it was never optimized (Anki's defaults). */
+  weights: number[];
   /** Every normal deck that uses it, by name. */
   decks: PresetDeck[];
 }
@@ -145,6 +147,7 @@ export async function readAnkiPreset(db: SyncDb, presetId: number): Promise<Anki
       desiredRetention: c.desiredRetention ?? 0.9,
     },
     more: presetMoreOf(row.config),
+    weights: c.weights,
     decks,
   };
 }

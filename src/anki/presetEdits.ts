@@ -96,6 +96,16 @@ export async function readAnkiPresets(db: SyncDb): Promise<{ id: number; name: s
   return presets.map((p) => ({ id: Number(p.id), name: p.name, decks: (on.get(Number(p.id)) ?? []).sort((a, b) => a.localeCompare(b)) }));
 }
 
+/** How many answers the cards of the decks on a preset have (at home or in a filtered deck): the history Optimize reads. */
+export async function presetReviewCount(db: SyncDb, presetId: number): Promise<number> {
+  const ids = (await db.all<DeckRow>('SELECT id, name, kind FROM decks NOT INDEXED')).filter((r) => readDeckKind(r.kind)?.configId === presetId).map((r) => Number(r.id));
+  if (!ids.length) return 0;
+  const list = ids.join(',');
+  return (await db.first<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM revlog WHERE ease BETWEEN 1 AND 4 AND cid IN (SELECT id FROM cards WHERE did IN (${list}) OR (odid != 0 AND odid IN (${list})))`,
+  ))?.n ?? 0;
+}
+
 /** What moving decks to a preset reads besides them: whether to reschedule, and Anki's day. */
 export interface PresetMove {
   /** "Reschedule cards on change", for cards whose retention or weights change. */
