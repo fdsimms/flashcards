@@ -181,11 +181,14 @@ export interface AnkiLink {
   saveSyncSettings(patch: Partial<SyncSettings>): Promise<void>;
 }
 
+/** The settings that belong to the kept collection, and so travel with it in a backup (`restoresSetting`). */
 const SETTING = { lastSentId: 'anki_last_sent_revlog_id', lastSentAt: 'anki_last_sent_at' };
-/** The settings that belong to the kept collection, and so travel with it in a backup. */
-export const ANKI_SETTING_KEYS = Object.values(SETTING);
 
-/** This phone's own: not in a backup, which shouldn't turn sync on or off or move it to another server. */
+/**
+ * This phone's own: not put back by a restore, which shouldn't turn sync on or off or move it to
+ * another server. A restore leaves out every key starting `sync_` (`restoresSetting`), so a new one
+ * here needs that prefix too.
+ */
 const SYNC = {
   enabled: 'sync_enabled', server: 'sync_server', user: 'sync_user', lastSyncAt: 'sync_last_at',
   lastError: 'sync_last_error', mediaUsn: 'sync_media_usn',

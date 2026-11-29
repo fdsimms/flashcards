@@ -21,6 +21,20 @@ const REQUIRED = ['notes', 'cards', 'reviews'] as const;
  */
 export const RESTORED_TABLES = ['notes', 'cards', 'reviews', 'deck_params', 'note_types', 'deck_settings', 'form_practice', 'grammar_answers', 'confused_pairs', 'crams', 'anki_owed'] as const;
 
+/**
+ * The settings that are this phone's own, kept as they are through a restore: sync (a backup
+ * shouldn't turn sync on or off or move it to another server; every one of its keys starts `sync_`),
+ * when this phone last backed up, and the deck list's cached rows. Every other key is put back from
+ * the backup: the app's preferences (answer buttons, gestures, voices, font, furigana...) and the
+ * kept collection's own settings (what of it was already sent, its day start).
+ */
+const PHONE_SETTINGS = ['last_backup_at', 'last_backup_info', 'deck_list_snapshot'];
+
+/** Whether a restore puts this `settings` key back from the backup (`PHONE_SETTINGS`). */
+export function restoresSetting(key: string): boolean {
+  return !key.startsWith('sync_') && !PHONE_SETTINGS.includes(key);
+}
+
 export interface TableRestore {
   table: string;
   /** Columns copied from the backup: the ones both sides have. Empty means the table is only cleared. */

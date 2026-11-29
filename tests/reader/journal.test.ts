@@ -15,6 +15,7 @@ import {
   parseHeldEntries,
   preview,
   withDraft,
+  writtenWhen,
   type HeldEntry,
 } from '../../src/reader/journal';
 
@@ -123,5 +124,24 @@ describe('entries held offline', () => {
     const two = withDraft(one, 'pl', { language: 'pl', text: 'b', prompt: '', key: '1' });
     expect(two.map((d) => d.text)).toEqual(['b']);
     expect(withDraft(two, 'pl', null)).toEqual([]);
+  });
+});
+
+describe('when an entry was written', () => {
+  const now = new Date(2026, 10, 25, 12);
+
+  it('counts study days, so 1 AM is still the day before', () => {
+    expect(writtenWhen('2026-11-25T09:00', now, 4)).toBe('Today');
+    expect(writtenWhen('2026-11-25T01:00', now, 4)).toBe('Yesterday');
+    expect(writtenWhen('2026-11-25T01:00', now, 0)).toBe('Today');
+  });
+
+  it('is still today after midnight, before the day starts', () => {
+    expect(writtenWhen('2026-11-25T22:00', new Date(2026, 10, 26, 2), 4)).toBe('Today');
+  });
+
+  it('names the weekday within a week, else the date', () => {
+    expect(writtenWhen('2026-11-22T12:00', now, 4)).toBe('Sunday');
+    expect(writtenWhen('2026-11-12T12:00', now, 4)).toBe('Nov 12');
   });
 });

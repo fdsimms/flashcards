@@ -12,7 +12,7 @@ import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, Card as Box, ErrorNote, Group, Help, Loading, NavRow, PageTitle, Screen, SectionTitle } from '../kit';
 import { leaveScreen } from '../leaveScreen';
-import { DECKS_PATH } from '../tabPaths';
+import { PRACTICE_PATH } from '../tabPaths';
 import { readable, space, type, useTheme } from '../theme';
 import { capCramCards, saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { StageTrack } from './CramBits';
@@ -47,8 +47,8 @@ export function CramPage(props: {
   const [capProblem, setCapProblem] = useState<string>();
   const [problem, setProblem] = useState<string>();
 
-  // A cram deleted from its sheet: nothing left to show.
-  useEffect(() => { if (loaded && !cram) leaveScreen(router, DECKS_PATH); }, [loaded, cram]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A cram deleted from its sheet: nothing left to show, so back to where crams are listed.
+  useEffect(() => { if (loaded && !cram) leaveScreen(router, PRACTICE_PATH); }, [loaded, cram]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     capCramCards(repo).then(
       () => setCapProblem(undefined),

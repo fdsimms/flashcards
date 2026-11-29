@@ -1,10 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import { DAY_STARTS_AT_HOUR } from '../../core/config';
 import { failureText } from '../../core/failure';
 import { isOffline } from '../../core/held';
 import type { JournalHome, Language } from '../../reader/api';
-import { preview } from '../../reader/journal';
+import { preview, writtenWhen } from '../../reader/journal';
 import { LANGUAGES } from '../../reader/languages';
 import { useHeldJournal, heldJournal } from '../held';
 import { homeCopy, journalDrafts, keepHomeCopy, useJournalDrafts } from '../journal/journalWork';
@@ -13,24 +14,13 @@ import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ToolScreen, useToolLanguage } from './ToolScreen';
 
-/** When an entry was written, as the list says it: Today, Yesterday, a weekday this week, else the date. */
-function written(at: string, now: Date): string {
-  const day = new Date(at);
-  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((start(now) - start(day)) / 86_400_000);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return day.toLocaleDateString('en-US', { weekday: 'long' });
-  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
 /**
  * The journal (src/reader/journal.ts) in the Practice tab: Write an entry, the day's idea with a few of the
  * words being learned, the mistakes the journal found most in the last 60 days, entries waiting to be checked,
  * and the entries kept. Read from Read & Listen's server; the last copy shows offline, where an entry can still
  * be written and is checked later. Nothing here grades a card.
  */
-export function JournalTool({ tool, readerApi }: ToolScreenProps) {
+export function JournalTool({ tool, repo, readerApi }: ToolScreenProps) {
   const c = useTheme();
   const router = useRouter();
   const [language, setLanguage] = useToolLanguage(tool);
@@ -39,6 +29,12 @@ export function JournalTool({ tool, readerApi }: ToolScreenProps) {
   const held = useHeldJournal().filter((h) => h.language === language);
   const draft = useJournalDrafts().find((d) => d.language === language && d.text.trim());
   const asking = useRef(0);
+  const [hour, setHour] = useState(DAY_STARTS_AT_HOUR);
+  useEffect(() => {
+    let live = true;
+    repo.collectionSettings().then((s) => { if (live) setHour(s.dayStartsAtHour); }).catch(() => {});
+    return () => { live = false; };
+  }, [repo]);
 
   const load = useCallback(async () => {
     if (!readerApi) return;
@@ -129,7 +125,7 @@ export function JournalTool({ tool, readerApi }: ToolScreenProps) {
                 key={e.id}
                 first={i === 0}
                 label={preview(e.text)}
-                detail={`${written(e.created_at, new Date())} · ${e.sentences} ${e.sentences === 1 ? 'sentence' : 'sentences'} · ${e.fixed ? `${e.fixed} fixed` : 'all right'}`}
+                detail={`${writtenWhen(e.created_at, new Date(), hour)} · ${e.sentences} ${e.sentences === 1 ? 'sentence' : 'sentences'} · ${e.fixed ? `${e.fixed} fixed` : 'all right'}`}
                 onPress={() => open({ id: String(e.id) })}
                 disabled={home?.copy}
               />

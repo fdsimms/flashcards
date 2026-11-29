@@ -30,6 +30,7 @@ import { useDownloads, useSaving } from './readerDownloads';
 import { SavedMark } from './SavedMark';
 import { pastItem, shelfItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
+import { useNoteQueueBanner } from '../NoteQueueBanner';
 
 /**
  * Read & Listen's home: one language's texts as rows of covers, like a streaming app's
@@ -93,6 +94,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   const [refreshing, setRefreshing] = useState(false);
   // Undefined when the count couldn't be read (offline), so the row stops waiting for it.
   const [markedCount, setMarkedCount] = useState<number | null | undefined>(null);
+  const noteQueue = useNoteQueueBanner();
   // The stories besides the banner's and the texts read before; both need the server, and
   // are left empty when it can't be reached.
   const [stories, setStories] = useState<StoryListItem[]>([]);
@@ -323,7 +325,9 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
 
             <View style={{ paddingHorizontal: space.l }}>
               <Group>
-                <NavRow first label="Marked words" loading={markedCount === null} detail={markedCount == null ? undefined : `${markedCount} marked as unknown`} onPress={onWords} />
+                {/* Words added while reading go to the note queue: reviewed here too, not only from Today's card. */}
+                {noteQueue ? <NavRow first label="Queued notes" detail={noteQueue.message} onPress={noteQueue.open} /> : null}
+                <NavRow first={!noteQueue} label="Marked words" loading={markedCount === null} detail={markedCount == null ? undefined : `${markedCount} marked as unknown`} onPress={onWords} />
               </Group>
             </View>
 

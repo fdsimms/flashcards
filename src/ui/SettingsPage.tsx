@@ -8,6 +8,8 @@ import type { FuriganaMode } from '../core/furigana';
 import { DECK_OPTIONS_LIST, settingsPage, type SettingsPageId } from '../core/settingsPages';
 import type { Repo } from '../db/repo';
 import { Group, Help, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import type { PlanPrefs } from '../tools/plan';
+import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { useToolPref } from './tools/ToolScreen';
 import { StudyScreenRows } from './StudyScreenRows';
 import { reminderTime, useReminderPrefs } from './studyReminder';
@@ -59,7 +61,21 @@ function PracticeRows({ onOpen }: { onOpen: (route: string) => void }) {
   );
 }
 
+/** Today's plan's saved choices, read again when they change, for its row. */
+function usePlanPrefs(): PlanPrefs | undefined {
+  const [prefs, setPrefs] = useState<PlanPrefs>();
+  useEffect(() => {
+    let live = true;
+    const read = () => loadPlan().then((p) => { if (live) setPrefs(p.prefs); });
+    void read();
+    const stop = subscribePlan(read);
+    return () => { live = false; stop(); };
+  }, []);
+  return prefs;
+}
+
 function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
+  const plan = usePlanPrefs();
   const reminder = useReminderPrefs();
   const vacation = useVacationPrefs();
   const { today } = useStudyToday();
@@ -67,6 +83,12 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
     <Group>
       <NavRow
         first
+        label="Today's plan"
+        loading={!plan}
+        detail={!plan ? undefined : plan.on ? `${plan.minutes} minutes a day` : 'Off. A few things for the day at the top of Today'}
+        onPress={() => onOpen('/today-plan')}
+      />
+      <NavRow
         label="Study reminder"
         loading={!reminder}
         detail={!reminder ? undefined : reminder.on ? `Every day at ${reminderTime(reminder)}` : 'Off. A notification each day with how many cards are waiting'}

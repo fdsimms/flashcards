@@ -17,9 +17,12 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   `src/db/backup.ts`), copying only the columns both sides have, so a backup from before a
   migration still restores, then rewrites the media folder from the backup's. A new table that
   holds the user's data goes in `RESTORED_TABLES`, or a restore silently leaves it behind.
-  `settings` is deliberately not in it: when this phone last backed up isn't the backup's to say.
+  `settings` isn't in it because part of it is this phone's own: a restore puts back every key but
+  sync's, `last_backup_*` and the deck list's cache (`restoresSetting`), so the preferences come
+  back with the cards. When this phone last backed up isn't the backup's to say, and a backup
+  shouldn't turn sync on or move it to another server. A new phone-only key goes in `PHONE_SETTINGS`.
 - **The kept Anki collection travels in the backup too** (`anki_collection`, in 1 MB pieces), with
-  the settings that say what of it was already sent (`ANKI_SETTING_KEYS`). Without it, a restore
+  the settings that say what of it was already sent (`anki_last_sent_*`). Without it, a restore
   would bring back answers that could never reach Anki.
 - **Automatic backups are `backupTo` without the media table** (`autoBackupTo`; rules in
   `src/db/autoBackup.ts`, files in `src/ui/autoBackup.ts`), kept in the documents folder's

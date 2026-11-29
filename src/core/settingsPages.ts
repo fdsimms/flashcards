@@ -21,7 +21,7 @@ export interface SettingsPageInfo {
 
 /** In the order Settings lists them: the tab bar's. */
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
-  { id: 'today', title: 'Today', summary: 'Study reminder, vacation mode' },
+  { id: 'today', title: 'Today', summary: "Today's plan, study reminder, vacation mode" },
   { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, deck options, Check Database' },
   { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
   { id: 'lessons', title: 'Lessons', summary: 'Narrator, waiting for and hearing your answers, Thai polite ending' },
