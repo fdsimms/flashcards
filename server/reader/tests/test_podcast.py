@@ -379,3 +379,10 @@ def test_a_show_says_which_episodes_are_on_the_shelf_and_adding_twice_makes_one(
     assert podcast_store.added(e.conn, FEED, "pl")["new"] == (first, False)
     e.conn.execute("UPDATE texts SET status = 'pending' WHERE id = ?", (first,))
     assert podcast_store.added(e.conn, FEED, "pl")["new"] == (first, True)
+
+
+def test_an_episodes_notes_become_the_start_of_its_description_without_markup_or_links() -> None:
+    notes = b"<description><![CDATA[<p>Rozmowa o <b>kawie</b>. https://example.com/x</p>]]></description>"
+    body = FEED_BODY.replace(b"<enclosure", notes + b"<enclosure", 1)
+    feed = podcast.parse_feed(body, FEED)
+    assert feed.episodes[0].description == "Rozmowa o kawie."

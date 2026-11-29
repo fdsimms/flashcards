@@ -343,6 +343,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/texts/{text_id}/translate-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Again
+         * @description Translates a video's or an episode's lines again, in the background, as the translator
+         *     now does: for one added before it was told what it is (own_text.Context). The English is
+         *     replaced run by run, so reading it again in a few minutes shows the new.
+         */
+        post: operations["translate_again_api_texts__text_id__translate_again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/books": {
         parameters: {
             query?: never;
@@ -2714,6 +2736,11 @@ export interface components {
             generated: boolean;
             /** Cues */
             cues: components["schemas"]["CueIn"][];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
         };
         /** CardTurnIn */
         CardTurnIn: {
@@ -5200,6 +5227,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OwnAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    translate_again_api_texts__text_id__translate_again_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                text_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
                 };
             };
             /** @description Validation Error */

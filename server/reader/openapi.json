@@ -1088,6 +1088,66 @@
         }
       }
     },
+    "/api/texts/{text_id}/translate-again": {
+      "post": {
+        "summary": "Translate Again",
+        "description": "Translates a video's or an episode's lines again, in the background, as the translator\nnow does: for one added before it was told what it is (own_text.Context). The English is\nreplaced run by run, so reading it again in a few minutes shows the new.",
+        "operationId": "translate_again_api_texts__text_id__translate_again_post",
+        "parameters": [
+          {
+            "name": "text_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Text Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Translate Again Api Texts  Text Id  Translate Again Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/books": {
       "post": {
         "summary": "Add Book",
@@ -9283,6 +9343,12 @@
             "type": "array",
             "maxItems": 20000,
             "title": "Cues"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Description",
+            "default": ""
           }
         },
         "type": "object",

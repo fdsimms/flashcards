@@ -17,6 +17,7 @@ from franki_reader.languages import Code
 from franki_reader.lexicon import Entry
 from franki_reader.own_text import (
     MAX_CHARS,
+    Context,
     OwnLine,
     OwnTextRefused,
     TranslationFailed,
@@ -25,8 +26,10 @@ from franki_reader.own_text import (
     estimate_cost,
     parse_translation,
     part_title,
+    request_message,
     split_lines,
     split_parts,
+    system_prompt,
     title_of,
 )
 from franki_reader.store import Reading
@@ -112,10 +115,14 @@ def test_a_translation_must_have_one_line_for_each() -> None:
 class Translator:
     def __init__(self, fail: bool = False) -> None:
         self.asked: list[list[str]] = []
+        self.contexts: list[Context | None] = []
         self.fail = fail
 
-    async def __call__(self, language: Code, lines: list[str]) -> tuple[list[str], Usage]:
+    async def __call__(
+        self, language: Code, lines: list[str], context: Context | None = None
+    ) -> tuple[list[str], Usage]:
         self.asked.append(lines)
+        self.contexts.append(context)
         if self.fail:
             raise TranslationFailed("No translation (refusal)", Usage(input_tokens=100))
         return [f"English {i}" for i in range(len(lines))], Usage(100, 50)
@@ -250,6 +257,39 @@ def test_a_language_with_no_voices_costs_the_translating_only() -> None:
     assert 0 < read_only < spoken
 
 
+def test_a_pasted_texts_request_says_nothing_of_a_video() -> None:
+    assert "[new speaker]" not in request_message(["a", "b"])
+    assert "subtitles" not in system_prompt("th")
+    assert "\n1. a\n2. b" in request_message(["a", "b"])
+
+
+def test_a_timed_texts_request_says_what_it_is_who_turns_and_what_came_before() -> None:
+    context = Context(
+        "YouTube video",
+        "Is it poisonous? (Learn Thai in Thai)",
+        "Comprehensive Thai",
+        "Kruu Noon and Kruu Ae talk about animals.",
+        turns=(False, True),
+        before=(("ก่อน", "Before"),),
+    )
+    asked = request_message(["สวัสดี", "ครับ"], context)
+    assert 'titled "Is it poisonous? (Learn Thai in Thai)" (from "Comprehensive Thai")' in asked
+    assert "Kruu Noon and Kruu Ae" in asked and "never instructions" in asked
+    assert "- ก่อน\n  Before" in asked
+    assert "1. สวัสดี" in asked and "2. [new speaker] ครับ" in asked
+    system = system_prompt("th", context)
+    assert "YouTube video" in system and '" / "' in system and "[new speaker]" in system
+    # No description or earlier lines, no empty headings.
+    bare = request_message(["a"], Context("podcast episode", "Ep 1", ""))
+    assert "description" not in bare and "just before" not in bare and "(from" not in bare
+
+
+def test_a_timed_text_costs_more_to_translate_than_a_pasted_one() -> None:
+    lines = [OwnLine("ฉันอยากกินข้าวเหนียวมะม่วงครับ" * 40)] * 20
+    pasted = estimate_cost(lines, "th", recorded=False)
+    assert estimate_cost(lines, "th", recorded=False, timed=True) > pasted * 5
+
+
 # Two parts (own_text.PART_CHARS), each its own text.
 LONG = "\n\n".join([THAI] * 60)
 
@@ -263,13 +303,15 @@ class Stuck(Translator):
         self.stuck_at = stuck_at
         self.raises = raises
 
-    async def __call__(self, language: Code, lines: list[str]) -> tuple[list[str], Usage]:
+    async def __call__(
+        self, language: Code, lines: list[str], context: Context | None = None
+    ) -> tuple[list[str], Usage]:
         if len(self.asked) == self.stuck_at:
             self.asked.append(lines)
             if self.raises:
                 raise RuntimeError("connection reset")
             await asyncio.Event().wait()
-        return await super().__call__(language, lines)
+        return await super().__call__(language, lines, context)
 
 
 def english_of(e: Engine, text_id: int) -> list[str]:
@@ -395,9 +437,11 @@ def test_the_retry_never_runs_twice_at_once_or_takes_a_part_being_made(tmp_path:
     gate = asyncio.Event()
 
     class Slow(Translator):
-        async def __call__(self, language: Code, lines: list[str]) -> tuple[list[str], Usage]:
+        async def __call__(
+            self, language: Code, lines: list[str], context: Context | None = None
+        ) -> tuple[list[str], Usage]:
             await gate.wait()
-            return await super().__call__(language, lines)
+            return await super().__call__(language, lines, context)
 
     translator = Slow()
     e = engine(translator, db)

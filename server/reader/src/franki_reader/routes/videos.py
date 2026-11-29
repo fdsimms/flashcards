@@ -27,6 +27,9 @@ class CaptionsIn(BaseModel):
     channel: str = Field(max_length=500)
     generated: bool  # YouTube's automatic subtitles, not the channel's own
     cues: list[CueIn] = Field(max_length=MAX_CUES)
+    # The start of the video's description, which the translation is told about it. An app from before
+    # this sent none, and the video is then translated from its title and channel alone.
+    description: str = Field("", max_length=10_000)
 
 
 class VideoIn(BaseModel):
@@ -98,6 +101,7 @@ def router(ctx: AppContext) -> APIRouter:
             sent.channel,
             sent.generated,
             ((c.start, c.duration, c.text) for c in sent.cues),
+            sent.description,
         )
 
     @routes.post("/api/videos/shelf", dependencies=authed, response_model=ShelfOut)
