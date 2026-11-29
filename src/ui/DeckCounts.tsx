@@ -73,7 +73,7 @@ export function DeckCounts({ row, repo }: { row?: DeckRow; repo: Pick<Repo, 'lis
     let live = true;
     Promise.all([repo.listCards(), repo.listNotes(), repo.listDeckSettings()]).then(([cards, notes, settings]) => {
       if (!live) return;
-      setWaiting({ deck, ...waitingForWord(deck, cards, notes) });
+      setWaiting({ deck, ...waitingForWord(deck, cards, notes, settings) });
       setWaitingParts({ deck, ...waitingForParts(deck, cards, notes, settings) });
     }, () => undefined);
     return () => { live = false; };
@@ -84,7 +84,7 @@ export function DeckCounts({ row, repo }: { row?: DeckRow; repo: Pick<Repo, 'lis
         {!t ? <Help>This deck isn't in the deck list. Go back and open it again.</Help> : (
           <>
             <DeckTotalsCard totals={t} waiting={waiting?.deck === deck ? waiting : undefined} waitingParts={waitingParts?.deck === deck ? waitingParts : undefined} />
-            {waiting && waiting.deck === deck && waiting.cards ? <Help>{"New reverse and listening cards wait until their word's own card is recognized, then come in as new cards."}</Help> : null}
+            {waiting && waiting.deck === deck && waiting.cards ? <Help>{"New reverse and listening cards wait until their word's own card is scheduled far enough out (Deck options), then come in as new cards."}</Help> : null}
             {waitingParts && waitingParts.deck === deck && waitingParts.cards ? <Help>A compound word's new cards wait until each of its parts is a card you know, then come in as new cards.</Help> : null}
             <Help>A note is counted in every state one of its cards is in, so a deck's notes can add up to more than it has.</Help>
           </>

@@ -5,6 +5,7 @@ import { LOOKALIKE_DAY_CHOICES, lookalikeSettings } from '../core/lookalikes';
 import { aspectCheckOn } from '../core/aspectCheck';
 import { inheritedSetting } from '../core/deckTree';
 import { GURU_INTERVAL_DAYS } from '../core/progress';
+import { WAIT_DAY_CHOICES, waitSettings } from '../core/reverseHold';
 import type { DeckSettings } from '../core/types';
 import { Group, Help, NavRow, Section, Segments, SwitchRow } from './kit';
 
@@ -13,7 +14,7 @@ import { Group, Help, NavRow, Section, Segments, SwitchRow } from './kit';
  * unless a subdeck sets its own, so what's shown is what applies here (`formsSettings`,
  * `lookalikeSettings`), and a change is saved as this deck's own.
  */
-export function DeckFormsOptions({ deck, formsApply, compoundsApply, aspectApplies, all, onChange }: {
+export function DeckFormsOptions({ deck, formsApply, compoundsApply, waitApplies, aspectApplies, all, onChange }: {
   deck: string;
   /** Whether any note in the deck lists forms (`deckHasForms`); Forms practice is hidden without. */
   formsApply: boolean;
@@ -21,6 +22,8 @@ export function DeckFormsOptions({ deck, formsApply, compoundsApply, aspectAppli
   aspectApplies: boolean;
   /** Whether the deck has compound words (`hasCompounds`); the compound words setting is hidden without. */
   compoundsApply: boolean;
+  /** Whether the deck has reverse or listening cards; the wait settings are hidden without. */
+  waitApplies: boolean;
   /** Every deck's settings, this deck's as it is now. */
   all: Map<string, DeckSettings>;
   onChange: (patch: DeckSettings) => void;
@@ -28,6 +31,7 @@ export function DeckFormsOptions({ deck, formsApply, compoundsApply, aspectAppli
   const router = useRouter();
   const forms = formsSettings(deck, all);
   const look = lookalikeSettings(deck, all);
+  const wait = waitSettings(deck, all);
   return (
     <>
       {formsApply ? (
@@ -90,6 +94,41 @@ export function DeckFormsOptions({ deck, formsApply, compoundsApply, aspectAppli
         </Section>
       ) : null}
 
+      {waitApplies ? (
+        <>
+          <Section
+            title="Meaning to word cards wait until"
+            footer={(
+              <Help>
+                A new card that asks for the word from its meaning stays out of your new cards until the word's first card is
+                scheduled this many days out. Cards you've already started aren't held.
+              </Help>
+            )}
+          >
+            <Segments<number>
+              options={WAIT_DAY_CHOICES.map((d) => ({ value: d, label: d === 0 ? 'No wait' : `${d} d`, accessibilityLabel: d === 0 ? 'No wait' : `${d} days` }))}
+              value={wait.reverse}
+              onChange={(d) => onChange({ reverseWaitDays: d })}
+            />
+          </Section>
+          <Section
+            title="Listening cards wait until"
+            footer={(
+              <Help>
+                The same wait for a new card that plays the word and asks what it means. Hearing a word is easier than recalling
+                it, so it can come in sooner.
+              </Help>
+            )}
+          >
+            <Segments<number>
+              options={WAIT_DAY_CHOICES.map((d) => ({ value: d, label: d === 0 ? 'No wait' : `${d} d`, accessibilityLabel: d === 0 ? 'No wait' : `${d} days` }))}
+              value={wait.audio}
+              onChange={(d) => onChange({ audioWaitDays: d })}
+            />
+          </Section>
+        </>
+      ) : null}
+
       <Section
         title="Lookalike words"
         footer={(
@@ -115,7 +154,7 @@ export function DeckFormsOptions({ deck, formsApply, compoundsApply, aspectAppli
           />
         </Section>
       ) : null}
-      <Section footer={<Help>Forms practice, compound word and lookalike settings apply to this deck and its subdecks, unless a subdeck sets its own.</Help>} />
+      <Section footer={<Help>Forms practice, compound word, wait and lookalike settings apply to this deck and its subdecks, unless a subdeck sets its own.</Help>} />
     </>
   );
 }

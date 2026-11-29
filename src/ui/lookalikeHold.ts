@@ -32,5 +32,5 @@ export async function loadHeld(repo: Repo, a: {
     now: a.now,
     dayStartsAtHour: a.dayStartsAtHour,
   });
-  return new Set([...lookalikes, ...heldReverseCards(a.cards, a.notes), ...heldCompoundCards(a.cards, a.notes, a.settings), ...quietHeldIds(a.cards, a.quiet)]);
+  return new Set([...lookalikes, ...heldReverseCards(a.cards, a.notes, a.settings), ...heldCompoundCards(a.cards, a.notes, a.settings), ...quietHeldIds(a.cards, a.quiet)]);
 }

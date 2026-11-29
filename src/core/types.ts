@@ -360,6 +360,10 @@ export interface DeckSettings {
   offerSooner?: boolean;
   /** Hold back a compound word's new cards until its parts are known (default off; `heldCompoundCards`). */
   holdCompounds?: boolean;
+  /** Days a word's forward card must be scheduled out before its new reverse card comes in; 0 never waits (default 7, `waitSettings`). */
+  reverseWaitDays?: number;
+  /** The same for a word's new listening card (default 3, `waitSettings`). */
+  audioWaitDays?: number;
   /** Ask "imperfective or perfective?" on a Russian or Polish verb's front (default on). */
   aspectCheck?: boolean;
   /** Tagged cards first (`prioritySettings`): the switch. Set on a subdeck, it overrides the deck above. */
