@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
-import { hasCompounds, heldCompoundCards } from '../../src/core/compoundHold';
+import { hasCompounds, heldCompoundCards, waitingForParts } from '../../src/core/compoundHold';
 import { GURU_INTERVAL_DAYS } from '../../src/core/progress';
 import type { Card, DeckSettings, Note, SchedState } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -76,5 +76,18 @@ describe('hasCompounds', () => {
     expect(hasCompounds(DECK, [jan, word('x', 'one', ['compound'])])).toBe(false);
     expect(hasCompounds(DECK, [jan, word('y', 'jan pona')])).toBe(false);
     expect(hasCompounds('Languages::Polski', [janPali])).toBe(false);
+  });
+});
+
+describe('waitingForParts', () => {
+  it("counts a deck's held cards with its subdecks, and leaves out other decks, suspended cards and a deck without the setting", () => {
+    const cards = [...cardsOf(jan, known), ...cardsOf(pali), ...cardsOf(janPali)];
+    const notes = [jan, pali, janPali];
+    expect(waitingForParts('Languages', cards, notes, on)).toEqual({ notes: 1, cards: allNew(janPali).length });
+    expect(waitingForParts(DECK, cards, notes, on).notes).toBe(1);
+    const suspended = cards.map((c) => (c.noteId === 'jan-pali' ? { ...c, suspended: true } : c));
+    expect(waitingForParts(DECK, suspended, notes, on)).toEqual({ notes: 0, cards: 0 });
+    expect(waitingForParts('Languages::Polski', cards, notes, on)).toEqual({ notes: 0, cards: 0 });
+    expect(waitingForParts(DECK, cards, notes, new Map())).toEqual({ notes: 0, cards: 0 });
   });
 });

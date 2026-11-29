@@ -72,3 +72,15 @@ export function heldCompoundCards(cards: readonly Card[], notes: readonly Note[]
   }
   return held;
 }
+
+/**
+ * How many of a deck's new cards (with its subdecks) wait for a compound's parts (`heldCompoundCards`),
+ * and on how many notes: Deck counts says so, since the deck list's new count leaves them out and
+ * Anki on another device still offers them.
+ */
+export function waitingForParts(deck: string, cards: readonly Card[], notes: readonly Note[], settings: Map<string, DeckSettings>): { notes: number; cards: number } {
+  const held = heldCompoundCards(cards, notes, settings);
+  const deckOf = new Map(notes.map((n) => [n.id, n.deck]));
+  const waiting = cards.filter((c) => held.has(c.id) && !c.suspended && isInDeck(deckOf.get(c.noteId) ?? '', deck));
+  return { notes: new Set(waiting.map((c) => c.noteId)).size, cards: waiting.length };
+}
