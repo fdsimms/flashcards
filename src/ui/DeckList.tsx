@@ -2,7 +2,7 @@ import { Link, Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Pressable, RefreshControl, ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import { leadingEmoji } from '../core/deckBadge';
-import { totalsLine } from '../core/deckTotals';
+import { totalsChips, totalsLine } from '../core/deckTotals';
 import { useDeckTint } from './useDeckTint';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
@@ -138,7 +138,11 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
   const parts = row.deck.split('::');
   const inDeck = row.depth >= (editing ? 1 : 2) ? `in ${parts[parts.length - 2]}` : '';
   // A detail line (WaniKani's level) goes under the name too; the card counts were dropped to save space.
-  const line = detail ? detail.text : [inDeck, row.totals ? totalsLine(row.totals) : '', row.setAside ? `${row.setAside.toLocaleString()} listening ${row.setAside === 1 ? 'card' : 'cards'} set aside` : ''].filter(Boolean).join(' · ');
+  // The counts are icons and numbers drawn under the text line, so the text line keeps only what words must say.
+  const chips = detail || !row.totals ? [] : totalsChips(row.totals);
+  const line = detail ? detail.text : [inDeck, row.setAside ? `${row.setAside.toLocaleString()} listening ${row.setAside === 1 ? 'card' : 'cards'} set aside` : ''].filter(Boolean).join(' · ');
+  // VoiceOver hears the counts in words (the icons are hidden from it), in the order they were shown.
+  const spoken = [line, !detail && row.totals ? totalsLine(row.totals) : ''].filter(Boolean).join(' · ');
   const badge = leadingEmoji(row.name);
   // The line stays short; at the cap it turns warning-colored, and VoiceOver also hears that new cards wait.
   const gateLine = row.gate ? `${row.gate.inProgress} of ${row.gate.cap} in progress` : null;
@@ -149,7 +153,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
       accessibilityRole={editing ? undefined : 'button'}
       accessible={!editing}
       // The label replaces the text inside, so it says the lines under the name too.
-      accessibilityLabel={[`${row.name}: ${row.due} due, ${row.fresh} new`, line.replace(/ · /g, ', '), belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
+      accessibilityLabel={[`${row.name}: ${row.due} due, ${row.fresh} new`, spoken.replace(/ · /g, ', '), belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
       accessibilityActions={onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined}
       onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
       style={({ pressed }) => ({
@@ -178,6 +182,16 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
       <View style={{ flex: 1, gap: space.xs }}>
         <Text numberOfLines={2} style={{ ...(row.depth === 0 ? type.headline : type.callout), color: c.text }}>{badge.rest}</Text>
         {line ? <Text style={{ ...type.footnote, color: detail?.warning ? c.warning : c.textSecondary }}>{line}</Text> : null}
+        {chips.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m, rowGap: space.xs }}>
+            {chips.map((chip) => (
+              <View key={chip.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+                <Icon name={chip.icon} size={13} color={c.textSecondary} weight="medium" />
+                <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{chip.count.toLocaleString()}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         {below}
         {gateLine ? (
           // Under the cap, new cards come in; at it, they wait until cards are a week out (the color says so).

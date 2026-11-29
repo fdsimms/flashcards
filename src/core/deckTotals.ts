@@ -58,13 +58,21 @@ export function deckTotals(cards: Iterable<Card>, skillCards: Set<string>, now: 
 }
 
 /**
- * The line under a deck's name on the deck list: new notes waiting, then suspended and buried cards,
- * each only when there is one. Empty when there's nothing to say.
+ * The counts under a deck's name on the deck list, each drawn as an icon and a number: new notes
+ * waiting, then suspended and buried cards, each only when there is one. `spoken` is the same
+ * count in words, for VoiceOver (`totalsLine` joins them), since the icons alone say nothing.
  */
+export interface TotalsChip { key: 'new' | 'suspended' | 'buried'; count: number; icon: 'tray' | 'pause.circle' | 'eye.slash'; spoken: string }
+
+export function totalsChips(t: DeckTotals): TotalsChip[] {
+  const out: TotalsChip[] = [];
+  if (t.new.notes) out.push({ key: 'new', count: t.new.notes, icon: 'tray', spoken: `${t.new.notes.toLocaleString()} new ${t.new.notes === 1 ? 'note' : 'notes'} waiting` });
+  if (t.suspended.cards) out.push({ key: 'suspended', count: t.suspended.cards, icon: 'pause.circle', spoken: `${t.suspended.cards.toLocaleString()} suspended` });
+  if (t.buried.cards) out.push({ key: 'buried', count: t.buried.cards, icon: 'eye.slash', spoken: `${t.buried.cards.toLocaleString()} buried` });
+  return out;
+}
+
+/** `totalsChips` in words, joined by " · ": the deck row's accessibility label. Empty when there's nothing to say. */
 export function totalsLine(t: DeckTotals): string {
-  const parts: string[] = [];
-  if (t.new.notes) parts.push(`${t.new.notes.toLocaleString()} new ${t.new.notes === 1 ? 'note' : 'notes'} waiting`);
-  if (t.suspended.cards) parts.push(`${t.suspended.cards.toLocaleString()} suspended`);
-  if (t.buried.cards) parts.push(`${t.buried.cards.toLocaleString()} buried`);
-  return parts.join(' · ');
+  return totalsChips(t).map((x) => x.spoken).join(' · ');
 }
