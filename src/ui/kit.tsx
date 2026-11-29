@@ -437,8 +437,8 @@ export function SwipeToReveal({ open, onOpenChange, action, onFullSwipe, width =
     // Claim only a clearly horizontal drag, so the list still scrolls vertically.
     activeOffsetX: [-10, 10],
     failOffsetY: [-14, 14],
-    // A two-finger swipe on a trackpad opens the row too, not only a click and drag.
-    enableTrackpadTwoFingerGesture: true,
+    // Not enableTrackpadTwoFingerGesture: on an iPad a two-finger trackpad or wheel scroll is also how
+    // a list scrolls, and a row claiming it stopped the list scrolling.
     onUpdate: (e) => {
       const base = isOpen.value ? -wide.value : 0;
       const canFull = full.value;
