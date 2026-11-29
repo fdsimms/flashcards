@@ -48,20 +48,20 @@ describe('the queue', () => {
     expect(entry('huske', 'nb', 'verb')).toBe('huske');
   });
 
-  it('tags the note with its part of speech', () => {
-    expect(reviewTarget(note({ fields: { PartOfSpeech: 'verb' } })).tags).toEqual(['verb']);
+  it('does not repeat the part of speech in the tags, which the PartOfSpeech field holds', () => {
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'verb' } })).tags).toBeUndefined();
     // The kind of word a sentence frame can take comes with it, and a value that isn't one is left out.
-    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'place' })).tags).toEqual(['noun', 'cat::place']);
-    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'none' })).tags).toEqual(['noun', 'cat::none']);
-    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'building' })).tags).toEqual(['noun']);
-    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: '' })).tags).toEqual(['noun']);
-    expect(approvalDraft(note({ fields: { PartOfSpeech: 'noun' }, category: 'food' }), ['Entry'], ['cram::x']).tags).toEqual(['noun', 'cat::food', 'cram::x']);
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'place' })).tags).toEqual(['cat::place']);
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'none' })).tags).toEqual(['cat::none']);
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'building' })).tags).toBeUndefined();
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: '' })).tags).toBeUndefined();
+    expect(approvalDraft(note({ fields: { PartOfSpeech: 'noun' }, category: 'food' }), ['Entry'], ['cram::x']).tags).toEqual(['cat::food', 'cram::x']);
     expect(reviewTarget(note()).tags).toBeUndefined();
   });
 
   it('tags a word heard in a show with where it was heard', () => {
     const heard = { source: 'Il <b>ricane</b>.<br>Le Podcast', text_id: 3, line: 0, tag: 'source::le-podcast' };
-    expect(reviewTarget(note({ fields: { PartOfSpeech: 'verb' }, heard })).tags).toEqual(['verb', 'source::le-podcast']);
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'verb' }, heard })).tags).toEqual(['source::le-podcast']);
     expect(reviewTarget(note({ heard: { ...heard, tag: '' } })).tags).toBeUndefined();
   });
 
@@ -99,9 +99,9 @@ describe('approvalDraft', () => {
     expect(approvalDraft(note({ fields: { Meaning: 'sniggers', Mystery: 'x' } }), names, []).fields).not.toHaveProperty('Mystery');
   });
 
-  it('tags the note with its part of speech and a running cram, once each', () => {
-    const draft = approvalDraft(note({ fields: { PartOfSpeech: 'verb' } }), [...names, 'PartOfSpeech'], ['verb', 'cram::trip-2026-11-20']);
-    expect(draft.tags).toEqual(['verb', 'cram::trip-2026-11-20']);
+  it('tags the note with its category and a running cram, once each', () => {
+    const draft = approvalDraft(note({ fields: { PartOfSpeech: 'verb' }, category: 'action' }), [...names, 'PartOfSpeech'], ['cat::action', 'cram::trip-2026-11-20']);
+    expect(draft.tags).toEqual(['cat::action', 'cram::trip-2026-11-20']);
   });
 });
 
