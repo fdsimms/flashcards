@@ -71,6 +71,8 @@ The same server can run an MCP: a connector that lets Claude read and change you
 
 **Turn it on.** In `.env`, remove the `#` in front of `COMPOSE_PROFILES=mcp` and set `MCP_PASSWORD` to a long password of its own (not the Anki one). For audio, also set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`: in the Azure portal, create a Speech resource (it has a free tier) and copy a key and its region (for example `westeurope`) from its Keys and Endpoint page. Then run `docker compose up -d --build` again. Check `https://<your domain>/mcp-health` shows `{"ok":true}`.
 
+**Optimize in Franki.** With the MCP on, Franki's Optimize and Evaluate (Deck options, Anki options, Scheduling) ask it to run Anki's own FSRS optimizer, at `https://<your domain>/franki/fsrs`. The app signs in there with the sync key it already holds, which the MCP works out from `ANKI_USER` and `ANKI_PASSWORD`, so there's nothing more to set up.
+
 **Connect Claude.** The address is `https://<your domain>/mcp`.
 
 - **Claude on the web, phone or desktop:** Settings > Connectors > Add custom connector, with that address. Claude opens a page asking for `MCP_PASSWORD`; enter it and choose **Connect**. A connector added on the web shows up in the apps too.

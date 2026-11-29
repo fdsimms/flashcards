@@ -16,6 +16,7 @@ export const SHEET_ROUTES: readonly string[] = [
   'lesson-word-add',
   'cram-edit',
   'deck-new',
+  'fsrs-result',
   'offline',
   'ipa',
   'now-playing',

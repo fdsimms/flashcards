@@ -6,7 +6,7 @@ import type { RatingValue } from './scheduler';
  * Easy only nudge the next interval and the card's difficulty. Fewer buttons are quicker on a
  * phone and avoid pressing Hard for a card that was actually forgotten, which tells FSRS it was
  * remembered. The deck's FSRS weights are trained on how the buttons were used, so after
- * changing habits, re-optimize in Anki's deck options.
+ * changing habits, re-optimize (Deck options, Anki options, Scheduling).
  */
 export type AnswerButtons = 'all' | 'againGoodEasy' | 'againGood';
 

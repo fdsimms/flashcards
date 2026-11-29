@@ -9,6 +9,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
 import { Button, Card, Help, Loading, Screen, SECTION_GAP } from './kit';
+import { FsrsSection } from './FsrsSection';
 import { OptionField } from './OptionField';
 import { readable, space } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -27,6 +28,7 @@ const KEYS: Record<'limits' | 'steps' | 'scheduling', (keyof PresetForm)[]> = {
  * interval and desired retention, written into the Anki collection (`savePreset`) so every device follows
  * after sync. Saving a new retention asks whether to reschedule the cards it reaches (Anki's "Reschedule
  * cards on change"), with the count `countRescheduled` gives, and only when there's one to move.
+ * Scheduling also has the preset's FSRS weights, with Evaluate and Optimize (FsrsSection.tsx).
  */
 export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Repo & AnkiLink; undo: UndoState; deck: string; group: keyof typeof KEYS; title: string }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
@@ -116,6 +118,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
             )}
           </Card>
           <Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own (This deck only) keeps them.' : ''}</Help>
+          {group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
         </ScrollView>
       )}
     </Screen>

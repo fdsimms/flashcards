@@ -65,7 +65,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   // A deck's own options (src/ui/DeckOptions.tsx and the parts beside it), found by name.
   { id: 'deckDailyGoal', page: 'deck', label: 'Keep to a daily goal', keywords: ['cards a day', 'workload', 'study load', 'new cards', 'optimize', 'tune'], route: DECK_OPTIONS_LIST },
   { id: 'deckGate', page: 'deck', label: 'Limit cards in progress', keywords: ['progress gate', 'cap', 'maximum', 'new cards'], route: DECK_OPTIONS_LIST },
-  { id: 'deckNewOrder', page: 'deck', label: 'New cards', keywords: ['order', 'frequency', 'sort'], route: DECK_OPTIONS_LIST },
+  { id: 'deckAnkiOptions', page: 'deck', label: 'Anki options', keywords: ['preset', 'new card order', 'display order', 'sort', 'burying', 'siblings', 'leeches', 'easy days', 'play audio', 'answer timer', 'auto advance', 'steps', 'retention', 'fsrs', 'weights', 'optimize', 'evaluate'], route: DECK_OPTIONS_LIST },
   { id: 'deckCustomStudy', page: 'deck', label: 'Custom study', keywords: ['study more', 'extra', 'limit'], route: DECK_OPTIONS_LIST },
   { id: 'deckSkills', page: 'deck', label: 'Skill cards', keywords: ['drills', 'times', 'numbers', 'dates', 'prices', 'money', 'letters', 'consonants', 'vowels', 'classifiers', 'cases'], route: DECK_OPTIONS_LIST },
   { id: 'deckPriority', page: 'deck', label: 'Tagged cards first', keywords: ['priority', 'tags'], route: DECK_OPTIONS_LIST },

@@ -31,14 +31,14 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from . import native as native_module
-from . import omnilanguage
+from . import fsrs, omnilanguage
 from .articles import article_for, marker_for, with_article
 from .collection import CollectionManager
 from .decks import deck_id
 from .downloads import AudioFetcher, DownloadError, linked_filename
 from .native import NativeRecorder
 from .pronunciation import LANGUAGE_CODES
-from .presets import TIER_PRESET_KEY, share_params, tier_presets_for
+from .presets import TIER_PRESET_KEY
 from .reader import ReaderClient
 
 if TYPE_CHECKING:
@@ -1078,9 +1078,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 fsrs=current.fsrs,
                 fsrs_reschedule=reschedule,
             ))
-            # A deck filed into frequency tiers (tiers.py): its tiers' presets keep these parameters.
+            # A deck filed into frequency tiers (tiers.py): its tiers' presets keep these parameters,
+            # saved the same way, so their cards' memory states follow them too.
             if params is not None:
-                share_params(col, col.decks.get_config(conf["id"]))
+                fsrs.save_tier_params(col, col.decks.get_config(conf["id"]), list(params), reschedule)
             out: dict[str, Any] = {"preset": conf["name"], "decks_affected": sharing}
             if reschedule:
                 out["cards_rescheduled"] = col.db.scalar("select count() from revlog where type = 5") - rescheduled_before
@@ -1202,33 +1203,23 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         return await cm.write(run)
 
     @server.tool(annotations=WRITE)
-    async def optimize_fsrs(deck: str, apply: bool = False) -> dict[str, Any]:
+    async def optimize_fsrs(deck: str, apply: bool = False, reschedule: bool = False) -> dict[str, Any]:
         """Runs Anki's FSRS optimizer on the review history of a deck's preset (every deck sharing
-        it). Returns the new parameters; saves them only with apply=true. Needs a few hundred
-        reviews to be worth it; Anki keeps the current ones when it can't do better."""
+        it). Returns the new parameters and how well the current and new ones each fit the history
+        (log loss and RMSE, lower is better); saves them only with apply=true, as Anki's deck options
+        do: every card's memory state is worked out again, and with reschedule each review card gets
+        a new due date (ask the user first). Needs a few hundred reviews to be worth it; Anki keeps
+        the current ones when it can't do better."""
 
         def run(col: Collection) -> dict[str, Any]:
-            conf, sharing = _preset(col, deck)
-            if TIER_PRESET_KEY in conf:
-                raise ToolError(f'"{deck}" is one of a deck\'s frequency tiers, which use the parent deck\'s FSRS parameters. Optimize the parent deck (the one above "Tier N") instead.')
-            current = conf.get("fsrsParams6") or conf.get("fsrsParams5") or []
-            # Its tiers' presets too: a deck filed into tiers keeps its cards under them, not under this one.
-            names = [conf["name"], *(t["name"] for t in tier_presets_for(col, conf))]
-            terms = " OR ".join('preset:"%s"' % n for n in names)
-            search = f"({terms}) -is:suspended"
-            ignore = conf.get("ignoreRevlogsBeforeDate") or ""
-            ignore_ms = int(datetime.fromisoformat(ignore).timestamp() * 1000) if ignore else 0
-            resp = col._backend.compute_fsrs_params(
-                search=search, current_params=current, ignore_revlogs_before_ms=ignore_ms,
-                num_of_relearning_steps=len(conf["lapse"]["delays"]), health_check=False,
-            )
-            new = [round(p, 4) for p in resp.params]
-            out = {"preset": conf["name"], "decks_sharing_it": sharing, "reviews_used": resp.fsrs_items,
-                   "current_params": current, "new_params": new, "applied": False}
-            if apply and new and new != current:
-                conf["fsrsParams6"] = new
-                col.decks.update_config(conf)
-                share_params(col, conf)
+            try:
+                out = fsrs.optimize(col, deck)
+            except fsrs.FsrsRefused as e:
+                raise ToolError(str(e)) from e
+            out["applied"] = False
+            if apply and out["changed"]:
+                conf = col.decks.get_config(out["preset_id"])
+                out["cards_rescheduled"] = fsrs.save_params(col, conf, out["new_params"], reschedule)
                 out["applied"] = True
             return out
 

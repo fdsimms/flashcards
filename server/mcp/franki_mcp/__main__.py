@@ -27,7 +27,7 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from . import forms, pronunciation, skills, tiers
+from . import forms, fsrs, pronunciation, skills, tiers
 from .auth import SingleUserAuth
 from .collection import CollectionManager, SyncSettings
 from .reader import ReaderClient, ReaderSettings
@@ -88,6 +88,9 @@ def build_app(environ=os.environ) -> tuple[Starlette, CollectionManager]:
     )
     server.custom_route("/approve", methods=["GET"], include_in_schema=False)(auth.approve_page)
     server.custom_route("/approve", methods=["POST"], include_in_schema=False)(auth.approve_submit)
+
+    # The app's FSRS Optimize (fsrs.py), signed in with the sync key the app already holds.
+    server.custom_route("/franki/fsrs", methods=["POST"], include_in_schema=False)(fsrs.route(cm, e("ANKI_USER"), e("ANKI_PASSWORD")))
 
     @server.custom_route("/mcp-health", methods=["GET"], include_in_schema=False)
     async def health(_: Request) -> Response:

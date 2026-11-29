@@ -8,6 +8,7 @@ import { frankiCardReschedules, rescheduleFrankiCard } from '../core/retentionRe
 import { paramsForDeck } from '../core/scheduler';
 import type { Card, DeckParams } from '../core/types';
 import { NO_COLLECTION, type NoteStore } from './noteService';
+import { presetReviewCount } from './presetEdits';
 import { readAnkiDeckNewLimit, readAnkiDeckRef, readAnkiPreset, setAnkiDeckNewLimit, setAnkiDeckOwn, setAnkiPresetMore, setAnkiPresetOptions, type AnkiPreset, type DeckOwnChange } from './presetWrites';
 import type { DeckOwn, PresetMore } from '../core/presetMore';
 import { applyRetentionChange, countRetentionReschedule, retentionDecks, type RetentionResult } from './retentionWrites';
@@ -22,6 +23,9 @@ export interface PresetView {
   options: PresetOptions;
   /** The preset's other options (src/core/presetMore.ts). */
   more: PresetMore;
+  /** Its FSRS weights (none: Anki's defaults), and how many answers its decks' cards have, for Optimize. */
+  weights: number[];
+  reviews: number;
   /** Every deck the preset's options apply to, and what each keeps for itself. */
   decks: { name: string; own: DeckOwnValues }[];
   /** What the deck opened keeps for itself ("This deck only"). */
@@ -41,7 +45,7 @@ export async function presetIdOf(store: NoteStore, deck: string): Promise<number
 
 const GONE = "Anki doesn't have this deck's options anymore. Sync, then try again.";
 
-function view(preset: AnkiPreset, params: Map<string, DeckParams>, todayKey: string, deck: string): PresetView {
+function view(preset: AnkiPreset, params: Map<string, DeckParams>, todayKey: string, deck: string, reviews: number): PresetView {
   const mine = preset.decks.find((d) => d.name === deck)?.own ?? {};
   const p = params.get(deck);
   return {
@@ -49,6 +53,8 @@ function view(preset: AnkiPreset, params: Map<string, DeckParams>, todayKey: str
     presetName: preset.name,
     options: preset.options,
     more: preset.more,
+    weights: preset.weights,
+    reviews,
     own: {
       ...(mine.newPerDay !== undefined ? { newLimit: mine.newPerDay } : {}),
       ...(mine.reviewsPerDay !== undefined ? { reviewLimit: mine.reviewsPerDay } : {}),
@@ -73,10 +79,10 @@ function view(preset: AnkiPreset, params: Map<string, DeckParams>, todayKey: str
 /** A deck's preset options and the decks they apply to, read from the kept collection. */
 export async function loadPreset(store: NoteStore, deck: string, now: Date = new Date()): Promise<PresetView> {
   const id = await presetIdOf(store, deck);
-  const preset = await store.withSyncConnection((db) => readAnkiPreset(db, id));
+  const [preset, reviews] = await store.withSyncConnection(async (db) => [await readAnkiPreset(db, id), await presetReviewCount(db, id)] as const);
   if (!preset) throw new PresetRefused(GONE);
   const [params, settings] = await Promise.all([store.listDeckParams(), store.collectionSettings()]);
-  return view(preset, params, studyDayKey(now, settings.dayStartsAtHour), deck);
+  return view(preset, params, studyDayKey(now, settings.dayStartsAtHour), deck, reviews);
 }
 
 /**
