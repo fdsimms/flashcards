@@ -65,6 +65,12 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   stale). The learner's own frames are one config value shared with the app (`frankiFrames`, `src/anki/userFrames.ts`); `frames.py`
   holds them to the same rules as the app (`src/tools/userFrames.ts`) before it writes, and the app drops what fails them when it reads.
   The tools never add a frame's card: Franki does, with Add now.
+- **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
+  to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it
+  kept on the phone into it once. The tools read them and add talking points, questions for the tutor and phrases by the app's rules
+  (`withThemes`, `withQuestion`, `addPhrases`); practice, the lesson's check marks and finishing stay the app's. A sync replaces the
+  whole config with the side changed last, so an addition here can be overwritten by a phone with changes of its own not yet synced;
+  each write's result says to let Franki sync first.
 - **The weekly review comes from the app's own rules too** (`week.py`): how a miss is named and which can
   be a focus are read from `week_catalog.json` (`src/core/weekCatalog.ts`, `npm run catalog:week`), and the
   cards' count is held to the app's by `tests/fixtures/week-vectors.json`, which both test suites run. The

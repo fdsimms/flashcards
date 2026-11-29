@@ -3,6 +3,7 @@ import { DAILY_GOALS_KEY, GOAL_REPLACED_KEY } from './dailyGoals';
 import { PROGRESS_GATES_KEY } from './progressGates';
 import { AUDIO_VOICES_KEY } from './audioVoices';
 import { USER_FRAMES_KEY } from './userFrames';
+import { CRAMS_KEY } from './crams';
 import { WEEK_FOCUS_KEY } from './weekFocus';
 import { NATIVE_RECORDINGS_KEY } from './nativeRecordings';
 import { SKILL_CARDS_KEY } from './skillSettings';
@@ -64,6 +65,8 @@ export const keptSql = (schema = 'anki') => ({
   audioVoices: `SELECT val FROM ${schema}.config WHERE KEY = '${AUDIO_VOICES_KEY}'`,
   // The frames the owner adds (userFrames.ts), kept the same way.
   userFrames: `SELECT val FROM ${schema}.config WHERE KEY = '${USER_FRAMES_KEY}'`,
+  // The crams (crams.ts), kept the same way.
+  crams: `SELECT val FROM ${schema}.config WHERE KEY = '${CRAMS_KEY}'`,
   // An answer's "studied today" counts (deckStats.ts). Only `common` and the stamps change, which no index covers.
   deckStats: `SELECT id, name, mtime_secs, usn, common FROM ${schema}.decks NOT INDEXED`,
   deckStatsUpdate: `UPDATE ${schema}.decks SET common = ?, mtime_secs = ?, usn = ? WHERE id = ?`,

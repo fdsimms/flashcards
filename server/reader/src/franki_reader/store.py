@@ -1905,8 +1905,8 @@ FRANKI_CRAMS_KEY = "franki_crams"
 @dataclass(frozen=True)
 class FrankiCram:
     """One of Franki's crams (Practice, Cram: the plan for a day coming up, a lesson or a trip), as
-    Franki last reported it for dundundun's cram tasks. Kept only on the phone otherwise; this is
-    the copy dundundun reads. Instants are as Franki sent them (ISO, with their offset)."""
+    Franki last reported it for dundundun's cram tasks. Kept in the Anki collection otherwise (the
+    MCP reads it there); this is the copy dundundun reads. Instants are as Franki sent them (ISO, with their offset)."""
 
     id: str
     name: str
