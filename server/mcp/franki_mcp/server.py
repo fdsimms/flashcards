@@ -7,7 +7,7 @@ from mcp.server.mcpserver import MCPServer
 from franki_speech.commons import Commons
 
 from . import audits as audits_module
-from . import forms, frames, frequency, known_words, lint, native, pronunciation, skills, stress, tiers, tools, week
+from . import crams, forms, frames, frequency, known_words, lint, native, pronunciation, skills, stress, tiers, tools, week
 from . import reader as reader_tools
 from .audits import AuditStore
 from .collection import CollectionManager
@@ -48,6 +48,8 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     skills.register(server, cm)
     # Sentence frames: the app's patterns with a slot, and the learner's own, from their phrase notes.
     frames.register(server, cm)
+    # Crams: the plan for a lesson, kept in the collection by the app; talking points, questions and phrases added here.
+    crams.register(server, cm)
     # Filing a language deck's notes into tier subdecks, each with its own desired retention.
     tiers.register(server, cm, client)
     # Which words the collection already has, matched by the forms each note lists.

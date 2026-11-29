@@ -4,6 +4,7 @@ import { registerUnicase } from '../../modules/anki-unicase';
 import { parseAnswerButtons } from '../core/answerButtons';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { parseCram, type Cram } from '../core/cram';
+import { mergeCrams } from '../anki/crams';
 import type { CollectionSettings } from '../core/types';
 import { parseFontSettings } from '../core/fonts';
 import { parseThaiTextSize } from '../core/script';
@@ -174,6 +175,26 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         const { gateCap: _moved, ...rest } = JSON.parse(row.data) as DeckSettings;
         await db.runAsync('INSERT OR REPLACE INTO deck_settings (deck, data) VALUES (?, ?)', deck, JSON.stringify(rest));
       }
+    } catch { /* the next read tries again */ }
+  };
+
+  // Crams are kept in the collection (src/anki/crams.ts) when there is one, so a sync and the MCP reach them; on the
+  // phone alone are the ones saved before that, and the finished ones moved out of it (`archived`). The first are
+  // written there once, in the background, and retried by the next read if that fails (a sync holding the collection).
+  const localCrams = async (): Promise<Cram[]> => {
+    const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM crams');
+    return rows.map((r) => parseCram(r.data)).filter((c): c is Cram => !!c);
+  };
+  const keepOnPhone = async (crams: Cram[]) => {
+    for (const c of crams) await db.runAsync('INSERT OR REPLACE INTO crams (id, data) VALUES (?, ?)', c.id, JSON.stringify(c));
+  };
+  let movingCrams = false;
+  const moveLocalCrams = async (unmoved: Cram[]) => {
+    try {
+      const written = await anki.writeAnkiCrams(unmoved, []);
+      if (!written) return;
+      for (const c of unmoved) await db.runAsync('DELETE FROM crams WHERE id = ?', c.id);
+      await keepOnPhone(written.archived);
     } catch { /* the next read tries again */ }
   };
 
@@ -429,13 +450,25 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       await db.runAsync('DELETE FROM confused_pairs WHERE note_a = ? AND note_b = ?', a, b);
     },
     async listCrams() {
-      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM crams');
-      return rows.map((r) => parseCram(r.data)).filter((c): c is Cram => !!c).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const local = await localCrams();
+      const kept = await anki.ankiCrams();
+      if (!kept) return local.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const { crams, unmoved } = mergeCrams(kept, local);
+      if (unmoved.length && !movingCrams) { movingCrams = true; moveLocalCrams(unmoved).finally(() => { movingCrams = false; }); }
+      return crams;
     },
     async saveCram(cram) {
-      await db.runAsync('INSERT OR REPLACE INTO crams (id, data) VALUES (?, ?)', cram.id, JSON.stringify(cram));
+      const written = await anki.writeAnkiCrams([cram], []);
+      if (!written) {
+        await db.runAsync('INSERT OR REPLACE INTO crams (id, data) VALUES (?, ?)', cram.id, JSON.stringify(cram));
+        return;
+      }
+      // In the collection now, unless it was a finished one moved straight back out.
+      await db.runAsync('DELETE FROM crams WHERE id = ?', cram.id);
+      await keepOnPhone(written.archived);
     },
     async deleteCram(id) {
+      await anki.writeAnkiCrams([], [id]);
       await db.runAsync('DELETE FROM crams WHERE id = ?', id);
     },
     async formsAnswerMode() {

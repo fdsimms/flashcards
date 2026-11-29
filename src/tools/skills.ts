@@ -106,16 +106,29 @@ export const CONTRAST_STEPS: ContrastStep[] = (Object.entries(CONTRAST_SETS) as 
   selfCheck: 'Say a sentence aloud with each word, then check it against the rules on the back.',
 })));
 
-/** Frames: a step per frame a language says, each independent (none waits on another), in the order of `FRAMES`. */
-const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => framesIn(language).map((saying): FramesStep => ({
-  id: `${FRAMES_STEP_PREFIX}${language}-${saying.frame.id}`,
-  group: 'frames',
-  language,
-  frame: saying.frame.id,
-  theme: saying.frame.theme,
-  title: saying.english.replace(ENGLISH_SLOT, '___'),
-  selfCheck: `Say it aloud with three different ${CATEGORY_LABELS[saying.slot[0]]} words from your deck.`,
-})));
+/**
+ * Frames: a step per frame a language says, each independent (none waits on another), in the order of `FRAMES`. A step's
+ * title is its card's front, which Anki and the MCP match a card by, so no two in a language may share one: the slot's
+ * article is left off ("Where is ___?"), unless that makes the title an earlier frame's, when it stays ("It's the ___."
+ * beside "It's ___."). Titles already in use never change.
+ */
+const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => {
+  const taken = new Set<string>();
+  return framesIn(language).map((saying): FramesStep => {
+    const bare = saying.english.replace(ENGLISH_SLOT, '___');
+    const title = taken.has(bare) ? saying.english.replace('{}', '___') : bare;
+    taken.add(title);
+    return {
+      id: `${FRAMES_STEP_PREFIX}${language}-${saying.frame.id}`,
+      group: 'frames',
+      language,
+      frame: saying.frame.id,
+      theme: saying.frame.theme,
+      title,
+      selfCheck: `Say it aloud with three different ${CATEGORY_LABELS[saying.slot[0]]} words from your deck.`,
+    };
+  });
+});
 export const FRAMES_STEPS: FramesStep[] = framesSteps();
 
 const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS];

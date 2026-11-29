@@ -25,8 +25,9 @@ import type { Card, Note } from './types';
  *   scheduled past it). Only ever earlier, so FSRS still sees the real time between reviews.
  *
  * Afterwards, the words used on the day are checked off (At the lesson), and the ones not used are
- * offered to the next cram (`carryOver`). Pure, so it's tested; the phone keeps crams in SQLite
- * (`Repo.listCrams`) and `src/ui/useCrams.ts` reads them.
+ * offered to the next cram (`carryOver`). Pure, so it's tested. Crams are kept in the Anki collection
+ * (src/anki/crams.ts), so a sync carries them and the MCP reads and adds to them, or on the phone alone
+ * (SQLite) while Franki has no collection (`Repo.listCrams`); `src/ui/useCrams.ts` reads them.
  */
 
 export const CRAM_TAG_PREFIX = 'cram::';
@@ -486,15 +487,21 @@ const talkFromSaved = ({ story, ...talk }: OldTalk): CramTalk => (story && !talk
 /** Turns a saved row back into a cram, or undefined when it can't be read. */
 export function parseCram(json: string): Cram | undefined {
   try {
-    const c = JSON.parse(json) as Partial<Cram> & { theme?: OldTalk };
-    if (typeof c.id !== 'string' || typeof c.name !== 'string' || typeof c.date !== 'string' || typeof c.createdAt !== 'string') return undefined;
-    // A cram saved before it could keep several themes has one `theme`, and a talking point kept before `says` has a `story`.
-    const { theme, ...rest } = c;
-    const themes = (Array.isArray(c.themes) ? c.themes as OldTalk[] : theme ? [theme] : undefined)?.map(talkFromSaved);
-    return { ...rest, themes, language: isReaderLanguage(c.language) ? c.language : undefined, register: isRegisterLevel(c.register) ? c.register : undefined, addNew: c.addNew !== false, rounds: Array.isArray(c.rounds) ? c.rounds : [], phrases: Array.isArray(c.phrases) ? c.phrases : undefined, usedPhrases: Array.isArray(c.usedPhrases) ? c.usedPhrases : undefined } as Cram;
+    return cramFromValue(JSON.parse(json));
   } catch {
     return undefined;
   }
+}
+
+/** A cram from a value already read (a saved row's JSON, or the collection's entry, src/anki/crams.ts), or undefined when it isn't one. */
+export function cramFromValue(value: unknown): Cram | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const c = value as Partial<Cram> & { theme?: OldTalk };
+  if (typeof c.id !== 'string' || typeof c.name !== 'string' || typeof c.date !== 'string' || typeof c.createdAt !== 'string') return undefined;
+  // A cram saved before it could keep several themes has one `theme`, and a talking point kept before `says` has a `story`.
+  const { theme, ...rest } = c;
+  const themes = (Array.isArray(c.themes) ? c.themes as OldTalk[] : theme ? [theme] : undefined)?.map(talkFromSaved);
+  return { ...rest, themes, language: isReaderLanguage(c.language) ? c.language : undefined, register: isRegisterLevel(c.register) ? c.register : undefined, addNew: c.addNew !== false, rounds: Array.isArray(c.rounds) ? c.rounds : [], phrases: Array.isArray(c.phrases) ? c.phrases : undefined, usedPhrases: Array.isArray(c.usedPhrases) ? c.usedPhrases : undefined } as Cram;
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
