@@ -940,6 +940,8 @@ def test_the_category_is_asked_for_in_the_schema_and_the_queue_endpoint_shows_it
         "action",
         "person",
         "quality",
+        "time",
+        "task",
         "none",
     )
 

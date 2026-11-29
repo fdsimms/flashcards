@@ -74,7 +74,18 @@ PARTS_OF_SPEECH = frozenset(
 # The kinds of word a sentence frame's slot takes (src/tools/frames.ts FRAME_CATEGORIES), and "none" for
 # a word no frame takes. The app writes the one given as a `cat::` tag; tests/tools/frameCategories.test.ts
 # keeps this list, the app's and the MCP's the same.
-CATEGORIES = ("place", "thing", "food", "activity", "action", "person", "quality", "none")
+CATEGORIES = (
+    "place",
+    "thing",
+    "food",
+    "activity",
+    "action",
+    "person",
+    "quality",
+    "time",
+    "task",
+    "none",
+)
 
 
 _NO = "an empty string"
@@ -342,7 +353,9 @@ classifier, numeral, interjection, phrase
 "food" (food or drink), "activity" (something a person does or enjoys: swimming, music), "action" (a \
 verb a request can start with: wait, open, check), "person" (someone you can miss, visit or worry \
 about: a mother, a friend, a doctor), "quality" (an adjective that can describe a thing: hot, \
-expensive, red). "none" when no sentence of that kind takes it (an abstract noun, a rare verb, a \
+expensive, red), "time" (a unit of time: a year, a week, an hour, a time as in "last time"), \
+"task" (a verb for something you do and finish: eat, pay, order, arrive, check in). "none" when no \
+sentence of that kind takes it (an abstract noun, a rare verb, a \
 name) and for every other part of speech
 - notes: one short line of what helps remember or use the entry: how it differs from a near word, a \
 common compound or collocation with its meaning, a usage restriction. An empty string when there is \

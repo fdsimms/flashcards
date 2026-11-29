@@ -167,6 +167,34 @@ describe('the frames added from the deck\'s own phrases', () => {
   });
 });
 
+describe('the time, done-yet and call-in-thai frames', () => {
+  const word = (id: string, text: string, roman: string, meaning: string, category: 'time' | 'task' | 'action' | 'thing') => ({ id, text, roman, meaning, categories: [category] });
+  it('says "last ___" with a unit of time', () => {
+    expect(frameView('th', { frame: 'last', filler: word('y', 'ปี', 'bpii', 'year', 'time') })).toMatchObject({ english: 'Last year.', before: '', slot: 'ปี', text: 'ปีที่แล้วครับ' });
+    expect(frameView('th', { frame: 'last', filler: word('t', 'ครั้ง', 'khráng', 'time', 'time') })?.english).toBe('Last time.');
+  });
+  it('asks "have you ___ yet?" with the verb as a past participle', () => {
+    const view = (meaning: string, category: 'task' | 'action' = 'task', english?: string) => frameView('th', { frame: 'done-yet', filler: { ...word('v', 'กิน', 'gin', meaning, category), ...(english ? { english } : {}) } });
+    expect(view('to eat')?.english).toBe('Have you eaten yet?');
+    expect(view('to pay')?.english).toBe('Have you paid yet?');
+    expect(view('to arrive; to reach')?.english).toBe('Have you arrived yet?');
+    expect(view('to wake up')?.english).toBe('Have you woken up yet?');
+    expect(view('to wait for', 'action')?.english).toBe('Have you waited yet?');
+    // A note's own phrase is used, with its first verb as a participle.
+    expect(view('to open', 'action', 'open it')?.english).toBe('Have you opened it yet?');
+    expect(view('to eat')).toMatchObject({ text: 'กินหรือยังครับ', roman: { before: '', slot: 'gin', after: ' rǔue-yang khráp' } });
+    expect(frameView('th', { frame: 'done-yet', filler: word('v', 'กิน', 'gin', 'to eat', 'task') }, 'kha')?.text).toBe('กินหรือยังคะ');
+  });
+  it('asks "what do you call the ___ in Thai?" with any word in the slot', () => {
+    expect(frameView('th', { frame: 'call-in-thai', filler: word('b', 'ขวด', 'khùat', 'bottle', 'thing') })).toMatchObject({ english: 'What do you call the bottle in Thai?', text: 'ภาษาไทยเรียกขวดว่าอะไรครับ' });
+  });
+  it('takes only the kinds of word each frame means', () => {
+    expect(frameSaying('th', 'last')?.slot).toEqual(['time']);
+    expect(frameSaying('th', 'done-yet')).toMatchObject({ slot: ['task', 'action'], participle: true, verb: true });
+    expect(categoriesOf(['cat::time', 'cat::task'])).toEqual(['time', 'task']);
+  });
+});
+
 describe('review fixes', () => {
   it('reads tags without regard to case, as Anki does, keeping the case of an English phrase', () => {
     expect(categoriesOf(['Cat::Place', 'CAT::food', 'cat::none'])).toEqual(['place', 'food']);

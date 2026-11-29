@@ -1,4 +1,5 @@
 import type { Language } from '../reader/api';
+import { pastParticiple } from './englishVerbs';
 import { pickOther } from './random';
 import type { Particle } from '../reader/lessons';
 import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
@@ -20,11 +21,11 @@ import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
  */
 
 /** What kind of word a slot takes. A note joins one with the tag `cat::<id>` (`categoryTag`). */
-export const FRAME_CATEGORIES = ['place', 'thing', 'food', 'activity', 'action', 'person', 'quality'] as const;
+export const FRAME_CATEGORIES = ['place', 'thing', 'food', 'activity', 'action', 'person', 'quality', 'time', 'task'] as const;
 export type FrameCategory = (typeof FRAME_CATEGORIES)[number];
 
 /** How a category reads in a sentence ("3 more place words"). */
-export const CATEGORY_LABELS: Record<FrameCategory, string> = { place: 'place', thing: 'thing', food: 'food and drink', activity: 'activity', action: 'action', person: 'person', quality: 'quality' };
+export const CATEGORY_LABELS: Record<FrameCategory, string> = { place: 'place', thing: 'thing', food: 'food and drink', activity: 'activity', action: 'action', person: 'person', quality: 'quality', time: 'time', task: 'task' };
 
 export const CATEGORY_TAG_PREFIX = 'cat::';
 export const categoryTag = (category: FrameCategory): string => `${CATEGORY_TAG_PREFIX}${category}`;
@@ -56,6 +57,8 @@ export interface Frame {
   kind: SentenceKind;
   /** The slot takes a bare verb ("Could you open it?"): its "to" and a preposition left hanging are left off the English. */
   verb?: boolean;
+  /** The slot's verb is asked as a past participle ("Have you eaten yet?"), from `pastParticiple` or the note's own `eng::` phrase. */
+  participle?: boolean;
 }
 
 export const FRAMES: readonly Frame[] = [
@@ -87,6 +90,10 @@ export const FRAMES: readonly Frame[] = [
   { id: 'visit', english: "I'm going to see {}.", slot: ['person'], kind: 'statement' },
   { id: 'worried', english: "I'm worried about {}.", slot: ['person'], kind: 'statement' },
   { id: 'miss', english: 'I miss {}.', slot: ['person'], kind: 'statement' },
+  // Time, finishing things, and asking what something is called.
+  { id: 'last', english: 'Last {}.', slot: ['time'], kind: 'statement' },
+  { id: 'done-yet', english: 'Have you {} yet?', slot: ['task', 'action'], kind: 'question', verb: true, participle: true },
+  { id: 'call-in-thai', english: 'What do you call the {} in Thai?', slot: ['thing', 'food', 'place'], kind: 'question' },
 ];
 
 /** What a frames step's id starts with: `frames-<language>-<frame id>`, written into its card. */
@@ -119,6 +126,7 @@ export interface FramePattern {
   slot?: readonly FrameCategory[];
   kind?: SentenceKind;
   verb?: boolean;
+  participle?: boolean;
 }
 
 export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = { th: THAI_FRAMES };
@@ -135,13 +143,13 @@ export const ENDINGS: Partial<Record<Language, Record<Particle, { statement: End
 export const frameById = (id: string): Frame | undefined => FRAMES.find((f) => f.id === id);
 
 /** A language's pattern for a frame, with what it overrides worked out. */
-export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean }
+export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean; participle: boolean }
 
 export function frameSaying(language: Language, frameId: string): FrameSaying | undefined {
   const frame = frameById(frameId);
   const pattern = FRAME_PATTERNS[language]?.[frameId];
   if (!frame || !pattern) return undefined;
-  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false };
+  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, participle: pattern.participle ?? frame.participle ?? false };
 }
 
 /** The frames a language says, in the order of `FRAMES`. */
@@ -194,14 +202,15 @@ export function firstSense(meaning: string): string {
  * The English prompt for a filler: the note's own phrase in place of the slot and its article ("some water"), else the
  * first meaning in the prompt as written (an action's without the "to", so "Can you wait for me?").
  */
-function englishFor(template: string, f: FrameFiller, verb: boolean): string {
+function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 'verb' | 'participle'>): string {
   // A function, not the text: a meaning with "$&" in it is not a replacement pattern.
-  if (f.english) return template.replace(ENGLISH_SLOT, () => f.english!);
+  const shape = (phrase: string) => (saying.participle ? pastParticiple(phrase) : phrase);
+  if (f.english) return template.replace(ENGLISH_SLOT, () => shape(f.english!));
   const sense = firstSense(f.meaning);
   // A verb asked in a frame that takes a bare verb reads without its "to" ("Can you wait for me?") and without a
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
-  const bare = verb ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
-  return template.replace('{}', () => bare);
+  const bare = saying.verb ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
+  return template.replace('{}', () => shape(bare));
 }
 
 /** A question for `frameId`: a word that fits its slot, never `previous` again. Undefined when no word fits. */
@@ -248,7 +257,7 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
     return { before: rb, slot: q.filler.roman ?? q.filler.text, after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
   return {
-    english: englishFor(saying.english, q.filler, saying.verb),
+    english: englishFor(saying.english, q.filler, saying),
     before, slot: q.filler.text, after: full, roman,
     text: `${before}${q.filler.text}${full}`,
   };
