@@ -5,9 +5,16 @@ import type { FramePattern } from '../frames';
  * the slot takes a noun, a place or an adjective as it is written in its note, with a particle after it. The
  * `roman` line is the reading in hiragana (the slot's own comes from its KanaReading field).
  * Hand-written; a Japanese speaker's check is worth more than the tests here. Frames that need the slot
- * conjugated ("Could you ___?", "Have you ___ yet?", "It's not ___ anymore") are not here: they would need the
- * verb's or the adjective's forms, which a frame does not have.
+ * conjugated take the form from the verb note's Forms field (`form`, as the grammar words below do); the ones that
+ * would need an adjective's forms ("It's not ___ anymore") or a request ("Could you ___?") are not here.
  */
+
+/**
+ * Verbs whose ている says the result holds (行っています is "has gone", and is there), not that it is under way, so
+ * the patterns that mean "in progress" leave them out. They still fit the other grammar frames (行くつもりです).
+ */
+const RESULT_STATE_VERBS = ['行く', '来る', '入る', '出る', '落ちる', '生まれる', '汚れる'];
+
 export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'go-to': { text: '_に行きたいです', roman: '_にいきたいです' },
   'where-is': { text: '_はどこですか', roman: '_はどこですか' },
@@ -33,8 +40,8 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'miss': { text: '_がいなくて寂しいです', roman: '_がいなくてさびしいです' },
   // Grammar words. A pattern that needs another form of the verb says which (`form`); the rest take the dictionary form as it is (つもり, こと, 必要, かもしれない).
   // `form` is which form of the verb goes in the slot, as the verb note's Forms field has it.
-  'right-now': { text: '_います', roman: '_います', form: 'te-form · plain' },
-  'still': { text: 'まだ_います', roman: 'まだ_います', form: 'te-form · plain' },
+  'right-now': { text: '_います', roman: '_います', form: 'te-form · plain', skip: RESULT_STATE_VERBS },
+  'still': { text: 'まだ_います', roman: 'まだ_います', form: 'te-form · plain', skip: RESULT_STATE_VERBS },
   'just': { text: '_ばかりです', roman: '_ばかりです', form: 'past · plain' },
   'dont': { text: '_でください', roman: '_でください', form: 'negative · plain' },
   'before': { text: '_ことがあります', roman: '_ことがあります', form: 'past · plain' },
