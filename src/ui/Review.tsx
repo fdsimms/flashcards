@@ -20,7 +20,7 @@ import { boostFor } from '../core/priority';
 import { answerParams, isSkillNote } from '../core/skillTag';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
 import { nextStudyDayStart, studyDayKey, studyDayStart } from '../core/day';
-import { answerCounts, countKind, isBuried, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiedToday, type Queue, type StudiedToday } from '../core/queue';
+import { answerCounts, countKind, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
 import { ratingsShown, type AnswerButtons } from '../core/answerButtons';
 import { becameLeech, DEFAULT_LEARN_STEPS, DEFAULT_LEECH, DEFAULT_RELEARN_STEPS, paramsForDeck, previewIntervals, previewLog, review, type AnswerContext, type RatingValue } from '../core/scheduler';
 import { fuzzSeed } from '../core/ankiFuzz';
@@ -417,9 +417,15 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     if (!cards || settle) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
+    // A card the rebuilt queue leaves out only because an answer used up a limit stays in the session (`keepSessionOrder`): still new, or still a due review, and not held, buried or suspended.
+    const liveById = new Map(cards.map((cd) => [cd.id, cd]));
+    const stillQueued = (old: Card) => {
+      const cd = liveById.get(old.id);
+      return cd && studiable([cd]).length && !isBuried(cd, now, H) && !queueHeld?.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
+    };
     const q = keepSessionOrder(sessionQueue.current?.key === key ? sessionQueue.current.queue : undefined, treeQueue(deck, queueInput({
       notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held: queueHeld, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
-    })));
+    })), stillQueued);
     sessionQueue.current = { key, queue: q };
     timing.queueTook(performance.now() - started);
     return q;
