@@ -1,5 +1,6 @@
 import type { DrillQuestion } from './skills';
 import { contrastSet } from './contrasts';
+import { frameById } from './frames';
 
 /**
  * A skill card's questions for one study day, kept so they don't change under the learner: the same
@@ -56,6 +57,8 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
     case 'count': return isObject(v.question) && isNumber(v.question.noun) && isNumber(v.question.n);
     // A sentence of a set this version still has: one edited out since is dropped.
     case 'contrast': return typeof v.setId === 'string' && isNumber(v.index) && !!contrastSet(v.setId)?.set.sentences[v.index];
+    // A word of the learner's, kept whole in the round: a frame this version still has.
+    case 'frame': return typeof v.frame === 'string' && !!frameById(v.frame) && isObject(v.filler) && typeof v.filler.id === 'string' && typeof v.filler.text === 'string' && typeof v.filler.meaning === 'string' && Array.isArray(v.filler.categories);
     default: return false;
   }
 }

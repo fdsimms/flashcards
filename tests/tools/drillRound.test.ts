@@ -5,6 +5,8 @@ import { DRILL_STEPS, drawRound, drillStep, type DrillQuestion } from '../../src
 const step = drillStep('time-hours')!;
 const round = (): DrillQuestion[] => drawRound(step, Math.random, 'th');
 const DAY = '2026-11-22';
+/** Words for a frames step to draw from: any category, so every frame has some. */
+const FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: ['place', 'thing', 'food', 'activity', 'action'] as ('place' | 'thing' | 'food' | 'activity' | 'action')[] }));
 
 describe("a card's questions for the study day", () => {
   it('are found again on the same day and step, and not on another', () => {
@@ -81,7 +83,13 @@ describe('reading the file back', () => {
   });
 
   it('accepts every kind of question a step draws', () => {
-    for (const s of DRILL_STEPS) for (const q of drawRound(s, Math.random, 'pl')) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
+    for (const s of DRILL_STEPS) for (const q of drawRound(s, Math.random, 'pl', undefined, [], [], FILLERS)) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
+  });
+
+  it('drops a frame question that this version no longer has, or that is not whole', () => {
+    expect(isDrillQuestion({ kind: 'frame', frame: 'go-to', filler: FILLERS[0] })).toBe(true);
+    expect(isDrillQuestion({ kind: 'frame', frame: 'gone', filler: FILLERS[0] })).toBe(false);
+    expect(isDrillQuestion({ kind: 'frame', frame: 'go-to' })).toBe(false);
   });
 
   it('drops a Which word fits sentence that its set no longer has', () => {

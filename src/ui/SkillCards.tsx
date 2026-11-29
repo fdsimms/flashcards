@@ -12,12 +12,13 @@ import { paramsForDeck } from '../core/scheduler';
 import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
-import { cleanWeeks, DRILL_STEPS, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
+import { cleanWeeks, DRILL_STEPS, fillersIn, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { HoldStrip } from './HoldUndo';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, Group, HeaderAction, Help, Icon, Meter, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { hairline, readable, space, type, useTheme } from './theme';
+import { categoryTag, MIN_FILLERS } from '../tools/frames';
 
 /**
  * Skill cards (src/tools/skills.ts, src/anki/skillCards.ts), from a deck's options: how the deck's
@@ -49,7 +50,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
       const now = new Date();
       const H = settings.dayStartsAtHour;
       const today = studyDayStart(now, H).getTime();
-      const missing = missingByCard(cards, new Map(notes.map((n) => [n.id, n])), knownIn(notes, cards));
+      const missing = missingByCard(cards, new Map(notes.map((n) => [n.id, n])), knownIn(notes, cards), fillersIn(notes, cards));
       const skillNotes = new Map(notes.filter((n) => n.tags.includes(SKILL_TAG) && (n.deck === deck || n.deck.startsWith(`${deck}::`))).map((n) => [n.id, n]));
       const info = await Promise.all(cards.filter((cd) => skillNotes.has(cd.noteId) && !cd.retired).map(async (cd) => {
         const n = skillNotes.get(cd.noteId)!;
@@ -245,6 +246,9 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
                   ) : null}
                   {groups.some((g) => g.id === 'contrast' && !settings.off.includes(g.id)) ? (
                     <Help>A Which word fits card starts once you know each of its words well.</Help>
+                  ) : null}
+                  {groups.some((g) => g.id === 'frames' && !settings.off.includes(g.id)) ? (
+                    <Help>{`A Sentence frames card starts once you know ${MIN_FILLERS} words of the kind it takes, marked with a tag such as ${categoryTag('place')}. Each time it comes up it asks for a different one.`}</Help>
                   ) : null}
                 </>
               )}

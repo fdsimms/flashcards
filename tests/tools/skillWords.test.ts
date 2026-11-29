@@ -83,7 +83,9 @@ function answersOf(step: DrillStep, language: Language): string {
 }
 
 describe('the words every drill step waits for', () => {
-  const steps = DRILL_STEPS.flatMap((step) => (Object.keys(DATE_SAYERS) as Language[]).filter((l) => hasDrills(step.group, l)).map((l) => [step, l] as const));
+  const steps = DRILL_STEPS.flatMap((step) => (Object.keys(DATE_SAYERS) as Language[]).filter((l) => hasDrills(step.group, l)).map((l) => [step, l] as const))
+    // A frames step waits for the learner's own tagged words, which no drill says by name.
+    .filter(([step]) => step.group !== 'frames');
 
   it('are said in that step\'s answers, in every language (so no step waits for a word it never says)', { timeout: 60_000 }, () => {
     let checked = 0;

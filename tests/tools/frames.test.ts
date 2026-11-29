@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, frameById, frameQuestionKey, englishOverride, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
+
+const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
+const BANK = filler('1', 'ธนาคาร', 'thá-naa-khaan', 'bank', 'place');
+const MARKET = filler('2', 'ตลาด', 'dtà-làat', 'market', 'place');
+const KEY = filler('3', 'กุญแจ', 'gun-jaae', 'key', 'thing');
+
+describe('the shared frames', () => {
+  it('have unique ids and a slot in the English', () => {
+    expect(new Set(FRAMES.map((f) => f.id)).size).toBe(FRAMES.length);
+    for (const f of FRAMES) {
+      expect(f.english, f.id).toContain('{}');
+      expect(f.slot.length, f.id).toBeGreaterThan(0);
+      for (const c of f.slot) expect(FRAME_CATEGORIES).toContain(c);
+    }
+  });
+  it('label every category', () => {
+    for (const c of FRAME_CATEGORIES) expect(CATEGORY_LABELS[c]).toBeTruthy();
+  });
+});
+
+describe('every language', () => {
+  for (const [language, patterns] of Object.entries(FRAME_PATTERNS)) {
+    it(`${language}: says only frames that exist, each with one gap and a romanization`, () => {
+      for (const [id, p] of Object.entries(patterns!)) {
+        expect(frameById(id), `${language} ${id}`).toBeTruthy();
+        expect(p.text.split(GAP).length, `${language} ${id} text`).toBe(2);
+        // The same gap in the same place, so the slot lines up under its romanization.
+        expect(p.roman?.split(GAP).length, `${language} ${id} roman`).toBe(2);
+        for (const c of p.slot ?? []) expect(FRAME_CATEGORIES).toContain(c);
+        if (p.english) expect(p.english, `${language} ${id}`).toContain('{}');
+      }
+    });
+  }
+  it('Thai says every shared frame', () => {
+    expect(framesIn('th').map((s) => s.frame.id)).toEqual(FRAMES.map((f) => f.id));
+  });
+});
+
+describe('frameSaying', () => {
+  it('uses the shared frame unless the language says otherwise', () => {
+    expect(frameSaying('th', 'go-to')).toMatchObject({ english: 'I want to go to the {}.', kind: 'statement', slot: ['place'] });
+  });
+  it('lets a language change the kind: Thai asks for a drink with a request, which takes ค่ะ', () => {
+    expect(frameSaying('th', 'can-i-have')?.kind).toBe('statement');
+  });
+  it('is undefined for a frame the language lacks, or one that does not exist', () => {
+    expect(frameSaying('pl', 'go-to')).toBeUndefined();
+    expect(frameSaying('th', 'nope')).toBeUndefined();
+  });
+  it('applies a per-language override of what is asked and what fits', () => {
+    const patterns = FRAME_PATTERNS as Record<string, Record<string, unknown>>;
+    patterns.xx = { 'go-to': { text: 'X_', roman: 'x _', english: 'Take me to {}.', slot: ['activity'], kind: 'question' } };
+    try {
+      expect(frameSaying('xx' as never, 'go-to')).toMatchObject({ english: 'Take me to {}.', slot: ['activity'], kind: 'question' });
+    } finally { delete patterns.xx; }
+  });
+});
+
+describe('drawFrameQuestion', () => {
+  it('draws only a word that fits the slot', () => {
+    for (let i = 0; i < 30; i++) expect(drawFrameQuestion('th', 'go-to', [BANK, KEY, MARKET])?.filler.categories).toContain('place');
+  });
+  it('is never the previous word again', () => {
+    const prev = { frame: 'go-to', filler: BANK };
+    for (let i = 0; i < 30; i++) expect(drawFrameQuestion('th', 'go-to', [BANK, MARKET], prev)?.filler.id).toBe('2');
+  });
+  it('is undefined when no word fits', () => {
+    expect(drawFrameQuestion('th', 'go-to', [KEY])).toBeUndefined();
+    expect(drawFrameQuestion('th', 'nope', [BANK])).toBeUndefined();
+  });
+  it('keys a question by frame and word', () => {
+    expect(frameQuestionKey({ frame: 'go-to', filler: BANK })).toBe('go-to:1');
+  });
+  it('needs a few words, so a round can come without repeating', () => {
+    expect(MIN_FILLERS).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('frameView', () => {
+  const q = { frame: 'go-to', filler: BANK };
+  it('puts the word in the slot, in the language and romanized', () => {
+    const v = frameView('th', q)!;
+    expect(v.english).toBe('I want to go to the bank.');
+    expect(v).toMatchObject({ before: 'อยากไป', slot: 'ธนาคาร', after: 'ครับ', text: 'อยากไปธนาคารครับ' });
+    expect(v.roman).toEqual({ before: 'yàak bpai ', slot: 'thá-naa-khaan', after: ' khráp' });
+  });
+  it('puts the ending the learner chose after the sentence, by whether it is a question', () => {
+    expect(frameView('th', q, 'khrap')?.text).toBe('อยากไปธนาคารครับ');
+    expect(frameView('th', q, 'kha')?.text).toBe('อยากไปธนาคารค่ะ');
+    expect(frameView('th', { frame: 'where-is', filler: BANK }, 'kha')?.text).toBe('ธนาคารอยู่ที่ไหนคะ');
+    expect(frameView('th', { frame: 'can-i-have', filler: filler('9', 'น้ำ', 'náam', 'water', 'food') }, 'kha')?.text).toBe('ขอน้ำหน่อยค่ะ');
+    expect(frameView('th', { frame: 'where-is', filler: BANK }, 'kha')?.roman?.after).toBe(' yùu thîi-nǎi khá');
+  });
+  it('is undefined for a frame the language lacks', () => {
+    expect(frameView('pl', q)).toBeUndefined();
+  });
+});
+
+describe('polite endings', () => {
+  it('are ครับ unless the learner chose ค่ะ in Settings, Lessons', () => {
+    expect(frameView('th', { frame: 'go-to', filler: BANK })?.text).toBe('อยากไปธนาคารครับ');
+    expect(frameView('th', { frame: 'go-to', filler: BANK }, 'kha')?.text).toBe('อยากไปธนาคารค่ะ');
+  });
+  it('are only for a language that has them', () => {
+    expect(ENDINGS.pl).toBeUndefined();
+  });
+});
+
+describe('English wording', () => {
+  const OPEN = { id: '5', text: 'เปิด', roman: 'bpə̀ət', meaning: 'to open', categories: ['action' as const] };
+  it('asks an action without its "to", and a note can give its own phrase in place of the meaning and article', () => {
+    expect(frameView('th', { frame: 'help', filler: OPEN })?.english).toBe('Can you open for me?');
+    expect(frameView('th', { frame: 'help', filler: { ...OPEN, english: 'open it' } })?.english).toBe('Can you open it for me?');
+    expect(frameView('th', { frame: 'can-i-have', filler: { ...BANK, english: 'some water' } })?.english).toBe('Can I have some water?');
+    expect(frameView('th', { frame: 'do-you-have', filler: { ...BANK, english: 'water' } })?.english).toBe('Do you have water?');
+  });
+  it('reads a phrase from a note tag', () => {
+    expect(englishOverride(['cat::food', 'eng::some_water'])).toBe('some water');
+    expect(englishOverride(['cat::food', 'eng::'])).toBeUndefined();
+    expect(englishOverride([])).toBeUndefined();
+  });
+  it('says the help frame in Thai with a verb in the slot', () => {
+    expect(frameSaying('th', 'help')).toMatchObject({ english: 'Can you {} for me?', slot: ['action'], kind: 'question' });
+    expect(frameView('th', { frame: 'help', filler: OPEN })).toMatchObject({ text: 'ช่วยเปิดหน่อยได้ไหมครับ' });
+  });
+});
+
+describe('categories', () => {
+  it('are read from a note tags', () => {
+    expect(categoriesOf(['skill', categoryTag('place'), 'cat::food', 'cat::unknown'])).toEqual(['place', 'food']);
+  });
+  it('first sense', () => {
+    expect(firstSense('bank; to bank')).toBe('bank');
+    expect(firstSense('(finance) bank, shore')).toBe('bank');
+    expect(firstSense('coffee shop')).toBe('coffee shop');
+  });
+});
