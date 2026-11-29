@@ -61,3 +61,15 @@ export function saidFromTurns(turns: SayTurn[]): string {
 
 /** What the free write's box holds as what was said, within what the server takes. */
 export const saidFromText = (text: string): string => plain(text).slice(0, SAY_SAID_MAX);
+
+/** A chat's answers alone, one per line, within what the server takes: what the cram keeps of it, without the questions around them. */
+export function answersFromTurns(turns: SayTurn[]): string {
+  return turns.filter((t) => t.asker === 'you').map((t) => plain(t.text)).filter(Boolean).join('\n').slice(-SAY_SAID_MAX);
+}
+
+/** `title`, or with a number after it when the cram already has a talking point by that name (ignoring case): "Race day 2". */
+export function freeTitle(title: string, taken: string[]): string {
+  const used = new Set(taken.map((t) => t.toLowerCase()));
+  if (!used.has(title.toLowerCase())) return title;
+  for (let n = 2; ; n++) if (!used.has(`${title} ${n}`.toLowerCase())) return `${title} ${n}`;
+}

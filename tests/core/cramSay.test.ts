@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAskMore, hasAnswer, questionRequest, saidFromText, saidFromTurns, SAY_QUESTIONS, SAY_SAID_MAX, SAY_TURNS_MAX, type SayTurn } from '../../src/core/cramSay';
+import { answersFromTurns, canAskMore, freeTitle, hasAnswer, questionRequest, saidFromText, saidFromTurns, SAY_QUESTIONS, SAY_SAID_MAX, SAY_TURNS_MAX, type SayTurn } from '../../src/core/cramSay';
 
 const q = (text: string): SayTurn => ({ asker: 'claude', text });
 const a = (text: string): SayTurn => ({ asker: 'you', text });
@@ -41,5 +41,16 @@ describe('free write', () => {
   it('collapses spaces and stays within what the server takes', () => {
     expect(saidFromText('  Ran   the\n5k ')).toBe('Ran the 5k');
     expect(saidFromText('x'.repeat(SAY_SAID_MAX + 5))).toHaveLength(SAY_SAID_MAX);
+  });
+});
+
+describe('what a talking point keeps', () => {
+  it("keeps a chat's answers alone", () => {
+    expect(answersFromTurns([q('How was it?'), a('  Great,  thanks '), q('Who came?'), a('My sister')])).toBe('Great, thanks\nMy sister');
+    expect(answersFromTurns([q('How was it?')])).toBe('');
+  });
+  it('numbers a title the cram already has', () => {
+    expect(freeTitle('Race day', ['Other'])).toBe('Race day');
+    expect(freeTitle('Race day', ['race DAY', 'Race day 2'])).toBe('Race day 3');
   });
 });

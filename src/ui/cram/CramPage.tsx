@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ScrollView, Text } from 'react-native';
 import {
-  cramLanguageOf, cramNextStep, cramNotes, cramTextTopic, daysUntil, fullDate, isAwaitingFinish, isRunning, pendingRequests, practiceLabel, stageOf, textWords, withoutCapture, type Cram,
+  cramLanguageOf, cramNextStep, cramNotes, cramTextTopic, daysUntil, lessonPhrases, fullDate, isAwaitingFinish, isRunning, pendingRequests, practiceLabel, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
 import { cramTextAbout } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
@@ -64,6 +64,8 @@ export function CramPage(props: {
   const days = daysUntil(cram, now, H);
   const ids = notes.map((n) => n.id);
   const words = language ? textWords(notes, collection.cards, language) : [];
+  // What Rehearse works into Situations: the cram's words with their meanings, as an audio lesson takes them.
+  const rehearsalWords = language ? lessonPhrases(notes, language) : [];
   const talks = cram.themes ?? [];
   const phrases = cram.phrases ?? [];
   const questions = cram.questions ?? [];
@@ -116,7 +118,7 @@ export function CramPage(props: {
           ) : (
             <>
               <Text style={{ ...type.overline, color: c.accentInk }}>Next</Text>
-              <CramNext repo={repo} api={api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} />
+              <CramNext repo={repo} api={api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} onPage />
             </>
           )}
         </Box>
@@ -161,7 +163,7 @@ export function CramPage(props: {
                 <NavRow
                   icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }}
                   label="Rehearse"
-                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : talks.length ? 'Your tutor asks about your talking points, and you try your answers.' : 'Talk it through with Claude, using your words.'}
+                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : talks.length ? 'Your tutor asks about your talking points, and you try your answers.' : rehearsalWords.length ? `Talk it through with Claude, using ${rehearsalWords.length === 1 ? '1 word' : `${rehearsalWords.length} words`}.` : 'Talk it through with Claude.'}
                   disabled={!api || !language}
                   onPress={() => { if (language) openRehearsal(router, repo, cram, notes, language, H); }}
                 />

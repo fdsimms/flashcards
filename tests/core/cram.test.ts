@@ -447,6 +447,9 @@ describe('cramNextStep', () => {
   it('asks to plan a cram with nothing in it', () => {
     expect(cramNextStep(cram(), [], on(16), H, all)).toEqual({ kind: 'plan' });
     expect(cramNextStep(cram({ phrases: [{ text: 'x', english: 'x' }] }), [], on(16), H, all).kind).toBe('practice');
+    // A question for the tutor, or a card being written, is a plan too.
+    expect(cramNextStep(cram({ questions: [{ id: 'q', text: 'x' }] }), [], on(16), H, all).kind).not.toBe('plan');
+    expect(cramNextStep(cram({ requested: [{ text: 'x', english: 'x' }] }), [], on(16), H, all).kind).not.toBe('plan');
   });
   it('practices first while a word is not solid and no round was done today', () => {
     expect(cramNextStep(cram(), ['a'], on(16), H, all)).toEqual({ kind: 'practice' });

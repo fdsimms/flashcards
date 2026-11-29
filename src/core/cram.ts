@@ -757,7 +757,7 @@ function stepForDays(days: number, can: CramStepOptions): CramStepKind | undefin
 
 /**
  * The one thing the cram's Next card (its page, and its card on Today) asks for today. Nothing planned
- * yet: plan. Once the day is over: check off the words used. On the day: start the lesson. Otherwise
+ * yet (no word, phrase, talking point, question or card being written): plan. Once the day is over: check off the words used. On the day: start the lesson. Otherwise
  * practice comes first, while a word isn't solid (or nothing has been practiced) and no round was
  * done today; then Listen two days out and Rehearse the day before, each until it's been opened
  * today; then done for today, with tomorrow's step. `noteIds` are the cram's words.
@@ -765,7 +765,7 @@ function stepForDays(days: number, can: CramStepOptions): CramStepKind | undefin
 export function cramNextStep(cram: Cram, noteIds: string[], now: Date, dayStartsAtHour: number, can: CramStepOptions): CramStep {
   if (isAwaitingFinish(cram, now, dayStartsAtHour) || cram.finishedAt) return { kind: 'finish' };
   const phrases = cram.phrases?.length ?? 0;
-  if (!noteIds.length && !phrases && !cram.themes?.length) return { kind: 'plan' };
+  if (!noteIds.length && !phrases && !cram.themes?.length && !cram.questions?.length && !cram.requested?.length) return { kind: 'plan' };
   const today = studyDayKey(now, dayStartsAtHour);
   const days = daysUntil(cram, now, dayStartsAtHour);
   const toGo = practiceProgress(cram, noteIds).toGo.length;

@@ -19,7 +19,7 @@ import { CramListen } from './CramListen';
  * button. Listen's own row is its button, since it makes the lesson, shows it being made and opens it.
  * Its page shows it at the top, and Today's card for the cram shows the same, so both say the same thing.
  */
-export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHour }: {
+export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHour, onPage }: {
   repo: NoteStore;
   api: Api | null;
   cram: Cram;
@@ -28,6 +28,8 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
   language: Language | undefined;
   step: CramStep;
   dayStartsAtHour: number;
+  /** Shown on the cram's own page. Elsewhere (Today), planning opens over the page, so its steps return there as they do from the page. */
+  onPage: boolean;
 }) {
   const c = useTheme();
   const router = useRouter();
@@ -36,7 +38,10 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
   const go = (pathname: string) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id: cram.id } }); };
   const primary = (): void => {
     switch (step.kind) {
-      case 'plan': go(api ? '/cram-say' : '/cram-plan-words'); return;
+      case 'plan':
+        if (!onPage) router.push({ pathname: '/cram', params: { id: cram.id } });
+        go(api ? '/cram-say' : '/cram-plan-words');
+        return;
       case 'practice': go('/cram-round'); return;
       case 'rehearse': if (language) openRehearsal(router, repo, cram, notes, language, dayStartsAtHour); return;
       case 'lesson': case 'finish': go('/cram-lesson'); return;

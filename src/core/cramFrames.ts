@@ -3,7 +3,7 @@ import type { Particle } from '../reader/lessons';
 import { fillersFor, frameView, framesIn, type FrameFiller } from '../tools/frames';
 import { fillerOf } from '../tools/skills';
 import type { CramPhrase } from './cram';
-import { phraseKey } from './cramPhrases';
+import { MAX_PHRASES, phraseKey } from './cramPhrases';
 import type { Note } from './types';
 
 /**
@@ -29,17 +29,18 @@ export function frameLines(language: Language): { text: string; english: string 
  * them, one sentence, each with a word not used by an earlier frame where there is one, in the
  * order of `FRAMES`. A sentence the cram already has (`have`) is left out, and so is a frame it
  * already has a sentence of: offering it again with another word would be the same pattern twice.
- * At most `max`.
+ * At most `max`, and never more than the cram has room for (`MAX_PHRASES`), so none offered is refused.
  */
 export function framePhrases(language: Language, notes: Note[], particle: Particle, have: readonly CramPhrase[] = [], max = FRAME_PHRASES_MAX): CramPhrase[] {
+  const room = Math.min(max, MAX_PHRASES - have.length);
   const fillers = notes.map((n) => fillerOf(n, language)).filter((f): f is FrameFiller => !!f);
-  if (!fillers.length) return [];
+  if (!fillers.length || room <= 0) return [];
   const taken = new Set(have.map(phraseKey));
   const framesHad = new Set(have.flatMap((p) => p.frame ?? []));
   const usedWords = new Set<string>();
   const out: CramPhrase[] = [];
   for (const saying of framesIn(language)) {
-    if (out.length >= max) break;
+    if (out.length >= room) break;
     if (framesHad.has(saying.frame.id)) continue;
     const fit = fillersFor(fillers, saying.slot);
     const filler = fit.find((f) => !usedWords.has(f.id)) ?? fit[0];

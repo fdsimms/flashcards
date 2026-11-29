@@ -52,7 +52,9 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
   const cram = crams.find((x) => x.id === cramId);
   const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
   const inCram = useMemo(() => (cram ? cramNotes(cram, collection.notes) : []), [cram, collection.notes]);
-  const mine = planned?.cramId === cramId && !framesOnly ? planned : undefined;
+  // Taken once, as the step opens, and the store cleared: leaving any way (Finish, Skip, Back) spends it, so a later visit doesn't offer the same words again.
+  const [mine] = useState(() => (planned?.cramId === cramId && !framesOnly ? planned : undefined));
+  useEffect(() => { if (!framesOnly) setThemeState({ planned: undefined }); }, [framesOnly]);
   const offer = useMemo(
     () => (cram && language && mine ? planOffer(mine.words, mine.newWords, cram, inCram, collection.notes, language) : { words: [], newWords: [] as NewWord[] }),
     [cram, language, mine, inCram, collection.notes],
@@ -120,9 +122,10 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
 
   // A ref as well as the state: two taps in one frame both see `adding` false and would add everything twice.
   const addingNow = useRef(false);
-  const finish = async () => {
+  // `then` is where to go once the checked ones are added: back to the page, or Suggest more.
+  const finish = async (then: () => void = onDone) => {
     if (!cram || !language || addingNow.current) return;
-    if (!count) { done(); return; }
+    if (!count) { done(then); return; }
     addingNow.current = true;
     setAdding(true);
     setProblem(undefined);
@@ -148,7 +151,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
       }
       capCramCards(repo).catch(() => undefined);
       haptic.success();
-      done();
+      done(then);
     } catch (e) {
       setProblem(failureText(e, { what: "Couldn't add everything.", next: 'What was added stays. Try again for the rest.' }));
     } finally {
@@ -156,7 +159,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
       setAdding(false);
     }
   };
-  const done = () => { if (!framesOnly) setThemeState({ planned: undefined }); onDone(); };
+  const done = (then: () => void = onDone) => then();
 
   const row = (key: string, label: string, detail: string | undefined, i: number) => (
     <CheckboxRow key={key} first={i === 0} label={label} detail={detail} checked={on(key)} onPress={() => toggle(key)} disabled={adding} />
@@ -205,7 +208,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
           <Help>Sentence frames show here once the cram has words with a category, like a place or a food.</Help>
         ) : null}
         {nothing ? <Help>{framesOnly ? "No frame takes this cram's words yet. A frame takes a word with a category, like a place or a food, and offers one sentence for each frame." : "Nothing to add yet. Add words from the cram's page, or suggest some below."}</Help> : null}
-        {api && language && !framesOnly ? <TextButton icon="sparkles" label="Suggest more" onPress={() => { haptic.tap(); onMore(); }} style={{ alignSelf: 'center' }} /> : null}
+        {api && language && !framesOnly ? <TextButton icon="sparkles" label={count ? `Add ${count}, then suggest more` : 'Suggest more'} busy={adding} onPress={() => { void finish(onMore); }} style={{ alignSelf: 'center' }} /> : null}
         {problem ? <ErrorNote message={problem} /> : null}
       </ScrollView>
     </Screen>

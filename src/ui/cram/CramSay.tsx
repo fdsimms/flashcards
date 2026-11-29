@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native';
 import { cramLanguageOf, themeTopic, withThemes } from '../../core/cram';
 import { frameLines } from '../../core/cramFrames';
-import { canAskMore, hasAnswer, questionRequest, saidFromText, saidFromTurns, SAY_SAID_MAX, SAY_TURN_CHARS, type SayTurn } from '../../core/cramSay';
+import { answersFromTurns, canAskMore, freeTitle, hasAnswer, questionRequest, saidFromText, saidFromTurns, SAY_SAID_MAX, SAY_TURN_CHARS, type SayTurn } from '../../core/cramSay';
 import { talkOf, themeDeckWords, themesRequest, themeWords, type ThemeWord } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
 import type { NoteStore } from '../../anki/noteService';
@@ -26,8 +26,8 @@ import { WorkingLine } from '../WorkingMark';
 
 type Stage = 'write' | 'ask' | 'result';
 
-/** The talking point written from what was said, with the words it uses and what it was written from. */
-interface Written { theme: CramTheme; words: ThemeWord[]; said: string; stretch: boolean }
+/** The talking point written from what was said, with the words it uses, what it was written from, and what of it the cram keeps as what really happened (`Cram.facts`). */
+interface Written { theme: CramTheme; words: ThemeWord[]; said: string; facts: string; stretch: boolean }
 
 /**
  * Planning a new cram, step 1 of 2: what you want to talk about. You say it in English, written all
@@ -75,16 +75,19 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
     onBeforeListen: () => { before.current = draft.trim(); },
     onHeard: (text) => setDraft([before.current, text].filter(Boolean).join(' ').slice(0, stage === 'write' ? SAY_SAID_MAX : SAY_TURN_CHARS)),
   });
-  // What was said before (Plan more, or coming back to this step) starts the box.
+  // What was said before starts the box only while the cram has no talking point yet (coming back to this
+  // step): Plan more is for something else, and a full box would hide Get ideas.
   const filled = useRef(false);
   useEffect(() => {
     if (filled.current || !cram) return;
     filled.current = true;
-    if (cram.facts) setDraft(cram.facts.slice(0, SAY_SAID_MAX));
+    if (cram.facts && !cram.themes?.length) setDraft(cram.facts.slice(0, SAY_SAID_MAX));
   }, [cram]);
 
-  const ready = !!cram && !!language && cramsLoaded && collection.loaded;
-  const stuck = cram && collection.loaded && !language ? "Choose the cram's language first (Edit, on its page)." : undefined;
+  const ready = !!cram && !!language && cramsLoaded && collection.loaded && words.length > 0;
+  // Talking points are built from words already studied, and the server needs at least one.
+  const stuck = cram && collection.loaded && !language ? "Choose the cram's language first (Edit, on its page)."
+    : language && collection.loaded && !words.length ? `Needs ${LANGUAGES[language].name} words you've studied at least once. Skip to pick words for now.` : undefined;
 
   const fail = (what: string, retry: () => void) => (e: unknown) => setProblem({ message: failureText(e, { what, next: 'Try again.' }), retry });
 
@@ -120,7 +123,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
     if (canAskMore(next)) void askQuestion(next);
   };
 
-  const write = async (said: string, stretch: boolean) => {
+  const write = async (said: string, stretch: boolean, facts: string) => {
     if (!language || !cram || !said) return;
     haptic.tap();
     spoken.stop();
@@ -133,11 +136,11 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
       const answer = await api.cramThemes(themesRequest(forLanguage, words, { weak: [], avoid: [], stretch, topic, register: cram.register, particle, said, frames: frameLines(forLanguage) }));
       if (ticket !== latest.current) return;
       const theme = answer.themes[0];
-      if (!theme) { setProblem({ message: "Couldn't write your talking points. Claude had nothing to write from that. Try again.", retry: () => { void write(said, stretch); } }); return; }
-      setWritten({ theme, words: themeDeckWords(theme, words, collection.notes, forLanguage), said, stretch });
+      if (!theme) { setProblem({ message: "Couldn't write your talking points. Claude had nothing to write from that. Try again.", retry: () => { void write(said, stretch, facts); } }); return; }
+      setWritten({ theme, words: themeDeckWords(theme, words, collection.notes, forLanguage), said, facts, stretch });
       setStage('result');
     } catch (e) {
-      if (ticket === latest.current) fail("Couldn't write your talking points.", () => { void write(said, stretch); })(e);
+      if (ticket === latest.current) fail("Couldn't write your talking points.", () => { void write(said, stretch, facts); })(e);
     } finally {
       if (ticket === latest.current) setWorking(undefined);
     }
@@ -152,7 +155,11 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
       // The cram as it is now, so a change saved meanwhile (a word asked for elsewhere) isn't lost.
       const now = cramsNow().find((x) => x.id === cramId);
       if (!now) return;
-      await saveCram(repo, { ...withThemes(now, [talkOf(written.theme)]), facts: written.said });
+      // A title the cram already has gets a number, so keeping this doesn't replace that talking point (`withThemes` replaces by title).
+      const talk = { ...talkOf(written.theme), title: freeTitle(written.theme.title, (now.themes ?? []).map((t) => t.title)) };
+      // What was said joins what the cram already keeps, within what it keeps.
+      const facts = [now.themes?.length ? now.facts : '', written.facts].filter(Boolean).join('\n').slice(-SAY_SAID_MAX);
+      await saveCram(repo, { ...withThemes(now, [talk]), facts });
       setThemeState({ planned: { cramId, titles: [written.theme.title], words: written.words, newWords: written.theme.new_words } });
       haptic.success();
       onNext();
@@ -165,17 +172,19 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
 
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const said = stage === 'ask' ? saidFromTurns(turns) : saidFromText(draft);
+  // What the cram keeps of it: the answers alone from a chat, not the questions around them.
+  const factsOf = stage === 'ask' ? answersFromTurns(turns) : said;
   const writing = working === 'talk';
   const footer = ((): React.ReactNode => {
     if (!ready) return undefined;
     if (stage === 'result') return <Button label="Keep these" busy={saving} onPress={() => { void keep(); }} />;
     if (stage === 'ask') {
       return hasAnswer(turns)
-        ? <Button label="Write my talking points" busy={writing} busyLabel="Writing your talking points" variant={canAskMore(turns) || working === 'question' ? 'secondary' : 'primary'} onPress={() => { void write(said, false); }} />
+        ? <Button label="Write my talking points" busy={writing} busyLabel="Writing your talking points" variant={canAskMore(turns) || working === 'question' ? 'secondary' : 'primary'} onPress={() => { void write(said, false, factsOf); }} />
         : undefined;
     }
     return said
-      ? <Button label="Write my talking points" busy={writing} busyLabel="Writing your talking points" onPress={() => { void write(said, false); }} />
+      ? <Button label="Write my talking points" busy={writing} busyLabel="Writing your talking points" onPress={() => { void write(said, false, factsOf); }} />
       : (
         <>
           <Button label="Get ideas" onPress={() => { haptic.tap(); onIdeas(); }} />
@@ -228,14 +237,14 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
             <Segments<'comfortable' | 'stretch'>
               options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'stretch', label: 'Stretch' }]}
               value={written.stretch ? 'stretch' : 'comfortable'}
-              onChange={(v) => { void write(written.said, v === 'stretch'); }}
+              onChange={(v) => { void write(written.said, v === 'stretch', written.facts); }}
             />
             {writing ? <WorkingLine text="Writing your talking points" /> : (
               <Card style={{ gap: space.s }}>
                 <TalkBody repo={repo} talk={talkOf(written.theme)} language={language} size={size} />
               </Card>
             )}
-            <TextButton label="Change what I said" onPress={() => { haptic.tap(); setDraft(written.said); setStage('write'); }} style={{ alignSelf: 'center' }} />
+            <TextButton label="Change what I said" onPress={() => { haptic.tap(); setDraft(written.facts.slice(0, SAY_SAID_MAX)); setStage('write'); }} style={{ alignSelf: 'center' }} />
           </>
         ) : null}
         {problem ? <ErrorNote message={problem.message} onRetry={problem.retry} /> : null}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { framePhrases, frameLines, hasFrames } from '../../src/core/cramFrames';
 import type { Note } from '../../src/core/types';
+import { MAX_PHRASES } from '../../src/core/cramPhrases';
 import { FRAMES } from '../../src/tools/frames';
 import { omniNote } from '../support/fixtures';
 
@@ -25,6 +26,10 @@ describe('framePhrases', () => {
     const again = framePhrases('th', [market, soup], 'khrap', [first[0]]);
     expect(again.some((p) => p.frame === 'go-to')).toBe(false);
     expect(framePhrases('th', [market, soup], 'khrap', [], 2)).toHaveLength(2);
+    // A cram with no room for another phrase is offered none.
+    const full = Array.from({ length: MAX_PHRASES }, (_, i) => ({ text: `p${i}`, english: 'p' }));
+    expect(framePhrases('th', [market, soup], 'khrap', full)).toEqual([]);
+    expect(framePhrases('th', [market, soup], 'khrap', full.slice(1))).toHaveLength(1);
   });
   it("says it with the learner's own polite ending", () => {
     expect(framePhrases('th', [market], 'kha')[0].text).toBe('อยากไปตลาดค่ะ');
