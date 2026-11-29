@@ -38,7 +38,7 @@ from .decks import deck_id
 from .downloads import AudioFetcher, DownloadError, linked_filename
 from .native import NativeRecorder
 from .pronunciation import LANGUAGE_CODES
-from .presets import TIER_PRESET_KEY
+from .presets import GATHER_ORDERS, MIXES, REVIEW_ORDERS, SORT_ORDERS, TIER_PRESET_KEY
 from .reader import ReaderClient
 
 if TYPE_CHECKING:
@@ -1007,12 +1007,19 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                          if col.decks.config_dict_for_deck_id(d.id)["id"] == conf["id"])
         return conf, sharing
 
+    def _order_label(choices: dict[int, str], conf: dict[str, Any], key: str) -> str:
+        """A preset's display-order choice as the app's Deck options names it; an unknown number reads as Anki's default."""
+        return choices.get(int(conf.get(key) or 0), choices[0])
+
     @server.tool(annotations=READ)
     async def get_fsrs_settings(deck: str) -> dict[str, Any]:
         """A deck's options preset: its FSRS parameters, desired retention, daily limits and the
         other decks that share it. `new_per_day_set_by_daily_goal` lists the decks on it whose new
         cards per day Franki sets itself each study day (a daily goal on Deck options), which
-        new_per_day here doesn't reach."""
+        new_per_day here doesn't reach. It also names the preset's display order: how new cards are
+        gathered across decks (`new_card_gather_order`), how the gathered ones are sorted
+        (`new_card_sort_order`), and whether new cards and day-long learning mix with reviews, which
+        decide how soon a new card, a released reverse card included, comes up."""
 
         def run(col: Collection) -> dict[str, Any]:
             conf, sharing = _preset(col, deck)
@@ -1023,6 +1030,11 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 "desired_retention": conf.get("desiredRetention"),
                 "new_per_day": conf["new"]["perDay"], "reviews_per_day": conf["rev"]["perDay"],
                 "maximum_interval_days": conf["rev"]["maxIvl"],
+                "new_card_gather_order": _order_label(GATHER_ORDERS, conf, "newGatherPriority"),
+                "new_card_sort_order": _order_label(SORT_ORDERS, conf, "newSortOrder"),
+                "new_cards_mix": _order_label(MIXES, conf, "newMix"),
+                "day_long_learning_mix": _order_label(MIXES, conf, "interdayLearningMix"),
+                "review_order": _order_label(REVIEW_ORDERS, conf, "reviewOrder"),
             }
 
         return await cm.read(run)

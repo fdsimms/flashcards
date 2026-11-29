@@ -19,6 +19,23 @@ TIER_PRESET_KEY = "frankiTier"
 # Where a preset keeps its FSRS parameters (Anki reads the newest it finds).
 PARAM_KEYS = ("fsrsParams6", "fsrsParams5", "fsrsWeights")
 
+# A preset's display order as Anki numbers it, named as the app's Deck options does (the same
+# choices as GATHER_ORDERS, SORT_ORDERS, MIXES and REVIEW_ORDERS in src/core/presetMore.ts).
+GATHER_ORDERS = {
+    0: "Deck", 5: "Deck, then random notes", 1: "Ascending position", 2: "Descending position",
+    3: "Random notes", 4: "Random cards",
+}
+SORT_ORDERS = {
+    0: "Card type, then order gathered", 1: "Order gathered", 2: "Card type, then random",
+    3: "Random note, then card type", 4: "Random",
+}
+MIXES = {0: "Mix with reviews", 1: "Show after reviews", 2: "Show before reviews"}
+REVIEW_ORDERS = {
+    0: "Due date, then random", 1: "Due date, then deck", 2: "Deck, then due date", 3: "Ascending intervals",
+    4: "Descending intervals", 5: "Ascending ease", 6: "Descending ease", 7: "Ascending retrievability",
+    11: "Descending retrievability", 12: "Relative overdueness", 8: "Random", 9: "Order added", 10: "Reverse order added",
+}
+
 
 def copy_params(source: dict[str, Any], target: dict[str, Any]) -> None:
     for key in PARAM_KEYS:
