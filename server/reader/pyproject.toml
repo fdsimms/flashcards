@@ -21,7 +21,6 @@ dependencies = [
     # (japanese.py). The core dictionary is about 70 MB on disk.
     "sudachipy>=0.7",
     "sudachidict-core>=20250825",
-    "youtube-transcript-api>=1.2",
     # Case and aspect (grammar_morph.py): Russian's analyzer and dictionary, about 27 MB of memory,
     # and Polish's, about 47 MB, each loaded only when a line in its language is first checked.
     # Morfeusz has no source package and no ARM Linux wheel, so on an ARM server it isn't

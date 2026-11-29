@@ -6,6 +6,9 @@ import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/langua
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
 import { prefs } from '../../reader/storage';
 import { videoIdOf, videoLength } from '../../reader/video';
+import { fetchVideoCaptions, type VideoCaptions } from '../../reader/youtubeCaptions';
+import { Refusal } from '../../core/failure';
+import { guardedFetch } from '../connection';
 import { shareSource, type SharedItem } from '../../core/shareInbox';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Field, Help, Meter, Screen, Select } from '../kit';
@@ -14,17 +17,22 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
 
 /**
  * A YouTube video to watch with its subtitles (docs/read-and-listen/architecture.md, "Videos";
- * server/reader video.py): a link pasted here, or a video shared to Franki (`shared`). Check asks the
- * server for its subtitles in the language and shows what adding it would give: its length, how much
- * is known, the words that aren't, and what translating it costs. Add to shelf puts it on the Your
+ * server/reader video.py): a link pasted here, or a video shared to Franki (`shared`). Check reads its
+ * subtitles in the language from YouTube on the phone (youtubeCaptions.ts), sends them to the server
+ * and shows what adding it would give: its length, how much is known, the words that aren't, and
+ * what translating it costs. Add to shelf puts it on the Your
  * texts row, where it opens on Watch. Off until Settings, Reading and listening, Videos turns it on,
- * since the server then asks YouTube. `toolbar` is New text's Cancel.
+ * since the phone then asks YouTube. `toolbar` is New text's Cancel.
  */
+let youtube: typeof fetch | undefined;
+/** The connection-guarded fetch for YouTube, made once. */
+const youtubeFetch = (): typeof fetch => (youtube ??= guardedFetch('https://www.youtube.com'));
+
 export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; toolbar: React.ReactNode; onDone: () => void }) {
   const c = useTheme();
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [link, setLink] = useState(shared?.url ?? shared?.text ?? '');
-  const [preview, setPreview] = useState<{ language: GlossLanguage; link: string; found: VideoPreview } | null>(null);
+  const [preview, setPreview] = useState<{ language: GlossLanguage; link: string; found: VideoPreview; captions: VideoCaptions } | null>(null);
   const [busy, setBusy] = useState<'check' | 'add' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { scrollProps, bottomPadding } = useKeyboardScroll();
@@ -40,21 +48,23 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
     setError(null);
     const asked = { language, link };
     try {
-      const found = await api.videoPreview(asked.language, asked.link);
-      setPreview({ ...asked, found });
+      // The phone reads the subtitles, since YouTube turns a server's address away.
+      const captions = await fetchVideoCaptions(youtubeFetch(), id, asked.language, glossInfo(asked.language).name);
+      const found = await api.videoPreview(asked.language, asked.link, captions);
+      setPreview({ ...asked, found, captions });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Couldn't check the video. Try again.");
+      setError(e instanceof ApiError || e instanceof Refusal ? e.message : "Couldn't check the video. Try again.");
     } finally {
       setBusy(null);
     }
   };
 
   const add = async () => {
-    if (busy || !current) return;
+    if (busy || !current || !preview) return;
     setBusy('add');
     setError(null);
     try {
-      await api.addVideo(language, link);
+      await api.addVideo(language, link, preview.captions);
       haptic.success();
       onDone();
     } catch (e) {
@@ -67,7 +77,7 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
     return (
       <Screen title="A video" largeTitle={false} toolbar={toolbar}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
-          <Help>Watching videos with their subtitles is off. Turn it on in Settings, Reading and listening, Videos. Your server then asks YouTube for a video's subtitles when you add one.</Help>
+          <Help>Watching videos with their subtitles is off. Turn it on in Settings, Reading and listening, Videos. Your iPhone then asks YouTube for a video's subtitles when you add one, and sends them to your server.</Help>
           <Button label="Open Reading and listening" variant="secondary" onPress={() => router.push('/read-listening')} />
         </ScrollView>
       </Screen>
