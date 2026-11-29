@@ -239,21 +239,20 @@ async def test_progress_gates_are_kept_in_the_collection(client, desktop):
         col.close()
 
 
-async def test_daily_goals_are_reported_where_they_set_a_value(client, cm):
+async def test_daily_goals_set_new_cards_per_day_and_refuse_a_gate(client, cm):
     def keep_to_goals(col):
         ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
         col.set_config("frankiDailyGoals", {ids[THAI]: 120, ids[TRIVIA]: 40, "999": 5})
-        col.set_config("frankiProgressGates", {ids[TRIVIA]: 10})
 
     await cm.write(keep_to_goals)
     out = await call(client, "get_progress_gates")
     assert out["daily_goals"] == [
         {"deck": THAI, "goal": 120, "sets": "new cards per day"},
-        {"deck": TRIVIA, "goal": 40, "sets": "gate cap"},
+        {"deck": TRIVIA, "goal": 40, "sets": "new cards per day"},
     ]
-    # A cap set by hand on a goal deck lasts until Franki's next tuning, and the result says so.
-    assert (await call(client, "set_progress_gate", decks=[TRIVIA], cap=30))["cap_set_by_daily_goal"] == [TRIVIA]
-    assert "cap_set_by_daily_goal" not in await call(client, "set_progress_gate", decks=[TRIVIA])
+    # A goal and a gate are never both on: a gate is refused for a goal deck, and turned off without a word.
+    assert "kept to a daily goal" in await call_error(client, "set_progress_gate", decks=[TRIVIA], cap=30)
+    await call(client, "set_progress_gate", decks=[TRIVIA])
     assert THAI in (await call(client, "get_fsrs_settings", deck=THAI))["new_per_day_set_by_daily_goal"]
     assert (await call(client, "set_fsrs_settings", deck=THAI, new_per_day=8))["new_per_day_set_by_daily_goal"] == [THAI]
     assert "new_per_day_set_by_daily_goal" not in await call(client, "set_fsrs_settings", deck=THAI, desired_retention=0.9)

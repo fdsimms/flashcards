@@ -1,9 +1,7 @@
 import { studyDayKey } from './day';
-import { cardHomeDeck, groupByDeck, inProgressCount, isInDeck, type DeckLimits } from './deckTree';
-import { currentLimits, forecastSteps, passRate, type ForecastInput } from './forecast';
-import { MAX_GATE_CAP } from './progress';
+import { cardHomeDeck, isInDeck } from './deckTree';
+import { forecastSteps, passRate, type ForecastInput } from './forecast';
 import { studiable } from './queue';
-import { skillCardIds } from './skillTag';
 import type { Answer } from './stats';
 import { paramsForDeck } from './scheduler';
 import type { DeckParams, DeckSettings } from './types';
@@ -13,8 +11,9 @@ import type { DeckParams, DeckSettings } from './types';
  * cards together, the learner wants to study in it. Each study day Franki works out the new card
  * setting that keeps every one of the next `GOAL_DAYS` days at or under the goal, and sets it.
  *
- * The lever is the one the deck already uses: a deck with a progress gate gets its cap, any other
- * deck its own daily new card limit. Reviews are never limited to meet a goal: a goal too low for
+ * The lever is the deck's own daily new card limit. A goal and a progress gate are never on together
+ * (`withoutGateUnderGoal`): the gate's cap is the other way to limit new cards, and Deck options turns
+ * each off when the other is turned on. Reviews are never limited to meet a goal: a goal too low for
  * the reviews already scheduled turns new cards off (`over`), and the reviews still come.
  *
  * Nothing here guesses at the learner's history separately: each candidate value is played forward
@@ -36,23 +35,19 @@ export const MAX_DAILY_GOAL = 9999;
 /** A search never plays more candidates forward than this, so a deck whose load doesn't settle can't run on. */
 const MAX_RUNS = 24;
 
-/** What the goal sets: a gated deck's cap, or any other deck's daily new card limit. */
-export type GoalLever = 'gate' | 'new';
-
 /** One day's tuning, kept on the phone for Deck options to show (`DeckSettings.goalTuned`). */
 export interface GoalResult {
   /** The study day it was worked out on (`studyDayKey`); a new day tunes again. */
   day: string;
   /** The goal it was worked out for, so a changed goal tunes again at once. */
   goal: number;
-  lever: GoalLever;
-  /** The value set: new cards a day, or the most cards in progress. */
+  /** The value set: new cards a day. */
   value: number;
   /** New cards today at that value, as the forecast plays today. */
   newToday: number;
   /** Cards expected each day, reviews and new together, today first. */
   loads: number[];
-  /** Even the least the lever allows goes over the goal on some day: new cards are off. */
+  /** Even with no new cards, some day goes over the goal: new cards are off. */
   over: boolean;
 }
 
@@ -98,28 +93,19 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
   });
   const own = new Set(cards.map((c) => c.id));
   const rate = passRate(input.answers.filter((a) => own.has(a.cardId)), now, h);
-  const lever: GoalLever = input.settings.get(deck)?.gateCap !== undefined ? 'gate' : 'new';
   const base: GoalBase = { ...input, notes, cards };
 
-  // The least the lever allows, and past which a larger value can change nothing in the window.
-  const limits: DeckLimits = currentLimits(base, deck);
-  const inProgress = inProgressCount(deck, groupByDeck(cards, deckOfNote), skillCardIds(notes, cards));
+  // No new cards is the least the limit allows, and past what the deck has left to start or the goal
+  // itself a larger value can change nothing in the window.
   const unstarted = studiable(cards).filter((c) => c.sched.state === 0).length;
-  const lo = lever === 'gate' ? 1 : 0;
-  const hi = lever === 'gate'
-    ? Math.max(lo, Math.min(MAX_GATE_CAP, inProgress + limits.newPerDay * GOAL_DAYS))
-    : Math.min(goal, unstarted);
+  const lo = 0;
+  const hi = Math.min(goal, unstarted);
 
   const runs = new Map<number, { loads: number[]; newToday: number }>();
   function* run(value: number): Generator<void, { loads: number[]; newToday: number }> {
     const done = runs.get(value);
     if (done) return done;
-    const trial: ForecastInput = {
-      ...base, roots: [deck], passRate: rate, days: GOAL_DAYS,
-      ...(lever === 'gate'
-        ? { settings: new Map(input.settings).set(deck, { ...input.settings.get(deck), gateCap: value }) }
-        : { limits: new Map([[deck, { newPerDay: value }]]) }),
-    };
+    const trial: ForecastInput = { ...base, roots: [deck], passRate: rate, days: GOAL_DAYS, limits: new Map([[deck, { newPerDay: value }]]) };
     const steps = forecastSteps(trial);
     let step = steps.next();
     while (!step.done) { yield; step = steps.next(); }
@@ -131,12 +117,11 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
     return peak((yield* run(value)).loads) <= goal;
   };
   const result = (value: number, r: { loads: number[]; newToday: number }, over: boolean): GoalResult =>
-    ({ day: studyDayKey(now, h), goal, lever, value, newToday: r.newToday, loads: r.loads, over });
+    ({ day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: r.loads, over });
 
   if (!(yield* fits(lo))) {
-    // Nothing fits. A gate is left at what's in progress now rather than 1, which reads as "no room"
-    // on the deck list and lets nothing in today all the same.
-    return result(lever === 'gate' ? Math.max(1, Math.min(MAX_GATE_CAP, inProgress)) : 0, yield* run(lo), true);
+    // Nothing fits, so no new cards.
+    return result(0, yield* run(lo), true);
   }
   let good = lo;
   let bad: number | undefined;
@@ -160,50 +145,54 @@ export function tune(input: GoalInput): GoalResult {
 }
 
 /**
- * Where a deck's goal sets its lever: `gate`, a gated deck's cap; `anki`, the deck's own daily new
- * limit in the collection (Anki's "This deck"), so the other decks on its preset keep theirs; `own`,
- * Deck options' own limit for a deck with no Anki preset. Undefined when there's nothing a goal can
- * set: a filtered deck, or a deck made in Franki under an Anki deck, which studies with that deck's limits.
+ * Where a deck's goal sets its new card limit: `anki`, the deck's own daily new limit in the
+ * collection (Anki's "This deck"), so the other decks on its preset keep theirs; `own`, Deck options'
+ * own limit for a deck with no Anki preset. Undefined when there's nothing a goal can set: a filtered
+ * deck, or a deck made in Franki under an Anki deck, which studies with that deck's limits.
  */
-export type GoalTarget = 'gate' | 'anki' | 'own';
+export type GoalTarget = 'anki' | 'own';
 
 export function goalTarget(deck: string, settings: DeckSettings | undefined, params: Map<string, DeckParams>): GoalTarget | undefined {
   const own = params.get(deck);
   if (paramsForDeck(deck, params)?.filtered) return undefined;
-  if (settings?.gateCap !== undefined) return 'gate';
   if (own) return 'anki';
   return paramsForDeck(deck, params) ? undefined : 'own';
 }
 
 /**
- * The deck's own settings with a day's tuning applied: the gate's cap set, or a preset-less deck's
- * own daily new limit; and the result kept for Deck options. An `anki` target takes its limit in the
- * collection instead (`saveDeckNewLimit`, src/anki/presetService.ts). `replaced` is the value there
- * before this write (null for none of the deck's own); the first one the goal replaced is kept, to put
- * back when the goal is turned off.
+ * The deck's settings with a goal and a gate never both on: the gate's cap dropped where a goal is
+ * set. A goal turned on over a gate does this, and so does a deck that had both before they excluded
+ * each other, whose `goalTuned` and `goalReplaced` were worked out for the gate's cap and are dropped
+ * with it (the first tuning after reads the new limit's own). The same object back when there's nothing to drop.
  */
-export function withTuning(settings: DeckSettings, r: GoalResult, target: GoalTarget, replaced: number | null): DeckSettings {
-  const goalReplaced = settings.goalReplaced !== undefined ? settings.goalReplaced : replaced;
-  if (target === 'gate') return { ...settings, gateCap: r.value, goalTuned: r, goalReplaced };
-  return target === 'own' ? { ...settings, newPerDay: r.value, goalTuned: r, goalReplaced } : { ...settings, goalTuned: r, goalReplaced };
-}
-
-/** The value a goal's lever has now, as `withTuning` is given it: an `anki` target's is read from the collection. */
-export function leverValue(settings: DeckSettings, target: 'gate' | 'own'): number | null {
-  return (target === 'gate' ? settings.gateCap : settings.newPerDay) ?? null;
+export function withoutGateUnderGoal(settings: DeckSettings): DeckSettings {
+  if (settings.dailyGoal === undefined || settings.gateCap === undefined) return settings;
+  const { goalReplaced: _replaced, ...rest } = settings;
+  return { ...rest, gateCap: undefined, goalTuned: undefined };
 }
 
 /**
- * The deck's settings with its goal turned off, and what the goal replaced put back: the gate's cap,
- * or Deck options' own limit. For an `anki` target, `ankiLimit` is the deck's own limit to put back in
- * the collection (null: take it off, so the deck follows its preset again); undefined when there's
- * nothing to put back (never tuned).
+ * The deck's own settings with a day's tuning applied: a preset-less deck's own daily new limit set,
+ * and the result kept for Deck options. An `anki` target takes its limit in the collection instead
+ * (`saveDeckNewLimit`, src/anki/presetService.ts). `replaced` is the value there before this write
+ * (null for none of the deck's own); the first one the goal replaced is kept, to put back when the
+ * goal is turned off.
+ */
+export function withTuning(settings: DeckSettings, r: GoalResult, target: GoalTarget, replaced: number | null): DeckSettings {
+  const goalReplaced = settings.goalReplaced !== undefined ? settings.goalReplaced : replaced;
+  return target === 'own' ? { ...settings, newPerDay: r.value, goalTuned: r, goalReplaced } : { ...settings, goalTuned: r, goalReplaced };
+}
+
+/**
+ * The deck's settings with its goal turned off, and what the goal replaced put back: Deck options' own
+ * limit. For an `anki` target, `ankiLimit` is the deck's own limit to put back in the collection
+ * (null: take it off, so the deck follows its preset again); undefined when there's nothing to put
+ * back (never tuned).
  */
 export function goalTurnedOff(settings: DeckSettings, target: GoalTarget | undefined): { settings: DeckSettings; ankiLimit?: number | null } {
   const { goalReplaced, ...rest } = settings;
   const off: DeckSettings = { ...rest, dailyGoal: undefined, goalTuned: undefined };
   if (goalReplaced === undefined || !target) return { settings: off };
-  if (target === 'gate') return { settings: goalReplaced === null ? off : { ...off, gateCap: goalReplaced } };
   if (target === 'own') return { settings: { ...off, newPerDay: goalReplaced ?? undefined } };
   return { settings: off, ankiLimit: goalReplaced };
 }

@@ -313,18 +313,18 @@ export interface DeckSettings {
   /** Progress gate: new cards only while fewer than this many cards here are below Guru. */
   gateCap?: number;
   /**
-   * Cards a day, reviews and new together, that Franki keeps this deck to by setting its gate's cap
-   * or its own daily new card limit each study day (`src/core/dailyGoal.ts`). Kept in the
-   * collection for a deck Anki has, like `gateCap` (`src/anki/dailyGoals.ts`).
+   * Cards a day, reviews and new together, that Franki keeps this deck to by setting its own daily
+   * new card limit each study day (`src/core/dailyGoal.ts`). Never set with `gateCap`
+   * (`withoutGateUnderGoal`). Kept in the collection for a deck Anki has, like `gateCap`
+   * (`src/anki/dailyGoals.ts`).
    */
   dailyGoal?: number;
   /** The latest day's tuning for `dailyGoal`, this phone's own, for Deck options to show. */
   goalTuned?: GoalResult;
   /**
    * What the goal's first tuning replaced, put back when the goal is turned off (`goalTurnedOff`): the
-   * gate's cap, the deck's own daily new limit in Anki, or Deck options' own limit, whichever the goal
-   * sets (`goalTarget`, which can't change while the goal is on: Deck options hides the gate then);
-   * null where the deck had none of its own. Kept in the collection for a deck Anki has, so whichever
+   * deck's own daily new limit in Anki, or Deck options' own limit, whichever the goal sets
+   * (`goalTarget`); null where the deck had none of its own. Kept in the collection for a deck Anki has, so whichever
    * device turns the goal off puts it back (src/anki/dailyGoals.ts), and on the phone otherwise.
    */
   goalReplaced?: number | null;

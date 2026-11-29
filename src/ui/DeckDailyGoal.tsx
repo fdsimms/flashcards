@@ -17,8 +17,8 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
  * Deck options' "Keep to a daily goal" (src/core/dailyGoal.ts): the switch, the goal, and what
  * today's tuning set, with the month it expects. Saving goes through Deck options' own queue
  * (`onChange`); `retune` works today's value out again once the save has landed and reads the
- * screen back, so the gate's cap above and the deck list follow. `turnOff` turns the goal off and puts
- * back the value it replaced (`goalTurnedOff`).
+ * screen back, so the deck list follows. `turnOff` turns the goal off and puts back the value it
+ * replaced (`goalTurnedOff`). Turning the goal on turns the progress gate off.
  */
 export function DeckDailyGoal({ settings, target, onChange, retune, turnOff }: {
   settings: DeckSettings;
@@ -62,7 +62,7 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff }: {
     const parsed = parseDailyGoal(text);
     const goal = 'goal' in parsed ? parsed.goal : DEFAULT_GOAL;
     if (!('goal' in parsed)) setText(String(DEFAULT_GOAL));
-    work({ dailyGoal: goal });
+    work({ dailyGoal: goal, gateCap: undefined });
   };
 
   const commit = () => {
@@ -73,9 +73,6 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff }: {
     if (parsed.goal !== settings.dailyGoal) work({ dailyGoal: parsed.goal });
   };
 
-  const sets = target === 'gate'
-    ? 'the most cards that can be in progress'
-    : 'how many new cards this deck shows';
   const tuned = settings.goalTuned && settings.goalTuned.goal === settings.dailyGoal ? settings.goalTuned : undefined;
   return (
     <Section footer={on && tuned && !busy ? <Help>{summary(tuned, target)}</Help> : undefined}>
@@ -83,7 +80,7 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff }: {
         <SwitchRow
           first
           label="Keep to a daily goal"
-          hint={`Each study day, Franki sets ${sets} so that reviews and new cards together stay at or under this many a day for the next ${GOAL_DAYS} days. It works from your answers in this deck over the last 30 days. Reviews are never held back to meet the goal.`}
+          hint={`Each study day, Franki sets how many new cards this deck shows so that reviews and new cards together stay at or under this many a day for the next ${GOAL_DAYS} days. It works from your answers in this deck over the last 30 days. Reviews are never held back to meet the goal.`}
           value={on}
           onValueChange={toggle}
         />
@@ -116,7 +113,7 @@ function Outcome({ result }: { result: GoalResult }) {
   return (
     <View style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.s }}>
-        <Figure value={result.lever === 'gate' ? result.value : result.newToday} label={result.lever === 'gate' ? 'in progress allowed' : 'new today'} color={c.countNew} />
+        <Figure value={result.newToday} label="new today" color={c.countNew} />
         <Figure value={average} label="cards a day expected" color={c.countDue} approximate />
       </View>
       {result.over ? (
@@ -147,7 +144,6 @@ function Figure({ value, label, color, approximate }: { value: number; label: st
 
 /** What the tuning set, said under the card. */
 function summary(r: GoalResult, target: GoalTarget): string {
-  if (target === 'gate') return `Today's value is set as Maximum cards in progress, above. Turning the goal off puts back the value from before the goal.`;
   const where = target === 'anki'
     ? "It's this deck's own daily new card limit in Anki, so the other decks on its Anki options keep theirs."
     : "It's this deck's daily new card limit.";

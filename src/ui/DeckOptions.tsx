@@ -20,7 +20,7 @@ import type { Script } from '../core/fonts';
 import { useApp } from './AppContext';
 import { DeckDailyGoal } from './DeckDailyGoal';
 import { DeckDailyLimits } from './DeckDailyLimits';
-import { tuneDeck, turnGoalOff } from './dailyGoals';
+import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';
 import { DeckFontOptions } from './DeckFontOptions';
 import { DeckFormsOptions } from './DeckFormsOptions';
 import { DeckBatchOptions } from './DeckBatchOptions';
@@ -71,8 +71,9 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       setAspectApplies(deckHasAspectLanguage(deck, notes));
       setFormsApply(deckHasForms(deck, notes));
       setParams(params);
-      const s = all.get(deck) ?? {};
-      setAll(all);
+      // A goal and a gate set before they excluded each other: the gate goes (`withoutGateUnderGoal`).
+      const s = await dropGateUnderGoal(repo, deck, all.get(deck) ?? {});
+      setAll(new Map(all).set(deck, s));
       setSettings(s);
       setCapText(String(s.gateCap ?? DEFAULT_GATE_CAP));
       setInProgress(inProgressCount(deck, groupByDeck(cards, new Map(notes.map((n) => [n.id, n.deck]))), skillCardIds(notes, cards)));
@@ -93,7 +94,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
   };
 
   // A daily goal's value worked out again once the saves before it have landed, then the screen
-  // and the deck list read back, so the cap above and the deck's counts show what it set.
+  // and the deck list read back, so the deck's counts show what it set.
   const retune = async () => {
     await saving.current;
     try { await tuneDeck(repo, deck); } finally { setAttempt((n) => n + 1); refresh().catch(() => undefined); }
@@ -111,14 +112,14 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
 
   const toggle = (on: boolean) => {
     if (!settings) return;
-    // With a daily goal, the gate decides what the goal sets: work today's value out again for it.
-    const goal = settings.dailyGoal !== undefined;
-    if (!on) { save({ ...settings, gateCap: undefined }); setError(undefined); if (goal) retune().catch(() => undefined); return; }
+    if (!on) { save({ ...settings, gateCap: undefined }); setError(undefined); return; }
     const parsed = parseGateCap(capText);
-    save({ ...settings, gateCap: 'cap' in parsed ? parsed.cap : DEFAULT_GATE_CAP });
+    // A goal and a gate are never both on: the goal goes, and what it replaced is put back first.
+    const base = settings.dailyGoal !== undefined ? goalTurnedOff(settings, target).settings : settings;
+    if (settings.dailyGoal !== undefined) turnGoalOffHere();
+    save({ ...base, gateCap: 'cap' in parsed ? parsed.cap : DEFAULT_GATE_CAP });
     if (!('cap' in parsed)) setCapText(String(DEFAULT_GATE_CAP));
     setError(undefined);
-    if (goal) retune().catch(() => undefined);
   };
 
   const commitCap = () => {
@@ -142,10 +143,8 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
 
   const on = settings?.gateCap !== undefined;
   const target = settings ? goalTarget(deck, settings, params) : undefined;
-  // The goal sets the cap each day, so it's shown and not edited while the goal is on.
-  const capByGoal = on && settings?.dailyGoal !== undefined;
   const name = deck.split('::').pop();
-  // The daily goal comes first, right under the title, when the deck can have one; the gate it may set follows.
+  // The daily goal comes first, right under the title, when the deck can have one; the gate follows.
   const goalShown = !filtered && !!target;
   const gateSection = !settings ? null : (
     <Section footer={inProgress !== undefined ? (
@@ -170,10 +169,8 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
             keyboardType="number-pad"
             returnKeyType="done"
             error={!!error}
-            editable={!capByGoal}
           />
           {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
-          {capByGoal ? <Help>Set by your daily goal. Turn the goal off to set it yourself.</Help> : null}
         </Card>
       ) : null}
     </Section>
