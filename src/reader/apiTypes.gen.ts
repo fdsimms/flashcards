@@ -1589,27 +1589,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/cram/say/lines": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cram Say Lines
-         * @description What the learner would want to say, from what they said in English: a line in the
-         *     language for each, built from their words, with the words they lack marked.
-         */
-        post: operations["cram_say_lines_api_cram_say_lines_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/cram/themes": {
         parameters: {
             query?: never;
@@ -1621,7 +1600,8 @@ export interface paths {
         put?: never;
         /**
          * Cram Themes Route
-         * @description Themes for a lesson, written by Claude from the learner's words. Reads the snapshot of
+         * @description Themes for a lesson, written by Claude from the learner's words (one, from what they said,
+         *     with `said`). Reads the snapshot of
          *     the deck for the common words it lacks; adds no note, writes no card and grades nothing.
          */
         post: operations["cram_themes_route_api_cram_themes_post"];
@@ -2980,6 +2960,13 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** FrameIn */
+        FrameIn: {
+            /** Text */
+            text: string;
+            /** English */
+            english: string;
+        };
         /** FrankiCountsIn */
         FrankiCountsIn: {
             /** Due */
@@ -3366,34 +3353,6 @@ export interface components {
              * @default false
              */
             slow: boolean;
-        };
-        /** LinesIn */
-        LinesIn: {
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
-            /**
-             * Topic
-             * @default
-             */
-            topic: string;
-            /** Said */
-            said: string;
-            /** Words */
-            words?: components["schemas"]["PoolIn"][];
-            /** Register */
-            register?: ("casual" | "everyday" | "formal") | null;
-            /** Particle */
-            particle?: ("khrap" | "kha") | null;
-        };
-        /** LinesOut */
-        LinesOut: {
-            /** Summary */
-            summary: string;
-            /** Lines */
-            lines: components["schemas"]["SaidOut"][];
         };
         /** LinkIn */
         LinkIn: {
@@ -3889,17 +3848,6 @@ export interface components {
             /** Particle */
             particle?: ("khrap" | "kha") | null;
         };
-        /** SaidOut */
-        SaidOut: {
-            /** English */
-            english: string;
-            /** Text */
-            text: string;
-            /** Known */
-            known: number;
-            /** Missing */
-            missing: components["schemas"]["WordOut"][];
-        };
         /** SearchOut */
         SearchOut: {
             /** Shows */
@@ -4202,7 +4150,8 @@ export interface components {
             questions: components["schemas"]["LineOut"][];
             /** Expects */
             expects: components["schemas"]["ExpectOut"][];
-            story: components["schemas"]["LineOut"] | null;
+            /** Says */
+            says: components["schemas"]["LineOut"][];
             /** Unknown */
             unknown: components["schemas"]["WordOut"][];
         };
@@ -4238,6 +4187,13 @@ export interface components {
              * @default
              */
             facts: string;
+            /**
+             * Said
+             * @default
+             */
+            said: string;
+            /** Frames */
+            frames?: components["schemas"]["FrameIn"][];
         };
         /** ThemesOut */
         ThemesOut: {
@@ -7814,41 +7770,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    cram_say_lines_api_cram_say_lines_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinesIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LinesOut"];
                 };
             };
             /** @description Validation Error */

@@ -9,6 +9,7 @@ from franki_reader.cram_themes import (
     MAX_ASKS,
     MAX_DECK,
     MAX_NEW,
+    MAX_SAYS,
     MAX_WORDS,
     MIN_QUESTIONS,
     Candidate,
@@ -72,7 +73,7 @@ def theme(**kwargs: object) -> dict[str, object]:
         "new_words": [{"word": "commander", "english": "to order"}],
         "asks": [question(1)],
         "expects": [expect(1)],
-        "story": {"text": "Hier, j'ai pris un café.", "english": "Yesterday I had a coffee."},
+        "says": [{"text": "Hier, j'ai pris un café.", "english": "Yesterday I had a coffee."}],
     }
     return {**base, **kwargs}
 
@@ -88,7 +89,7 @@ def test_keeps_a_theme_and_turns_numbers_into_the_apps_ids() -> None:
     assert [(e.question.english, e.answer.english) for e in t.expects] == [
         ("Do you drink coffee 1?", "Yes, a coffee 1.")
     ]
-    assert t.story is not None and t.story.english == "Yesterday I had a coffee."
+    assert [s.english for s in t.says] == ["Yesterday I had a coffee."]
 
 
 def test_drops_numbers_outside_the_lists_and_repeats() -> None:
@@ -159,7 +160,7 @@ def test_a_new_word_must_be_written_in_the_language_and_short() -> None:
                         "answer": {"text": "สิบกิโลครับ", "english": "Ten km."},
                     }
                 ],
-                story={"text": "ผมวิ่งครับ", "english": "I run."},
+                says=[{"text": "ผมวิ่งครับ", "english": "I run."}],
             )
         ]
     }
@@ -196,7 +197,7 @@ def test_a_theme_needs_words_a_question_to_ask_and_enough_questions() -> None:
     assert MIN_QUESTIONS == 2
 
 
-def test_questions_and_story_must_be_in_the_languages_script() -> None:
+def test_questions_and_lines_must_be_in_the_languages_script() -> None:
     thai = Seeds((PoolWord("n1", "กิน", "to eat", "deck"),), (), (), (), False)
     good = {"text": "คุณชอบกินเผ็ดไหม", "english": "Do you like spicy food?"}
     romanized = {"text": "khun chop gin phet mai", "english": "Do you like spicy food?"}
@@ -211,14 +212,14 @@ def test_questions_and_story_must_be_in_the_languages_script() -> None:
                     {"question": romanized, "answer": good},
                     {"question": good, "answer": good},
                 ],
-                story=romanized,
+                says=[romanized, good],
             )
         ]
     }
     t = clean_themes(raw, thai, "th")[0]
     assert [q.text for q in t.asks] == ["คุณชอบกินเผ็ดไหม", "คุณกินข้าวหรือยัง"]
     assert len(t.expects) == 1
-    assert t.story is None
+    assert [s.text for s in t.says] == ["คุณชอบกินเผ็ดไหม"]
 
 
 def test_titles_are_trimmed_unique_and_not_taken() -> None:
@@ -241,7 +242,7 @@ def test_stops_at_the_count_and_survives_a_malformed_answer() -> None:
     bads: list[Any] = [None, [], {}, {"themes": "a"}, {"themes": [1, "a", None]}, {"themes": [{}]}]
     for bad in bads:
         assert clean_themes(bad, seeds(), "fr") == []
-    odd = theme(words="a", deck_words="d", new_words="b", asks="c", expects=5, story=4)
+    odd = theme(words="a", deck_words="d", new_words="b", asks="c", expects=5, says=4)
     assert clean_themes({"themes": [odd]}, seeds(), "fr") == []
 
 
@@ -317,25 +318,25 @@ def test_what_the_learner_says_in_thai_is_asked_for_in_their_gender() -> None:
     assert "ครับ" not in system_message("fr", False, learner="male")
 
 
-def test_a_thai_story_in_the_other_genders_words_is_dropped_but_the_theme_stays() -> None:
-    def thai(story: str, learner: str) -> object:
+def test_a_thai_line_in_the_other_genders_words_is_dropped_but_the_theme_stays() -> None:
+    def thai(line: str, learner: str) -> object:
         raw = {
             "themes": [
                 theme(
                     asks=[{"text": "คุณวิ่งบ่อยไหม", "english": "Do you run often?"}] * 2,
                     expects=[],
-                    story={"text": story, "english": "I ran."},
+                    says=[{"text": line, "english": "I ran."}],
                 )
             ]
         }
         got = clean_themes(raw, seeds(learner=learner), "th")
         assert len(got) == 1
-        return got[0].story
+        return got[0].says
 
-    assert thai("ฉันวิ่งเสร็จในสามสิบนาที", "male") is None
-    assert thai("ผมวิ่งเสร็จในสามสิบนาทีครับ", "male") is not None
-    assert thai("ผมวิ่งเสร็จในสามสิบนาทีครับ", "female") is None
-    assert thai("ฉันวิ่งเสร็จในสามสิบนาทีค่ะ", "female") is not None
+    assert thai("ฉันวิ่งเสร็จในสามสิบนาที", "male") == ()
+    assert thai("ผมวิ่งเสร็จในสามสิบนาทีครับ", "male") != ()
+    assert thai("ผมวิ่งเสร็จในสามสิบนาทีครับ", "female") == ()
+    assert thai("ฉันวิ่งเสร็จในสามสิบนาทีค่ะ", "female") != ()
 
 
 def test_the_learners_own_thai_questions_and_answers_must_be_in_their_gender() -> None:
@@ -353,7 +354,7 @@ def test_the_learners_own_thai_questions_and_answers_must_be_in_their_gender() -
             "answer": {"text": "ยี่สิบเอ็ดกิโลค่ะ", "english": "21 km."},
         },
     ]
-    raw = {"themes": [theme(asks=asks, expects=expects, story={"text": "ผมวิ่ง", "english": "x"})]}
+    raw = {"themes": [theme(asks=asks, expects=expects, says=[{"text": "ผมวิ่ง", "english": "x"}])]}
     t = clean_themes(raw, seeds(learner="male"), "th")[0]
     assert [a.text for a in t.asks] == ["ครูเคยวิ่งมาราธอนไหมครับ"]
     # The tutor's question isn't checked (the tutor's gender isn't known); the learner's answer is.
@@ -367,6 +368,42 @@ def test_facts_lead_the_request_after_the_topic_and_the_prompt_keeps_to_them() -
         "What really happened, in the learner's words: Ran 21 km in 2:05\n\nThe learner's words:"
     )
     assert "never add a fact" in system_message("fr", False, facts=True)
+
+
+def test_what_was_said_leads_the_request_and_asks_for_one_theme_of_its_lines() -> None:
+    text = request_message(seeds(said="Went to Chiang Mai with my sister", topic="Thai lesson"))
+    assert text.startswith("What the learner wants to talk about, in their words: Went to Chiang")
+    assert "What the lesson is for: Thai lesson" in text
+    system = system_message("fr", False, topic=True, said=True)
+    assert "Write one theme from it" in system
+    assert "for each thing the learner said they want to say" in system
+    assert "never add a fact" in system
+    # The ideas' rules don't apply: one theme, and the topic is only background.
+    assert f"Suggest {COUNT}" not in system and "different angle" not in system
+    assert "must differ from each other" not in system
+
+
+def test_from_what_was_said_one_theme_is_kept_and_it_needs_a_line_to_say() -> None:
+    raw = {"themes": [theme(title=f"Theme {n}") for n in range(3)]}
+    assert [t.title for t in clean_themes(raw, seeds(said="I had a coffee"), "fr")] == ["Theme 0"]
+    assert clean_themes({"themes": [theme(says=[])]}, seeds(said="I had a coffee"), "fr") == []
+    # Ideas don't need one.
+    assert len(clean_themes({"themes": [theme(says=[])]}, seeds(), "fr")) == 1
+
+
+def test_the_learners_frames_are_listed_and_the_prompt_asks_lines_to_use_them() -> None:
+    frame = cram_themes.Line("อยากไป_", "I want to go to the _.")
+    text = request_message(seeds(frames=(frame,)))
+    assert "- อยากไป_ (I want to go to the _.)" in text
+    assert "build the line on it" in system_message("th", False, frames=True)
+    assert "Sentence frames" not in request_message(seeds())
+    assert "build the line on it" not in system_message("th", False)
+
+
+def test_at_most_the_most_lines_to_say_are_kept() -> None:
+    line = {"text": "Hier, j'ai pris un café.", "english": "x"}
+    got = clean_themes({"themes": [theme(says=[line] * (MAX_SAYS + 2))]}, seeds(), "fr")
+    assert len(got[0].says) == MAX_SAYS
     assert "never add a fact" not in system_message("fr", False)
 
 
@@ -416,7 +453,7 @@ KNOWN = ["vous", "aimez", "le", "café", "buvez", "du", "oui", "un", "hier", "j'
 
 def test_an_unknown_word_takes_its_meaning_whatever_its_case() -> None:
     # The meanings are kept in lower case; a line's first word is capitalized.
-    far = theme(story={"text": "Loin, j'ai pris un café.", "english": "x"})
+    far = theme(says=[{"text": "Loin, j'ai pris un café.", "english": "x"}])
     themes, _, _ = run_writes([themes_of(far)], seeds(), KNOWN)
     assert ("Loin", "far") in [(c.text, c.english) for c in themes[0].unknown]
 
@@ -429,7 +466,7 @@ def test_known_lines_are_kept_without_asking_again() -> None:
 
 
 def test_too_many_unknown_words_asks_once_more_naming_them_and_keeps_the_better() -> None:
-    far = theme(story={"text": "Hier, j'ai couru loin, très loin, vraiment.", "english": "x"})
+    far = theme(says=[{"text": "Hier, j'ai couru loin, très loin, vraiment.", "english": "x"}])
     themes, used, asked = run_writes([themes_of(far), themes_of(theme())], seeds(), KNOWN)
     assert len(asked) == 2
     assert "couru" in asked[1].feedback and "loin" in asked[1].feedback
@@ -438,7 +475,7 @@ def test_too_many_unknown_words_asks_once_more_naming_them_and_keeps_the_better(
 
 
 def test_the_unknown_words_left_are_marked_with_a_meaning_where_one_is_kept() -> None:
-    far = theme(story={"text": "Hier, j'ai couru loin.", "english": "x"})
+    far = theme(says=[{"text": "Hier, j'ai couru loin.", "english": "x"}])
     # Two unknown words are within Comfortable's limit: no second ask.
     themes, _, asked = run_writes([themes_of(far)], seeds(), KNOWN)
     assert len(asked) == 1
@@ -449,14 +486,14 @@ def test_the_unknown_words_left_are_marked_with_a_meaning_where_one_is_kept() ->
 def test_a_new_word_offered_isnt_counted_unknown() -> None:
     t = theme(
         new_words=[{"word": "loin", "english": "far"}],
-        story={"text": "Hier, loin.", "english": "x"},
+        says=[{"text": "Hier, loin.", "english": "x"}],
     )
     themes, _, _ = run_writes([themes_of(t)], seeds(), KNOWN)
     assert themes[0].unknown == ()
 
 
 def test_a_failed_second_ask_keeps_the_first_and_counts_both() -> None:
-    far = theme(story={"text": "Hier, j'ai couru loin, très loin, vraiment.", "english": "x"})
+    far = theme(says=[{"text": "Hier, j'ai couru loin, très loin, vraiment.", "english": "x"}])
     themes, used, _ = run_writes([themes_of(far)], seeds(), KNOWN, fail_second=True)
     assert [t.title for t in themes] == ["Ordering at a restaurant"]
     assert used.input_tokens == 15

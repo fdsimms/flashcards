@@ -5,7 +5,7 @@ import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { saveNote, type NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded } from '../anki/changeUndo';
 import { setDueDates } from '../anki/rescheduleService';
-import { cardsToCap, cramTag, finished, isRunning, withThemes, type Cram, type CramTalk } from '../core/cram';
+import { cardsToCap, cramTag, finished, isRunning, type Cram } from '../core/cram';
 import { noteHasTag } from '../core/priority';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
@@ -141,17 +141,6 @@ export async function finishCram(repo: NoteStore, cram: Cram, notes: Note[], use
   const ids = notes.map((n) => n.id);
   await saveCram(repo, finished(cram, ids, used, new Date()));
   await setCramTag(repo, cram, ids, false);
-}
-
-/**
- * Use theme / Use themes (Talking points' ideas): each theme's questions and story are kept on the
- * cram (which takes the first one's name when it had only a stand-in, `withThemes`), then their words
- * from the deck get the cram's tag. Saved first, so a try that failed part way keeps the themes and
- * the next try finishes the tagging.
- */
-export async function applyThemes(repo: NoteStore, cram: Cram, talks: CramTalk[], noteIds: string[]): Promise<void> {
-  await saveCram(repo, withThemes(cram, talks));
-  await setCramTag(repo, cram, noteIds, true);
 }
 
 /** Deletes a cram, taking its tag off its words first. */

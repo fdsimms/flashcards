@@ -1,11 +1,13 @@
 """Themes to talk about at a lesson with a tutor, for a cram (docs/read-and-listen/architecture.md,
 Cram themes). A theme is a topic with the learner's own words that fit it, a few words the deck
 lacks, questions the learner asks to steer the conversation, questions the tutor is likely to ask
-them with an answer ready, and a short story to tell.
+them with an answer ready, and a few lines the learner could say about it.
 
 The app sends words from the deck, each labeled by why it's on offer (chosen for this cram, not used
 at the last cram, missed in its rounds, added lately, or simply studied), what Practice has been
-missing, the titles of crams already made and, optionally, what really happened. The server adds
+missing, the titles of crams already made and, optionally, what really happened. Or, with `said`
+(what the learner wants to talk about, in their English), one theme written from that alone, its
+lines the things they said in the language. The server adds
 every studied word of the language (in the cached first block of the system prompt, so a theme can
 reach the words that fit its topic, not only the ones the app picked by date) and the common words
 the deck lacks (word_suggestions.py). Claude answers the deck's words with numbers, so the code keeps
@@ -43,7 +45,8 @@ MAX_TOKENS = 6000
 # more): the screen shows "Try again" instead of "Thinking of themes" for minutes. The check's
 # second ask is the only retry, so the longest a tap can take is about twice this.
 REQUEST_TIMEOUT_SECONDS = 60.0
-# How many themes are offered at once, and the most each one carries.
+# How many themes are offered at once (one when written from what the learner said), and the most
+# each one carries.
 COUNT = 3
 MAX_TITLE = 60
 MAX_WHY = 200
@@ -52,6 +55,10 @@ MAX_NEW = 3
 MAX_NEW_CHARS = 60
 MAX_ASKS = 4
 MAX_EXPECTS = 4
+MAX_SAYS = 6
+# What the learner wants to talk about, in their English (a free write, or their answers to Claude's
+# questions): the most kept.
+MAX_SAID = 3000
 # A theme needs at least one question the learner asks, and this many questions of both kinds.
 MIN_QUESTIONS = 2
 # What the request may hold: the deck's words the app sends, the common words the deck lacks, the
@@ -62,6 +69,8 @@ MAX_AVOID = 30
 MAX_WEAK = 8
 MAX_WEAK_CHARS = 120
 MAX_FACTS = 300
+# The sentence frames the learner drills (the app's frames.ts), each with `_` where a word goes.
+MAX_FRAMES = 40
 # The most studied words the cached block lists (the newest, when a deck has more).
 MAX_DECK = 4000
 # How many words a theme's lines may use that the learner doesn't know before the themes are asked
@@ -118,8 +127,13 @@ class Seeds:
     learner: Learner = "male"
     # Every studied word of the language, for the cached block (`deck_block`).
     deck: tuple[Candidate, ...] = ()
-    # What the learner says really happened, in their words: the story and answers keep to it.
+    # What the learner says really happened, in their words: the says lines and answers keep to it.
     facts: str = ""
+    # What the learner wants to talk about, in their English: when set, one theme is written from it
+    # alone, its lines the things they said (`says`).
+    said: str = ""
+    # Sentence frames the learner drills, `_` where a word goes: lines reuse them where one fits.
+    frames: tuple["Line", ...] = ()
     # Why the last answer was sent back (`write_themes`), empty on a first ask.
     feedback: str = ""
 
@@ -149,7 +163,8 @@ class Theme:
     new_words: tuple[Candidate, ...]
     asks: tuple[Line, ...]
     expects: tuple[Expect, ...]
-    story: Line | None
+    # What the learner could say about it, one line each, in the first person.
+    says: tuple[Line, ...]
     # Words its lines use that the learner doesn't know (`write_themes`), with a meaning when one is kept.
     unknown: tuple[Candidate, ...] = ()
 
@@ -194,7 +209,7 @@ SCHEMA: dict[str, Any] = {
                             "additionalProperties": False,
                         },
                     },
-                    "story": LINE,
+                    "says": {"type": "array", "items": LINE},
                 },
                 "required": [
                     "title",
@@ -204,7 +219,7 @@ SCHEMA: dict[str, Any] = {
                     "new_words",
                     "asks",
                     "expects",
-                    "story",
+                    "says",
                 ],
                 "additionalProperties": False,
             },
@@ -221,10 +236,7 @@ Every {language} word the learner has studied, one per line as "[D<number>] word
 {words}"""
 
 SYSTEM = """\
-A learner of {language} has a conversation lesson with a tutor soon and wants things to talk \
-about. Suggest {count} different themes. Each is a topic a learner could really talk about for a \
-while, written as a short English title of two to six words (like "Ordering at a restaurant" or \
-"What I did last weekend"). Use the numbered lists:
+{intro} Use the numbered lists:
 
 - words: the numbers of the learner's words in the message's list that fit the theme, most useful \
 first. Put words marked as chosen for this lesson first whenever they fit, then ones marked missed, \
@@ -246,18 +258,33 @@ goes in expects).
 - expects: 1 to {max_expects} questions the tutor is likely to ask the learner about the theme, \
 each with an answer the learner could give (one or two short sentences, in the first person), \
 both in {language} with the English.
-- story: two or three short sentences in {language} that the learner could say about the theme, \
-in the first person, using several of the learner's words, with the English.{thai}
+- says: {says}{thai}
 
-Everything the learner says (the asks, the answers and the story) is for speaking aloud with a \
+Everything the learner says (the asks, the answers and the says lines) is for speaking aloud with a \
 tutor. {register} Build those lines from the learner's words, in both lists, and very common \
 words; the new words should be the only others they need.
 
 Everything in {language} is written in {language}'s own writing, never romanization, with no \
-translations in brackets. Write the English in American English, without em dashes. The themes \
-must differ from each other and from any listed as taken.{topic}{facts}{level}"""
+translations in brackets. Write the English in American English, without em dashes.{differ}{topic}{facts}{level}"""
 
-# The learner says the asks, the answers and the story, so they are written as they would say them
+IDEAS = """\
+A learner of {language} has a conversation lesson with a tutor soon and wants things to talk \
+about. Suggest {count} different themes. Each is a topic a learner could really talk about for a \
+while, written as a short English title of two to six words (like "Ordering at a restaurant" or \
+"What I did last weekend")."""
+IDEAS_SAYS = """two to four short lines in {language} that the learner could say about the \
+theme, in the first person, using several of the learner's words, with the English."""
+DIFFER = " The themes must differ from each other and from any listed as taken."
+# Written from what the learner said (`Seeds.said`): one theme, its lines their own things to say.
+SAID = """\
+A learner of {language} has a conversation lesson with a tutor soon and has said, in English, what \
+they want to talk about (the message starts with it). Write one theme from it, titled with a short \
+English title of two to six words that names what they want to talk about."""
+SAID_SAYS = """one line in {language} for each thing the learner said they want to say, in the \
+order they said it, in the first person, built from the learner's words, with the English. At most \
+{max_says}; leave out what they said only as an aside."""
+
+# The learner says the asks, the answers and the says lines, so they are written as they would say them
 # (the same rule as a lesson's phrases, lesson_writer.thai_problems). The tutor's questions are the
 # tutor's, whose gender isn't known.
 THAI_MAN = (
@@ -276,9 +303,13 @@ mostly from their own words."""
 TOPIC = """ The learner has said what the lesson is for (the message starts with it). Make every \
 theme a different angle on that, so all of them help with it. When it names no subject (only \
 "Thai lesson", say), suggest themes freely."""
-FACTS = """ The message also says what really happened, in the learner's words. Write the story \
-and the answers from it, and never add a fact about the learner's life that it doesn't give: where \
-an answer needs one, keep it general."""
+FACTS = """ The message also says what really happened, in the learner's words. Write the says \
+lines and the answers from it, and never add a fact about the learner's life that it doesn't give: \
+where an answer needs one, keep it general."""
+SAID_FACTS = """ Write the says lines and the answers from what the learner said, and never add a \
+fact about their life that it doesn't give: where an answer needs one, keep it general."""
+FRAMES = """ The message also lists sentence frames the learner drills. Where one fits what a line \
+says, build the line on it, with a word in its gap, so the learner says a pattern they know."""
 COMFORTABLE = """ Keep the lines within the learner's level: mostly their own words, with very \
 common ones for the rest."""
 RETRY = (
@@ -321,9 +352,14 @@ def deck_block(language: Code, deck: tuple[Candidate, ...]) -> str:
 
 
 def request_message(seeds: Seeds) -> str:
-    parts = [f"What the lesson is for: {seeds.topic}", ""] if seeds.topic else []
-    if seeds.facts:
-        parts += [f"What really happened, in the learner's words: {seeds.facts}", ""]
+    if seeds.said:
+        parts = [f"What the learner wants to talk about, in their words: {seeds.said}", ""]
+        if seeds.topic:
+            parts += [f"What the lesson is for: {seeds.topic}", ""]
+    else:
+        parts = [f"What the lesson is for: {seeds.topic}", ""] if seeds.topic else []
+        if seeds.facts:
+            parts += [f"What really happened, in the learner's words: {seeds.facts}", ""]
     parts += [
         "The learner's words:",
         *(f"[{n}] {w.text} ({w.english}) - {KIND_NOTES[w.kind]}" for n, w in enumerate(seeds.pool)),
@@ -342,6 +378,12 @@ def request_message(seeds: Seeds) -> str:
         ]
     if seeds.avoid:
         parts += ["", "Themes already taken, do not repeat them:", *(f"- {a}" for a in seeds.avoid)]
+    if seeds.frames:
+        parts += [
+            "",
+            "Sentence frames the learner drills (_ is where a word goes):",
+            *(f"- {f.text} ({f.english})" for f in seeds.frames),
+        ]
     return "\n".join(parts)
 
 
@@ -352,18 +394,23 @@ def system_message(
     register: Register = DEFAULT,
     learner: Learner = "male",
     facts: bool = False,
+    said: bool = False,
+    frames: bool = False,
 ) -> str:
+    name = LANGUAGES[language].name
     return SYSTEM.format(
-        language=LANGUAGES[language].name,
+        intro=(SAID if said else IDEAS).format(language=name, count=COUNT),
+        says=(SAID_SAYS if said else IDEAS_SAYS).format(language=name, max_says=MAX_SAYS),
+        differ="" if said else DIFFER,
+        language=name,
         citation=citation_form(language),
-        count=COUNT,
         max_words=MAX_WORDS,
         max_new=MAX_NEW,
         max_asks=MAX_ASKS,
         max_expects=MAX_EXPECTS,
         level=STRETCH if stretch else COMFORTABLE,
-        topic=TOPIC if topic else "",
-        facts=FACTS if facts else "",
+        topic=TOPIC if topic and not said else "",
+        facts=(SAID_FACTS if said else FACTS if facts else "") + (FRAMES if frames else ""),
         register=instruction(register),
         thai=(THAI_MAN if learner == "male" else THAI_WOMAN) if language == "th" else "",
     )
@@ -428,7 +475,8 @@ def clean_themes(raw: Any, seeds: Seeds, language: Code) -> list[Theme]:
     given (or new words the deck lacks), lines written in the language (the learner's in their
     gender, in Thai), and a title no other theme or taken title shares (ignoring case); one left
     with no words, no question for the learner to ask, or fewer than `MIN_QUESTIONS` questions of
-    both kinds is dropped, not repaired. At most `COUNT`."""
+    both kinds is dropped, not repaired, as is one written from what the learner said
+    (`Seeds.said`) with nothing for them to say. At most `COUNT`, or one from what was said."""
     items = raw.get("themes") if isinstance(raw, dict) else None
     seen = {a.casefold() for a in seeds.avoid}
     deck_keys = {w.text.casefold() for w in seeds.pool} | {w.text.casefold() for w in seeds.deck}
@@ -464,10 +512,13 @@ def clean_themes(raw: Any, seeds: Seeds, language: Code) -> list[Theme]:
             if question and answer:
                 expects.append(Expect(question, answer))
         asks, expects = asks[:MAX_ASKS], expects[:MAX_EXPECTS]
+        says = [s for s in (_said(x, seeds, language) for x in _list(item.get("says"))) if s]
+        says = says[:MAX_SAYS]
         if (
             (not pool and not deck and not new)
             or not asks
             or len(asks) + len(expects) < MIN_QUESTIONS
+            or (seeds.said and not says)
         ):
             continue
         seen.add(title.casefold())
@@ -480,10 +531,10 @@ def clean_themes(raw: Any, seeds: Seeds, language: Code) -> list[Theme]:
                 tuple(new),
                 tuple(asks),
                 tuple(expects),
-                _said(item.get("story"), seeds, language),
+                tuple(says),
             )
         )
-    return out[:COUNT]
+    return out[: 1 if seeds.said else COUNT]
 
 
 def _list(raw: Any) -> list[Any]:
@@ -495,7 +546,7 @@ def lines_of(theme: Theme) -> list[str]:
     return [
         *(a.text for a in theme.asks),
         *(t for e in theme.expects for t in (e.question.text, e.answer.text)),
-        *([theme.story.text] if theme.story else []),
+        *(s.text for s in theme.says),
     ]
 
 
@@ -599,6 +650,8 @@ def claude_themes(client: anthropic.AsyncAnthropic) -> WriteThemes:
                     seeds.register,
                     seeds.learner,
                     bool(seeds.facts),
+                    bool(seeds.said),
+                    bool(seeds.frames),
                 ),
             }
         )

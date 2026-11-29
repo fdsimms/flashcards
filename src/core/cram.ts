@@ -48,9 +48,11 @@ export interface CramLine {
 }
 
 /**
- * A talking point (cramThemes.ts), kept to talk from at the lesson: its title, the questions the
- * learner asks the tutor, the questions the tutor is likely to ask with an answer ready, and a story
- * to tell. One kept before there were two kinds of questions has only `questions`.
+ * A talking point (cramThemes.ts), kept to talk from at the lesson: its title, what the learner will
+ * say (written from what they said they want to talk about, or for an idea), the questions the
+ * tutor is likely to ask with an answer ready, and the questions the learner asks the tutor. One
+ * kept before there were two kinds of questions has only `questions`; one kept before `says` had a
+ * single `story`, read as one line (`parseCram`).
  */
 export interface CramTalk {
   title: string;
@@ -58,7 +60,8 @@ export interface CramTalk {
   questions: CramLine[];
   /** Questions the tutor is likely to ask, each with an answer the learner could give. */
   expects?: { question: CramLine; answer: CramLine }[];
-  story?: CramLine;
+  /** What the learner will say about it, one line each, in the first person. */
+  says?: CramLine[];
   /** Words its lines used that the learner hadn't studied when it was written, with a meaning where the server kept one. */
   unknown?: { word: string; english: string }[];
   /** The questions of `questions` asked in the lesson (lesson mode), by their text. */
@@ -81,6 +84,8 @@ export interface CramPhrase {
   text: string;
   english: string;
   reading?: string;
+  /** A sentence frame (src/tools/frames.ts) with one of the cram's words in its slot: the frame's id. */
+  frame?: string;
 }
 
 /** A card asked of Claude for the cram (Add, Make a card): the word in the language and its meaning. */
@@ -129,10 +134,13 @@ export interface Cram {
   captured?: string[];
   /** Cards asked of Claude for it, shown as being written until a note with the word is in the cram (`pendingRequests`). */
   requested?: CramRequest[];
-  /** Started with "Not sure yet? Get ideas": its name is a stand-in until a theme names it (`withThemes`), and its talking points aren't angles on that name (`themeTopic`). */
+  /** Started with no name: it has a stand-in until the talking point kept names it (`withThemes`), and its ideas aren't angles on that name (`themeTopic`). */
   untitled?: boolean;
   /** The study day (`studyDayKey`) its Today card was dismissed on: the card stays away for that day only. */
   dismissedOn?: string;
+  /** The study days (`studyDayKey`) Listen and Rehearse were last opened on, so the Next card can move on (`cramNextStep`). */
+  listenedOn?: string;
+  rehearsedOn?: string;
 }
 
 /** The languages a cram can be set to, each with its flag, as the editor's Language list shows them. */
@@ -382,13 +390,14 @@ export const LESSON_TALK_LINES = 5;
 
 /**
  * The learner's own lines from the talking points that an audio lesson teaches, at most
- * `LESSON_TALK_LINES`: each talking point's first question to ask, then each one's first answer
- * ready, then the rest in that order, leaving out any too long to send and repeats.
+ * `LESSON_TALK_LINES`: each talking point's first line to say, then each one's first answer ready,
+ * then each one's first question to ask, then the rest in that order, leaving out any too long to
+ * send and repeats.
  */
 export function talkLessonLines(cram: Pick<Cram, 'themes'>): CramLine[] {
   const talks = cram.themes ?? [];
-  const firsts = [...talks.map((t) => t.questions[0]), ...talks.map((t) => t.expects?.[0]?.answer)];
-  const rest = talks.flatMap((t) => [...t.questions.slice(1), ...(t.expects ?? []).slice(1).map((e) => e.answer)]);
+  const firsts = [...talks.map((t) => t.says?.[0]), ...talks.map((t) => t.expects?.[0]?.answer), ...talks.map((t) => t.questions[0])];
+  const rest = talks.flatMap((t) => [...(t.says ?? []).slice(1), ...(t.expects ?? []).slice(1).map((e) => e.answer), ...t.questions.slice(1)]);
   const out: CramLine[] = [];
   for (const line of [...firsts, ...rest]) {
     if (!line?.text || !line.english || line.text.length > LESSON_MAX_CHARS || line.english.length > LESSON_MAX_CHARS) continue;
@@ -441,19 +450,20 @@ export function cramTextTopic(cram: Pick<Cram, 'name' | 'untitled' | 'themes'>):
   return talkScene(cram).replace(/\s+/g, ' ').trim().slice(0, 150) || undefined;
 }
 
-/** What a talking point (or a theme on offer) holds, as its folded card says it: "2 to ask · 2 they may ask · your story". */
-export function talkSummary(talk: { questions: unknown[]; expects?: unknown[] | null; story?: unknown }): string {
+/** What a talking point (or a theme on offer) holds, as its folded card says it: "3 to say · 2 they may ask · 1 to ask". */
+export function talkSummary(talk: { questions: unknown[]; expects?: unknown[] | null; says?: unknown[] | null }): string {
+  const says = talk.says?.length ?? 0;
   const expects = talk.expects?.length ?? 0;
-  return [`${talk.questions.length} to ask`, ...(expects ? [`${expects} they may ask`] : []), ...(talk.story ? ['your story'] : [])].join(' · ');
+  return [...(says ? [`${says} to say`] : []), ...(expects ? [`${expects} they may ask`] : []), `${talk.questions.length} to ask`].join(' · ');
 }
 
 /** The talking points as labeled lines for a rehearsal's tutor to steer by (`rehearsalParams`'s `prepared`). */
 export function preparedLines(cram: Pick<Cram, 'themes' | 'phrases'>): string[] {
   return [...(cram.themes ?? []).flatMap((t) => [
     `Topic: ${t.title}`,
+    ...(t.says ?? []).map((l) => `You'll say: ${l.text}`),
     ...t.questions.map((q) => `You ask: ${q.text}`),
     ...(t.expects ?? []).map((e) => `They may ask you: ${e.question.text} (your answer: ${e.answer.text})`),
-    ...(t.story ? [`Your story: ${t.story.text}`] : []),
   ]), ...phrasePreparedLines(cram)];
 }
 
@@ -468,14 +478,19 @@ export function noteAddedAt(note: Pick<Note, 'id'>): number {
   return franki ? parseInt(franki[1], 36) : 0;
 }
 
+/** A talking point as an older version saved it: one `story` where `says` is now. */
+type OldTalk = CramTalk & { story?: CramLine };
+
+const talkFromSaved = ({ story, ...talk }: OldTalk): CramTalk => (story && !talk.says ? { ...talk, says: [story] } : talk);
+
 /** Turns a saved row back into a cram, or undefined when it can't be read. */
 export function parseCram(json: string): Cram | undefined {
   try {
-    const c = JSON.parse(json) as Partial<Cram> & { theme?: CramTalk };
+    const c = JSON.parse(json) as Partial<Cram> & { theme?: OldTalk };
     if (typeof c.id !== 'string' || typeof c.name !== 'string' || typeof c.date !== 'string' || typeof c.createdAt !== 'string') return undefined;
-    // A cram saved before it could keep several themes has one `theme`.
+    // A cram saved before it could keep several themes has one `theme`, and a talking point kept before `says` has a `story`.
     const { theme, ...rest } = c;
-    const themes = Array.isArray(c.themes) ? c.themes : theme ? [theme] : undefined;
+    const themes = (Array.isArray(c.themes) ? c.themes as OldTalk[] : theme ? [theme] : undefined)?.map(talkFromSaved);
     return { ...rest, themes, language: isReaderLanguage(c.language) ? c.language : undefined, register: isRegisterLevel(c.register) ? c.register : undefined, addNew: c.addNew !== false, rounds: Array.isArray(c.rounds) ? c.rounds : [], phrases: Array.isArray(c.phrases) ? c.phrases : undefined, usedPhrases: Array.isArray(c.usedPhrases) ? c.usedPhrases : undefined } as Cram;
   } catch {
     return undefined;
@@ -579,20 +594,20 @@ export function withThemes(cram: Cram, talks: CramTalk[]): Cram {
   return { ...rest, name: talks[0].title, themes };
 }
 
-/** The name a cram started with "Not sure yet? Get ideas" has until a theme names it: "Thai lesson", or "Lesson" in no language. */
+/** The name a cram started with no name has until a talking point names it: "Thai lesson", or "Lesson" in no language. */
 export const standInName = (languageName: string | undefined): string => (languageName ? `${languageName} lesson` : 'Lesson');
 
 /** The cram without a talking point (by its title). */
 export const withoutTalk = (cram: Cram, title: string): Cram => ({ ...cram, themes: (cram.themes ?? []).filter((t) => t.title !== title) });
 
-/** The cram with a talking point's story replaced (an edit of the learner's own): the words it marked as unknown no longer apply. */
-export function withTalkStory(cram: Cram, title: string, story: CramLine): Cram {
+/** The cram with one of a talking point's lines to say replaced (an edit of the learner's own): the words it marked as unknown no longer apply. */
+export function withTalkLine(cram: Cram, title: string, index: number, line: CramLine): Cram {
   return {
     ...cram,
     themes: (cram.themes ?? []).map((t) => {
-      if (t.title !== title) return t;
+      if (t.title !== title || !t.says?.[index]) return t;
       const { unknown: _, ...rest } = t;
-      return { ...rest, story };
+      return { ...rest, says: t.says.map((l, i) => (i === index ? line : l)) };
     }),
   };
 }
@@ -707,4 +722,122 @@ export function afterCardsAsked(cram: Cram, asked: { capture: string; word: Cram
   let next = cram;
   for (const { capture, word } of asked) next = withoutCapture(withRequest(next, word), capture);
   return next;
+}
+
+/** What the cram's Next card asks for today (`cramNextStep`). */
+export type CramStepKind = 'plan' | 'practice' | 'listen' | 'rehearse' | 'lesson' | 'finish' | 'done';
+
+export interface CramStep {
+  kind: CramStepKind;
+  /** On the lesson's day: words are still to practice, so Practice is offered beside Start the lesson. */
+  practiceToo?: boolean;
+  /** Once today's step is done: what tomorrow's is. */
+  tomorrow?: CramStepKind;
+}
+
+/** What can be offered: Listen needs Read & Listen to make lessons in the cram's language, Rehearse needs Read & Listen. */
+export interface CramStepOptions {
+  canListen: boolean;
+  canRehearse: boolean;
+}
+
+/** Practice rounds finished during the study day that `now` is in. */
+const practicedOn = (cram: Cram, now: Date, dayStartsAtHour: number): boolean => {
+  const today = studyDayKey(now, dayStartsAtHour);
+  return cram.rounds.some((r) => studyDayKey(new Date(r.finishedAt), dayStartsAtHour) === today);
+};
+
+/** The day's step by days left, once practice is out of the way: Listen two days out, Rehearse the day before. */
+function stepForDays(days: number, can: CramStepOptions): CramStepKind | undefined {
+  if (days === 0) return 'lesson';
+  if (days === 1) return can.canRehearse ? 'rehearse' : can.canListen ? 'listen' : undefined;
+  if (days === 2) return can.canListen ? 'listen' : can.canRehearse ? 'rehearse' : undefined;
+  return undefined;
+}
+
+/**
+ * The one thing the cram's Next card (its page, and its card on Today) asks for today. Nothing planned
+ * yet: plan. Once the day is over: check off the words used. On the day: start the lesson. Otherwise
+ * practice comes first, while a word isn't solid (or nothing has been practiced) and no round was
+ * done today; then Listen two days out and Rehearse the day before, each until it's been opened
+ * today; then done for today, with tomorrow's step. `noteIds` are the cram's words.
+ */
+export function cramNextStep(cram: Cram, noteIds: string[], now: Date, dayStartsAtHour: number, can: CramStepOptions): CramStep {
+  if (isAwaitingFinish(cram, now, dayStartsAtHour) || cram.finishedAt) return { kind: 'finish' };
+  const phrases = cram.phrases?.length ?? 0;
+  if (!noteIds.length && !phrases && !cram.themes?.length) return { kind: 'plan' };
+  const today = studyDayKey(now, dayStartsAtHour);
+  const days = daysUntil(cram, now, dayStartsAtHour);
+  const toGo = practiceProgress(cram, noteIds).toGo.length;
+  const practiced = practicedOn(cram, now, dayStartsAtHour);
+  const anything = noteIds.length > 0 || phrases > 0;
+  if (days === 0) return { kind: 'lesson', practiceToo: anything && !practiced && (toGo > 0 || !cram.rounds.length) };
+  if (anything && !practiced && (toGo > 0 || !cram.rounds.length)) return { kind: 'practice' };
+  const step = stepForDays(days, can);
+  if (step === 'listen' && cram.listenedOn !== today) return { kind: 'listen' };
+  if (step === 'rehearse' && cram.rehearsedOn !== today) return { kind: 'rehearse' };
+  const tomorrow = stepForDays(days - 1, can) ?? (anything ? 'practice' : 'plan');
+  return { kind: 'done', tomorrow };
+}
+
+/** The four stages a cram's page shows above its Next card. */
+export type CramStage = 'plan' | 'prepare' | 'lesson' | 'wrap';
+
+/** Which stage a step belongs to. */
+export const stageOf = (step: CramStep): CramStage => (step.kind === 'plan' ? 'plan' : step.kind === 'lesson' ? 'lesson' : step.kind === 'finish' ? 'wrap' : 'prepare');
+
+/** What the lesson day's card says the lesson has: "3 talking points, 1 question about Thai, 14 words." */
+export function lessonContents(cram: Pick<Cram, 'themes' | 'questions' | 'phrases'>, words: number, languageName: string | undefined): string {
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const about = languageName ?? 'the language';
+  const talks = cram.themes?.length ?? 0;
+  const questions = cram.questions?.length ?? 0;
+  const phrases = cram.phrases?.length ?? 0;
+  const parts = [
+    ...(talks ? [count(talks, 'talking point', 'talking points')] : []),
+    ...(questions ? [count(questions, `question about ${about}`, `questions about ${about}`)] : []),
+    ...(phrases ? [count(phrases, 'phrase', 'phrases')] : []),
+    count(words, 'word', 'words'),
+  ];
+  return `${parts.join(', ')}.`;
+}
+
+/** What a step is called when it's tomorrow's ("Tomorrow: Rehearse with Claude."). */
+const STEP_NAMES: Record<CramStepKind, string> = {
+  plan: 'Plan the lesson', practice: 'Practice', listen: 'Listen to your lesson', rehearse: 'Rehearse with Claude', lesson: 'The lesson', finish: 'Check off the words you used', done: 'Practice',
+};
+
+/** What the Next card says: a headline, a line under it, its button (none for Listen, whose own row is the button) and a second one. */
+export interface CramStepText { headline: string; help: string; action?: string; secondary?: string }
+
+/** The Next card's words for `step` (`cramNextStep`). The page and Today's card both show them. */
+export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], languageName: string | undefined): CramStepText {
+  const phrases = cram.phrases?.length ?? 0;
+  const anything = noteIds.length > 0 || phrases > 0;
+  switch (step.kind) {
+    case 'plan':
+      return { headline: 'Plan the lesson', help: 'Say what you want to talk about, then pick its words. About 3 minutes.', action: 'Plan' };
+    case 'practice':
+      return {
+        headline: practiceLabel(cram, noteIds, phrases),
+        help: noteIds.length && cram.rounds.length
+          ? `${practiceSummary(cram, noteIds)} Words you missed come first.`
+          : "Words you miss come first. A word is solid after you get it right first try in two rounds in a row. Practicing here doesn't change your cards.",
+        action: 'Practice',
+      };
+    case 'listen':
+      return { headline: 'Listen to your lesson', help: `Your talking points and words, asked in English with a pause to answer${languageName ? ` in ${languageName}` : ''}. Plays with the screen locked.` };
+    case 'rehearse':
+      return {
+        headline: 'Rehearse with Claude',
+        help: cram.themes?.length ? `Your tutor asks about ${talkScene(cram)}, and you try your answers.` : 'Talk it through with Claude, using your words.',
+        action: 'Rehearse',
+      };
+    case 'lesson':
+      return { headline: 'Lesson today', help: lessonContents(cram, noteIds.length, languageName), action: 'Start the lesson', ...(step.practiceToo ? { secondary: practiceLabel(cram, noteIds, phrases) } : {}) };
+    case 'finish':
+      return { headline: 'How did it go?', help: 'Check off the words you used. The rest go into your next cram.', action: 'Check off words' };
+    case 'done':
+      return { headline: 'Done for today', help: step.tomorrow ? `Tomorrow: ${STEP_NAMES[step.tomorrow]}.` : 'Nothing more to do today.', ...(anything ? { secondary: 'Practice again' } : {}) };
+  }
 }

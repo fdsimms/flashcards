@@ -4,8 +4,9 @@ import type { CramTheme, Language } from '../../reader/api';
 
 /**
  * The theme ideas last asked for, held in memory for the screens that share them (the list and one
- * theme). Nothing here is saved: the ideas were written for the words as they were, and a theme
- * becomes part of a cram only when Use theme is tapped.
+ * theme), and what a planning step's talking points bring to the words step (`planned`). Nothing here
+ * is saved: the ideas were written for the words as they were, and a theme becomes part of a cram
+ * only when it's kept; its words join it only when the words step adds them.
  */
 
 /** What the server last wrote for the cram `cramId`, in `language`, with the words it was written from. */
@@ -23,7 +24,16 @@ export interface Suggested {
   stretch: boolean;
 }
 
-interface State { suggested?: Suggested }
+/** What the talking points just kept for `cramId` bring to planning's words step: their words from the deck and the new ones they need. */
+export interface Planned {
+  cramId: string;
+  /** The talking points' titles, for the words step's heading. */
+  titles: string[];
+  words: ThemeWord[];
+  newWords: { word: string; english: string }[];
+}
+
+interface State { suggested?: Suggested; planned?: Planned }
 
 let state: State = {};
 const listeners = new Set<() => void>();

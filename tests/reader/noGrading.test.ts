@@ -45,12 +45,14 @@ const EXEMPT: Record<string, string[]> = {
   // (CramThemes, CramThemeDetail) ask Read & Listen for themes to talk about and import only the
   // NoteStore and Repo types, the second for the phone's voice; CramTalk reads a theme's questions
   // aloud the same way. Suggest words (CramSuggest) asks for words for the cram's subject and imports only
-  // the NoteStore type; the deck's words are tagged by useCrams.ts, and its Phrases mode only keeps lines on the cram. Editing a phrase (CramPhraseEdit) writes to the cram alone. A cram's practice round (CramRound) reads the language's voice name from src/reader/ and imports only the NoteStore type; its answers are practice, never a rating (tests/core/cramRound.test.ts). Talk it through in English (CramSay) asks
-  // the same server what the learner would want to say from what they said in English, and imports only the
-  // NoteStore type. A word to learn goes to the note queue, where saving the note in the editor
-  // (or Approve all, after its alert) is the approval.
+  // the NoteStore type; the deck's words are tagged by useCrams.ts, and its Phrases mode only keeps lines on the cram. Editing a phrase (CramPhraseEdit) writes to the cram alone. A cram's practice round (CramRound) reads the language's voice name from src/reader/ and imports only the NoteStore type; its answers are practice, never a rating (tests/core/cramRound.test.ts). Planning's first step (CramSay) asks
+  // the same server for a talking point written from what the learner said in English, and the ideas kept
+  // are saved on the cram by keepThemes; both import only the NoteStore type. Its words step (CramPlanWords)
+  // tags the deck's words through useCrams.ts and keeps frame sentences as phrases on the cram, and the
+  // Next card (CramNext) only opens the cram's own screens; both import only the NoteStore type. A word to
+  // learn goes to the note queue, where saving the note in the editor (or Approve all, after its alert) is the approval.
   'a cram, which imports only the NoteStore and Repo types': [
-    'src/ui/cram/CramLesson.tsx', 'src/ui/cram/CramListen.tsx', 'src/ui/cram/CramMakeCards.tsx', 'src/ui/cram/CramPhraseEdit.tsx', 'src/ui/cram/CramQuestions.tsx', 'src/ui/cram/CramRound.tsx', 'src/ui/cram/CramSay.tsx', 'src/ui/cram/CramSuggest.tsx', 'src/ui/cram/CramTalk.tsx', 'src/ui/cram/CramThemeDetail.tsx', 'src/ui/cram/CramThemes.tsx', 'src/ui/cram/CramWords.tsx',
+    'src/ui/cram/CramLesson.tsx', 'src/ui/cram/CramListen.tsx', 'src/ui/cram/CramMakeCards.tsx', 'src/ui/cram/CramNext.tsx', 'src/ui/cram/CramPhraseEdit.tsx', 'src/ui/cram/CramPlanWords.tsx', 'src/ui/cram/CramQuestions.tsx', 'src/ui/cram/CramRound.tsx', 'src/ui/cram/CramSay.tsx', 'src/ui/cram/CramSuggest.tsx', 'src/ui/cram/CramTalk.tsx', 'src/ui/cram/CramThemeDetail.tsx', 'src/ui/cram/CramThemes.tsx', 'src/ui/cram/CramWords.tsx', 'src/ui/cram/keepThemes.ts',
   ],
   // The lesson word picker lists the decks' notes to choose a lesson's words from, and imports only the NoteStore type; it reads, and writes nothing.
   'the audio lesson word picker, which imports only the NoteStore type': ['src/ui/reader/LessonWordPicker.tsx'],

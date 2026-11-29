@@ -23,8 +23,8 @@ import { withThaiLineHeight } from '../../core/script';
 
 /**
  * Lesson mode, during the lesson itself (a video call with a tutor, say), on one screen: the talking
- * points first (one open at a time, the first to begin with), each with the questions you ask to
- * check off as they're asked, the ones the tutor may ask with your answer, and your story; then the
+ * points first (one open at a time, the first to begin with), each with what you'll say, the questions
+ * the tutor may ask with your answer, and the questions you ask to check off as they're asked; then the
  * questions about the language, checked off too; then the phrases, checked off as they're used; then
  * the words as big tiles, tapped when used (a
  * long press plays one). A field in the footer, always a tap away, jots down a word the tutor used,
@@ -229,7 +229,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   );
 }
 
-/** A talking point in lesson mode: folded to its title and what it holds, or open to its questions (yours checked off as asked), the tutor's with your answers, and your story. */
+/** A talking point in lesson mode: folded to its title and what it holds, or open to what you'll say, the tutor's questions with your answers, and yours to ask (checked off as asked). */
 function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overline }: {
   talk: CramTalk;
   open: boolean;
@@ -251,7 +251,18 @@ function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overli
       </Tappable>
       {open ? (
         <>
-          {talk.questions.length ? <Text style={overline}>YOU ASK</Text> : null}
+          {talk.says?.length ? <Text style={overline}>WHAT YOU'LL SAY</Text> : null}
+          {talk.says?.map((l) => <TalkLine key={l.text} text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} />)}
+          {talk.expects?.length ? <Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text> : null}
+          {talk.expects?.map((e) => (
+            <View key={e.question.text}>
+              <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} />
+              <View style={{ borderLeftWidth: 3, borderLeftColor: c.accentFill, paddingLeft: space.s + 2, marginTop: 2 }}>
+                <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} scale={0.9} />
+              </View>
+            </View>
+          ))}
+          {talk.questions.length ? <Text style={{ ...overline, paddingTop: space.xs }}>YOU COULD ASK THEM</Text> : null}
           {talk.questions.map((q) => {
             const on = asked.has(q.text);
             return (
@@ -265,21 +276,6 @@ function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overli
               </View>
             );
           })}
-          {talk.expects?.length ? <Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text> : null}
-          {talk.expects?.map((e) => (
-            <View key={e.question.text}>
-              <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} />
-              <View style={{ borderLeftWidth: 3, borderLeftColor: c.accentFill, paddingLeft: space.s + 2, marginTop: 2 }}>
-                <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} scale={0.9} />
-              </View>
-            </View>
-          ))}
-          {talk.story ? (
-            <>
-              <Text style={{ ...overline, paddingTop: space.xs }}>YOUR STORY</Text>
-              <TalkLine text={talk.story.text} english={talk.story.english} language={language} size={size} unknown={unknown} onSay={say} />
-            </>
-          ) : null}
         </>
       ) : null}
     </Card>

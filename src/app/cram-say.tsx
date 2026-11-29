@@ -1,39 +1,29 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { withRequest } from '../core/cram';
-import { quickAddDecks } from '../reader/noteQueue';
 import { useApp } from '../ui/AppContext';
 import { CramSay } from '../ui/cram/CramSay';
-import { cramsNow, saveCram } from '../ui/useCrams';
-import { useNoteQueue } from '../ui/useNoteQueue';
-import { spokenLanguage } from '../reader/languages';
+import { setThemeState } from '../ui/cram/themeStore';
 
 /**
- * Talk it through in English for the cram named by `id` (its page's Talking points): say what you want to
- * say in English, and Claude finds it in the language from your words. A word to learn sent to the note
- * queue is shown on the cram as being written; keeping the summary opens Talking points.
+ * Planning the cram named by `id`, step 1: what you want to talk about, written into a talking point
+ * (opened over its page once it's made, and by Plan more). Nothing typed opens the ideas; a talking point
+ * kept, or Skip, goes on to the words step, each in this screen's place, so Back returns to the page.
  */
 export default function CramSayRoute() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { reader, decks, repo } = useApp();
-  const queue = useNoteQueue(reader.api);
+  const { reader, repo } = useApp();
   const api = reader.api;
   if (!api) return <Redirect href="/read-settings" />;
-  const options = reader.settings ? quickAddDecks(reader.settings.decks, decks.map((d) => d.deck), spokenLanguage(reader.settings.language)) : [];
+  const words = () => router.replace({ pathname: '/cram-plan-words', params: { id } });
   return (
     <CramSay
       repo={repo}
       api={api}
       cramId={id}
-      decks={options}
-      add={async (language, deck, entries) => {
-        const sent = await queue.add(language, deck, entries);
-        const now = cramsNow().find((x) => x.id === id);
-        if (sent && now) await saveCram(repo, entries.reduce((c, e) => withRequest(c, { text: e.entry, english: e.meaning }), now));
-        return sent;
-      }}
-      onTalkingPoints={() => router.replace({ pathname: '/cram-themes', params: { id } })}
+      onIdeas={() => { setThemeState({ suggested: undefined }); router.replace({ pathname: '/cram-themes', params: { id, plan: '1' } }); }}
+      onNext={words}
+      onSkip={() => { setThemeState({ planned: undefined }); words(); }}
     />
   );
 }
