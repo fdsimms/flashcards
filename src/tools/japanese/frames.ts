@@ -1,0 +1,34 @@
+import type { FramePattern } from '../frames';
+
+/*
+ * Japanese's frames (src/tools/frames.ts): polite (です and ます) speech, so there is no ending to choose, and
+ * the slot takes a noun, a place or an adjective as it is written in its note, with a particle after it. The
+ * `roman` line is the reading in hiragana (the slot's own comes from its KanaReading field).
+ * Hand-written; a Japanese speaker's check is worth more than the tests here. Frames that need the slot
+ * conjugated ("Could you ___?", "Have you ___ yet?", "It's not ___ anymore") are not here: they would need the
+ * verb's or the adjective's forms, which a frame does not have.
+ */
+export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
+  'go-to': { text: '_に行きたいです', roman: '_にいきたいです' },
+  'where-is': { text: '_はどこですか', roman: '_はどこですか' },
+  'do-you-have': { text: '_はありますか', roman: '_はありますか' },
+  'can-i-have': { text: '_をください', roman: '_をください' },
+  'how-much': { text: '_はいくらですか', roman: '_はいくらですか' },
+  'looking-for': { text: '_を探しています', roman: '_をさがしています' },
+  'need': { text: '_がほしいです', roman: '_がほしいです', english: 'I want the {}.' },
+  'like': { text: '_が好きです', roman: '_がすきです' },
+  'get-to': { text: '_にはどうやって行きますか', roman: '_にはどうやっていきますか' },
+  'opens': { text: '_は何時に開きますか', roman: '_はなんじにあきますか' },
+  'closes': { text: '_は何時に閉まりますか', roman: '_はなんじにしまりますか' },
+  // 抜き is "leaving ___ out", the way a menu or a counter says it.
+  'without': { text: '_抜きでお願いします', roman: '_ぬきでおねがいします' },
+  'allergic': { text: '_のアレルギーがあります', roman: '_のアレルギーがあります' },
+  'dont-have': { text: '_はありません', roman: '_はありません' },
+  'dont-forget': { text: '_を忘れないでください', roman: '_をわすれないでください' },
+  // An adjective in its dictionary form takes ですか as it is: 辛いですか, 静かですか.
+  'is-it': { text: '_ですか', roman: '_ですか' },
+  'visit': { text: '_に会いに行きます', roman: '_にあいにいきます' },
+  'worried': { text: '_のことが心配です', roman: '_のことがしんぱいです' },
+  // "I'm lonely without ___": 寂しい is the word for missing someone who isn't there.
+  'miss': { text: '_がいなくて寂しいです', roman: '_がいなくてさびしいです' },
+};

@@ -2,6 +2,7 @@ import type { Language } from '../reader/api';
 import { pastParticiple } from './englishVerbs';
 import { pickOther } from './random';
 import type { Particle } from '../reader/lessons';
+import { JAPANESE_FRAMES } from './japanese/frames';
 import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
 
 /**
@@ -141,7 +142,7 @@ export interface FramePattern {
   participle?: boolean;
 }
 
-export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = { th: THAI_FRAMES };
+export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES };
 
 /** A polite ending said after a sentence. */
 export interface Ending { text: string; roman: string }

@@ -67,7 +67,26 @@
   "frames-th-miss",
   "frames-th-last",
   "frames-th-done-yet",
-  "frames-th-call-in-thai"
+  "frames-th-call-in-thai",
+  "frames-ja-go-to",
+  "frames-ja-where-is",
+  "frames-ja-do-you-have",
+  "frames-ja-can-i-have",
+  "frames-ja-how-much",
+  "frames-ja-looking-for",
+  "frames-ja-need",
+  "frames-ja-like",
+  "frames-ja-get-to",
+  "frames-ja-without",
+  "frames-ja-allergic",
+  "frames-ja-dont-have",
+  "frames-ja-dont-forget",
+  "frames-ja-opens",
+  "frames-ja-closes",
+  "frames-ja-is-it",
+  "frames-ja-visit",
+  "frames-ja-worried",
+  "frames-ja-miss"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -13070,6 +13089,231 @@
         "skill::lang::ja"
        ],
        "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-order",
+     "title": "Sentence frames: Ordering and shopping",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Sentence frames: Do you have ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>___はありますか</b> (___はありますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-do-you-have",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>___をください</b> (___をください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-can-i-have",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>___はいくらですか</b> (___はいくらですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-how-much",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: I'm looking for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>___を探しています</b> (___をさがしています)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-looking-for",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: I want ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>___がほしいです</b> (___がほしいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-need",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: No ___, please.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>___抜きでお願いします</b> (___ぬきでおねがいします)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-without",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>___のアレルギーがあります</b> (___のアレルギーがあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-allergic",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: We don't have ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>___はありません</b> (___はありません)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-dont-have",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-go",
+     "title": "Sentence frames: Getting around",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Sentence frames: I want to go to ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+       "back": "<div><b>___に行きたいです</b> (___にいきたいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-go-to",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+       "back": "<div><b>___はどこですか</b> (___はどこですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-where-is",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+       "back": "<div><b>___にはどうやって行きますか</b> (___にはどうやっていきますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-get-to",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: What time does ___ open?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+       "back": "<div><b>___は何時に開きますか</b> (___はなんじにあきますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-opens",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: What time does ___ close?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+       "back": "<div><b>___は何時に閉まりますか</b> (___はなんじにしまりますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-closes",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-help",
+     "title": "Sentence frames: Asking for help",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>___を忘れないでください</b> (___をわすれないでください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-dont-forget",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-people",
+     "title": "Sentence frames: People and feelings",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Sentence frames: I like ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>___が好きです</b> (___がすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-like",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+       "back": "<div><b>___に会いに行きます</b> (___にあいにいきます)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-visit",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: I'm worried about ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+       "back": "<div><b>___のことが心配です</b> (___のことがしんぱいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-worried",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: I miss ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+       "back": "<div><b>___がいなくて寂しいです</b> (___がいなくてさびしいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-miss",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-describe",
+     "title": "Sentence frames: Describing",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Sentence frames: Is it ___?</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+       "back": "<div><b>___ですか</b> (___ですか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-is-it",
+        "skill::lang::ja"
+       ],
+       "suspended": true
       }
      ],
      "words": []

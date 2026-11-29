@@ -205,6 +205,23 @@ describe('the time, done-yet and call-in-thai frames', () => {
   });
 });
 
+describe('Japanese frames', () => {
+  const bank = { id: 'b', text: '銀行', roman: 'ぎんこう', meaning: 'bank', categories: ['place' as const] };
+  it('puts the word in the slot with the particle after it, and its reading under it, with no polite ending to add', () => {
+    const v = frameView('ja', { frame: 'go-to', filler: bank })!;
+    expect(v).toMatchObject({ english: 'I want to go to the bank.', before: '', slot: '銀行', after: 'に行きたいです', text: '銀行に行きたいです' });
+    expect(v.roman).toEqual({ before: '', slot: 'ぎんこう', after: 'にいきたいです' });
+    expect(frameView('ja', { frame: 'where-is', filler: bank }, 'kha')?.text).toBe('銀行はどこですか');
+    expect(frameView('ja', { frame: 'without', filler: { ...bank, text: 'ネギ', roman: 'ねぎ', meaning: 'green onion', categories: ['food' as const] } })?.text).toBe('ネギ抜きでお願いします');
+  });
+  it('says only the frames that need no conjugated slot, and takes the English override', () => {
+    expect(framesIn('ja').map((f) => f.frame.id)).not.toContain('could-you');
+    expect(framesIn('ja').map((f) => f.frame.id)).not.toContain('done-yet');
+    expect(framesIn('ja').length).toBeGreaterThan(15);
+    expect(frameView('ja', { frame: 'need', filler: bank })?.english).toBe('I want the bank.');
+  });
+});
+
 describe('review fixes', () => {
   it('reads tags without regard to case, as Anki does, keeping the case of an English phrase', () => {
     expect(categoriesOf(['Cat::Place', 'CAT::food', 'cat::none'])).toEqual(['place', 'food']);

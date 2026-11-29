@@ -752,6 +752,14 @@ describe('Sentence frames skill cards', () => {
     expect(fillersIn(notes as never, cardsOf as never)('Thai').length).toBe(4);
   });
 
+  it('reads a Japanese word\'s reading in kana from KanaReading, and a Thai word\'s from Transliteration', () => {
+    const jp = { id: 'j', deck: '日本語', model: 'Omnilanguage', fields: { Entry: '銀行', Meaning: 'bank', KanaReading: 'ぎんこう', Transliteration: 'x' }, tags: ['cat::place'] };
+    const th = { id: 't', deck: 'Thai', model: 'Omnilanguage', fields: { Entry: 'ธนาคาร', Meaning: 'bank', KanaReading: 'x', Transliteration: 'thá-naa-khaan' }, tags: ['cat::place'] };
+    expect(frameFillers([jp] as never, [settled('j')] as never, '日本語')[0].roman).toBe('ぎんこう');
+    expect(frameFillers([th] as never, [settled('t')] as never, 'Thai')[0].roman).toBe('thá-naa-khaan');
+    expect(skillGroups('ja').filter((g) => g.id.startsWith('frames-')).length).toBeGreaterThan(0);
+  });
+
   it('is released once the deck has enough words of the kind its slot takes', () => {
     const skill = { id: 'k', deck: 'Thai::Skills', model: 'Basic', fields: {}, tags: goToTags };
     const all = new Map<string, unknown>([['k', skill]]);

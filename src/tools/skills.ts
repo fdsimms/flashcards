@@ -908,6 +908,8 @@ export function countNounsKnown(language: Language, notes: readonly Note[], card
 export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): FrameFiller[] {
   const settled = new Set<string>();
   for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
+  // The line under the slot word: its romanization, or for Japanese its reading in kana.
+  const romanField = languageOfDeck(deck)?.language === 'ja' ? 'KanaReading' : 'Transliteration';
   const out: FrameFiller[] = [];
   for (const n of notes) {
     if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
@@ -915,7 +917,7 @@ export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, 
     const text = headword(n);
     const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
     if (!categories.length || !text || !meaning) continue;
-    const roman = htmlToText(n.fields.Transliteration ?? '').replace(/\s+/g, ' ').trim();
+    const roman = htmlToText(n.fields[romanField] ?? '').replace(/\s+/g, ' ').trim();
     const english = englishOverride(n.tags);
     out.push({ id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}) });
   }
