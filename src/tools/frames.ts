@@ -1,5 +1,6 @@
 import type { Language } from '../reader/api';
 import { inFormOf, type EnglishForm } from './englishVerbs';
+import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
 import { pickOther } from './random';
 import type { Particle } from '../reader/lessons';
 import { JAPANESE_FRAMES } from './japanese/frames';
@@ -127,6 +128,9 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'more', theme: 'grammar', english: "It's {}.", slot: ['quality'], kind: 'statement', inflect: 'comparative' },
   { id: 'most', theme: 'grammar', english: "It's the {}.", slot: ['quality'], kind: 'statement', inflect: 'superlative' },
   { id: 'before', theme: 'grammar', english: "I've {} before.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'want-to', theme: 'grammar', english: 'I want to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'should', theme: 'grammar', english: 'You should {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'please-do', theme: 'help', english: 'Please {}.', slot: ['action'], kind: 'statement', verb: true },
   { id: 'add-too', theme: 'grammar', english: "I'd like {} too.", slot: ['thing', 'food'], kind: 'statement' },
 ];
 
@@ -158,7 +162,7 @@ export const GAP = '_';
  * The forms of a word a pattern can ask for, by the label an Omnilanguage verb note's Forms field gives them
  * ("te-form · plain: 食べて / たべて"). Only Japanese verbs carry them; a word without the form is not offered to the pattern.
  */
-export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present'] as const;
+export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past'] as const;
 
 /**
  * How one language says a frame. A language can also differ from the shared frame in what it asks
@@ -180,9 +184,9 @@ export interface FramePattern {
 }
 
 /** The patterns the app ships, by language and frame. */
-export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES };
+export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES, es: SPANISH_FRAMES, fr: FRENCH_FRAMES, de: GERMAN_FRAMES, pl: POLISH_FRAMES, nb: NORWEGIAN_FRAMES };
 
-const livePatterns: Partial<Record<Language, Record<string, FramePattern>>> = { th: { ...THAI_FRAMES }, ja: { ...JAPANESE_FRAMES } };
+const livePatterns: Partial<Record<Language, Record<string, FramePattern>>> = Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, p]) => [l, { ...p }]));
 export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = livePatterns;
 
 const listeners = new Set<() => void>();

@@ -83,6 +83,9 @@
   "frames-th-more",
   "frames-th-most",
   "frames-th-before",
+  "frames-th-want-to",
+  "frames-th-should",
+  "frames-th-please-do",
   "frames-th-add-too",
   "frames-ja-go-to",
   "frames-ja-where-is",
@@ -99,19 +102,55 @@
   "frames-ja-dont-forget",
   "frames-ja-opens",
   "frames-ja-closes",
+  "frames-ja-could-you",
   "frames-ja-is-it",
   "frames-ja-visit",
   "frames-ja-worried",
   "frames-ja-miss",
+  "frames-ja-done-yet",
   "frames-ja-just",
   "frames-ja-dont",
   "frames-ja-planning",
   "frames-ja-can",
   "frames-ja-need-to",
   "frames-ja-might",
+  "frames-ja-myself",
   "frames-ja-right-now",
   "frames-ja-still",
-  "frames-ja-before"
+  "frames-ja-before",
+  "frames-ja-want-to",
+  "frames-ja-should",
+  "frames-ja-please-do",
+  "frames-es-just",
+  "frames-es-going-to",
+  "frames-es-planning",
+  "frames-es-can",
+  "frames-es-need-to",
+  "frames-es-want-to",
+  "frames-es-should",
+  "frames-fr-just",
+  "frames-fr-going-to",
+  "frames-fr-planning",
+  "frames-fr-can",
+  "frames-fr-need-to",
+  "frames-fr-might",
+  "frames-fr-want-to",
+  "frames-fr-should",
+  "frames-de-going-to",
+  "frames-de-can",
+  "frames-de-need-to",
+  "frames-de-might",
+  "frames-de-want-to",
+  "frames-de-should",
+  "frames-pl-planning",
+  "frames-pl-can",
+  "frames-pl-need-to",
+  "frames-pl-want-to",
+  "frames-nb-going-to",
+  "frames-nb-can",
+  "frames-nb-need-to",
+  "frames-nb-want-to",
+  "frames-nb-should"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -2864,6 +2903,16 @@
         "skill::lang::th"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: Please ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>เชิญ___</b> (chəən ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-please-do",
+        "skill::lang::th"
+       ],
+       "suspended": true
       }
      ],
      "words": []
@@ -3109,6 +3158,26 @@
        "tags": [
         "skill",
         "skill::drill::frames-th-before",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>อยาก___</b> (yàak ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-want-to",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>ควร___</b> (khuan ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-should",
         "skill::lang::th"
        ],
        "suspended": true
@@ -5642,6 +5711,83 @@
        ]
       }
      ]
+    },
+    {
+     "id": "frames-grammar",
+     "title": "Sentence frames: Grammar words",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Acabo de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-es-just",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Sentence frames: I'm going to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Voy a ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-es-going-to",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Pienso ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-es-planning",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Puedo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-es-can",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Sentence frames: I need to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Tengo que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-es-need-to",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Quiero ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-es-want-to",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Deberías ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-es-should",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -7318,6 +7464,93 @@
        "tags": [
         "skill",
         "skill::drill::contrast-fr-bring",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-grammar",
+     "title": "Sentence frames: Grammar words",
+     "notes": [
+      {
+       "front": "<div><b>French · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Je viens de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-just",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Sentence frames: I'm going to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Je vais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-going-to",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Je compte ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-planning",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Je peux ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-can",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Sentence frames: I need to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Je dois ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-need-to",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Sentence frames: I might ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Je risque de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-might",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Je voudrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-want-to",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Tu devrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-fr-should",
         "skill::lang::fr"
        ],
        "suspended": true
@@ -9693,6 +9926,73 @@
        "tags": [
         "skill",
         "skill::drill::contrast-de-since",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-grammar",
+     "title": "Sentence frames: Grammar words",
+     "notes": [
+      {
+       "front": "<div><b>German · Sentence frames: I'm going to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-de-going-to",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Ich kann ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-de-can",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Sentence frames: I need to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Ich muss ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-de-need-to",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Sentence frames: I might ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Ich könnte ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-de-might",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Ich möchte ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-de-want-to",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Du solltest ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-de-should",
         "skill::lang::de"
        ],
        "suspended": true
@@ -13442,6 +13742,36 @@
         "skill::lang::ja"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>___もらえますか</b> (___もらえますか)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-could-you",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: Have you ___ yet?</b></div><div>Say it aloud with three different task words from your deck.</div>",
+       "back": "<div><b>もう___か</b> (もう___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-done-yet",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: Please ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-please-do",
+        "skill::lang::ja"
+       ],
+       "suspended": true
       }
      ],
      "words": []
@@ -13575,6 +13905,16 @@
        "suspended": true
       },
       {
+       "front": "<div><b>Japanese · Sentence frames: I'll ___ it myself.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>自分で___</b> (じぶんで___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-myself",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
        "front": "<div><b>Japanese · Sentence frames: I'm ___ right now.</b></div><div>Say it aloud with three different action words from your deck.</div>",
        "back": "<div><b>___います</b> (___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
@@ -13600,6 +13940,26 @@
        "tags": [
         "skill",
         "skill::drill::frames-ja-before",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>___です</b> (___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-want-to",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>___ほうがいいです</b> (___ほうがいいです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-ja-should",
         "skill::lang::ja"
        ],
        "suspended": true
@@ -15655,6 +16015,63 @@
        ]
       }
      ]
+    },
+    {
+     "id": "frames-grammar",
+     "title": "Sentence frames: Grammar words",
+     "notes": [
+      {
+       "front": "<div><b>Norwegian · Sentence frames: I'm going to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Jeg skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-nb-going-to",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Jeg kan ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-nb-can",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Sentence frames: I need to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Jeg må ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-nb-need-to",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Jeg vil ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-nb-want-to",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Du bør ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-nb-should",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -18742,6 +19159,53 @@
        "tags": [
         "skill",
         "skill::drill::contrast-pl-because",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "frames-grammar",
+     "title": "Sentence frames: Grammar words",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Zamierzam ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-pl-planning",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Mogę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-pl-can",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Sentence frames: I need to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Muszę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-pl-need-to",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>Chcę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-pl-want-to",
         "skill::lang::pl"
        ],
        "suspended": true

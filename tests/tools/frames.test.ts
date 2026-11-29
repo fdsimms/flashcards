@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_THEMES } from '../../src/tools/frames';
+import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
@@ -36,8 +37,9 @@ describe('every language', () => {
       for (const [id, p] of Object.entries(patterns!)) {
         expect(frameById(id), `${language} ${id}`).toBeTruthy();
         expect(p.text.split(GAP).length, `${language} ${id} text`).toBe(2);
-        // The same gap in the same place, so the slot lines up under its romanization.
-        expect(p.roman?.split(GAP).length, `${language} ${id} roman`).toBe(2);
+        // The same gap in the same place, so the slot lines up under its romanization; a Latin-letter language has none.
+        if (ROMAN_LANGUAGES.includes(language as never)) expect(p.roman?.split(GAP).length, `${language} ${id} roman`).toBe(2);
+        else expect(p.roman, `${language} ${id}`).toBeUndefined();
         for (const c of p.slot ?? []) expect(FRAME_CATEGORIES).toContain(c);
         if (p.english) expect(p.english, `${language} ${id}`).toContain('{}');
       }
@@ -214,9 +216,9 @@ describe('Japanese frames', () => {
     expect(frameView('ja', { frame: 'where-is', filler: bank }, 'kha')?.text).toBe('銀行はどこですか');
     expect(frameView('ja', { frame: 'without', filler: { ...bank, text: 'ネギ', roman: 'ねぎ', meaning: 'green onion', categories: ['food' as const] } })?.text).toBe('ネギ抜きでお願いします');
   });
-  it('says only the frames that need no conjugated slot, and takes the English override', () => {
-    expect(framesIn('ja').map((f) => f.frame.id)).not.toContain('could-you');
-    expect(framesIn('ja').map((f) => f.frame.id)).not.toContain('done-yet');
+  it('says a frame that needs a conjugated slot only by asking for that form, and takes the English override', () => {
+    expect(framesIn('ja').map((f) => f.frame.id)).not.toContain('help');
+    for (const id of ['could-you', 'done-yet', 'please-do', 'should', 'want-to']) expect(frameSaying('ja', id)?.form, id).toBeTruthy();
     expect(framesIn('ja').length).toBeGreaterThan(15);
     expect(frameView('ja', { frame: 'need', filler: bank })?.english).toBe('I want the bank.');
   });
@@ -291,5 +293,21 @@ describe('the Grammar words frames', () => {
     const ja = frameSaying('ja', 'right-now')!;
     expect(fillersFor([plain, withTe], ja).map((f) => f.id)).toEqual(['2']);
     expect(fillersFor([plain, withTe], frameSaying('ja', 'planning')!).map((f) => f.id)).toEqual(['1', '2']);
+  });
+});
+
+describe('the frames for languages written in Latin letters', () => {
+  const eat: FrameFiller = { id: '1', text: 'comer', meaning: 'to eat', categories: ['action'] };
+  it('puts the verb after the helper, with the English in the form its sentence needs', () => {
+    expect(frameView('es', { frame: 'can', filler: eat })?.text).toBe('Puedo comer');
+    expect(frameView('es', { frame: 'just', filler: eat })?.english).toBe("I've just eaten.");
+    expect(frameView('es', { frame: 'want-to', filler: eat })?.english).toBe('I want to eat.');
+    expect(frameView('de', { frame: 'need-to', filler: { ...eat, text: 'essen' } })?.text).toBe('Ich muss essen');
+  });
+  it('writes only frames that exist, in languages that have them, and none that need a conjugated verb', () => {
+    for (const language of ['es', 'fr', 'de', 'pl', 'nb'] as const) {
+      expect(framesIn(language).length, language).toBeGreaterThanOrEqual(4);
+      for (const id of ['dont', 'right-now', 'still', 'before', 'myself']) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
+    }
   });
 });
