@@ -1,0 +1,421 @@
+"""
+Franki's Sentence frames (src/tools/frames.ts, src/tools/userFrames.ts): sentence patterns with a slot, drilled with
+words from the learner's deck. The app's own frames come from `frames_catalog.json`, which the app writes out of its
+own definitions (src/tools/framesCatalog.ts, `npm run catalog:frames`; a test fails when the file is stale), so there is
+no second copy of them here. The learner's own frames are one collection config value (`frankiFrames`, written by the
+app's New frame screen and by add_frames), a JSON object with `frames` (new frames, each with how every language says
+it) and `patterns` (a pattern for one of the app's frames, by frame id and language). The rules below are the app's
+`userFrameProblems` and `patternProblems`, so a frame this module saves is one the app reads.
+
+These tools list the frames, offer a language's phrase notes to look for new ones in, and save and remove the learner's
+own. They never add the cards: Franki adds a frame's card with the rest of the skill cards (Deck options, Skill cards, Add now),
+after its next sync.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+from typing import Any
+
+from anki.collection import Collection  # first: the anki package's modules import each other
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+from .collection import CollectionManager
+from .tools import READ, WRITE
+
+USER_FRAMES_KEY = "frankiFrames"  # USER_FRAMES_KEY in src/anki/userFrames.ts
+CATALOG: dict[str, Any] = json.loads((Path(__file__).parent / "frames_catalog.json").read_text(encoding="utf-8"))
+CATEGORIES: tuple[str, ...] = tuple(CATALOG["categories"])
+THEMES: dict[str, str] = {t["id"]: t["title"] for t in CATALOG["themes"]}
+LANGUAGES: dict[str, str] = CATALOG["languages"]  # code to the name the notes' Language field uses
+ROMAN_LANGUAGES: tuple[str, ...] = tuple(CATALOG["romanLanguages"])
+GAP: str = CATALOG["gap"]
+SLOT_MARK: str = CATALOG["slotMark"]
+MAX_ID: int = CATALOG["limits"]["id"]
+MAX_ENGLISH: int = CATALOG["limits"]["english"]
+MAX_PATTERN: int = CATALOG["limits"]["pattern"]
+BUILTIN_IDS = {f["id"] for f in CATALOG["frames"]}
+USER_FRAME_ID = re.compile(r"^u-[a-z0-9]+(-[a-z0-9]+)*$")
+EM_DASH = "—"
+
+GUIDE = f"""A frame is a sentence you need to be able to say, with one slot for a word from the learner's own deck ("I want to go to the ___").
+Each frame has: `english` with {SLOT_MARK} where the word goes; `theme` ({", ".join(THEMES)}); `slot`, one to four kinds of word that fit
+({", ".join(CATEGORIES)}), which a note joins with a cat:: tag (note_guide); `kind`, question or statement (it decides which polite ending
+Thai takes); `verb` yes when the slot is a bare verb ("Could you ___?"), which leaves the "to" off the English; and `patterns`, how each
+language says it. A pattern is the language's own sentence with {SLOT_MARK} where the word goes ("อยากไป___"), and for a language not written
+in Latin letters ({", ".join(ROMAN_LANGUAGES)}) `roman` as well: the romanization, or for Japanese the reading in kana, with {SLOT_MARK} in the same place.
+Write everyday polite speech, not formal. Leave out a frame the language can only say by changing the slot word (a verb or adjective that
+needs a form, a noun that takes a case or an article by gender): the slot is a word as it is written in its note, with the pattern's own
+words around it. Base a frame on a pattern the learner's phrase notes already show, or one you are sure of, and say which. Show the learner the
+frames before calling add_frames; a pattern is not checked by a speaker of the language. The learner's new frames reach Franki at its next sync,
+and Franki adds the cards with Add now in Deck options, Skill cards."""
+
+
+# ---- the rules (the app's userFrames.ts) ----
+
+
+def _count(s: str, mark: str) -> int:
+    return s.count(mark)
+
+
+def _roman_name(language: str) -> str:
+    return "reading" if language == "ja" else "romanization"
+
+
+def _english_ok(v: Any) -> bool:
+    return isinstance(v, str) and bool(v.strip()) and len(v) <= MAX_ENGLISH and _count(v, "{}") == 1 and EM_DASH not in v
+
+
+def _slot_problem(v: Any) -> str | None:
+    if not isinstance(v, list) or not v or len(v) > 4:
+        return "Choose one to four kinds of word for the slot."
+    if not all(c in CATEGORIES for c in v) or len(set(v)) != len(v):
+        return "The slot takes each kind of word once, from the list."
+    return None
+
+
+def pattern_problems(language: str, p: Any) -> list[str]:
+    """Why a pattern in `language` can't be used; none when it can."""
+    if language not in LANGUAGES:
+        return [f'"{language}" is not a language Franki has.']
+    if not isinstance(p, dict):
+        return ["The pattern is missing."]
+    out: list[str] = []
+    text = p.get("text")
+    if not isinstance(text, str) or not text.strip():
+        out.append("The pattern needs text.")
+    else:
+        if _count(text, GAP) != 1:
+            out.append(f"The pattern needs {SLOT_MARK} once, where the word goes.")
+        if len(text) > MAX_PATTERN:
+            out.append(f"The pattern is longer than {MAX_PATTERN} characters.")
+        if EM_DASH in text:
+            out.append("The pattern has an em dash. Use a period, comma or parentheses.")
+    roman = p.get("roman")
+    if roman is None or roman == "":
+        if language in ROMAN_LANGUAGES:
+            out.append("The reading in kana is missing." if language == "ja" else "The romanization is missing.")
+    elif not isinstance(roman, str) or _count(roman, GAP) != 1:
+        out.append(f"The {_roman_name(language)} needs {SLOT_MARK} once, in the same place.")
+    elif len(roman) > MAX_PATTERN or EM_DASH in roman:
+        out.append(f"The {_roman_name(language)} is too long or has an em dash.")
+    if "english" in p and not _english_ok(p["english"]):
+        out.append(f"The English for this language needs {{}} once and no more than {MAX_ENGLISH} characters.")
+    if "slot" in p and (problem := _slot_problem(p["slot"])):
+        out.append(problem)
+    if "kind" in p and p["kind"] not in ("question", "statement"):
+        out.append("Kind is a question or a statement.")
+    for flag in ("verb", "participle"):
+        if flag in p and not isinstance(p[flag], bool):
+            out.append(f"{flag} is yes or no.")
+    return out
+
+
+def frame_problems(f: Any, taken: set[str]) -> list[str]:
+    """Why a frame can't be used, given the ids already taken; none when it can."""
+    if not isinstance(f, dict):
+        return ["The frame is missing."]
+    out: list[str] = []
+    fid = f.get("id")
+    if not isinstance(fid, str) or not USER_FRAME_ID.match(fid) or len(fid) > MAX_ID:
+        out.append(f'The id is "u-" and lowercase words joined by hyphens, up to {MAX_ID} characters.')
+    elif fid in taken:
+        out.append(f"The id {fid} is already used.")
+    if f.get("theme") not in THEMES:
+        out.append(f"The theme is one of: {', '.join(THEMES)}.")
+    if not _english_ok(f.get("english")):
+        out.append(f"The English needs {SLOT_MARK} once, where the word goes, and no more than {MAX_ENGLISH} characters.")
+    if problem := _slot_problem(f.get("slot")):
+        out.append(problem)
+    if f.get("kind") not in ("question", "statement"):
+        out.append("Kind is a question or a statement.")
+    for flag in ("verb", "participle"):
+        if flag in f and not isinstance(f[flag], bool):
+            out.append(f"{flag} is yes or no.")
+    patterns = f.get("patterns")
+    if not isinstance(patterns, dict) or not patterns:
+        out.append("Add the pattern for at least one language.")
+    else:
+        for language, p in patterns.items():
+            out.extend(f"{language}: {m}" for m in pattern_problems(language, p))
+    return out
+
+
+def _clean_pattern(p: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {"text": p["text"]}
+    if isinstance(p.get("roman"), str) and p["roman"]:
+        out["roman"] = p["roman"]
+    if isinstance(p.get("english"), str):
+        out["english"] = p["english"]
+    if isinstance(p.get("slot"), list):
+        out["slot"] = p["slot"]
+    if p.get("kind") in ("question", "statement"):
+        out["kind"] = p["kind"]
+    for flag in ("verb", "participle"):
+        if isinstance(p.get(flag), bool):
+            out[flag] = p[flag]
+    return out
+
+
+def parse(raw: Any) -> tuple[dict[str, Any], list[str]]:
+    """The frames in a stored value, with whatever fails the rules left out, and a line for each. Anything that isn't an object has none."""
+    out: dict[str, Any] = {"frames": [], "patterns": {}}
+    problems: list[str] = []
+    if not isinstance(raw, dict):
+        return out, problems
+    taken = set(BUILTIN_IDS)
+    for f in raw.get("frames") if isinstance(raw.get("frames"), list) else []:
+        found = frame_problems(f, taken)
+        if found:
+            problems.append(f"{f.get('id', '?') if isinstance(f, dict) else '?'}: {' '.join(found)}")
+            continue
+        taken.add(f["id"])
+        clean: dict[str, Any] = {k: f[k] for k in ("id", "theme", "english", "slot", "kind")}
+        for flag in ("verb", "participle"):
+            if f.get(flag) is True:
+                clean[flag] = True
+        clean["patterns"] = {lang: _clean_pattern(p) for lang, p in f["patterns"].items()}
+        out["frames"].append(clean)
+    if isinstance(raw.get("patterns"), dict):
+        for fid, by_language in raw["patterns"].items():
+            if fid not in BUILTIN_IDS:
+                problems.append(f"{fid}: not one of the app's frames.")
+                continue
+            if not isinstance(by_language, dict):
+                continue
+            for language, p in by_language.items():
+                found = pattern_problems(language, p)
+                if found:
+                    problems.append(f"{fid} in {language}: {' '.join(found)}")
+                    continue
+                out["patterns"].setdefault(fid, {})[language] = _clean_pattern(p)
+    return out, problems
+
+
+def make_id(english: str, taken: set[str]) -> str:
+    """An id for a new frame from its English, one `taken` doesn't have (the app's `makeUserFrameId`)."""
+    text = re.sub(r"\{\}|___", " ", english).lower()
+    text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    words = [w for w in re.sub(r"[^a-z0-9]+", " ", text).strip().split(" ") if w]
+    base = re.sub(r"-+$", "", f"u-{'-'.join(words) or 'frame'}"[: MAX_ID - 3])
+    if not USER_FRAME_ID.match(base):
+        base = "u-frame"
+    fid, n = base, 2
+    while fid in taken:
+        fid = f"{base}-{n}"
+        n += 1
+    return fid
+
+
+def language_code(value: str) -> str:
+    """A language's code from its code or its name ("th", "thai"); empty for none."""
+    named = value.strip().lower()
+    if named in LANGUAGES:
+        return named
+    return next((code for code, name in LANGUAGES.items() if name == named), "")
+
+
+# ---- the tools ----
+
+
+def _norm_english(s: Any) -> Any:
+    """The English as stored: `{}` where the word goes, from what a person writes (___)."""
+    return s.replace(SLOT_MARK, "{}", 1) if isinstance(s, str) and "{}" not in s else s
+
+
+def _norm_pattern(s: Any) -> Any:
+    """A pattern or its romanization as stored: one `_`, from ___ as a person writes it."""
+    return s.replace(SLOT_MARK, GAP, 1) if isinstance(s, str) and SLOT_MARK in s else s
+
+
+def _normalized(f: dict[str, Any]) -> dict[str, Any]:
+    out = dict(f)
+    if "english" in out:
+        out["english"] = _norm_english(out["english"])
+    patterns = out.get("patterns")
+    if isinstance(patterns, dict):
+        fixed: dict[str, Any] = {}
+        for language, p in patterns.items():
+            if isinstance(p, dict):
+                q = dict(p)
+                for k in ("text", "roman"):
+                    if k in q:
+                        q[k] = _norm_pattern(q[k])
+                if "english" in q:
+                    q["english"] = _norm_english(q["english"])
+                fixed[language_code(language) or language] = q
+            else:
+                fixed[language] = p
+        out["patterns"] = fixed
+    return out
+
+
+def _stored(col: Collection) -> dict[str, Any]:
+    raw = col.get_config(USER_FRAMES_KEY, None)
+    return raw if isinstance(raw, dict) else {}
+
+
+def _save(col: Collection, data: dict[str, Any]) -> None:
+    if data["frames"] or data["patterns"]:
+        col.set_config(USER_FRAMES_KEY, data)
+    else:
+        col.remove_config(USER_FRAMES_KEY)
+
+
+def _listed(data: dict[str, Any], language: str) -> list[dict[str, Any]]:
+    """Every frame, the app's and the learner's, with how `language` says it (or none) when a language is given."""
+    out: list[dict[str, Any]] = []
+    for f in CATALOG["frames"]:
+        patterns = {lang: dict(by[f["id"]]) for lang, by in CATALOG["patterns"].items() if f["id"] in by}
+        for lang, p in data["patterns"].get(f["id"], {}).items():
+            patterns[lang] = {**p, "replaced": True} if lang in patterns else dict(p)
+        out.append({**f, "user": False, "patterns": patterns})
+    out.extend({**f, "user": True} for f in data["frames"])
+    if language:
+        for item in out:
+            item["pattern"] = item.pop("patterns").get(language)
+    return out
+
+
+def register(server: MCPServer, cm: CollectionManager) -> None:
+    """The frame tools: list_frames, suggest_frames, add_frames and remove_frames."""
+
+    @server.tool(annotations=READ)
+    async def list_frames(language: str = "") -> dict[str, Any]:
+        """Every Sentence frame: the app's own and the ones the learner added. A frame has an id, a theme, its `english` ({} where the
+        word goes), the kinds of word its `slot` takes (a note joins a kind with a cat:: tag), question or statement, and how each language
+        says it. With a language (a code, th, or its name, thai) each frame has that language's `pattern` instead, null where it lacks one,
+        so you can see which frames a language still needs. `problems` says what was left out of the learner's saved frames and why."""
+        code = language_code(language) if language else ""
+        if language and not code:
+            raise ToolError(f'"{language}" is not a language Franki has. Use a code or a name: {", ".join(f"{c} ({n})" for c, n in LANGUAGES.items())}.')
+        data, problems = parse(await cm.read(_stored))
+        return {"language": code or None, "themes": THEMES, "kinds_of_word": list(CATEGORIES), "frames": _listed(data, code), "problems": problems}
+
+    @server.tool(annotations=READ)
+    async def suggest_frames(language: str, limit: int = 60) -> dict[str, Any]:
+        """Where to look for new frames in a language: its phrase notes (PartOfSpeech phrase) with their meaning and an example, the frames
+        it already has, and how to write one (`guide`). Read the phrases for patterns with a slot, such as "ไม่ใส่ผักชี" or "下さい", and propose
+        frames from them; the learner reviews them, and add_frames saves the ones they approve. Nothing is saved here."""
+        code = language_code(language)
+        if not code:
+            raise ToolError(f'"{language}" is not a language Franki has. Use a code or a name: {", ".join(f"{c} ({n})" for c, n in LANGUAGES.items())}.')
+        name = LANGUAGES[code]
+
+        def look(col: Collection) -> tuple[int, list[dict[str, Any]]]:
+            ids = col.find_notes(f'"note:Omnilanguage" "Language:{name}" "PartOfSpeech:phrase" -tag:skill')
+            found = []
+            for nid in list(ids)[: max(1, min(limit, 200))]:
+                n = col.get_note(nid)
+                strip = lambda f: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", n[f] if f in n else "")).strip()  # noqa: E731
+                found.append({"note_id": nid, "entry": strip("Entry"), "meaning": strip("Meaning"), "example": strip("Context")})
+            return len(ids), found
+
+        total, notes = await cm.read(look)
+        data, problems = parse(await cm.read(_stored))
+        have = [{"id": f["id"], "english": f["english"], "pattern": f["pattern"]["text"] if f["pattern"] else None} for f in _listed(data, code)]
+        return {
+            "language": code, "phrase_notes_total": total, "phrase_notes": notes,
+            "frames": have, "problems": problems, "guide": GUIDE,
+        }
+
+    @server.tool(annotations=WRITE)
+    async def add_frames(frames: list[dict[str, Any]] | None = None, patterns: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Saves frames the learner approved, in their collection (a sync carries them to Franki). `frames` are new ones: {english ("I want to
+        see ___."), theme, slot (kinds of word), kind (question or statement), patterns: {language code: {text ("อยากเจอ___"), roman ("yàak
+        jəəi ___", for a language not in Latin letters)}}, verb and participle only when they apply}. The id is made from the English unless
+        you give one ("u-" then words); a frame with an id that is already saved replaces it. `patterns` adds or replaces how a language says
+        one of the app's own frames: {frame id: {language code: {text, roman}}}. Everything is checked first and nothing is saved if any frame
+        is wrong; the error says what to fix. list_frames shows the ids and kinds of word; suggest_frames has the rules and the phrase
+        notes to base a frame on. The cards come when the learner taps Add now in Franki's Deck options, Skill cards."""
+        if not frames and not patterns:
+            raise ToolError("Give frames, patterns, or both. suggest_frames says how to write them.")
+        if patterns is not None and not isinstance(patterns, dict):
+            raise ToolError("patterns is an object from a frame id to a language code to a pattern.")
+
+        def save(col: Collection) -> dict[str, Any]:
+            data, _ = parse(_stored(col))
+            taken = set(BUILTIN_IDS) | {f["id"] for f in data["frames"]}
+            replaced: list[str] = []
+            saved: list[str] = []
+            errors: list[str] = []
+            for i, raw in enumerate(frames or []):
+                f = _normalized(raw) if isinstance(raw, dict) else raw
+                if isinstance(f, dict) and not f.get("id") and isinstance(f.get("english"), str):
+                    f["id"] = make_id(f["english"], taken)
+                fid = f.get("id") if isinstance(f, dict) else None
+                own = {x["id"] for x in data["frames"]}
+                problems = frame_problems(f, taken - ({fid} if fid in own else set()))
+                if problems:
+                    errors.append(f"Frame {i + 1} ({fid or 'no id'}): {' '.join(problems)}")
+                    continue
+                if fid in own:
+                    replaced.append(fid)
+                data["frames"] = [x for x in data["frames"] if x["id"] != fid] + [f]
+                taken.add(fid)
+                saved.append(fid)
+            for fid, by_language in (patterns or {}).items():
+                if fid not in BUILTIN_IDS:
+                    errors.append(f"{fid}: not one of the app's frames. list_frames has them.")
+                    continue
+                for language, p in (by_language if isinstance(by_language, dict) else {}).items():
+                    code = language_code(language) or language
+                    q = {k: (_norm_pattern(v) if k in ("text", "roman") else v) for k, v in p.items()} if isinstance(p, dict) else p
+                    problems = pattern_problems(code, q)
+                    if problems:
+                        errors.append(f"{fid} in {code}: {' '.join(problems)}")
+                        continue
+                    data["patterns"].setdefault(fid, {})[code] = q
+            if errors:
+                raise ToolError("Nothing was saved. " + " ".join(errors))
+            clean, problems = parse(data)
+            if problems:
+                raise ToolError("Nothing was saved. " + " ".join(problems))
+            _save(col, clean)
+            return {"saved": saved, "replaced": replaced, "patterns_saved": sorted(patterns or {}), "frames_total": len(clean["frames"])}
+
+        out = await cm.write(save)
+        out["next"] = "Franki reads these at its next sync. Add the cards with Add now in Deck options, Skill cards (they start suspended and come two at a time)."
+        return out
+
+    @server.tool(annotations=WRITE)
+    async def remove_frames(ids: list[str], language: str = "") -> dict[str, Any]:
+        """Removes frames the learner added, by id (list_frames shows `user` for each). With a language, only that language's pattern goes: the
+        frame stays if it has another language's. An id of one of the app's own frames removes the learner's replacement patterns for it,
+        for that language or all, and the app's pattern comes back; the app's own frames can't be removed. A card already added stays in the
+        deck until it is deleted from Skill cards. Nothing is saved if an id is not found."""
+        code = language_code(language) if language else ""
+        if language and not code:
+            raise ToolError(f'"{language}" is not a language Franki has.')
+
+        def save(col: Collection) -> dict[str, Any]:
+            data, _ = parse(_stored(col))
+            mine = {f["id"] for f in data["frames"]}
+            missing = [i for i in ids if i not in mine and i not in data["patterns"]]
+            if missing:
+                raise ToolError(f"Nothing was removed. Not among the frames you added or replaced: {', '.join(missing)}.")
+            removed: list[str] = []
+            for fid in ids:
+                if fid in mine:
+                    frame = next(f for f in data["frames"] if f["id"] == fid)
+                    if code and set(frame["patterns"]) - {code}:
+                        frame["patterns"].pop(code, None)
+                    else:
+                        data["frames"] = [f for f in data["frames"] if f["id"] != fid]
+                    removed.append(fid)
+                elif fid in data["patterns"]:
+                    if code:
+                        data["patterns"][fid].pop(code, None)
+                        if not data["patterns"][fid]:
+                            del data["patterns"][fid]
+                    else:
+                        del data["patterns"][fid]
+                    removed.append(fid)
+            _save(col, data)
+            return {"removed": removed, "frames_total": len(data["frames"])}
+
+        return await cm.write(save)

@@ -63,6 +63,8 @@ export interface Frame {
   /** Stable: it is written into the card (`frames-<language>-<id>`). */
   id: string;
   theme: FrameThemeId;
+  /** Added by the owner (userFrames.ts) and not part of the app: it can be edited and removed. */
+  user?: boolean;
   /** The English the learner is asked to say it from. `{}` is where the slot word's meaning goes. */
   english: string;
   /** The categories of word that fit the slot. */
@@ -74,7 +76,7 @@ export interface Frame {
   participle?: boolean;
 }
 
-export const FRAMES: readonly Frame[] = [
+const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'go-to', theme: 'go', english: 'I want to go to the {}.', slot: ['place'], kind: 'statement' },
   { id: 'where-is', theme: 'go', english: 'Where is the {}?', slot: ['place', 'thing'], kind: 'question' },
   { id: 'do-you-have', theme: 'order', english: 'Do you have any {}?', slot: ['thing', 'food'], kind: 'question' },
@@ -109,6 +111,14 @@ export const FRAMES: readonly Frame[] = [
   { id: 'call-in-thai', theme: 'help', english: 'What do you call the {} in Thai?', slot: ['thing', 'food', 'place'], kind: 'question' },
 ];
 
+/**
+ * The frames in use: the app's own (`BUILTIN_FRAMES`) and the owner's added ones (userFrames.ts), which replace them
+ * in place through `replaceFrames` once the collection is read, so every module that holds `FRAMES` sees the change.
+ */
+const liveFrames: Frame[] = [...BUILTIN_FRAMES];
+export const FRAMES: readonly Frame[] = liveFrames;
+export const builtinFrameIds = (): string[] => BUILTIN_FRAMES.map((f) => f.id);
+
 /** What a frames step's id starts with: `frames-<language>-<frame id>`, written into its card. */
 export const FRAMES_STEP_PREFIX = 'frames-';
 
@@ -142,7 +152,34 @@ export interface FramePattern {
   participle?: boolean;
 }
 
-export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES };
+/** The patterns the app ships, by language and frame. */
+export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES };
+
+const livePatterns: Partial<Record<Language, Record<string, FramePattern>>> = { th: { ...THAI_FRAMES }, ja: { ...JAPANESE_FRAMES } };
+export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = livePatterns;
+
+const listeners = new Set<() => void>();
+
+/** Calls `listener` whenever the frames in use are replaced (skills.ts rebuilds its steps). Returns the way to stop. */
+export function onFramesChanged(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** The built-in frames in use again, or with the owner's added (userFrames.ts `applyUserFrames`): every holder of `FRAMES` and `FRAME_PATTERNS` sees it. */
+export function replaceFrames(frames: readonly Frame[], patterns: Partial<Record<Language, Record<string, FramePattern>>>): void {
+  liveFrames.length = 0;
+  liveFrames.push(...frames);
+  for (const k of Object.keys(livePatterns)) delete livePatterns[k as Language];
+  Object.assign(livePatterns, patterns);
+  listeners.forEach((l) => l());
+}
+
+/** The app's own frames and patterns, copied, for `applyUserFrames` to add to. */
+export const builtinFrames = (): { frames: Frame[]; patterns: Partial<Record<Language, Record<string, FramePattern>>> } => ({
+  frames: [...BUILTIN_FRAMES],
+  patterns: Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, p]) => [l, { ...p }])) as Partial<Record<Language, Record<string, FramePattern>>>,
+});
 
 /** A polite ending said after a sentence. */
 export interface Ending { text: string; roman: string }

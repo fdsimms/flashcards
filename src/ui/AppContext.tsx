@@ -42,6 +42,7 @@ import { noteAddedAt } from '../core/cram';
 import { ankiToday } from '../core/order';
 import { reviewOpen } from './reviewOpen';
 import { useSync } from './useSync';
+import { useUserFrames } from './useUserFrames';
 import { useUndo, type UndoState } from './useUndo';
 import { useWrittenPoints } from './useWrittenPoints';
 import { DECKS_PATH, TODAY_PATH } from './tabPaths';
@@ -193,6 +194,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useQuietRefresh(refresh);
   useCramCap(repo, decks);
   useDailyGoals(repo, decks, refresh);
+  useUserFrames(repo, decks);
   const wanikani = useWaniKani(repo, dayStartsAtHour, reader.api);
   const undo = useUndo(repo, syncing, refresh);
 
