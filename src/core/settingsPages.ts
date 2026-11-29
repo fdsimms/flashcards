@@ -22,7 +22,7 @@ export interface SettingsPageInfo {
 /** In the order Settings lists them: the tab bar's. */
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { id: 'today', title: 'Today', summary: 'Study reminder, vacation mode' },
-  { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, deck options' },
+  { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, deck options, Check Database' },
   { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
   { id: 'lessons', title: 'Lessons', summary: 'Narrator, waiting for and hearing your answers, Thai polite ending' },
   { id: 'practice', title: 'Practice', summary: 'Daily extras, stroke order' },
@@ -92,6 +92,9 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'furigana', page: 'decks', label: 'Furigana', keywords: ['kanji', 'reading', 'japanese', 'ruby'], route: '/furigana' },
   { id: 'scheduling', page: 'decks', label: 'Scheduling', keywords: ['next day starts', 'day start', 'rollover', 'learn ahead', 'time limit', 'timebox', 'review limit', 'parent limits', 'load balancer'], route: '/scheduling' },
   { id: 'noteTypes', page: 'decks', label: 'Note types', keywords: ['card types', 'templates', 'styling', 'css', 'front', 'back', 'models', 'layout'], route: '/note-types' },
+  { id: 'checkDatabase', page: 'decks', label: 'Check Database', keywords: ['check database', 'repair', 'fix', 'corrupt', 'integrity', 'problems'], route: '/check-database' },
+  { id: 'checkMedia', page: 'decks', label: 'Check Media', keywords: ['media', 'images', 'sounds', 'audio files', 'unused files', 'missing files', 'pictures'], route: '/check-media' },
+  { id: 'emptyCards', page: 'decks', label: 'Empty Cards', keywords: ['empty cards', 'blank cards', 'delete cards', 'clean up'], route: '/empty-cards' },
 
   { id: 'readerOn', page: 'read', label: 'Server', keywords: ['read & listen', 'passphrase', 'sign in', 'turn on', 'turn off', 'texts', 'stories', 'server', 'share counts', 'crams', 'dundundun'], route: '/read-settings' },
   { id: 'readListening', page: 'read', label: 'Reading and listening', keywords: ['read & listen', 'voices', 'highlight', 'slow', 'meanings', 'word forms', 'explain', 'lock screen', 'dynamic island', 'offline', 'download'], route: '/read-listening' },

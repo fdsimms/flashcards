@@ -1,0 +1,30 @@
+{
+ "setup": [
+  "update notes set flds = '<b>น้ำ</b>' || char(31) || '' where id = 1794408858015",
+  "update notes set flds = '{{c1::Lima}} is the capital of Peru' || char(31) || '' where id = 1794408858031",
+  "update notes set flds = '' || char(31) || 'Santiago' where id = 1794408858017"
+ ],
+ "notes": [
+  {
+   "note": 1794408858015,
+   "cards": [
+    1794408858017
+   ],
+   "allEmpty": false
+  },
+  {
+   "note": 1794408858017,
+   "cards": [
+    1794408858019
+   ],
+   "allEmpty": true
+  },
+  {
+   "note": 1794408858031,
+   "cards": [
+    1794408858031
+   ],
+   "allEmpty": false
+  }
+ ]
+}

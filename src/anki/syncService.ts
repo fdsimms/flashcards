@@ -154,16 +154,17 @@ export async function syncNow(
   repo: Repo & AnkiLink,
   choose: (q: FullSyncQuestion) => Promise<'download' | 'upload' | null>,
   onProgress?: (p: SyncProgress) => void,
+  force?: 'upload' | 'download',
 ): Promise<SyncReport> {
   try {
-    return await syncOnce(repo, choose, onProgress);
+    return await syncOnce(repo, choose, onProgress, force);
   } catch (e) {
     // A one-off hiccup (a file or database briefly busy, a dropped request) mostly works a moment
     // later, and a failure recorded now shows as a banner until the next run clears it. So a
     // retryable failure is tried once more before it's recorded.
     if (!isRetryable(e)) throw e;
     await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
-    return await syncOnce(repo, choose, onProgress);
+    return await syncOnce(repo, choose, onProgress, force);
   }
 }
 
@@ -174,6 +175,7 @@ async function syncOnce(
   repo: Repo & AnkiLink,
   choose: (q: FullSyncQuestion) => Promise<'download' | 'upload' | null>,
   onProgress?: (p: SyncProgress) => void,
+  force?: 'upload' | 'download',
 ): Promise<SyncReport> {
   // A thousand-file sync reports far more often than a screen needs to redraw.
   const progress = onProgress && throttledProgress(onProgress);
@@ -213,6 +215,7 @@ async function syncOnce(
       },
       syncMedia: (usn, report) => syncMedia(client, repo.mediaSyncState(), { exists: hasMedia, write: writeMedia, remove: removeMedia, read: readMedia }, usn, report),
       choose,
+      force,
     });
     await repo.saveSyncSettings({
       lastSyncAt: report.collection === 'cancelled' ? settings.lastSyncAt : new Date().toISOString(),

@@ -9,7 +9,7 @@ import { SyncClient } from '../../../src/anki/sync/client';
 import {
   downloadCollection, markDownloaded, prepareForUpload, syncCollection, uploadCollection,
 } from '../../../src/anki/sync/collectionSync';
-import { pullMedia, syncMedia, type MediaState } from '../../../src/anki/sync/mediaSync';
+import { PENDING_DELETION, pullMedia, syncMedia, type MediaState } from '../../../src/anki/sync/mediaSync';
 import { sha1Hex } from '../../../src/anki/sha1';
 import { addAnkiNote, ankiDeckId, ankiNoteType, deleteAnkiNotes, editAnkiNote, moveAnkiNote } from '../../../src/anki/noteWrites';
 import {
@@ -160,6 +160,11 @@ function franki(server: AnkiServer, collated: boolean) {
       pending.set(name, sha1Hex(bytes));
     },
     pendingMedia: () => [...pending.keys()],
+    /** A file Check Media found unused, deleted as it deletes one: gone here, its deletion waiting to be sent. */
+    deleteMedia(name: string) {
+      this.mediaFolder().remove(name);
+      pending.set(name, PENDING_DELETION);
+    },
     mediaFile: (n: string) => readFileSync(join(mediaDir, n), 'utf8'),
     /** Adds, edits and deletes notes as the note editor does (noteWrites.ts). */
     async editNotes() {
@@ -477,6 +482,20 @@ for (const collated of [true, false]) {
       const again = await me.sync();
       if (again.kind === 'downloadNeeded') await me.download();
       expect(await me.syncMedia(again.mediaUsn)).toEqual({ downloaded: 0, deleted: 0, skipped: [], uploaded: 0 });
+    });
+
+    it('sends the deletion of a file Check Media found unused, which Anki then no longer has', async () => {
+      await me.addMedia('franki-unused.txt', 'nobody uses this');
+      let r = await me.sync();
+      if (r.kind === 'downloadNeeded') await me.download();
+      await me.syncMedia(r.mediaUsn);
+      expect(desktop.run('media-sync', '+', 'read-media', 'franki-unused.txt').read).toBe('nobody uses this');
+      me.deleteMedia('franki-unused.txt');
+      r = await me.sync();
+      if (r.kind === 'downloadNeeded') await me.download();
+      expect((await me.syncMedia(r.mediaUsn)).uploaded).toBe(1);
+      expect(me.pendingMedia()).toEqual([]);
+      expect(desktop.run('media-sync', '+', 'read-media', 'franki-unused.txt').read).toBeNull();
     });
 
     it(collated

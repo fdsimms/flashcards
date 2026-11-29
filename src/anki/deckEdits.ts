@@ -32,8 +32,8 @@ const DEFAULT_DECK = 1;
 const NEW_COMMON = new MessageWriter().uint(COMMON.studyCollapsed, 1).uint(COMMON.browserCollapsed, 1).finish();
 const NEW_KIND = new MessageWriter().bytes(KIND.normal, new MessageWriter().uint(NORMAL.configId, 1).finish()).finish();
 
-const humanName = (native: string) => native.split('\x1f').join('::');
-const isFiltered = (kind: Uint8Array) => decodeMessage(kind).has(KIND.filtered);
+export const humanName = (native: string) => native.split('\x1f').join('::');
+export const isFiltered = (kind: Uint8Array) => decodeMessage(kind).has(KIND.filtered);
 
 interface DeckRowRaw { id: number; name: string; kind: Uint8Array }
 
@@ -63,8 +63,9 @@ export async function newDeckId(db: SyncDb, nowMs: number): Promise<number> {
   return Number(r!.id);
 }
 
-async function insertNormalDeck(db: SyncDb, native: string, now: Date): Promise<void> {
-  const id = await newDeckId(db, now.getTime());
+/** Adds a normal deck called `native` (unsent), with `id` when given (Check Database recovering a deck its cards name), else a new one. */
+export async function insertNormalDeck(db: SyncDb, native: string, now: Date, id?: number): Promise<void> {
+  id ??= await newDeckId(db, now.getTime());
   await db.run('INSERT INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ?, ?)', id, native, Math.floor(now.getTime() / 1000), NEW_COMMON, NEW_KIND);
 }
 

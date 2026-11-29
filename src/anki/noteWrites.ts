@@ -99,7 +99,8 @@ async function takeNewPosition(db: SyncDb, nowSecs: number): Promise<number> {
   return pos;
 }
 
-async function addCards(db: SyncDb, nid: number, did: number, ords: number[], now: Date): Promise<{ ord: number; id: number }[]> {
+/** New cards for templates `ords` of a note, at the next new-card position, as Anki's `add_generated_cards` adds them. */
+export async function addCards(db: SyncDb, nid: number, did: number, ords: number[], now: Date): Promise<{ ord: number; id: number }[]> {
   if (!ords.length) return [];
   const nowSecs = Math.floor(now.getTime() / 1000);
   const due = await takeNewPosition(db, nowSecs);
@@ -199,6 +200,17 @@ export async function moveAnkiNote(db: SyncDb, nid: number, deckId: number, now:
       const due = c.odue !== 0 ? c.odue : c.due;
       const queue = c.queue >= 0 ? queueForType(c.type, due) : c.queue;
       await db.run('UPDATE cards SET did = ?, odid = 0, odue = 0, due = ?, queue = ?, mod = ?, usn = -1 WHERE id = ?', deckId, due, queue, nowSecs, c.id);
+    }
+    await db.run('UPDATE col SET mod = ?', now.getTime());
+  });
+}
+
+/** Deletes cards (Empty Cards), leaving the graves sync sends so Anki deletes them too; their notes stay. Review history stays, as in Anki. */
+export async function deleteAnkiCards(db: SyncDb, cids: number[], now: Date): Promise<void> {
+  await db.transaction(async () => {
+    for (const cid of cids) {
+      await db.run('DELETE FROM cards WHERE id = ?', cid);
+      await db.run('INSERT OR REPLACE INTO graves (usn, oid, type) VALUES (-1, ?, ?)', cid, GRAVE.card);
     }
     await db.run('UPDATE col SET mod = ?', now.getTime());
   });

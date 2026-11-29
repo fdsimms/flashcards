@@ -54,6 +54,8 @@ export interface SyncDeps {
   onProgress?: (p: SyncProgress) => void;
   /** Asks which side to keep; null cancels. Automatic syncs that can't ask return null. */
   choose(q: FullSyncQuestion): Promise<'download' | 'upload' | null>;
+  /** A one-way full sync asked for on purpose (Settings, Sync): this phone's collection replaces the server's, or the server's this phone's, without merging. */
+  force?: 'upload' | 'download';
 }
 
 export interface SyncReport {
@@ -80,6 +82,22 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
 
 async function syncTheCollection(deps: SyncDeps): Promise<{ report: SyncReport; mediaUsn: number }> {
   let outcome: SyncOutcome;
+  if (deps.force) {
+    // Asked for on purpose: no merge. The upload moves the schema time (prepareForUpload), so every
+    // other device then has to take the server's collection, as after Anki's own forced full sync.
+    const meta = await serverMeta(deps.client);
+    const report: SyncReport = { collection: deps.force === 'upload' ? 'uploaded' : 'downloaded', sent: 0 };
+    if (deps.force === 'upload') {
+      if (!(await deps.hasCollection())) throw new SyncError('server', "There's no collection on this phone to upload. Sync to download the server's first.");
+      deps.onProgress?.({ phase: 'upload' });
+      await deps.upload();
+    } else {
+      if (meta.empty) return { report: { collection: 'serverEmpty', sent: 0 }, mediaUsn: 0 };
+      deps.onProgress?.({ phase: 'download', bytes: 0 });
+      await deps.download();
+    }
+    return { report, mediaUsn: meta.media_usn ?? 0 };
+  }
   if (!(await deps.hasCollection())) {
     const meta = await serverMeta(deps.client);
     if (meta.empty) return { report: { collection: 'serverEmpty', sent: 0 }, mediaUsn: 0 };

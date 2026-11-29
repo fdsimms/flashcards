@@ -30,6 +30,8 @@ Run your own Anki sync server ([server/README.md](server/README.md) sets one up 
 
 New, renamed and deleted decks, deck options, note types and tags are merged the way Anki merges them. (On a build made before that was added, Franki sends its answers and then downloads the whole collection instead, so nothing is lost.) When the two collections can't be merged at all (the first sync, or after a field was added to a note type, which makes Anki upload), Franki downloads the server's, and asks first if that would lose answers given in Franki.
 
+Settings, Sync has **Upload Franki's collection** and **Download the server's collection**, Anki's one-way sync for when you want one side to win: each replaces the other side's collection whole (images and sounds stay), after asking.
+
 ### By file
 
 Everything happens on the phone, with AnkiMobile.
@@ -54,6 +56,11 @@ Browse's **…** menu has Anki's upkeep tools, each showing what it would change
 - **Tags**: every tag with how many notes have it. Tap one to browse its notes, rename it (its subtags with it) or delete it from its notes; **Clear unused tags** takes off the tag list the ones no note has.
 
 Each is written as Anki writes it, so it syncs, and Undo takes it back.
+
+Settings, Decks and cards, **Collection upkeep** has the rest of Anki's Tools menu:
+- **Check Database** syncs, then finds and fixes problems in the collection as Anki's does (cards out of range, cards whose note or deck is gone, duplicate cards, notes with the wrong number of fields, review history out of range, ids in the future), and lists what it fixed. A fix that only a full sync can carry makes the next sync ask which collection to keep, as in Anki. A note whose note type is gone it leaves for Anki on a computer.
+- **Check Media** syncs, then lists the images and sounds no note uses, which **Delete** removes here and, at their next sync, on your other devices, and the ones notes use that aren't on the phone, whose notes it can tag `missing-media`.
+- **Empty Cards** lists the cards whose front would show nothing now (a reverse card after its Back was cleared, a cloze taken out) and deletes them, keeping the notes and their review history. A note whose every card is empty keeps its first. Undo takes it back.
 
 **Filtered decks:** **New filtered deck** in the deck list's **…** menu gathers cards from any of Anki's searches into a deck of their own, as Anki's Create Filtered Deck does: one or two searches, each with a limit and one of Anki's orders, and whether answers reschedule the cards or only preview them. The search is read exactly as Anki reads it (a plain word looks in the fields only, accents and all), so the deck Franki builds is the one Anki or AnkiMobile builds when it rebuilds it. A filtered deck's menu has **Rebuild**, **Empty** (its cards go back to their own decks) and **Options**, its searches. The editor shows each field of the note type, and the note's deck, which you can change to move it. Select text in a field and tap **Bold**, **Italic** or **Underline** (again to undo), or **Plain text** to take formatting away; a field with formatting shows how it will look underneath. A line break is kept as one, and other formatting shows as HTML and is kept as it is. It says which cards the note makes, refuses one that makes none, and warns when another note of the type has the same first field. On a cloze note type, **Cloze 2** wraps the selected text in the next cloze number, and **Cloze 1 again** in the highest one used so far. Tags offer the collection's existing ones as you type. When adding, **Save and add another** keeps the editor open, and **Keep for next note** on a field carries its text over. **Delete note** removes it with its cards.
 

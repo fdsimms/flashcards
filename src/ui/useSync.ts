@@ -48,7 +48,7 @@ export function useSync(repo: (Repo & AnkiLink) | null, onSynced: () => void) {
    * `afterRunning`, a sync already running is waited for and then another is run, since the
    * running one may have started before the answers this caller needs sent.
    */
-  const sync = useCallback(async (opts?: { afterRunning?: boolean }): Promise<string | undefined> => {
+  const sync = useCallback(async (opts?: { afterRunning?: boolean; force?: 'upload' | 'download' }): Promise<string | undefined> => {
     if (!repo) return undefined;
     if (opts?.afterRunning) while (running.current) await over.current;
     if (running.current) return undefined;
@@ -74,7 +74,7 @@ export function useSync(repo: (Repo & AnkiLink) | null, onSynced: () => void) {
         return "Couldn't reach your server. Franki will sync once it answers.";
       }
       connection.report(origin, true);
-      return reportText(await syncNow(repo, choose, syncProgress.set));
+      return reportText(await syncNow(repo, choose, syncProgress.set, opts?.force));
     } catch (e) {
       if (origin && e instanceof SyncError && e.kind === 'network') connection.report(origin, false);
       return syncErrorText(e);
