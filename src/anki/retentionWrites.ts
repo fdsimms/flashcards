@@ -1,8 +1,9 @@
 import { fuzzSeed } from '../core/ankiFuzz';
-import { answersSinceReset, lastAnswerOf, rescheduledInterval, type RevlogEntryLite } from '../core/retentionReschedule';
+import { lastAnswerOf, rescheduledInterval, type RevlogEntryLite } from '../core/retentionReschedule';
 import { fsrsDecay } from '../core/scheduler';
-import { deckName, readDeckConfig, readDeckKind } from './collection';
-import { utf8Decode } from './protobuf';
+import { DECK_CONFIG_FIELDS as F, deckName, readDeckConfig, readDeckKind } from './collection';
+import { ignoreBeforeMs, memoryStateFromLog, type ReplayRevlog } from '../core/memoryReplay';
+import { decodeMessage, float, floats, string, utf8Decode } from './protobuf';
 import { manualRevlog, REVLOG_RESCHEDULED } from './rescheduleWrites';
 import type { SyncDb } from './sync/collectionSync';
 import { parseJson } from './sync/json';
@@ -44,8 +45,8 @@ async function targetCards(db: SyncDb, deckIds: number[]): Promise<Target[]> {
   );
 }
 
-async function revlogOf(db: SyncDb, cid: number): Promise<RevlogEntryLite[]> {
-  return db.all<RevlogEntryLite>('SELECT id, ease, type, factor, lastIvl FROM revlog WHERE cid = ? ORDER BY id', cid);
+async function revlogOf(db: SyncDb, cid: number): Promise<(RevlogEntryLite & ReplayRevlog)[]> {
+  return db.all<RevlogEntryLite & ReplayRevlog>('SELECT id, ease, ivl, type, factor, lastIvl FROM revlog WHERE cid = ? ORDER BY id', cid);
 }
 
 /** Whether rescheduling moves this card: a review, not suspended, with an answer that counts. */
@@ -63,9 +64,13 @@ async function changedDecks(db: SyncDb, presetId: number, deckId?: number): Prom
  * deck's own: what the screen asks about.
  */
 export async function countRetentionReschedule(db: SyncDb, presetId: number, deckId?: number): Promise<number> {
-  const decks = await changedDecks(db, presetId, deckId);
+  return countRescheduleIn(db, (await changedDecks(db, presetId, deckId)).map((d) => d.id));
+}
+
+/** How many cards of these decks (not their subdecks) rescheduling would move when their memory states are worked out again. */
+export async function countRescheduleIn(db: SyncDb, deckIds: number[]): Promise<number> {
   let n = 0;
-  for (const c of await targetCards(db, decks.map((d) => d.id))) if (reschedules(c, await revlogOf(db, c.id))) n++;
+  for (const c of await targetCards(db, deckIds)) if (reschedules(c, await revlogOf(db, c.id))) n++;
   return n;
 }
 
@@ -141,54 +146,101 @@ export interface RetentionResult {
  * preset's weights, maximum interval and easy days from there.
  */
 export async function applyRetentionChange(db: SyncDb, change: RetentionChange, now: Date): Promise<RetentionResult> {
-  const conf = await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', change.presetId);
-  if (!conf) return { decks: [], rescheduled: 0, changed: 0 };
-  const preset = readDeckConfig(conf.config);
-  const maxInterval = preset.maxInterval ?? 36500;
   const decks = await changedDecks(db, change.presetId, change.deckId);
-  const cards = await targetCards(db, decks.map((d) => d.id));
-  const dr = Number(change.retention.toFixed(2));
+  return updateMemoryStates(db, { ...change, decks: decks.map((d) => ({ ...d, retention: change.retention })) }, now);
+}
+
+/** Anki's `update_memory_state` for one preset: what it's given. */
+export interface MemoryUpdate {
+  /** The preset the decks now use: its weights, maximum interval, easy days, historical retention and "Ignore reviews before". */
+  presetId: number;
+  /** The decks whose cards are updated (not their subdecks), each with the desired retention its cards take. */
+  decks: { id: number; name: string; retention: number }[];
+  reschedule: boolean;
+  today: number;
+  nextDayStartSecs: number;
+  weekdayOf?: (day: number) => number;
+}
+
+/** The preset's values the update reads, its weights as the f32 Anki stores (`readDeckConfig` rounds them). */
+function presetForUpdate(config: Uint8Array) {
+  const msg = decodeMessage(config);
+  const c = readDeckConfig(config);
+  const weights = [F.fsrsParams6, F.fsrsParams5, F.fsrsParams4].map((n) => floats(msg, n)).find((w) => w.length > 0) ?? [];
+  return {
+    weights, easyDays: c.easyDays, maxInterval: c.maxInterval ?? 36500,
+    // Anki's presets always carry these; a preset written without one reads as Anki's defaults.
+    historicalRetention: float(msg, F.historicalRetention) || 0.9,
+    ignoreBeforeMs: ignoreBeforeMs(string(msg, F.ignoreRevlogsBefore) ?? ''),
+  };
+}
+
+/**
+ * Anki's `update_memory_state` (rslib's scheduler/fsrs/memory_state.rs) for the cards of `u.decks`, at home
+ * or in a filtered deck, that have a review log: each card's memory state is worked out again from its log
+ * with the preset's weights (`memoryStateFromLog`), or taken off when the log holds nothing FSRS reads, and
+ * it takes its deck's retention and the weights' decay. With `reschedule`, review cards then get new due
+ * dates as `applyRetentionChange` describes. Opens no transaction of its own.
+ */
+export async function updateMemoryStates(db: SyncDb, u: MemoryUpdate, now: Date): Promise<RetentionResult> {
+  const conf = await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', u.presetId);
+  if (!conf) return { decks: [], rescheduled: 0, changed: 0 };
+  const preset = presetForUpdate(conf.config);
+  const retentionOf = new Map(u.decks.map((d) => [d.id, d.retention]));
+  const cards = await targetCards(db, u.decks.map((d) => d.id));
   const decay = Number(fsrsDecay(preset.weights).toFixed(3));
   const nowSecs = Math.floor(now.getTime() / 1000);
+  const replay = { weights: preset.weights, nextDayAtSecs: u.nextDayStartSecs, historicalRetention: preset.historicalRetention, ignoreBeforeMs: preset.ignoreBeforeMs };
 
-  const balanced = change.reschedule && (await configValue(db, 'loadBalancerEnabled')) !== false;
-  const load = balanced ? await presetLoad(db, change.presetId, change.today, change.nextDayStartSecs) : undefined;
+  const balanced = u.reschedule && (await configValue(db, 'loadBalancerEnabled')) !== false;
+  const load = balanced ? await presetLoad(db, u.presetId, u.today, u.nextDayStartSecs) : undefined;
   // day-ms-ok: Anki adds whole days of seconds to the next day's start here too.
-  const weekdayOf = change.weekdayOf ?? ((day: number) => (new Date((change.nextDayStartSecs + (day - change.today - 1) * DAY_SECS) * 1000).getDay() + 6) % 7);
+  const weekdayOf = u.weekdayOf ?? ((day: number) => (new Date((u.nextDayStartSecs + (day - u.today - 1) * DAY_SECS) * 1000).getDay() + 6) % 7);
 
-  // Anki works through the cards by how many answers their memory state comes from, fewest first
-  // (`update_memory_state_for_cards_with_items`), which decides the load balancer's counts as it goes.
-  const withLog = await Promise.all(cards.map(async (c) => ({ card: c, revlog: await revlogOf(db, c.id) })));
-  const ordered = withLog.map((x, i) => ({ ...x, i, n: answersSinceReset(x.revlog) })).sort((a, b) => a.n - b.n || a.i - b.i);
+  // Only cards with a review log are read (`revlog_for_srs`). Anki updates the ones whose log FSRS can't
+  // use first, then the rest by how many reviews their history has, fewest first, which decides the
+  // load balancer's counts as it goes.
+  const withLog = (await Promise.all(cards.map(async (c) => ({ card: c, revlog: await revlogOf(db, c.id) })))).filter((x) => x.revlog.length > 0);
+  const worked = withLog.map((x, i) => ({ ...x, i, memory: memoryStateFromLog(x.revlog, replay) }));
+  const ordered = [
+    ...worked.filter((x) => !x.memory),
+    ...worked.filter((x) => x.memory).sort((a, b) => a.memory!.reviews - b.memory!.reviews || a.i - b.i),
+  ];
 
   let revlogId = (await db.first<{ m: number | null }>('SELECT max(id) AS m FROM revlog'))?.m ?? null;
   let rescheduled = 0;
   let changed = 0;
-  for (const { card, revlog } of ordered) {
+  for (const { card, revlog, memory } of ordered) {
     const data = readData(card.data);
-    // Only a card with a memory state is given the retention (Anki's cards with no answer to work one out from keep none).
-    if (typeof data.s !== 'number' || typeof data.d !== 'number') continue;
     const before = JSON.stringify(data);
-    data.dr = dr;
+    const dr = retentionOf.get(card.odid !== 0 ? card.odid : card.did) ?? u.decks[0]?.retention ?? 0.9;
+    data.dr = Number(dr.toFixed(2));
     data.decay = decay;
+    if (memory) {
+      data.s = roundF32(memory.stability, 4);
+      data.d = roundF32(memory.difficulty, 3);
+    } else {
+      delete data.s;
+      delete data.d;
+    }
     let next: Target = { ...card, data: JSON.stringify(data) };
     const last = lastAnswerOf(revlog);
-    if (change.reschedule && last && reschedules(card, revlog)) {
-      const elapsed = Math.floor(Math.max(0, change.nextDayStartSecs - last.at) / DAY_SECS);
+    if (u.reschedule && memory && last && reschedules(card, revlog)) {
+      const elapsed = Math.floor(Math.max(0, u.nextDayStartSecs - last.at) / DAY_SECS);
       const ivl = rescheduledInterval({
-        stability: data.s, desiredRetention: change.retention, weights: preset.weights, maxInterval,
+        stability: memory.stability, desiredRetention: dr, weights: preset.weights, maxInterval: preset.maxInterval,
         previousInterval: last.previousInterval, daysElapsed: elapsed,
         seed: fuzzSeed(String(card.id), Math.max(0, card.reps - 1)),
-        balance: load ? { today: change.today, dueByDay: load.dueByDay, todayLoad: load.todayLoad, easyDays: preset.easyDays, weekdayOf } : undefined,
+        balance: load ? { today: u.today, dueByDay: load.dueByDay, todayLoad: load.todayLoad, easyDays: preset.easyDays, weekdayOf } : undefined,
       });
-      const newDue = change.today - elapsed + ivl;
+      const newDue = u.today - elapsed + ivl;
       const dueBefore = card.odue !== 0 ? card.odue : card.due;
       if (load) {
         const was = load.dueByDay.get(dueBefore);
         if (was !== undefined) load.dueByDay.set(dueBefore, was - 1);
         load.dueByDay.set(newDue, (load.dueByDay.get(newDue) ?? 0) + 1);
-        if (dueBefore <= change.today && newDue > change.today) load.todayLoad -= 1;
-        if (dueBefore > change.today && newDue <= change.today) load.todayLoad += 1;
+        if (dueBefore <= u.today && newDue > u.today) load.todayLoad -= 1;
+        if (dueBefore > u.today && newDue <= u.today) load.todayLoad += 1;
       }
       next = card.odue !== 0 ? { ...next, ivl, odue: newDue } : { ...next, ivl, due: newDue };
       revlogId = nextRevlogId(now.getTime(), revlogId);
@@ -201,5 +253,11 @@ export async function applyRetentionChange(db: SyncDb, change: RetentionChange, 
     changed++;
   }
   await db.run(COL_MODIFIED_SQL, now.getTime());
-  return { decks: decks.map((d) => d.name), rescheduled, changed };
+  return { decks: u.decks.map((d) => d.name), rescheduled, changed };
+}
+
+/** rslib's `round_to_places` on an f32, as the card's data keeps a memory state. */
+function roundF32(v: number, places: number): number {
+  const factor = Math.fround(10 ** places);
+  return Number((Math.round(Math.fround(Math.fround(v) * factor)) / factor).toFixed(places));
 }

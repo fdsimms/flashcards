@@ -17,7 +17,8 @@ import {
 } from '../../../src/anki/writeback';
 import { ankiCollapsedDecks, setAnkiDeckCollapsed } from '../../../src/anki/deckWrites';
 import { setAnkiNoteTypeLook } from '../../../src/anki/notetypeWrites';
-import { setAnkiPresetMore } from '../../../src/anki/presetWrites';
+import { readAnkiDeckRef, setAnkiPresetMore } from '../../../src/anki/presetWrites';
+import { addAnkiPresetFor } from '../../../src/anki/presetEdits';
 import { cardRequirements } from '../../../src/core/noteTypeEdits';
 import { addAnkiDeck, removeAnkiDeck, renameAnkiDeck } from '../../../src/anki/deckEdits';
 import { review } from '../../../src/core/scheduler';
@@ -103,6 +104,11 @@ function franki(server: AnkiServer, collated: boolean) {
     collapsed: () => withDb(ankiCollapsedDecks),
     /** Sets a preset's new card order as Anki options' Display order does (setAnkiPresetMore). */
     setNewMix: (preset: number, mix: number) => withDb((db) => setAnkiPresetMore(db, preset, { newMix: mix }, new Date())),
+    /** Makes a preset with Anki's defaults and moves a deck to it, as the Presets page's New preset does (addAnkiPresetFor). */
+    addPresetFor: (name: string, deck: string) => withDb(async (db) => {
+      const ref = (await readAnkiDeckRef(db, deck))!;
+      return addAnkiPresetFor(db, name, null, ref.id, { reschedule: false, today: 0, nextDayStartSecs: Math.floor(Date.now() / 1000) }, new Date());
+    }),
     /** Changes a note type's templates and styling as the Note type screen does (setAnkiNoteTypeLook). */
     async editNoteType(name: string, edit: (nt: NoteType) => NoteType) {
       const nt = edit(importAnkiJson(buildExport(await readCollectionRows(kept))).noteTypes!.find((t) => t.name === name)!);
@@ -344,6 +350,17 @@ for (const collated of [true, false]) {
       const after = (desktop.run('dump').dump as Dump).deck_config.find((r) => r[0] === 1)!;
       const was = comparable(before[4] as string);
       expect(comparable(after[4] as string)).toEqual({ ...was, 30: ['1'] });
+    });
+
+    it('sends a preset made in Franki and the deck moved to it, which Anki then has exactly', async () => {
+      const deck = (desktop.run('dump').dump as Dump).decks.map((r) => String(r[1])).find((n) => n.includes('Trivia'))!.split('\x1f').join('::');
+      const added = await me.addPresetFor('Made in Franki', deck);
+      expect(added).not.toBeNull();
+      expect(await me.sync()).toMatchObject({ kind: 'synced' });
+      desktop.run('sync');
+      await expectSame();
+      const theirs = desktop.run('dump').dump as Dump;
+      expect(theirs.deck_config.some((r) => r[0] === added!.id && r[1] === 'Made in Franki')).toBe(true);
     });
 
     it(collated

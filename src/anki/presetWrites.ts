@@ -1,7 +1,8 @@
 import type { PresetOptions } from '../core/presetOptions';
 import { easyDaysOf, type DeckOwnChange, type PresetMore } from '../core/presetMore';
 import { DECK_CONFIG_FIELDS as F, deckName, readDeckConfig, readDeckKind } from './collection';
-import { floatField, packedFloatsField, withField, withFields, decodeMessage, type Field } from './protobuf';
+import { floatField, floats, packedFloatsField, withField, withFields, decodeMessage, type Field } from './protobuf';
+import { adjustRemainingSteps } from './presetEdits';
 import type { SyncDb } from './sync/collectionSync';
 import { COL_MODIFIED_SQL } from './writeback';
 
@@ -212,7 +213,10 @@ export async function setAnkiPresetMore(db: SyncDb, presetId: number, change: Pa
  * `onRetentionChange` runs when the retention changed, in the same transaction after the preset is
  * written, for what Anki writes into the cards then (`applyRetentionChange`, retentionWrites.ts).
  */
-export async function setAnkiPresetOptions(db: SyncDb, presetId: number, options: PresetOptions, now: Date, onRetentionChange?: () => Promise<void>): Promise<boolean> {
+export async function setAnkiPresetOptions(
+  db: SyncDb, presetId: number, options: PresetOptions, now: Date,
+  hooks: { onRetentionChange?: () => Promise<void>; onStepsAdjusted?: (cards: number) => void } = {},
+): Promise<boolean> {
   const current = await readAnkiPreset(db, presetId);
   if (!current) return false;
   const row = (await db.first<{ config: Uint8Array }>('SELECT config FROM deck_config WHERE id = ?', presetId))!;
@@ -227,6 +231,19 @@ export async function setAnkiPresetOptions(db: SyncDb, presetId: number, options
   if (!sameSteps(options.learnSteps, was.learnSteps)) set[F.learnSteps] = options.learnSteps.length ? [packedFloatsField(options.learnSteps)] : [];
   if (!sameSteps(options.relearnSteps, was.relearnSteps)) set[F.relearnSteps] = options.relearnSteps.length ? [packedFloatsField(options.relearnSteps)] : [];
   if (Object.keys(set).length === 0) return true;
-  await writeConfig(db, presetId, withFields(row.config, set), now, set[F.desiredRetention] ? onRetentionChange : undefined);
+  const next = withFields(row.config, set);
+  await writeConfig(db, presetId, next, now, async () => {
+    // As Anki's deck options do, a card partway through its steps keeps the step it had reached
+    // (`adjust_remaining_steps_in_deck`), in every deck on the preset.
+    if (set[F.learnSteps] || set[F.relearnSteps]) {
+      const steps = (c: Uint8Array) => { const m = decodeMessage(c); return { learn: floats(m, F.learnSteps), relearn: floats(m, F.relearnSteps) }; };
+      let adjusted = 0;
+      for (const d of await db.all<{ id: number; kind: Uint8Array }>('SELECT id, kind FROM decks NOT INDEXED')) {
+        if (readDeckKind(d.kind)?.configId === presetId) adjusted += await adjustRemainingSteps(db, Number(d.id), steps(row.config), steps(next), now);
+      }
+      hooks.onStepsAdjusted?.(adjusted);
+    }
+    if (set[F.desiredRetention]) await hooks.onRetentionChange?.();
+  });
   return true;
 }

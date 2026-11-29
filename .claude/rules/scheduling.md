@@ -150,11 +150,15 @@ own retention reaches its cards alone, not its subdecks', the way a preset's doe
 its own retention takes the new `dr`, and Save asks, with the count, whether to reschedule ("Reschedule
 cards on change"): review cards then get FSRS's interval at the new retention, counted from the last
 answer, fuzzed or placed by the rescheduling load balancer (`rescheduleBalancedInterval`, which differs
-from an answer's), with a Rescheduled review log row (`src/core/retentionReschedule.ts`). It reads the
-card's stored memory state where Anki recomputes it from the review log; with the weights unchanged
-they agree. **Collection-wide preferences** (Settings, Decks and cards, Scheduling: the day start, learn
-ahead, the time limit, how limits add up, the load balancer) are written into the collection's config
-(`saveCollectionPrefs`, `src/anki/collectionPrefsService.ts`) and into `CollectionSettings` at once.
+from an answer's), with a Rescheduled review log row (`src/core/retentionReschedule.ts`). **Each card's
+memory state is worked out again from its review log, as Anki does** (`memoryStateFromLog`,
+`src/core/memoryReplay.ts`: rslib's `reviews_for_fsrs`, then fsrs-rs in f32, held to
+`memory-vectors.json`), so a deck moved to a preset with other weights (Presets: choose, New, Use for
+subdecks, Remove; `src/anki/presetEdits.ts`, held to `preset-vectors.json`) has its cards' states as Anki
+would make them; a log FSRS can't read leaves the card with none. **Collection-wide preferences**
+(Settings, Decks and cards, Scheduling: the day start, learn ahead, the time limit, how limits add up, the
+load balancer) are written into the collection's config (`saveCollectionPrefs`,
+`src/anki/collectionPrefsService.ts`) and into `CollectionSettings` at once.
 
 **A Russian or Polish aspect pair starts on the same day** (`aspectPartners`, `groupPartners`, `src/core/aspectPairs.ts`): two
 verb notes that name each other in AspectPartner are partners, and in `treeQueue` a new card whose partner's card of the same

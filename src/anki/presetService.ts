@@ -32,7 +32,7 @@ export interface PresetView {
  * The preset a deck is studied with: the one `deckPresetOf` (and so the queue, through
  * `paramsForDeck`) finds for it, a deck Anki doesn't have taking its nearest Anki ancestor's.
  */
-async function presetIdOf(store: NoteStore, deck: string): Promise<number> {
+export async function presetIdOf(store: NoteStore, deck: string): Promise<number> {
   const id = deckPresetOf(deck, await store.listDeckParams())?.presetId;
   if (id === undefined) throw new PresetRefused("This deck has no Anki options to change. Its cards are studied with the options of the decks they came from.");
   if (!(await store.keptCollection())) throw new PresetRefused(NO_COLLECTION);
@@ -199,12 +199,16 @@ export async function savePreset(
   const today = ankiToday(now, H, cs.collectionCreated, cs.creationOffset);
   if (opts.reschedule && today === undefined) throw new PresetRefused("Franki doesn't know when your Anki collection was created. Sync once, then try again.");
   let reached: RetentionResult | undefined;
+  let stepsAdjusted = 0;
   const preset = await store.lockAnki(() => store.withSyncConnection(async (db) => {
-    const saved = await setAnkiPresetOptions(db, presetId, options, now, async () => {
-      reached = await applyRetentionChange(db, {
-        presetId, retention: options.desiredRetention, reschedule: opts.reschedule,
-        today: today ?? 0, nextDayStartSecs: Math.floor(nextStudyDayStart(now, H).getTime() / 1000),
-      }, now);
+    const saved = await setAnkiPresetOptions(db, presetId, options, now, {
+      onRetentionChange: async () => {
+        reached = await applyRetentionChange(db, {
+          presetId, retention: options.desiredRetention, reschedule: opts.reschedule,
+          today: today ?? 0, nextDayStartSecs: Math.floor(nextStudyDayStart(now, H).getTime() / 1000),
+        }, now);
+      },
+      onStepsAdjusted: (n) => { stepsAdjusted = n; },
     });
     return saved ? readAnkiPreset(db, presetId) : null;
   }));
@@ -227,7 +231,11 @@ export async function savePreset(
     });
   }
   await store.saveDeckParams(changed);
-  if (!reached) return { rescheduled: 0 };
+  // Cards whose steps moved, or that the new retention reached, are read in again from the collection.
+  if (!reached) {
+    if (stepsAdjusted > 0) await opts.refresh();
+    return { rescheduled: 0 };
+  }
   let franki = 0;
   if (opts.reschedule) {
     const weights = paramsForDeck(deck, params)?.weights ?? [];
@@ -236,7 +244,7 @@ export async function savePreset(
       if (moved) { await store.saveCard(moved); franki++; }
     }
   }
-  if (reached.changed > 0) await opts.refresh();
+  if (reached.changed > 0 || stepsAdjusted > 0) await opts.refresh();
   return { rescheduled: reached.rescheduled + franki };
 }
 

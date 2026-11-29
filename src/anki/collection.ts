@@ -29,7 +29,7 @@ export const DECK_CONFIG_FIELDS = {
   learnSteps: 1, relearnSteps: 2, fsrsParams4: 3, easyDays: 4, fsrsParams5: 5, fsrsParams6: 6, newPerDay: 9, reviewsPerDay: 10,
   maxInterval: 16, leechAction: 21, leechThreshold: 22, disableAutoplay: 23, capAnswerSecs: 24, showTimer: 25, skipQuestion: 26, buryNew: 27, buryReviews: 28, buryInterdayLearning: 29,
   newMix: 30, interdayLearningMix: 31, newSortOrder: 32, reviewOrder: 33, newGatherPriority: 34, questionAction: 36, desiredRetention: 37, stopTimerOnAnswer: 38,
-  secondsToShowQuestion: 41, secondsToShowAnswer: 42, answerAction: 43, waitForAudio: 44,
+  historicalRetention: 40, secondsToShowQuestion: 41, secondsToShowAnswer: 42, answerAction: 43, waitForAudio: 44, ignoreRevlogsBefore: 46,
 } as const;
 const CONFIG = DECK_CONFIG_FIELDS;
 /** Notetype.Config and Notetype.Template.Config */

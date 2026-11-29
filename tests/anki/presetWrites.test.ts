@@ -200,3 +200,19 @@ describe("a deck's own values in the kept collection", () => {
     db.close();
   });
 });
+
+describe('new steps for a preset with cards partway through them', () => {
+  it("keeps each learning card at the step it had reached, as Anki's deck options do", async () => {
+    const db = await kept();
+    const THAI = 1794408857993;
+    const LEARNING = 1794408858016;
+    await db.run('UPDATE cards SET left = 1 WHERE id = ?', LEARNING);
+    let adjusted = -1;
+    const options = { ...(await readAnkiPreset(db, THAI))!.options, learnSteps: [1, 5, 10, 30] };
+    expect(await setAnkiPresetOptions(db, THAI, options, NOW, { onStepsAdjusted: (n) => { adjusted = n; } })).toBe(true);
+    // What Anki writes for the same change (preset-vectors.json's first case): three steps left.
+    expect(adjusted).toBe(1);
+    expect(await db.first('SELECT left, usn FROM cards WHERE id = ?', LEARNING)).toEqual({ left: 3, usn: -1 });
+    db.close();
+  });
+});
