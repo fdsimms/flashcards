@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { SkillsRefused } from '../anki/skillCards';
 import { DEFAULT_SKILL_SETTINGS, type SkillSettings } from '../anki/skillSettings';
@@ -7,7 +8,7 @@ import { failureText } from '../core/failure';
 import { retrievability } from '../core/order';
 import { isInProgress } from '../core/progress';
 import { paramsForDeck } from '../core/scheduler';
-import { MIN_FILLERS } from '../tools/frames';
+import { framesIn, MIN_FILLERS } from '../tools/frames';
 import { fillersIn, frameSections, knownIn, languageOfDeck, missingByCard, SKILL_TAG, type FrameThemeSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
@@ -21,7 +22,7 @@ import { readable, space, useTheme } from './theme';
  * added and running. A frame is added with the rest of the skill cards, from Skill cards. Words for frames
  * (FrameWords.tsx) says which words feed them.
  */
-export function SentenceFrames({ deck, onWords }: { deck: string; onWords: () => void }) {
+export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string; onWords: () => void; /** Opens the editor for a new frame of the owner's own. */ onNew: () => void; /** Opens the editor for one of the owner's frames. */ onEdit: (id: string) => void }) {
   const c = useTheme();
   const { repo, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
@@ -29,6 +30,9 @@ export function SentenceFrames({ deck, onWords }: { deck: string; onWords: () =>
   const [sections, setSections] = useState<FrameThemeSection[]>([]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const busy = useRef(false);
+  // Read again when the screen comes back (a frame was saved in the editor).
+  const [shown, setShown] = useState(0);
+  useFocusEffect(useCallback(() => { setShown((n) => n + 1); }, []));
   // The deck's skill cards, read again after a switch changes (and after an undo).
   useEffect(() => {
     if (!found) return undefined;
@@ -53,7 +57,7 @@ export function SentenceFrames({ deck, onWords }: { deck: string; onWords: () =>
       if (live) { setSections(frameSections(found.language, info)); setSettings(saved.get(deck) ?? DEFAULT_SKILL_SETTINGS); }
     })().catch(() => { if (live) setSections([]); });
     return () => { live = false; };
-  }, [repo, deck, found, undo.version]);
+  }, [repo, deck, found, undo.version, shown]);
 
   // Saves the deck's settings in the collection first, then shows them; a failed save puts the old ones back.
   const setTheme = async (group: string, on: boolean) => {
@@ -72,6 +76,8 @@ export function SentenceFrames({ deck, onWords }: { deck: string; onWords: () =>
     }
   };
 
+  // The owner's frames in this language, which `shown` reads again on coming back from the editor.
+  const mine = useMemo(() => (found ? framesIn(found.language).filter((f) => f.frame.user) : []), [found, shown, sections]);
   const total = sections.reduce((n, s) => n + s.rows.length, 0);
   const added = sections.reduce((n, s) => n + s.added, 0);
   const running = sections.reduce((n, s) => n + s.running, 0);
@@ -92,8 +98,16 @@ export function SentenceFrames({ deck, onWords }: { deck: string; onWords: () =>
             <Section footer={<Help>{`A frame starts once you know ${MIN_FILLERS} words of a kind it takes. Words for frames shows what you have.`}</Help>}>
               <Group>
                 <NavRow first label="Words for frames" detail="Which words each kind of frame uses" onPress={onWords} />
+                <NavRow label="New frame" detail="Add a sentence pattern of your own" icon={{ name: 'plus', color: c.accentInk }} onPress={onNew} />
               </Group>
             </Section>
+            {mine.length ? (
+              <Section title="Your frames" footer={<Help>Frames you added. They are saved with your collection, so Claude can see and add them too. A new one is added to the deck with the other skill cards.</Help>}>
+                <Group>
+                  {mine.map((f, i) => <NavRow key={f.frame.id} first={i === 0} label={f.english.replace(/\{\}/, '___')} detail={f.pattern.text.replace('_', '___')} onPress={() => onEdit(f.frame.id)} />)}
+                </Group>
+              </Section>
+            ) : null}
             {sections.map((sec, si) => {
               const on = !settings.off.includes(sec.group);
               const shown = !!open[sec.id];
