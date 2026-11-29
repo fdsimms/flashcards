@@ -5,6 +5,9 @@ import type { Language } from '../reader/api';
 import {
   drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep,
 } from '../tools/skills';
+import { loadParticle } from '../reader/lessonStorage';
+import type { Particle } from '../reader/lessons';
+import { frameView, type FrameFiller } from '../tools/frames';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk } from '../tools/drillRound';
 import { drillCarryOf, drillRoundFor, keepDrillCarry, keepDrillRound, loadDrillRounds } from '../tools/drillRoundStorage';
@@ -31,10 +34,17 @@ import { RoundScore } from './RoundScore';
  */
 
 /** A drill's step and language, and for dates the months (1 to 12) and days of the month whose words the deck knows: only those are asked about. */
-export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[] }
+export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[] }
+
+/**
+ * The polite ending Thai lessons use (Settings, Lessons), which Sentence frames follow. Read from the phone once when a
+ * drill starts and held here: it is loaded long before an answer is shown, and a change reaches the next card.
+ */
+let particle: Particle = 'khrap';
+const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark'> = { time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right'> = { time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
 
 /**
  * What each card's carried misses were before its latest answers, newest last, so an undo puts them
@@ -76,10 +86,11 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     if (!drill || !showing) return undefined;
     void loadDrillSeen();
     void loadDrillRounds();
+    void loadParticle().then((p) => { particle = p; });
     const day = studyDayKey(new Date(), dayStartsAtHour);
     const kept = cardId ? drillRoundFor(cardId, day, drill.step.id) : undefined;
     if (kept) return { questions: questionsToAsk(kept), at: Date.now() };
-    const questions = drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id));
+    const questions = drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers);
     if (cardId) keepDrillRound(cardId, day, drill.step.id, questions);
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
@@ -92,7 +103,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     if (!live || live.shown || !drill) return;
     setState({
       ...live, shown: true, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, heard !== undefined],
-      heard: heard === undefined ? undefined : { text: heard, right: heardRight(live.question, heard, drill.language) },
+      heard: heard === undefined ? undefined : { text: heard, right: heardRight(live.question, heard, drill.language, endingOf(drill.language)) },
     });
   };
   return {
@@ -180,9 +191,9 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
   const c = useTheme();
   const { drill, question } = skill;
   if (!drill || !question) return null;
-  const answer = skill.shown ? drillAnswer(question, drill.language) : undefined;
+  const answer = skill.shown ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   const right = skill.results.filter(Boolean).length;
-  const answer0 = drillAnswer(question, drill.language);
+  const answer0 = drillAnswer(question, drill.language, endingOf(drill.language));
   const speech = LANGUAGES[drill.language].speech;
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
@@ -209,9 +220,10 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
           <Dots results={skill.results} total={skill.total} at={skill.results.length} />
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
-          {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
-          {answer && question.kind !== 'contrast' ? (
+          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
+          {answer && question.kind !== 'contrast' && question.kind !== 'frame' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
               <View style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
               {skill.heard ? (
@@ -227,6 +239,35 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
       )}
     </ScrollView>
     </Pressable>
+  );
+}
+
+/** A sentence frame's answer: the language's own sentence with the fixed words plain and the slot's word marked, and the same romanized below it. */
+function FrameAnswer({ question, language, heard }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean } }) {
+  const c = useTheme();
+  if (question.kind !== 'frame') return null;
+  const view = frameView(language, question, endingOf(language));
+  if (!view) return null;
+  const speech = LANGUAGES[language].speech;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.m, alignItems: 'center' }}>
+      <View style={{ height: 1, alignSelf: 'stretch', backgroundColor: c.textTertiary, opacity: 0.6 }} />
+      {heard ? (
+        <View style={{ alignItems: 'center', gap: space.xs }}>
+          <Status tone={heard.right ? 'good' : 'bad'}>{heard.right ? 'Right.' : 'Not quite.'}</Status>
+          <Text accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${heard.text || 'nothing'}`}</Text>
+        </View>
+      ) : null}
+      <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 34, color: c.text, textAlign: 'center' }}>
+        {view.before}<Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{view.slot}</Text>{view.after}
+      </Text>
+      {view.roman ? (
+        <Text selectable style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>
+          {view.roman.before}<Text style={{ color: c.accentInk, fontWeight: '700' }}>{view.roman.slot}</Text>{view.roman.after}
+        </Text>
+      ) : null}
+      <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>The shaded word is the one that changes.</Text>
+    </View>
   );
 }
 
@@ -278,7 +319,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   const c = useTheme();
   const { drill, question } = skill;
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
-  const answer = drill && question ? drillAnswer(question, drill.language) : undefined;
+  const answer = drill && question ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   // Answer by speaking (Settings, Speaking): what's heard is checked against every way of saying it, and the answer shown.
   const spoken = useSpokenAnswer(speech, {
     expected: answer ? [answer.everyday.text, ...answer.also.map((p) => p.text)] : undefined,

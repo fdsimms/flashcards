@@ -2,6 +2,7 @@ import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { SKILL_WORDS_TAG } from '../core/priority';
 import { CONTRAST_STEP_PREFIX, contrastSet } from './contrasts';
+import { CATEGORY_LABELS, FRAMES_STEP_PREFIX, frameSaying } from './frames';
 import { knownAmong } from './knownWords';
 
 /**
@@ -307,6 +308,13 @@ export interface WordNeed {
  * they aren't in `WORD_SETS`, so turning the skill on never adds them.
  */
 export function stepNeeds(stepId: string, language: Language): WordNeed[] {
+  if (stepId.startsWith(FRAMES_STEP_PREFIX)) {
+    // A frame waits for words of its slot's categories, tagged `cat::` by the learner. Which words are not named here, so
+    // nothing is checked by `stillNeeded` (min 0): `missingByCard` counts them, and this only says the step waits.
+    const [, lang, ...frame] = stepId.split('-');
+    const saying = lang === language ? frameSaying(language, frame.join('-')) : undefined;
+    return saying ? [{ words: [], min: 0, label: saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ') + ' words' }] : [];
+  }
   if (stepId.startsWith(CONTRAST_STEP_PREFIX)) {
     const found = contrastSet(stepId.slice(CONTRAST_STEP_PREFIX.length));
     if (!found || found.language !== language) return [];

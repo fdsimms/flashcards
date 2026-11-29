@@ -1,8 +1,10 @@
 import type { Language } from '../reader/api';
+import type { Particle } from '../reader/lessons';
 import { speechLangFor } from '../core/cards';
 import { studyDayStart } from '../core/day';
 import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
+import { htmlToText } from '../core/html';
 import { setAsideOf, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
 import { isSettled } from '../core/progress';
 import type { Card, Note } from '../core/types';
@@ -19,6 +21,7 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
+import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_PATTERNS, FRAMES_STEP_PREFIX, MIN_FILLERS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameFiller, type FrameQuestion } from './frames';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -29,7 +32,7 @@ import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSe
  * outline (src/ui/tools/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
  */
 
-export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast';
+export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames';
 
 export interface DrillStep {
   /** Stable across versions: it's written into the card (`SkillId`) and read back to find the drill. */
@@ -56,6 +59,8 @@ interface MoneyStep extends DrillStep { group: 'money'; max: MoneyMax }
 interface CountStep extends DrillStep { group: 'counting'; ending: 'one' | 'few' | 'many' | 'any' }
 /** One set of Which word fits (contrasts.ts): its own language, and a card of its own, waiting for the set's words. */
 export interface ContrastStep extends DrillStep { group: 'contrast'; language: Language; set: string }
+/** One frame (frames.ts) in one language, and a card of its own: its slot takes the learner's words of the frame's categories. */
+export interface FramesStep extends DrillStep { group: 'frames'; language: Language; frame: string }
 
 export const TIME_STEPS: TimeStep[] = [
   { id: 'time-hours', group: 'time', title: "O'clock and half past", minutes: 'hours', selfCheck: 'Say three times aloud: one on the hour, one at half past, one in the evening.' },
@@ -101,12 +106,22 @@ export const CONTRAST_STEPS: ContrastStep[] = (Object.entries(CONTRAST_SETS) as 
   selfCheck: 'Say a sentence aloud with each word, then check it against the rules on the back.',
 })));
 
-export const DRILL_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS];
+/** Frames: a step per frame a language says, each independent (none waits on another), in the order of `FRAMES`. */
+export const FRAMES_STEPS: FramesStep[] = (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => framesIn(language).map((saying): FramesStep => ({
+  id: `${FRAMES_STEP_PREFIX}${language}-${saying.frame.id}`,
+  group: 'frames',
+  language,
+  frame: saying.frame.id,
+  title: saying.english.replace(ENGLISH_SLOT, '___'),
+  selfCheck: `Say it aloud with three different ${CATEGORY_LABELS[saying.slot[0]]} words from your deck.`,
+})));
+
+export const DRILL_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS, ...FRAMES_STEPS];
 
 /** Whether `step` is asked in `language`: every step is, but a Which word fits set only in its own. */
-export const stepIn = (step: DrillStep, language: Language): boolean => step.group !== 'contrast' || (step as ContrastStep).language === language;
+export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames') || (step as ContrastStep | FramesStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -120,6 +135,7 @@ export function hasDrills(group: DrillGroup, language: Language): boolean {
   if (group === 'dates') return !!DATE_SAYERS[language];
   if (group === 'counting') return COUNT_LADDER_LANGUAGES.includes(language) && !!COUNTING[language];
   if (group === 'contrast') return !!CONTRAST_SETS[language]?.length;
+  if (group === 'frames') return framesIn(language).length > 0;
   return !!MONEY_SAYERS[language] && !!CURRENCY_OF[language];
 }
 
@@ -132,7 +148,8 @@ export type DrillQuestion =
   | { kind: 'date'; date: CalendarDate; parts: DateParts }
   | { kind: 'money'; amount: number }
   | { kind: 'count'; question: CountQuestion }
-  | ({ kind: 'contrast' } & ContrastQuestion);
+  | ({ kind: 'contrast' } & ContrastQuestion)
+  | ({ kind: 'frame' } & FrameQuestion);
 
 /** A question's key, so the same one isn't asked twice in a row. */
 export function questionKey(q: DrillQuestion): string {
@@ -143,6 +160,7 @@ export function questionKey(q: DrillQuestion): string {
     case 'money': return String(q.amount);
     case 'count': return `${q.question.noun}:${q.question.n}`;
     case 'contrast': return contrastKey(q);
+    case 'frame': return frameQuestionKey(q);
   }
 }
 
@@ -167,11 +185,17 @@ function drawCount(step: CountStep, previous: CountQuestion | undefined, random:
  * A question for `step` in `language`, never `previous` again, and one not in `recent` (the keys the step
  * asked lately, drillSeen.ts) while the step has others. `only` limits a date to the months and days the learner knows.
  */
-export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: () => number = Math.random, language?: Language, only?: DateScope, recent?: readonly string[]): DrillQuestion {
-  return drawUnseen(() => drawOnce(step, previous, random, language, only), questionKey, recent);
+export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: () => number = Math.random, language?: Language, only?: DateScope, recent?: readonly string[], fillers?: readonly FrameFiller[]): DrillQuestion {
+  return drawUnseen(() => drawOnce(step, previous, random, language, only, fillers), questionKey, recent);
 }
 
-function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined): DrillQuestion {
+function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined): DrillQuestion {
+  if (step.group === 'frames') {
+    const s = step as FramesStep;
+    const drawn = drawFrameQuestion(s.language, s.frame, fillers ?? [], previous?.kind === 'frame' ? previous : undefined, random);
+    if (!drawn) throw new Error(`No ${s.frame} words to draw from: a frames card is released only once the deck has some (missingByCard).`);
+    return { kind: 'frame', ...drawn };
+  }
   if (step.group === 'contrast') {
     const s = step as ContrastStep;
     const set = contrastSet(s.set)?.set;
@@ -218,14 +242,14 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
  * round is drawn once and kept (drillRound.ts), so it is the same every time the card comes up that day.
  * A dates round picks each question's month first (`nextMonth`), from `missedMonths` among others.
  */
-export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = []): DrillQuestion[] {
+export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[]): DrillQuestion[] {
   const round: DrillQuestion[] = [];
   for (let i = 0; i < DRILL_QUESTIONS; i++) {
     // The round's own questions count as asked, so a small step doesn't repeat one within the round.
     const asked = [...recent, ...round.map(questionKey)];
     const months = only?.months?.length ? only.months : ALL_MONTHS;
     const scope = step.group === 'dates' ? { ...only, months: [nextMonth(months, asked, missedMonths.filter((m) => !round.some((q) => q.kind === 'date' && q.date.month === m)), random)] } : only;
-    round.push(drawQuestion(step, round[i - 1], random, language, scope, asked));
+    round.push(drawQuestion(step, round[i - 1], random, language, scope, asked, fillers));
   }
   return round;
 }
@@ -279,8 +303,11 @@ export function questionText(q: DrillQuestion, language?: Language): string {
       const shown = found && showSentence(found.set, q.index, found.language);
       return shown ? `${shown.before}${GAP_SHOWN}${shown.after}` : '';
     }
+    // The English to say in the language: the answer is the language's own sentence (`drillAnswer`).
+    case 'frame': return (language && frameView(language, q)?.english) ?? '';
   }
 }
+
 
 /** What goes under a count question: its noun's reading where the language has one, and its meaning in English. Nothing for the other questions. */
 export function questionNote(q: DrillQuestion, language?: Language): string | undefined {
@@ -290,7 +317,7 @@ export function questionNote(q: DrillQuestion, language?: Language): string | un
 }
 
 /** A question's answer in `language`: the usual way to say it, the other ways heard, and a formal or written form where there is one. */
-export function drillAnswer(q: DrillQuestion, language: Language): { everyday: Phrase; also: Phrase[]; last?: { title: string; phrase: Phrase } } | undefined {
+export function drillAnswer(q: DrillQuestion, language: Language, particle?: Particle): { everyday: Phrase; also: Phrase[]; last?: { title: string; phrase: Phrase } } | undefined {
   if (q.kind === 'time') {
     const s: TimeSaying | undefined = TIME_SAYERS[language]?.(q.time);
     return s && { everyday: s.everyday, also: s.also, last: { title: 'Formal', phrase: s.formal } };
@@ -307,6 +334,10 @@ export function drillAnswer(q: DrillQuestion, language: Language): { everyday: P
     const found = contrastSet(q.setId);
     const shown = found && showSentence(found.set, q.index, found.language);
     return shown && { everyday: { text: shown.filled, roman: shown.roman }, also: [], last: { title: shown.answer.word, phrase: { text: shown.answer.rule } } };
+  }
+  if (q.kind === 'frame') {
+    const view = frameView(language, q, particle);
+    return view && { everyday: { text: view.text, ...(view.roman ? { roman: `${view.roman.before}${view.roman.slot}${view.roman.after}`.replace(/\s+/g, ' ').trim() } : {}) }, also: [] };
   }
   if (q.kind === 'count') {
     const counting = COUNTING[language];
@@ -339,7 +370,7 @@ export function suggestedRating(results: readonly boolean[], thinkMs: readonly n
  * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
  * (the owner's choice, 28 November 2026, #684).
  */
-export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000 };
+export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000 };
 export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
@@ -378,6 +409,7 @@ function questionDigits(q: DrillQuestion): string[] {
     // A count is said with its noun; the recognizer may write the number as digits before it (see `heardRight`).
     case 'count': return [];
     case 'contrast': return [];
+    case 'frame': return [];
   }
 }
 
@@ -386,10 +418,10 @@ function questionDigits(q: DrillQuestion): string[] {
  * punctuation ignored, or the question's own digits when the recognizer wrote the number out as
  * digits. Only a suggestion for the drill's own mark; the learner still taps Missed it or Got it.
  */
-export function heardRight(q: DrillQuestion, heard: string, language: Language): boolean {
+export function heardRight(q: DrillQuestion, heard: string, language: Language, particle?: Particle): boolean {
   const said = squeezed(heard);
   if (!said) return false;
-  const answer = drillAnswer(q, language);
+  const answer = drillAnswer(q, language, particle);
   const ways = answer ? [answer.everyday, ...answer.also, ...(answer.last ? [answer.last.phrase] : [])] : [];
   if (ways.some((p) => squeezed(p.text) === said)) return true;
   // "5 kotów": the number as digits, then the noun as the answer ends with it.
@@ -419,7 +451,7 @@ export { SKILLS_SUBDECK };
 export type SkillGroup = DrillGroup | 'consonants' | 'vowels' | 'cases' | 'classifiers';
 
 /** Every skill group, for reading a saved list of them back (src/anki/skillSettings.ts) without trusting it. */
-export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast'];
+export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'frames'];
 
 /** The languages that count with a classifier or counter, and what it's called. */
 const CLASSIFIER_NAMES: Partial<Record<Language, { one: string; title: string }>> = { th: { one: 'classifier', title: 'Classifiers' }, ja: { one: 'counter', title: 'Counters' } };
@@ -460,6 +492,8 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   if (cases) out.push({ id: 'cases', title: 'Which case', detail: `${cases.governors.length} cards, one per preposition or verb`, count: cases.governors.length });
   const contrasts = CONTRAST_STEPS.filter((s) => s.language === language);
   if (contrasts.length) out.push({ id: 'contrast', title: GROUP_TITLES.contrast, detail: `${contrasts.length} cards, one per set of words easily mixed up`, count: contrasts.length });
+  const frames = FRAMES_STEPS.filter((s) => s.language === language);
+  if (frames.length) out.push({ id: 'frames', title: GROUP_TITLES.frames, detail: `${frames.length} cards, one per sentence pattern, each said with words from your deck`, count: frames.length });
   return out;
 }
 
@@ -487,6 +521,14 @@ function contrastRules(step: DrillStep): string {
   if (step.group !== 'contrast') return '';
   const set = contrastSet((step as ContrastStep).set)?.set;
   return set ? set.words.map((w) => `<div><b>${esc(w.word)}</b>${w.roman ? ` (${esc(w.roman)})` : ''}: ${esc(w.rule)}</div>`).join('') : '';
+}
+
+/** A frames card's back on Anki on the computer, where there's no drill: the pattern as the language says it, to check against. Nothing for another step. */
+function frameRules(step: DrillStep): string {
+  if (step.group !== 'frames') return '';
+  const s = step as FramesStep;
+  const saying = frameSaying(s.language, s.frame);
+  return saying ? `<div><b>${esc(saying.pattern.text.replace('_', '___'))}</b>${saying.pattern.roman ? ` (${esc(saying.pattern.roman.replace('_', '___'))})` : ''}</div>` : '';
 }
 
 /** The notes adding `groups` in `language` writes, in order. */
@@ -562,7 +604,7 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         fields: {
           // The language leads, so the same step for two languages isn't the same first field.
           Front: `<div><b>${esc(languageName)} · ${esc(GROUP_TITLES[group])}: ${esc(step.title)}</b></div><div>${esc(step.selfCheck)}</div>`,
-          Back: `${contrastRules(step)}<div>Rate how it went. In Franki this card is a short drill.</div>`,
+          Back: `${contrastRules(step)}${frameRules(step)}<div>Rate how it went. In Franki this card is a short drill.</div>`,
         },
         tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${step.id}`, lang],
         suspended: stepWaits(step, language),
@@ -721,7 +763,7 @@ const due = (days: number) => (days <= 0 ? 'Due today' : days === 1 ? 'Due tomor
 /** What Skills shows for a deck's skill cards: each drill step in ladder order, and a set of single cards as how many have settled. */
 export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
   const sections: SkillSection[] = [];
-  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast'] as DrillGroup[]) {
+  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast', 'frames'] as DrillGroup[]) {
     const rows = DRILL_STEPS.filter((s) => s.group === group).flatMap((step): SkillRow[] => {
       const card = cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${step.id}`));
       if (!card) return [];
@@ -795,6 +837,40 @@ export function countNounsKnown(language: Language, notes: readonly Note[], card
   return counting && knownCountNouns(counting, languageHeadwords(language, notes, cards));
 }
 
+/**
+ * The words a frame's slot can take: the notes in `deck` that carry a `cat::` tag (frames.ts) and are known
+ * the way `knownHeadwords` counts, with the English meaning and romanization the sentence shows. Skill cards
+ * and a note with no meaning (the English can't be written) are left out.
+ */
+export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): FrameFiller[] {
+  const settled = new Set<string>();
+  for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
+  const out: FrameFiller[] = [];
+  for (const n of notes) {
+    if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
+    const categories = categoriesOf(n.tags);
+    const text = headword(n);
+    const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
+    if (!categories.length || !text || !meaning) continue;
+    const roman = htmlToText(n.fields.Transliteration ?? '').replace(/\s+/g, ' ').trim();
+    const english = englishOverride(n.tags);
+    out.push({ id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}) });
+  }
+  return out;
+}
+
+/** `frameFillers` for any language deck, each worked out once. */
+export function fillersIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (deck: string) => FrameFiller[] {
+  const allNotes = [...notes];
+  const allCards = [...cards];
+  const memo = new Map<string, FrameFiller[]>();
+  return (deck) => {
+    let found = memo.get(deck);
+    if (!found) memo.set(deck, found = frameFillers(allNotes, allCards, deck));
+    return found;
+  };
+}
+
 /** `knownHeadwords` for any language deck, each worked out once. */
 export function knownIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (deck: string) => string[] {
   const allNotes = [...notes];
@@ -808,12 +884,19 @@ export function knownIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (dec
 }
 
 /** What each skill card's step still waits for, by card id, given the known headwords of its language deck (`knownIn`). */
-export function missingByCard(cards: Iterable<{ id: string; noteId: string }>, notes: Map<string, Note>, known: (languageDeck: string) => readonly string[]): Map<string, string[]> {
+export function missingByCard(cards: Iterable<{ id: string; noteId: string }>, notes: Map<string, Note>, known: (languageDeck: string) => readonly string[], fillers: (languageDeck: string) => readonly FrameFiller[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const c of cards) {
     const n = notes.get(c.noteId);
     const drill = n && drillOfTags(n.tags);
     if (!drill) continue;
+    if (drill.step.group === 'frames') {
+      // A frames card waits for words of its slot's categories (cat:: tags), not for named words.
+      const saying = frameSaying(drill.language, (drill.step as FramesStep).frame);
+      const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying.slot).length : 0;
+      if (saying && have < MIN_FILLERS) out.set(c.id, [`${MIN_FILLERS - have} more ${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`]);
+      continue;
+    }
     const words = known(skillLanguageDeck(n.deck));
     const missing = stepNeeds(drill.step.id, drill.language).flatMap((need) => stillNeeded(need, words) ?? []);
     if (missing.length) out.set(c.id, missing);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CONTRAST_STEPS, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
+  CONTRAST_STEPS, FRAMES_STEPS, frameFillers, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
 } from '../../src/tools/skills';
 import { CLASS_COLORS } from '../../src/tools/thai/letters';
@@ -9,6 +9,9 @@ import { countEnding } from '../../src/tools/counting';
 import { COUNTING } from '../../src/tools/tools';
 
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
+
+/** Words for a frames step to draw from, in every category. */
+const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: ['place', 'thing', 'food', 'activity', 'action'] as ('place' | 'thing' | 'food' | 'activity' | 'action')[] }));
 
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
@@ -48,9 +51,9 @@ describe('skill drills', () => {
 
   it('never asks the same question twice in a row', () => {
     for (const step of DRILL_STEPS) {
-      let previous = drawQuestion(step, undefined, seq([0.3]));
+      let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
-        const next = drawQuestion(step, previous);
+        const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, FRAME_FILLERS);
         expect(questionKey(next)).not.toBe(questionKey(previous));
         previous = next;
       }
@@ -105,7 +108,7 @@ describe('skill drills', () => {
 
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast']);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', 'frames']);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast']);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
@@ -445,16 +448,16 @@ describe('skill steps that wait for words', () => {
     const ordinals = ['første', 'andre', 'tredje', 'fjerde', 'femte', 'sjette', 'sjuende', 'åttende', 'niende', 'tiende'];
     const numberWords = ['en', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti'];
     const yearWords = ['elleve', 'tolv', 'tretten', 'fjorten', 'femten', 'seksten', 'sytten', 'atten', 'nitten', 'tjue', 'tretti', 'førti', 'femti', 'seksti', 'sytti', 'åtti', 'nitti', 'hundre', 'tusen', 'og'];
-    expect(missingByCard(cards, notes, known(['januar']))).toEqual(new Map([
+    expect(missingByCard(cards, notes, known(['januar']), () => [])).toEqual(new Map([
       ['c1', ['2 more month names', 'number words', '10 more day ordinals']],
       ['c2', ['2 more month names', 'weekday names', 'hundre', 'tusen', 'numbers 11 to 19', 'tens', 'og']],
     ]));
     expect(asks[0]).toBe('Norsk');
-    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals.slice(0, 4)]))).toEqual(new Map([
+    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals.slice(0, 4)]), () => [])).toEqual(new Map([
       ['c1', ['6 more day ordinals']],
       ['c2', ['weekday names', 'hundre', 'tusen', 'numbers 11 to 19', 'tens', 'og']],
     ]));
-    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals, ...weekdays, ...yearWords]))).toEqual(new Map());
+    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals, ...weekdays, ...yearWords]), () => [])).toEqual(new Map());
   });
 
   it('never count a word known in another language\'s deck, or one seen only once', () => {
@@ -468,7 +471,7 @@ describe('skill steps that wait for words', () => {
     const norwegian = knownHeadwords(all as never, cards, skillLanguageDeck('Norsk::Skills'));
     expect(norwegian).toEqual(['januar']);
     const skillNote = note('k', 'Norsk::Skills', '', ['skill', 'skill::drill::dates-day', 'skill::lang::nb']);
-    expect(missingByCard([{ id: 'c', noteId: 'k' }], new Map([['k', skillNote]]), knownIn(all as never, cards))).toEqual(new Map([['c', ['2 more month names', 'number words', '10 more day ordinals']]]));
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], new Map([['k', skillNote]]), knownIn(all as never, cards), () => [])).toEqual(new Map([['c', ['2 more month names', 'number words', '10 more day ordinals']]]));
     expect(skillLanguageDeck('A::B::Skills')).toBe('A::B');
     expect(skillLanguageDeck('A::B')).toBe('A::B');
   });
@@ -665,5 +668,66 @@ describe('Which word fits skill cards', () => {
   it('shows on Skills under Which word fits, saying which words it waits for', () => {
     const info: SkillCardInfo = { tags: cards[0].tags, suspended: true, started: false, settled: false, dueInDays: 0, missing: ['จนกว่า'] };
     expect(skillSections([info])).toEqual([{ title: 'Which word fits', rows: [{ title: 'จน / จนกว่า', detail: 'Starts once you know จนกว่า well', locked: true }] }]);
+  });
+});
+
+describe('Sentence frames skill cards', () => {
+  const goTo = 'frames-th-go-to';
+  const cards = skillDrafts('th', 'Thai', ['frames']);
+  const place = (id: string, text: string, meaning: string, tags: string[] = ['cat::place']) => ({ id, deck: 'Thai', model: 'Omnilanguage', fields: { Entry: text, Meaning: meaning, Transliteration: `r-${id}` }, tags });
+  const settled = (noteId: string) => ({ noteId, sched: { state: 2, scheduledDays: 30 } });
+
+  it('writes one card per frame Thai says, each suspended and with its pattern on the back', () => {
+    expect(cards).toHaveLength(FRAMES_STEPS.filter((s) => s.language === 'th').length);
+    expect(cards.every((c) => c.suspended)).toBe(true);
+    const first = cards.find((c) => c.tags.includes(`${SKILL_TAG}::drill::${goTo}`))!;
+    expect(first.fields.Front).toContain('Thai · Sentence frames: I want to go to ___');
+    expect(first.fields.Back).toContain('<b>อยากไป___</b> (yàak bpai ___)');
+    expect(skillGroups('th').find((g) => g.id === 'frames')?.count).toBe(cards.length);
+    expect(skillDrafts('pl', 'Polish', ['frames'])).toEqual([]);
+    expect(skillWordDrafts('th', ['frames'])).toEqual([]);
+  });
+
+  it('waits for words of the slot kind, not for named words', () => {
+    expect(stepWaits(drillStep(goTo)!, 'th')).toBe(true);
+    expect(stepNeeds(goTo, 'pl')).toEqual([]);
+    expect(drillOfTags(cards[0].tags)?.step.id).toBe(goTo);
+  });
+
+  it('finds the words of a deck that carry a cat:: tag and are known, with meaning and romanization', () => {
+    const notes = [
+      place('1', 'ธนาคาร', 'bank; to bank'), place('2', 'ตลาด', 'market'), place('3', 'น้ำ', 'water', ['cat::food']),
+      place('4', 'โรงเรียน', 'school'), place('5', 'สวน', 'park', ['cat::place', 'skill']), place('6', 'วัด', 'temple', ['cat::place']), place('7', 'บ้าน', '', ['cat::place']),
+      place('8', 'รถ', 'car', []), { ...place('9', 'ร้าน', 'shop'), deck: 'Polski' },
+    ];
+    const cardsOf = [...['1', '2', '3', '4', '5', '7', '8', '9'].map(settled), { noteId: '6', sched: { state: 1, scheduledDays: 0 } }];
+    const found = frameFillers(notes as never, cardsOf as never, 'Thai');
+    // Skill-tagged, not yet known, no meaning, no category, and another language's deck are all left out.
+    expect(found.map((f) => f.text)).toEqual(['ธนาคาร', 'ตลาด', 'น้ำ', 'โรงเรียน']);
+    expect(found[0]).toEqual({ id: '1', text: 'ธนาคาร', meaning: 'bank; to bank', categories: ['place'], roman: 'r-1' });
+    expect(fillersIn(notes as never, cardsOf as never)('Thai').length).toBe(4);
+  });
+
+  it('is released once the deck has enough words of the kind its slot takes', () => {
+    const skill = { id: 'k', deck: 'Thai::Skills', model: 'Basic', fields: {}, tags: cards[0].tags };
+    const all = new Map<string, unknown>([['k', skill]]);
+    const few = [place('1', 'ธนาคาร', 'bank'), place('2', 'ตลาด', 'market')];
+    for (const n of few) all.set(n.id, n);
+    const cs = few.map((n) => settled(n.id));
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(few as never, cs as never))).toEqual(new Map([['c', ['3 more place words']]]));
+    const more = [...few, ...['3', '4', '5'].map((i) => place(i, `w${i}`, `m${i}`))];
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(more as never, more.map((n) => settled(n.id)) as never)).size).toBe(0);
+  });
+
+  it('asks for each word in turn, shows the English, and answers in the language with the learner\'s ending', () => {
+    const words = ['ธนาคาร', 'ตลาด', 'โรงเรียน'].map((text, i) => ({ id: String(i), text, roman: `r${i}`, meaning: `m${i}`, categories: ['place' as const] }));
+    const round = drawRound(drillStep(goTo)!, seq([0.1, 0.5, 0.9]), 'th', undefined, [], [], words);
+    expect(round).toHaveLength(DRILL_QUESTIONS);
+    expect(new Set(round.map(questionKey)).size).toBe(DRILL_QUESTIONS);
+    const q = round[0];
+    expect(questionText(q, 'th')).toMatch(/^I want to go to the m\d\.$/);
+    expect(drillAnswer(q, 'th')?.everyday.text).toMatch(/^อยากไป.+ครับ$/);
+    expect(drillAnswer(q, 'th', 'kha')?.everyday.text).toMatch(/^อยากไป.+ค่ะ$/);
+    expect(heardRight(q, drillAnswer(q, 'th', 'kha')!.everyday.text, 'th', 'kha')).toBe(true);
   });
 });

@@ -995,7 +995,12 @@ Notes: at most two short lines of what helps use the word: what it takes ("Takes
 Etymology: the real origin, or a cognate or false friend in a language the learner knows. Mnemonic: a sound
   or image hook only. Tags: topic, source and status. A word met in a game, a show, a book or a song gets
   that title's tag, "source::" then the title in lowercase words joined by hyphens (source::the-last-train),
-  the same tag for every word from it: find_notes "tag:source::*" lists them, and check_words shows it. No em dashes in what is written about a word (Meaning,
+  the same tag for every word from it: find_notes "tag:source::*" lists them, and check_words shows it. A noun, or a
+  word like "swim" or "dance", that a Sentence frames card can put in a sentence (I want to go to the ___) gets one
+  cat:: tag: cat::place, cat::thing, cat::food, cat::activity, or cat::action for a verb a request can start
+  with (wait, open, check) ("tag:cat::*" lists them). When Meaning with "the" or "any" in front reads wrong in
+  the English prompt ("I need the water"), an eng:: tag gives the whole phrase, underscores for spaces
+  (eng::some_water, eng::open_it). No em dashes in what is written about a word (Meaning,
   Notes, Etymology, Mnemonic); an example sentence keeps its language's own punctuation.
 A grammar field of a word that has no such form holds "-": Plural of a noun with no plural in normal
   use, Classifier of a noun that is never counted, AspectPartner of a verb with no partner. The card

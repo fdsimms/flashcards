@@ -1,0 +1,198 @@
+import type { Language } from '../reader/api';
+import { pickOther } from './random';
+import type { Particle } from '../reader/lessons';
+import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
+
+/**
+ * Frames: sentences a learner has to be able to say in every language ("I want to go to the park"),
+ * drilled as a pattern with a slot that takes a different word each time. The frame is the same
+ * whatever the language; only how it is said differs, so the list below is shared and each language
+ * says its own way in `FRAME_PATTERNS`. A card is one frame in one language, scheduled for the
+ * pattern, and each round fills the slot with words the learner has studied, found by a `cat::` tag
+ * on the note (`cat::place`). Nothing here rates, schedules or writes a card.
+ *
+ * To add a frame: one entry in `FRAMES`, then a line for it in each language's file that says it
+ * (src/tools/thai/frames.ts). A language without a line for a frame simply doesn't offer it, and
+ * tests/tools/frames.test.ts fails on a pattern for an unknown frame, a missing gap or a missing romanization.
+ */
+
+/** What kind of word a slot takes. A note joins one with the tag `cat::<id>` (`categoryTag`). */
+export const FRAME_CATEGORIES = ['place', 'thing', 'food', 'activity', 'action'] as const;
+export type FrameCategory = (typeof FRAME_CATEGORIES)[number];
+
+/** How a category reads in a sentence ("3 more place words"). */
+export const CATEGORY_LABELS: Record<FrameCategory, string> = { place: 'place', thing: 'thing', food: 'food and drink', activity: 'activity', action: 'action' };
+
+export const CATEGORY_TAG_PREFIX = 'cat::';
+export const categoryTag = (category: FrameCategory): string => `${CATEGORY_TAG_PREFIX}${category}`;
+
+/** Which categories a note's tags put it in. */
+export const categoriesOf = (tags: readonly string[]): FrameCategory[] => FRAME_CATEGORIES.filter((c) => tags.includes(categoryTag(c)));
+
+/** A question or a statement: the polite ending a language adds differs between them (Thai women's คะ and ค่ะ). */
+export type SentenceKind = 'question' | 'statement';
+
+export interface Frame {
+  /** Stable: it is written into the card (`frames-<language>-<id>`). */
+  id: string;
+  /** The English the learner is asked to say it from. `{}` is where the slot word's meaning goes. */
+  english: string;
+  /** The categories of word that fit the slot. */
+  slot: readonly FrameCategory[];
+  kind: SentenceKind;
+}
+
+export const FRAMES: readonly Frame[] = [
+  { id: 'go-to', english: 'I want to go to the {}.', slot: ['place'], kind: 'statement' },
+  { id: 'where-is', english: 'Where is the {}?', slot: ['place', 'thing'], kind: 'question' },
+  { id: 'do-you-have', english: 'Do you have any {}?', slot: ['thing', 'food'], kind: 'question' },
+  { id: 'can-i-have', english: 'Can I have the {}?', slot: ['food', 'thing'], kind: 'question' },
+  { id: 'how-much', english: 'How much is the {}?', slot: ['thing', 'food'], kind: 'question' },
+  { id: 'looking-for', english: "I'm looking for the {}.", slot: ['thing', 'place'], kind: 'statement' },
+  { id: 'need', english: 'I need the {}.', slot: ['thing'], kind: 'statement' },
+  { id: 'like', english: 'I like {}.', slot: ['food', 'thing', 'activity'], kind: 'statement' },
+  { id: 'get-to', english: 'How do I get to the {}?', slot: ['place'], kind: 'question' },
+  { id: 'help', english: 'Can you help me with the {}?', slot: ['thing'], kind: 'question' },
+];
+
+/** What a frames step's id starts with: `frames-<language>-<frame id>`, written into its card. */
+export const FRAMES_STEP_PREFIX = 'frames-';
+
+/** The slot in an English prompt, with the article before it that an English phrase of the learner's own replaces (`eng::`). */
+export const ENGLISH_SLOT = /(the |any )?\{\}/;
+
+/** A note's tag giving its English phrase when the meaning with the prompt's article reads wrong: `eng::some_water`, `eng::open_it`. Underscores are spaces. */
+export const ENGLISH_TAG_PREFIX = 'eng::';
+export const englishOverride = (tags: readonly string[]): string | undefined => {
+  const tag = tags.find((t) => t.startsWith(ENGLISH_TAG_PREFIX) && t.length > ENGLISH_TAG_PREFIX.length);
+  return tag?.slice(ENGLISH_TAG_PREFIX.length).replace(/_/g, ' ');
+};
+
+/** The gap in a pattern's text and its romanization. */
+export const GAP = '_';
+
+/**
+ * How one language says a frame. A language can also differ from the shared frame in what it asks
+ * and what fits: set `english`, `slot` or `kind` when this language doesn't say it the way English
+ * does (Thai asks for something with ขอ, a request that takes ค่ะ and not คะ, though English asks a question).
+ */
+export interface FramePattern {
+  /** The sentence with `_` where the word goes, written as the language writes it (Thai has no spaces to add). */
+  text: string;
+  /** Under it, for a language not written in Latin letters: the same with `_` where the word's own romanization goes. */
+  roman?: string;
+  english?: string;
+  slot?: readonly FrameCategory[];
+  kind?: SentenceKind;
+}
+
+export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = { th: THAI_FRAMES };
+
+/** A polite ending said after a sentence. */
+export interface Ending { text: string; roman: string }
+
+/**
+ * The polite endings a language has, by the learner's choice in Settings, Lessons (`Particle`: ครับ or ค่ะ), which Lessons,
+ * Situations and Cram already follow. Said differently after a question and after a statement. A language not here has none.
+ */
+export const ENDINGS: Partial<Record<Language, Record<Particle, { statement: Ending; question: Ending }>>> = { th: THAI_ENDINGS };
+
+export const frameById = (id: string): Frame | undefined => FRAMES.find((f) => f.id === id);
+
+/** A language's pattern for a frame, with what it overrides worked out. */
+export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind }
+
+export function frameSaying(language: Language, frameId: string): FrameSaying | undefined {
+  const frame = frameById(frameId);
+  const pattern = FRAME_PATTERNS[language]?.[frameId];
+  if (!frame || !pattern) return undefined;
+  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind };
+}
+
+/** The frames a language says, in the order of `FRAMES`. */
+export const framesIn = (language: Language): FrameSaying[] => FRAMES.flatMap((f) => frameSaying(language, f.id) ?? []);
+
+/** A word of the learner's that can go in a slot. Kept whole in the question, so a kept round shows the same after the note is edited. */
+export interface FrameFiller {
+  /** The note's id, so a word isn't asked twice in a row. */
+  id: string;
+  text: string;
+  roman?: string;
+  meaning: string;
+  categories: FrameCategory[];
+  /** The note's own English for the sentence (`englishOverride`), used whole in place of the meaning and the prompt's article. */
+  english?: string;
+}
+
+/** A frame in a drill: which frame, and the word in its slot. */
+export interface FrameQuestion { frame: string; filler: FrameFiller }
+
+/** The words of `fillers` that fit a slot taking `slot`. */
+export const fillersFor = (fillers: readonly FrameFiller[], slot: readonly FrameCategory[]): FrameFiller[] => fillers.filter((f) => f.categories.some((c) => slot.includes(c)));
+
+/** How many words a frame needs before its card is released, and the drill can draw a round without repeating one. */
+export const MIN_FILLERS = 5;
+
+/** The first meaning of a note's Meaning field ("bank; to bank" is "bank"), for the English sentence. */
+export function firstSense(meaning: string): string {
+  return meaning.split(/[;,/]/)[0].replace(/^\(.*?\)\s*/, '').trim() || meaning.trim();
+}
+
+/**
+ * The English prompt for a filler: the note's own phrase in place of the slot and its article ("some water"), else the
+ * first meaning in the prompt as written (an action's without the "to", so "Can you wait for me?").
+ */
+function englishFor(template: string, f: FrameFiller): string {
+  if (f.english) return template.replace(ENGLISH_SLOT, f.english);
+  const sense = firstSense(f.meaning);
+  return template.replace('{}', f.categories.includes('action') ? sense.replace(/^to\s+(?=\S)/, '') : sense);
+}
+
+/** A question for `frameId`: a word that fits its slot, never `previous` again. Undefined when no word fits. */
+export function drawFrameQuestion(language: Language, frameId: string, fillers: readonly FrameFiller[], previous?: FrameQuestion, random: () => number = Math.random): FrameQuestion | undefined {
+  const saying = frameSaying(language, frameId);
+  if (!saying) return undefined;
+  const fit = fillersFor(fillers, saying.slot);
+  if (!fit.length) return undefined;
+  const last = previous?.frame === frameId ? fit.findIndex((f) => f.id === previous.filler.id) : -1;
+  return { frame: frameId, filler: fit[pickOther(fit.length, last >= 0 ? last : undefined, random)] };
+}
+
+/** A question's key, so one isn't asked twice in a row. */
+export const frameQuestionKey = (q: FrameQuestion): string => `${q.frame}:${q.filler.id}`;
+
+/** What the screen shows of a frame question: the English, and the answer in three parts so the slot can be marked. */
+export interface FrameView {
+  english: string;
+  /** The answer: the fixed words before the slot, the slot's word, and the fixed words after (with the polite ending). */
+  before: string;
+  slot: string;
+  after: string;
+  /** The same romanized, for a language not written in Latin letters. */
+  roman?: { before: string; slot: string; after: string };
+  /** The whole answer, for speaking and for comparing what was said. */
+  text: string;
+}
+
+const cut = (pattern: string): [string, string] => {
+  const i = pattern.indexOf(GAP);
+  return i < 0 ? [pattern, ''] : [pattern.slice(0, i), pattern.slice(i + GAP.length)];
+};
+
+/** What the learner sees for `q` in `language`, with the polite ending they chose (`particle`, ครับ unless they chose otherwise) after the sentence. */
+export function frameView(language: Language, q: FrameQuestion, particle: Particle = 'khrap'): FrameView | undefined {
+  const saying = frameSaying(language, q.frame);
+  if (!saying) return undefined;
+  const ending = ENDINGS[language]?.[particle][saying.kind];
+  const [before, after] = cut(saying.pattern.text);
+  const full = `${after}${ending?.text ?? ''}`;
+  const roman = saying.pattern.roman === undefined ? undefined : (() => {
+    const [rb, ra] = cut(saying.pattern.roman);
+    return { before: rb, slot: q.filler.roman ?? '', after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
+  })();
+  return {
+    english: englishFor(saying.english, q.filler),
+    before, slot: q.filler.text, after: full, roman,
+    text: `${before}${q.filler.text}${full}`,
+  };
+}
