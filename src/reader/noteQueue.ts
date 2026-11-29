@@ -5,6 +5,7 @@ import { bareNoun, bareVerb, genderOf } from '../core/gender';
 import { duplicateOf, editTextToField } from '../core/noteEditing';
 import type { WordChoice } from '../core/quickAdd';
 import type { Note, NoteType } from '../core/types';
+import { categoryTagOf } from '../tools/frames';
 import type { Language, NoteQueue, QueuedNote } from './api';
 
 /** The note type Claude's notes are always saved as, so a queued word's duplicate check asks about it. */
@@ -80,10 +81,11 @@ export function queuedFor(items: QueuedNote[], text: string): QueuedNote | undef
 export function reviewTarget(note: QueuedNote): { deck: string; model: string; fields: Record<string, string>; tags?: string[]; fieldNotes?: Record<string, string>; choice?: WordChoice } {
   const word = note.spelling || note.entry;
   const fields = { Entry: bareVerb(note.language, note.fields.PartOfSpeech ?? '', bareNoun(note.language, genderOf(note.fields.Gender ?? ''), word)), ...note.fields };
-  const part = note.fields.PartOfSpeech;
   // A word added from a text carries where it was heard (src/reader/heardLine.ts): Source is among the
-  // fields the server kept, and its source:: tag goes beside the part of speech.
-  const tags = [part, note.heard?.tag].filter((t): t is string => !!t);
+  // fields the server kept, and its source:: tag goes with it. The kind of word a sentence frame can take
+  // (`categoryTagOf`), when Claude said, comes too. The part of speech is not a tag: PartOfSpeech holds it,
+  // and the MCP's lint (`pos-in-tags`) takes a repeat of it out of the tags.
+  const tags = [note.heard?.tag, categoryTagOf(note.category)].filter((t): t is string => !!t);
   const target = { deck: note.deck, model: QUEUED_MODEL, fields, ...(tags.length ? { tags } : {}) };
   if (needsChoice(note)) {
     const words = [{ entry: word, meaning: note.fields.Meaning ?? note.meaning }, ...(note.alternatives ?? []).map((a) => ({ entry: a.spelling, meaning: a.meaning }))];

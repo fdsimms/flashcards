@@ -821,6 +821,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # Whose Thai the Context sentence is written as, "male" or "female" (the app's polite
         # ending when the word was queued); "male" before 22 November 2026, and for any other language.
         conn.execute("ALTER TABLE note_queue ADD COLUMN learner TEXT NOT NULL DEFAULT 'male'")
+    if "category" not in queue_columns:
+        # Which sentence-frame slot the word fits ("place", "thing", "food", "activity", "action"), or
+        # "none" when no frame takes it, when Claude said (note_queue.Spelled); empty before 29 November 2026.
+        conn.execute("ALTER TABLE note_queue ADD COLUMN category TEXT NOT NULL DEFAULT ''")
     if "heard" not in queue_columns:
         # Where a word added from a text was heard (QueuedHeard, as JSON), empty for a typed one and
         # before 28 November 2026.
@@ -3618,11 +3622,13 @@ class QueuedNote:
     learner: Gender = "male"
     # Where it was heard, for a word added from a text; None for one typed in.
     heard: QueuedHeard | None = None
+    # Which sentence-frame slot a noun or verb fits (note_queue.CATEGORIES), or "none"; empty when Claude didn't say.
+    category: str = ""
 
 
 _QUEUE_COLUMNS = (
     "id, language, deck, entry, meaning, state, fields, error, attempts, tried_at, spelling,"
-    " alternatives, learner, heard"
+    " alternatives, learner, heard, category"
 )
 
 
@@ -3642,6 +3648,7 @@ def _queued(row: tuple[Any, ...]) -> QueuedNote:
         json.loads(row[11]),
         "female" if row[12] == "female" else "male",
         _heard_of(row[13]),
+        row[14],
     )
 
 
@@ -3741,6 +3748,7 @@ def save_queue_result(
     cost_usd: float,
     spelling: str = "",
     alternatives: list[dict[str, str]] | None = None,
+    category: str = "",
 ) -> None:
     """What came of one word's turn: its filled fields (ready), or why not (failed). A word still waiting
     or failed only: one the owner removed meanwhile is gone, and a ready one stays as it is. The
@@ -3748,7 +3756,7 @@ def save_queue_result(
     with conn:
         updated = conn.execute(
             "UPDATE note_queue SET state = ?, fields = ?, error = ?, attempts = attempts + 1,"
-            " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?"
+            " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?, category = ?"
             " WHERE id = ? AND state IN ('waiting', 'failed')",
             (
                 "ready" if fields is not None else "failed",
@@ -3758,6 +3766,7 @@ def save_queue_result(
                 cost_usd,
                 spelling,
                 json.dumps(alternatives or [], ensure_ascii=False),
+                category,
                 note_id,
             ),
         ).rowcount

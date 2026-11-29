@@ -144,6 +144,9 @@ LANGUAGE_NAMES = {
     "日本語": "japanese",
 }  # fmt: skip
 
+# The tags a sentence frame's slot is found by (src/tools/frames.ts FRAME_CATEGORIES, and cat::none for a word no frame takes).
+CATEGORY_TAGS = ("cat::place", "cat::thing", "cat::food", "cat::activity", "cat::action", "cat::none")
+
 # What a rule is about, for lint's report and the guide. A rule with a fix says so in `fixable`.
 RULES: dict[str, str] = {
     "entry-markup": "Entry has markup or stray spaces",
@@ -185,6 +188,8 @@ RULES: dict[str, str] = {
     "pos-unknown": "PartOfSpeech is not one of the list",
     "pos-in-tags": "A tag repeats the part of speech",
     "source-tag": "A source:: tag is not the title in lowercase words joined by hyphens",
+    "category-tag": "A cat:: tag is not one of the frame categories",
+    "category-missing": "A noun or verb with no cat:: tag saying which sentence-frame slot it fits, or that none does",
     "language-missing": "Language is empty",
     "gender-missing": "A noun without Gender",
     "gender-unknown": "Gender is not a value this language uses",
@@ -512,6 +517,19 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
                 {"tags": " ".join(source_tag(t.partition("::")[2]) if t == tag else t for t in tags)})  # fmt: skip
             break
 
+    # Which kind of word a sentence frame ("I want to go to the ___") can put in its slot: one cat:: tag, or
+    # cat::none when none fits, so a word that was never looked at can be told from one that was. A skill word
+    # (a month, a currency) is the app's own and never takes a frame.
+    cats = [t for t in tags if t.partition("::")[1] and t.partition("::")[0].lower() == "cat"]
+    bad = next((t for t in cats if t not in CATEGORY_TAGS), None)
+    if bad:
+        fixed_case = bad.lower() in CATEGORY_TAGS
+        add("category-tag", "tags", "format", f'Write the category tag as one of: {", ".join(CATEGORY_TAGS)}.',
+            {"tags": " ".join(bad.lower() if t == bad else t for t in tags)} if fixed_case else None)  # fmt: skip
+    elif not cats and pos in ("noun", "proper noun", "verb") and "skill::words" not in tags:
+        add("category-missing", "tags", "gap",
+            f'Tag the kind of word a sentence frame can take: {", ".join(CATEGORY_TAGS[:-1])}, or cat::none when none fits.')  # fmt: skip
+
     # -- Entry --
     if entry != raw("Entry"):
         add("entry-markup", "Entry", "format", "Entry is plain text: no bold, no line breaks.", {"Entry": _escape(entry)})
@@ -823,7 +841,7 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
 WARN_ON_WRITE = frozenset({"sense-restates-meaning"})
 
 FIXABLE = frozenset(
-    {"switch-value", "register-unknown", "pos-missing", "pos-unknown", "pos-in-tags", "source-tag", "entry-markup", "entry-article",
+    {"category-tag", "switch-value", "register-unknown", "pos-missing", "pos-unknown", "pos-in-tags", "source-tag", "entry-markup", "entry-article",
      "entry-infinitive-marker", "entry-aspect-pair", "meaning-markup", "meaning-numbered", "meaning-lines",
      "meaning-slashes", "meaning-commas", "meaning-article", "meaning-title-case", "context-markup",
      "context-end-punctuation", "source-markup", "kanji-breakdown", "genitive-feminine", "pronunciation-castilian", "keyforms-unlabeled",
@@ -998,7 +1016,8 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   the same tag for every word from it: find_notes "tag:source::*" lists them, and check_words shows it. A noun, or a
   word like "swim" or "dance", that a Sentence frames card can put in a sentence (I want to go to the ___) gets one
   cat:: tag: cat::place, cat::thing, cat::food, cat::activity, or cat::action for a verb a request can start
-  with (wait, open, check) ("tag:cat::*" lists them). When Meaning with "the" or "any" in front reads wrong in
+  with (wait, open, check) ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
+  a rare verb) gets cat::none, so lint_notes can tell it from one that was never looked at. When Meaning with "the" or "any" in front reads wrong in
   the English prompt ("I need the water"), an eng:: tag gives the whole phrase, underscores for spaces
   (eng::some_water, eng::open_it). No em dashes in what is written about a word (Meaning,
   Notes, Etymology, Mnemonic); an example sentence keeps its language's own punctuation.

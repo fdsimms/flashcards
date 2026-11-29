@@ -19,9 +19,11 @@ from franki_reader.engine import Engine
 from franki_reader.generator import Usage
 from franki_reader.note_queue import (
     BATCH,
+    CATEGORIES,
     MAX_ALTERNATIVES,
     MAX_ATTEMPTS,
     RETRY_AFTER,
+    SCHEMA,
     FillFailed,
     Spelled,
     check,
@@ -888,6 +890,47 @@ def test_the_queue_endpoint_shows_a_ready_words_spelling_and_alternatives() -> N
         "ricanait",
         [{"spelling": "riait", "meaning": "laughed"}],
     )
+
+
+def test_a_nouns_or_verbs_category_is_kept_for_the_app_to_tag_and_nothing_else_is() -> None:
+    conn = store.connect(":memory:")
+    store.add_queued(
+        conn,
+        "fr",
+        "Languages::Français",
+        [("a", ""), ("b", ""), ("c", ""), ("d", ""), ("e", "")],
+        NOW,
+    )
+    said = {
+        "a": filled("a", part_of_speech="noun", category="place"),
+        # Not one of the categories, a part of speech no frame takes, or no answer: left empty, not repaired.
+        "b": filled("b", part_of_speech="noun", category="building"),
+        "c": filled("c", part_of_speech="adjective", category="thing"),
+        "d": filled("d", part_of_speech="verb", category="Action"),
+        "e": filled("e", part_of_speech="noun", category="none"),
+    }
+
+    def answer(language: Any, asked: list[tuple[str, str]]) -> list[dict[str, Any]]:
+        return [said[e] for e, _ in asked]
+
+    assert run(conn, Writer(answer)) == 5
+    assert [n.category for n in store.queued_notes(conn)] == ["place", "", "", "action", "none"]
+
+
+def test_the_category_is_asked_for_in_the_schema_and_the_queue_endpoint_shows_it() -> None:
+    item = SCHEMA["properties"]["notes"]["items"]
+    assert item["properties"]["category"]["enum"] == list(CATEGORIES)
+    assert "category" in item["required"]
+    assert CATEGORIES == ("place", "thing", "food", "activity", "action", "none")
+
+    def answer(language: Any, asked: list[tuple[str, str]]) -> list[dict[str, Any]]:
+        return [filled(e, part_of_speech="noun", category="food") for e, _ in asked]
+
+    c = queue_client(Writer(answer))
+    with c:
+        add(c, {"entry": "ricane"})
+        got = items(c)
+    assert got[0]["category"] == "food"
 
 
 def test_a_queue_from_before_spellings_gets_the_columns(tmp_path: Any) -> None:
