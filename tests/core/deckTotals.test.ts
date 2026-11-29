@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
-import { deckTotals, totalsLine } from '../../src/core/deckTotals';
+import { deckTotals, totalsChips, totalsLine } from '../../src/core/deckTotals';
 import { deckRows, type TreeQueueInput } from '../../src/core/deckTree';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -59,6 +59,12 @@ describe('deckTotals', () => {
     expect(totalsLine(deckTotals([], new Set(), NOW, H))).toBe('');
     const [a, b] = note();
     expect(totalsLine(deckTotals([a, { ...b, suspended: true }], new Set(), NOW, H))).toBe('1 new note waiting · 1 suspended');
+  });
+
+  it('gives each count an icon and a number, in the order new, suspended, buried', () => {
+    expect(totalsChips(deckTotals([], new Set(), NOW, H))).toEqual([]);
+    const [a, b] = note();
+    expect(totalsChips(deckTotals([a, { ...b, suspended: true }], new Set(), NOW, H)).map((x) => [x.key, x.icon, x.count])).toEqual([['new', 'tray', 1], ['suspended', 'pause.circle', 1]]);
   });
 });
 
