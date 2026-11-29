@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { NoteStore } from '../../anki/noteService';
-import { cramLessonPhrases, LESSON_MAX_WORDS, lessonIsCurrent, talkScene, type Cram } from '../../core/cram';
+import { cramLessonPhrases, LESSON_MAX_WORDS, lessonIsCurrent, talkScene, type Cram, type CramClock } from '../../core/cram';
 import { failureText } from '../../core/failure';
 import type { Note } from '../../core/types';
 import type { Api, AudioLesson, Language } from '../../reader/api';
@@ -26,11 +26,12 @@ import { studyDayKey } from '../../core/day';
 export function CramListen({ repo, api, cram, notes, language, first }: { repo: NoteStore; api: Api | null; cram: Cram; notes: Note[]; language?: Language; first?: boolean }) {
   const c = useTheme();
   const router = useRouter();
-  const { dayStartsAtHour } = useCramClock(repo);
+  const clock = useCramClock(repo);
+  const { dayStartsAtHour } = clock;
   const [lesson, setLesson] = useState<AudioLesson | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const planned = language ? cramLessonPhrases(cram, notes, language) : { phrases: [], noteIds: [], lines: [] };
+  const planned = language ? cramLessonPhrases(cram, notes, language, clock) : { phrases: [], noteIds: [], lines: [] };
   const phrases = planned.phrases;
   const current = lessonIsCurrent(cram, planned.noteIds, planned.lines);
   const lessonId = cram.lesson?.id;
@@ -106,5 +107,5 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
 }
 
 /** Whether Listen can make a lesson for the cram: Read & Listen is on, makes lessons in its language, and the cram has something to teach. */
-export const canListen = (api: Api | null, cram: Cram, notes: Note[], language: Language | undefined): boolean =>
-  !!api && !!language && lessonsOffered(language) && cramLessonPhrases(cram, notes, language).phrases.length > 0;
+export const canListen = (api: Api | null, cram: Cram, notes: Note[], language: Language | undefined, clock: CramClock): boolean =>
+  !!api && !!language && lessonsOffered(language) && cramLessonPhrases(cram, notes, language, clock).phrases.length > 0;

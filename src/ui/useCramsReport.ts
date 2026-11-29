@@ -59,8 +59,8 @@ export function useCramsReport(reader: ReaderState, repo: NoteStore | null, dayS
         const mine = cramNotes(c, notes);
         const ids = mine.map((n) => n.id);
         const language = cramLanguageOf(c, notes);
-        const step = cramNextStep(c, ids, at, dayStartsAtHour, { canListen: canListen(api, c, mine, language), canRehearse: !!language });
-        steps.set(c.id, stepReport(step, cramStepText(step, c, ids, language ? LANGUAGES[language].name : undefined).headline, studyDayKey(at, dayStartsAtHour)));
+        const step = cramNextStep(c, ids, at, dayStartsAtHour, { canListen: canListen(api, c, mine, language, { now: at, dayStartsAtHour }), canRehearse: !!language });
+        steps.set(c.id, stepReport(step, cramStepText(step, c, ids, language ? LANGUAGES[language].name : undefined, { now: at, dayStartsAtHour }).headline, studyDayKey(at, dayStartsAtHour)));
       }
       const report = cramsReport(crams, at, dayStartsAtHour, steps);
       const body = JSON.stringify(report);

@@ -175,7 +175,7 @@ export interface AnswerContext {
    */
   countFrom?: Date;
   /**
-   * The most days from today a review may be put off (a cram's day, `capDays` in cram.ts): an
+   * The most days from today a review may be put off (the day before a cram's day, `capDays` in cram.ts): an
    * interval longer than this is shortened to it, after fuzz and balancing, so the card is due on
    * that day, and so is a day-long learning step that would land after it. Only ever shortens; at
    * least 1.
@@ -233,7 +233,7 @@ export function review(sched: SchedState, rating: RatingValue, now: Date = new D
     const untilRollover = Math.floor((nextDay - now.getTime()) / 1000);
     if (secs >= untilRollover) {
       const day = addCalendarDays(new Date(nextDay), Math.floor((secs - untilRollover) / 86400));
-      // A day-long step past a cram's day lands on that day instead, as a review would.
+      // A day-long step past the cram's cap day lands on that day instead, as a review would.
       const capDay = ctx.capDays !== undefined && ctx.capDays >= 1 ? studyDayStart(addCalendarDays(now, ctx.capDays), dayStartsAtHour) : undefined;
       return (capDay && day > capDay ? capDay : day).toISOString();
     }

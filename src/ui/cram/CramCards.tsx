@@ -37,7 +37,7 @@ function CramCard({ repo, cram, now, dayStartsAtHour: H }: { repo: NoteStore; cr
   const dismiss = () => { saveCram(repo, { ...cram, dismissedOn: studyDayKey(now, H) }).catch(() => undefined); };
   const open = () => { haptic.tap(); router.push({ pathname: '/cram', params: { id: cram.id } }); };
   const language = collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
-  const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language), canRehearse: !!reader.api && !!language });
+  const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language, { now, dayStartsAtHour: H }), canRehearse: !!reader.api && !!language });
   return (
     <Card style={{ borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>

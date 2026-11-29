@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { Text } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
-import { cramStepText, lessonPhrases, practiceOrder, preparedLines, talkScene, type Cram, type CramStep } from '../../core/cram';
+import { cramStepText, lessonPhrases, practiceOrder, preparedLines, talkScene, type Cram, type CramClock, type CramStep } from '../../core/cram';
 import { studyDayKey } from '../../core/day';
 import type { Note } from '../../core/types';
 import type { Api, Language } from '../../reader/api';
@@ -11,7 +11,7 @@ import { rehearsalParams } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Button, Group, Help } from '../kit';
 import { type, useTheme } from '../theme';
-import { cramsNow, saveCram } from '../useCrams';
+import { cramsNow, saveCram, useCramClock } from '../useCrams';
 import { CramListen } from './CramListen';
 
 /**
@@ -34,7 +34,8 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
   const c = useTheme();
   const router = useRouter();
   const ids = notes.map((n) => n.id);
-  const text = cramStepText(step, cram, ids, language ? LANGUAGES[language].name : undefined);
+  const clock = useCramClock(repo);
+  const text = cramStepText(step, cram, ids, language ? LANGUAGES[language].name : undefined, clock);
   const go = (pathname: string) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id: cram.id } }); };
   const primary = (): void => {
     switch (step.kind) {
@@ -43,7 +44,7 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
         go(api ? '/cram-say' : '/cram-plan-words');
         return;
       case 'practice': go('/cram-round'); return;
-      case 'rehearse': if (language) openRehearsal(router, repo, cram, notes, language, dayStartsAtHour); return;
+      case 'rehearse': if (language) openRehearsal(router, repo, cram, notes, language, clock); return;
       case 'lesson': case 'finish': go('/cram-lesson'); return;
       default: return;
     }
@@ -64,10 +65,10 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
  * its words shakiest first and steering by what was prepared (`preparedLines`). Marks the cram rehearsed
  * today (`rehearsedOn`), so the Next card moves on; a failure to save that only leaves the card asking again.
  */
-export function openRehearsal(router: ReturnType<typeof useRouter>, repo: NoteStore, cram: Cram, notes: Note[], language: Language, dayStartsAtHour: number): void {
+export function openRehearsal(router: ReturnType<typeof useRouter>, repo: NoteStore, cram: Cram, notes: Note[], language: Language, clock: CramClock): void {
   haptic.tap();
   const now = cramsNow().find((x) => x.id === cram.id) ?? cram;
-  saveCram(repo, { ...now, rehearsedOn: studyDayKey(new Date(), dayStartsAtHour) }).catch(() => undefined);
-  const words = lessonPhrases(practiceOrder(cram, notes), language);
+  saveCram(repo, { ...now, rehearsedOn: studyDayKey(new Date(), clock.dayStartsAtHour) }).catch(() => undefined);
+  const words = lessonPhrases(practiceOrder(cram, notes, clock), language);
   router.push({ pathname: '/tool', params: rehearsalParams(language, talkScene(cram), words, cram.register, preparedLines(cram)) });
 }

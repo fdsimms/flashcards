@@ -52,8 +52,8 @@ export function CramList({ repo }: { repo: NoteStore }) {
     if (!isRunning(cram, now, H) || !collection.loaded) return dayName(cram, now, H);
     const notes = cramNotes(cram, collection.notes);
     const language = cramLanguageOf(cram, collection.notes);
-    const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language), canRehearse: !!reader.api && !!language });
-    const headline = cramStepText(step, cram, notes.map((n) => n.id), undefined).headline;
+    const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language, { now, dayStartsAtHour: H }), canRehearse: !!reader.api && !!language });
+    const headline = cramStepText(step, cram, notes.map((n) => n.id), undefined, { now, dayStartsAtHour: H }).headline;
     return `${dayName(cram, now, H)}. ${step.kind === 'done' ? headline : `Next: ${headline}`}.`;
   };
   return (
