@@ -2680,6 +2680,21 @@ export interface components {
             /** Chapters */
             chapters: components["schemas"]["ChapterIn"][];
         };
+        /**
+         * CaptionsIn
+         * @description The subtitles the phone read from YouTube (src/reader/youtubeCaptions.ts). YouTube refuses a
+         *     server's address, so the phone asks and the server only reads what it's given.
+         */
+        CaptionsIn: {
+            /** Title */
+            title: string;
+            /** Channel */
+            channel: string;
+            /** Generated */
+            generated: boolean;
+            /** Cues */
+            cues: components["schemas"]["CueIn"][];
+        };
         /** CardTurnIn */
         CardTurnIn: {
             /**
@@ -2774,6 +2789,15 @@ export interface components {
         ConjugationsIn: {
             /** Verbs */
             verbs: components["schemas"]["VerbIn"][];
+        };
+        /** CueIn */
+        CueIn: {
+            /** Start */
+            start: number;
+            /** Duration */
+            duration: number;
+            /** Text */
+            text: string;
         };
         /** DifficultyIn */
         DifficultyIn: {
@@ -4235,6 +4259,7 @@ export interface components {
             language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
             /** Link */
             link: string;
+            captions: components["schemas"]["CaptionsIn"];
         };
         /**
          * VideoPreviewOut

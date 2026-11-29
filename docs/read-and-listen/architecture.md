@@ -1953,16 +1953,21 @@ Decided 28 November 2026, the owner choosing from a mock, with the embedded play
 the YouTube app. A YouTube video's subtitles, read under the video as it plays (Watch,
 `ReadWatch.tsx`, the `watch` route).
 
-- **Off until turned on** (Settings, Reading and listening, Videos; `prefs.videos`), since the server
-  then asks YouTube for subtitles and the phone loads YouTube's player. With it on, New text has A
+- **Off until turned on** (Settings, Reading and listening, Videos; `prefs.videos`), since the phone
+  then asks YouTube for subtitles and loads YouTube's player. With it on, New text has A
   video (`ReadVideo.tsx`), and a YouTube link shared to Franki skips the share card's choices and
   opens it (`kind: 'video'`, `ShareViewController.isVideo`).
-- **The subtitles come through youtube-transcript-api** (`video.py`), which reads them as YouTube's
-  page does: an unofficial route YouTube can change, so its failures are refusals that say so (422),
-  never a crash. The channel's own subtitles come first; YouTube's automatic ones only when there are
-  none, and the preview and Watch say which. The title and channel are from YouTube's oEmbed, and a
-  failure there only loses the title. A preview's subtitles are kept 30 minutes in memory, so adding
-  the video doesn't ask again. Up to an hour of video.
+- **The phone reads the subtitles, not the server** (`src/reader/youtubeCaptions.ts`). The server asked
+  through youtube-transcript-api until 29 November 2026, when YouTube started refusing the droplet's
+  address ("YouTube refused to give your server the subtitles"), which no server-side code can fix.
+  The phone's connection isn't refused, so Check reads them there (the player endpoint with the
+  Android app's identity, then the track's link) and sends them with the link (`captions` on
+  `/api/videos/preview` and `/api/videos`, both times, so the server keeps nothing between the two).
+  The server never contacts YouTube and `youtube-transcript-api` is gone from it. It is still an
+  unofficial route YouTube can change, so its failures are refusals that say so, never a crash, and a
+  proof-of-origin token on a track's link is reported as YouTube turning the phone away. The channel's
+  own subtitles come first; YouTube's automatic ones only when there are none, and the preview and
+  Watch say which. The title and channel are from the player's reply. Up to an hour of video.
 - **Cues become lines with their times.** Sound marks ([Music], ♪, >>) go; a cue too short to read
   alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
   is what automatic subtitles need. Each line's start and end are kept beside the text

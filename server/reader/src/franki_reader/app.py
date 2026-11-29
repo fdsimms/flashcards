@@ -244,14 +244,17 @@ marked words, ideas) is in the current language, the `language` setting.
                                       kept. 503 without Claude. Its cost is kept in `call_costs`
                                       (feature "ask_phrase") and counts under explanations in
                                       /api/costs
-    POST  /api/videos/preview         {language, link} what adding a YouTube video would give (video.py):
-                                      its title, channel, length, whether its subtitles are
-                                      YouTube's automatic ones, and the own-text preview (coverage,
-                                      new words, lines, cost). 422 with the reason when it can't be
-                                      added (no subtitles in the language, too long, not a link)
-    POST  /api/videos                 {language, link} -> 202 {id}: the video's subtitles as a text
-                                      on the own row, translated and glossed in the background, not
-                                      recorded (the video is their sound)
+    POST  /api/videos/preview         {language, link, captions} what adding a YouTube video would
+                                      give (video.py): `captions` is what the phone read from
+                                      YouTube (title, channel, generated, cues), since YouTube
+                                      refuses a server's address. Returns its title, channel,
+                                      length, whether its subtitles are YouTube's automatic ones,
+                                      and the own-text preview (coverage, new words, lines, cost).
+                                      422 with the reason when it can't be added (no words, too
+                                      long, not a link)
+    POST  /api/videos                 {language, link, captions} -> 202 {id}: the video's subtitles
+                                      as a text on the own row, translated and glossed in the
+                                      background, not recorded (the video is their sound)
     GET   /api/podcasts/search        ?language&term shows in Apple's podcast directory (podcast.py),
                                       the first few saying whether their episodes have transcripts
     POST  /api/podcasts/episodes      {link} a show's episodes, newest first, from its feed or an
@@ -482,7 +485,6 @@ from franki_reader import (
     situations,
     store,
     topic_image,
-    video,
     vocab_check,
     wanikani_senses,
     word_lookup,
@@ -589,7 +591,6 @@ def create_app(
     write_lesson_topics: WriteTopics | None = None,
     lessons_dir: Path | None = None,
     commons: Commons | None = None,
-    fetch_captions: video.FetchCaptions | None = None,
     podcasts: podcast.Podcasts | None = None,
     transcribe: podcast.Transcribe | None = None,
     native_dir: Path | None = None,
@@ -704,7 +705,6 @@ def create_app(
         write_lesson_topics=write_lesson_topics,
         lessons_dir=lessons_dir,
         commons=commons,
-        fetch_captions=fetch_captions,
         podcasts=podcasts,
         transcribe=transcribe,
         native_dir=native_dir,
@@ -922,9 +922,6 @@ def production_app() -> FastAPI:
         # Native recordings ask Lingua Libre and Commons directly: no key, and the app's own
         # setting (off until turned on) decides whether anything is asked.
         commons=Commons(user_agent="franki-reader-native/1.0"),
-        # Videos ask YouTube for a video's subtitles only when the learner adds one, and the app's
-        # own setting (off until turned on) decides whether anything is asked (video.py).
-        fetch_captions=video.youtube_captions(httpx.AsyncClient(), "franki-reader-videos/1.0"),
         # Podcasts ask Apple's directory and a show's feed only when the learner searches or opens a
         # show, and the app's own setting (off until turned on) decides whether anything is asked.
         podcasts=podcast.Podcasts(httpx.AsyncClient(), "franki-reader-podcasts/1.0"),
