@@ -5,6 +5,7 @@ import { bareNoun, bareVerb, genderOf } from '../core/gender';
 import { duplicateOf, editTextToField } from '../core/noteEditing';
 import type { WordChoice } from '../core/quickAdd';
 import type { Note, NoteType } from '../core/types';
+import { categoryTagOf } from '../tools/frames';
 import type { Language, NoteQueue, QueuedNote } from './api';
 
 /** The note type Claude's notes are always saved as, so a queued word's duplicate check asks about it. */
@@ -83,7 +84,8 @@ export function reviewTarget(note: QueuedNote): { deck: string; model: string; f
   const part = note.fields.PartOfSpeech;
   // A word added from a text carries where it was heard (src/reader/heardLine.ts): Source is among the
   // fields the server kept, and its source:: tag goes beside the part of speech.
-  const tags = [part, note.heard?.tag].filter((t): t is string => !!t);
+  // The kind of word a sentence frame can take (`categoryTagOf`), when Claude said, comes with it.
+  const tags = [part, note.heard?.tag, categoryTagOf(note.category)].filter((t): t is string => !!t);
   const target = { deck: note.deck, model: QUEUED_MODEL, fields, ...(tags.length ? { tags } : {}) };
   if (needsChoice(note)) {
     const words = [{ entry: word, meaning: note.fields.Meaning ?? note.meaning }, ...(note.alternatives ?? []).map((a) => ({ entry: a.spelling, meaning: a.meaning }))];

@@ -50,6 +50,12 @@ describe('the queue', () => {
 
   it('tags the note with its part of speech', () => {
     expect(reviewTarget(note({ fields: { PartOfSpeech: 'verb' } })).tags).toEqual(['verb']);
+    // The kind of word a sentence frame can take comes with it, and a value that isn't one is left out.
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'place' })).tags).toEqual(['noun', 'cat::place']);
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'none' })).tags).toEqual(['noun', 'cat::none']);
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: 'building' })).tags).toEqual(['noun']);
+    expect(reviewTarget(note({ fields: { PartOfSpeech: 'noun' }, category: '' })).tags).toEqual(['noun']);
+    expect(approvalDraft(note({ fields: { PartOfSpeech: 'noun' }, category: 'food' }), ['Entry'], ['cram::x']).tags).toEqual(['noun', 'cat::food', 'cram::x']);
     expect(reviewTarget(note()).tags).toBeUndefined();
   });
 

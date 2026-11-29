@@ -48,12 +48,12 @@ async def test_a_new_note_is_tidied_refused_or_told_what_it_still_lacks(client, 
     assert "strong" in guide["values"]["VerbClass"] and "Entry:" in guide["every_note"]
     out = await call(client, "add_notes", notes=[
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "der Tisch", "Meaning": "a table / a desk", "GenerateReverse": "yes"},
-         "tags": ["noun", "furniture"]},
+         "tags": ["noun", "furniture", "cat::thing"]},
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "Stuhl", "Meaning": "chair", "Register": "posh",
                                                                  "Context": "Der Stuhl ist alt."}},
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "gehen", "Meaning": "to go", "PartOfSpeech": "verb", "Gender": "",
                                                                  "Plural": "", "Genitive": "", "Context": "Wir <b>gehen</b> nach Hause.",
-                                                                 "ContextTranslation": "We are going home."}},
+                                                                 "ContextTranslation": "We are going home."}, "tags": ["cat::none"]},
     ])  # fmt: skip
     first, second, third = out["results"]
     assert out["added"] == 2
@@ -62,7 +62,7 @@ async def test_a_new_note_is_tidied_refused_or_told_what_it_still_lacks(client, 
     assert [line.split(":")[0] for line in third["still_to_fill"]] == ["KeyForms", "VerbClass", "Auxiliary"]
     note = (await call(client, "get_notes", note_ids=[first["note_id"]]))["notes"][0]
     assert note["fields"]["Entry"] == "Tisch" and note["fields"]["Meaning"] == "table; desk"
-    assert note["fields"]["GenerateReverse"] == "y" and note["tags"] == ["furniture"]
+    assert note["fields"]["GenerateReverse"] == "y" and note["tags"] == ["cat::thing", "furniture"]
     # A deliberate exception goes in as written.
     odd = await call(client, "add_notes", allow_nonstandard=True, notes=[
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "Stuhl", "Register": "posh"}}])
@@ -130,7 +130,7 @@ async def test_lint_reports_previews_and_applies_only_the_rules_named(client, de
     tags = (await call(client, "get_notes", note_ids=[werfen]))["notes"][0]["tags"]
     assert tags == ["travel"]
     again = await call(client, "lint_notes", query="deck:Deutsch")
-    assert again["checked"] == 1 and {r["rule"] for r in again["rules"]} == {"grammar-gap"}
+    assert again["checked"] == 1 and {r["rule"] for r in again["rules"]} == {"grammar-gap", "category-missing"}
 
 
 async def test_cards_a_note_no_longer_makes_are_counted_then_deleted(client, desktop):

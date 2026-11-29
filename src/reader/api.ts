@@ -697,6 +697,8 @@ export type QueuedNote = {
   alternatives?: { spelling: string; meaning: string }[];
   /** Where a word added from a text was heard (src/reader/heardLine.ts); null for one typed in, absent from a server before it. */
   heard?: QueuedHeard | null;
+  /** Which sentence-frame slot a noun or verb fits ("place", "thing", "food", "activity", "action"), or "none"; empty when Claude didn't say, absent from a server before it. */
+  category?: string;
 };
 
 /**

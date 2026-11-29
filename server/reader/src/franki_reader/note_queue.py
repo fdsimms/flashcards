@@ -52,6 +52,7 @@ MAX_ALTERNATIVES = 3
 MAX_MEANING = 80  # characters
 MAX_SENTENCE = 200
 MAX_REGISTER = 24
+
 MAX_NOTES = 160
 PARTS_OF_SPEECH = frozenset(
     {
@@ -69,6 +70,11 @@ PARTS_OF_SPEECH = frozenset(
         "phrase",
     }
 )
+
+# The kinds of word a sentence frame's slot takes (src/tools/frames.ts FRAME_CATEGORIES), and "none" for
+# a word no frame takes. The app writes the one given as a `cat::` tag; tests/tools/frameCategories.test.ts
+# keeps this list, the app's and the MCP's the same.
+CATEGORIES = ("place", "thing", "food", "activity", "action", "none")
 
 
 _NO = "an empty string"
@@ -331,6 +337,11 @@ spelled in the sentence in <b></b> tags (both parts of a split verb), and no oth
 "slang", "vulgar", "literary", "dated" or "technical"
 - part_of_speech: one of noun, verb, adjective, adverb, pronoun, preposition, conjunction, particle, \
 classifier, numeral, interjection, phrase
+- category: only for a noun or a verb, which sentence the entry can go in, as one word: "place" \
+(somewhere to go: a shop, a station, a beach), "thing" (an object to ask for, find or buy), "food" \
+(food or drink), "activity" (something a person does or enjoys: swimming, music), "action" (a verb a \
+request can start with: wait, open, check). "none" when no sentence of that kind takes it (an abstract \
+noun, a rare verb, a name) and for every other part of speech
 - notes: one short line of what helps remember or use the entry: how it differs from a near word, a \
 common compound or collocation with its meaning, a usage restriction. An empty string when there is \
 nothing worth saying; never filler
@@ -389,6 +400,7 @@ SCHEMA: dict[str, Any] = {
                     "notes": {"type": "string"},
                     "icon": {"type": "string"},
                     "icon_name": {"type": "string"},
+                    "category": {"type": "string", "enum": list(CATEGORIES)},
                     "say": {"type": "string", "enum": ["yes", "no"]},
                     "hear": {"type": "string", "enum": ["yes", "no"]},
                     **{key: {"type": "string"} for key in _EXTRA_KEYS},
@@ -407,6 +419,7 @@ SCHEMA: dict[str, Any] = {
                     "notes",
                     "icon",
                     "icon_name",
+                    "category",
                     "say",
                     "hear",
                     *_EXTRA_KEYS,
@@ -609,6 +622,14 @@ def checked(
     return (entry, fields), ""
 
 
+def category_of(raw: dict[str, Any]) -> str:
+    """The category in one checked answer: one of `CATEGORIES`, for a noun or a verb only. Anything else is
+    left empty, never repaired, so the note is tagged only by something Claude said and the lists agree."""
+    part = (_plain(raw.get("part_of_speech"), MAX_REGISTER) or "").casefold()
+    value = (_plain(raw.get("category"), MAX_REGISTER) or "").casefold()
+    return value if value in CATEGORIES and part in ("noun", "verb") else ""
+
+
 @dataclass(frozen=True)
 class Spelled:
     """What a typed entry stands for: its spelling when that isn't the entry as typed (a word typed in
@@ -617,6 +638,8 @@ class Spelled:
 
     spelling: str
     alternatives: list[dict[str, str]]
+    # Which sentence-frame slot a noun or verb fits (`CATEGORIES`), else empty.
+    category: str = ""
 
 
 def spelled(raw: dict[str, Any], entry: str) -> Spelled:
@@ -637,7 +660,7 @@ def spelled(raw: dict[str, Any], entry: str) -> Spelled:
         alternatives.append({"spelling": word, "meaning": meaning})
         if len(alternatives) == MAX_ALTERNATIVES:
             break
-    return Spelled("" if spelling == entry else spelling, alternatives)
+    return Spelled("" if spelling == entry else spelling, alternatives, category_of(raw))
 
 
 def due(note: store.QueuedNote, now: datetime) -> bool:
@@ -720,7 +743,16 @@ async def fill_pending(
                 # A meaning of the owner's says which word they meant, so there's nothing to choose.
                 others = [] if n.meaning else found.alternatives
                 store.save_queue_result(
-                    conn, n.id, language, fields, "", now(), cost, found.spelling, others
+                    conn,
+                    n.id,
+                    language,
+                    fields,
+                    "",
+                    now(),
+                    cost,
+                    found.spelling,
+                    others,
+                    found.category,
                 )
                 filled += 1
 
