@@ -8,6 +8,7 @@ import type { RevlogRow } from '../../src/core/stats';
 import type { Card } from '../../src/core/types';
 import { importAnkiJson } from '../../src/import/ankiJson';
 import queueVectors from '../fixtures/anki/queue-vectors.json';
+import { releasedReverseCards } from '../../src/core/priority';
 import { NOW, omniNote } from '../support/fixtures';
 
 const H = 4;
@@ -606,6 +607,35 @@ describe('treeQueue, tagged cards first', () => {
   it('leaves the order alone with nothing tagged', () => {
     const { q, cards } = withBoost(4, 0, 20, 50);
     expect(q.fresh.map((c) => c.id)).toEqual(cards.map((c) => c.id));
+  });
+});
+
+describe('treeQueue, released reverse and listening cards first', () => {
+  // A word met earlier in Tier 3 whose reverse card is new, and fresh words in Tier 1 ahead of it in gather order.
+  const word = { ...omniNote({ GenerateReverse: 'y', GenerateAudioCard: 'y' }), id: 'met' };
+  const wordCards = makeCards(word, NOW).map((c) => (c.kind === 'forward' ? { ...c, sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : c));
+  const fresh = newCards(6).map((c, i) => ({ ...c, position: i }));
+  const limits = { Thai: { newPerDay: 4, reviewsPerDay: 200 } };
+  const run = (released: boolean) => treeQueue('Thai', {
+    ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': wordCards }, limits),
+    ...(released ? { releasedFirst: releasedReverseCards(wordCards, [word]) } : {}),
+  }).fresh.map((c) => c.id);
+  it('takes a started word\'s new cards before new words in an earlier tier, up to half the day\'s room', () => {
+    const ids = run(true);
+    expect(ids.slice(0, 2).sort()).toEqual(['met:audio', 'met:reverse']);
+    expect(ids).toHaveLength(4);
+    expect(ids.slice(2)).toEqual(fresh.slice(0, 2).map((c) => c.id));
+  });
+  it('leaves them in tier order without it', () => {
+    expect(run(false)).toEqual(fresh.slice(0, 4).map((c) => c.id));
+  });
+  it('leaves the rest waiting in their usual place when more are released than the cap', () => {
+    const many = Array.from({ length: 4 }, (_, i) => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }, NOW)
+      .map((c) => (c.kind === 'forward' ? { ...c, sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : c))).flat();
+    const notes = Array.from({ length: 4 }, (_, i) => ({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }));
+    const ids = treeQueue('Thai', { ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': many }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
+    expect(ids.filter((id) => id.endsWith(':reverse'))).toHaveLength(2);
+    expect(ids).toHaveLength(4);
   });
 });
 

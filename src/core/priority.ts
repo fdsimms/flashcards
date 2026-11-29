@@ -1,6 +1,7 @@
+import { isOmnilanguage } from './cards';
 import { deckLineage, inheritedSetting, isInDeck } from './deckTree';
 import { parseTags } from './noteEditing';
-import type { DeckSettings, Note } from './types';
+import type { Card, DeckSettings, Note } from './types';
 
 /**
  * "Tagged cards first" (Franki's own, `DeckSettings.priority*`): new cards whose note carries a tag
@@ -167,6 +168,32 @@ export function planPriorityStamps(notes: Iterable<Note>, settings: Map<string, 
     const before = own.priorityStamps ?? {};
     const same = Object.keys(next).length === Object.keys(before).length && Object.entries(next).every(([k, v]) => before[k] === v);
     if (!same) out.set(deck, { ...own, priorityStamps: Object.keys(next).length ? next : undefined });
+  }
+  return out;
+}
+
+/**
+ * The share of a day's new-card room that released reverse and listening cards may take ahead of other
+ * new cards (`releasedReverseCards`). Like Tagged cards first, a cap, so a backlog of started words can't
+ * use every slot and keep new words out for weeks.
+ */
+export const RELEASED_FIRST_PERCENT = 50;
+
+/**
+ * New reverse and listening cards of a word already started (its forward card studied and not suspended).
+ * The queue gathers them ahead of other new cards (`TreeQueueInput.releasedFirst`), whatever the preset's
+ * gather order or the tier or deck they sit in: a word met weeks ago should get its second card before
+ * another new word does, and a small daily limit otherwise leaves it behind every earlier tier. A card
+ * still held (`heldReverseCards`) is already out of the queue, so this needs no hold check.
+ */
+export function releasedReverseCards(cards: readonly Card[], notes: Iterable<Note>): Set<string> {
+  const omni = new Set<string>();
+  for (const n of notes) if (isOmnilanguage(n)) omni.add(n.id);
+  const started = new Set<string>();
+  for (const c of cards) if (c.kind === 'forward' && omni.has(c.noteId) && !c.suspended && !c.retired && c.sched.state !== 0) started.add(c.noteId);
+  const out = new Set<string>();
+  for (const c of cards) {
+    if ((c.kind === 'reverse' || c.kind === 'audio') && c.sched.state === 0 && started.has(c.noteId)) out.add(c.id);
   }
   return out;
 }

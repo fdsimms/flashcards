@@ -195,6 +195,11 @@ the queue, through `held`, until the note's forward card is a review scheduled `
 Each deck sets the wait for reverse cards (`reverseWaitDays`, default 7, the progress gate's line) and for listening cards
 (`audioWaitDays`, default 3, since hearing a word is recognition) on Deck options, inherited by subdecks (`waitSettings`);
 0 turns a wait off. Nothing is written, so Anki still offers the card, and Deck counts says how many wait (`waitingForWord`).
+**Once released, a word's new reverse and listening cards are gathered first** (`releasedReverseCards`, `RELEASED_FIRST_PERCENT`
+in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
+half of the day's new room, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
+behind every new word in the earlier tiers when the daily limit is small. The cap is what keeps a backlog of them from using
+every slot. Reviews and the preset's mix are untouched.
 
 **A cram moves due dates by itself, and only ever earlier** (`src/core/cram.ts`, Practice,
 Cram): until a running cram's day, a review of one of its words (or a day-long learning step) isn't
