@@ -406,6 +406,9 @@ instructions off, so each tool's own description holds its details.
   date (`cram::thai-lesson-2026-11-20`). To add words to a cram, add its tag to their notes, only
   for notes in the cram's language and never for skill cards (tag `skill`); find_notes "tag:cram::*" lists the words of every cram. The
   date, practice, questions for the tutor and talking points are kept in Franki only.
+- Sentence frames: patterns with a slot ("I want to go to the ___") drilled with the user's own words, which
+  a note joins with a cat:: tag (note_guide). list_frames, suggest_frames, add_frames and remove_frames
+  read and change them; suggest_frames says how to write one, and the user approves each before it is saved.
 """
 
 

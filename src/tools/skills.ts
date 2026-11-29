@@ -21,7 +21,7 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -107,7 +107,7 @@ export const CONTRAST_STEPS: ContrastStep[] = (Object.entries(CONTRAST_SETS) as 
 })));
 
 /** Frames: a step per frame a language says, each independent (none waits on another), in the order of `FRAMES`. */
-export const FRAMES_STEPS: FramesStep[] = (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => framesIn(language).map((saying): FramesStep => ({
+const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => framesIn(language).map((saying): FramesStep => ({
   id: `${FRAMES_STEP_PREFIX}${language}-${saying.frame.id}`,
   group: 'frames',
   language,
@@ -116,8 +116,19 @@ export const FRAMES_STEPS: FramesStep[] = (Object.keys(FRAME_PATTERNS) as Langua
   title: saying.english.replace(ENGLISH_SLOT, '___'),
   selfCheck: `Say it aloud with three different ${CATEGORY_LABELS[saying.slot[0]]} words from your deck.`,
 })));
+export const FRAMES_STEPS: FramesStep[] = framesSteps();
 
-export const DRILL_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS, ...FRAMES_STEPS];
+const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS];
+export const DRILL_STEPS: DrillStep[] = [...OTHER_STEPS, ...FRAMES_STEPS];
+
+// The owner's frames (userFrames.ts) are read once the collection is, and replace the frames in use: the steps follow, in
+// place, so every module holding these lists sees the change.
+onFramesChanged(() => {
+  FRAMES_STEPS.length = 0;
+  FRAMES_STEPS.push(...framesSteps());
+  DRILL_STEPS.length = 0;
+  DRILL_STEPS.push(...OTHER_STEPS, ...FRAMES_STEPS);
+});
 
 /** Whether `step` is asked in `language`: every step is, but a Which word fits set only in its own. */
 export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames') || (step as ContrastStep | FramesStep).language === language;

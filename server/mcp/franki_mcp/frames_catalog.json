@@ -1,0 +1,526 @@
+{
+ "categories": [
+  "place",
+  "thing",
+  "food",
+  "activity",
+  "action",
+  "person",
+  "quality",
+  "time",
+  "task"
+ ],
+ "themes": [
+  {
+   "id": "order",
+   "title": "Ordering and shopping"
+  },
+  {
+   "id": "go",
+   "title": "Getting around"
+  },
+  {
+   "id": "help",
+   "title": "Asking for help"
+  },
+  {
+   "id": "people",
+   "title": "People and feelings"
+  },
+  {
+   "id": "describe",
+   "title": "Describing"
+  },
+  {
+   "id": "time",
+   "title": "Time"
+  }
+ ],
+ "romanLanguages": [
+  "th",
+  "ja",
+  "ru",
+  "el"
+ ],
+ "languages": {
+  "th": "thai",
+  "es": "spanish",
+  "fr": "french",
+  "de": "german",
+  "el": "greek",
+  "en": "english",
+  "ja": "japanese",
+  "nb": "norwegian",
+  "pl": "polish",
+  "ru": "russian"
+ },
+ "limits": {
+  "id": 40,
+  "english": 100,
+  "pattern": 120
+ },
+ "gap": "_",
+ "slotMark": "___",
+ "frames": [
+  {
+   "id": "go-to",
+   "theme": "go",
+   "english": "I want to go to the {}.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "where-is",
+   "theme": "go",
+   "english": "Where is the {}?",
+   "slot": [
+    "place",
+    "thing"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "do-you-have",
+   "theme": "order",
+   "english": "Do you have any {}?",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "can-i-have",
+   "theme": "order",
+   "english": "Can I have the {}?",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "how-much",
+   "theme": "order",
+   "english": "How much is the {}?",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "looking-for",
+   "theme": "order",
+   "english": "I'm looking for the {}.",
+   "slot": [
+    "thing",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "need",
+   "theme": "order",
+   "english": "I need the {}.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "like",
+   "theme": "people",
+   "english": "I like {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "get-to",
+   "theme": "go",
+   "english": "How do I get to the {}?",
+   "slot": [
+    "place"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "help",
+   "theme": "help",
+   "english": "Can you help me with the {}?",
+   "slot": [
+    "thing"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "without",
+   "theme": "order",
+   "english": "No {}, please.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "allergic",
+   "theme": "order",
+   "english": "I'm allergic to {}.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "what-kinds",
+   "theme": "order",
+   "english": "What kinds of {} do you have?",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "what-kind",
+   "theme": "order",
+   "english": "What kind of {} is it?",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "dont-have",
+   "theme": "order",
+   "english": "We don't have any {}.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "dont-forget",
+   "theme": "help",
+   "english": "Don't forget the {}.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "opens",
+   "theme": "go",
+   "english": "What time does the {} open?",
+   "slot": [
+    "place"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "closes",
+   "theme": "go",
+   "english": "What time does the {} close?",
+   "slot": [
+    "place"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "could-you",
+   "theme": "help",
+   "english": "Could you {}?",
+   "slot": [
+    "action"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "is-it",
+   "theme": "describe",
+   "english": "Is it {}?",
+   "slot": [
+    "quality"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "not-anymore",
+   "theme": "describe",
+   "english": "It's not {} anymore.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "visit",
+   "theme": "people",
+   "english": "I'm going to see {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "worried",
+   "theme": "people",
+   "english": "I'm worried about {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "miss",
+   "theme": "people",
+   "english": "I miss {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "last",
+   "theme": "time",
+   "english": "Last {}.",
+   "slot": [
+    "time"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "done-yet",
+   "theme": "help",
+   "english": "Have you {} yet?",
+   "slot": [
+    "task",
+    "action"
+   ],
+   "kind": "question",
+   "verb": true,
+   "participle": true
+  },
+  {
+   "id": "call-in-thai",
+   "theme": "help",
+   "english": "What do you call the {} in Thai?",
+   "slot": [
+    "thing",
+    "food",
+    "place"
+   ],
+   "kind": "question"
+  }
+ ],
+ "patterns": {
+  "th": {
+   "go-to": {
+    "text": "อยากไป_",
+    "roman": "yàak bpai _"
+   },
+   "where-is": {
+    "text": "_อยู่ที่ไหน",
+    "roman": "_ yùu thîi-nǎi"
+   },
+   "do-you-have": {
+    "text": "มี_ไหม",
+    "roman": "mii _ mǎi"
+   },
+   "can-i-have": {
+    "text": "ขอ_หน่อย",
+    "roman": "khǎaw _ nàwi",
+    "kind": "statement"
+   },
+   "how-much": {
+    "text": "_เท่าไหร่",
+    "roman": "_ thâo-rài"
+   },
+   "looking-for": {
+    "text": "หา_อยู่",
+    "roman": "hǎa _ yùu"
+   },
+   "need": {
+    "text": "อยากได้_",
+    "roman": "yàak dâai _",
+    "english": "I want the {}."
+   },
+   "like": {
+    "text": "ชอบ_",
+    "roman": "châawp _"
+   },
+   "get-to": {
+    "text": "ไป_ยังไง",
+    "roman": "bpai _ yang-ngai"
+   },
+   "help": {
+    "text": "ช่วย_หน่อย",
+    "roman": "chûai _ nàwi",
+    "english": "Can you {} for me?",
+    "slot": [
+     "action"
+    ],
+    "kind": "statement",
+    "verb": true
+   },
+   "without": {
+    "text": "ไม่ใส่_",
+    "roman": "mâi sài _"
+   },
+   "allergic": {
+    "text": "แพ้_",
+    "roman": "pháae _"
+   },
+   "what-kinds": {
+    "text": "มี_อะไรบ้าง",
+    "roman": "mii _ à-rai bâang"
+   },
+   "what-kind": {
+    "text": "_แบบไหน",
+    "roman": "_ bàaep nǎi"
+   },
+   "dont-have": {
+    "text": "ไม่มี_",
+    "roman": "mâi mii _"
+   },
+   "dont-forget": {
+    "text": "อย่าลืม_",
+    "roman": "yàa luuem _"
+   },
+   "opens": {
+    "text": "_เปิดกี่โมง",
+    "roman": "_ bpə̀ət gìi moong"
+   },
+   "closes": {
+    "text": "_ปิดกี่โมง",
+    "roman": "_ bpìt gìi moong"
+   },
+   "could-you": {
+    "text": "_หน่อยได้ไหม",
+    "roman": "_ nàwi dâai mǎi"
+   },
+   "is-it": {
+    "text": "_ไหม",
+    "roman": "_ mǎi"
+   },
+   "not-anymore": {
+    "text": "ไม่_แล้ว",
+    "roman": "mâi _ láaeo"
+   },
+   "visit": {
+    "text": "ไปหา_",
+    "roman": "bpai hǎa _"
+   },
+   "worried": {
+    "text": "เป็นห่วง_",
+    "roman": "bpen hùang _"
+   },
+   "miss": {
+    "text": "คิดถึง_",
+    "roman": "khít-thǔeng _"
+   },
+   "last": {
+    "text": "_ที่แล้ว",
+    "roman": "_ thîi láaeo"
+   },
+   "done-yet": {
+    "text": "_หรือยัง",
+    "roman": "_ rǔue-yang"
+   },
+   "call-in-thai": {
+    "text": "ภาษาไทยเรียก_ว่าอะไร",
+    "roman": "phaa-sǎa-thai rîiak _ wâa à-rai"
+   }
+  },
+  "ja": {
+   "go-to": {
+    "text": "_に行きたいです",
+    "roman": "_にいきたいです"
+   },
+   "where-is": {
+    "text": "_はどこですか",
+    "roman": "_はどこですか"
+   },
+   "do-you-have": {
+    "text": "_はありますか",
+    "roman": "_はありますか"
+   },
+   "can-i-have": {
+    "text": "_をください",
+    "roman": "_をください"
+   },
+   "how-much": {
+    "text": "_はいくらですか",
+    "roman": "_はいくらですか"
+   },
+   "looking-for": {
+    "text": "_を探しています",
+    "roman": "_をさがしています"
+   },
+   "need": {
+    "text": "_がほしいです",
+    "roman": "_がほしいです",
+    "english": "I want the {}."
+   },
+   "like": {
+    "text": "_が好きです",
+    "roman": "_がすきです"
+   },
+   "get-to": {
+    "text": "_にはどうやって行きますか",
+    "roman": "_にはどうやっていきますか"
+   },
+   "opens": {
+    "text": "_は何時に開きますか",
+    "roman": "_はなんじにあきますか"
+   },
+   "closes": {
+    "text": "_は何時に閉まりますか",
+    "roman": "_はなんじにしまりますか"
+   },
+   "without": {
+    "text": "_抜きでお願いします",
+    "roman": "_ぬきでおねがいします"
+   },
+   "allergic": {
+    "text": "_のアレルギーがあります",
+    "roman": "_のアレルギーがあります"
+   },
+   "dont-have": {
+    "text": "_はありません",
+    "roman": "_はありません"
+   },
+   "dont-forget": {
+    "text": "_を忘れないでください",
+    "roman": "_をわすれないでください"
+   },
+   "is-it": {
+    "text": "_ですか",
+    "roman": "_ですか"
+   },
+   "visit": {
+    "text": "_に会いに行きます",
+    "roman": "_にあいにいきます"
+   },
+   "worried": {
+    "text": "_のことが心配です",
+    "roman": "_のことがしんぱいです"
+   },
+   "miss": {
+    "text": "_がいなくて寂しいです",
+    "roman": "_がいなくてさびしいです"
+   }
+  }
+ }
+}

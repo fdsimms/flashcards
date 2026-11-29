@@ -1,0 +1,159 @@
+"""Sentence frames: the app's catalog, the rules a frame is held to, and listing, suggesting, adding and removing the learner's own, against a real Anki server."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
+from conftest import call, call_error
+from franki_mcp import frames
+
+pytestmark = pytest.mark.anyio
+
+SEE = {
+    "english": "I want to see ___.", "theme": "people", "slot": ["person"], "kind": "statement",
+    "patterns": {"th": {"text": "อยากเจอ___", "roman": "yàak jəəi ___"}},
+}
+
+
+def test_the_catalog_is_the_apps_frames():
+    # The app writes it (src/tools/framesCatalog.ts); a test there fails when the file is stale.
+    ids = [f["id"] for f in frames.CATALOG["frames"]]
+    assert "go-to" in ids and len(ids) == len(set(ids)) and len(ids) >= 27
+    assert set(frames.CATALOG["patterns"]) >= {"th", "ja"}
+    assert frames.GAP == "_" and frames.SLOT_MARK == "___"
+    assert set(frames.THEMES) == {"order", "go", "help", "people", "describe", "time"}
+    assert "person" in frames.CATEGORIES and "none" not in frames.CATEGORIES
+
+
+def test_a_language_is_found_from_its_code_or_name():
+    assert frames.language_code("th") == frames.language_code(" Thai ") == "th"
+    assert frames.language_code("japanese") == "ja"
+    assert frames.language_code("klingon") == ""
+
+
+def test_a_pattern_needs_one_gap_and_in_other_than_latin_letters_a_matching_roman():
+    assert frames.pattern_problems("th", {"text": "อยากเจอ_", "roman": "yàak jəəi _"}) == []
+    assert "once" in " ".join(frames.pattern_problems("th", {"text": "อยากเจอ", "roman": "x _"}))
+    assert frames.pattern_problems("th", {"text": "อยากเจอ_"}) == ["The romanization is missing."]
+    assert frames.pattern_problems("ja", {"text": "_に会いたい"}) == ["The reading in kana is missing."]
+    assert "same place" in " ".join(frames.pattern_problems("th", {"text": "อยากเจอ_", "roman": "no gap"}))
+    assert frames.pattern_problems("xx", {"text": "_"})[0].endswith("is not a language Franki has.")
+    assert frames.pattern_problems("es", {"text": "Quiero ver _"}) == []
+    assert "em dash" in " ".join(frames.pattern_problems("es", {"text": "Quiero — _"}))
+
+
+def test_a_frame_is_held_to_the_apps_rules():
+    ok = {"id": "u-want-to-see", "theme": "people", "english": "I want to see {}.", "slot": ["person"], "kind": "statement", "patterns": {"th": {"text": "อยากเจอ_", "roman": "yàak jəəi _"}}}
+    assert frames.frame_problems(ok, set()) == []
+    bad = frames.frame_problems({"id": "no", "theme": "x", "english": "no gap", "slot": [], "kind": "maybe", "patterns": {}}, set())
+    joined = " ".join(bad)
+    for part in ("id is", "theme is one of", "English needs", "one to four kinds", "question or a statement", "at least one language"):
+        assert part in joined
+    assert "already used" in frames.frame_problems(ok, {"u-want-to-see"})[0]
+    assert "from the list" in frames.frame_problems({**ok, "slot": ["planet"]}, set())[0]
+
+
+def test_an_id_is_made_from_the_english_as_the_app_makes_it():
+    # The same inputs and answers as tests/tools/userFrames.test.ts.
+    assert frames.make_id("I want to see {}.", set()) == "u-i-want-to-see"
+    assert frames.make_id("Où est ___?", set()) == "u-ou-est"
+    assert frames.make_id("I want to see {}.", {"u-i-want-to-see", "u-i-want-to-see-2"}) == "u-i-want-to-see-3"
+    assert frames.make_id("{}", set()) == "u-frame"
+    assert len(frames.make_id("x" * 80 + " {}", set())) <= 40
+
+
+def test_what_fails_the_rules_is_left_out_with_a_line_saying_why():
+    ok = {"id": "u-x", "theme": "go", "english": "To {}.", "slot": ["place"], "kind": "question", "patterns": {"th": {"text": "ไป_", "roman": "bpai _", "evil": 1}}, "extra": 1}
+    clean, problems = frames.parse({"frames": [ok, {**ok, "id": "bad id"}, {**ok, "id": "go-to"}], "patterns": {"go-to": {"th": {"text": "ไป_", "roman": "bpai _"}, "xx": {"text": "_"}}, "nope": {}}})
+    assert [f["id"] for f in clean["frames"]] == ["u-x"]
+    assert "extra" not in clean["frames"][0] and "evil" not in clean["frames"][0]["patterns"]["th"]
+    assert clean["patterns"] == {"go-to": {"th": {"text": "ไป_", "roman": "bpai _"}}}
+    assert len(problems) == 4
+    assert frames.parse(None) == ({"frames": [], "patterns": {}}, []) == frames.parse("x")
+
+
+async def test_lists_the_apps_frames_and_what_a_language_lacks(client):
+    out = await call(client, "list_frames")
+    assert out["themes"]["people"] == "People and feelings" and "person" in out["kinds_of_word"]
+    assert any(f["id"] == "go-to" and not f["user"] and "th" in f["patterns"] for f in out["frames"])
+    th = await call(client, "list_frames", language="thai")
+    assert th["language"] == "th"
+    go = next(f for f in th["frames"] if f["id"] == "go-to")
+    assert go["pattern"]["text"] == "อยากไป_"
+    # A frame Japanese lacks says so with no pattern.
+    assert next(f for f in (await call(client, "list_frames", language="ja"))["frames"] if f["id"] == "could-you")["pattern"] is None
+    assert "not a language" in await call_error(client, "list_frames", language="klingon")
+
+
+async def test_adds_a_frame_from_what_a_person_writes_and_lists_it(client):
+    out = await call(client, "add_frames", frames=[SEE])
+    assert out["saved"] == ["u-i-want-to-see"] and out["replaced"] == [] and out["frames_total"] == 1
+    assert "Add now" in out["next"]
+    th = await call(client, "list_frames", language="th")
+    mine = next(f for f in th["frames"] if f["user"])
+    assert mine["id"] == "u-i-want-to-see" and mine["english"] == "I want to see {}."
+    assert mine["pattern"] == {"text": "อยากเจอ_", "roman": "yàak jəəi _"}
+    # The same id replaces it, and a second frame gets its own id.
+    again = await call(client, "add_frames", frames=[{**SEE, "id": "u-i-want-to-see", "kind": "question"}, {**SEE, "english": "I miss ___."}])
+    assert again["replaced"] == ["u-i-want-to-see"] and again["saved"] == ["u-i-want-to-see", "u-i-miss"] and again["frames_total"] == 2
+
+
+async def test_saves_nothing_when_any_frame_is_wrong_and_says_what_to_fix(client):
+    err = await call_error(client, "add_frames", frames=[SEE, {**SEE, "english": "no gap here", "slot": ["planet"]}])
+    assert "Nothing was saved" in err and "Frame 2" in err and "English needs" in err and "from the list" in err
+    assert not any(f["user"] for f in (await call(client, "list_frames"))["frames"])
+    assert "Give frames, patterns, or both" in await call_error(client, "add_frames")
+
+
+async def test_replaces_or_adds_a_pattern_for_one_of_the_apps_frames_and_removes_it_again(client):
+    out = await call(client, "add_frames", patterns={"go-to": {"th": {"text": "ขอไป___", "roman": "khǎaw bpai ___"}, "es": {"text": "Quiero ir a ___"}}})
+    assert out["patterns_saved"] == ["go-to"] and out["saved"] == []
+    th = await call(client, "list_frames", language="th")
+    assert next(f for f in th["frames"] if f["id"] == "go-to")["pattern"] == {"text": "ขอไป_", "roman": "khǎaw bpai _", "replaced": True}
+    es = await call(client, "list_frames", language="es")
+    assert next(f for f in es["frames"] if f["id"] == "go-to")["pattern"] == {"text": "Quiero ir a _"}
+    assert "not one of the app's frames" in await call_error(client, "add_frames", patterns={"nope": {"th": {"text": "_", "roman": "_"}}})
+    # Removing one language's pattern leaves the other; removing the rest brings the app's own back.
+    await call(client, "remove_frames", ids=["go-to"], language="es")
+    assert next(f for f in (await call(client, "list_frames", language="es"))["frames"] if f["id"] == "go-to")["pattern"] is None
+    await call(client, "remove_frames", ids=["go-to"])
+    assert next(f for f in (await call(client, "list_frames", language="th"))["frames"] if f["id"] == "go-to")["pattern"] == {"text": "อยากไป_", "roman": "yàak bpai _"}
+
+
+async def test_removes_a_frame_by_id_or_just_one_language_of_it(client):
+    two = {**SEE, "patterns": {**SEE["patterns"], "ja": {"text": "___に会いたい", "roman": "___にあいたい"}}}
+    await call(client, "add_frames", frames=[two])
+    await call(client, "remove_frames", ids=["u-i-want-to-see"], language="ja")
+    assert next(f for f in (await call(client, "list_frames", language="ja"))["frames"] if f["id"] == "u-i-want-to-see")["pattern"] is None
+    assert next(f for f in (await call(client, "list_frames", language="th"))["frames"] if f["id"] == "u-i-want-to-see")["pattern"] is not None
+    out = await call(client, "remove_frames", ids=["u-i-want-to-see"])
+    assert out["removed"] == ["u-i-want-to-see"] and out["frames_total"] == 0
+    assert "Nothing was removed" in await call_error(client, "remove_frames", ids=["go-to"])
+    assert "Nothing was removed" in await call_error(client, "remove_frames", ids=["u-gone"])
+
+
+def _phrase_deck(desktop) -> None:
+    note = lambda **f: json.dumps(f)  # noqa: E731
+    fields = "Entry,Meaning,Context,ContextTranslation,Register,Language,PartOfSpeech,GenerateReverse"
+    desktop.run(
+        "add-notetype", "Omnilanguage", fields,
+        "+", "add-fields-note", "Omnilanguage", "Thai", note(
+            Entry="ไม่ใส่ผักชี", Meaning="without cilantro", Context="<b>ไม่ใส่ผักชี</b>ครับ", ContextTranslation="No cilantro, please.",
+            Register="neutral", Language="thai", PartOfSpeech="phrase"),
+        "+", "add-fields-note", "Omnilanguage", "Thai", note(
+            Entry="แมว", Meaning="cat", Context="<b>แมว</b>ตัวนี้", ContextTranslation="This cat.", Register="neutral", Language="thai", PartOfSpeech="noun"),
+        "+", "sync",
+    )
+
+
+async def test_offers_a_languages_phrase_notes_and_how_to_write_a_frame(client, desktop):
+    _phrase_deck(desktop)
+    out = await call(client, "suggest_frames", language="th")
+    assert out["language"] == "th" and out["phrase_notes_total"] == 1
+    assert out["phrase_notes"][0]["entry"] == "ไม่ใส่ผักชี" and out["phrase_notes"][0]["meaning"] == "without cilantro" and "ไม่ใส่ผักชี" in out["phrase_notes"][0]["example"]
+    assert any(f["id"] == "go-to" and f["pattern"] == "อยากไป_" for f in out["frames"])
+    assert "Show the learner the" in out["guide"] and "cat::" in out["guide"]
+    assert "not a language" in await call_error(client, "suggest_frames", language="klingon")

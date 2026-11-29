@@ -60,6 +60,11 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   `tests/tools/skillCatalog.test.ts` fails when the file is stale, so the server has no second copy of
   a card's text. A deck's settings are one config value shared with the app (`frankiSkillCards`,
   `src/anki/skillSettings.ts`); the hourly job only adds where `on` and `auto` are both set.
+- **Sentence frames come from the app's own definitions too** (`frames.py`): the app's frames, themes and kinds of word are read from
+  `frames_catalog.json` (`src/tools/framesCatalog.ts`, `npm run catalog:frames`; `tests/tools/framesCatalog.test.ts` fails when it is
+  stale). The learner's own frames are one config value shared with the app (`frankiFrames`, `src/anki/userFrames.ts`); `frames.py`
+  holds them to the same rules as the app (`src/tools/userFrames.ts`) before it writes, and the app drops what fails them when it reads.
+  The tools never add a frame's card: Franki does, with Add now.
 - **The weekly review comes from the app's own rules too** (`week.py`): how a miss is named and which can
   be a focus are read from `week_catalog.json` (`src/core/weekCatalog.ts`, `npm run catalog:week`), and the
   cards' count is held to the app's by `tests/fixtures/week-vectors.json`, which both test suites run. The
