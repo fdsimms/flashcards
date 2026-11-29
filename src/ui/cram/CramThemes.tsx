@@ -1,8 +1,10 @@
+import { Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, talkSummary, themeTopic } from '../../core/cram';
-import { combineWeakSpots, THEME_FACTS_CHARS, themeCounts, themeDeckWords, themesRequest, themesToAvoid, themeWords, weakSpots, type ThemeKind, type ThemeWord } from '../../core/cramThemes';
+import { frameLines } from '../../core/cramFrames';
+import { combineWeakSpots, themeCounts, themeDeckWords, themesRequest, themesToAvoid, themeWords, weakSpots, type ThemeKind, type ThemeWord } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
 import type { Api, CramTheme } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
@@ -12,9 +14,10 @@ import { loadParticle } from '../../reader/lessonStorage';
 import { loadToolMarks } from '../../tools/storage';
 import { toolById } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Help, Icon, Loading, Screen, Segments, Tag, Tappable, TextButton } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, Loading, PageTitle, Screen, Segments, Tag, Tappable, TextButton } from '../kit';
 import { MIN_TAP, hairline, readable, space, type, useTheme, type Colors } from '../theme';
-import { saveCram, useCollection, useCrams } from '../useCrams';
+import { useCollection, useCrams } from '../useCrams';
+import { PlanSteps } from './CramBits';
 import { WorkingLine } from '../WorkingMark';
 import { setThemeState, useThemeState } from './themeStore';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -43,21 +46,23 @@ export function themeChips(theme: CramTheme, words: ThemeWord[]): { key: ThemeKi
 }
 
 /**
- * Talking points for a cram: Claude writes a few angles on what the cram is for (its name) from the
- * words you have (the cram's own, the ones not used last time, missed, added lately, and any others
- * of the deck that fit), what Practice has been missing, and what really happened when you say (kept
- * on the cram, `Cram.facts`). Asked for when the screen opens, and again with Show different themes
- * or Write them again; a theme is opened to see its words and questions, and Use theme there adds
- * them to the cram. Several can be checked and added together with Use themes. Nothing is added to
- * the deck here.
+ * Get ideas: planning step 1 when nothing was said (CramSay). Claude writes a few angles on what the
+ * cram is for (its name) from the words you have (the cram's own, the ones not used last time,
+ * missed, added lately, and any others of the deck that fit), what Practice has been missing, and the
+ * language's sentence frames. Asked for when the screen opens, and again with Show different ideas;
+ * the first is checked to start, a theme is opened to see its words and questions, and Use keeps
+ * the checked ones on the cram and goes on to the words step, which adds their words. Nothing is
+ * added to the deck here.
  */
-export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
+export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
   repo: NoteStore;
   api: Api;
   cramId: string;
   onOpen: (index: number) => void;
-  /** Keeps the checked themes on the cram and tags their words (`noteIds`); the screen says so if this throws. */
-  onUse: (themes: CramTheme[], noteIds: string[]) => Promise<void>;
+  /** Keeps the checked themes on the cram, each with its words; the screen says so if this throws. */
+  onUse: (themes: CramTheme[], wordsOf: ThemeWord[][]) => Promise<void>;
+  /** On to the words with no talking point. */
+  onSkip: () => void;
 }) {
   const c = useTheme();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
@@ -73,8 +78,6 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
   const asked = useRef(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [using, setUsing] = useState(false);
-  const [facts, setFacts] = useState<string>();
-  const factsDraft = facts ?? cram?.facts ?? '';
 
   const words = useMemo(
     () => (collection.loaded && language ? themeWords({ notes: collection.notes, cards: collection.cards, language, crams, now: new Date(), cram }) : []),
@@ -82,10 +85,10 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
   );
   const shown = suggested?.cramId === cramId && suggested.language === language ? suggested : undefined;
 
-  const ask = useCallback(async (more: boolean, wantStretch: boolean, note?: string) => {
+  const ask = useCallback(async (more: boolean, wantStretch: boolean) => {
     if (asking || !words.length || !language) return;
     const forLanguage = language;
-    const forFacts = (note ?? crams.find((x) => x.id === cramId)?.facts ?? '').replace(/\s+/g, ' ').trim();
+    const forFacts = (crams.find((x) => x.id === cramId)?.facts ?? '').replace(/\s+/g, ' ').trim();
     setAsking(true);
     setProblem(undefined);
     try {
@@ -96,7 +99,9 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
       const already = more && shown ? shown.shown : [];
       // Not this cram's own name: every theme is an angle on it.
       const others = crams.filter((x) => x.id !== cramId);
-      const answer = await api.cramThemes(themesRequest(forLanguage, words, weak, themesToAvoid(others, already), wantStretch, topic, crams.find((x) => x.id === cramId)?.register, particle, forFacts));
+      const answer = await api.cramThemes(themesRequest(forLanguage, words, {
+        weak, avoid: themesToAvoid(others, already), stretch: wantStretch, topic, register: crams.find((x) => x.id === cramId)?.register, particle, facts: forFacts, frames: frameLines(forLanguage),
+      }));
       // Each theme's words, found now while the notes are at hand: the deck's other words it named are matched by their word.
       const wordsOf = answer.themes.map((t) => themeDeckWords(t, words, collection.notes, forLanguage));
       setThemeState({ suggested: { cramId, language: forLanguage, words, themes: answer.themes, wordsOf, facts: forFacts, shown: [...already, ...answer.themes.map((t) => t.title)], stretch: wantStretch } });
@@ -114,21 +119,9 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
     void ask(false, stretch);
   }, [collection.loaded, cramsLoaded, words.length, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // What really happened is kept on the cram, then the themes are written again from it.
-  const rewrite = async () => {
-    if (!cram) return;
-    haptic.tap();
-    const note = factsDraft.replace(/\s+/g, ' ').trim();
-    try {
-      await saveCram(repo, { ...cram, facts: note || undefined });
-    } catch (e) {
-      setProblem(failureText(e, { what: "Couldn't save what happened.", next: 'Try again.' }));
-      return;
-    }
-    setFacts(undefined);
-    void ask(false, stretch, note);
-  };
-  const factsChanged = !!shown && factsDraft.replace(/\s+/g, ' ').trim() !== shown.facts;
+  // The first idea is checked to start, so Use is one tap; asking again replaces the list, and the check.
+  const firstShown = shown?.themes[0]?.title;
+  useEffect(() => { setPicked(firstShown ? new Set([firstShown]) : new Set()); }, [firstShown, shown?.themes]);
 
   const pickStretch = (on: boolean) => {
     setStretch(on);
@@ -147,10 +140,9 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
     haptic.tap();
     setUsing(true);
     try {
-      const noteIds = [...new Set(shown.themes.flatMap((t, i) => (picked.has(t.title) ? (shown.wordsOf[i] ?? []).map((w) => w.noteId) : [])))];
-      await onUse(chosen, noteIds);
+      await onUse(chosen, shown.themes.flatMap((t, i) => (picked.has(t.title) ? [shown.wordsOf[i] ?? []] : [])));
     } catch (e) {
-      Alert.alert("Couldn't use the themes", failureText(e, { next: 'Try again.' }));
+      Alert.alert("Couldn't use the talking points", failureText(e, { next: 'Try again.' }));
     } finally {
       setUsing(false);
     }
@@ -159,24 +151,20 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
   const noWords = collection.loaded && !!language && !words.length;
   return (
     <Screen
-      title="Talking points"
+      title="Plan"
       largeTitle={false}
-      footer={chosen.length ? <Button label={`Use ${chosen.length} ${plural(chosen.length, 'theme', 'themes')}`} busy={using} onPress={() => { void use(); }} /> : undefined}
+      footer={chosen.length ? <Button label={`Use ${chosen.length} ${plural(chosen.length, 'talking point', 'talking points')}`} busy={using} onPress={() => { void use(); }} /> : undefined}
+      toolbar={(
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button accessibilityLabel="Skip to words" onPress={() => { haptic.tap(); onSkip(); }}>Skip</Stack.Toolbar.Button>
+        </Stack.Toolbar>
+      )}
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
+        <PlanSteps step={1} of={2} />
+        <PageTitle>Get ideas</PageTitle>
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
         {cram && language ? <Help>{topic ? `Ways to talk about "${topic}", from your ${LANGUAGES[language].name} words and your recent mistakes in Practice.` : `Things to talk about, from your ${LANGUAGES[language].name} words and your recent mistakes in Practice. The cram is named after the one you pick.`}</Help> : null}
-        <Card>
-          <Field
-            label="What I did (optional)"
-            value={factsDraft}
-            onChangeText={(t) => setFacts(t.slice(0, THEME_FACTS_CHARS))}
-            placeholder="e.g. Ran 21 km in 2:05, legs still sore"
-            multiline
-          />
-          <Help>Your stories and answers are written from this, so they say what you'd really say.</Help>
-          {factsChanged && !asking ? <Button variant="secondary" label="Write them again with this" onPress={() => { void rewrite(); }} /> : null}
-        </Card>
         <Segments<'comfortable' | 'stretch'>
           options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'stretch', label: 'Stretch' }]}
           value={stretch ? 'stretch' : 'comfortable'}
@@ -186,7 +174,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
         {noWords && language ? <Help>{`Needs ${LANGUAGES[language].name} words you've studied at least once.`}</Help> : null}
         {problem ? <ErrorNote message={problem} onRetry={() => { void ask(false, stretch); }} /> : null}
         {asking && !shown ? (
-          <WorkingLine text="Thinking of themes" />
+          <WorkingLine text="Thinking of ideas" />
         ) : null}
         {shown?.themes.map((theme, i) => (
           <Tappable key={theme.title} onPress={() => { haptic.tap(); onOpen(i); }} accessibilityRole="button" accessibilityLabel={`Open ${theme.title}`} scaleTo={0.98}>
@@ -215,7 +203,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse }: {
           </Tappable>
         ))}
         {shown ? (
-          <TextButton icon="sparkles" label="Show different themes" busy={asking} busyLabel="Thinking of themes" onPress={() => void ask(true, stretch)} style={{ alignSelf: 'center' }} />
+          <TextButton icon="sparkles" label="Show different ideas" busy={asking} busyLabel="Thinking of ideas" onPress={() => void ask(true, stretch)} style={{ alignSelf: 'center' }} />
         ) : null}
       </ScrollView>
     </Screen>

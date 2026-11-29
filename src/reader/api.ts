@@ -598,9 +598,6 @@ export type CramWordsRequest = Schemas['WordsIn'];
 /** What Suggest words sends in Phrases mode (`cramPhrasesRequest`). */
 export type CramPhrasesRequest = Schemas['PhrasesIn'];
 export type CramSayQuestionRequest = Schemas['QuestionIn'];
-export type CramSayLinesRequest = Schemas['LinesIn'];
-export type CramSaid = Schemas['SaidOut'];
-export type CramSayLines = Schemas['LinesOut'];
 export type CramTheme = Schemas['ThemeOut'];
 
 // An audio lesson (server lesson.py): asked for by a scene, then written and spoken in the background.
@@ -925,9 +922,8 @@ export function createApi(
     // About eight words in the language for what a cram is for, leaving out `exclude` (server cram_words.py). Writes nothing:
     // the app tags the ones the deck has and queues the rest (core/cramWords.ts).
     cramWords: async (body: CramWordsRequest) => (await call<{ words: LessonWordCandidate[] }>('POST', '/api/cram/words', body)).words,
-    // Talk it through in English (server cram_say.py): the next question of a chat about a cram's topic, and what the learner would want to say from what they said. Adds no note and grades nothing.
+    // What you want to talk about, a cram's first planning step (server cram_say.py): the next question of a chat about a cram's topic. Adds no note and grades nothing.
     cramSayAsk: async (request: CramSayQuestionRequest) => (await call<Schemas['QuestionOut']>('POST', '/api/cram/say/ask', request)).question,
-    cramSayLines: (request: CramSayLinesRequest) => call<CramSayLines>('POST', '/api/cram/say/lines', request),
     // About six short phrases for what a cram is for, built from its words (server cram_phrases.py). Writes nothing: the app keeps
     // the checked ones on the cram, and none is a note (core/cramPhrases.ts).
     cramPhrases: async (body: CramPhrasesRequest) => (await call<{ phrases: { text: string; reading: string; english: string }[] }>('POST', '/api/cram/phrases', body)).phrases,

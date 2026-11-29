@@ -21,6 +21,11 @@ class PoolIn(BaseModel):
     kind: cram_themes.Kind
 
 
+class FrameIn(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_CHARS)  # in the language, `_` for the word
+    english: str = Field(min_length=1, max_length=MAX_CHARS)  # "I want to go to the _."
+
+
 class ThemesIn(BaseModel):
     language: Code
     # Words from the learner's deck to build themes from, each with why it is on offer.
@@ -29,18 +34,23 @@ class ThemesIn(BaseModel):
     weak_spots: list[str] = Field(default_factory=list, max_length=cram_themes.MAX_WEAK)
     # Titles of crams already made and themes already on screen.
     avoid: list[str] = Field(default_factory=list, max_length=cram_themes.MAX_AVOID)
-    # Questions and a story a little above the learner's level.
+    # Questions and lines a little above the learner's level.
     stretch: bool = False
     # What the lesson is for, as the learner named the cram: every theme is an angle on it.
     topic: str = Field(default="", max_length=cram_themes.MAX_TITLE * 2)
-    # How casual or formal the questions and the story sound; the Settings default when left out.
+    # How casual or formal the questions and lines sound; the Settings default when left out.
     # Named `register_level` because a pydantic model has a `register` of its own (ABCMeta's).
     register_level: Register | None = Field(default=None, alias="register")
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
-    # audio lessons use. The story is the learner's own words, so it is written for their gender.
+    # audio lessons use. The lines are the learner's own words, so they are written for their gender.
     particle: Literal["khrap", "kha"] | None = None
-    # What really happened, in the learner's words (the cram's note): the story and answers keep to it.
+    # What really happened, in the learner's words (the cram's note): the lines and answers keep to it.
     facts: str = Field(default="", max_length=cram_themes.MAX_FACTS)
+    # What the learner wants to talk about, in their English: one theme is written from it alone,
+    # its `says` the things they said, and `topic` is only background.
+    said: str = Field(default="", max_length=cram_themes.MAX_SAID)
+    # The sentence frames the learner drills, `_` where a word goes: the lines reuse them where one fits.
+    frames: list[FrameIn] = Field(default_factory=list, max_length=cram_themes.MAX_FRAMES)
 
 
 class LineOut(BaseModel):
@@ -67,7 +77,7 @@ class ThemeOut(BaseModel):
     new_words: list[WordOut]
     questions: list[LineOut]  # the questions the learner asks the tutor
     expects: list[ExpectOut]  # the tutor's likely questions, each with an answer ready
-    story: LineOut | None
+    says: list[LineOut]  # what the learner could say about it, in the first person
     # Words its lines use that the learner doesn't know, with a meaning where one is kept.
     unknown: list[WordOut]
 
@@ -84,7 +94,8 @@ def router(ctx: AppContext) -> APIRouter:
 
     @routes.post("/api/cram/themes", dependencies=authed)
     async def cram_themes_route(body: ThemesIn) -> ThemesOut:
-        """Themes for a lesson, written by Claude from the learner's words. Reads the snapshot of
+        """Themes for a lesson, written by Claude from the learner's words (one, from what they said,
+        with `said`). Reads the snapshot of
         the deck for the common words it lacks; adds no note, writes no card and grades nothing."""
         if write_cram_themes is None:
             raise HTTPException(503, NO_CLAUDE.replace("check your writing", "suggest themes"))
@@ -123,6 +134,11 @@ def router(ctx: AppContext) -> APIRouter:
             learner="female" if body.language == "th" and body.particle == "kha" else "male",
             deck=cram_themes.deck_of(entries),
             facts=" ".join(body.facts.split()),
+            said=" ".join(body.said.split()),
+            frames=tuple(
+                cram_themes.Line(" ".join(f.text.split()), " ".join(f.english.split()))
+                for f in body.frames
+            ),
         )
         # Known for the check: what the deck knows, and the words the app sent, a cram's words not
         # yet studied among them (they're the ones the learner is about to learn).
@@ -161,7 +177,7 @@ def router(ctx: AppContext) -> APIRouter:
                         )
                         for e in t.expects
                     ],
-                    story=LineOut(text=t.story.text, english=t.story.english) if t.story else None,
+                    says=[LineOut(text=s.text, english=s.english) for s in t.says],
                     unknown=[WordOut(word=c.text, english=c.english) for c in t.unknown],
                 )
                 for t in themes

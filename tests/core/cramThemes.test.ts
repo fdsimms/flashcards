@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import type { Cram } from '../../src/core/cram';
 import {
-  combineWeakSpots, cramTextAbout, FRESH_DAYS, markWords, talkPieces, THEME_FACTS_CHARS, talkOf, themeCounts, themeDeckWords, themesRequest, themesToAvoid, themeWords, weakSpots, THEME_AVOID_MAX, THEME_WEAK_CHARS, THEME_WEAK_MAX, THEME_WORDS_MAX,
+  combineWeakSpots, cramTextAbout, FRESH_DAYS, markWords, talkPieces, THEME_FACTS_CHARS, THEME_SAID_CHARS, talkOf, themeCounts, themeDeckWords, themesRequest, themesToAvoid, themeWords, weakSpots, THEME_AVOID_MAX, THEME_WEAK_CHARS, THEME_WEAK_MAX, THEME_WORDS_MAX,
   type ThemeWord,
 } from '../../src/core/cramThemes';
 import type { Card, Note } from '../../src/core/types';
@@ -109,41 +109,51 @@ describe('themesToAvoid', () => {
   });
 });
 
-describe('the request, a theme and its story', () => {
+describe('the request, a theme and its lines', () => {
   const words: ThemeWord[] = [
     { noteId: 'a', text: 'สั่ง', english: 'order', kind: 'carried' },
     { noteId: 'b', text: 'เผ็ด', english: 'spicy', kind: 'missed' },
     { noteId: 'c', text: 'จาน', english: 'plate', kind: 'deck' },
   ];
+  const ask = { weak: [], avoid: [], stretch: false, topic: 'x' };
   const theme: CramTheme = {
     title: 'Restaurant', why: '', word_ids: ['c', 'zzz', 'a'], deck_words: [], new_words: [{ word: 'แพ้', english: 'allergic' }],
-    questions: [{ text: 'q', english: 'e' }], expects: [], story: { text: 'ฉันสั่งอาหาร', english: 'I order food' }, unknown: [],
+    questions: [{ text: 'q', english: 'e' }], expects: [], says: [{ text: 'ฉันสั่งอาหาร', english: 'I order food' }], unknown: [],
   };
   it('sends every word with its id and why it is there', () => {
-    expect(themesRequest('th', words, ['Money: x'], ['Taxis'], true, '  My violin\n recital ')).toEqual({
+    expect(themesRequest('th', words, { weak: ['Money: x'], avoid: ['Taxis'], stretch: true, topic: '  My violin\n recital ' })).toEqual({
       language: 'th',
       words: [{ id: 'a', text: 'สั่ง', english: 'order', kind: 'carried' }, { id: 'b', text: 'เผ็ด', english: 'spicy', kind: 'missed' }, { id: 'c', text: 'จาน', english: 'plate', kind: 'deck' }],
-      weak_spots: ['Money: x'], avoid: ['Taxis'], stretch: true, topic: 'My violin recital', facts: '',
+      weak_spots: ['Money: x'], avoid: ['Taxis'], stretch: true, topic: 'My violin recital', facts: '', said: '',
     });
-    expect(themesRequest('th', words, [], [], false, 'x', undefined, undefined, '  Ran 21 km\n in 2:05 ').facts).toBe('Ran 21 km in 2:05');
-    expect(themesRequest('th', words, [], [], false, 'x', undefined, undefined, 'y'.repeat(400)).facts).toHaveLength(THEME_FACTS_CHARS);
-    expect(themesRequest('th', words, [], [], false, 'x', 'formal').register).toBe('formal');
-    expect('register' in themesRequest('th', words, [], [], false, 'x')).toBe(false);
+    expect(themesRequest('th', words, { ...ask, facts: '  Ran 21 km\n in 2:05 ' }).facts).toBe('Ran 21 km in 2:05');
+    expect(themesRequest('th', words, { ...ask, facts: 'y'.repeat(400) }).facts).toHaveLength(THEME_FACTS_CHARS);
+    expect(themesRequest('th', words, { ...ask, register: 'formal' }).register).toBe('formal');
+    expect('register' in themesRequest('th', words, ask)).toBe(false);
+  });
+
+  it('sends what was said in place of the facts, and the frames', () => {
+    const r = themesRequest('th', words, { ...ask, facts: 'Ran', said: '  Went to  Chiang Mai ', frames: [{ text: 'อยากไป_', english: 'I want to go to the _.' }] });
+    expect(r.said).toBe('Went to Chiang Mai');
+    expect(r.facts).toBe('');
+    expect(r.frames).toEqual([{ text: 'อยากไป_', english: 'I want to go to the _.' }]);
+    expect(themesRequest('th', words, { ...ask, said: 'z'.repeat(THEME_SAID_CHARS + 5) }).said).toHaveLength(THEME_SAID_CHARS);
+    expect('frames' in themesRequest('th', words, { ...ask, frames: [] })).toBe(false);
   });
 
   it('sends the polite ending for Thai only', () => {
-    expect(themesRequest('th', words, [], [], false, 'x', undefined, 'kha').particle).toBe('kha');
-    expect('particle' in themesRequest('pl', words, [], [], false, 'x', undefined, 'kha')).toBe(false);
-    expect('particle' in themesRequest('th', words, [], [], false, 'x')).toBe(false);
+    expect(themesRequest('th', words, { ...ask, particle: 'kha' }).particle).toBe('kha');
+    expect('particle' in themesRequest('pl', words, { ...ask, particle: 'kha' })).toBe(false);
+    expect('particle' in themesRequest('th', words, ask)).toBe(false);
   });
 
   it("counts a theme's words by kind and finds the ones still here", () => {
     expect(themeCounts(theme, themeDeckWords(theme, words))).toEqual({ cram: 0, carried: 1, missed: 0, fresh: 0, deck: 1, new: 1 });
     expect(themeDeckWords(theme, words).map((w) => w.noteId)).toEqual(['c', 'a']);
   });
-  it('keeps the questions and the story of the theme for the cram', () => {
-    expect(talkOf(theme)).toEqual({ title: 'Restaurant', questions: [{ text: 'q', english: 'e' }], story: { text: 'ฉันสั่งอาหาร', english: 'I order food' } });
-    expect(talkOf({ ...theme, story: null }).story).toBeUndefined();
+  it('keeps the questions and the lines to say of the theme for the cram', () => {
+    expect(talkOf(theme)).toEqual({ title: 'Restaurant', questions: [{ text: 'q', english: 'e' }], says: [{ text: 'ฉันสั่งอาหาร', english: 'I order food' }] });
+    expect(talkOf({ ...theme, says: [] }).says).toBeUndefined();
   });
   it('keeps the questions the tutor may ask with their answers, and the words marked unknown', () => {
     const expects = [{ question: { text: 'เหนื่อยไหม', english: 'Tired?' }, answer: { text: 'เหนื่อยครับ', english: 'Yes.' } }];

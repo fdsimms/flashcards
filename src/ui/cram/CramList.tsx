@@ -3,15 +3,17 @@ import React, { useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { failureText } from '../../core/failure';
-import { cramNotes, dayName, isAwaitingFinish, isRunning, practiceSummary, type Cram } from '../../core/cram';
+import { cramLanguageOf, cramNextStep, cramNotes, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../../core/cram';
+import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
+import { canListen } from './CramListen';
 import { Group, Help, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
 import { readable, space, useTheme } from '../theme';
 import { deleteCram, useCollection, useCramClock, useCrams } from '../useCrams';
 
 /**
- * Practice, Cram: every cram, the ones coming up first, then those finished. The + button starts
- * one. With none yet, says what a cram is for. A swipe on a row deletes it (after asking), as the
+ * Practice, Cram: every cram, the ones coming up first with what's next for each, then those
+ * finished. The + button starts one. With none yet, says what a cram is for. A swipe on a row deletes it (after asking), as the
  * editor's Delete does.
  */
 export function CramList({ repo }: { repo: NoteStore }) {
@@ -20,6 +22,7 @@ export function CramList({ repo }: { repo: NoteStore }) {
   const { crams, loaded } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
   const collection = useCollection(repo);
+  const { reader } = useApp();
   const current = crams.filter((x) => !x.finishedAt).sort((a, b) => a.date.localeCompare(b.date));
   const past = crams.filter((x) => x.finishedAt).sort((a, b) => b.date.localeCompare(a.date));
   // The row slid open on its Delete action; one at a time.
@@ -43,10 +46,15 @@ export function CramList({ repo }: { repo: NoteStore }) {
     ]);
   };
   const open = (cram: Cram) => { if (openRow === cram.id) { setOpenRow(null); return; } haptic.tap(); router.push({ pathname: '/cram', params: { id: cram.id } }); };
+  // What's next, as the cram's page and its Today card say it (`cramNextStep`).
   const detail = (cram: Cram) => {
     if (isAwaitingFinish(cram, now, H)) return 'Over. Check off the words you used.';
-    if (isRunning(cram, now, H) && collection.loaded) return `${dayName(cram, now, H)}. ${practiceSummary(cram, cramNotes(cram, collection.notes).map((n) => n.id))}`;
-    return dayName(cram, now, H);
+    if (!isRunning(cram, now, H) || !collection.loaded) return dayName(cram, now, H);
+    const notes = cramNotes(cram, collection.notes);
+    const language = cramLanguageOf(cram, collection.notes);
+    const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language), canRehearse: !!reader.api && !!language });
+    const headline = cramStepText(step, cram, notes.map((n) => n.id), undefined).headline;
+    return `${dayName(cram, now, H)}. ${step.kind === 'done' ? headline : `Next: ${headline}`}.`;
   };
   return (
     <Screen

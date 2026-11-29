@@ -919,20 +919,27 @@ export function countNounsKnown(language: Language, notes: readonly Note[], card
 export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): FrameFiller[] {
   const settled = new Set<string>();
   for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
-  // The line under the slot word: its romanization, or for Japanese its reading in kana.
-  const romanField = languageOfDeck(deck)?.language === 'ja' ? 'KanaReading' : 'Transliteration';
+  const language = languageOfDeck(deck)?.language;
   const out: FrameFiller[] = [];
   for (const n of notes) {
-    if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
-    const categories = categoriesOf(n.tags);
-    const text = headword(n);
-    const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
-    if (!categories.length || !text || !meaning) continue;
-    const roman = htmlToText(n.fields[romanField] ?? '').replace(/\s+/g, ' ').trim();
-    const english = englishOverride(n.tags);
-    out.push({ id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}) });
+    if (!settled.has(n.id) || !isInDeck(n.deck, deck)) continue;
+    const filler = fillerOf(n, language);
+    if (filler) out.push(filler);
   }
   return out;
+}
+
+/** A note as a frame's slot word: undefined for a skill card, or a note with no category, word or meaning. A cram fills its frames the same way (cramFrames.ts). */
+export function fillerOf(n: Note, language: Language | undefined): FrameFiller | undefined {
+  if (n.tags.includes(SKILL_TAG)) return undefined;
+  const categories = categoriesOf(n.tags);
+  const text = headword(n);
+  const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
+  if (!categories.length || !text || !meaning) return undefined;
+  // The line under the slot word: its romanization, or for Japanese its reading in kana.
+  const roman = htmlToText(n.fields[language === 'ja' ? 'KanaReading' : 'Transliteration'] ?? '').replace(/\s+/g, ' ').trim();
+  const english = englishOverride(n.tags);
+  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}) };
 }
 
 /** `frameFillers` for any language deck, each worked out once. */

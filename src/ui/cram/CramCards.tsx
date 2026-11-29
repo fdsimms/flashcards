@@ -1,21 +1,24 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { studyDayKey } from '../../core/day';
 import type { NoteStore } from '../../anki/noteService';
-import { cramNotes, dayName, daysUntil, isAwaitingFinish, isDismissedToday, isRunning, practiceLabel, practiceSummary, type Cram } from '../../core/cram';
+import { cramLanguageOf, cramNextStep, cramNotes, dayName, isAwaitingFinish, isDismissedToday, isRunning, type Cram } from '../../core/cram';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
-import { Button, Card, CloseButton, Icon } from '../kit';
+import { useApp } from '../AppContext';
+import { Card, CloseButton, Icon } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
+import { canListen } from './CramListen';
+import { CramNext } from './CramNext';
 
 /**
- * Today's cards for crams (src/core/cram.ts), under the day's count: one for each running cram,
- * saying how practice is going, with a button to practice (and, on the day itself, to start the
- * lesson); and once a cram's day is over, one asking which words were used. A tap anywhere else
- * opens the cram. Each has an X that hides it for the rest of the study day (`dismissedOn`). Nothing
- * shows without one.
+ * Today's cards for crams (src/core/cram.ts), under the day's count: one for each running cram, and
+ * once a cram's day is over, one asking which words were used. Each shows the cram's Next card
+ * (`CramNext`), the same one its page leads with, so the two never disagree. A tap on its title opens
+ * the cram. Each has an X that hides it for the rest of the study day (`dismissedOn`). Nothing shows
+ * without one.
  */
 export function CramCards({ repo }: { repo: NoteStore }) {
   const { crams } = useCrams(repo);
@@ -28,46 +31,26 @@ export function CramCards({ repo }: { repo: NoteStore }) {
 function CramCard({ repo, cram, now, dayStartsAtHour: H }: { repo: NoteStore; cram: Cram; now: Date; dayStartsAtHour: number }) {
   const c = useTheme();
   const router = useRouter();
+  const { reader } = useApp();
   const collection = useCollection(repo);
+  const notes = useMemo(() => cramNotes(cram, collection.notes), [cram, collection.notes]);
   const dismiss = () => { saveCram(repo, { ...cram, dismissedOn: studyDayKey(now, H) }).catch(() => undefined); };
-  const dismissButton = (
-    <CloseButton label={`Dismiss ${cram.name} until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
-  );
   const open = () => { haptic.tap(); router.push({ pathname: '/cram', params: { id: cram.id } }); };
-  if (isAwaitingFinish(cram, now, H)) {
-    return (
-      <Card style={{ borderColor: c.accent }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-          <HoverPressable onPress={open} accessibilityRole="button" accessibilityLabel={`How did ${cram.name} go? Opens the cram.`} style={({ pressed }) => ({ flex: 1, gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ ...type.headline, color: c.text }}>{`How did ${cram.name} go?`}</Text>
-            <Text style={{ ...type.subhead, color: c.textSecondary }}>Check off the words you used. The rest go into your next cram.</Text>
-          </HoverPressable>
-          {dismissButton}
-        </View>
-        <Button label="Check off words" onPress={() => { haptic.tap(); router.push({ pathname: '/cram-lesson', params: { id: cram.id } }); }} />
-      </Card>
-    );
-  }
-  const ids = cramNotes(cram, collection.notes).map((n) => n.id);
-  const summary = collection.loaded ? practiceSummary(cram, ids) : '';
-  const today = daysUntil(cram, now, H) === 0;
+  const language = collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
+  const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language), canRehearse: !!reader.api && !!language });
   return (
     <Card style={{ borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-        <HoverPressable onPress={open} accessibilityRole="button" accessibilityLabel={`Cram for ${cram.name}, ${dayName(cram, now, H)}. ${summary} Opens the cram.`} style={({ pressed }) => ({ flex: 1, gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
+        <HoverPressable onPress={open} accessibilityRole="button" accessibilityLabel={`Cram for ${cram.name}, ${dayName(cram, now, H)}. Opens the cram.`} style={({ pressed }) => ({ flex: 1, gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-            <Text style={{ ...type.headline, color: c.text, flex: 1 }}>{`Cram for ${cram.name}`}</Text>
+            <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cram for ${cram.name}`}</Text>
             <Text style={{ ...type.footnote, color: c.textSecondary }}>{dayName(cram, now, H)}</Text>
             <Icon name="chevron.right" size={13} color={c.textTertiary} weight="semibold" />
           </View>
-          {summary ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{summary}</Text> : null}
         </HoverPressable>
-        {dismissButton}
+        <CloseButton label={`Dismiss ${cram.name} until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
       </View>
-      {collection.loaded && (ids.length || cram.phrases?.length) ? (
-        <Button label={practiceLabel(cram, ids, cram.phrases?.length ?? 0)} variant={today ? 'secondary' : 'primary'} onPress={() => { haptic.tap(); router.push({ pathname: '/cram-round', params: { id: cram.id } }); }} />
-      ) : null}
-      {today ? <Button label="Start the lesson" onPress={() => { haptic.tap(); router.push({ pathname: '/cram-lesson', params: { id: cram.id } }); }} /> : null}
+      {collection.loaded ? <CramNext repo={repo} api={reader.api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} onPage={false} /> : null}
     </Card>
   );
 }
