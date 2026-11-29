@@ -6,19 +6,20 @@ import { quickAddDecks } from '../reader/noteQueue';
 import { rehearsalParams } from '../reader/situations';
 import { useApp } from '../ui/AppContext';
 import { CramThemeDetail } from '../ui/cram/CramThemeDetail';
-import { applyThemes, capCramCards, cramsNow, saveCram } from '../ui/useCrams';
+import { keepThemes } from '../ui/cram/keepThemes';
+import { cramsNow, saveCram } from '../ui/useCrams';
 import { useNoteQueue } from '../ui/useNoteQueue';
 import { spokenLanguage } from '../reader/languages';
 
 /**
- * One of a cram's talking points, by its place in the list (`index`), or its story (`view=story`).
- * Use theme keeps its questions, answers and story on the cram (`id`) and adds its words; a word to
- * learn sent to the note queue is shown on the cram as being written. Rehearse opens Situations on it,
- * with its questions for the tutor to steer by, and an edited story is checked by Read & Listen.
+ * One of the ideas for the cram `id`, by its place in the list (`index`). Use keeps it on the cram and
+ * opens the words step in place of the ideas (Back returns to the cram's page); a word to learn sent to
+ * the note queue is shown on the cram as being written. Rehearse opens Situations on it, with its
+ * questions for the tutor to steer by.
  */
 export default function CramThemeRoute() {
   const router = useRouter();
-  const { id, index, view } = useLocalSearchParams<{ id: string; index: string; view?: string }>();
+  const { id, index } = useLocalSearchParams<{ id: string; index: string }>();
   const { reader, decks, repo } = useApp();
   const queue = useNoteQueue(reader.api);
   const api = reader.api;
@@ -29,7 +30,6 @@ export default function CramThemeRoute() {
     <CramThemeDetail
       repo={repo}
       index={Number(index) || 0}
-      view={view === 'story' ? 'story' : 'theme'}
       decks={options}
       add={async (language, deck, entries) => {
         const sent = await queue.add(language, deck, entries);
@@ -37,15 +37,12 @@ export default function CramThemeRoute() {
         if (sent && now) await saveCram(repo, entries.reduce((c, e) => withRequest(c, { text: e.entry, english: e.meaning }), now));
         return sent;
       }}
-      check={(language, attempt, story) => api.checkWriting({ kind: 'translate', language, attempt, english: story.english, reference: story.text })}
-      onStory={() => router.push({ pathname: '/cram-theme', params: { id, index, view: 'story' } })}
       onRehearse={(language, theme, words) => router.push({ pathname: '/tool', params: rehearsalParams(language, theme.title, words, cram()?.register, preparedLines({ themes: [talkOf(theme)] })) })}
-      onUse={async (theme, noteIds) => {
-        const now = cram();
-        if (!now) return;
-        await applyThemes(repo, now, [talkOf(theme)], noteIds);
-        capCramCards(repo).catch(() => undefined);
+      onUse={async (theme, words) => {
+        await keepThemes(repo, id, [theme], [words]);
+        // The ideas and this one are both left for the words step, over the cram's page.
         router.dismissTo({ pathname: '/cram', params: { id } });
+        router.push({ pathname: '/cram-plan-words', params: { id } });
       }}
     />
   );

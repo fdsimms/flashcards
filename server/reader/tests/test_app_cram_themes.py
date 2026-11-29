@@ -38,7 +38,7 @@ def theme(title: str = "Ordering at a café") -> dict[str, Any]:
                 "answer": {"text": "Je vais au café.", "english": "I go to the café."},
             }
         ],
-        "story": {"text": "Hier, j'ai pris un café.", "english": "Yesterday I had a coffee."},
+        "says": [{"text": "Hier, j'ai pris un café.", "english": "Yesterday I had a coffee."}],
     }
 
 
@@ -69,7 +69,7 @@ def test_suggests_themes_and_keeps_what_it_cost() -> None:
         t = r.json()["themes"][0]
         assert t["title"] == "Ordering at a café"
         assert t["word_ids"] == ["a1", "a2"]
-        assert t["story"]["english"] == "Yesterday I had a coffee."
+        assert [s["english"] for s in t["says"]] == ["Yesterday I had a coffee."]
         assert t["questions"] == [
             {"text": "Vous aimez le café ?", "english": "Do you like coffee?"}
         ]
@@ -115,7 +115,7 @@ def test_every_studied_word_of_the_language_goes_into_the_cached_block() -> None
                 **theme(),
                 "asks": [thai],
                 "expects": [{"question": thai, "answer": thai}],
-                "story": thai,
+                "says": [thai],
             }
         ]
     }
@@ -144,6 +144,32 @@ def test_sends_what_really_happened_and_a_cram_word() -> None:
         assert c.post("/api/cram/themes", json=too_long, headers=AUTH).status_code == 422
     assert asked[0].facts == "Ran 21 km in 2:05"
     assert asked[0].pool[0].kind == "cram"
+
+
+def test_sends_what_the_learner_said_and_one_theme_comes_back() -> None:
+    asked: list[Seeds] = []
+    two = {"themes": [theme("At the cafe"), theme("At the bakery")]}
+    c, _ = client(answer=two, asked=asked)
+    with c:
+        body = {**BODY, "said": "  I had   a coffee "}
+        r = c.post("/api/cram/themes", json=body, headers=AUTH)
+        assert r.status_code == 200
+        assert [t["title"] for t in r.json()["themes"]] == ["At the cafe"]
+        too_long = {**BODY, "said": "x" * 3001}
+        assert c.post("/api/cram/themes", json=too_long, headers=AUTH).status_code == 422
+    assert asked[0].said == "I had a coffee"
+
+
+def test_sends_the_learners_frames() -> None:
+    asked: list[Seeds] = []
+    c, _ = client(asked=asked)
+    with c:
+        frames = [{"text": "Je veux aller au _.", "english": "I want to go to the _."}]
+        body = {**BODY, "frames": frames}
+        assert c.post("/api/cram/themes", json=body, headers=AUTH).status_code == 200
+    assert [(f.text, f.english) for f in asked[0].frames] == [
+        ("Je veux aller au _.", "I want to go to the _.")
+    ]
 
 
 def test_a_failed_call_still_counts_what_it_cost() -> None:

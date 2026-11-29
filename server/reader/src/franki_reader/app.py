@@ -362,21 +362,17 @@ marked words, ideas) is in the current language, the `language` setting.
                                       "lesson_topics") and counts under `lesson_topics` in
                                       /api/costs
     POST  /api/cram/themes            {language, words: [{id, text, english, kind: carried | missed |
-                                      fresh | deck}], weak_spots?, avoid?, stretch?} themes to talk
-                                      about at a lesson, written by Claude from the words:
-                                      {themes: [{title, why, word_ids, new_words: [{word,
-                                      english}], questions: [{text, english}], story}]}. 503
+                                      fresh | deck}], weak_spots?, avoid?, stretch?, said?} themes to
+                                      talk about at a lesson, written by Claude from the words, or
+                                      one from what the learner said (`said`): {themes: [{title,
+                                      why, word_ids, new_words: [{word, english}], questions:
+                                      [{text, english}], expects, says: [{text, english}]}]}. 503
                                       without Claude. Its cost is kept in `call_costs` (feature
                                       "cram_themes") and counts under `cram_themes` in /api/costs
     POST  /api/cram/say/ask           {language, topic?, turns?: [{asker: claude | you, text}]} the
                                       next question of a talk in English about a lesson's topic:
                                       {question}. 503 without Claude. Its cost is kept in
                                       `call_costs` (feature "cram_say")
-    POST  /api/cram/say/lines         {language, said, topic?, words?: [{id, text, english, kind}]}
-                                      what the learner would want to say, from what they said in
-                                      English: {summary, lines: [{english, text, known, missing:
-                                      [{word, english}]}]}, built from their words. 503 without
-                                      Claude. Its cost is kept in `call_costs` (feature "cram_say")
     GET   /api/lessons/{id}/audio     the lesson's MP3, once it's ready
     POST  /api/lessons/{id}/heard     the lesson was played to the end, so a later lesson may open by
                                       asking for its phrases (204; 404 with no such lesson)

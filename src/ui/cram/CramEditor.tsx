@@ -3,13 +3,15 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
 import {
-  CRAM_LANGUAGE_CHOICES, carryOver, cramDay, cramId, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, type Cram,
+  CRAM_LANGUAGE_CHOICES, carryOver, cramDay, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, type Cram,
 } from '../../core/cram';
 import { dayKeyOf, studyDayStart } from '../../core/day';
 import { failureText } from '../../core/failure';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Screen, Select, SwitchRow } from '../kit';
+import { RegisterPicker } from '../reader/RegisterPicker';
+import type { RegisterLevel } from '../../reader/registerLevel';
 import { LANGUAGES } from '../../reader/languages';
 import { readable, space, type, useTheme } from '../theme';
 import { capCramCards, deleteCram, saveCram, startCram, useCollection, useCramClock, useCrams } from '../useCrams';
@@ -22,19 +24,22 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
 const ANY_LANGUAGE = 'Any language';
 
 /**
- * A cram's sheet. A new one is one step: what it's for, the day (a chip for each of the next five
- * days, or Other for the calendar), the language (the last cram's, to start), and which words it
- * starts with (the ones not used last time; the ones missed lately, unchecked to start, since they're
- * seldom about the topic), then Start cram opens its page, where everything else is planned. With
- * nothing to talk about in mind, "Not sure yet? Get ideas" starts it under a stand-in name and opens
- * its talking points; the theme used names it (`withThemes`). Editing one changes its name, day and
- * language, whether new cards join it, and can delete it.
+ * A cram's sheet. A new one asks what it's for, the day (a chip for each of the next five days, or
+ * Other for the calendar), the language (the last cram's, to start), and which words it starts with
+ * (the ones not used last time; the ones missed lately, unchecked to start, since they're seldom
+ * about the topic). Next saves it, opens its page and starts planning over it: what you want to talk
+ * about (CramSay), then words and phrases (CramPlanWords). Left blank, the name is a stand-in until
+ * the talking point kept names it (`withThemes`). Without Read & Listen, planning starts at the words
+ * and a name is needed. Editing one changes its name, day and language, how formal its talking
+ * points and rehearsals are, whether new cards join it, and can delete it.
  */
-export function CramEditor({ repo, id, canSuggest }: {
+export function CramEditor({ repo, id, canSuggest, serverRegister }: {
   repo: AppRepo;
   id?: string;
-  /** Read & Listen is on, so talking points can be asked for. */
+  /** Read & Listen is on, so talking points can be written. */
   canSuggest: boolean;
+  /** The register Settings holds, for the picker's Default (undefined while unknown). */
+  serverRegister?: RegisterLevel;
 }) {
   const c = useTheme();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
@@ -50,6 +55,7 @@ export function CramEditor({ repo, id, canSuggest }: {
   const [otherDay, setOtherDay] = useState(false);
   const [addNew, setAddNew] = useState(true);
   const [language, setLanguage] = useState<Cram['language']>();
+  const [register, setRegister] = useState<Cram['register']>();
   const [carry, setCarry] = useState(true);
   const [missed, setMissed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -69,6 +75,7 @@ export function CramEditor({ repo, id, canSuggest }: {
     setOtherDay(!days.some((d) => d.date === editing.date));
     setAddNew(editing.addNew);
     setLanguage(editing.language);
+    setRegister(editing.register);
   }, [editing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (id || picked.current || !loaded || !collection.loaded) return;
@@ -82,9 +89,10 @@ export function CramEditor({ repo, id, canSuggest }: {
     .slice(0, MISSED_MAX);
   const languageName = language ? LANGUAGES[language].name : undefined;
 
-  const save = async (ideas = false) => {
+  const save = async () => {
     if (busy) return;
-    // No name yet: a stand-in the theme used replaces (`withThemes`).
+    // No name yet, with talking points to come: a stand-in the one kept replaces (`withThemes`).
+    const ideas = !editing && canSuggest && !name.trim();
     const title = ideas ? standInName(languageName) : name;
     // A cram's own day, unchanged, can be kept when it's past (renaming a finished cram).
     const keptDay = !!editing && date === editing.date;
@@ -97,7 +105,7 @@ export function CramEditor({ repo, id, canSuggest }: {
       if (editing) {
         // A name typed over the stand-in is the owner's: a theme no longer replaces it.
         const renamed = name.trim() !== editing.name;
-        await saveCram(repo, { ...editing, name: name.trim(), date, addNew, language, ...(renamed ? { untitled: undefined } : {}) });
+        await saveCram(repo, { ...editing, name: name.trim(), date, addNew, language, register, ...(renamed ? { untitled: undefined } : {}) });
         // Saved either way; the cram's page runs the cap again and says if it can't.
         capCramCards(repo).catch(() => undefined);
         leaveScreen(router, PRACTICE_PATH);
@@ -121,8 +129,9 @@ export function CramEditor({ repo, id, canSuggest }: {
       const words = [...(takeCarried ? carried.noteIds : []), ...(missed ? missedIds : [])];
       await startCram(repo, cram, words, takeCarried ? carried.from : undefined);
       capCramCards(repo).catch(() => undefined);
+      // Planning opens over its page, so Back or Skip lands there.
       router.replace({ pathname: '/cram', params: { id: cram.id } });
-      if (ideas) router.push({ pathname: '/cram-themes', params: { id: cram.id } });
+      router.push({ pathname: canSuggest ? '/cram-say' : '/cram-plan-words', params: { id: cram.id } });
     } catch (e) {
       setFailed(failureText(e, { what: "Couldn't save the cram.", next: 'Try again.' }));
       setBusy(false);
@@ -166,7 +175,7 @@ export function CramEditor({ repo, id, canSuggest }: {
         <>
           {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
           {failed ? <ErrorNote message={failed} /> : null}
-          <Button label={editing ? 'Save' : 'Start cram'} onPress={() => void save()} busy={busy} disabled={!ready} />
+          <Button label={editing ? 'Save' : 'Next'} onPress={() => void save()} busy={busy} disabled={!ready || (!editing && canSuggest && !name.trim() && !language)} />
         </>
       )}
     >
@@ -174,10 +183,7 @@ export function CramEditor({ repo, id, canSuggest }: {
         <Card>
           <Field label="What's it for?" value={name} onChangeText={setName} placeholder="e.g. Talking about my weekend" autoFocus={!id} returnKeyType="done" />
           {!editing && canSuggest && !name.trim() ? (
-            <>
-              <Button variant="secondary" label="Not sure yet? Get ideas" onPress={() => void save(true)} disabled={!ready || !language || busy} />
-              <Help>{language ? 'Starts the cram and suggests things to talk about from your words. The cram is named after the one you pick.' : 'Choose a language below first.'}</Help>
-            </>
+            <Help>{language ? 'Leave it blank to get ideas. The cram is named after the talking point you pick.' : 'Choose a language below to get ideas with no name.'}</Help>
           ) : null}
         </Card>
         <View style={{ gap: space.s }}>
@@ -236,13 +242,19 @@ export function CramEditor({ repo, id, canSuggest }: {
             </Group>
           </View>
         ) : null}
-        {!editing ? <Help>Add words, questions for your tutor and things to talk about on the cram's page.</Help> : null}
+        {!editing ? <Help>{canSuggest ? 'Next, say what you want to talk about, then pick its words.' : 'Next, pick its words.'}</Help> : null}
         {editing ? (
           <Group>
             <SwitchRow first label="New cards join it" hint={languageName ? `${languageName} cards you add before the day get this cram's tag.` : "Cards you add before the day get this cram's tag."} value={addNew} onValueChange={setAddNew} />
           </Group>
         ) : null}
+        {editing && canSuggest ? (
+          <Card>
+            <RegisterPicker own={register} settings={serverRegister} onChange={setRegister} />
+          </Card>
+        ) : null}
         <Help>These words come up for review by the cram's day. After that, they go back to their usual schedule.</Help>
+        {editing ? <Help>{`Its words have the tag ${cramTag(editing)} in Anki, so Claude can find them too.`}</Help> : null}
         {editing ? <Button variant="destructive" label="Delete cram" onPress={remove} disabled={busy} /> : null}
       </ScrollView>
     </Screen>

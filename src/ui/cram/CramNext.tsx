@@ -1,0 +1,73 @@
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { Text } from 'react-native';
+import type { NoteStore } from '../../anki/noteService';
+import { cramStepText, lessonPhrases, practiceOrder, preparedLines, talkScene, type Cram, type CramStep } from '../../core/cram';
+import { studyDayKey } from '../../core/day';
+import type { Note } from '../../core/types';
+import type { Api, Language } from '../../reader/api';
+import { LANGUAGES } from '../../reader/languages';
+import { rehearsalParams } from '../../reader/situations';
+import { haptic } from '../haptics';
+import { Button, Group, Help } from '../kit';
+import { type, useTheme } from '../theme';
+import { cramsNow, saveCram } from '../useCrams';
+import { CramListen } from './CramListen';
+
+/**
+ * A cram's Next card: the one thing `cramNextStep` asks for today, in `cramStepText`'s words, with its
+ * button. Listen's own row is its button, since it makes the lesson, shows it being made and opens it.
+ * Its page shows it at the top, and Today's card for the cram shows the same, so both say the same thing.
+ */
+export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHour, onPage }: {
+  repo: NoteStore;
+  api: Api | null;
+  cram: Cram;
+  /** The cram's words. */
+  notes: Note[];
+  language: Language | undefined;
+  step: CramStep;
+  dayStartsAtHour: number;
+  /** Shown on the cram's own page. Elsewhere (Today), planning opens over the page, so its steps return there as they do from the page. */
+  onPage: boolean;
+}) {
+  const c = useTheme();
+  const router = useRouter();
+  const ids = notes.map((n) => n.id);
+  const text = cramStepText(step, cram, ids, language ? LANGUAGES[language].name : undefined);
+  const go = (pathname: string) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id: cram.id } }); };
+  const primary = (): void => {
+    switch (step.kind) {
+      case 'plan':
+        if (!onPage) router.push({ pathname: '/cram', params: { id: cram.id } });
+        go(api ? '/cram-say' : '/cram-plan-words');
+        return;
+      case 'practice': go('/cram-round'); return;
+      case 'rehearse': if (language) openRehearsal(router, repo, cram, notes, language, dayStartsAtHour); return;
+      case 'lesson': case 'finish': go('/cram-lesson'); return;
+      default: return;
+    }
+  };
+  return (
+    <>
+      <Text style={{ ...type.headline, color: c.text }}>{text.headline}</Text>
+      <Help>{text.help}</Help>
+      {step.kind === 'listen' ? <Group><CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} first /></Group> : null}
+      {text.action ? <Button label={text.action} onPress={primary} /> : null}
+      {text.secondary ? <Button variant="secondary" label={text.secondary} onPress={() => go('/cram-round')} /> : null}
+    </>
+  );
+}
+
+/**
+ * Rehearse: Situations with Claude as the tutor, set in the cram's talking point (`talkScene`), working in
+ * its words shakiest first and steering by what was prepared (`preparedLines`). Marks the cram rehearsed
+ * today (`rehearsedOn`), so the Next card moves on; a failure to save that only leaves the card asking again.
+ */
+export function openRehearsal(router: ReturnType<typeof useRouter>, repo: NoteStore, cram: Cram, notes: Note[], language: Language, dayStartsAtHour: number): void {
+  haptic.tap();
+  const now = cramsNow().find((x) => x.id === cram.id) ?? cram;
+  saveCram(repo, { ...now, rehearsedOn: studyDayKey(new Date(), dayStartsAtHour) }).catch(() => undefined);
+  const words = lessonPhrases(practiceOrder(cram, notes), language);
+  router.push({ pathname: '/tool', params: rehearsalParams(language, talkScene(cram), words, cram.register, preparedLines(cram)) });
+}

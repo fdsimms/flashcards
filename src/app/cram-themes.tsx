@@ -1,11 +1,14 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { talkOf } from '../core/cramThemes';
 import { useApp } from '../ui/AppContext';
 import { CramThemes } from '../ui/cram/CramThemes';
-import { applyThemes, capCramCards, cramsNow } from '../ui/useCrams';
+import { keepThemes } from '../ui/cram/keepThemes';
+import { setThemeState } from '../ui/cram/themeStore';
 
-/** Talking points for the cram named by `id` (its page's Talking points): angles on what it's for, written by Read & Listen's server. Checked themes are kept together with Use themes. */
+/**
+ * Get ideas for the cram named by `id` (planning step 1, with nothing said): angles on what it's for,
+ * written by Read & Listen's server. The checked ones are kept and the words step opens in this screen's place.
+ */
 export default function CramThemesRoute() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -17,13 +20,11 @@ export default function CramThemesRoute() {
       api={reader.api}
       cramId={id}
       onOpen={(index) => router.push({ pathname: '/cram-theme', params: { id, index: String(index) } })}
-      onUse={async (themes, noteIds) => {
-        const now = cramsNow().find((x) => x.id === id);
-        if (!now) return;
-        await applyThemes(repo, now, themes.map(talkOf), noteIds);
-        capCramCards(repo).catch(() => undefined);
-        router.dismissTo({ pathname: '/cram', params: { id } });
+      onUse={async (themes, wordsOf) => {
+        await keepThemes(repo, id, themes, wordsOf);
+        router.replace({ pathname: '/cram-plan-words', params: { id } });
       }}
+      onSkip={() => { setThemeState({ planned: undefined }); router.replace({ pathname: '/cram-plan-words', params: { id } }); }}
     />
   );
 }

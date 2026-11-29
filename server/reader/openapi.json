@@ -5737,67 +5737,10 @@
         }
       }
     },
-    "/api/cram/say/lines": {
-      "post": {
-        "summary": "Cram Say Lines",
-        "description": "What the learner would want to say, from what they said in English: a line in the\nlanguage for each, built from their words, with the words they lack marked.",
-        "operationId": "cram_say_lines_api_cram_say_lines_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LinesIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LinesOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/cram/themes": {
       "post": {
         "summary": "Cram Themes Route",
-        "description": "Themes for a lesson, written by Claude from the learner's words. Reads the snapshot of\nthe deck for the common words it lacks; adds no note, writes no card and grades nothing.",
+        "description": "Themes for a lesson, written by Claude from the learner's words (one, from what they said,\nwith `said`). Reads the snapshot of\nthe deck for the common words it lacks; adds no note, writes no card and grades nothing.",
         "operationId": "cram_themes_route_api_cram_themes_post",
         "parameters": [
           {
@@ -10019,6 +9962,28 @@
         ],
         "title": "FoundWordOut"
       },
+      "FrameIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "english"
+        ],
+        "title": "FrameIn"
+      },
       "FrankiCountsIn": {
         "properties": {
           "due": {
@@ -11189,105 +11154,6 @@
           "language"
         ],
         "title": "LinesDrillIn"
-      },
-      "LinesIn": {
-        "properties": {
-          "language": {
-            "type": "string",
-            "enum": [
-              "th",
-              "es",
-              "de",
-              "fr",
-              "ru",
-              "el",
-              "pl",
-              "nb",
-              "ja",
-              "en",
-              "tok"
-            ],
-            "title": "Language"
-          },
-          "topic": {
-            "type": "string",
-            "maxLength": 120,
-            "title": "Topic",
-            "default": ""
-          },
-          "said": {
-            "type": "string",
-            "maxLength": 3000,
-            "minLength": 1,
-            "title": "Said"
-          },
-          "words": {
-            "items": {
-              "$ref": "#/components/schemas/PoolIn"
-            },
-            "type": "array",
-            "maxItems": 60,
-            "title": "Words"
-          },
-          "register": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "casual",
-                  "everyday",
-                  "formal"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Register"
-          },
-          "particle": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "khrap",
-                  "kha"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Particle"
-          }
-        },
-        "type": "object",
-        "required": [
-          "language",
-          "said"
-        ],
-        "title": "LinesIn"
-      },
-      "LinesOut": {
-        "properties": {
-          "summary": {
-            "type": "string",
-            "title": "Summary"
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/SaidOut"
-            },
-            "type": "array",
-            "title": "Lines"
-          }
-        },
-        "type": "object",
-        "required": [
-          "summary",
-          "lines"
-        ],
-        "title": "LinesOut"
       },
       "LinkIn": {
         "properties": {
@@ -12706,37 +12572,6 @@
         ],
         "title": "ReviewIn"
       },
-      "SaidOut": {
-        "properties": {
-          "english": {
-            "type": "string",
-            "title": "English"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "known": {
-            "type": "integer",
-            "title": "Known"
-          },
-          "missing": {
-            "items": {
-              "$ref": "#/components/schemas/WordOut"
-            },
-            "type": "array",
-            "title": "Missing"
-          }
-        },
-        "type": "object",
-        "required": [
-          "english",
-          "text",
-          "known",
-          "missing"
-        ],
-        "title": "SaidOut"
-      },
       "SearchOut": {
         "properties": {
           "shows": {
@@ -13823,15 +13658,12 @@
             "type": "array",
             "title": "Expects"
           },
-          "story": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LineOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "says": {
+            "items": {
+              "$ref": "#/components/schemas/LineOut"
+            },
+            "type": "array",
+            "title": "Says"
           },
           "unknown": {
             "items": {
@@ -13850,7 +13682,7 @@
           "new_words",
           "questions",
           "expects",
-          "story",
+          "says",
           "unknown"
         ],
         "title": "ThemeOut"
@@ -13946,6 +13778,20 @@
             "maxLength": 300,
             "title": "Facts",
             "default": ""
+          },
+          "said": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Said",
+            "default": ""
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/FrameIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Frames"
           }
         },
         "type": "object",

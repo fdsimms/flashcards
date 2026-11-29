@@ -937,24 +937,30 @@ export function formsOf(text: string, labels: ReadonlySet<string>): FrameFiller[
 export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): FrameFiller[] {
   const settled = new Set<string>();
   for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
-  // The line under the slot word: its romanization, or for Japanese its reading in kana.
   const language = languageOfDeck(deck)?.language;
-  const romanField = language === 'ja' ? 'KanaReading' : 'Transliteration';
-  // The forms of a word that this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
-  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form] : [])) : []);
   const out: FrameFiller[] = [];
   for (const n of notes) {
-    if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
-    const categories = categoriesOf(n.tags);
-    const text = headword(n);
-    const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
-    if (!categories.length || !text || !meaning) continue;
-    const roman = htmlToText(n.fields[romanField] ?? '').replace(/\s+/g, ' ').trim();
-    const english = englishOverride(n.tags);
-    const forms = formsOf(htmlToText(n.fields.Forms ?? ''), wanted);
-    out.push({ id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}) });
+    if (!settled.has(n.id) || !isInDeck(n.deck, deck)) continue;
+    const filler = fillerOf(n, language);
+    if (filler) out.push(filler);
   }
   return out;
+}
+
+/** A note as a frame's slot word: undefined for a skill card, or a note with no category, word or meaning. A cram fills its frames the same way (cramFrames.ts). */
+export function fillerOf(n: Note, language: Language | undefined): FrameFiller | undefined {
+  if (n.tags.includes(SKILL_TAG)) return undefined;
+  const categories = categoriesOf(n.tags);
+  const text = headword(n);
+  const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
+  if (!categories.length || !text || !meaning) return undefined;
+  // The line under the slot word: its romanization, or for Japanese its reading in kana.
+  const roman = htmlToText(n.fields[language === 'ja' ? 'KanaReading' : 'Transliteration'] ?? '').replace(/\s+/g, ' ').trim();
+  const english = englishOverride(n.tags);
+  // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
+  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form] : [])) : []);
+  const forms = formsOf(htmlToText(n.fields.Forms ?? ''), wanted);
+  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}) };
 }
 
 /** `frameFillers` for any language deck, each worked out once. */

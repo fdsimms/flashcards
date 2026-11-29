@@ -15,7 +15,7 @@ import { saveCram } from '../useCrams';
 const questionId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /**
- * Questions about the language, on a cram's page: questions to bring to the lesson (how to say
+ * Questions about the language, on their own screen from a cram's page: questions to bring to the lesson (how to say
  * something, a grammar point), typed in English or the language. A talking point's own questions are
  * a different thing (they're conversation, in the language), so these are named for what they're about. Return adds one and keeps the keyboard up for the next;
  * a tap on one offers to remove it. Lesson mode checks them off.

@@ -10,14 +10,14 @@ import { Button, Card, ErrorNote, Field, Help } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**
- * Editing a talking point's story into what the learner would really say. Save has Claude check it
+ * Editing one of a talking point's lines into what the learner would really say. Save has Claude check it
  * (`check`, Read & Listen's writing check, which keeps nothing and grades nothing), so it comes back
  * with its English: right, it's saved as written; with a mistake, the corrected version is shown with
  * the reason, to use or to keep their own. When the check can't be reached it can still be saved, as
  * written and without English.
  */
-export function StoryEditor({ story, language, size, check, onSave, onCancel }: {
-  story: CramLine;
+export function LineEditor({ line, language, size, check, onSave, onCancel }: {
+  line: CramLine;
   language: Language;
   size: TextSize;
   check: (attempt: string) => Promise<WritingCheck>;
@@ -25,7 +25,7 @@ export function StoryEditor({ story, language, size, check, onSave, onCancel }: 
   onCancel: () => void;
 }) {
   const c = useTheme();
-  const [draft, setDraft] = useState(story.text);
+  const [draft, setDraft] = useState(line.text);
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState<{ attempt: string; result: WritingCheck }>();
   const [problem, setProblem] = useState<string>();
@@ -43,7 +43,7 @@ export function StoryEditor({ story, language, size, check, onSave, onCancel }: 
     try {
       await fn();
     } catch (e) {
-      setProblem(failureText(e, { what: "Couldn't save the story.", next: 'Try again.' }));
+      setProblem(failureText(e, { what: "Couldn't save the line.", next: 'Try again.' }));
     } finally {
       working.current = false;
       setBusy(false);
@@ -52,7 +52,7 @@ export function StoryEditor({ story, language, size, check, onSave, onCancel }: 
   const save = () => run(async () => {
     haptic.tap();
     if (!text) return;
-    if (text === story.text) { onCancel(); return; }
+    if (text === line.text) { onCancel(); return; }
     let answer: WritingCheck;
     try {
       answer = await check(text);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addableNotes, capDays, cardsToCap, carryOver, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning,
   afterCardsAsked, SOLID_PASSES, standInName, themeTopic, withThemes, dayChoices, lastCramLanguage, lastMissed, missedLately, parseCram, pendingRequests, practiceLabel, practiceProgress, practiceSummary, practiceWords, runningCramTags, searchNotes,
-  cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkStory, type CramTalk,
+  cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkLine, cramNextStep, cramStepText, lessonContents, stageOf, type CramTalk,
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
 } from '../../src/core/cram';
 import { makeCards } from '../../src/core/cards';
@@ -361,7 +361,7 @@ const talk = (title: string, over: Partial<CramTalk> = {}): CramTalk => ({
     { question: { text: `${title} q1`, english: 'q1' }, answer: { text: `${title} answer 1`, english: 'r1' } },
     { question: { text: `${title} q2`, english: 'q2' }, answer: { text: `${title} answer 2`, english: 'r2' } },
   ],
-  story: { text: `${title} story`, english: 's' },
+  says: [{ text: `${title} say 1`, english: 's1' }, { text: `${title} say 2`, english: 's2' }],
   ...over,
 });
 
@@ -373,9 +373,9 @@ describe('talking points', () => {
     // a and b were got twice (solid), c was missed once and got since (not solid), d was missed last.
     expect(practiceOrder(c, notes).map((n) => n.id)).toEqual(['d', 'c', 'a', 'b']);
   });
-  it("teaches each talking point's first question and first answer, then the rest, up to the limit", () => {
+  it("teaches each talking point's first line to say, first answer and first question, then the rest, up to the limit", () => {
     const c = cram({ themes: [talk('A'), talk('B')] });
-    expect(talkLessonLines(c).map((l) => l.text)).toEqual(['A ask 1', 'B ask 1', 'A answer 1', 'B answer 1', 'A ask 2']);
+    expect(talkLessonLines(c).map((l) => l.text)).toEqual(['A say 1', 'B say 1', 'A answer 1', 'B answer 1', 'A ask 1']);
     expect(talkLessonLines(c)).toHaveLength(LESSON_TALK_LINES);
     // A talking point kept before there were answers, or a line too long to send, is fine.
     const old = cram({ themes: [{ title: 'Old', questions: [{ text: 'x'.repeat(201), english: 'long' }, { text: 'ok', english: 'ok' }] }] });
@@ -386,10 +386,10 @@ describe('talking points', () => {
     const notes = Array.from({ length: 14 }, (_, i) => thai(`n${i}`, `w${i}`));
     const c = cram({ themes: [talk('A')], rounds: [round(WED, ['n0', 'n13'], ['n13'])] });
     const got = cramLessonPhrases(c, notes, 'th');
-    expect(got.lines).toEqual(['A ask 1', 'A answer 1', 'A ask 2', 'A answer 2']);
+    expect(got.lines).toEqual(['A say 1', 'A answer 1', 'A ask 1', 'A say 2', 'A answer 2']);
     expect(got.noteIds[0]).toBe('n13');
     expect(got.phrases).toHaveLength(15);
-    expect(got.noteIds).toHaveLength(11);
+    expect(got.noteIds).toHaveLength(10);
   });
   it("sets a lesson or a rehearsal in the one talking point, else what the cram is for, else the first one's title", () => {
     expect(talkScene(cram({ themes: [talk('Race day')] }))).toBe('Race day');
@@ -405,23 +405,100 @@ describe('talking points', () => {
     expect(cramTextTopic(cram({ name: `  ${'x'.repeat(200)}  ` }))).toHaveLength(150);
   });
   it('says what a talking point holds', () => {
-    expect(talkSummary(talk('A'))).toBe('2 to ask · 2 they may ask · your story');
-    expect(talkSummary({ questions: [1], expects: null, story: null })).toBe('1 to ask');
+    expect(talkSummary(talk('A'))).toBe('2 to say · 2 they may ask · 2 to ask');
+    expect(talkSummary({ questions: [1], expects: null, says: null })).toBe('1 to ask');
   });
   it('lists what was prepared for the tutor, labeled', () => {
-    const lines = preparedLines(cram({ themes: [talk('A', { expects: [talk('A').expects![0]], questions: [talk('A').questions[0]] })] }));
-    expect(lines).toEqual(['Topic: A', 'You ask: A ask 1', 'They may ask you: A q1 (your answer: A answer 1)', 'Your story: A story']);
+    const lines = preparedLines(cram({ themes: [talk('A', { expects: [talk('A').expects![0]], questions: [talk('A').questions[0]], says: [talk('A').says![0]] })] }));
+    expect(lines).toEqual(['Topic: A', "You'll say: A say 1", 'You ask: A ask 1', 'They may ask you: A q1 (your answer: A answer 1)']);
     expect(preparedLines(cram())).toEqual([]);
   });
-  it('takes a talking point out, edits its story and checks off its questions', () => {
+  it('takes a talking point out, edits a line to say and checks off its questions', () => {
     const c = cram({ themes: [talk('A', { unknown: [{ word: 'x', english: '' }] }), talk('B')] });
     expect(withoutTalk(c, 'A').themes?.map((t) => t.title)).toEqual(['B']);
-    const edited = withTalkStory(c, 'A', { text: 'new', english: 'New.' }).themes![0];
-    expect(edited.story).toEqual({ text: 'new', english: 'New.' });
+    const edited = withTalkLine(c, 'A', 1, { text: 'new', english: 'New.' }).themes![0];
+    expect(edited.says).toEqual([{ text: 'A say 1', english: 's1' }, { text: 'new', english: 'New.' }]);
     expect(edited.unknown).toBeUndefined();
+    // A line that isn't there changes nothing.
+    expect(withTalkLine(c, 'A', 5, { text: 'new', english: 'New.' })).toEqual(c);
     const asked = withTalkAsked(c, 'A', 'A ask 1', true);
     expect(asked.themes![0].asked).toEqual(['A ask 1']);
     expect(withTalkAsked(asked, 'A', 'A ask 1', false).themes![0].asked).toEqual([]);
     expect(asked.themes![1].asked).toBeUndefined();
+  });
+});
+
+describe('a talking point kept with a story', () => {
+  it('reads the story as its one line to say', () => {
+    const story = { text: 'ผมวิ่ง', english: 'I ran.' };
+    const json = JSON.stringify({ ...cram(), themes: [{ title: 'Race', questions: [], story }] });
+    expect(parseCram(json)?.themes).toEqual([{ title: 'Race', questions: [], says: [story] }]);
+    const both = JSON.stringify({ ...cram(), themes: [{ title: 'Race', questions: [], says: [story], story: { text: 'old', english: 'old' } }] });
+    expect(parseCram(both)?.themes?.[0].says).toEqual([story]);
+  });
+});
+
+describe('cramNextStep', () => {
+  // The cram is on Friday 20 November; the study day starts at 4.
+  const H = 4;
+  const all = { canListen: true, canRehearse: true };
+  const on = (day: number, hour = 10) => new Date(2026, 10, day, hour);
+  const solid = (ids: string[]) => [round(on(10), ids), round(on(11), ids)];
+  it('asks to plan a cram with nothing in it', () => {
+    expect(cramNextStep(cram(), [], on(16), H, all)).toEqual({ kind: 'plan' });
+    expect(cramNextStep(cram({ phrases: [{ text: 'x', english: 'x' }] }), [], on(16), H, all).kind).toBe('practice');
+    // A question for the tutor, or a card being written, is a plan too.
+    expect(cramNextStep(cram({ questions: [{ id: 'q', text: 'x' }] }), [], on(16), H, all).kind).not.toBe('plan');
+    expect(cramNextStep(cram({ requested: [{ text: 'x', english: 'x' }] }), [], on(16), H, all).kind).not.toBe('plan');
+  });
+  it('practices first while a word is not solid and no round was done today', () => {
+    expect(cramNextStep(cram(), ['a'], on(16), H, all)).toEqual({ kind: 'practice' });
+    expect(cramNextStep(cram({ rounds: [round(on(16, 8), ['a'], ['a'])] }), ['a'], on(16), H, all)).toEqual({ kind: 'done', tomorrow: 'practice' });
+    // A round from before the day started (3 AM is still the day before) doesn't count for today.
+    expect(cramNextStep(cram({ rounds: [round(on(16, 3), ['a'], ['a'])] }), ['a'], on(16), H, all).kind).toBe('practice');
+  });
+  it('listens two days out and rehearses the day before, each until opened that day', () => {
+    const c = cram({ rounds: solid(['a']) });
+    expect(cramNextStep(c, ['a'], on(18), H, all)).toEqual({ kind: 'listen' });
+    expect(cramNextStep({ ...c, listenedOn: '2026-11-18' }, ['a'], on(18), H, all)).toEqual({ kind: 'done', tomorrow: 'rehearse' });
+    expect(cramNextStep(c, ['a'], on(19), H, all)).toEqual({ kind: 'rehearse' });
+    expect(cramNextStep({ ...c, rehearsedOn: '2026-11-19' }, ['a'], on(19), H, all)).toEqual({ kind: 'done', tomorrow: 'lesson' });
+    expect(cramNextStep(c, ['a'], on(16), H, all)).toEqual({ kind: 'done', tomorrow: 'practice' });
+    expect(cramNextStep(c, ['a'], on(17), H, all)).toEqual({ kind: 'done', tomorrow: 'listen' });
+  });
+  it('falls back to what Read & Listen offers, and to practice without it', () => {
+    const c = cram({ rounds: solid(['a']) });
+    expect(cramNextStep(c, ['a'], on(19), H, { canListen: true, canRehearse: false }).kind).toBe('listen');
+    expect(cramNextStep(c, ['a'], on(18), H, { canListen: false, canRehearse: true }).kind).toBe('rehearse');
+    expect(cramNextStep(c, ['a'], on(18), H, { canListen: false, canRehearse: false })).toEqual({ kind: 'done', tomorrow: 'practice' });
+  });
+  it('starts the lesson on the day, with practice beside it while words are to go', () => {
+    expect(cramNextStep(cram(), ['a'], on(20), H, all)).toEqual({ kind: 'lesson', practiceToo: true });
+    expect(cramNextStep(cram({ rounds: solid(['a']) }), ['a'], on(20), H, all)).toEqual({ kind: 'lesson', practiceToo: false });
+    expect(cramNextStep(cram({ rounds: solid(['a']) }), ['a'], on(21, 2), H, all).kind).toBe('lesson');
+  });
+  it('asks how it went once the day is over, and after it is finished', () => {
+    expect(cramNextStep(cram(), ['a'], on(21, 5), H, all)).toEqual({ kind: 'finish' });
+    expect(cramNextStep(cram({ finishedAt: on(20, 20).toISOString() }), ['a'], on(20, 21), H, all)).toEqual({ kind: 'finish' });
+  });
+});
+
+describe('the Next card', () => {
+  it('says what each step asks for', () => {
+    const c = cram({ themes: [talk('Race day')] });
+    expect(cramStepText({ kind: 'plan' }, c, [], 'Thai')).toMatchObject({ headline: 'Plan the lesson', action: 'Plan' });
+    expect(cramStepText({ kind: 'practice' }, c, ['a', 'b'], 'Thai')).toMatchObject({ headline: 'Practice 2 words', action: 'Practice' });
+    expect(cramStepText({ kind: 'listen' }, c, ['a'], 'Thai').action).toBeUndefined();
+    expect(cramStepText({ kind: 'rehearse' }, c, ['a'], 'Thai').help).toBe('Your tutor asks about Race day, and you try your answers.');
+    expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai')).toMatchObject({ help: '1 talking point, 1 word.', action: 'Start the lesson', secondary: 'Practice 1 word' });
+    expect(cramStepText({ kind: 'lesson', practiceToo: false }, c, ['a'], 'Thai').secondary).toBeUndefined();
+    expect(cramStepText({ kind: 'done', tomorrow: 'rehearse' }, c, ['a'], 'Thai')).toMatchObject({ help: 'Tomorrow: Rehearse with Claude.', secondary: 'Practice again' });
+  });
+  it('counts what the lesson holds', () => {
+    expect(lessonContents({ themes: [talk('A')], questions: [{ id: 'q', text: 'x' }], phrases: [{ text: 'p', english: 'p' }] }, 3, 'Thai')).toBe('1 talking point, 1 question about Thai, 1 phrase, 3 words.');
+    expect(lessonContents({}, 1, undefined)).toBe('1 word.');
+  });
+  it('puts each step in its stage', () => {
+    expect(['plan', 'practice', 'listen', 'rehearse', 'done', 'lesson', 'finish'].map((kind) => stageOf({ kind } as never))).toEqual(['plan', 'prepare', 'prepare', 'prepare', 'prepare', 'lesson', 'wrap']);
   });
 });

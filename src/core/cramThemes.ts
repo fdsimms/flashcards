@@ -127,23 +127,44 @@ export function themesToAvoid(crams: Cram[], shown: string[]): string[] {
   return out.slice(0, THEME_AVOID_MAX);
 }
 
-/**
- * The request for the server's themes. `topic` is what the lesson is for (the cram's name): every
- * theme is an angle on it. `facts` is what really happened, in the learner's words (`Cram.facts`).
- */
-export function themesRequest(language: Language, words: ThemeWord[], weak: string[], avoid: string[], stretch: boolean, topic: string, register?: RegisterLevel, particle?: Particle, facts = ''): CramThemesRequest {
-  const note = facts.replace(/\s+/g, ' ').trim().slice(0, THEME_FACTS_CHARS);
+/** What a themes request carries besides the words. */
+export interface ThemesAsk {
+  weak: string[];
+  avoid: string[];
+  stretch: boolean;
+  /** What the lesson is for (the cram's name): every idea is an angle on it. */
+  topic: string;
+  register?: RegisterLevel;
+  particle?: Particle;
+  /** What really happened, in the learner's words (`Cram.facts`), for ideas. */
+  facts?: string;
+  /** What the learner wants to talk about, in their words: one talking point is written from it alone. */
+  said?: string;
+  /** The language's sentence frames (`frameLines`), for the lines to reuse. */
+  frames?: { text: string; english: string }[];
+}
+
+/** The server's `cram_themes.MAX_SAID` and `MAX_FRAMES`. */
+export const THEME_SAID_CHARS = 3000;
+export const THEME_FRAMES_MAX = 40;
+
+/** The request for the server's themes: ideas, or with `said`, one talking point written from what the learner said. */
+export function themesRequest(language: Language, words: ThemeWord[], ask: ThemesAsk): CramThemesRequest {
+  const plain = (text = '') => text.replace(/\s+/g, ' ').trim();
+  const said = plain(ask.said).slice(0, THEME_SAID_CHARS);
   return {
     language,
     words: words.map((w) => ({ id: w.noteId, text: w.text, english: w.english, kind: w.kind })),
-    weak_spots: weak,
-    avoid,
-    stretch,
-    topic: topic.replace(/\s+/g, ' ').trim().slice(0, THEME_TOPIC_CHARS),
-    facts: note,
-    ...registerChoice(register),
-    // Thai only: the story is the learner's own words, so the server writes it for their gender.
-    ...(language === 'th' && particle ? { particle } : {}),
+    weak_spots: ask.weak,
+    avoid: ask.avoid,
+    stretch: ask.stretch,
+    topic: plain(ask.topic).slice(0, THEME_TOPIC_CHARS),
+    facts: said ? '' : plain(ask.facts).slice(0, THEME_FACTS_CHARS),
+    said,
+    ...(ask.frames?.length ? { frames: ask.frames.slice(0, THEME_FRAMES_MAX) } : {}),
+    ...registerChoice(ask.register),
+    // Thai only: the lines are the learner's own words, so the server writes them for their gender.
+    ...(language === 'th' && ask.particle ? { particle: ask.particle } : {}),
   };
 }
 
@@ -185,7 +206,7 @@ export function themeDeckWords(theme: ApiTheme, words: ThemeWord[], notes: Note[
   return [...sent, ...found];
 }
 
-/** What a cram keeps of its theme for the lesson itself: the questions of both kinds, the story and the words it marked as unknown. */
+/** What a cram keeps of its theme for the lesson itself: the lines to say, the questions of both kinds and the words it marked as unknown. */
 export function talkOf(theme: ApiTheme): CramTalk {
   const line = (l: { text: string; english: string }) => ({ text: l.text, english: l.english });
   const expects = theme.expects ?? [];
@@ -194,14 +215,14 @@ export function talkOf(theme: ApiTheme): CramTalk {
     title: theme.title,
     questions: theme.questions.map(line),
     ...(expects.length ? { expects: expects.map((e) => ({ question: line(e.question), answer: line(e.answer) })) } : {}),
-    ...(theme.story ? { story: line(theme.story) } : {}),
+    ...(theme.says?.length ? { says: theme.says.map(line) } : {}),
     ...(unknown.length ? { unknown: unknown.map((u) => ({ word: u.word, english: u.english })) } : {}),
   };
 }
 
 /**
  * A line split into runs, each marked when it's one of `words` (matched ignoring case, the longest
- * first, never overlapping), so a story can show which words are from the deck.
+ * first, never overlapping), so a line can show which words are from the deck.
  */
 export function markWords(text: string, words: string[]): { text: string; marked: boolean }[] {
   const wanted = [...new Set(words.map((w) => w.trim()).filter(Boolean))].sort((a, b) => b.length - a.length);

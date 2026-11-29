@@ -11,7 +11,8 @@ import { lessonDetail, lessonsOffered, POLL_MS, stageSteps } from '../../reader/
 import { haptic } from '../haptics';
 import { NavRow } from '../kit';
 import { useTheme } from '../theme';
-import { cramsNow, saveCram } from '../useCrams';
+import { cramsNow, saveCram, useCramClock } from '../useCrams';
+import { studyDayKey } from '../../core/day';
 
 /**
  * Listen, on a cram's page: an audio lesson from Read & Listen made from the cram's talking points
@@ -20,11 +21,12 @@ import { cramsNow, saveCram } from '../useCrams';
  * (`talkScene`), to play with the screen locked.
  * Made once on a tap and kept in the cram; asked for again while it's being made; made again on a
  * tap once the words have changed. Off, with the reason, when Read & Listen is off or doesn't make
- * lessons in the cram's language.
+ * lessons in the cram's language (`canListen`). Opening it marks the cram listened to today (`listenedOn`).
  */
 export function CramListen({ repo, api, cram, notes, language, first }: { repo: NoteStore; api: Api | null; cram: Cram; notes: Note[]; language?: Language; first?: boolean }) {
   const c = useTheme();
   const router = useRouter();
+  const { dayStartsAtHour } = useCramClock(repo);
   const [lesson, setLesson] = useState<AudioLesson | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -71,6 +73,9 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
   const open = () => {
     if (!lesson) return;
     haptic.tap();
+    // Listened today: the Next card moves on (`cramNextStep`). A failure to save it only leaves the card asking again.
+    const now = cramsNow().find((x) => x.id === cram.id) ?? cram;
+    saveCram(repo, { ...now, listenedOn: studyDayKey(new Date(), dayStartsAtHour) }).catch(() => undefined);
     router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } });
   };
 
@@ -99,3 +104,7 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
     />
   );
 }
+
+/** Whether Listen can make a lesson for the cram: Read & Listen is on, makes lessons in its language, and the cram has something to teach. */
+export const canListen = (api: Api | null, cram: Cram, notes: Note[], language: Language | undefined): boolean =>
+  !!api && !!language && lessonsOffered(language) && cramLessonPhrases(cram, notes, language).phrases.length > 0;
