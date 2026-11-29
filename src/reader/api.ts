@@ -1001,6 +1001,8 @@ export function createApi(
     // A pasted text: what adding it would give (its coverage, new words, parts and cost), then adding it.
     ownTextPreview: (language: GlossLanguage, text: string, title: string) =>
       call<OwnTextPreview>('POST', '/api/own-texts/preview', { language, text, title }),
+    /** Translates a video's or an episode's lines again on the server, which takes a few minutes and replaces the English as it goes. */
+    translateAgain: (id: number) => call<{ started: boolean }>('POST', `/api/texts/${id}/translate-again`),
     addOwnText: (language: GlossLanguage, text: string, title: string) =>
       call<Schemas['OwnAddedOut']>('POST', '/api/own-texts', { language, text, title }),
     // Books (server/reader routes/books.py): an EPUB's chapters, read on the phone (src/reader/epub.ts), kept on the

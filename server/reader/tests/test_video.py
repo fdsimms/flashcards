@@ -11,7 +11,7 @@ from test_own_text import AUTH, NOW, THAI, Translator, settle
 
 from franki_reader import store, video, video_store
 from franki_reader.app import create_app
-from franki_reader.engine import Engine
+from franki_reader.engine import Engine, Retranslating
 from franki_reader.video import Captions, Cue, VideoRefused
 
 ID = "dQw4w9WgXcQ"
@@ -250,3 +250,50 @@ def test_a_pasted_text_is_translated_with_no_context() -> None:
 
     asyncio.run(scenario())
     assert translator.contexts == [None]
+
+
+def test_translating_a_video_again_replaces_its_english_with_context_and_costs_once() -> None:
+    translator = Translator()
+    e = engine(translator)
+
+    async def scenario() -> None:
+        text_id = e.add_video("th", Captions(ID, "ข้าวเหนียว", "Thai Street", True, THAI_CUES))
+        await settle(e)
+        before = store.get_text(e.conn, text_id)
+        assert before is not None
+        # Back to how a video added before the translator was told anything is: other English.
+        store.set_own_translation(e.conn, text_id, ["Old"] * len(before.lines), 0.0)
+        asked = len(translator.asked)
+        e.retranslate(text_id)
+        with pytest.raises(Retranslating):
+            e.retranslate(text_id)
+        await settle(e)
+        after = store.get_text(e.conn, text_id)
+        assert after is not None and after.lines[0].english == "English 0"
+        assert len(translator.asked) == asked + 1
+        context = translator.contexts[-1]
+        assert context is not None and context.title == "ข้าวเหนียว"
+        e.retranslate(text_id)  # and again once it has finished
+        await settle(e)
+
+    asyncio.run(scenario())
+
+
+def test_only_a_video_or_an_episode_is_translated_again() -> None:
+    e = engine(Translator())
+
+    async def scenario() -> None:
+        [pasted] = e.add_own_text("th", THAI)
+        await settle(e)
+        with pytest.raises(KeyError):
+            e.retranslate(pasted)
+        with pytest.raises(KeyError):
+            e.retranslate(999)
+
+    asyncio.run(scenario())
+
+
+def test_the_translate_again_route() -> None:
+    e = engine(Translator())
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        assert c.post("/api/texts/999/translate-again", headers=AUTH).status_code == 404

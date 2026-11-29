@@ -482,7 +482,8 @@ CREATE TABLE IF NOT EXISTS book_texts (
 
 -- A text made from a podcast episode's transcript (podcast.py, podcast_store.py): the show's feed,
 -- the episode's guid, its title, artwork and audio, and each line's start and end in milliseconds
--- (JSON [[start, end], ...], line for line with the text's).
+-- (JSON [[start, end], ...], line for line with the text's), and the start of its notes, which
+-- translating it was told; empty before 29 November 2026.
 CREATE TABLE IF NOT EXISTS podcast_texts (
     text_id INTEGER PRIMARY KEY,
     feed TEXT NOT NULL,
@@ -490,7 +491,8 @@ CREATE TABLE IF NOT EXISTS podcast_texts (
     show TEXT NOT NULL,
     artwork TEXT NOT NULL,
     audio TEXT NOT NULL,
-    times TEXT NOT NULL
+    times TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT ''
 );
 
 -- An episode's transcript made by Azure (podcast.py, Transcribe), kept so it's never paid for twice:
@@ -829,6 +831,8 @@ def connect(path: Path | str) -> sqlite3.Connection:
         conn.execute("ALTER TABLE video_texts ADD COLUMN title TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE video_texts ADD COLUMN description TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE video_texts ADD COLUMN turns TEXT NOT NULL DEFAULT '[]'")
+    if "description" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_texts)")}:
+        conn.execute("ALTER TABLE podcast_texts ADD COLUMN description TEXT NOT NULL DEFAULT ''")
     if "plan" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:
         # Where a story's season is heading, in a few sentences; empty until an episode gives one.
         conn.execute("ALTER TABLE stories ADD COLUMN plan TEXT NOT NULL DEFAULT ''")

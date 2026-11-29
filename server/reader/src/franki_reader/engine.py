@@ -121,6 +121,10 @@ TextStage = Literal["writing", "translating", "recording"]
 log = logging.getLogger(__name__)
 
 
+class Retranslating(Exception):
+    """A text is already being translated again; the message says so, for the app to show."""
+
+
 class NotAvailable(Exception):
     """Something the request needs isn't set up yet, or the last write for this topic failed. The
     message says what, for the app to show."""
@@ -264,6 +268,8 @@ class Engine:
         # per start (retry_own_translations).
         self._own_retrying = asyncio.Lock()
         self._own_retried: set[int] = set()
+        # Videos and episodes being translated again (`retranslate`).
+        self._retranslating: set[int] = set()
         self._writing_points: set[Code] = set()
 
     # ==== Lexicon ====
@@ -1445,6 +1451,7 @@ class Engine:
                     feed.artwork,
                     episode.audio,
                     tuple((c.start_ms, c.end_ms) for c in lines),
+                    episode.description,
                 ),
             ),
         )
@@ -1517,8 +1524,27 @@ class Engine:
             return
         if job is not None:
             self._stage(job, "translating")
+        await self._translate_own(text)
+        text = store.get_text(self.conn, text_id)
+        if text is None:
+            return
+        await self.fill_meanings([text], text.language)
+        await self.fill_ipa([text], text.language)
+        await self.fill_forms([text])
+        # A video's or an episode's text isn't recorded (the video or the episode is its sound), nor
+        # a book's chapter opened to read only.
+        if self.silent(text_id):
+            return
+        if job is not None:
+            self._stage(job, "recording")
+        await self.make_audio(text)
+
+    async def _translate_own(self, text: store.StoredText) -> None:
+        """Translates a pasted text's lines and keeps the English (and what it cost) on the text. A
+        run that fails keeps the English of the runs before it, and lines past those are left as
+        they were. Raises only what isn't a failed translation."""
         assert self.write_translation is not None
-        store.count_own_try(self.conn, text_id)
+        store.count_own_try(self.conn, text.id)
         # A long text (a video's subtitles are one text however long) is translated a part's worth
         # at a time; the runs translated before a failure keep their English.
         english: list[str] = []
@@ -1538,23 +1564,37 @@ class Engine:
                 got, used = await self.write_translation(text.language, chunk, run)
                 english += got
                 cost += used.cost_usd()
-            store.set_own_translation(self.conn, text_id, english, cost)
+            store.set_own_translation(self.conn, text.id, english, cost)
         except own_text.TranslationFailed as e:
-            log.warning("Couldn't translate pasted text %d: %s", text_id, e)
-            store.set_own_translation(self.conn, text_id, english, cost + e.usage.cost_usd())
+            log.warning("Couldn't translate pasted text %d: %s", text.id, e)
+            store.set_own_translation(self.conn, text.id, english, cost + e.usage.cost_usd())
+
+    def retranslate(self, text_id: int) -> None:
+        """Translates a video's or an episode's lines again, in the background, with what it is
+        told now (`translation_context`), for a text made before the translator was given any. The
+        English under each line is replaced as its run finishes, and what it costs is added to the
+        text's. Raises KeyError for a text that isn't one, NotAvailable with no Claude key, and
+        `Retranslating` while it already is."""
         text = store.get_text(self.conn, text_id)
-        if text is None:
-            return
-        await self.fill_meanings([text], text.language)
-        await self.fill_ipa([text], text.language)
-        await self.fill_forms([text])
-        # A video's or an episode's text isn't recorded (the video or the episode is its sound), nor
-        # a book's chapter opened to read only.
-        if self.silent(text_id):
-            return
-        if job is not None:
-            self._stage(job, "recording")
-        await self.make_audio(text)
+        if text is None or text.reason != "own" or self.translation_context(text) is None:
+            raise KeyError(text_id)
+        if self.write_translation is None:
+            raise NotAvailable("The server has no Claude API key yet.")
+        if text_id in self._retranslating:
+            raise Retranslating("This text is already being translated again.")
+        self._retranslating.add(text_id)
+        task = asyncio.create_task(self._retranslate(text))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _retranslate(self, text: store.StoredText) -> None:
+        """Never raises: this runs unattended."""
+        try:
+            await self._translate_own(text)
+        except Exception:
+            log.exception("Translating text %d again failed", text.id)
+        finally:
+            self._retranslating.discard(text.id)
 
     def translation_context(self, text: store.StoredText) -> own_text.Context | None:
         """What a video's or an episode's translation is told about it (own_text.Context), or None
@@ -1568,7 +1608,9 @@ class Engine:
             )
         episode = podcast_store.of(self.conn, text.id)
         if episode is not None:
-            return own_text.Context("podcast episode", text.title, episode.show)
+            return own_text.Context(
+                "podcast episode", text.title, episode.show, episode.description
+            )
         return None
 
     def silent(self, text_id: int) -> bool:

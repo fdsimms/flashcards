@@ -1989,7 +1989,12 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   uses the stronger model (`MODEL`, medium effort) and not the cheap one, since telling speakers apart
   is the part the cheap one got wrong: the preview's cost estimate says so (`estimate_cost(timed=True)`),
   at about 20 times a pasted text's per character. A pasted text is unchanged. Videos added before this
-  keep their translations, and a retry uses their title and channel only.
+  keep their translations until Translate again (the Watch header's ••• menu, `POST
+  /api/texts/{id}/translate-again`, `Engine.retranslate`) redoes one in the background: the English
+  under each line is replaced as each run finishes, a failed run leaves the old English, the cost is
+  added to the text's, and a second tap while it runs is refused. It uses the title and channel kept
+  with the video, which for an old one is all there is (no description or turns). An episode's
+  context is its title, show and the start of its feed notes (`podcast_texts.description`).
 - **It's an own text** (`reason = 'own'`, on the Your texts row, never moving the difficulty), made
   as a pasted one is (`own_text.preview_lines`, `Engine.add_video`): translated a part's worth at a
   time, glossed, and not recorded, since the video is its sound. Its cover says Video, it opens on

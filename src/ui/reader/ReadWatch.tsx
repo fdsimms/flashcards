@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Stack } from 'expo-router';
+import { Alert, Linking, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
 import { heardIn, type Heard } from '../../reader/heardLine';
@@ -143,6 +144,16 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
     }
   };
 
+  const translateAgain = async () => {
+    if (!text) return;
+    try {
+      await api.translateAgain(text.id);
+      Alert.alert('Translating again', 'This takes a few minutes. Open it again to see the new English.');
+    } catch (e) {
+      Alert.alert("Couldn't translate again", failureText(e, { next: 'Try again.' }));
+    }
+  };
+
   if (!text) {
     return (
       <Screen title="Watch" largeTitle={false}>
@@ -166,6 +177,13 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
     <Screen
       title={text.title}
       largeTitle={false}
+      toolbar={(
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More">
+            <Stack.Toolbar.MenuAction icon="arrow.triangle.2.circlepath" onPress={() => void translateAgain()}>Translate again</Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+        </Stack.Toolbar>
+      )}
       footer={<Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top }}>

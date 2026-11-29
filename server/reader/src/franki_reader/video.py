@@ -170,8 +170,10 @@ def checked(captions: Captions) -> Captions:
 
 
 def describe(description: str) -> str:
-    """The start of a description as plain words: links (which fill most of one) taken out."""
-    words = " ".join(_LINK.sub(" ", description).split())
+    """The start of a description as plain words: markup (a podcast feed's is HTML) and links (which
+    fill most of one) taken out."""
+    plain = _TAGS.sub(" ", html.unescape(description))
+    words = re.sub(r" ([.,;:!?])", r"\1", " ".join(_LINK.sub(" ", plain).split()))
     return words if len(words) <= MAX_DESCRIPTION else words[:MAX_DESCRIPTION].rstrip() + "…"
 
 
