@@ -64,7 +64,10 @@
   "frames-th-not-anymore",
   "frames-th-visit",
   "frames-th-worried",
-  "frames-th-miss"
+  "frames-th-miss",
+  "frames-th-last",
+  "frames-th-done-yet",
+  "frames-th-call-in-thai"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -2840,6 +2843,36 @@
        "tags": [
         "skill",
         "skill::drill::frames-th-miss",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+       "back": "<div><b>___ที่แล้ว</b> (___ thîi láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-last",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: Have you ___ yet?</b></div><div>Say it aloud with three different task words from your deck.</div>",
+       "back": "<div><b>___หรือยัง</b> (___ rǔue-yang)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-done-yet",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: What do you call ___ in Thai?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>ภาษาไทยเรียก___ว่าอะไร</b> (phaa-sǎa-thai rîiak ___ wâa à-rai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-call-in-thai",
         "skill::lang::th"
        ],
        "suspended": true

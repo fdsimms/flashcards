@@ -27,8 +27,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'help': { text: 'ช่วย_หน่อย', roman: 'chûai _ nàwi', english: 'Can you {} for me?', slot: ['action'], kind: 'statement', verb: true },
   // From the owner's own phrase notes (ไม่ใส่, แพ้ยา, กี่โมง, ลดหน่อยได้ไหม, อะไรบ้าง, แบบไหน, ไม่มี, อย่าลืม, ไม่...แล้ว, ไปหา, เป็นห่วง,
   // คิดถึง) and learner sources. ไม่ ... แล้ว and แพ้ were checked on 29 November 2026: "no longer hot" is ไม่ร้อนแล้ว, and
-  // "allergic to peanuts" is แพ้ถั่ว. A frame that asks for a word you do not know yet ("What is ___ called in Thai?") is
-  // not here, since its slot would be a word you already know.
+  // "allergic to peanuts" is แพ้ถั่ว.
   'without': { text: 'ไม่ใส่_', roman: 'mâi sài _' },
   'allergic': { text: 'แพ้_', roman: 'pháae _' },
   'what-kinds': { text: 'มี_อะไรบ้าง', roman: 'mii _ à-rai bâang' },
@@ -44,6 +43,12 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'visit': { text: 'ไปหา_', roman: 'bpai hǎa _' },
   'worried': { text: 'เป็นห่วง_', roman: 'bpen hùang _' },
   'miss': { text: 'คิดถึง_', roman: 'khít-thǔeng _' },
+  // "Last year" is ปีที่แล้ว (ครั้งที่แล้ว is "last time"). The word in the slot is any unit of time you know.
+  'last': { text: '_ที่แล้ว', roman: '_ thîi láaeo' },
+  // กินข้าวหรือยัง, ถึงหรือยัง. The English asks it as "Have you eaten yet?" from the verb (englishVerbs.ts).
+  'done-yet': { text: '_หรือยัง', roman: '_ rǔue-yang' },
+  // The slot is only an example word: what is drilled is the question, and any word fits it.
+  'call-in-thai': { text: 'ภาษาไทยเรียก_ว่าอะไร', roman: 'phaa-sǎa-thai rîiak _ wâa à-rai' },
 };
 
 /** The endings of the Thai polite-ending setting (Settings, Lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */
