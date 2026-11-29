@@ -2651,8 +2651,8 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Thai · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
-       "back": "<div><b>ต้องการ___</b> (dtâawng-gaan ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "front": "<div><b>Thai · Sentence frames: I want ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>อยากได้___</b> (yàak dâai ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
         "skill::drill::frames-th-need",
@@ -2682,7 +2682,7 @@
       },
       {
        "front": "<div><b>Thai · Sentence frames: Can you ___ for me?</b></div><div>Say it aloud with three different action words from your deck.</div>",
-       "back": "<div><b>ช่วย___หน่อยได้ไหม</b> (chûai ___ nàwi dâai mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "back": "<div><b>ช่วย___หน่อย</b> (chûai ___ nàwi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
         "skill::drill::frames-th-help",

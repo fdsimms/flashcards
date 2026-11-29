@@ -121,9 +121,13 @@ describe('English wording', () => {
     expect(englishOverride(['cat::food', 'eng::'])).toBeUndefined();
     expect(englishOverride([])).toBeUndefined();
   });
-  it('says the help frame in Thai with a verb in the slot', () => {
-    expect(frameSaying('th', 'help')).toMatchObject({ english: 'Can you {} for me?', slot: ['action'], kind: 'question' });
-    expect(frameView('th', { frame: 'help', filler: OPEN })).toMatchObject({ text: 'ช่วยเปิดหน่อยได้ไหมครับ' });
+  it('says "need" in everyday Thai, as "I want" in English, and the help frame with a verb in the slot', () => {
+    expect(frameSaying('th', 'need')).toMatchObject({ english: 'I want the {}.', kind: 'statement' });
+    expect(frameView('th', { frame: 'need', filler: BANK })?.text).toBe('อยากได้ธนาคารครับ');
+    expect(frameSaying('th', 'help')).toMatchObject({ english: 'Can you {} for me?', slot: ['action'], kind: 'statement' });
+    expect(frameView('th', { frame: 'help', filler: OPEN })).toMatchObject({ text: 'ช่วยเปิดหน่อยครับ' });
+    // A request takes ค่ะ for a woman, like a statement, and not คะ.
+    expect(frameView('th', { frame: 'help', filler: OPEN }, 'kha')?.text).toBe('ช่วยเปิดหน่อยค่ะ');
   });
 });
 
