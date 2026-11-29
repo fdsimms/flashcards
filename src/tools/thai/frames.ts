@@ -24,7 +24,26 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'get-to': { text: 'ไป_ยังไง', roman: 'bpai _ yang-ngai' },
   // Thai helps with an action, not a thing, so the slot takes a verb (รอ, เปิด, ดู) and English asks "Can you ___ for me?"
   // A request is not a question in Thai, so a woman ends it with ค่ะ, not คะ. Tag a word `eng::open_it` for a prompt that reads "Can you open it for me?".
-  'help': { text: 'ช่วย_หน่อย', roman: 'chûai _ nàwi', english: 'Can you {} for me?', slot: ['action'], kind: 'statement' },
+  'help': { text: 'ช่วย_หน่อย', roman: 'chûai _ nàwi', english: 'Can you {} for me?', slot: ['action'], kind: 'statement', verb: true },
+  // From the owner's own phrase notes (ไม่ใส่, แพ้ยา, กี่โมง, ลดหน่อยได้ไหม, อะไรบ้าง, แบบไหน, ไม่มี, อย่าลืม, ไม่...แล้ว, ไปหา, เป็นห่วง,
+  // คิดถึง) and learner sources. ไม่ ... แล้ว and แพ้ were checked on 29 November 2026: "no longer hot" is ไม่ร้อนแล้ว, and
+  // "allergic to peanuts" is แพ้ถั่ว. A frame that asks for a word you do not know yet ("What is ___ called in Thai?") is
+  // not here, since its slot would be a word you already know.
+  'without': { text: 'ไม่ใส่_', roman: 'mâi sài _' },
+  'allergic': { text: 'แพ้_', roman: 'pháae _' },
+  'what-kinds': { text: 'มี_อะไรบ้าง', roman: 'mii _ à-rai bâang' },
+  'what-kind': { text: '_แบบไหน', roman: '_ bàaep nǎi' },
+  'dont-have': { text: 'ไม่มี_', roman: 'mâi mii _' },
+  'dont-forget': { text: 'อย่าลืม_', roman: 'yàa luuem _' },
+  'opens': { text: '_เปิดกี่โมง', roman: '_ bpə̀ət gìi moong' },
+  'closes': { text: '_ปิดกี่โมง', roman: '_ bpìt gìi moong' },
+  // A request with ได้ไหม is a question, so a woman ends it with คะ. Your deck has ลดหน่อยได้ไหม and พูดอีกครั้งได้ไหม.
+  'could-you': { text: '_หน่อยได้ไหม', roman: '_ nàwi dâai mǎi' },
+  'is-it': { text: '_ไหม', roman: '_ mǎi' },
+  'not-anymore': { text: 'ไม่_แล้ว', roman: 'mâi _ láaeo' },
+  'visit': { text: 'ไปหา_', roman: 'bpai hǎa _' },
+  'worried': { text: 'เป็นห่วง_', roman: 'bpen hùang _' },
+  'miss': { text: 'คิดถึง_', roman: 'khít-thǔeng _' },
 };
 
 /** The endings of the Thai polite-ending setting (Settings, Lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */

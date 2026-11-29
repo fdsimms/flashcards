@@ -145,7 +145,7 @@ LANGUAGE_NAMES = {
 }  # fmt: skip
 
 # The tags a sentence frame's slot is found by (src/tools/frames.ts FRAME_CATEGORIES, and cat::none for a word no frame takes).
-CATEGORY_TAGS = ("cat::place", "cat::thing", "cat::food", "cat::activity", "cat::action", "cat::none")
+CATEGORY_TAGS = ("cat::place", "cat::thing", "cat::food", "cat::activity", "cat::action", "cat::person", "cat::quality", "cat::none")
 
 # What a rule is about, for lint's report and the guide. A rule with a fix says so in `fixable`.
 RULES: dict[str, str] = {
@@ -1015,8 +1015,10 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   that title's tag, "source::" then the title in lowercase words joined by hyphens (source::the-last-train),
   the same tag for every word from it: find_notes "tag:source::*" lists them, and check_words shows it. A noun, or a
   word like "swim" or "dance", that a Sentence frames card can put in a sentence (I want to go to the ___) gets one
-  cat:: tag: cat::place, cat::thing, cat::food, cat::activity, or cat::action for a verb a request can start
-  with (wait, open, check) ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
+  cat:: tag: cat::place, cat::thing, cat::food, cat::activity, cat::action for a verb a request can start
+  with (wait, open, check), cat::person for someone you can miss or visit (a mother, a friend, a doctor), or
+  cat::quality for an adjective that can describe a thing (hot, expensive, red; an adjective needs no tag
+  unless it fits) ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
   a rare verb) gets cat::none, so lint_notes can tell it from one that was never looked at. When Meaning with "the" or "any" in front reads wrong in
   the English prompt ("I need the water"), an eng:: tag gives the whole phrase, underscores for spaces
   (eng::some_water, eng::open_it). No em dashes in what is written about a word (Meaning,

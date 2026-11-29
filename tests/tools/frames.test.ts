@@ -131,6 +131,42 @@ describe('English wording', () => {
   });
 });
 
+describe('the frames added from the deck\'s own phrases', () => {
+  const word = (id: string, text: string, roman: string, meaning: string, category: 'place' | 'thing' | 'food' | 'activity' | 'action' | 'person' | 'quality') => ({ id, text, roman, meaning, categories: [category] });
+  const MOTHER = word('m', 'แม่', 'mâae', 'mother', 'person');
+  const HOT = word('h', 'ร้อน', 'ráawn', 'hot', 'quality');
+  const WATER = word('w', 'น้ำ', 'náam', 'water', 'food');
+  it('puts the slot in the middle of a pattern and the ending after it', () => {
+    expect(frameView('th', { frame: 'not-anymore', filler: HOT })).toMatchObject({ english: "It's not hot anymore.", before: 'ไม่', slot: 'ร้อน', after: 'แล้วครับ', text: 'ไม่ร้อนแล้วครับ' });
+    expect(frameView('th', { frame: 'not-anymore', filler: HOT })?.roman).toEqual({ before: 'mâi ', slot: 'ráawn', after: ' láaeo khráp' });
+    expect(frameView('th', { frame: 'is-it', filler: HOT }, 'kha')?.text).toBe('ร้อนไหมคะ');
+  });
+  it('asks about people, places, food and things', () => {
+    expect(frameView('th', { frame: 'miss', filler: MOTHER })).toMatchObject({ english: 'I miss mother.', text: 'คิดถึงแม่ครับ' });
+    expect(frameView('th', { frame: 'visit', filler: MOTHER })?.text).toBe('ไปหาแม่ครับ');
+    expect(frameView('th', { frame: 'worried', filler: MOTHER })?.text).toBe('เป็นห่วงแม่ครับ');
+    expect(frameView('th', { frame: 'allergic', filler: WATER })).toMatchObject({ english: "I'm allergic to water.", text: 'แพ้น้ำครับ' });
+    expect(frameView('th', { frame: 'without', filler: WATER })?.english).toBe('No water, please.');
+    expect(frameView('th', { frame: 'what-kinds', filler: WATER })?.text).toBe('มีน้ำอะไรบ้างครับ');
+    expect(frameView('th', { frame: 'dont-have', filler: WATER })?.english).toBe("We don't have any water.");
+    expect(frameView('th', { frame: 'opens', filler: BANK })).toMatchObject({ english: 'What time does the bank open?', text: 'ธนาคารเปิดกี่โมงครับ' });
+    expect(frameView('th', { frame: 'closes', filler: BANK })?.text).toBe('ธนาคารปิดกี่โมงครับ');
+  });
+  it('asks "could you" with a bare verb, or the word\'s own phrase', () => {
+    const wait = word('w2', 'รอ', 'raaw', 'to wait for', 'action');
+    expect(frameView('th', { frame: 'could-you', filler: wait })).toMatchObject({ english: 'Could you wait?', text: 'รอหน่อยได้ไหมครับ' });
+    expect(frameView('th', { frame: 'could-you', filler: { ...wait, english: 'open it' } })?.english).toBe('Could you open it?');
+    expect(frameView('th', { frame: 'could-you', filler: wait }, 'kha')?.text).toBe('รอหน่อยได้ไหมคะ');
+  });
+  it('takes person and quality words, and no frame mixes them up', () => {
+    expect(categoriesOf(['cat::person', 'cat::quality'])).toEqual(['person', 'quality']);
+    const slots = (id: string) => frameSaying('th', id)?.slot;
+    expect(slots('miss')).toEqual(['person']);
+    expect(slots('is-it')).toEqual(['quality']);
+    expect(slots('could-you')).toEqual(['action']);
+  });
+});
+
 describe('review fixes', () => {
   it('reads tags without regard to case, as Anki does, keeping the case of an English phrase', () => {
     expect(categoriesOf(['Cat::Place', 'CAT::food', 'cat::none'])).toEqual(['place', 'food']);

@@ -50,7 +50,21 @@
   "frames-th-need",
   "frames-th-like",
   "frames-th-get-to",
-  "frames-th-help"
+  "frames-th-help",
+  "frames-th-without",
+  "frames-th-allergic",
+  "frames-th-what-kinds",
+  "frames-th-what-kind",
+  "frames-th-dont-have",
+  "frames-th-dont-forget",
+  "frames-th-opens",
+  "frames-th-closes",
+  "frames-th-could-you",
+  "frames-th-is-it",
+  "frames-th-not-anymore",
+  "frames-th-visit",
+  "frames-th-worried",
+  "frames-th-miss"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -2686,6 +2700,146 @@
        "tags": [
         "skill",
         "skill::drill::frames-th-help",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: No ___, please.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>ไม่ใส่___</b> (mâi sài ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-without",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>แพ้___</b> (pháae ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-allergic",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: What kinds of ___ do you have?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>มี___อะไรบ้าง</b> (mii ___ à-rai bâang)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-what-kinds",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: What kind of ___ is it?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+       "back": "<div><b>___แบบไหน</b> (___ bàaep nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-what-kind",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: We don't have ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>ไม่มี___</b> (mâi mii ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-dont-have",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+       "back": "<div><b>อย่าลืม___</b> (yàa luuem ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-dont-forget",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: What time does ___ open?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+       "back": "<div><b>___เปิดกี่โมง</b> (___ bpə̀ət gìi moong)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-opens",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: What time does ___ close?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+       "back": "<div><b>___ปิดกี่โมง</b> (___ bpìt gìi moong)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-closes",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+       "back": "<div><b>___หน่อยได้ไหม</b> (___ nàwi dâai mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-could-you",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: Is it ___?</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+       "back": "<div><b>___ไหม</b> (___ mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-is-it",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: It's not ___ anymore.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+       "back": "<div><b>ไม่___แล้ว</b> (mâi ___ láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-not-anymore",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+       "back": "<div><b>ไปหา___</b> (bpai hǎa ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-visit",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: I'm worried about ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+       "back": "<div><b>เป็นห่วง___</b> (bpen hùang ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-worried",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Sentence frames: I miss ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+       "back": "<div><b>คิดถึง___</b> (khít-thǔeng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::frames-th-miss",
         "skill::lang::th"
        ],
        "suspended": true

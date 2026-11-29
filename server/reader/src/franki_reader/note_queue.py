@@ -74,7 +74,7 @@ PARTS_OF_SPEECH = frozenset(
 # The kinds of word a sentence frame's slot takes (src/tools/frames.ts FRAME_CATEGORIES), and "none" for
 # a word no frame takes. The app writes the one given as a `cat::` tag; tests/tools/frameCategories.test.ts
 # keeps this list, the app's and the MCP's the same.
-CATEGORIES = ("place", "thing", "food", "activity", "action", "none")
+CATEGORIES = ("place", "thing", "food", "activity", "action", "person", "quality", "none")
 
 
 _NO = "an empty string"
@@ -337,11 +337,13 @@ spelled in the sentence in <b></b> tags (both parts of a split verb), and no oth
 "slang", "vulgar", "literary", "dated" or "technical"
 - part_of_speech: one of noun, verb, adjective, adverb, pronoun, preposition, conjunction, particle, \
 classifier, numeral, interjection, phrase
-- category: only for a noun or a verb, which sentence the entry can go in, as one word: "place" \
-(somewhere to go: a shop, a station, a beach), "thing" (an object to ask for, find or buy), "food" \
-(food or drink), "activity" (something a person does or enjoys: swimming, music), "action" (a verb a \
-request can start with: wait, open, check). "none" when no sentence of that kind takes it (an abstract \
-noun, a rare verb, a name) and for every other part of speech
+- category: only for a noun, a verb or an adjective, which sentence the entry can go in, as one word: \
+"place" (somewhere to go: a shop, a station, a beach), "thing" (an object to ask for, find or buy), \
+"food" (food or drink), "activity" (something a person does or enjoys: swimming, music), "action" (a \
+verb a request can start with: wait, open, check), "person" (someone you can miss, visit or worry \
+about: a mother, a friend, a doctor), "quality" (an adjective that can describe a thing: hot, \
+expensive, red). "none" when no sentence of that kind takes it (an abstract noun, a rare verb, a \
+name) and for every other part of speech
 - notes: one short line of what helps remember or use the entry: how it differs from a near word, a \
 common compound or collocation with its meaning, a usage restriction. An empty string when there is \
 nothing worth saying; never filler
@@ -623,11 +625,17 @@ def checked(
 
 
 def category_of(raw: dict[str, Any]) -> str:
-    """The category in one checked answer: one of `CATEGORIES`, for a noun or a verb only. Anything else is
+    """The category in one checked answer: one of `CATEGORIES`, for a noun, a verb or an adjective only. Anything else is
     left empty, never repaired, so the note is tagged only by something Claude said and the lists agree."""
     part = (_plain(raw.get("part_of_speech"), MAX_REGISTER) or "").casefold()
     value = (_plain(raw.get("category"), MAX_REGISTER) or "").casefold()
-    return value if value in CATEGORIES and part in ("noun", "verb") else ""
+    if value not in CATEGORIES:
+        return ""
+    if part == "adjective":
+        return value if value in ("quality", "none") else ""
+    if part in ("noun", "verb"):
+        return "" if value == "quality" else value
+    return ""
 
 
 @dataclass(frozen=True)
