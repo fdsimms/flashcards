@@ -71,6 +71,11 @@ test('a text still being written comes back as null', async () => {
   await expect(createApi('https://x', 'p', impl).nextText(1)).resolves.toBeNull();
 });
 
+test('a 202 keeps its body, so starting a transcription says whether it is under way', async () => {
+  const { impl } = fakeFetch(json({ state: 'transcribing' }, 202));
+  expect(await createApi('https://x', 'p', impl).transcribePodcast('th', 'https://feed', 'g1')).toEqual({ state: 'transcribing' });
+});
+
 test('a rejected passphrase tells the app, so it can ask again', async () => {
   const { impl } = fakeFetch(json({ detail: 'Wrong passphrase.' }, 401));
   const onUnauthorized = vi.fn();

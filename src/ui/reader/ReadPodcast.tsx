@@ -10,6 +10,7 @@ import { canPick as canSelect, itemState, MAX_BATCH, prepareLabel, skippedNote, 
 import { prefs } from '../../reader/storage';
 import { videoLength } from '../../reader/video';
 import type { SharedItem } from '../../core/shareInbox';
+import { failureText } from '../../core/failure';
 import { haptic } from '../haptics';
 import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Meter, NavRow, Screen, Select, TextButton } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
@@ -68,7 +69,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
     return () => { live = false; };
   }, [api, on]);
 
-  const fail = (e: unknown, fallback: string) => setError(e instanceof ApiError ? e.message : fallback);
+  // An ApiError's message is written for a person (a failed connection is one); anything else is a bug, so its text goes last.
+  const fail = (e: unknown, fallback: string) => setError(e instanceof ApiError ? e.message : failureText(e, { next: fallback }));
 
   const openShow = async (link: string) => {
     if (busy) return;
@@ -146,7 +148,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
     } catch (e) {
       if (opening.current !== mine) return;
       setBusy(null);
-      fail(e, "Couldn't reach your server to transcribe the episode. Check your connection and try again.");
+      fail(e, "Couldn't transcribe the episode. Try again.");
     }
   };
   const askTranscribe = (listed: PodcastEpisodes, e: PodcastEpisodes['episodes'][number]) => {

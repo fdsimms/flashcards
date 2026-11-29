@@ -766,9 +766,14 @@ export function createApi(
 
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const response = await send(method, path, body);
-    return response.status === 204 || response.status === 202
-      ? (undefined as T)
-      : ((await response.json()) as T);
+    if (response.status === 204) return undefined as T;
+    // A 202 ("started in the background") may carry a body (transcribe answers with its state) or
+    // none; reading it as JSON blindly breaks the empty ones, dropping it breaks the others.
+    if (response.status === 202) {
+      const text = await response.text();
+      return (text ? JSON.parse(text) : undefined) as T;
+    }
+    return (await response.json()) as T;
   }
 
   async function send(method: string, path: string, body?: unknown): Promise<Response> {
