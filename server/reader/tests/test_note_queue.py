@@ -898,7 +898,7 @@ def test_a_nouns_or_verbs_category_is_kept_for_the_app_to_tag_and_nothing_else_i
         conn,
         "fr",
         "Languages::Français",
-        [("a", ""), ("b", ""), ("c", ""), ("d", ""), ("e", "")],
+        [("a", ""), ("b", ""), ("c", ""), ("d", ""), ("e", ""), ("f", ""), ("g", "")],
         NOW,
     )
     said = {
@@ -908,20 +908,40 @@ def test_a_nouns_or_verbs_category_is_kept_for_the_app_to_tag_and_nothing_else_i
         "c": filled("c", part_of_speech="adjective", category="thing"),
         "d": filled("d", part_of_speech="verb", category="Action"),
         "e": filled("e", part_of_speech="noun", category="none"),
+        # An adjective can be a quality, and only that; a noun or a verb cannot be one.
+        "f": filled("f", part_of_speech="adjective", category="quality"),
+        "g": filled("g", part_of_speech="noun", category="quality"),
     }
 
     def answer(language: Any, asked: list[tuple[str, str]]) -> list[dict[str, Any]]:
         return [said[e] for e, _ in asked]
 
-    assert run(conn, Writer(answer)) == 5
-    assert [n.category for n in store.queued_notes(conn)] == ["place", "", "", "action", "none"]
+    assert run(conn, Writer(answer)) == 7
+    assert [n.category for n in store.queued_notes(conn)] == [
+        "place",
+        "",
+        "",
+        "action",
+        "none",
+        "quality",
+        "",
+    ]
 
 
 def test_the_category_is_asked_for_in_the_schema_and_the_queue_endpoint_shows_it() -> None:
     item = SCHEMA["properties"]["notes"]["items"]
     assert item["properties"]["category"]["enum"] == list(CATEGORIES)
     assert "category" in item["required"]
-    assert CATEGORIES == ("place", "thing", "food", "activity", "action", "none")
+    assert CATEGORIES == (
+        "place",
+        "thing",
+        "food",
+        "activity",
+        "action",
+        "person",
+        "quality",
+        "none",
+    )
 
     def answer(language: Any, asked: list[tuple[str, str]]) -> list[dict[str, Any]]:
         return [filled(e, part_of_speech="noun", category="food") for e, _ in asked]
