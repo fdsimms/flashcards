@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pastParticiple } from '../../src/tools/englishVerbs';
+import { graded, inFormOf, presentParticiple, pastParticiple } from '../../src/tools/englishVerbs';
 
 describe('pastParticiple', () => {
   it('knows the irregular verbs a learner meets', () => {
@@ -19,5 +19,42 @@ describe('pastParticiple', () => {
     expect(pastParticiple('take a photo')).toBe('taken a photo');
     expect(pastParticiple('Lower the price')).toBe('lowered the price');
     expect(pastParticiple('')).toBe('');
+  });
+});
+
+describe('presentParticiple', () => {
+  it('adds -ing the way English spells it', () => {
+    for (const [verb, gerund] of [['eat', 'eating'], ['make', 'making'], ['write', 'writing'], ['stop', 'stopping'], ['swim', 'swimming'], ['open', 'opening'], ['wait', 'waiting'], ['see', 'seeing'], ['be', 'being'], ['lie', 'lying'], ['begin', 'beginning'], ['stay', 'staying'], ['fix', 'fixing']]) {
+      expect(presentParticiple(verb)).toBe(gerund);
+    }
+    expect(presentParticiple('wait for')).toBe('waiting for');
+  });
+});
+
+describe('graded', () => {
+  it('uses -er and -est on short words and more and most on long ones', () => {
+    expect(graded('big', false)).toBe('bigger');
+    expect(graded('big', true)).toBe('biggest');
+    expect(graded('nice', false)).toBe('nicer');
+    expect(graded('easy', true)).toBe('easiest');
+    expect(graded('cheap', false)).toBe('cheaper');
+    expect(graded('expensive', false)).toBe('more expensive');
+    expect(graded('delicious', true)).toBe('most delicious');
+    expect(graded('spicy', false)).toBe('spicier');
+    expect(graded('good', false)).toBe('better');
+    expect(graded('bad', true)).toBe('worst');
+  });
+  it('puts more or most before a phrase of several words', () => {
+    expect(graded('very hot', false)).toBe('more very hot');
+  });
+});
+
+describe('inFormOf', () => {
+  it('leaves a phrase as it is when no form is asked', () => {
+    expect(inFormOf('eat', undefined)).toBe('eat');
+    expect(inFormOf('eat', 'participle')).toBe('eaten');
+    expect(inFormOf('eat', 'gerund')).toBe('eating');
+    expect(inFormOf('big', 'comparative')).toBe('bigger');
+    expect(inFormOf('big', 'superlative')).toBe('biggest');
   });
 });

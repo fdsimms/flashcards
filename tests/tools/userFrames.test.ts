@@ -129,3 +129,23 @@ describe('applyUserFrames', () => {
     expect(SEE.patterns.th?.text).toBe('อยากเจอ_');
   });
 });
+
+describe('how the English words the slot, and which form of the word', () => {
+  const base = { id: 'u-test', theme: 'grammar', english: "I'm {}.", slot: ['action'], kind: 'statement', verb: true, patterns: { th: { text: 'กำลัง_', roman: 'gam-lang _' } } };
+  const ok = (extra: Record<string, unknown>) => userFrameProblems({ ...base, ...extra }, new Set());
+
+  it('takes a form of English and refuses an unknown one', () => {
+    expect(ok({ inflect: 'gerund' })).toEqual([]);
+    expect(ok({ inflect: 'plural' }).join(' ')).toMatch(/inflect is one of/);
+  });
+  it('takes a form of a Japanese verb, and for no other language', () => {
+    const ja = { text: '_ています', roman: '_ています', form: 'te-form · plain' };
+    expect(patternProblems('ja', ja)).toEqual([]);
+    expect(patternProblems('ja', { ...ja, form: 'dictionary' }).join(' ')).toMatch(/form is one of/);
+    expect(patternProblems('th', { text: 'x_', roman: 'x _', form: 'te-form · plain' }).join(' ')).toMatch(/only for Japanese/);
+  });
+  it('reads a frame saved with the old participle flag as the participle form', () => {
+    const { frames } = parseUserFrames({ frames: [{ ...base, participle: true }] });
+    expect(frames.frames[0].inflect).toBe('participle');
+  });
+});

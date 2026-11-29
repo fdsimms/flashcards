@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
+import type { EnglishForm } from '../tools/englishVerbs';
 import { languageOfDeck } from '../tools/skills';
 import { applyUserFrames, fromTyped, makeUserFrameId, NO_USER_FRAMES, ROMAN_LANGUAGES, toTyped, userFrameProblems, type UserFrame, type UserFrames } from '../tools/userFrames';
 import { LANGUAGES } from '../reader/languages';
@@ -19,6 +20,14 @@ const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * card is added with the rest of the skill cards. With an `id` it edits that frame, or removes it. The rules it checks are
  * `userFrameProblems`, the same the saved value is read with.
  */
+const INFLECT_LABELS: { form: EnglishForm | undefined; label: string }[] = [
+  { form: undefined, label: 'As it is' },
+  { form: 'participle', label: 'Past participle (eaten)' },
+  { form: 'gerund', label: 'Ending in -ing (eating)' },
+  { form: 'comparative', label: 'Comparative (bigger)' },
+  { form: 'superlative', label: 'Superlative (biggest)' },
+];
+
 export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; onDone: () => void }) {
   const { repo, refresh } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
@@ -30,7 +39,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
   const [kind, setKind] = useState<SentenceKind>('question');
   const [slot, setSlot] = useState<FrameCategory[]>([]);
   const [verb, setVerb] = useState(false);
-  const [participle, setParticiple] = useState(false);
+  const [inflect, setInflect] = useState<EnglishForm | undefined>();
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const filled = useRef(false);
@@ -46,7 +55,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
         filled.current = true;
         const p = mine.patterns[found.language];
         setEnglish(toTyped(mine.english)); setPattern(p ? toTyped(p.text) : ''); setRoman(p?.roman ? toTyped(p.roman) : '');
-        setTheme(mine.theme); setKind(mine.kind); setSlot(mine.slot); setVerb(!!mine.verb); setParticiple(!!mine.participle);
+        setTheme(mine.theme); setKind(mine.kind); setSlot(mine.slot); setVerb(!!mine.verb); setInflect(mine.inflect);
       }
     }).catch(() => { if (live) setAll(NO_USER_FRAMES); });
     return () => { live = false; };
@@ -54,11 +63,13 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
 
   const taken = useMemo(() => new Set([...FRAMES.map((f) => f.id), ...(all?.frames ?? []).map((f) => f.id)].filter((x) => x !== id)), [all, id]);
   const needsRoman = !!found && (ROMAN_LANGUAGES as string[]).includes(found.language);
+  // A form of the word the pattern asks for (a Japanese verb's te-form) is set through the MCP; editing keeps it.
+  const ownForm = found ? all?.frames.find((f) => f.id === id)?.patterns[found.language]?.form : undefined;
   const candidate: UserFrame | undefined = found ? {
     id: id ?? makeUserFrameId(english, taken),
     theme, english: fromTyped(english, '{}'), slot, kind,
-    ...(verb ? { verb: true } : {}), ...(verb && participle ? { participle: true } : {}),
-    patterns: { ...(all?.frames.find((f) => f.id === id)?.patterns ?? {}), [found.language]: { text: fromTyped(pattern, '_'), ...(needsRoman || roman ? { roman: fromTyped(roman, '_') } : {}) } },
+    ...(verb ? { verb: true } : {}), ...(inflect ? { inflect } : {}),
+    patterns: { ...(all?.frames.find((f) => f.id === id)?.patterns ?? {}), [found.language]: { text: fromTyped(pattern, '_'), ...(needsRoman || roman ? { roman: fromTyped(roman, '_') } : {}), ...(ownForm ? { form: ownForm } : {}) } },
   } : undefined;
   const problems = candidate ? userFrameProblems(candidate, taken) : [];
 
@@ -136,9 +147,11 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
             </Section>
             <Section footer={<Help>Turn this on when the slot is a verb ("Could you ___?"). It leaves the "to" off the English: "Could you wait?" and not "Could you to wait?".</Help>}>
               <Group>
-                <SwitchRow first label="The slot is a verb" value={verb} onValueChange={(v) => { setVerb(v); if (!v) setParticiple(false); }} />
-                {verb ? <SwitchRow label="Ask it as a past participle" hint={'"Have you ___ yet?" says "Have you eaten yet?" from "to eat".'} value={participle} onValueChange={setParticiple} /> : null}
+                <SwitchRow first label="The slot is a verb" value={verb} onValueChange={setVerb} />
               </Group>
+            </Section>
+            <Section footer={<Help>How the English says the word where it goes, when the sentence needs more than the word as it is: "Have you eaten yet?" from "to eat", "I'm eating" or "It's bigger".</Help>}>
+              <Select label="English says it as" options={INFLECT_LABELS.map((l) => l.label)} value={INFLECT_LABELS.find((l) => l.form === inflect)!.label} onChange={(label) => setInflect(INFLECT_LABELS.find((l) => l.label === label)!.form)} />
             </Section>
             {tried && problems.length ? <ErrorNote message={`This frame can't be saved yet. ${problems.join(' ')}`} /> : null}
             {id ? <Button label="Remove frame…" variant="destructive" onPress={remove} /> : null}

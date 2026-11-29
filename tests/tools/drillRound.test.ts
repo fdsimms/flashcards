@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRAME_CATEGORIES, type FrameCategory } from '../../src/tools/frames';
+import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, type FrameCategory } from '../../src/tools/frames';
 import { isDrillQuestion, mergeRounds, parseRounds, questionsToAsk, roundOf, withCarry, withRound, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, drawRound, drillStep, type DrillQuestion } from '../../src/tools/skills';
 
@@ -7,7 +7,7 @@ const step = drillStep('time-hours')!;
 const round = (): DrillQuestion[] => drawRound(step, Math.random, 'th');
 const DAY = '2026-11-22';
 /** Words for a frames step to draw from: any category, so every frame has some. */
-const FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[] }));
+const FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[], forms: Object.fromEntries(JAPANESE_FORM_LABELS.map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe("a card's questions for the study day", () => {
   it('are found again on the same day and step, and not on another', () => {

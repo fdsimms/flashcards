@@ -39,6 +39,8 @@ MAX_ID: int = CATALOG["limits"]["id"]
 MAX_ENGLISH: int = CATALOG["limits"]["english"]
 MAX_PATTERN: int = CATALOG["limits"]["pattern"]
 BUILTIN_IDS = {f["id"] for f in CATALOG["frames"]}
+ENGLISH_FORMS: tuple[str, ...] = tuple(CATALOG["englishForms"])  # how the English words the slot: participle, gerund, comparative, superlative
+FORM_LABELS: tuple[str, ...] = tuple(CATALOG["formLabels"])  # forms of a Japanese verb a pattern can ask for, as its note's Forms field labels them
 USER_FRAME_ID = re.compile(r"^u-[a-z0-9]+(-[a-z0-9]+)*$")
 EM_DASH = "—"
 
@@ -109,9 +111,12 @@ def pattern_problems(language: str, p: Any) -> list[str]:
         out.append(problem)
     if "kind" in p and p["kind"] not in ("question", "statement"):
         out.append("Kind is a question or a statement.")
-    for flag in ("verb", "participle"):
-        if flag in p and not isinstance(p[flag], bool):
-            out.append(f"{flag} is yes or no.")
+    if "verb" in p and not isinstance(p["verb"], bool):
+        out.append("verb is yes or no.")
+    if "inflect" in p and p["inflect"] not in ENGLISH_FORMS:
+        out.append(f"inflect is one of: {', '.join(ENGLISH_FORMS)}.")
+    if "form" in p and not (language == "ja" and p["form"] in FORM_LABELS):
+        out.append(f"form is one of: {', '.join(FORM_LABELS)}, and only for Japanese.")
     return out
 
 
@@ -133,9 +138,12 @@ def frame_problems(f: Any, taken: set[str]) -> list[str]:
         out.append(problem)
     if f.get("kind") not in ("question", "statement"):
         out.append("Kind is a question or a statement.")
-    for flag in ("verb", "participle"):
-        if flag in f and not isinstance(f[flag], bool):
-            out.append(f"{flag} is yes or no.")
+    if "verb" in f and not isinstance(f["verb"], bool):
+        out.append("verb is yes or no.")
+    if "inflect" in f and f["inflect"] not in ENGLISH_FORMS:
+        out.append(f"inflect is one of: {', '.join(ENGLISH_FORMS)}.")
+    if "participle" in f and not isinstance(f["participle"], bool):
+        out.append("participle is yes or no.")
     patterns = f.get("patterns")
     if not isinstance(patterns, dict) or not patterns:
         out.append("Add the pattern for at least one language.")
@@ -155,9 +163,14 @@ def _clean_pattern(p: dict[str, Any]) -> dict[str, Any]:
         out["slot"] = p["slot"]
     if p.get("kind") in ("question", "statement"):
         out["kind"] = p["kind"]
-    for flag in ("verb", "participle"):
-        if isinstance(p.get(flag), bool):
-            out[flag] = p[flag]
+    if isinstance(p.get("verb"), bool):
+        out["verb"] = p["verb"]
+    if p.get("inflect") in ENGLISH_FORMS:
+        out["inflect"] = p["inflect"]
+    elif p.get("participle") is True:
+        out["inflect"] = "participle"  # a value saved before `inflect`
+    if isinstance(p.get("form"), str):
+        out["form"] = p["form"]
     return out
 
 
@@ -175,9 +188,12 @@ def parse(raw: Any) -> tuple[dict[str, Any], list[str]]:
             continue
         taken.add(f["id"])
         clean: dict[str, Any] = {k: f[k] for k in ("id", "theme", "english", "slot", "kind")}
-        for flag in ("verb", "participle"):
-            if f.get(flag) is True:
-                clean[flag] = True
+        if f.get("verb") is True:
+            clean["verb"] = True
+        if f.get("inflect") in ENGLISH_FORMS:
+            clean["inflect"] = f["inflect"]
+        elif f.get("participle") is True:
+            clean["inflect"] = "participle"
         clean["patterns"] = {lang: _clean_pattern(p) for lang, p in f["patterns"].items()}
         out["frames"].append(clean)
     if isinstance(raw.get("patterns"), dict):
@@ -327,7 +343,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     async def add_frames(frames: list[dict[str, Any]] | None = None, patterns: dict[str, Any] | None = None) -> dict[str, Any]:
         """Saves frames the learner approved, in their collection (a sync carries them to Franki). `frames` are new ones: {english ("I want to
         see ___."), theme, slot (kinds of word), kind (question or statement), patterns: {language code: {text ("อยากเจอ___"), roman ("yàak
-        jəəi ___", for a language not in Latin letters)}}, verb and participle only when they apply}. The id is made from the English unless
+        jəəi ___", for a language not in Latin letters), form (Japanese only: which form of the verb the pattern takes, e.g. "te-form · plain")}}, verb (the slot is a verb) and inflect (participle, gerund, comparative or superlative: how the English words the slot, "eaten", "eating", "bigger", "biggest") only when they apply}. The id is made from the English unless
         you give one ("u-" then words); a frame with an id that is already saved replaces it. `patterns` adds or replaces how a language says
         one of the app's own frames: {frame id: {language code: {text, roman}}}. Everything is checked first and nothing is saved if any frame
         is wrong; the error says what to fix. list_frames shows the ids and kinds of word; suggest_frames has the rules and the phrase

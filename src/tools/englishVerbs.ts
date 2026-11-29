@@ -30,3 +30,60 @@ export function pastParticiple(phrase: string): string {
   const [first, ...rest] = phrase.trim().split(/\s+/);
   return first ? [participleOf(first), ...rest].join(' ') : phrase;
 }
+
+/** How a frame's English words the slot: as the note's meaning gives it, or put in another form to fit the sentence. */
+export const ENGLISH_FORMS = ['participle', 'gerund', 'comparative', 'superlative'] as const;
+export type EnglishForm = (typeof ENGLISH_FORMS)[number];
+
+const GERUND_IRREGULAR: Readonly<Record<string, string>> = { be: 'being', die: 'dying', lie: 'lying', tie: 'tying', see: 'seeing', age: 'aging', begin: 'beginning', forget: 'forgetting', refer: 'referring', prefer: 'preferring', admit: 'admitting', permit: 'permitting' };
+
+function gerundOf(verb: string): string {
+  const v = verb.toLowerCase();
+  const irregular = GERUND_IRREGULAR[v];
+  if (irregular) return irregular;
+  if (/(ee|ye|oe)$/.test(v)) return `${v}ing`;
+  if (/[^aeiou]e$/.test(v)) return `${v.slice(0, -1)}ing`;
+  if (v.length <= 4 && /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v)) return `${v}${v.slice(-1)}ing`;
+  return `${v}ing`;
+}
+
+/** "eat" is "eating", "make" is "making", "wait for" is "waiting for": only the first word changes. */
+export function presentParticiple(phrase: string): string {
+  const [first, ...rest] = phrase.trim().split(/\s+/);
+  return first ? [gerundOf(first), ...rest].join(' ') : phrase;
+}
+
+const COMPARATIVE_IRREGULAR: Readonly<Record<string, [string, string]>> = { good: ['better', 'best'], bad: ['worse', 'worst'], far: ['farther', 'farthest'], little: ['less', 'least'], many: ['more', 'most'], much: ['more', 'most'] };
+
+/** A short word takes -er and -est; a long one takes "more" and "most". Two syllables take -er only when they end in -y, -le, -ow or -er. */
+function gradeOf(word: string): [string, string] {
+  const w = word.toLowerCase();
+  const irregular = COMPARATIVE_IRREGULAR[w];
+  if (irregular) return irregular;
+  const syllables = (w.replace(/e$/, '').match(/[aeiouy]+/g) ?? []).length;
+  const short = syllables <= 1 || (syllables === 2 && /(y|le|ow|er)$/.test(w));
+  if (!short) return [`more ${w}`, `most ${w}`];
+  if (/e$/.test(w)) return [`${w}r`, `${w}st`];
+  if (/[^aeiou]y$/.test(w)) return [`${w.slice(0, -1)}ier`, `${w.slice(0, -1)}iest`];
+  if (w.length <= 4 && /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(w)) return [`${w}${w.slice(-1)}er`, `${w}${w.slice(-1)}est`];
+  return [`${w}er`, `${w}est`];
+}
+
+/** "big" is "bigger" (or "biggest"), "expensive" is "more expensive". More than one word is "more" (or "most") before it all. */
+export function graded(phrase: string, superlative: boolean): string {
+  const text = phrase.trim();
+  if (!text) return phrase;
+  if (/\s/.test(text)) return `${superlative ? 'most' : 'more'} ${text}`;
+  return gradeOf(text)[superlative ? 1 : 0];
+}
+
+/** `phrase` in `form`, or as it is when no form is asked. */
+export function inFormOf(phrase: string, form: EnglishForm | undefined): string {
+  switch (form) {
+    case 'participle': return pastParticiple(phrase);
+    case 'gerund': return presentParticiple(phrase);
+    case 'comparative': return graded(phrase, false);
+    case 'superlative': return graded(phrase, true);
+    default: return phrase;
+  }
+}
