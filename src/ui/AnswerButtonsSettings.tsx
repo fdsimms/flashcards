@@ -35,7 +35,7 @@ export function AnswerButtonsSettings({ repo }: { repo: Repo }) {
               </Help>
               <Help>
                 Always press Again for a card you didn't remember, even one you nearly had. If you change how you use the
-                buttons, run Optimize in each deck's options in Anki once you've used them the new way for a few weeks.
+                buttons, run Optimize for each deck (Deck options, Anki options, Scheduling) once you've used them the new way for a few weeks.
               </Help>
             </>
           )}

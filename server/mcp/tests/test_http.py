@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import secrets
 import socket
 import sqlite3
@@ -299,3 +300,34 @@ def test_a_client_registered_before_secrets_were_hashed_still_signs_in(desktop, 
         assert t["access_token"]
         r = token(http, t["client"], {"grant_type": "refresh_token", "refresh_token": t["refresh_token"]}, secret="wrong")
         assert r.status_code == 401
+
+
+def test_the_apps_optimize_signs_in_with_the_sync_key(served, desktop):
+    """`/franki/fsrs` (fsrs.py): refused without the app's sync key; Evaluate and Optimize read the preset; Apply saves
+    what Optimize found, as Anki's deck options do, refusing a preset that changed since."""
+    thai = "👅 Languages::🐘 ภาษาไทย"
+    key = hashlib.sha1(b"user:pass").hexdigest()
+    learning = 1794408858016
+    stability = lambda: json.loads(next(c for c in desktop.run("dump")["dump"]["cards"] if c[0] == learning)[-1])["s"]  # noqa: E731
+    before = stability()
+    with httpx.Client(base_url=served, timeout=60) as http:
+        post = lambda body, k=key: http.post("/franki/fsrs", json=body, headers={"Authorization": f"Bearer {k}"} if k else {})  # noqa: E731
+        assert post({"action": "evaluate", "deck": thai}, k=None).status_code == 401
+        assert post({"action": "evaluate", "deck": thai}, k="0" * 40).status_code == 401
+        assert post({"action": "explode", "deck": thai}).status_code == 400
+        ev = post({"action": "evaluate", "deck": thai}).json()
+        assert ev["preset"] == "Thai preset" and ev["decks_sharing_it"] == [thai] and ev["reviews"] > 0
+        # The fixture's few reviews are too few for Anki to evaluate: no fit, rather than an error.
+        assert ev["fit"] is None
+        opt = post({"action": "optimize", "deck": thai}).json()
+        assert opt["preset_id"] == ev["preset_id"] and len(opt["new_params"]) == 21
+        assert post({"action": "evaluate", "deck": "No such deck"}).status_code == 409
+        params = [round(p * 1.1, 4) for p in opt["current_params"]]
+        stale = post({"action": "apply", "deck": thai, "preset_id": 1, "params": params})
+        assert stale.status_code == 409 and "Optimize again" in stale.json()["error"]
+        applied = post({"action": "apply", "deck": thai, "preset_id": opt["preset_id"], "params": params, "reschedule": False}).json()
+        assert applied == {"preset": "Thai preset", "decks_sharing_it": [thai], "cards_rescheduled": 0}
+    desktop.run("sync")
+    # Saved as Anki's deck options save them: the card's memory state was worked out again for the new
+    # parameters (its first answer was Again, so its stability is w[0]), and the other device has it.
+    assert stability() == pytest.approx(round(params[0], 4), abs=1e-3) and stability() != before

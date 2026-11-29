@@ -515,8 +515,8 @@ export function retentionGapLine(t: RetentionTarget): string | null {
   const got = Math.round((t.rate.passed / t.rate.total) * 100);
   const aim = Math.round(t.target * 100);
   return gap === 'under'
-    ? `Over the last 30 days you remembered ${got}% of reviews, under the ${aim}% aimed for. Running Optimize in the deck's options in Anki usually closes a gap like this. So does pressing Again, not Hard, on a card you forgot.`
-    : `Over the last 30 days you remembered ${got}% of reviews, over the ${aim}% aimed for. Running Optimize in the deck's options in Anki would space these cards further apart.`;
+    ? `Over the last 30 days you remembered ${got}% of reviews, under the ${aim}% aimed for. Running Optimize for the deck (Deck options, Anki options, Scheduling) usually closes a gap like this. So does pressing Again, not Hard, on a card you forgot.`
+    : `Over the last 30 days you remembered ${got}% of reviews, over the ${aim}% aimed for. Running Optimize for the deck (Deck options, Anki options, Scheduling) would space these cards further apart.`;
 }
 
 export interface Streaks {

@@ -115,5 +115,9 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
   random 64-bit ids that `JSON.parse` would round. Read and write sync JSON only through it.
 - **A sync runs on its own connection to the kept collection, in one transaction, inside
   `lockAnki`**: a failure rolls back every local change and aborts on the server.
+- **FSRS Optimize and Evaluate run on the sync server's MCP** (`src/anki/fsrsOptimize.ts`, `POST /franki/fsrs`,
+  server/mcp/franki_mcp/fsrs.py), asked only when tapped (Anki options, Scheduling), with the sync key, after a
+  sync; Anki's own optimizer runs there, and Apply saves the weights as Anki's deck options do, then the phone
+  syncs. It counts as sync for what leaves the phone: the deck's name goes to the user's own server.
 - **The server's sign-in key lives in the Keychain** (`expo-secure-store`); the password is never
   stored. Settings are this phone's own and stay out of a backup.

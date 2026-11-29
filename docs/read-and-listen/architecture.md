@@ -1997,7 +1997,7 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
 - **Watch** plays the video in YouTube's privacy-enhanced embedded player (youtube-nocookie.com, its
   own subtitles off), which posts its time about five times a second; the line being said is shaded
   and kept in view. A line's time jumps there, Loop line plays the current line again and again,
-  0.75× slows the video, Hide text listens first. A word's tap opens the reader's gloss popover with
+  0.75× slows the video, Hide text listens first, English shows each line's translation (off until tapped). A word's tap opens the reader's gloss popover with
   Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
   in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
 - Podcasts came next (below).

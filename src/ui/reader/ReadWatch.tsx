@@ -15,6 +15,7 @@ import { radius, readable, space, type, useTheme } from '../theme';
 import { GlossPopover, type Tapped } from './Reader';
 import { WordView, type ReadTextStyle } from './ReadWord';
 import { useReadingFont } from './useReadingFont';
+import { useHeaderInset } from '../useHeaderInset';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EpisodePane } from './EpisodePane';
 import { ShadowPanel } from './ShadowPanel';
@@ -28,7 +29,7 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
  * from its show's site (EpisodePane); whatever Up Next was playing stops. The line being said is
  * shaded and kept in view, a tap on a line's time jumps there, Loop line plays it again and again,
- * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first. Shadow plays
+ * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it. Finished logs it as read, as the reader
  * does, which takes it off the shelf. Nothing here grades a card.
@@ -49,6 +50,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const [looping, setLooping] = useState<number | null>(null);
   const [rate, setRate] = useState<VideoRate>(1);
   const [hidden, setHidden] = useState(false);
+  const [english, setEnglish] = useState(false);
+  const header = useHeaderInset();
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -165,6 +168,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
       largeTitle={false}
       footer={<Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />}
     >
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top }}>
       {video ? <VideoPane id={video.id} bind={bind} onTime={onTime} onPlaying={setPlaying} onError={setPlayerError} /> : null}
       {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} /> : null}
       <View style={{ ...readable, flex: 1, width: '100%' }}>
@@ -173,6 +177,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           <Chip label="Shadow" selected={shadow.on} disabled={!times.length} onPress={() => { setLooping(null); shadow.toggle(); }} />
           {VIDEO_RATES.filter((r) => r !== 1).map((r) => <Chip key={r} label={`${r}×`} selected={rate === r} onPress={() => chooseRate(rate === r ? 1 : r)} />)}
           <Chip label="Hide text" selected={hidden} onPress={() => setHidden((h) => !h)} />
+          <Chip label="English" selected={english} onPress={() => setEnglish((e) => !e)} />
         </View>
         {playerError && video ? (
           <View style={{ paddingHorizontal: space.l, gap: space.s }}>
@@ -206,12 +211,13 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
                       </View>
                     ))}
                   </View>
-                  {l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
+                  {english && l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
                 </View>
               </View>
             ))}
           </ScrollView>
         )}
+      </View>
       </View>
       <GlossPopover
         tapped={tapped}

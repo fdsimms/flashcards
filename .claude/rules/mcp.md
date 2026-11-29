@@ -82,6 +82,11 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   card (`flag::` reasons from `agentFlag.ts`, which `test_audits.py` keeps in step), so its fix goes
   through `flagged_cards` and `resolve_flag` like any other; a page's or text's waits in
   `audit_findings`. A rule that needs no judgment belongs in `omnilanguage.py`, not in an audit.
+- **FSRS parameters are saved as Anki's deck options save them** (`fsrs.py`, `save_params`: `update_deck_configs`,
+  which works every card's memory state out again and reschedules when asked), never with the legacy
+  `update_config`, which writes the parameters alone and leaves the cards on states from the old ones; a deck's
+  frequency tiers take them the same way. The app's Optimize asks `POST /franki/fsrs` (the only route the app
+  calls), accepted with the app's sync key, the SHA-1 of `ANKI_USER:ANKI_PASSWORD`, so no other secret is kept.
 - **`INSTRUCTIONS` stays short** (a client may cut long server instructions off mid-sentence, and
   did): what applies to every tool goes there, and a tool's own rules go in its description.
 - **Its packages are pinned with hashes**: `requirements.in` names the direct ones, and
