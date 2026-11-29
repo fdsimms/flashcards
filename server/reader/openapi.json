@@ -9203,6 +9203,41 @@
         ],
         "title": "BookIn"
       },
+      "CaptionsIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Title"
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Channel"
+          },
+          "generated": {
+            "type": "boolean",
+            "title": "Generated"
+          },
+          "cues": {
+            "items": {
+              "$ref": "#/components/schemas/CueIn"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "title": "Cues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "channel",
+          "generated",
+          "cues"
+        ],
+        "title": "CaptionsIn",
+        "description": "The subtitles the phone read from YouTube (src/reader/youtubeCaptions.ts). YouTube refuses a\nserver's address, so the phone asks and the server only reads what it's given."
+      },
       "CardTurnIn": {
         "properties": {
           "role": {
@@ -9456,6 +9491,32 @@
           "verbs"
         ],
         "title": "ConjugationsIn"
+      },
+      "CueIn": {
+        "properties": {
+          "start": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Duration"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "duration",
+          "text"
+        ],
+        "title": "CueIn"
       },
       "DifficultyIn": {
         "properties": {
@@ -13946,12 +14007,16 @@
             "maxLength": 500,
             "minLength": 1,
             "title": "Link"
+          },
+          "captions": {
+            "$ref": "#/components/schemas/CaptionsIn"
           }
         },
         "type": "object",
         "required": [
           "language",
-          "link"
+          "link",
+          "captions"
         ],
         "title": "VideoIn"
       },

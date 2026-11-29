@@ -29,7 +29,6 @@ from franki_reader import (
     situations,
     store,
     topic_image,
-    video,
     vocab_check,
     wanikani_senses,
     word_lookup,
@@ -82,7 +81,6 @@ class AppContext:
     write_lesson_topics: WriteTopics | None
     lessons_dir: Path | None
     commons: Commons | None
-    fetch_captions: video.FetchCaptions | None
     podcasts: podcast.Podcasts | None
     transcribe: podcast.Transcribe | None
     native_dir: Path | None
