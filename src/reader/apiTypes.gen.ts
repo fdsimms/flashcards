@@ -2651,7 +2651,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "sentence" | "translate";
+            kind: "sentence" | "translate" | "frame";
             /**
              * Language
              * @enum {string}

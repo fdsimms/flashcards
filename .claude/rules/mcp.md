@@ -64,6 +64,8 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   `frames_catalog.json` (`src/tools/framesCatalog.ts`, `npm run catalog:frames`; `tests/tools/framesCatalog.test.ts` fails when it is
   stale). The learner's own frames are one config value shared with the app (`frankiFrames`, `src/anki/userFrames.ts`); `frames.py`
   holds them to the same rules as the app (`src/tools/userFrames.ts`) before it writes, and the app drops what fails them when it reads.
+  A frame's `inflect` (participle, gerund, comparative, superlative) is how the English words the slot, and a pattern's `form` (Japanese only) is
+  which form of a verb goes in it, read from the note's Forms field; both are in the catalog, so the server has no list of its own.
   The tools never add a frame's card: Franki does, with Add now.
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
   to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it

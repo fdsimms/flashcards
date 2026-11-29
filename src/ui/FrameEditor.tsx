@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView, Text } from 'react-native';
 import { failureText } from '../core/failure';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
 import type { EnglishForm } from '../tools/englishVerbs';
 import { languageOfDeck } from '../tools/skills';
-import { applyUserFrames, fromTyped, makeUserFrameId, NO_USER_FRAMES, ROMAN_LANGUAGES, toTyped, userFrameProblems, type UserFrame, type UserFrames } from '../tools/userFrames';
+import type { WritingCheck } from '../reader/api';
+import { applyUserFrames, frameCheckRequest, fromTyped, makeUserFrameId, NO_USER_FRAMES, ROMAN_LANGUAGES, toTyped, userFrameProblems, type UserFrame, type UserFrames } from '../tools/userFrames';
 import { LANGUAGES } from '../reader/languages';
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
 import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
-import { readable, space } from './theme';
+import { readable, space, type, useTheme } from './theme';
 
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -29,7 +30,8 @@ const INFLECT_LABELS: { form: EnglishForm | undefined; label: string }[] = [
 ];
 
 export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; onDone: () => void }) {
-  const { repo, refresh } = useApp();
+  const { repo, refresh, reader } = useApp();
+  const c = useTheme();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   const [all, setAll] = useState<UserFrames | undefined>();
   const [english, setEnglish] = useState('');
@@ -42,6 +44,11 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
   const [inflect, setInflect] = useState<EnglishForm | undefined>();
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Claude's check of the pattern, asked on a tap. It belongs to the words it was asked about, so an edit hides it.
+  const [checked, setChecked] = useState<{ key: string; result: WritingCheck } | undefined>();
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string | undefined>();
+  const asking = useRef(0);
   const filled = useRef(false);
 
   // The owner's frames as they are saved, read once, and the one being edited filled in.
@@ -72,6 +79,33 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
     patterns: { ...(all?.frames.find((f) => f.id === id)?.patterns ?? {}), [found.language]: { text: fromTyped(pattern, '_'), ...(needsRoman || roman ? { roman: fromTyped(roman, '_') } : {}), ...(ownForm ? { form: ownForm } : {}) } },
   } : undefined;
   const problems = candidate ? userFrameProblems(candidate, taken) : [];
+
+  // What Claude was asked, and the words it was asked about: an answer is shown only while both are still what was typed.
+  const checkRequest = found ? frameCheckRequest(found.language, english, pattern, slot) : undefined;
+  const checkKey = `${english}\n${pattern}`;
+  const checkPattern = async () => {
+    if (!reader.api || !checkRequest || checking) return;
+    const asked = ++asking.current;
+    const askedKey = checkKey;
+    setChecking(true);
+    setCheckError(undefined);
+    try {
+      const result = await reader.api.checkWriting(checkRequest);
+      if (asked === asking.current) setChecked({ key: askedKey, result });
+    } catch (e) {
+      if (asked === asking.current) setCheckError(failureText(e, { what: "Couldn't check the pattern.", next: 'Try again.' }));
+    } finally {
+      if (asked === asking.current) setChecking(false);
+    }
+  };
+  const applyChecked = (corrected: string) => {
+    haptic.tap();
+    setPattern(toTyped(corrected));
+    // The romanization or reading no longer matches the new wording, so it is asked for again.
+    if (needsRoman) setRoman('');
+    setChecked(undefined);
+  };
+  const shown = checked && checked.key === checkKey ? checked.result : undefined;
 
   const save = async () => {
     if (!candidate || !all || saving) return;
@@ -131,6 +165,20 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
                   <Field label={found.language === 'ja' ? 'Reading in kana' : 'Romanization'} value={roman} onChangeText={setRoman} placeholder="Same, with ___ in the same place" autoCapitalize="none" autoCorrect={false} error={tried && !!problems.find((p) => /romanization|reading/.test(p))} />
                 ) : null}
               </Card>
+            </Section>
+            <Section footer={<Help>{reader.api ? 'Claude says whether a native speaker would put it this way, in everyday polite speech.' : 'Check with Claude uses Read & Listen. Turn it on in Settings, Read & Listen.'}</Help>}>
+              <Button label="Check with Claude" variant="secondary" busy={checking} busyLabel="Checking" disabled={!reader.api || !checkRequest} onPress={() => void checkPattern()} />
+              {checkError ? <ErrorNote message={checkError} onRetry={() => void checkPattern()} /> : null}
+              {shown ? (
+                <Card style={{ gap: space.s }}>
+                  <Text style={{ ...type.headline, color: shown.verdict === 'right' ? c.goodInk : shown.verdict === 'almost' ? c.warningInk : c.danger }}>
+                    {shown.verdict === 'right' ? 'Sounds natural' : shown.verdict === 'almost' ? 'Close' : 'Claude would say it differently'}
+                  </Text>
+                  {shown.verdict !== 'right' ? <Text style={{ ...type.body, color: c.text }} selectable>{shown.corrected}</Text> : null}
+                  {shown.notes.map((note) => <Text key={note} style={{ ...type.subhead, color: c.textSecondary }}>{note}</Text>)}
+                  {shown.verdict !== 'right' ? <Button label="Use this wording" variant="tinted" size="small" onPress={() => applyChecked(shown.corrected)} /> : null}
+                </Card>
+              ) : null}
             </Section>
             <Section title="Kind of sentence">
               <Segments options={[{ value: 'question' as const, label: 'Question' }, { value: 'statement' as const, label: 'Statement' }]} value={kind} onChange={setKind} />

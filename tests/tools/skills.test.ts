@@ -126,7 +126,7 @@ describe('frame steps', () => {
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast']);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'frames-grammar']);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
   });
@@ -231,7 +231,7 @@ describe('skill progress', () => {
     expect(go.rows.filter((r) => r.detail === 'Not added yet')).toHaveLength(go.rows.length - 3);
     // A theme with nothing added still lists its frames.
     expect(sections.find((s) => s.id === 'time')).toMatchObject({ added: 0, running: 0, rows: [{ detail: 'Not added yet' }] });
-    expect(frameSections('pl', [])).toEqual([]);
+    expect(frameSections('ru', [])).toEqual([]);
   });
 
   it('leaves Sentence frames out of the other skills list', () => {
@@ -735,7 +735,7 @@ describe('Sentence frames skill cards', () => {
     expect(first.fields.Front).toContain('Thai · Sentence frames: I want to go to ___');
     expect(first.fields.Back).toContain('<b>อยากไป___</b> (yàak bpai ___)');
     expect(skillGroups('th').filter((g) => g.id.startsWith('frames-')).reduce((n, g) => n + g.count, 0)).toBe(cards.length);
-    expect(skillDrafts('pl', 'Polish', ['frames'])).toEqual([]);
+    expect(skillDrafts('ru', 'Russian', ['frames'])).toEqual([]);
     expect(skillWordDrafts('th', ['frames'])).toEqual([]);
   });
 

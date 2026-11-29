@@ -21,7 +21,8 @@
   "negative · plain",
   "past · plain",
   "desire · plain",
-  "polite · present"
+  "polite · present",
+  "polite · past"
  ],
  "themes": [
   {
@@ -506,6 +507,38 @@
    "inflect": "participle"
   },
   {
+   "id": "want-to",
+   "theme": "grammar",
+   "english": "I want to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "should",
+   "theme": "grammar",
+   "english": "You should {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "please-do",
+   "theme": "help",
+   "english": "Please {}.",
+   "slot": [
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
    "id": "add-too",
    "theme": "grammar",
    "english": "I'd like {} too.",
@@ -694,6 +727,18 @@
     "text": "เคย_",
     "roman": "khəəi _"
    },
+   "want-to": {
+    "text": "อยาก_",
+    "roman": "yàak _"
+   },
+   "should": {
+    "text": "ควร_",
+    "roman": "khuan _"
+   },
+   "please-do": {
+    "text": "เชิญ_",
+    "roman": "chəən _"
+   },
    "add-too": {
     "text": "ขอ_ด้วย",
     "roman": "khǎaw _ dûai"
@@ -780,12 +825,30 @@
    "right-now": {
     "text": "_います",
     "roman": "_います",
-    "form": "te-form · plain"
+    "form": "te-form · plain",
+    "skip": [
+     "行く",
+     "来る",
+     "入る",
+     "出る",
+     "落ちる",
+     "生まれる",
+     "汚れる"
+    ]
    },
    "still": {
     "text": "まだ_います",
     "roman": "まだ_います",
-    "form": "te-form · plain"
+    "form": "te-form · plain",
+    "skip": [
+     "行く",
+     "来る",
+     "入る",
+     "出る",
+     "落ちる",
+     "生まれる",
+     "汚れる"
+    ]
    },
    "just": {
     "text": "_ばかりです",
@@ -802,6 +865,36 @@
     "roman": "_ことがあります",
     "form": "past · plain"
    },
+   "want-to": {
+    "text": "_です",
+    "roman": "_です",
+    "form": "desire · plain"
+   },
+   "should": {
+    "text": "_ほうがいいです",
+    "roman": "_ほうがいいです",
+    "form": "past · plain"
+   },
+   "please-do": {
+    "text": "_ください",
+    "roman": "_ください",
+    "form": "te-form · plain"
+   },
+   "could-you": {
+    "text": "_もらえますか",
+    "roman": "_もらえますか",
+    "form": "te-form · plain"
+   },
+   "done-yet": {
+    "text": "もう_か",
+    "roman": "もう_か",
+    "form": "polite · past"
+   },
+   "myself": {
+    "text": "自分で_",
+    "roman": "じぶんで_",
+    "form": "polite · present"
+   },
    "planning": {
     "text": "_つもりです",
     "roman": "_つもりです"
@@ -817,6 +910,106 @@
    "might": {
     "text": "_かもしれません",
     "roman": "_かもしれません"
+   }
+  },
+  "es": {
+   "going-to": {
+    "text": "Voy a _"
+   },
+   "planning": {
+    "text": "Pienso _"
+   },
+   "can": {
+    "text": "Puedo _"
+   },
+   "need-to": {
+    "text": "Tengo que _"
+   },
+   "just": {
+    "text": "Acabo de _"
+   },
+   "want-to": {
+    "text": "Quiero _"
+   },
+   "should": {
+    "text": "Deberías _"
+   }
+  },
+  "fr": {
+   "going-to": {
+    "text": "Je vais _"
+   },
+   "planning": {
+    "text": "Je compte _"
+   },
+   "can": {
+    "text": "Je peux _"
+   },
+   "need-to": {
+    "text": "Je dois _"
+   },
+   "might": {
+    "text": "Je risque de _"
+   },
+   "just": {
+    "text": "Je viens de _"
+   },
+   "want-to": {
+    "text": "Je voudrais _"
+   },
+   "should": {
+    "text": "Tu devrais _"
+   }
+  },
+  "de": {
+   "going-to": {
+    "text": "Ich werde _"
+   },
+   "can": {
+    "text": "Ich kann _"
+   },
+   "need-to": {
+    "text": "Ich muss _"
+   },
+   "might": {
+    "text": "Ich könnte _"
+   },
+   "want-to": {
+    "text": "Ich möchte _"
+   },
+   "should": {
+    "text": "Du solltest _"
+   }
+  },
+  "pl": {
+   "planning": {
+    "text": "Zamierzam _"
+   },
+   "can": {
+    "text": "Mogę _"
+   },
+   "need-to": {
+    "text": "Muszę _"
+   },
+   "want-to": {
+    "text": "Chcę _"
+   }
+  },
+  "nb": {
+   "going-to": {
+    "text": "Jeg skal _"
+   },
+   "can": {
+    "text": "Jeg kan _"
+   },
+   "need-to": {
+    "text": "Jeg må _"
+   },
+   "want-to": {
+    "text": "Jeg vil _"
+   },
+   "should": {
+    "text": "Du bør _"
    }
   }
  }

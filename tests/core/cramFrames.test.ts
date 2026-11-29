@@ -37,16 +37,16 @@ describe('framePhrases', () => {
   it('offers nothing for words with no category, skill cards, or a language with no frames', () => {
     expect(framePhrases('th', [word('x', 'ตลาด', 'market', '', ['noun'])], 'khrap')).toEqual([]);
     expect(framePhrases('th', [{ ...market, tags: ['cat::place', 'skill'] }], 'khrap')).toEqual([]);
-    expect(framePhrases('pl', [market], 'khrap')).toEqual([]);
+    expect(framePhrases('ru', [market], 'khrap')).toEqual([]);
   });
 });
 
 describe('frameLines', () => {
   it("gives the language's patterns with a gap for the talking points to reuse", () => {
     expect(frameLines('th')).toContainEqual({ text: 'อยากไป_', english: 'I want to go to the _.' });
-    expect(frameLines('pl')).toEqual([]);
+    expect(frameLines('ru')).toEqual([]);
     expect(hasFrames('th')).toBe(true);
-    expect(hasFrames('pl')).toBe(false);
+    expect(hasFrames('ru')).toBe(false);
     expect(hasFrames(undefined)).toBe(false);
   });
 });
