@@ -60,6 +60,11 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'might': { text: 'อาจจะ_', roman: 'àat jà _' },
   'also': { text: '_เหมือนกัน', roman: '_ mǔean-gan' },
   'myself': { text: '_เอง', roman: '_ eeng' },
+  'right-now': { text: 'กำลัง_อยู่', roman: 'gam-lang _ yùu' },
+  'still': { text: 'ยัง_อยู่', roman: 'yang _ yùu' },
+  'more': { text: '_กว่า', roman: '_ gwàa' },
+  'most': { text: '_ที่สุด', roman: '_ thîi-sùt' },
+  'before': { text: 'เคย_', roman: 'khəəi _' },
   'add-too': { text: 'ขอ_ด้วย', roman: 'khǎaw _ dûai' },
 };
 

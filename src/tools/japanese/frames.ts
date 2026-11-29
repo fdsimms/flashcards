@@ -31,7 +31,13 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'worried': { text: '_のことが心配です', roman: '_のことがしんぱいです' },
   // "I'm lonely without ___": 寂しい is the word for missing someone who isn't there.
   'miss': { text: '_がいなくて寂しいです', roman: '_がいなくてさびしいです' },
-  // Grammar words. A verb here is in its dictionary form, so only the patterns that take it as it is are written (つもり, こと, 必要, かもしれない).
+  // Grammar words. A pattern that needs another form of the verb says which (`form`); the rest take the dictionary form as it is (つもり, こと, 必要, かもしれない).
+  // `form` is which form of the verb goes in the slot, as the verb note's Forms field has it.
+  'right-now': { text: '_います', roman: '_います', form: 'te-form · plain' },
+  'still': { text: 'まだ_います', roman: 'まだ_います', form: 'te-form · plain' },
+  'just': { text: '_ばかりです', roman: '_ばかりです', form: 'past · plain' },
+  'dont': { text: '_でください', roman: '_でください', form: 'negative · plain' },
+  'before': { text: '_ことがあります', roman: '_ことがあります', form: 'past · plain' },
   'planning': { text: '_つもりです', roman: '_つもりです' },
   'can': { text: '_ことができます', roman: '_ことができます' },
   'need-to': { text: '_必要があります', roman: '_ひつようがあります' },

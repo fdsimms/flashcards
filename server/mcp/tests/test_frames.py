@@ -157,3 +157,15 @@ async def test_offers_a_languages_phrase_notes_and_how_to_write_a_frame(client, 
     assert any(f["id"] == "go-to" and f["pattern"] == "อยากไป_" for f in out["frames"])
     assert "Show the learner the" in out["guide"] and "cat::" in out["guide"]
     assert "not a language" in await call_error(client, "suggest_frames", language="klingon")
+
+
+def test_a_frame_says_how_english_words_the_slot_and_which_form_of_a_japanese_verb():
+    ok = {"text": "_ています", "roman": "_ています", "form": "te-form · plain"}
+    assert frames.pattern_problems("ja", ok) == []
+    assert any("form is one of" in m for m in frames.pattern_problems("ja", {**ok, "form": "dictionary"}))
+    assert any("only for Japanese" in m for m in frames.pattern_problems("th", {"text": "x_", "roman": "x _", "form": "te-form · plain"}))
+    base = {"id": "u-test", "theme": "grammar", "english": "I'm {}.", "slot": ["action"], "kind": "statement", "patterns": {"th": {"text": "กำลัง_", "roman": "gam-lang _"}}}
+    assert frames.frame_problems({**base, "inflect": "gerund"}, set()) == []
+    assert any("inflect is one of" in m for m in frames.frame_problems({**base, "inflect": "plural"}, set()))
+    parsed, _ = frames.parse({"frames": [{**base, "participle": True}]})
+    assert parsed["frames"][0]["inflect"] == "participle"

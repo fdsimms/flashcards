@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_THEMES } from '../../src/tools/frames';
-import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
+import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
 const BANK = filler('1', 'ธนาคาร', 'thá-naa-khaan', 'bank', 'place');
@@ -200,7 +200,7 @@ describe('the time, done-yet and call-in-thai frames', () => {
   });
   it('takes only the kinds of word each frame means', () => {
     expect(frameSaying('th', 'last')?.slot).toEqual(['time']);
-    expect(frameSaying('th', 'done-yet')).toMatchObject({ slot: ['task', 'action'], participle: true, verb: true });
+    expect(frameSaying('th', 'done-yet')).toMatchObject({ slot: ['task', 'action'], inflect: 'participle', verb: true });
     expect(categoriesOf(['cat::time', 'cat::task'])).toEqual(['time', 'task']);
   });
 });
@@ -262,5 +262,34 @@ describe('categories', () => {
     expect(firstSense('bank; to bank')).toBe('bank');
     expect(firstSense('(finance) bank, shore')).toBe('bank');
     expect(firstSense('coffee shop')).toBe('coffee shop');
+  });
+});
+
+describe('the Grammar words frames', () => {
+  const word = (id: string, text: string, meaning: string, cat: 'action' | 'quality', forms?: FrameFiller['forms']): FrameFiller => ({ id, text, roman: `r-${text}`, meaning, categories: [cat], ...(forms ? { forms } : {}) });
+
+  it('puts the slot word in the form its English needs', () => {
+    expect(frameView('th', { frame: 'right-now', filler: word('1', 'กิน', 'to eat', 'action') })?.english).toBe("I'm eating right now.");
+    expect(frameView('th', { frame: 'still', filler: word('1', 'รอ', 'to wait', 'action') })?.english).toBe("I'm still waiting.");
+    expect(frameView('th', { frame: 'just', filler: word('1', 'กิน', 'to eat', 'action') })?.english).toBe("I've just eaten.");
+    expect(frameView('th', { frame: 'more', filler: word('2', 'ใหญ่', 'big', 'quality') })?.english).toBe("It's bigger.");
+    expect(frameView('th', { frame: 'most', filler: word('2', 'แพง', 'expensive', 'quality') })?.english).toBe("It's the most expensive.");
+  });
+
+  it('shows the form of a Japanese verb the pattern asks for, with its reading', () => {
+    const eat = word('1', '食べる', 'to eat', 'action', { 'te-form · plain': { text: '食べて', roman: 'たべて' }, 'past · plain': { text: '食べた', roman: 'たべた' } });
+    const view = frameView('ja', { frame: 'right-now', filler: eat })!;
+    expect(view.text).toBe('食べています');
+    expect(view.roman).toEqual({ before: '', slot: 'たべて', after: 'います' });
+    expect(frameView('ja', { frame: 'just', filler: eat })?.text).toBe('食べたばかりです');
+    expect(frameView('ja', { frame: 'planning', filler: eat })?.text).toBe('食べるつもりです');
+  });
+
+  it('offers a pattern only the words that have the form it asks for', () => {
+    const plain = word('1', '食べる', 'to eat', 'action');
+    const withTe = word('2', '見る', 'to see', 'action', { 'te-form · plain': { text: '見て', roman: 'みて' } });
+    const ja = frameSaying('ja', 'right-now')!;
+    expect(fillersFor([plain, withTe], ja).map((f) => f.id)).toEqual(['2']);
+    expect(fillersFor([plain, withTe], frameSaying('ja', 'planning')!).map((f) => f.id)).toEqual(['1', '2']);
   });
 });

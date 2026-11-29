@@ -1,5 +1,6 @@
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
-import { builtinFrames, FRAME_CATEGORIES, FRAME_THEMES, GAP } from './frames';
+import { ENGLISH_FORMS } from './englishVerbs';
+import { builtinFrames, FRAME_CATEGORIES, FRAME_THEMES, GAP, JAPANESE_FORM_LABELS } from './frames';
 import { MAX_ENGLISH, MAX_ID, MAX_PATTERN, ROMAN_LANGUAGES, SLOT_MARK } from './userFrames';
 
 /**
@@ -12,6 +13,9 @@ export function framesCatalog() {
   const built = builtinFrames();
   return {
     categories: [...FRAME_CATEGORIES],
+    /** How a frame's English can word the slot's word (`inflect`), and the forms of a Japanese verb a pattern can ask for (`form`). */
+    englishForms: [...ENGLISH_FORMS],
+    formLabels: [...JAPANESE_FORM_LABELS],
     themes: FRAME_THEMES.map((t) => ({ id: t.id, title: t.title })),
     /** Languages whose patterns need a `roman` line (a romanization, or kana for Japanese). */
     romanLanguages: [...ROMAN_LANGUAGES],
@@ -23,7 +27,7 @@ export function framesCatalog() {
     slotMark: SLOT_MARK,
     frames: built.frames.map((f) => ({
       id: f.id, theme: f.theme, english: f.english, slot: f.slot, kind: f.kind,
-      ...(f.verb ? { verb: true } : {}), ...(f.participle ? { participle: true } : {}),
+      ...(f.verb ? { verb: true } : {}), ...(f.inflect ? { inflect: f.inflect } : {}),
     })),
     patterns: built.patterns,
   };

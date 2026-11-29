@@ -10,6 +10,19 @@
   "time",
   "task"
  ],
+ "englishForms": [
+  "participle",
+  "gerund",
+  "comparative",
+  "superlative"
+ ],
+ "formLabels": [
+  "te-form · plain",
+  "negative · plain",
+  "past · plain",
+  "desire · plain",
+  "polite · present"
+ ],
  "themes": [
   {
    "id": "order",
@@ -314,7 +327,7 @@
    ],
    "kind": "question",
    "verb": true,
-   "participle": true
+   "inflect": "participle"
   },
   {
    "id": "call-in-thai",
@@ -337,7 +350,7 @@
    ],
    "kind": "statement",
    "verb": true,
-   "participle": true
+   "inflect": "participle"
   },
   {
    "id": "almost",
@@ -349,7 +362,7 @@
    ],
    "kind": "statement",
    "verb": true,
-   "participle": true
+   "inflect": "participle"
   },
   {
    "id": "dont",
@@ -435,6 +448,62 @@
    ],
    "kind": "statement",
    "verb": true
+  },
+  {
+   "id": "right-now",
+   "theme": "grammar",
+   "english": "I'm {} right now.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "still",
+   "theme": "grammar",
+   "english": "I'm still {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "more",
+   "theme": "grammar",
+   "english": "It's {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement",
+   "inflect": "comparative"
+  },
+  {
+   "id": "most",
+   "theme": "grammar",
+   "english": "It's the {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement",
+   "inflect": "superlative"
+  },
+  {
+   "id": "before",
+   "theme": "grammar",
+   "english": "I've {} before.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
   },
   {
    "id": "add-too",
@@ -605,6 +674,26 @@
     "text": "_เอง",
     "roman": "_ eeng"
    },
+   "right-now": {
+    "text": "กำลัง_อยู่",
+    "roman": "gam-lang _ yùu"
+   },
+   "still": {
+    "text": "ยัง_อยู่",
+    "roman": "yang _ yùu"
+   },
+   "more": {
+    "text": "_กว่า",
+    "roman": "_ gwàa"
+   },
+   "most": {
+    "text": "_ที่สุด",
+    "roman": "_ thîi-sùt"
+   },
+   "before": {
+    "text": "เคย_",
+    "roman": "khəəi _"
+   },
    "add-too": {
     "text": "ขอ_ด้วย",
     "roman": "khǎaw _ dûai"
@@ -687,6 +776,31 @@
    "miss": {
     "text": "_がいなくて寂しいです",
     "roman": "_がいなくてさびしいです"
+   },
+   "right-now": {
+    "text": "_います",
+    "roman": "_います",
+    "form": "te-form · plain"
+   },
+   "still": {
+    "text": "まだ_います",
+    "roman": "まだ_います",
+    "form": "te-form · plain"
+   },
+   "just": {
+    "text": "_ばかりです",
+    "roman": "_ばかりです",
+    "form": "past · plain"
+   },
+   "dont": {
+    "text": "_でください",
+    "roman": "_でください",
+    "form": "negative · plain"
+   },
+   "before": {
+    "text": "_ことがあります",
+    "roman": "_ことがあります",
+    "form": "past · plain"
    },
    "planning": {
     "text": "_つもりです",

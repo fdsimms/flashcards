@@ -502,7 +502,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       if (!cards) return undefined;
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
       const saying = frameSaying(found.language, (found.step as FramesStep).frame);
-      return saying && fillersFor(fillers, saying.slot).length >= KEEP_FILLERS ? { ...found, fillers } : undefined;
+      return saying && fillersFor(fillers, saying).length >= KEEP_FILLERS ? { ...found, fillers } : undefined;
     }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));

@@ -912,6 +912,24 @@ export function countNounsKnown(language: Language, notes: readonly Note[], card
 }
 
 /**
+ * The forms in an Omnilanguage verb note's Forms field, one per line ("te-form · plain: 食べて / たべて"), for the labels
+ * asked for: the word as written and its reading. None when the note has none of them.
+ */
+export function formsOf(text: string, labels: ReadonlySet<string>): FrameFiller['forms'] {
+  if (!labels.size) return undefined;
+  const out: NonNullable<FrameFiller['forms']> = {};
+  for (const line of text.split('\n')) {
+    const at = line.indexOf(': ');
+    if (at < 0) continue;
+    const label = line.slice(0, at).trim();
+    if (!labels.has(label)) continue;
+    const [written, reading] = line.slice(at + 2).split(' / ').map((x) => x.trim());
+    if (written) out[label] = { text: written, ...(reading ? { roman: reading } : {}) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
  * The words a frame's slot can take: the notes in `deck` that carry a `cat::` tag (frames.ts) and are known
  * the way `knownHeadwords` counts, with the English meaning and romanization the sentence shows. Skill cards
  * and a note with no meaning (the English can't be written) are left out.
@@ -920,7 +938,10 @@ export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, 
   const settled = new Set<string>();
   for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
   // The line under the slot word: its romanization, or for Japanese its reading in kana.
-  const romanField = languageOfDeck(deck)?.language === 'ja' ? 'KanaReading' : 'Transliteration';
+  const language = languageOfDeck(deck)?.language;
+  const romanField = language === 'ja' ? 'KanaReading' : 'Transliteration';
+  // The forms of a word that this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
+  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form] : [])) : []);
   const out: FrameFiller[] = [];
   for (const n of notes) {
     if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
@@ -930,7 +951,8 @@ export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, 
     if (!categories.length || !text || !meaning) continue;
     const roman = htmlToText(n.fields[romanField] ?? '').replace(/\s+/g, ' ').trim();
     const english = englishOverride(n.tags);
-    out.push({ id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}) });
+    const forms = formsOf(htmlToText(n.fields.Forms ?? ''), wanted);
+    out.push({ id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}) });
   }
   return out;
 }
@@ -1000,7 +1022,7 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
     if (drill.step.group === 'frames') {
       // A frames card waits for words of its slot's categories (cat:: tags), not for named words.
       const saying = frameSaying(drill.language, (drill.step as FramesStep).frame);
-      const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying.slot).length : 0;
+      const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying).length : 0;
       // Hysteresis: a waiting card needs MIN_FILLERS to be released, a running one keeps going down to KEEP_FILLERS.
       const needs = c.suspended === false ? KEEP_FILLERS : MIN_FILLERS;
       if (saying && have < needs) out.set(c.id, [`${MIN_FILLERS - have} more ${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`]);
