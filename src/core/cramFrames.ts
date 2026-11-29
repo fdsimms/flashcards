@@ -42,7 +42,7 @@ export function framePhrases(language: Language, notes: Note[], particle: Partic
   for (const saying of framesIn(language)) {
     if (out.length >= room) break;
     if (framesHad.has(saying.frame.id)) continue;
-    const fit = fillersFor(fillers, saying.slot);
+    const fit = fillersFor(fillers, saying);
     const filler = fit.find((f) => !usedWords.has(f.id)) ?? fit[0];
     if (!filler) continue;
     const view = frameView(language, { frame: saying.frame.id, filler }, particle);

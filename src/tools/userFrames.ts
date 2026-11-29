@@ -1,6 +1,7 @@
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
-import { builtinFrames, FRAME_CATEGORIES, FRAME_THEMES, GAP, replaceFrames, type Frame, type FrameCategory, type FramePattern, type FrameThemeId, type SentenceKind } from './frames';
+import { ENGLISH_FORMS, type EnglishForm } from './englishVerbs';
+import { builtinFrames, FRAME_CATEGORIES, FRAME_THEMES, GAP, JAPANESE_FORM_LABELS, replaceFrames, type Frame, type FrameCategory, type FramePattern, type FrameThemeId, type SentenceKind } from './frames';
 
 /**
  * Frames the owner adds, kept in the Anki collection (src/anki/userFrames.ts) so the phone and the MCP see the same.
@@ -20,7 +21,7 @@ export interface UserFrame {
   slot: FrameCategory[];
   kind: SentenceKind;
   verb?: boolean;
-  participle?: boolean;
+  inflect?: EnglishForm;
   patterns: Partial<Record<Language, FramePattern>>;
 }
 
@@ -85,9 +86,13 @@ export function patternProblems(language: string, p: unknown): string[] {
   if (p.english !== undefined && !englishOk(p.english)) out.push(`The English for this language needs {} once and no more than ${MAX_ENGLISH} characters.`);
   if (p.slot !== undefined && slotProblems(p.slot)) out.push(slotProblems(p.slot)!);
   if (p.kind !== undefined && p.kind !== 'question' && p.kind !== 'statement') out.push('Kind is a question or a statement.');
-  for (const flag of ['verb', 'participle'] as const) if (p[flag] !== undefined && typeof p[flag] !== 'boolean') out.push(`${flag} is yes or no.`);
+  if (p.verb !== undefined && typeof p.verb !== 'boolean') out.push('verb is yes or no.');
+  if (p.inflect !== undefined && !(ENGLISH_FORMS as readonly unknown[]).includes(p.inflect)) out.push(inflectProblem);
+  if (p.form !== undefined && !(language === 'ja' && (JAPANESE_FORM_LABELS as readonly unknown[]).includes(p.form))) out.push(`form is one of: ${JAPANESE_FORM_LABELS.join(', ')}, and only for Japanese.`);
   return out;
 }
+
+const inflectProblem = `inflect is one of: ${ENGLISH_FORMS.join(', ')}.`;
 
 function englishOk(v: unknown): boolean {
   return typeof v === 'string' && !!v.trim() && v.length <= MAX_ENGLISH && count(v, '{}') === 1 && !v.includes(EM_DASH);
@@ -110,7 +115,9 @@ export function userFrameProblems(f: unknown, taken: ReadonlySet<string>): strin
   const slot = slotProblems(f.slot);
   if (slot) out.push(slot);
   if (f.kind !== 'question' && f.kind !== 'statement') out.push('Kind is a question or a statement.');
-  for (const flag of ['verb', 'participle'] as const) if (f[flag] !== undefined && typeof f[flag] !== 'boolean') out.push(`${flag} is yes or no.`);
+  if (f.verb !== undefined && typeof f.verb !== 'boolean') out.push('verb is yes or no.');
+  if (f.inflect !== undefined && !(ENGLISH_FORMS as readonly unknown[]).includes(f.inflect)) out.push(inflectProblem);
+  if (f.participle !== undefined && typeof f.participle !== 'boolean') out.push('participle is yes or no.');
   if (!isObject(f.patterns) || !Object.keys(f.patterns).length) out.push('Add the pattern for at least one language.');
   else for (const [language, p] of Object.entries(f.patterns)) out.push(...patternProblems(language, p).map((m) => `${language}: ${m}`));
   return out;
@@ -125,7 +132,8 @@ function cleanPattern(p: Record<string, unknown>): FramePattern {
     ...(Array.isArray(p.slot) ? { slot: p.slot as FrameCategory[] } : {}),
     ...(p.kind === 'question' || p.kind === 'statement' ? { kind: p.kind } : {}),
     ...(typeof p.verb === 'boolean' ? { verb: p.verb } : {}),
-    ...(typeof p.participle === 'boolean' ? { participle: p.participle } : {}),
+    ...(typeof p.inflect === 'string' ? { inflect: p.inflect as EnglishForm } : p.participle === true ? { inflect: 'participle' as const } : {}),
+    ...(typeof p.form === 'string' ? { form: p.form } : {}),
   };
 }
 
@@ -146,7 +154,7 @@ export function parseUserFrames(raw: unknown, builtinIds: ReadonlySet<string> = 
     taken.add(g.id as string);
     out.frames.push({
       id: g.id as string, theme: g.theme as FrameThemeId, english: g.english as string, slot: [...(g.slot as FrameCategory[])], kind: g.kind as SentenceKind,
-      ...(g.verb === true ? { verb: true } : {}), ...(g.participle === true ? { participle: true } : {}),
+      ...(g.verb === true ? { verb: true } : {}), ...(g.inflect ? { inflect: g.inflect as EnglishForm } : g.participle === true ? { inflect: 'participle' as const } : {}),
       patterns: Object.fromEntries(Object.entries(g.patterns as Record<string, Record<string, unknown>>).map(([l, p]) => [l, cleanPattern(p)])),
     });
   }
@@ -168,7 +176,7 @@ export function parseUserFrames(raw: unknown, builtinIds: ReadonlySet<string> = 
 export function mergeUserFrames(user: UserFrames): { frames: Frame[]; patterns: Partial<Record<Language, Record<string, FramePattern>>> } {
   const merged = builtinFrames();
   for (const f of user.frames) {
-    merged.frames.push({ id: f.id, theme: f.theme, english: f.english, slot: f.slot, kind: f.kind, user: true, ...(f.verb ? { verb: true } : {}), ...(f.participle ? { participle: true } : {}) });
+    merged.frames.push({ id: f.id, theme: f.theme, english: f.english, slot: f.slot, kind: f.kind, user: true, ...(f.verb ? { verb: true } : {}), ...(f.inflect ? { inflect: f.inflect } : {}) });
     for (const [language, p] of Object.entries(f.patterns)) (merged.patterns[language as Language] ??= {})[f.id] = p!;
   }
   for (const [id, byLanguage] of Object.entries(user.patterns)) {

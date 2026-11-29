@@ -1,5 +1,5 @@
 import type { Language } from '../reader/api';
-import { pastParticiple } from './englishVerbs';
+import { inFormOf, type EnglishForm } from './englishVerbs';
 import { pickOther } from './random';
 import type { Particle } from '../reader/lessons';
 import { JAPANESE_FRAMES } from './japanese/frames';
@@ -56,6 +56,7 @@ export const FRAME_THEMES = [
   { id: 'people', title: 'People and feelings' },
   { id: 'describe', title: 'Describing' },
   { id: 'time', title: 'Time' },
+  { id: 'grammar', title: 'Grammar words' },
 ] as const;
 export type FrameThemeId = (typeof FRAME_THEMES)[number]['id'];
 
@@ -72,8 +73,8 @@ export interface Frame {
   kind: SentenceKind;
   /** The slot takes a bare verb ("Could you open it?"): its "to" and a preposition left hanging are left off the English. */
   verb?: boolean;
-  /** The slot's verb is asked as a past participle ("Have you eaten yet?"), from `pastParticiple` or the note's own `eng::` phrase. */
-  participle?: boolean;
+  /** How the English puts the slot's word: a past participle ("Have you eaten yet?"), an -ing form, or a comparative or superlative ("It's bigger."). From `inFormOf`, or the note's own `eng::` phrase put in the same form. */
+  inflect?: EnglishForm;
 }
 
 const BUILTIN_FRAMES: readonly Frame[] = [
@@ -107,8 +108,26 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'miss', theme: 'people', english: 'I miss {}.', slot: ['person'], kind: 'statement' },
   // Time, finishing things, and asking what something is called.
   { id: 'last', theme: 'time', english: 'Last {}.', slot: ['time'], kind: 'statement' },
-  { id: 'done-yet', theme: 'help', english: 'Have you {} yet?', slot: ['task', 'action'], kind: 'question', verb: true, participle: true },
+  { id: 'done-yet', theme: 'help', english: 'Have you {} yet?', slot: ['task', 'action'], kind: 'question', verb: true, inflect: 'participle' },
   { id: 'call-in-thai', theme: 'help', english: 'What do you call the {} in Thai?', slot: ['thing', 'food', 'place'], kind: 'question' },
+  // Grammar words: the small words (just, almost, don't, can, need to) that are hard to learn alone, drilled around a verb from the deck.
+  // The English puts the slot's word in the form its sentence needs (inflect): a bare verb, a past participle, an -ing form, or -er and -est.
+  { id: 'just', theme: 'grammar', english: "I've just {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'almost', theme: 'grammar', english: "I've almost {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'dont', theme: 'grammar', english: "Don't {}.", slot: ['action'], kind: 'statement', verb: true },
+  { id: 'going-to', theme: 'grammar', english: "I'm going to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'planning', theme: 'grammar', english: "I'm planning to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'can', theme: 'grammar', english: 'I can {}.', slot: ['action'], kind: 'statement', verb: true },
+  { id: 'need-to', theme: 'grammar', english: 'I need to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'might', theme: 'grammar', english: 'I might {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'also', theme: 'grammar', english: 'I {} too.', slot: ['action'], kind: 'statement', verb: true },
+  { id: 'myself', theme: 'grammar', english: "I'll {} it myself.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'right-now', theme: 'grammar', english: "I'm {} right now.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'still', theme: 'grammar', english: "I'm still {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'more', theme: 'grammar', english: "It's {}.", slot: ['quality'], kind: 'statement', inflect: 'comparative' },
+  { id: 'most', theme: 'grammar', english: "It's the {}.", slot: ['quality'], kind: 'statement', inflect: 'superlative' },
+  { id: 'before', theme: 'grammar', english: "I've {} before.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'add-too', theme: 'grammar', english: "I'd like {} too.", slot: ['thing', 'food'], kind: 'statement' },
 ];
 
 /**
@@ -136,6 +155,12 @@ export const englishOverride = (tags: readonly string[]): string | undefined => 
 export const GAP = '_';
 
 /**
+ * The forms of a word a pattern can ask for, by the label an Omnilanguage verb note's Forms field gives them
+ * ("te-form · plain: 食べて / たべて"). Only Japanese verbs carry them; a word without the form is not offered to the pattern.
+ */
+export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present'] as const;
+
+/**
  * How one language says a frame. A language can also differ from the shared frame in what it asks
  * and what fits: set `english`, `slot` or `kind` when this language doesn't say it the way English
  * does (Thai asks for something with ขอ, a request that takes ค่ะ and not คะ, though English asks a question).
@@ -149,7 +174,9 @@ export interface FramePattern {
   slot?: readonly FrameCategory[];
   kind?: SentenceKind;
   verb?: boolean;
-  participle?: boolean;
+  inflect?: EnglishForm;
+  /** Under it, for a language whose words change with the sentence (Japanese verbs): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`). A word without that form does not fit. */
+  form?: string;
 }
 
 /** The patterns the app ships, by language and frame. */
@@ -193,13 +220,13 @@ export const ENDINGS: Partial<Record<Language, Record<Particle, { statement: End
 export const frameById = (id: string): Frame | undefined => FRAMES.find((f) => f.id === id);
 
 /** A language's pattern for a frame, with what it overrides worked out. */
-export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean; participle: boolean }
+export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean; inflect: EnglishForm | undefined; form: string | undefined }
 
 export function frameSaying(language: Language, frameId: string): FrameSaying | undefined {
   const frame = frameById(frameId);
   const pattern = FRAME_PATTERNS[language]?.[frameId];
   if (!frame || !pattern) return undefined;
-  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, participle: pattern.participle ?? frame.participle ?? false };
+  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, inflect: pattern.inflect ?? frame.inflect, form: pattern.form };
 }
 
 /** The frames a language says, in the order of `FRAMES`. */
@@ -215,13 +242,16 @@ export interface FrameFiller {
   categories: FrameCategory[];
   /** The note's own English for the sentence (`englishOverride`), used whole in place of the meaning and the prompt's article. */
   english?: string;
+  /** For a word that changes with the sentence (a Japanese verb): its forms the patterns ask for, by the label the note's Forms field gives, each with its reading. */
+  forms?: Record<string, { text: string; roman?: string }>;
 }
 
 /** A frame in a drill: which frame, and the word in its slot. */
 export interface FrameQuestion { frame: string; filler: FrameFiller }
 
 /** The words of `fillers` that fit a slot taking `slot`. */
-export const fillersFor = (fillers: readonly FrameFiller[], slot: readonly FrameCategory[]): FrameFiller[] => fillers.filter((f) => f.categories.some((c) => slot.includes(c)));
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'>): FrameFiller[] =>
+  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]));
 
 /** How many words a frame needs before its card is released. */
 export const MIN_FILLERS = 5;
@@ -252,9 +282,9 @@ export function firstSense(meaning: string): string {
  * The English prompt for a filler: the note's own phrase in place of the slot and its article ("some water"), else the
  * first meaning in the prompt as written (an action's without the "to", so "Can you wait for me?").
  */
-function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 'verb' | 'participle'>): string {
+function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 'verb' | 'inflect'>): string {
   // A function, not the text: a meaning with "$&" in it is not a replacement pattern.
-  const shape = (phrase: string) => (saying.participle ? pastParticiple(phrase) : phrase);
+  const shape = (phrase: string) => inFormOf(phrase, saying.inflect);
   if (f.english) return template.replace(ENGLISH_SLOT, () => shape(f.english!));
   const sense = firstSense(f.meaning);
   // A verb asked in a frame that takes a bare verb reads without its "to" ("Can you wait for me?") and without a
@@ -267,7 +297,7 @@ function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 
 export function drawFrameQuestion(language: Language, frameId: string, fillers: readonly FrameFiller[], previous?: FrameQuestion, random: () => number = Math.random): FrameQuestion | undefined {
   const saying = frameSaying(language, frameId);
   if (!saying) return undefined;
-  const fit = fillersFor(fillers, saying.slot);
+  const fit = fillersFor(fillers, saying);
   if (!fit.length) return undefined;
   const last = previous?.frame === frameId ? fit.findIndex((f) => f.id === previous.filler.id) : -1;
   return { frame: frameId, filler: fit[pickOther(fit.length, last >= 0 ? last : undefined, random)] };
@@ -301,14 +331,16 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const ending = ENDINGS[language]?.[particle][saying.kind];
   const [before, after] = cut(saying.pattern.text);
   const full = `${after}${ending?.text ?? ''}`;
+  // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
+  const word = (saying.form && q.filler.forms?.[saying.form]) || q.filler;
   const roman = saying.pattern.roman === undefined ? undefined : (() => {
     const [rb, ra] = cut(saying.pattern.roman);
     // A word with no transliteration shows as written, so the line is not left with a hole in it.
-    return { before: rb, slot: q.filler.roman ?? q.filler.text, after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
+    return { before: rb, slot: word.roman ?? word.text, after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
   return {
     english: englishFor(saying.english, q.filler, saying),
-    before, slot: q.filler.text, after: full, roman,
-    text: `${before}${q.filler.text}${full}`,
+    before, slot: word.text, after: full, roman,
+    text: `${before}${word.text}${full}`,
   };
 }

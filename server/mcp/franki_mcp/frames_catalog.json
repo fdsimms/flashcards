@@ -10,6 +10,19 @@
   "time",
   "task"
  ],
+ "englishForms": [
+  "participle",
+  "gerund",
+  "comparative",
+  "superlative"
+ ],
+ "formLabels": [
+  "te-form · plain",
+  "negative · plain",
+  "past · plain",
+  "desire · plain",
+  "polite · present"
+ ],
  "themes": [
   {
    "id": "order",
@@ -34,6 +47,10 @@
   {
    "id": "time",
    "title": "Time"
+  },
+  {
+   "id": "grammar",
+   "title": "Grammar words"
   }
  ],
  "romanLanguages": [
@@ -310,7 +327,7 @@
    ],
    "kind": "question",
    "verb": true,
-   "participle": true
+   "inflect": "participle"
   },
   {
    "id": "call-in-thai",
@@ -322,6 +339,181 @@
     "place"
    ],
    "kind": "question"
+  },
+  {
+   "id": "just",
+   "theme": "grammar",
+   "english": "I've just {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "almost",
+   "theme": "grammar",
+   "english": "I've almost {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "dont",
+   "theme": "grammar",
+   "english": "Don't {}.",
+   "slot": [
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "going-to",
+   "theme": "grammar",
+   "english": "I'm going to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "planning",
+   "theme": "grammar",
+   "english": "I'm planning to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "can",
+   "theme": "grammar",
+   "english": "I can {}.",
+   "slot": [
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "need-to",
+   "theme": "grammar",
+   "english": "I need to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "might",
+   "theme": "grammar",
+   "english": "I might {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "also",
+   "theme": "grammar",
+   "english": "I {} too.",
+   "slot": [
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "myself",
+   "theme": "grammar",
+   "english": "I'll {} it myself.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "right-now",
+   "theme": "grammar",
+   "english": "I'm {} right now.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "still",
+   "theme": "grammar",
+   "english": "I'm still {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "more",
+   "theme": "grammar",
+   "english": "It's {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement",
+   "inflect": "comparative"
+  },
+  {
+   "id": "most",
+   "theme": "grammar",
+   "english": "It's the {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement",
+   "inflect": "superlative"
+  },
+  {
+   "id": "before",
+   "theme": "grammar",
+   "english": "I've {} before.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "add-too",
+   "theme": "grammar",
+   "english": "I'd like {} too.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
   }
  ],
  "patterns": {
@@ -441,6 +633,70 @@
    "call-in-thai": {
     "text": "ภาษาไทยเรียก_ว่าอะไร",
     "roman": "phaa-sǎa-thai rîiak _ wâa à-rai"
+   },
+   "just": {
+    "text": "เพิ่ง_",
+    "roman": "phə̂ng _"
+   },
+   "almost": {
+    "text": "เกือบ_",
+    "roman": "gùeap _"
+   },
+   "dont": {
+    "text": "อย่า_",
+    "roman": "yàa _"
+   },
+   "going-to": {
+    "text": "จะ_",
+    "roman": "jà _"
+   },
+   "planning": {
+    "text": "ว่าจะ_",
+    "roman": "wâa jà _"
+   },
+   "can": {
+    "text": "_ได้",
+    "roman": "_ dâai"
+   },
+   "need-to": {
+    "text": "ต้อง_",
+    "roman": "dtâwng _"
+   },
+   "might": {
+    "text": "อาจจะ_",
+    "roman": "àat jà _"
+   },
+   "also": {
+    "text": "_เหมือนกัน",
+    "roman": "_ mǔean-gan"
+   },
+   "myself": {
+    "text": "_เอง",
+    "roman": "_ eeng"
+   },
+   "right-now": {
+    "text": "กำลัง_อยู่",
+    "roman": "gam-lang _ yùu"
+   },
+   "still": {
+    "text": "ยัง_อยู่",
+    "roman": "yang _ yùu"
+   },
+   "more": {
+    "text": "_กว่า",
+    "roman": "_ gwàa"
+   },
+   "most": {
+    "text": "_ที่สุด",
+    "roman": "_ thîi-sùt"
+   },
+   "before": {
+    "text": "เคย_",
+    "roman": "khəəi _"
+   },
+   "add-too": {
+    "text": "ขอ_ด้วย",
+    "roman": "khǎaw _ dûai"
    }
   },
   "ja": {
@@ -520,6 +776,47 @@
    "miss": {
     "text": "_がいなくて寂しいです",
     "roman": "_がいなくてさびしいです"
+   },
+   "right-now": {
+    "text": "_います",
+    "roman": "_います",
+    "form": "te-form · plain"
+   },
+   "still": {
+    "text": "まだ_います",
+    "roman": "まだ_います",
+    "form": "te-form · plain"
+   },
+   "just": {
+    "text": "_ばかりです",
+    "roman": "_ばかりです",
+    "form": "past · plain"
+   },
+   "dont": {
+    "text": "_でください",
+    "roman": "_でください",
+    "form": "negative · plain"
+   },
+   "before": {
+    "text": "_ことがあります",
+    "roman": "_ことがあります",
+    "form": "past · plain"
+   },
+   "planning": {
+    "text": "_つもりです",
+    "roman": "_つもりです"
+   },
+   "can": {
+    "text": "_ことができます",
+    "roman": "_ことができます"
+   },
+   "need-to": {
+    "text": "_必要があります",
+    "roman": "_ひつようがあります"
+   },
+   "might": {
+    "text": "_かもしれません",
+    "roman": "_かもしれません"
    }
   }
  }

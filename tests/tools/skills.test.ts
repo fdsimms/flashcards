@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FRAME_CATEGORIES, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
+import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
   CONTRAST_STEPS, FRAMES_STEPS, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
+  formsOf,
 } from '../../src/tools/skills';
 import { CLASS_COLORS } from '../../src/tools/thai/letters';
 import { stepNeeds } from '../../src/tools/skillWords';
@@ -12,7 +13,7 @@ import { COUNTING } from '../../src/tools/tools';
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
 /** Words for a frames step to draw from, in every category. */
-const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[] }));
+const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[], forms: Object.fromEntries(JAPANESE_FORM_LABELS.map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
@@ -835,5 +836,16 @@ describe('Sentence frames skill cards', () => {
     expect(drillAnswer(q, 'th')?.everyday.text).toMatch(/^อยากไป.+ครับ$/);
     expect(drillAnswer(q, 'th', 'kha')?.everyday.text).toMatch(/^อยากไป.+ค่ะ$/);
     expect(heardRight(q, drillAnswer(q, 'th', 'kha')!.everyday.text, 'th', 'kha')).toBe(true);
+  });
+});
+
+describe('formsOf', () => {
+  const forms = 'polite · present: 食べます / たべます\nte-form · plain: 食べて / たべて\npast · plain: 食べた / たべた\nnegative · plain: 食べない / たべない';
+  it('reads the forms asked for from a verb note, with the reading', () => {
+    expect(formsOf(forms, new Set(['te-form · plain', 'past · plain']))).toEqual({ 'te-form · plain': { text: '食べて', roman: 'たべて' }, 'past · plain': { text: '食べた', roman: 'たべた' } });
+  });
+  it('has none when no form is asked for, or the note lacks it', () => {
+    expect(formsOf(forms, new Set())).toBeUndefined();
+    expect(formsOf('', new Set(['te-form · plain']))).toBeUndefined();
   });
 });
