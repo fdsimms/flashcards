@@ -163,15 +163,17 @@ through `queueInput` (`partnerOf`), so the deck list and the review screen agree
 
 **A daily goal sets a deck's new cards, never its reviews** (`DeckSettings.dailyGoal`, Deck options;
 `src/core/dailyGoal.ts`): once each study day (`useDailyGoals`, or at once when the goal changes) the deck is
-played forward `GOAL_DAYS` with the Stats forecast at candidate values, and the largest value that keeps every
-day at or under the goal is set: a gated deck's cap, else the deck's own daily new limit (Anki's "This deck",
-`saveDeckNewLimit`, so the other decks on its preset keep theirs), or Deck options' own limit for a deck with no
-preset (`goalTarget`). A goal the scheduled reviews already exceed sets new cards to none (`over`). The goal is
-kept in the collection like the gate (`frankiDailyGoals`, `src/anki/dailyGoals.ts`); the day's result is the
-phone's own (`goalTuned`). While a goal is on, Deck options shows the value it sets rather than offering it.
-Turning it off puts back the value its first tuning replaced (`goalReplaced`, `goalTurnedOff`), kept in the
-collection beside the goal (`frankiGoalReplaced`) so whichever device turns it off has the value from before
-the goal, not one another device's tuning set.
+played forward `GOAL_DAYS` with the Stats forecast at candidate values, and the largest daily new card limit that
+keeps every day at or under the goal is set: the deck's own limit (Anki's "This deck", `saveDeckNewLimit`, so the
+other decks on its preset keep theirs), or Deck options' own limit for a deck with no preset (`goalTarget`). A goal
+the scheduled reviews already exceed sets new cards to none (`over`). **A goal and a progress gate are never on
+together**: turning one on turns the other off (`DeckOptions` toggle, `DeckDailyGoal`), the MCP refuses a gate on a
+goal deck, and a deck that had both is settled when it is next tuned or opened (`withoutGateUnderGoal`, which drops
+the gate's cap and the tuning worked out for it). The goal is kept in the collection like the gate
+(`frankiDailyGoals`, `src/anki/dailyGoals.ts`); the day's result is the phone's own (`goalTuned`). While a goal is
+on, Deck options shows the value it sets rather than offering it. Turning it off puts back the value its first
+tuning replaced (`goalReplaced`, `goalTurnedOff`), kept in the collection beside the goal (`frankiGoalReplaced`) so
+whichever device turns it off has the value from before the goal, not one another device's tuning set.
 
 **Vacation mode changes what's offered, never a schedule** (`src/core/vacation.ts`, Settings, Vacation mode): Light scales
 each deck's daily limits (new cards to a count, reviews to a share) and puts reviews likeliest-remembered first

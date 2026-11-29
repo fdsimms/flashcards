@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { GOAL_DAYS, goalTarget, MAX_DAILY_GOAL, parseDailyGoal, tune, tunedToday, goalTurnedOff, withTuning, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { GOAL_DAYS, goalTarget, MAX_DAILY_GOAL, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import { forecast } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -40,7 +40,6 @@ describe('tune', () => {
     const notes = notesIn('Polski', 400);
     const input = inputFor('Polski', 40, notes, newCardsOf(notes), new Map([['Polski', { newPerDay: 10, reviewsPerDay: 9999 }]]));
     const r = tune(input);
-    expect(r.lever).toBe('new');
     expect(r.over).toBe(false);
     expect(r.value).toBeGreaterThan(0);
     expect(r.loads).toHaveLength(GOAL_DAYS);
@@ -56,24 +55,8 @@ describe('tune', () => {
     const fresh = notesIn('Polski', 50);
     const input = inputFor('Polski', 20, [...notes, ...fresh], [...reviewsDueToday(notes), ...newCardsOf(fresh)], new Map([['Polski', { newPerDay: 10, reviewsPerDay: 9999 }]]));
     const r = tune(input);
-    expect(r).toMatchObject({ lever: 'new', value: 0, newToday: 0, over: true });
+    expect(r).toMatchObject({ value: 0, newToday: 0, over: true });
     expect(r.loads[0]).toBe(60);
-  });
-
-  it('sets a gated deck’s cap rather than its new card limit', () => {
-    const notes = notesIn('Ελληνικά', 300);
-    const settings = new Map<string, DeckSettings>([['Ελληνικά', { gateCap: 10, newPerDay: 10, reviewsPerDay: 9999 }]]);
-    const r = tune(inputFor('Ελληνικά', 25, notes, newCardsOf(notes), settings));
-    expect(r.lever).toBe('gate');
-    expect(r.over).toBe(false);
-    expect(r.value).toBeGreaterThanOrEqual(1);
-    expect(peak(r.loads)).toBeLessThanOrEqual(25);
-    // The cap found plays as the gate would: the same loads come back from the forecast with that cap.
-    const f = forecast({
-      ...inputFor('Ελληνικά', 25, notes, newCardsOf(notes), new Map([['Ελληνικά', { ...settings.get('Ελληνικά'), gateCap: r.value }]])),
-      roots: ['Ελληνικά'], passRate: 0.9, days: GOAL_DAYS,
-    });
-    expect(f.days.map((d) => d.scheduled + d.expected)).toEqual(r.loads);
   });
 
   it('counts only the deck’s own cards', () => {
@@ -104,7 +87,7 @@ describe('parseDailyGoal', () => {
 
 describe('tunedToday and withTuning', () => {
   const result = (over: Partial<GoalResult> = {}): GoalResult =>
-    ({ day: '2026-11-11', goal: 50, lever: 'new', value: 6, newToday: 6, loads: [40], over: false, ...over });
+    ({ day: '2026-11-11', goal: 50, value: 6, newToday: 6, loads: [40], over: false, ...over });
 
   it('is current only on the study day it was worked out, for the goal the deck has now', () => {
     const s: DeckSettings = { dailyGoal: 50, goalTuned: result() };
@@ -116,17 +99,16 @@ describe('tunedToday and withTuning', () => {
     expect(tunedToday({ dailyGoal: 50 }, NOW, H)).toBe(false);
   });
 
-  it('sets a gate’s cap, a preset-less deck’s own new limit, and leaves an Anki deck’s limit to the collection', () => {
-    expect(withTuning({ gateCap: 10 }, result({ lever: 'gate', value: 45 }), 'gate', 10)).toMatchObject({ gateCap: 45 });
+  it('sets a preset-less deck’s own new limit, and leaves an Anki deck’s limit to the collection', () => {
     expect(withTuning({ newPerDay: 10 }, result(), 'own', 10)).toMatchObject({ newPerDay: 6 });
     expect(withTuning({ newPerDay: 10 }, result(), 'anki', null)).toEqual({ newPerDay: 10, goalTuned: result(), goalReplaced: null });
   });
 
   it('keeps the value the first tuning replaced and puts it back when the goal is turned off', () => {
-    const first = withTuning({ gateCap: 10, dailyGoal: 50 }, result({ lever: 'gate', value: 45 }), 'gate', 10);
-    const second = withTuning(first, result({ lever: 'gate', value: 0, over: true }), 'gate', 45);
+    const first = withTuning({ newPerDay: 10, dailyGoal: 50 }, result({ value: 45 }), 'own', 10);
+    const second = withTuning(first, result({ value: 0, over: true }), 'own', 45);
     expect(second.goalReplaced).toBe(10);
-    expect(goalTurnedOff(second, 'gate')).toEqual({ settings: { gateCap: 10, dailyGoal: undefined, goalTuned: undefined } });
+    expect(goalTurnedOff(second, 'own')).toEqual({ settings: { newPerDay: 10, dailyGoal: undefined, goalTuned: undefined } });
     // A preset-less deck that had no limit of its own goes back to none; an Anki deck's is put back in the collection.
     const own = withTuning({ dailyGoal: 50 }, result({ value: 0 }), 'own', null);
     expect(goalTurnedOff(own, 'own').settings.newPerDay).toBeUndefined();
@@ -137,12 +119,26 @@ describe('tunedToday and withTuning', () => {
   });
 });
 
+describe('withoutGateUnderGoal', () => {
+  it('drops the gate’s cap, and what was worked out for it, where a goal is set', () => {
+    const both: DeckSettings = { gateCap: 10, dailyGoal: 50, goalReplaced: 4, goalTuned: { day: '2026-11-11', goal: 50, value: 12, newToday: 6, loads: [40], over: false }, newPerDay: 7 };
+    expect(withoutGateUnderGoal(both)).toEqual({ gateCap: undefined, dailyGoal: 50, goalTuned: undefined, newPerDay: 7 });
+  });
+
+  it('gives the same settings back when there is a gate or a goal but not both', () => {
+    const gate: DeckSettings = { gateCap: 10 };
+    const goal: DeckSettings = { dailyGoal: 50, goalReplaced: 4 };
+    expect(withoutGateUnderGoal(gate)).toBe(gate);
+    expect(withoutGateUnderGoal(goal)).toBe(goal);
+  });
+});
+
 describe('goalTarget', () => {
   const anki = { presetId: 1, newPerDay: 10, reviewsPerDay: 200 } as DeckParams;
   const params = new Map<string, DeckParams>([['Polski', anki], ['Filtered', { filtered: { reschedule: true, previewSecs: { again: 0, hard: 0, good: 0 } } } as DeckParams]]);
 
   it('names what the goal sets for each kind of deck, and nothing where it can set nothing', () => {
-    expect(goalTarget('Polski', { gateCap: 10 }, params)).toBe('gate');
+    expect(goalTarget('Polski', { gateCap: 10 }, params)).toBe('anki');
     expect(goalTarget('Polski', {}, params)).toBe('anki');
     expect(goalTarget('Mine', undefined, params)).toBe('own');
     expect(goalTarget('Polski::Made here', undefined, params)).toBeUndefined();

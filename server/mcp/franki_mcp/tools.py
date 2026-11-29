@@ -70,7 +70,7 @@ MATURE_DAYS = 21
 PROGRESS_GATES_KEY = "frankiProgressGates"
 MAX_GATE_CAP = 5000  # MAX_GATE_CAP in src/core/progress.ts
 # Franki's daily goals (`DeckSettings.dailyGoal`, src/anki/dailyGoals.ts): deck id to cards a day. Each
-# study day Franki sets a goal deck's gate cap, or (ungated) the deck's own new cards per day, to keep to it.
+# study day Franki sets a goal deck's own new cards per day to keep to it. A deck has a goal or a gate, never both.
 DAILY_GOALS_KEY = "frankiDailyGoals"
 MAX_DAILY_GOAL = 9999  # MAX_DAILY_GOAL in src/core/dailyGoal.ts
 # The Azure voice each language's new notes are recorded with: a collection config value mapping a
@@ -996,10 +996,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         return {i: g for i, g in raw.items() if isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= MAX_DAILY_GOAL}
 
     def _goal_set_limits(col: Collection, names: list[str]) -> list[str]:
-        """Of these decks, the ones whose new cards per day Franki sets itself each study day: a daily goal and no gate."""
-        goals, gates = _daily_goals(col), col.get_config(PROGRESS_GATES_KEY, {}) or {}
+        """Of these decks, the ones whose new cards per day Franki sets itself each study day: those with a daily goal."""
+        goals = _daily_goals(col)
         ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
-        return [n for n in names if ids.get(n) in goals and ids.get(n) not in gates]
+        return [n for n in names if ids.get(n) in goals]
 
     def _preset(col: Collection, deck: str) -> tuple[dict[str, Any], list[str]]:
         conf = col.decks.config_dict_for_deck_id(_deck_id(col, deck))
@@ -1149,8 +1149,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         """The decks with a Franki progress gate: new cards come in only while fewer than `cap` cards
         in the deck and its subdecks are in progress (started, and not yet scheduled a week or more out).
         `daily_goals` lists the decks kept to a daily goal (cards a day, reviews and new together),
-        set on Franki's Deck options: each study day Franki sets such a deck's gate cap, or without a
-        gate its own new cards per day, to the most that keeps the next 30 days at or under the goal."""
+        set on Franki's Deck options: each study day Franki sets such a deck's own new cards per day to
+        the most that keeps the next 30 days at or under the goal. A deck has a goal or a gate, never both."""
 
         def run(col: Collection) -> dict[str, Any]:
             names = {str(n.id): n.name for n in col.decks.all_names_and_ids()}
@@ -1159,7 +1159,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return {
                 "gates": sorted(({"deck": names[i], "cap": cap} for i, cap in gates.items() if i in names), key=lambda g: g["deck"]),
                 "daily_goals": sorted((
-                    {"deck": names[i], "goal": goal, "sets": "gate cap" if i in gates else "new cards per day"}
+                    {"deck": names[i], "goal": goal, "sets": "new cards per day"}
                     for i, goal in goals.items() if i in names
                 ), key=lambda g: g["deck"]),
             }
@@ -1173,9 +1173,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         progress, and never more in a day than its own preset's new cards per day (raise that with
         set_fsrs_settings, or the gate can't admit more than the daily limit). Gate a language's top
         deck, not its subdecks: under a gate only the gated deck's own daily limit counts. Franki
-        picks the change up at its next sync. A deck kept to a daily goal (get_progress_gates) has its
-        cap set again by Franki each study day: the result lists those in `cap_set_by_daily_goal`, and
-        the goal is changed on Franki's Deck options."""
+        picks the change up at its next sync. A deck kept to a daily goal (get_progress_gates) can't be
+        gated: the goal sets its new cards per day, and is turned off on Franki's Deck options first."""
         if cap is not None and not 1 <= cap <= MAX_GATE_CAP:
             raise ToolError(f"cap must be a whole number from 1 to {MAX_GATE_CAP}, or left out to turn the gate off.")
 
@@ -1184,6 +1183,13 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             for i in ids:
                 if (deck := col.decks.get(int(i))) and deck.get("dyn"):
                     raise ToolError(f'"{col.decks.name(int(i))}" is a filtered deck, which has no new cards to gate.')
+            goals = _daily_goals(col)
+            if cap is not None and (kept := [col.decks.name(int(i)) for i in ids if i in goals]):
+                named = ", ".join('"%s"' % n for n in kept)
+                raise ToolError(
+                    f"{named} {'is' if len(kept) == 1 else 'are'} kept to a daily goal, which sets new cards per day "
+                    "and can't be used with a gate. Turn the goal off on Franki's Deck options, then set the gate."
+                )
             gates = dict(col.get_config(PROGRESS_GATES_KEY, {}) or {})
             for i in ids:
                 if cap is None:
@@ -1191,12 +1197,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 else:
                     gates[i] = cap
             col.set_config(PROGRESS_GATES_KEY, gates)
-            out: dict[str, Any] = {"cap": cap, "decks": [col.decks.name(int(i)) for i in ids]}
-            # Franki works these decks' value out again each study day, so this cap lasts until then.
-            goals = _daily_goals(col)
-            if cap is not None and (kept := [col.decks.name(int(i)) for i in ids if i in goals]):
-                out["cap_set_by_daily_goal"] = kept
-            return out
+            return {"cap": cap, "decks": [col.decks.name(int(i)) for i in ids]}
 
         return await cm.write(run)
 

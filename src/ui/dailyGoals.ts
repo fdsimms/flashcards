@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { deckNewLimitOf, saveDeckNewLimit } from '../anki/presetService';
 import { addCalendarDays, studyDayStart } from '../core/day';
-import { goalTarget, goalTurnedOff, leverValue, tunedToday, tuneSteps, withTuning, type GoalResult } from '../core/dailyGoal';
+import { goalTarget, goalTurnedOff, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
+import type { DeckSettings } from '../core/types';
 import { PASS_RATE_DAYS } from '../core/forecast';
 import { answersFrom } from '../core/stats';
 import { reviewWrites } from '../core/writeQueue';
@@ -12,8 +13,8 @@ import { loadForecastBase } from './useForecast';
 
 /**
  * The daily goal's phone side (src/core/dailyGoal.ts has the rules): once each study day, each deck
- * with a goal is tuned, and what the tuning chose is set (a gate's cap, or the deck's own daily new
- * limit) and kept for Deck options to show. AppContext calls `useDailyGoals` in one line; Deck
+ * with a goal is tuned, and what the tuning chose is set (the deck's own daily new limit) and kept
+ * for Deck options to show. AppContext calls `useDailyGoals` in one line; Deck
  * options calls `tuneDeck` when the goal is changed, so the new value shows at once.
  *
  * Tuning plays a month forward several times, so it runs a forecast day at a time, handing the
@@ -42,6 +43,7 @@ async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult
   const [settings, params, collection] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams(), repo.collectionSettings()]);
   const goal = settings.get(deck)?.dailyGoal;
   if (goal === undefined || !goalTarget(deck, settings.get(deck), params)) return undefined;
+  await dropGateUnderGoal(repo, deck, settings.get(deck) ?? {});
   const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
@@ -50,6 +52,13 @@ async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult
   let step = steps.next();
   while (!step.done) { await breathe(); step = steps.next(); }
   return applyTuning(repo, deck, step.value);
+}
+
+/** A deck with a goal and a gate both on (set before they excluded each other) keeps the goal: the gate's cap is dropped. */
+export async function dropGateUnderGoal(repo: Repo & AnkiLink, deck: string, settings: DeckSettings): Promise<DeckSettings> {
+  const fixed = withoutGateUnderGoal(settings);
+  if (fixed !== settings) await repo.saveDeckSettings(deck, fixed);
+  return fixed;
 }
 
 /**
@@ -61,10 +70,10 @@ async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalResult): 
   const [all, params] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams()]);
   const settings = all.get(deck) ?? {};
   const target = goalTarget(deck, settings, params);
-  if (settings.dailyGoal !== r.goal || !target || (target === 'gate') !== (r.lever === 'gate')) return undefined;
+  if (settings.dailyGoal !== r.goal || !target) return undefined;
   // What's there before the first tuning is kept, to put back when the goal is turned off (`goalTurnedOff`).
   // Already kept (an earlier tuning here, or on another device): `withTuning` keeps it, so the collection isn't read again.
-  const replaced = settings.goalReplaced !== undefined ? settings.goalReplaced : target === 'anki' ? await deckNewLimitOf(repo, deck) : leverValue(settings, target);
+  const replaced = settings.goalReplaced !== undefined ? settings.goalReplaced : target === 'anki' ? await deckNewLimitOf(repo, deck) : settings.newPerDay ?? null;
   if (target === 'anki') await saveDeckNewLimit(repo, deck, r.value);
   await repo.saveDeckSettings(deck, withTuning(settings, r, target, replaced));
   return r;
@@ -102,7 +111,7 @@ export function useDailyGoals(repo: (Repo & AnkiLink) | null, decks: DeckRow[], 
     (async () => {
       const [settings, collection] = await Promise.all([repo.listDeckSettings(), repo.collectionSettings()]);
       const now = new Date();
-      const due = [...settings].filter(([, s]) => s.dailyGoal !== undefined && !tunedToday(s, now, collection.dayStartsAtHour)).map(([d]) => d);
+      const due = [...settings].filter(([, s]) => s.dailyGoal !== undefined && (s.gateCap !== undefined || !tunedToday(s, now, collection.dayStartsAtHour))).map(([d]) => d);
       let changed = false;
       for (const deck of due) {
         if (!live) return;
