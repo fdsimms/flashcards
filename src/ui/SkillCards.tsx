@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { addSkillCards, canWriteWords, deleteSkillCards, missingDrafts, missingWordDrafts, SkillsRefused, setSkillsPaused, setStepStopped } from '../anki/skillCards';
 import { DEFAULT_SKILL_SETTINGS, type SkillSettings } from '../anki/skillSettings';
@@ -14,10 +14,11 @@ import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
 import { cleanWeeks, DRILL_STEPS, fillersIn, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
+import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
 import { haptic } from './haptics';
-import { Button, Card, EmptyState, Group, HeaderAction, Help, Icon, Meter, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
-import { hairline, readable, space, type, useTheme } from './theme';
+import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { readable, space, type, useTheme } from './theme';
 import { categoryTag, MIN_FILLERS } from '../tools/frames';
 
 /**
@@ -29,7 +30,7 @@ import { categoryTag, MIN_FILLERS } from '../tools/frames';
  * are on, and whether the server adds the cards of those by itself. Nothing is written to the deck
  * until Add now or the server's job; a switch is the approval for the server's.
  */
-export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void }) {
+export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: () => void; /** Opens the Sentence frames screen for the deck. */ onFrames?: () => void }) {
   const c = useTheme();
   const { repo, refresh, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
@@ -203,26 +204,17 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
             {sections.map((sec, si) => (
               <Section key={sec.title} title={sec.title} footer={si === sections.length - 1 ? <Help>{"The bar shows how well you know each skill. A drill card comes back at least once a week. When a step asks everything the steps before it did, those are set aside once it's going well."}</Help> : undefined}>
                 <Card style={{ gap: 0, paddingVertical: space.xs }}>
-                  {sec.rows.map((row, i) => (
-                    <View key={row.title} accessible={!row.action} accessibilityLabel={`${row.title}. ${row.detail}${row.meter !== undefined ? `. ${row.meter} percent` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>
-                      <View style={{ flex: 1, gap: space.xs }}>
-                        <Text style={{ ...type.body, color: row.locked || row.covered || row.action?.kind === 'start' ? c.textSecondary : c.text }}>{row.title}</Text>
-                        <Text style={{ ...type.footnote, color: row.clean ? c.goodInk : c.textSecondary }}>{row.detail}</Text>
-                      </View>
-                      {row.action ? (
-                        <HeaderAction
-                          label={row.action.kind === 'stop' ? 'Stop practicing' : 'Start again'}
-                          accessibilityLabel={`${row.action.kind === 'stop' ? 'Stop practicing' : 'Start again'}: ${row.title}`}
-                          onPress={() => void setStopped(row.action!.noteId, row.action!.kind === 'stop')}
-                        />
-                      ) : row.covered ? <Icon name="checkmark" size={14} color={c.textTertiary} /> : row.locked ? <Icon name="lock" size={14} color={c.textTertiary} /> : row.meter !== undefined ? (
-                        <Meter width={64} value={row.meter / 100} color={row.meter >= 80 ? c.good : c.warning} />
-                      ) : null}
-                    </View>
-                  ))}
+                  {sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}
                 </Card>
               </Section>
             ))}
+            {onFrames && groups.some((g) => g.id.startsWith('frames-')) ? (
+              <Section footer={<Help>Sentence patterns with a word in the slot, in themes you can switch on and off.</Help>}>
+                <Group>
+                  <NavRow first label="Sentence frames" detail={`${groups.filter((g) => g.id.startsWith('frames-')).reduce((n, g) => n + g.count, 0)} frames in ${groups.filter((g) => g.id.startsWith('frames-')).length} themes`} onPress={onFrames} />
+                </Group>
+              </Section>
+            ) : null}
             <Section title="Skill cards">
               <Group>
                 <SwitchRow
@@ -247,7 +239,7 @@ export function SkillCards({ deck, onDone }: { deck: string; onDone: () => void 
                   {groups.some((g) => g.id === 'contrast' && !settings.off.includes(g.id)) ? (
                     <Help>A Which word fits card starts once you know each of its words well.</Help>
                   ) : null}
-                  {groups.some((g) => g.id === 'frames' && !settings.off.includes(g.id)) ? (
+                  {groups.some((g) => g.id.startsWith('frames-') && !settings.off.includes(g.id)) ? (
                     <Help>{`A Sentence frames card starts once you know ${MIN_FILLERS} words of the kind it takes, marked with a tag such as ${categoryTag('place')}. Each time it comes up it asks for a different one.`}</Help>
                   ) : null}
                 </>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FRAME_THEMES } from '../../src/tools/frames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
@@ -17,6 +18,15 @@ describe('the shared frames', () => {
   });
   it('label every category', () => {
     for (const c of FRAME_CATEGORIES) expect(CATEGORY_LABELS[c]).toBeTruthy();
+  });
+});
+
+describe('the frame themes', () => {
+  it('are unique, and every frame is in one that exists, and every theme has a frame', () => {
+    const ids = FRAME_THEMES.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const f of FRAMES) expect(ids, f.id).toContain(f.theme);
+    for (const id of ids) expect(FRAMES.some((f) => f.theme === id), id).toBe(true);
   });
 });
 

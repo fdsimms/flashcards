@@ -27,6 +27,8 @@ describe('reading skill settings from a config value', () => {
   });
 
   it("takes the default for what's missing and drops what isn't a skill group", () => {
+    // A frames theme is a skill group of its own; the old single `frames` group is gone.
+    expect(skillSettingsFromConfig('{"5": {"off": ["frames-go", "frames", "frames-nope"]}}').get(5)?.off).toEqual(['frames-go']);
     expect(skillSettingsFromConfig('{"5": {"auto": true, "off": ["money", "nope", 3]}, "6": 7, "x": {}}')).toEqual(new Map([
       [5, { on: true, auto: true, off: ['money'] }],
       [6, DEFAULT_SKILL_SETTINGS],

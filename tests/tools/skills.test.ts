@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FRAME_CATEGORIES, type FrameCategory } from '../../src/tools/frames';
+import { FRAME_CATEGORIES, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
-  CONTRAST_STEPS, FRAMES_STEPS, frameFillers, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
+  CONTRAST_STEPS, FRAMES_STEPS, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
 } from '../../src/tools/skills';
 import { CLASS_COLORS } from '../../src/tools/thai/letters';
@@ -109,7 +109,7 @@ describe('skill drills', () => {
 
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', 'frames']);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast']);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
@@ -190,12 +190,36 @@ describe('skill progress', () => {
   });
 
   it('says why a frames card with enough words is still waiting, and what it waits for when it lacks words', () => {
-    const sections = skillSections([
+    const sections = frameSections('th', [
       info('skill::drill::frames-th-go-to', { suspended: true }),
       info('skill::drill::frames-th-where-is', { suspended: true, missing: ['3 more place words'] }),
     ]);
-    expect(sections[0].title).toBe('Sentence frames');
-    expect(sections[0].rows.map((r) => r.detail)).toEqual(['Starts once you have reviewed the frames before it', 'Starts once you know 3 more place words well']);
+    const go = sections.find((s) => s.id === 'go')!;
+    expect(go.title).toBe('Getting around');
+    expect(go.rows.slice(0, 2).map((r) => r.detail)).toEqual(['Starts once you have reviewed the frames before it', 'Starts once you know 3 more place words well']);
+  });
+
+  it('lists every frame of a theme, added or not, with how many are added and running', () => {
+    const sections = frameSections('th', [
+      info('skill::drill::frames-th-go-to', { started: true }),
+      info('skill::drill::frames-th-where-is', { suspended: true }),
+      info('skill::drill::frames-th-get-to', { suspended: false, started: false }),
+    ]);
+    expect(sections.map((s) => s.title)).toEqual(FRAME_THEMES.map((t) => t.title));
+    const go = sections.find((s) => s.id === 'go')!;
+    expect(go.group).toBe('frames-go');
+    expect(go.rows).toHaveLength(FRAMES_STEPS.filter((s) => s.language === 'th' && s.theme === 'go').length);
+    expect(go.added).toBe(3);
+    // Released and not stopped: the first and the third (the second is suspended).
+    expect(go.running).toBe(2);
+    expect(go.rows.filter((r) => r.detail === 'Not added yet')).toHaveLength(go.rows.length - 3);
+    // A theme with nothing added still lists its frames.
+    expect(sections.find((s) => s.id === 'time')).toMatchObject({ added: 0, running: 0, rows: [{ detail: 'Not added yet' }] });
+    expect(frameSections('pl', [])).toEqual([]);
+  });
+
+  it('leaves Sentence frames out of the other skills list', () => {
+    expect(skillSections([info('skill::drill::frames-th-go-to')])).toEqual([]);
   });
 
   it('lists each drill step in order, locked, new or with when it is due', () => {
@@ -683,7 +707,8 @@ describe('Which word fits skill cards', () => {
 
 describe('Sentence frames skill cards', () => {
   const goTo = 'frames-th-go-to';
-  const cards = skillDrafts('th', 'Thai', ['frames']);
+  const cards = skillDrafts('th', 'Thai', FRAME_THEMES.map((t) => `frames-${t.id}` as const));
+  const goToTags = cards.find((d) => d.tags.includes(`${SKILL_TAG}::drill::${goTo}`))!.tags;
   const place = (id: string, text: string, meaning: string, tags: string[] = ['cat::place']) => ({ id, deck: 'Thai', model: 'Omnilanguage', fields: { Entry: text, Meaning: meaning, Transliteration: `r-${id}` }, tags });
   const settled = (noteId: string) => ({ noteId, sched: { state: 2, scheduledDays: 30 } });
 
@@ -693,15 +718,24 @@ describe('Sentence frames skill cards', () => {
     const first = cards.find((c) => c.tags.includes(`${SKILL_TAG}::drill::${goTo}`))!;
     expect(first.fields.Front).toContain('Thai · Sentence frames: I want to go to ___');
     expect(first.fields.Back).toContain('<b>อยากไป___</b> (yàak bpai ___)');
-    expect(skillGroups('th').find((g) => g.id === 'frames')?.count).toBe(cards.length);
+    expect(skillGroups('th').filter((g) => g.id.startsWith('frames-')).reduce((n, g) => n + g.count, 0)).toBe(cards.length);
     expect(skillDrafts('pl', 'Polish', ['frames'])).toEqual([]);
     expect(skillWordDrafts('th', ['frames'])).toEqual([]);
+  });
+
+  it('writes only the cards of a theme that is on, and names a theme from its group', () => {
+    const go = skillDrafts('th', 'Thai', ['frames-go']);
+    expect(go).toHaveLength(FRAMES_STEPS.filter((s) => s.language === 'th' && s.theme === 'go').length);
+    expect(go.every((d) => d.fields.Front.includes('Thai · Sentence frames: '))).toBe(true);
+    expect(frameGroupTheme('frames-go')).toBe('go');
+    expect(frameGroupTheme('time')).toBeUndefined();
+    expect(skillDrafts('th', 'Thai', [])).toEqual([]);
   });
 
   it('waits for words of the slot kind, not for named words', () => {
     expect(stepWaits(drillStep(goTo)!, 'th')).toBe(true);
     expect(stepNeeds(goTo, 'pl')).toEqual([]);
-    expect(drillOfTags(cards[0].tags)?.step.id).toBe(goTo);
+    expect(drillOfTags(goToTags)?.step.id).toBe(goTo);
   });
 
   it('finds the words of a deck that carry a cat:: tag and are known, with meaning and romanization', () => {
@@ -719,7 +753,7 @@ describe('Sentence frames skill cards', () => {
   });
 
   it('is released once the deck has enough words of the kind its slot takes', () => {
-    const skill = { id: 'k', deck: 'Thai::Skills', model: 'Basic', fields: {}, tags: cards[0].tags };
+    const skill = { id: 'k', deck: 'Thai::Skills', model: 'Basic', fields: {}, tags: goToTags };
     const all = new Map<string, unknown>([['k', skill]]);
     const few = [place('1', 'ธนาคาร', 'bank'), place('2', 'ตลาด', 'market')];
     for (const n of few) all.set(n.id, n);
@@ -748,8 +782,27 @@ describe('Sentence frames skill cards', () => {
     expect(releasable([live(ids[0], true), live(ids[1], true), time, done])).toEqual(['time']);
   });
 
+  it('counts the words frames use by kind, the ones left out, and the nouns and verbs nobody has looked at', () => {
+    const word = (id: string, text: string, pos: string, tags: string[], deck = 'Thai') => ({ id, deck, model: 'Omnilanguage', fields: { Entry: text, Meaning: 'm', PartOfSpeech: pos }, tags });
+    const notes = [
+      word('1', 'ก', 'noun', ['cat::place']), word('2', 'ข', 'noun', ['CAT::Place']), word('3', 'ค', 'noun', ['cat::thing', 'cat::food']),
+      word('4', 'ง', 'noun', ['cat::none']), word('5', 'จ', 'verb', []), word('6', 'ฉ', 'noun', ['travel']), word('7', 'ช', 'adjective', []),
+      word('8', 'ซ', 'noun', [], 'Polski'), word('9', 'ฌ', 'noun', ['skill']),
+    ];
+    // 1 and 3 are known (settled); 2 is only seen.
+    const cardsOf = [settled('1'), { noteId: '2', sched: { state: 1, scheduledDays: 0 } }, settled('3')];
+    const counts = frameWordCounts(notes as never, cardsOf as never, 'Thai');
+    expect(counts.byCategory.place).toEqual({ known: 1, tagged: 2 });
+    expect(counts.byCategory.thing).toEqual({ known: 1, tagged: 1 });
+    expect(counts.byCategory.food).toEqual({ known: 1, tagged: 1 });
+    expect(counts.byCategory.quality).toEqual({ known: 0, tagged: 0 });
+    expect(counts.none).toBe(1);
+    // A verb and a noun with no cat:: tag (even a travel one); not an adjective, another language's word, or a skill card.
+    expect(counts.untagged).toEqual([{ id: '5', text: 'จ' }, { id: '6', text: 'ฉ' }]);
+  });
+
   it('holds a card back below release only once it falls under what a round needs', () => {
-    const skill = { id: 'k', deck: 'Thai::Skills', model: 'Basic', fields: {}, tags: cards[0].tags };
+    const skill = { id: 'k', deck: 'Thai::Skills', model: 'Basic', fields: {}, tags: goToTags };
     const four = Array.from({ length: 4 }, (_, i) => place(String(i + 1), `w${i}`, `m${i}`));
     const two = four.slice(0, 2);
     const run = (words: typeof four, suspended: boolean | undefined) => {

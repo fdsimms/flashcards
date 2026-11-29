@@ -8,5 +8,5 @@ import { DECKS_PATH } from '../ui/tabPaths';
 export default function SkillCardsRoute() {
   const router = useRouter();
   const { deck } = useLocalSearchParams<{ deck: string }>();
-  return <SkillCards deck={deck} onDone={() => leaveScreen(router, DECKS_PATH)} />;
+  return <SkillCards deck={deck} onDone={() => leaveScreen(router, DECKS_PATH)} onFrames={() => router.push({ pathname: '/sentence-frames', params: { deck } })} />;
 }
