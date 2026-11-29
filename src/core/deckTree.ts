@@ -2,7 +2,7 @@ import { NEW_PER_DAY, REVIEWS_PER_DAY } from './config';
 import { nextStudyDayStart, studyDayKey } from './day';
 import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder, isBehind, mix, REVIEW, sortNew, sortReviews, type SortContext } from './order';
 import { aspectPartners, groupPartners } from './aspectPairs';
-import { boostCap, type Boost } from './priority';
+import { boostCap, RELEASED_FIRST_PERCENT, releasedReverseCards, type Boost } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isListeningCard } from './quietMode';
 import { isInProgress } from './progress';
@@ -173,6 +173,11 @@ export interface TreeQueueInput {
    * nothing is paired.
    */
   partnerOf?: Map<string, string>;
+  /**
+   * New reverse and listening cards of words already started (`releasedReverseCards`, set by `queueInput`): gathered
+   * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room. Without it, nothing comes first.
+   */
+  releasedFirst?: Set<string>;
 }
 
 function sumStudied(root: string, studied: Map<string, StudiedToday>): StudiedToday {
@@ -355,7 +360,14 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   // so they use the same limits and a boosted card that doesn't fit waits in line like any other.
   const boost = previewDeck ? undefined : input.boostFor?.(root);
   const boosted = boost ? newCards.filter((c) => boost.noteIds.has(c.noteId)) : [];
-  const firstNew = boosted.length ? gatherFresh(boosted, boostCap(boost!.percent, nodes.get(root)!.new)) : [];
+  const newRoom = nodes.get(root)!.new;
+  const boostedNew = boosted.length ? gatherFresh(boosted, boostCap(boost!.percent, newRoom)) : [];
+  // Then the reverse and listening cards of words already started (`releasedReverseCards`), up to their share of the
+  // room, so they don't wait behind every new word in the next tier or deck while the daily limit is small.
+  const boostedIds = new Set(boostedNew.map((c) => c.id));
+  const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id));
+  const releasedNew = released.length ? gatherFresh(released, boostCap(RELEASED_FIRST_PERCENT, newRoom)) : [];
+  const firstNew = [...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
   const gatheredNew = previewDeck ? [] : [...firstNew, ...gatherFresh(newCards.filter((c) => !firstIds.has(c.id)))];
   // Aspect pairs start together: a new card's partner (the same kind, also new, not left out by a hold or a bury) joins it.
@@ -478,6 +490,7 @@ export function queueInput(a: {
     vacation,
     batchBySubdeck: a.batchBySubdeck,
     partnerOf: aspectPartners(a.notes),
+    releasedFirst: releasedReverseCards(a.cards, a.notes),
   };
 }
 

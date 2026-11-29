@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { boostCap, boostFor, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts } from '../../src/core/priority';
-import type { DeckSettings, Note } from '../../src/core/types';
+import { boostCap, boostFor, releasedReverseCards, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts } from '../../src/core/priority';
+import type { Card, DeckSettings, Note } from '../../src/core/types';
+import { makeCards } from '../../src/core/cards';
+import { omniNote } from '../support/fixtures';
 
 const note = (id: string, deck: string, tags: string[]): Note => ({ id, deck, model: 'Basic', fields: {}, tags });
 const NOW = new Date(2026, 10, 12, 12);
@@ -138,5 +140,24 @@ describe('the words a skill needs', () => {
     expect([...boost.noteIds].sort()).toEqual(['t', 'w1', 'w2']);
     expect(boost.percent).toBe(60);
     expect(boostFor({ notes: tagged, settings: new Map([['Thai', on({ priorityPercent: 10 })]]), now: NOW })('Thai')!.percent).toBe(25);
+  });
+});
+
+describe('releasedReverseCards', () => {
+  const note = { ...omniNote({ GenerateReverse: 'y', GenerateAudioCard: 'y' }), id: 'w' };
+  const cardsOf = (forward: Partial<Card['sched']> & { suspended?: boolean }) => makeCards(note, NOW).map((c) => {
+    if (c.kind !== 'forward') return c;
+    const { suspended = false, ...sched } = forward;
+    return { ...c, suspended, sched: { ...c.sched, ...sched } };
+  });
+  it("names a started word's new reverse and listening cards", () => {
+    expect([...releasedReverseCards(cardsOf({ state: 1 }), [note])].sort()).toEqual(['w:audio', 'w:reverse']);
+    expect([...releasedReverseCards(cardsOf({ state: 2, scheduledDays: 10 }), [note])].sort()).toEqual(['w:audio', 'w:reverse']);
+  });
+  it("names nothing for a word not started, a suspended forward card, or a reverse card already started", () => {
+    expect(releasedReverseCards(cardsOf({ state: 0 }), [note]).size).toBe(0);
+    expect(releasedReverseCards(cardsOf({ state: 2, suspended: true }), [note]).size).toBe(0);
+    const started = cardsOf({ state: 2 }).map((c) => (c.kind === 'reverse' ? { ...c, sched: { ...c.sched, state: 1 } } : c));
+    expect([...releasedReverseCards(started, [note])]).toEqual(['w:audio']);
   });
 });
