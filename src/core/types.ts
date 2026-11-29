@@ -131,6 +131,8 @@ export interface DeckParams {
   autoplay?: boolean;
   /** The deck's own description, as Anki keeps it (HTML, or Markdown): its overview shows it (`deckDescriptionText`). */
   description?: string;
+  /** Anki's Auto Advance settings for the deck's preset, when it sets any seconds (src/core/autoAdvance.ts). */
+  autoAdvance?: import('./autoAdvance').AutoAdvance;
   /** Whether replaying the answer side plays the question's sounds first (Anki's "Skip question when replaying answer" off). Missing means yes, Anki's default. */
   replayQuestion?: boolean;
   /** The most time one answer records, in seconds (Anki's "Maximum answer seconds"). Missing means 60, Anki's default. */

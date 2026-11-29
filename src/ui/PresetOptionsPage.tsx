@@ -1,0 +1,123 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, ScrollView } from 'react-native';
+import { countRescheduled } from '../anki/presetService';
+import { savePresetRecorded } from '../anki/optionsUndo';
+import { refreshFromKeptCollection } from '../anki/transfer';
+import { failureText } from '../core/failure';
+import { parsePresetForm, presetForm, presetIntro, rescheduleQuestion, RETENTION_MAX, RETENTION_MIN, type PresetForm, type PresetOptions } from '../core/presetOptions';
+import type { AnkiLink } from '../db/ankiLink';
+import type { Repo } from '../db/repo';
+import { HoldStrip } from './HoldUndo';
+import { Button, Card, Help, Loading, Screen, SECTION_GAP } from './kit';
+import { OptionField } from './OptionField';
+import { readable, space } from './theme';
+import { useKeyboardScroll } from './useKeyboardScroll';
+import { appliesTo, useConfirmDiscard, usePresetView } from './usePresetView';
+import type { UndoState } from './useUndo';
+
+/** Which of the preset's own options each of these pages edits. */
+const KEYS: Record<'limits' | 'steps' | 'scheduling', (keyof PresetForm)[]> = {
+  limits: ['newPerDay', 'reviewsPerDay'],
+  steps: ['learnSteps', 'relearnSteps'],
+  scheduling: ['maxInterval', 'desiredRetention'],
+};
+
+/**
+ * Anki options' Daily limits, Steps and Scheduling pages: the preset's limits, learning steps, maximum
+ * interval and desired retention, written into the Anki collection (`savePreset`) so every device follows
+ * after sync. Saving a new retention asks whether to reschedule the cards it reaches (Anki's "Reschedule
+ * cards on change"), with the count `countRescheduled` gives, and only when there's one to move.
+ */
+export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Repo & AnkiLink; undo: UndoState; deck: string; group: keyof typeof KEYS; title: string }) {
+  const { scrollProps, bottomPadding } = useKeyboardScroll();
+  const { preset, loadError, retry, reload } = usePresetView(repo, deck, undo.version);
+  const [form, setForm] = useState<PresetForm>();
+  const [errors, setErrors] = useState<Partial<PresetForm>>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (preset) { setForm(presetForm(preset.options)); setErrors({}); }
+  }, [preset]);
+
+  const keys = KEYS[group];
+  const changed = !!preset && !!form && keys.some((k) => form[k] !== presetForm(preset.options)[k]);
+  useConfirmDiscard(changed && !busy);
+
+  const edit = (key: keyof PresetForm) => (text: string) => {
+    setForm((f) => (f ? { ...f, [key]: text } : f));
+    setErrors((e) => ({ ...e, [key]: undefined }));
+  };
+
+  const write = async (options: PresetOptions, reschedule: boolean) => {
+    try {
+      const { change } = await savePresetRecorded(repo, deck, preset!.presetId, options, { reschedule, refresh: () => refreshFromKeptCollection(repo) });
+      undo.record(change, { strip: true });
+      await reload();
+    } catch (e) {
+      Alert.alert("Couldn't save these options", failureText(e, { next: 'Try again.' }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = async () => {
+    if (!preset || !form || busy) return;
+    const parsed = parsePresetForm(form);
+    if ('errors' in parsed) { setErrors(parsed.errors); return; }
+    const options = parsed.options;
+    setBusy(true);
+    let count = 0;
+    if (Math.abs(options.desiredRetention - preset.options.desiredRetention) >= 1e-4) {
+      try {
+        count = await countRescheduled(repo, deck, preset.presetId);
+      } catch (e) {
+        Alert.alert("Couldn't save these options", failureText(e, { next: 'Try again.' }));
+        setBusy(false);
+        return;
+      }
+    }
+    if (count === 0) { await write(options, false); return; }
+    const q = rescheduleQuestion(count, options.desiredRetention);
+    Alert.alert(q.title, q.message, [
+      { text: 'Reschedule', style: 'default', isPreferred: true, onPress: () => { void write(options, true); } },
+      { text: 'Keep dates', onPress: () => { void write(options, false); } },
+      { text: 'Cancel', style: 'cancel', onPress: () => setBusy(false) },
+    ], { cancelable: false });
+  };
+
+  const field = (key: keyof PresetForm, label: string, opts: { keyboard?: 'number-pad' | 'decimal-pad' | 'default'; hint?: string; placeholder?: string } = {}) => (
+    <OptionField label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} keyboard={opts.keyboard ?? 'number-pad'} placeholder={opts.placeholder} editable={!busy} />
+  );
+
+  return (
+    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
+      {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+          <Help>{presetIntro(preset.presetName)}</Help>
+          <Card>
+            {group === 'limits' ? (
+              <>
+                {field('newPerDay', 'New cards per day')}
+                {field('reviewsPerDay', 'Maximum reviews per day')}
+              </>
+            ) : group === 'steps' ? (
+              <>
+                {field('learnSteps', 'Learning steps', { keyboard: 'default', placeholder: 'e.g. 1m 10m' })}
+                {field('relearnSteps', 'Relearning steps', { keyboard: 'default', placeholder: 'e.g. 10m', hint: 'Use s, m, h or d after each number. Leave empty for no steps.' })}
+              </>
+            ) : (
+              <>
+                {field('maxInterval', 'Maximum interval (days)')}
+                {field('desiredRetention', 'Desired retention', {
+                  keyboard: 'decimal-pad',
+                  hint: `Between ${RETENTION_MIN.toFixed(2)} and ${RETENTION_MAX.toFixed(2)}. Saving a new one asks whether to move the due dates of cards already scheduled.`,
+                })}
+              </>
+            )}
+          </Card>
+          <Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own (This deck only) keeps them.' : ''}</Help>
+        </ScrollView>
+      )}
+    </Screen>
+  );
+}

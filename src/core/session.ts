@@ -212,16 +212,22 @@ export function currentCard(queue: Queue, preferId?: string): Card | undefined {
  * the same: a card still queued keeps its place, one that left (answered, buried, held) is dropped,
  * and one that wasn't queued before (an undone answer, a card come due, extra new cards from Custom
  * Study) goes after the card before it in the rebuilt order, or first when it has none. The learning
- * steps around the mixed stretch are timed, so they come from `next` as they are.
+ * steps around the mixed stretch are timed, so they come from `next` as they are. `carry` keeps a queued card
+ * the rebuild left out only because the answer used up a limit (a new card answered takes review room): Anki
+ * builds the queue once, so a card already in it stays, and `upNext` has already shown it.
  */
-export function keepSessionOrder(prev: Queue | undefined, next: Queue): Queue {
-  if (!prev || !prev.main.length || !next.main.length) return next;
+export function keepSessionOrder(prev: Queue | undefined, next: Queue, carry?: (card: Card) => Card | undefined): Queue {
+  if (!prev || !prev.main.length) return next;
   const nextById = new Map(next.main.map((c) => [c.id, c]));
+  // A card the rebuild left out only because an answer used up its limit (a new card answered takes review room) is still
+  // in the session, as in Anki, which builds the queue once. `carry` says which of the cards that went are such a card.
+  const carried = carry ? prev.main.filter((c) => !nextById.has(c.id)).map((c) => carry(c)).filter((c): c is Card => !!c) : [];
+  if (!next.main.length && !carried.length) return next;
   // The cards as `next` has them (an answer or an edit changed some), in `prev`'s places.
-  const kept = prev.main.filter((c) => nextById.has(c.id)).map((c) => nextById.get(c.id)!);
+  const kept = prev.main.flatMap((c) => nextById.get(c.id) ?? carried.find((k) => k.id === c.id) ?? []);
   if (!kept.length) return next;
   let main = kept;
-  if (kept.length < next.main.length) {
+  if (kept.length < next.main.length + carried.length) {
     const placed = new Set(kept.map((c) => c.id));
     main = [...kept];
     next.main.forEach((c, i) => {
@@ -230,8 +236,17 @@ export function keepSessionOrder(prev: Queue | undefined, next: Queue): Queue {
       main.splice(before + 1, 0, c);
     });
   }
-  const start = next.order.indexOf(next.main[0]);
-  return { ...next, main, order: [...next.order.slice(0, start), ...main, ...next.order.slice(start + next.main.length)] };
+  // Where the stretch sits in `order`: where the rebuild's starts, else (it holds nothing now) before the learning steps the earlier queue had after its own.
+  const tail = new Set(prev.order.slice(prev.order.indexOf(prev.main[0]) + prev.main.length).map((c) => c.id));
+  const found = next.order.findIndex((c) => tail.has(c.id));
+  const start = next.main.length ? next.order.indexOf(next.main[0]) : found < 0 ? next.order.length : found;
+  const lastKept = next.main.length ? next.main.length : 0;
+  const fresh = carried.filter((c) => c.sched.state === 0);
+  return {
+    ...next, main,
+    due: [...next.due, ...carried.filter((c) => c.sched.state !== 0)], fresh: [...next.fresh, ...fresh],
+    order: [...next.order.slice(0, start), ...main, ...next.order.slice(start + lastKept)],
+  };
 }
 
 /**

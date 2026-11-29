@@ -1,0 +1,1318 @@
+{
+ "defaultConfig": "0a080000803f00002041120400002041221c0000803f0000803f0000803f0000803f0000803f0000803f0000803f32548716593e4d84a53fb29d1340c7ba0441c139cd40b459553fd93d41406f12833a40a4ef3f31992a3ea8c64b3f54e3bd3f917e7b3dd49a863e7ffbd23f5af5193f30bbef3f48e10a3f11c7ba3d27c2863d9be61d3e481450c8015d00002040656666a63f6d9a99993f7d0000803f8001949d02880101900101980104a80101b00108c0013cad026666663fc5026666663fe00201",
+ "cases": [
+  {
+   "name": "move a deck to a preset with other weights, steps and retention, rescheduling",
+   "target": 1794408857990,
+   "preset": 1,
+   "reschedule": true,
+   "setup": [
+    "update deck_config set config = X'0a100000803f0000a040000020410000f04112080000a0400000a041221c0000803f0000803f0000803f0000803f0000803f0000803f0000803f32543333b33ecdcc8c3fcdcc4c40000040413333d3403333333f000020400ad7a33ccdcccc3fec51383e6666663f6666a63f0ad7a33d295c8f3e3333f33f6666e63ecdcc0c408fc2f53e295c0f3eec51b83dae47613e481450c8015d00002040656666a63f6d9a99993f7d0000803f8001949d02880101900101980104a80101b00108c0013cad026666663fc5026666663fe00201' where id = 1",
+    "update cards set left = 1 where id = 1794408858016"
+   ],
+   "subdecks": false,
+   "remove": null,
+   "today": 17,
+   "nextDayAt": 1795924800,
+   "rows": [
+    {
+     "id": 1794408858014,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 2,
+     "ivl": 2,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858015,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 3,
+     "ivl": 3,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858016,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 1,
+     "queue": 1,
+     "due": 1794408924,
+     "ivl": 0,
+     "left": 3,
+     "reps": 1,
+     "data": "{\"pos\":2,\"s\":0.35,\"d\":6.6,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858017,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 2,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858018,
+     "did": 1794408858039,
+     "odid": 1794408857991,
+     "odue": 10,
+     "type": 2,
+     "queue": 2,
+     "due": -100000,
+     "ivl": 10,
+     "left": 0,
+     "reps": 1,
+     "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858019,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858020,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858030,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858031,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858032,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    }
+   ],
+   "revlog": [
+    {
+     "cid": 1794408858014,
+     "usn": -1,
+     "ease": 0,
+     "ivl": 2,
+     "lastIvl": 3,
+     "factor": 373,
+     "time": 0,
+     "type": 5
+    },
+    {
+     "cid": 1794408858015,
+     "usn": -1,
+     "ease": 0,
+     "ivl": 3,
+     "lastIvl": 4,
+     "factor": 373,
+     "time": 0,
+     "type": 5
+    }
+   ],
+   "decks": {
+    "1794408857989": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857990": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857991": {
+     "preset": 1,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    }
+   },
+   "presets": [
+    1,
+    1794408857993
+   ],
+   "schemaChanged": false
+  },
+  {
+   "name": "move a deck to a preset with other weights, keeping dates",
+   "target": 1794408857990,
+   "preset": 1,
+   "reschedule": false,
+   "setup": [
+    "update deck_config set config = X'0a100000803f0000a040000020410000f04112080000a0400000a041221c0000803f0000803f0000803f0000803f0000803f0000803f0000803f32543333b33ecdcc8c3fcdcc4c40000040413333d3403333333f000020400ad7a33ccdcccc3fec51383e6666663f6666a63f0ad7a33d295c8f3e3333f33f6666e63ecdcc0c408fc2f53e295c0f3eec51b83dae47613e481450c8015d00002040656666a63f6d9a99993f7d0000803f8001949d02880101900101980104a80101b00108c0013cad026666663fc5026666663fe00201' where id = 1",
+    "update cards set left = 1 where id = 1794408858016"
+   ],
+   "subdecks": false,
+   "remove": null,
+   "today": 17,
+   "nextDayAt": 1795924800,
+   "rows": [
+    {
+     "id": 1794408858014,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 3,
+     "ivl": 3,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858015,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 4,
+     "ivl": 4,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858016,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 1,
+     "queue": 1,
+     "due": 1794408924,
+     "ivl": 0,
+     "left": 3,
+     "reps": 1,
+     "data": "{\"pos\":2,\"s\":0.35,\"d\":6.6,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858017,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 2,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858018,
+     "did": 1794408858039,
+     "odid": 1794408857991,
+     "odue": 10,
+     "type": 2,
+     "queue": 2,
+     "due": -100000,
+     "ivl": 10,
+     "left": 0,
+     "reps": 1,
+     "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858019,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858020,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858030,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858031,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858032,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    }
+   ],
+   "revlog": [],
+   "decks": {
+    "1": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857990": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857991": {
+     "preset": 1,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857989": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    }
+   },
+   "presets": [
+    1,
+    1794408857993
+   ],
+   "schemaChanged": false
+  },
+  {
+   "name": "move a deck with a card in a filtered deck",
+   "target": 1794408857991,
+   "preset": 1794408857993,
+   "reschedule": true,
+   "setup": [],
+   "subdecks": false,
+   "remove": null,
+   "today": 17,
+   "nextDayAt": 1795924800,
+   "rows": [
+    {
+     "id": 1794408858014,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 3,
+     "ivl": 3,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":2.3065,\"d\":2.111,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858015,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 4,
+     "ivl": 4,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":2.3065,\"d\":2.111,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858016,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 1,
+     "queue": 1,
+     "due": 1794408924,
+     "ivl": 0,
+     "left": 2,
+     "reps": 1,
+     "data": "{\"pos\":2,\"s\":0.212,\"d\":6.413,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858017,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 2,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858018,
+     "did": 1794408858039,
+     "odid": 1794408857991,
+     "odue": 18,
+     "type": 2,
+     "queue": 2,
+     "due": -100000,
+     "ivl": 18,
+     "left": 0,
+     "reps": 1,
+     "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858019,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858020,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858030,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858031,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858032,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    }
+   ],
+   "revlog": [
+    {
+     "cid": 1794408858018,
+     "usn": -1,
+     "ease": 0,
+     "ivl": 18,
+     "lastIvl": 10,
+     "factor": 100,
+     "time": 0,
+     "type": 5
+    }
+   ],
+   "decks": {
+    "1794408857991": {
+     "preset": 1794408857993,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857990": {
+     "preset": 1794408857993,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857989": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    }
+   },
+   "presets": [
+    1,
+    1794408857993
+   ],
+   "schemaChanged": false
+  },
+  {
+   "name": "move a deck with its own retention: it keeps it",
+   "target": 1794408857990,
+   "preset": 1,
+   "reschedule": true,
+   "setup": [
+    "update deck_config set config = X'0a100000803f0000a040000020410000f04112080000a0400000a041221c0000803f0000803f0000803f0000803f0000803f0000803f0000803f32543333b33ecdcc8c3fcdcc4c40000040413333d3403333333f000020400ad7a33ccdcccc3fec51383e6666663f6666a63f0ad7a33d295c8f3e3333f33f6666e63ecdcc0c408fc2f53e295c0f3eec51b83dae47613e481450c8015d00002040656666a63f6d9a99993f7d0000803f8001949d02880101900101980104a80101b00108c0013cad026666663fc5026666663fe00201' where id = 1",
+    "update decks set kind = X'0a0c088983e9d89c3455cdcc4c3f' where id = 1794408857990"
+   ],
+   "subdecks": false,
+   "remove": null,
+   "today": 17,
+   "nextDayAt": 1795924800,
+   "rows": [
+    {
+     "id": 1794408858014,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 8,
+     "ivl": 8,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.8,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858015,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 9,
+     "ivl": 9,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.8,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858016,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 1,
+     "queue": 1,
+     "due": 1794408924,
+     "ivl": 0,
+     "left": 4,
+     "reps": 1,
+     "data": "{\"pos\":2,\"s\":0.35,\"d\":6.6,\"dr\":0.8,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858017,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 2,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858018,
+     "did": 1794408858039,
+     "odid": 1794408857991,
+     "odue": 10,
+     "type": 2,
+     "queue": 2,
+     "due": -100000,
+     "ivl": 10,
+     "left": 0,
+     "reps": 1,
+     "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858019,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858020,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858030,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858031,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858032,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    }
+   ],
+   "revlog": [
+    {
+     "cid": 1794408858014,
+     "usn": -1,
+     "ease": 0,
+     "ivl": 8,
+     "lastIvl": 3,
+     "factor": 373,
+     "time": 0,
+     "type": 5
+    },
+    {
+     "cid": 1794408858015,
+     "usn": -1,
+     "ease": 0,
+     "ivl": 9,
+     "lastIvl": 4,
+     "factor": 373,
+     "time": 0,
+     "type": 5
+    }
+   ],
+   "decks": {
+    "1": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857991": {
+     "preset": 1,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857990": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": 80
+    },
+    "1794408857989": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    }
+   },
+   "presets": [
+    1,
+    1794408857993
+   ],
+   "schemaChanged": false
+  },
+  {
+   "name": "move a deck to a preset with another insertion order: its new cards are numbered by note",
+   "target": 1794408857990,
+   "preset": 1,
+   "reschedule": false,
+   "setup": [
+    "update deck_config set config = X'0a080000803f00002041120400002041221c0000803f0000803f0000803f0000803f0000803f0000803f0000803f32548716593e4d84a53fb29d1340c7ba0441c139cd40b459553fd93d41406f12833a40a4ef3f31992a3ea8c64b3f54e3bd3f917e7b3dd49a863e7ffbd23f5af5193f30bbef3f48e10a3f11c7ba3d27c2863d9be61d3e48015096015d00002040656666a63f6d9a99993f7d0000803f8001c21c880101900101980104a00101a80101b00108c0013cad029a99593fc5026666663fe00201' where id = 1794408857993"
+   ],
+   "subdecks": false,
+   "remove": null,
+   "today": 17,
+   "nextDayAt": 1795924800,
+   "rows": [
+    {
+     "id": 1794408858014,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 3,
+     "ivl": 3,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":2.3065,\"d\":2.111,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858015,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 4,
+     "ivl": 4,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":2.3065,\"d\":2.111,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858016,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 1,
+     "queue": 1,
+     "due": 1794408924,
+     "ivl": 0,
+     "left": 2,
+     "reps": 1,
+     "data": "{\"pos\":2,\"s\":0.212,\"d\":6.413,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858017,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 1,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858018,
+     "did": 1794408858039,
+     "odid": 1794408857991,
+     "odue": 10,
+     "type": 2,
+     "queue": 2,
+     "due": -100000,
+     "ivl": 10,
+     "left": 0,
+     "reps": 1,
+     "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858019,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858020,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858030,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858031,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858032,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    }
+   ],
+   "revlog": [],
+   "decks": {
+    "1794408857990": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857989": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857991": {
+     "preset": 1,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    }
+   },
+   "presets": [
+    1,
+    1794408857993
+   ],
+   "schemaChanged": false
+  },
+  {
+   "name": "save to all subdecks: they take the preset and the deck's own limits",
+   "target": 1794408857989,
+   "preset": 1794408857993,
+   "reschedule": true,
+   "setup": [
+    "update decks set kind = X'0a06080130463807' where id = 1794408857989"
+   ],
+   "subdecks": true,
+   "remove": null,
+   "today": 17,
+   "nextDayAt": 1795924800,
+   "rows": [
+    {
+     "id": 1794408858014,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 3,
+     "ivl": 3,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":2.3065,\"d\":2.111,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858015,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 4,
+     "ivl": 4,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":2.3065,\"d\":2.111,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858016,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 1,
+     "queue": 1,
+     "due": 1794408924,
+     "ivl": 0,
+     "left": 2,
+     "reps": 1,
+     "data": "{\"pos\":2,\"s\":0.212,\"d\":6.413,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858017,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 2,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858018,
+     "did": 1794408858039,
+     "odid": 1794408857991,
+     "odue": 10,
+     "type": 2,
+     "queue": 2,
+     "due": -100000,
+     "ivl": 10,
+     "left": 0,
+     "reps": 1,
+     "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858019,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858020,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858030,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858031,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858032,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    }
+   ],
+   "revlog": [],
+   "decks": {
+    "1794408857991": {
+     "preset": 1,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857990": {
+     "preset": 1794408857993,
+     "newLimit": 7,
+     "reviewLimit": 70,
+     "desiredRetention": null
+    },
+    "1794408857989": {
+     "preset": 1794408857993,
+     "newLimit": 7,
+     "reviewLimit": 70,
+     "desiredRetention": null
+    }
+   },
+   "presets": [
+    1,
+    1794408857993
+   ],
+   "schemaChanged": false
+  },
+  {
+   "name": "remove a preset: its decks move to Default",
+   "target": 1794408857991,
+   "preset": 1,
+   "reschedule": true,
+   "setup": [
+    "update deck_config set config = X'0a100000803f0000a040000020410000f04112080000a0400000a041221c0000803f0000803f0000803f0000803f0000803f0000803f0000803f32543333b33ecdcc8c3fcdcc4c40000040413333d3403333333f000020400ad7a33ccdcccc3fec51383e6666663f6666a63f0ad7a33d295c8f3e3333f33f6666e63ecdcc0c408fc2f53e295c0f3eec51b83dae47613e481450c8015d00002040656666a63f6d9a99993f7d0000803f8001949d02880101900101980104a80101b00108c0013cad026666663fc5026666663fe00201' where id = 1"
+   ],
+   "subdecks": false,
+   "remove": 1794408857993,
+   "today": 17,
+   "nextDayAt": 1795924800,
+   "rows": [
+    {
+     "id": 1794408858014,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 2,
+     "ivl": 2,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858015,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 2,
+     "queue": 2,
+     "due": 3,
+     "ivl": 3,
+     "left": 0,
+     "reps": 2,
+     "data": "{\"pos\":1,\"s\":3.2,\"d\":3.463,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858016,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 1,
+     "queue": 1,
+     "due": 1794408924,
+     "ivl": 0,
+     "left": 4,
+     "reps": 1,
+     "data": "{\"pos\":2,\"s\":0.35,\"d\":6.6,\"dr\":0.9,\"decay\":0.22,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858017,
+     "did": 1794408857990,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 2,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858018,
+     "did": 1794408858039,
+     "odid": 1794408857991,
+     "odue": 10,
+     "type": 2,
+     "queue": 2,
+     "due": -100000,
+     "ivl": 10,
+     "left": 0,
+     "reps": 1,
+     "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.9,\"decay\":0.154,\"lrt\":1794408858}"
+    },
+    {
+     "id": 1794408858019,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": -1,
+     "due": 4,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858020,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 5,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858030,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 6,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858031,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    },
+    {
+     "id": 1794408858032,
+     "did": 1794408857991,
+     "odid": 0,
+     "odue": 0,
+     "type": 0,
+     "queue": 0,
+     "due": 7,
+     "ivl": 0,
+     "left": 0,
+     "reps": 0,
+     "data": "{}"
+    }
+   ],
+   "revlog": [
+    {
+     "cid": 1794408858014,
+     "usn": -1,
+     "ease": 0,
+     "ivl": 2,
+     "lastIvl": 3,
+     "factor": 373,
+     "time": 0,
+     "type": 5
+    },
+    {
+     "cid": 1794408858015,
+     "usn": -1,
+     "ease": 0,
+     "ivl": 3,
+     "lastIvl": 4,
+     "factor": 373,
+     "time": 0,
+     "type": 5
+    }
+   ],
+   "decks": {
+    "1794408857990": {
+     "preset": 1,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857989": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1": {
+     "preset": 1,
+     "newLimit": null,
+     "reviewLimit": null,
+     "desiredRetention": null
+    },
+    "1794408857991": {
+     "preset": 1,
+     "newLimit": 3,
+     "reviewLimit": null,
+     "desiredRetention": null
+    }
+   },
+   "presets": [
+    1
+   ],
+   "schemaChanged": true
+  }
+ ]
+}

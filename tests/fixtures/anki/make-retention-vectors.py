@@ -1,6 +1,7 @@
 # Builds tests/fixtures/anki/retention-vectors.json: what Anki itself writes when a preset's
 # desired retention changes in its deck options (`update_deck_configs`, with "Reschedule cards on
-# change" on or off), on the cards of collection.anki2, for tests/anki/retentionWrites.test.ts.
+# change" on or off), or a deck's own ("This deck", the request's `limits`; `own`), on the cards of
+# collection.anki2, for tests/anki/retentionWrites.test.ts.
 #   <venv with anki>/bin/python tests/fixtures/anki/make-retention-vectors.py tests/fixtures/anki/retention-vectors.json
 # Each case runs on a fresh copy of the collection, first running its `setup` SQL (which the test
 # runs too), and records every card's row after, the review log rows Anki added (type 5,
@@ -59,7 +60,12 @@ def own_retention(did, percent):
     return f"update decks set kind = X'{bytes(kind).hex()}' where id = {did}"
 
 
-def case(name, deck, preset, retention, reschedule, setup=(), load_balancer=True):
+KEEP = object()
+
+
+def case(name, deck, preset, retention, reschedule, setup=(), load_balancer=True, own=KEEP):
+    """With `own`, `deck`'s own retention is set to it (None takes it off) and the preset's is left
+    as it is; `retention` is then the one its cards end up with."""
     col = fresh()
     for sql in setup:
         col.db.execute(sql)
@@ -67,13 +73,19 @@ def case(name, deck, preset, retention, reschedule, setup=(), load_balancer=True
     timing = {"today": col.sched.today, "nextDayAt": col.sched.day_cutoff}
     current = col.decks.get_deck_configs_for_update(deck)
     config = next(c.config for c in current.all_config if c.config.id == preset)
-    config.config.desired_retention = retention
+    limits = current.current_deck.limits
+    if own is KEEP:
+        config.config.desired_retention = retention
+    elif own is None:
+        limits.ClearField("desired_retention")
+    else:
+        limits.desired_retention = own
     col.decks.update_deck_configs(deck_config_pb2.UpdateDeckConfigsRequest(
         target_deck_id=deck,
         configs=[config],
         mode=deck_config_pb2.UpdateDeckConfigsMode.UPDATE_DECK_CONFIGS_MODE_NORMAL,
         card_state_customizer=current.card_state_customizer,
-        limits=current.current_deck.limits,
+        limits=limits,
         new_cards_ignore_review_limit=current.new_cards_ignore_review_limit,
         apply_all_parent_limits=current.apply_all_parent_limits,
         fsrs=current.fsrs,
@@ -81,6 +93,7 @@ def case(name, deck, preset, retention, reschedule, setup=(), load_balancer=True
     ))
     cases.append({
         "name": name, "preset": preset, "retention": retention, "reschedule": reschedule,
+        **({} if own is KEEP else {"deck": deck}),
         "setup": list(setup), "loadBalancer": load_balancer, **timing,
         "rows": table(col, f"select {COLS} from cards order by id", COLS),
         "revlog": table(col, f"select {REVLOG} from revlog where type = 5 order by id", REVLOG),
@@ -114,6 +127,14 @@ case("leave a suspended review where it is", THAI, THAI_PRESET, 0.8, True, setup
 case("reschedule a card in a filtered deck by its home deck", TRIVIA, DEFAULT_PRESET, 0.8, True)
 # Changed from another deck on the preset (Default): Trivia keeps its own retention, so its card stays.
 case("leave a deck with its own retention alone", DEFAULT, DEFAULT_PRESET, 0.8, True, setup=[own_retention(TRIVIA, 90)])
+
+# A deck's own retention reaches that deck's cards alone (not its subdecks), at home or in a filtered deck;
+# taken off, its cards go back to the preset's (Thai's preset is at 0.85).
+case("give a deck its own retention, rescheduling", THAI, THAI_PRESET, 0.8, True, own=0.8)
+case("give a deck its own retention, keeping dates", THAI, THAI_PRESET, 0.8, False, own=0.8)
+case("give a deck its own retention, rescheduling recent reviews through the load balancer", THAI, THAI_PRESET, 0.8, True, setup=recent, own=0.8)
+case("take a deck's own retention off, rescheduling", THAI, THAI_PRESET, 0.85, True, setup=[own_retention(THAI, 80)], own=None)
+case("give a deck with a card in a filtered deck its own retention", TRIVIA, DEFAULT_PRESET, 0.8, True, own=0.8)
 
 with open(sys.argv[1], "w") as f:
     json.dump(cases, f, indent=1, ensure_ascii=False)

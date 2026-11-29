@@ -107,7 +107,13 @@ async def transcribe(
         raise TranscribeFailed(
             f"Azure couldn't transcribe the episode ({r.status_code}{': ' + reason if reason else ''})."
         )
-    found = parse(r.json())
+    try:
+        body = r.json()
+    except ValueError as e:
+        raise TranscribeFailed(
+            "Azure's transcription came back in a form Franki can't read."
+        ) from e
+    found = parse(body)
     if not found.phrases:
         raise TranscribeFailed("Azure heard no words in this episode in that language.")
     return found

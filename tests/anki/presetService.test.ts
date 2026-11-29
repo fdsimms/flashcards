@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildExport } from '../../src/anki/collection';
 import type { NoteStore } from '../../src/anki/noteService';
-import { countRescheduled, loadPreset, PresetRefused, savePreset } from '../../src/anki/presetService';
+import { countOwnRescheduled, countRescheduled, loadPreset, PresetRefused, saveDeckOwn, savePreset, savePresetMore } from '../../src/anki/presetService';
 import { studyDayKey } from '../../src/core/day';
 import { MemoryRepo } from '../../src/db/repo';
 import { importAnkiJson } from '../../src/import/ankiJson';
@@ -131,5 +131,58 @@ describe("a deck's Anki preset options", () => {
     expect(result.rescheduled).toBe(3);
     const mine = (await store.listCards()).find((c) => c.id === 'mine')!;
     expect(mine.sched.scheduledDays).toBeLessThan(40);
+  });
+});
+
+/** Franki's decks read from the kept collection again, as refreshFromKeptCollection does after a save. */
+const rereadFrom = (store: MemoryRepo, kept: string) => async () => {
+  const data = importAnkiJson(buildExport(await readCollectionRows(kept)), { now: NOW });
+  if (data.deckParams?.size) await store.saveDeckParams(data.deckParams);
+};
+
+describe("a preset's other options and a deck's own limits", () => {
+  it("saves the other groups' options to the collection, and every deck on the preset schedules by them", async () => {
+    const { store, kept } = await franki();
+    const v = await loadPreset(store, TRIVIA, NOW);
+    await savePresetMore(store, TRIVIA, v.presetId, { buryReviews: true, leechThreshold: 5, leechAction: 1, reviewOrder: 11, easyDays: [1, 1, 1, 1, 1, 0.5, 0] }, rereadFrom(store, kept), NOW);
+    const after = await loadPreset(store, TRIVIA, NOW);
+    expect(after.more).toEqual({ ...v.more, buryReviews: true, leechThreshold: 5, leechAction: 1, reviewOrder: 11, easyDays: [1, 1, 1, 1, 1, 0.5, 0] });
+    const params = await store.listDeckParams();
+    for (const deck of [LANGUAGES, TRIVIA]) expect(params.get(deck)).toMatchObject({ bury: { reviews: true }, leech: { threshold: 5, suspend: false }, order: { reviewOrder: 11 } });
+    // A preset that is no longer the deck's is refused, and left alone.
+    const thai = await loadPreset(store, THAI, NOW);
+    await expect(savePresetMore(store, TRIVIA, thai.presetId, { buryNew: true }, async () => {}, NOW)).rejects.toThrow('changed while you were editing');
+    expect((await loadPreset(store, THAI, NOW)).more).toEqual(thai.more);
+  });
+
+  it("sets and takes off a deck's own limits and today-only limits, the other decks on its preset keeping theirs", async () => {
+    const { store, kept } = await franki();
+    const refresh = { reschedule: false, refresh: rereadFrom(store, kept) };
+    await saveDeckOwn(store, TRIVIA, { reviewLimit: 50, newToday: 30 }, refresh, NOW);
+    expect((await loadPreset(store, TRIVIA, NOW)).own).toEqual({ newLimit: 3, reviewLimit: 50, newToday: 30 });
+    expect((await loadPreset(store, LANGUAGES, NOW)).own).toEqual({});
+    expect((await store.listDeckParams()).get(TRIVIA)).toMatchObject({ reviewsPerDay: 50 });
+    await saveDeckOwn(store, TRIVIA, { newLimit: null, reviewLimit: null, newToday: null }, refresh, NOW);
+    expect((await loadPreset(store, TRIVIA, NOW)).own).toEqual({});
+    await expect(saveDeckOwn(store, 'Nope', { newLimit: 1 }, refresh, NOW)).rejects.toThrow('Sync with your Anki server');
+    const none = await franki({ kept: false });
+    await expect(saveDeckOwn(none.store, TRIVIA, { newLimit: 1 }, refresh, NOW)).rejects.toThrow('Anki collection');
+  });
+
+  it("reschedules a deck's cards for its own retention, the number Save asked about, and puts the preset's back when it's taken off", async () => {
+    const { store, kept } = await franki();
+    const opts = { reschedule: true, refresh: rereadFrom(store, kept) };
+    const counted = await countOwnRescheduled(store, THAI);
+    expect(counted).toBe(2);
+    expect((await saveDeckOwn(store, THAI, { desiredRetention: 0.8 }, opts, NOW)).rescheduled).toBe(counted);
+    expect((await loadPreset(store, THAI, NOW)).own).toEqual({ desiredRetention: expect.closeTo(0.8, 5) });
+    expect((await store.listDeckParams()).get(THAI)!.desiredRetention).toBeCloseTo(0.8, 5);
+    const dr = async () => (await store.withSyncConnection((db) => db.all<{ data: string }>('SELECT data FROM cards WHERE did = 1794408857990 AND type != 0'))).map((r) => JSON.parse(r.data).dr);
+    expect(await dr()).toEqual([0.8, 0.8, 0.8]);
+    // Taken off, keeping dates: the cards take the preset's retention again, and none moves.
+    const preset = (await loadPreset(store, THAI, NOW)).options.desiredRetention;
+    expect((await saveDeckOwn(store, THAI, { desiredRetention: null }, { ...opts, reschedule: false }, NOW)).rescheduled).toBe(0);
+    expect((await loadPreset(store, THAI, NOW)).own).toEqual({});
+    expect(await dr()).toEqual([preset, preset, preset]);
   });
 });

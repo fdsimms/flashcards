@@ -15,7 +15,7 @@ import { textRows, type TextFont } from './textMenu';
  * its own Button, Menu, Spacer and View children and silently drops any other element, so `<ReviewMenu />`
  * left the whole menu off the header.
  */
-export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, onReplay, onReposition, onGradeNow, onPreviousCardInfo, cramOn, onCram, onAskClaude, onMnemonic, onLinkConfused, onFlag, onAgentFlag, onBuryCard, onBuryNote, onSuspend, onSuspendNote, onDueDate, onForget, onCardInfo, onBrowse, quietOn, onQuiet, timingOn, onTiming, onSettings }: {
+export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, onReplay, onReposition, onGradeNow, onPreviousCardInfo, whiteboardOn, onWhiteboard, autoAdvanceOn, onAutoAdvance, cramOn, onCram, onAskClaude, onMnemonic, onLinkConfused, onFlag, onAgentFlag, onBuryCard, onBuryNote, onSuspend, onSuspendNote, onDueDate, onForget, onCardInfo, onBrowse, quietOn, onQuiet, timingOn, onTiming, onSettings }: {
   /** The Text submenu's font rows, for the card's language; none when `code` is missing (a deck with its own card font). */
   text: TextFont;
   /** The Text size shared with Read & Listen, which scales the card's text. */
@@ -35,6 +35,12 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
   onGradeNow: (rating: 1 | 2 | 3 | 4) => void;
   /** Card info for the card answered last; missing before the first answer. */
   onPreviousCardInfo?: () => void;
+  /** Whether the whiteboard is up over the card (Whiteboard.tsx), and its toggle. */
+  whiteboardOn: boolean;
+  onWhiteboard: () => void;
+  /** Whether Auto Advance is on for this session (useAutoAdvance.ts), and its toggle. */
+  autoAdvanceOn: boolean;
+  onAutoAdvance: () => void;
   /** Whether the card is marked to come back a few more times this session (src/core/miniCram.ts). */
   cramOn: boolean;
   /** Marks or unmarks the card for a mini cram; missing for a card that can't (a skill card, which has its own drill). */
@@ -68,7 +74,7 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
   onSettings: () => void;
 }) {
   return (
-    <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More for this card: bury, suspend, ask Claude, cram, replay audio, quiet mode, mnemonic, a confusing word to link, flag, mark note, reschedule, reposition, grade now, card info, previous card info, browse the deck or card settings">
+    <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More for this card: bury, suspend, ask Claude, cram, replay audio, quiet mode, whiteboard, auto advance, mnemonic, a confusing word to link, flag, mark note, reschedule, reposition, grade now, card info, previous card info, browse the deck or card settings">
       {/* Bury holds a card back until the next study day; Bury note does it to every card of the note; Suspend until it's unsuspended, and Suspend note every card of the note. First, since they're the most used. */}
       <Stack.Toolbar.Menu inline>
         <Stack.Toolbar.MenuAction icon="eye.slash" onPress={onBuryCard}>Bury card</Stack.Toolbar.MenuAction>
@@ -82,6 +88,8 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
         {/* Quiet mode is also started from a listening card's own chip; here it can be started before one comes up. */}
         {onReplay ? <Stack.Toolbar.MenuAction icon="speaker.wave.2" onPress={onReplay}>Replay audio</Stack.Toolbar.MenuAction> : null}
         <Stack.Toolbar.MenuAction icon="speaker.slash" isOn={quietOn} onPress={onQuiet}>Quiet mode</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="pencil.tip" isOn={whiteboardOn} onPress={onWhiteboard}>Whiteboard</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="forward.end.alt" isOn={autoAdvanceOn} onPress={onAutoAdvance}>Auto Advance</Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
       {/* Offered for the hard words, not every card, so it lives here and not in the header, which stays at four buttons. */}
       {onMnemonic || onLinkConfused ? (

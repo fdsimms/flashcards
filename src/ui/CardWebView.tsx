@@ -14,16 +14,26 @@ import { useOutputWake } from './useOutputWake';
 
 let pageCount = 0;
 
-const TAP_MESSAGE = '{"tap":true}';
-// Posts a tap that isn't on something with its own action (a link, the tts play button, a field, media).
+// Posts a tap that isn't on something with its own action (a link, the tts play button, a field, media), with
+// how far across the page it landed (0 at the left edge, 1 at the right), for the tap areas (src/core/gestures.ts).
 const TAP_SCRIPT = `
 document.addEventListener('click', function (e) {
   if (e.defaultPrevented || window.getSelection().toString()) return;
   if (e.target.closest('a, button, input, select, textarea, label, audio, video, [onclick], [contenteditable]')) return;
-  window.ReactNativeWebView.postMessage('${TAP_MESSAGE}');
+  window.ReactNativeWebView.postMessage(JSON.stringify({ tap: true, x: window.innerWidth ? e.clientX / window.innerWidth : 0.5 }));
 });
 true;
 `;
+
+/** How far across the page a plain tap landed (0 left, 1 right), from the page's message; undefined for any other message. */
+function tapAcross(data: string): number | undefined {
+  try {
+    const m = JSON.parse(data);
+    return m?.tap === true ? Math.min(1, Math.max(0, Number(m.x) || 0)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** A word tapped (or held) on the page: the word, the text around it, and where, in the screen's points. */
 export type PageWord = { word: string; context: string; x: number; y: number };
@@ -120,7 +130,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
   /** What the page posts: a tts play button's `{"tts": i}` (cardDocument's speakTts). */
   onMessage?: (data: string) => void;
   /** A tap on the page that wasn't on a link, button or field. Setting it makes the page post `{"tap": true}`. */
-  onTap?: () => void;
+  onTap?: (across: number) => void;
   /**
    * A word held on the page, or tapped while there's no `onTap` (the answer side), to look up
    * (PageLookUp.tsx). Its x and y are in the screen's points, for the popover.
@@ -226,7 +236,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
             else if (looked && onLookUp) {
               // The page's points are the view's; the popover is placed in the screen's.
               box.current?.measureInWindow((left, top) => onLookUp({ ...looked, x: looked.x + left, y: looked.y + top }));
-            } else if (onTap && data === TAP_MESSAGE) onTap();
+            } else if (onTap && tapAcross(data) !== undefined) onTap(tapAcross(data)!);
             else onMessage?.(data);
           }}
           onLoadEnd={() => setLoads((n) => n + 1)}

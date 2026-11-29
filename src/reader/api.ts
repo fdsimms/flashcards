@@ -14,6 +14,7 @@ import type { LessonWordCandidate } from '../core/lessonWords';
 import type { components } from './apiTypes.gen';
 import { genreChoice, type Genre } from './genre';
 import { isKnownLanguage, knownLanguagesOf, splitDecks } from './languages';
+import type { VideoCaptions } from './youtubeCaptions';
 import { registerChoice, type RegisterLevel } from './registerLevel';
 import { isSlow } from './playbackRate';
 import type { CramReport } from '../core/cramsReport';
@@ -1014,8 +1015,9 @@ export function createApi(
     removeBook: (id: number) => call<void>('DELETE', `/api/books/${id}`),
     // A YouTube video's subtitles as a text (server/reader video.py): what adding it would give (its length,
     // coverage, new words and cost), then adding it to the Your texts row, translated and glossed in the background.
-    videoPreview: (language: GlossLanguage, link: string) => call<VideoPreview>('POST', '/api/videos/preview', { language, link }),
-    addVideo: (language: GlossLanguage, link: string) => call<Schemas['VideoAddedOut']>('POST', '/api/videos', { language, link }),
+    // `captions` is what the phone read from YouTube (youtubeCaptions.ts): the server can't ask for them.
+    videoPreview: (language: GlossLanguage, link: string, captions: VideoCaptions) => call<VideoPreview>('POST', '/api/videos/preview', { language, link, captions }),
+    addVideo: (language: GlossLanguage, link: string, captions: VideoCaptions) => call<Schemas['VideoAddedOut']>('POST', '/api/videos', { language, link, captions }),
     // Podcasts (server/reader podcast.py): shows in Apple's directory, a show's episodes from its feed or an Apple
     // Podcasts link, then what adding an episode with a transcript would give, and adding it to the Your texts row.
     podcastSearch: (language: GlossLanguage, term: string) =>

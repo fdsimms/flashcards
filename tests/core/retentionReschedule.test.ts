@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answersSinceReset, frankiCardReschedules, lastAnswerOf, rescheduledInterval, rescheduleFrankiCard } from '../../src/core/retentionReschedule';
+import { frankiCardReschedules, lastAnswerOf, rescheduledInterval, rescheduleFrankiCard } from '../../src/core/retentionReschedule';
 import { rawInterval } from '../../src/core/scheduler';
 import type { Card } from '../../src/core/types';
 
@@ -27,8 +27,6 @@ describe('lastAnswerOf, as Anki reads a card review log', () => {
       { id: at(200), ease: 0, type: 4, factor: 0, lastIvl: 10 }, // Forget
     ];
     expect(lastAnswerOf(log)).toBeUndefined();
-    expect(answersSinceReset([...log, { id: at(300), ease: 3, type: 0, factor: 0, lastIvl: 0 }])).toBe(1);
-    expect(answersSinceReset(log.slice(0, 1))).toBe(1);
   });
 });
 

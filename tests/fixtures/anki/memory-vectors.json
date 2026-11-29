@@ -1,0 +1,2511 @@
+{
+ "weights": {
+  "fsrs6": [
+   0.35,
+   1.1,
+   3.2,
+   12.0,
+   6.6,
+   0.7,
+   2.5,
+   0.02,
+   1.6,
+   0.18,
+   0.9,
+   1.3,
+   0.08,
+   0.28,
+   1.9,
+   0.45,
+   2.2,
+   0.48,
+   0.14,
+   0.09,
+   0.22
+  ],
+  "fsrs5": [
+   0.4,
+   1.18,
+   3.17,
+   15.69,
+   7.19,
+   0.53,
+   1.46,
+   0.0046,
+   1.54,
+   0.12,
+   1.01,
+   1.93,
+   0.11,
+   0.3,
+   2.25,
+   0.23,
+   2.99,
+   0.52,
+   0.66
+  ],
+  "fsrs45": [
+   0.4872,
+   1.4003,
+   3.7145,
+   13.8206,
+   5.1618,
+   1.2298,
+   0.8975,
+   0.031,
+   1.6474,
+   0.1367,
+   1.0461,
+   2.1072,
+   0.0793,
+   0.3246,
+   1.587,
+   0.2272,
+   2.8755
+  ],
+  "defaults": []
+ },
+ "historicalRetention": 0.87,
+ "cases": [
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 31.899372100830078,
+    "difficulty": 6.649554252624512
+   }
+  },
+  {
+   "name": "again on every learning step, then easy",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1794146400020,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146520021,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146800022,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794147600023,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1794326400024,
+     "ease": 4,
+     "ivl": 8,
+     "factor": 2650,
+     "type": 1
+    },
+    {
+     "id": 1795363200025,
+     "ease": 3,
+     "ivl": 15,
+     "factor": 2650,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 15.521231651306152,
+    "difficulty": 7.073693752288818
+   }
+  },
+  {
+   "name": "several answers in one day, a day boundary between them",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795057200040,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794985200041,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795064400042,
+     "ease": 2,
+     "ivl": 1,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1795068000043,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 4.712904453277588,
+    "difficulty": 5.047080039978027
+   }
+  },
+  {
+   "name": "reviews only: an imported history with no learning steps",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1778601600060,
+     "ease": 3,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1779465600061,
+     "ease": 3,
+     "ivl": 25,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1781625600062,
+     "ease": 2,
+     "ivl": 40,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1785081600063,
+     "ease": 3,
+     "ivl": 90,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 56.629432678222656,
+    "difficulty": 7.763260841369629
+   }
+  },
+  {
+   "name": "reviews only, the first written by FSRS (factor 1.1 or less)",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792425600080,
+     "ease": 3,
+     "ivl": 7,
+     "factor": 1050,
+     "type": 1
+    },
+    {
+     "id": 1793030400081,
+     "ease": 3,
+     "ivl": 18,
+     "factor": 1040,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 8.132475852966309,
+    "difficulty": 9.347676277160645
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.407370567321777,
+    "difficulty": 3.382005453109741
+   }
+  },
+  {
+   "name": "forgotten, then only reviewed (truncated after the reset)",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800120,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788969600121,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1790697600122,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791734400123,
+     "ease": 3,
+     "ivl": 30,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 20.86507797241211,
+    "difficulty": 7.2654128074646
+   }
+  },
+  {
+   "name": "forgotten and never answered since",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793278800140,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1793376000141,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1795017600142,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "cramming, set due dates and reschedules are left out",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800160,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400161,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1792684800162,
+     "ease": 3,
+     "ivl": 5,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1792857600163,
+     "ease": 0,
+     "ivl": 20,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1793116800164,
+     "ease": 0,
+     "ivl": 18,
+     "factor": 2500,
+     "type": 5
+    },
+    {
+     "id": 1793203200165,
+     "ease": 1,
+     "ivl": 0,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1794153600166,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 46.885746002197266,
+    "difficulty": 3.382005453109741
+   }
+  },
+  {
+   "name": "a filtered deck that reschedules counts",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800180,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400181,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 3
+    },
+    {
+     "id": 1793030400182,
+     "ease": 2,
+     "ivl": 6,
+     "factor": 2350,
+     "type": 3
+    }
+   ],
+   "state": {
+    "stability": 15.226229667663574,
+    "difficulty": 5.1616363525390625
+   }
+  },
+  {
+   "name": "only manual entries: no history to go on",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793289600200,
+     "ease": 0,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1794153600201,
+     "ease": 0,
+     "ivl": 14,
+     "factor": 2500,
+     "type": 5
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "a learning step crossing midnight but not the day start",
+   "weights": "fsrs6",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795489200220,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1795410000221,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795622400222,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.407370567321777,
+    "difficulty": 3.382005453109741
+   }
+  },
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "fsrs6",
+   "ignoreBefore": "2026-10-05",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 17.828731536865234,
+    "difficulty": 8.42146110534668
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "fsrs6",
+   "ignoreBefore": "2026-09-15",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.407370567321777,
+    "difficulty": 3.382005453109741
+   }
+  },
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 61.366302490234375,
+    "difficulty": 6.829261302947998
+   }
+  },
+  {
+   "name": "again on every learning step, then easy",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1794146400020,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146520021,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146800022,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794147600023,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1794326400024,
+     "ease": 4,
+     "ivl": 8,
+     "factor": 2650,
+     "type": 1
+    },
+    {
+     "id": 1795363200025,
+     "ease": 3,
+     "ivl": 15,
+     "factor": 2650,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 22.019023895263672,
+    "difficulty": 7.676194667816162
+   }
+  },
+  {
+   "name": "several answers in one day, a day boundary between them",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795057200040,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794985200041,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795064400042,
+     "ease": 2,
+     "ivl": 1,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1795068000043,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 7.129693984985352,
+    "difficulty": 6.032271385192871
+   }
+  },
+  {
+   "name": "reviews only: an imported history with no learning steps",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1778601600060,
+     "ease": 3,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1779465600061,
+     "ease": 3,
+     "ivl": 25,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1781625600062,
+     "ease": 2,
+     "ivl": 40,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1785081600063,
+     "ease": 3,
+     "ivl": 90,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 57.477760314941406,
+    "difficulty": 8.33501148223877
+   }
+  },
+  {
+   "name": "reviews only, the first written by FSRS (factor 1.1 or less)",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792425600080,
+     "ease": 3,
+     "ivl": 7,
+     "factor": 1050,
+     "type": 1
+    },
+    {
+     "id": 1793030400081,
+     "ease": 3,
+     "ivl": 18,
+     "factor": 1040,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.101271629333496,
+    "difficulty": 9.521185874938965
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.477090835571289,
+    "difficulty": 5.285111904144287
+   }
+  },
+  {
+   "name": "forgotten, then only reviewed (truncated after the reset)",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800120,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788969600121,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1790697600122,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791734400123,
+     "ease": 3,
+     "ivl": 30,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 21.91006088256836,
+    "difficulty": 8.004380226135254
+   }
+  },
+  {
+   "name": "forgotten and never answered since",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793278800140,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1793376000141,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1795017600142,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "cramming, set due dates and reschedules are left out",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800160,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400161,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1792684800162,
+     "ease": 3,
+     "ivl": 5,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1792857600163,
+     "ease": 0,
+     "ivl": 20,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1793116800164,
+     "ease": 0,
+     "ivl": 18,
+     "factor": 2500,
+     "type": 5
+    },
+    {
+     "id": 1793203200165,
+     "ease": 1,
+     "ivl": 0,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1794153600166,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 44.74119186401367,
+    "difficulty": 5.285111904144287
+   }
+  },
+  {
+   "name": "a filtered deck that reschedules counts",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800180,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400181,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 3
+    },
+    {
+     "id": 1793030400182,
+     "ease": 2,
+     "ivl": 6,
+     "factor": 2350,
+     "type": 3
+    }
+   ],
+   "state": {
+    "stability": 10.909400939941406,
+    "difficulty": 6.044961452484131
+   }
+  },
+  {
+   "name": "only manual entries: no history to go on",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793289600200,
+     "ease": 0,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1794153600201,
+     "ease": 0,
+     "ivl": 14,
+     "factor": 2500,
+     "type": 5
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "a learning step crossing midnight but not the day start",
+   "weights": "fsrs5",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795489200220,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1795410000221,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795622400222,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.477090835571289,
+    "difficulty": 5.285111904144287
+   }
+  },
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "fsrs5",
+   "ignoreBefore": "2026-10-05",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 28.089662551879883,
+    "difficulty": 8.892733573913574
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "fsrs5",
+   "ignoreBefore": "2026-09-15",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.477090835571289,
+    "difficulty": 5.285111904144287
+   }
+  },
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 66.39705657958984,
+    "difficulty": 6.713890075683594
+   }
+  },
+  {
+   "name": "again on every learning step, then easy",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1794146400020,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146520021,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146800022,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794147600023,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1794326400024,
+     "ease": 4,
+     "ivl": 8,
+     "factor": 2650,
+     "type": 1
+    },
+    {
+     "id": 1795363200025,
+     "ease": 3,
+     "ivl": 15,
+     "factor": 2650,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 26.104320526123047,
+    "difficulty": 7.417689323425293
+   }
+  },
+  {
+   "name": "several answers in one day, a day boundary between them",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795057200040,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794985200041,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795064400042,
+     "ease": 2,
+     "ivl": 1,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1795068000043,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 4.329494476318359,
+    "difficulty": 6.267598628997803
+   }
+  },
+  {
+   "name": "reviews only: an imported history with no learning steps",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1778601600060,
+     "ease": 3,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1779465600061,
+     "ease": 3,
+     "ivl": 25,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1781625600062,
+     "ease": 2,
+     "ivl": 40,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1785081600063,
+     "ease": 3,
+     "ivl": 90,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 60.415138244628906,
+    "difficulty": 8.249212265014648
+   }
+  },
+  {
+   "name": "reviews only, the first written by FSRS (factor 1.1 or less)",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792425600080,
+     "ease": 3,
+     "ivl": 7,
+     "factor": 1050,
+     "type": 1
+    },
+    {
+     "id": 1793030400081,
+     "ease": 3,
+     "ivl": 18,
+     "factor": 1040,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 9.599374771118164,
+    "difficulty": 9.37584114074707
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 8.973099708557129,
+    "difficulty": 5.704537868499756
+   }
+  },
+  {
+   "name": "forgotten, then only reviewed (truncated after the reset)",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800120,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788969600121,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1790697600122,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791734400123,
+     "ease": 3,
+     "ivl": 30,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 21.910066604614258,
+    "difficulty": 8.195988655090332
+   }
+  },
+  {
+   "name": "forgotten and never answered since",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793278800140,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1793376000141,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1795017600142,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "cramming, set due dates and reschedules are left out",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800160,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400161,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1792684800162,
+     "ease": 3,
+     "ivl": 5,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1792857600163,
+     "ease": 0,
+     "ivl": 20,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1793116800164,
+     "ease": 0,
+     "ivl": 18,
+     "factor": 2500,
+     "type": 5
+    },
+    {
+     "id": 1793203200165,
+     "ease": 1,
+     "ivl": 0,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1794153600166,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 46.17723846435547,
+    "difficulty": 5.704537868499756
+   }
+  },
+  {
+   "name": "a filtered deck that reschedules counts",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800180,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400181,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 3
+    },
+    {
+     "id": 1793030400182,
+     "ease": 2,
+     "ivl": 6,
+     "factor": 2350,
+     "type": 3
+    }
+   ],
+   "state": {
+    "stability": 11.558074951171875,
+    "difficulty": 6.342318534851074
+   }
+  },
+  {
+   "name": "only manual entries: no history to go on",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793289600200,
+     "ease": 0,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1794153600201,
+     "ease": 0,
+     "ivl": 14,
+     "factor": 2500,
+     "type": 5
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "a learning step crossing midnight but not the day start",
+   "weights": "fsrs45",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795489200220,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1795410000221,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795622400222,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 8.973099708557129,
+    "difficulty": 5.704537868499756
+   }
+  },
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "fsrs45",
+   "ignoreBefore": "2026-10-05",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 29.480905532836914,
+    "difficulty": 8.859395027160645
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "fsrs45",
+   "ignoreBefore": "2026-09-15",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 8.973099708557129,
+    "difficulty": 5.704537868499756
+   }
+  },
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 25.97243881225586,
+    "difficulty": 7.643120765686035
+   }
+  },
+  {
+   "name": "again on every learning step, then easy",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1794146400020,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146520021,
+     "ease": 1,
+     "ivl": -60,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794146800022,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794147600023,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1794326400024,
+     "ease": 4,
+     "ivl": 8,
+     "factor": 2650,
+     "type": 1
+    },
+    {
+     "id": 1795363200025,
+     "ease": 3,
+     "ivl": 15,
+     "factor": 2650,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 8.138906478881836,
+    "difficulty": 8.343315124511719
+   }
+  },
+  {
+   "name": "several answers in one day, a day boundary between them",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795057200040,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1794985200041,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795064400042,
+     "ease": 2,
+     "ivl": 1,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1795068000043,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 5.321129322052002,
+    "difficulty": 4.73876428604126
+   }
+  },
+  {
+   "name": "reviews only: an imported history with no learning steps",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1778601600060,
+     "ease": 3,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1779465600061,
+     "ease": 3,
+     "ivl": 25,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1781625600062,
+     "ease": 2,
+     "ivl": 40,
+     "factor": 2350,
+     "type": 1
+    },
+    {
+     "id": 1785081600063,
+     "ease": 3,
+     "ivl": 90,
+     "factor": 2350,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 55.23417282104492,
+    "difficulty": 8.699638366699219
+   }
+  },
+  {
+   "name": "reviews only, the first written by FSRS (factor 1.1 or less)",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792425600080,
+     "ease": 3,
+     "ivl": 7,
+     "factor": 1050,
+     "type": 1
+    },
+    {
+     "id": 1793030400081,
+     "ease": 3,
+     "ivl": 18,
+     "factor": 1040,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 8.394964218139648,
+    "difficulty": 9.535677909851074
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 10.971056938171387,
+    "difficulty": 2.1043312549591064
+   }
+  },
+  {
+   "name": "forgotten, then only reviewed (truncated after the reset)",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800120,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788969600121,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1790697600122,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791734400123,
+     "ease": 3,
+     "ivl": 30,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 20.043832778930664,
+    "difficulty": 7.994282245635986
+   }
+  },
+  {
+   "name": "forgotten and never answered since",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793278800140,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1793376000141,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1795017600142,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "cramming, set due dates and reschedules are left out",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800160,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400161,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1792684800162,
+     "ease": 3,
+     "ivl": 5,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1792857600163,
+     "ease": 0,
+     "ivl": 20,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1793116800164,
+     "ease": 0,
+     "ivl": 18,
+     "factor": 2500,
+     "type": 5
+    },
+    {
+     "id": 1793203200165,
+     "ease": 1,
+     "ivl": 0,
+     "factor": 0,
+     "type": 3
+    },
+    {
+     "id": 1794153600166,
+     "ease": 3,
+     "ivl": 12,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 63.200775146484375,
+    "difficulty": 2.1043312549591064
+   }
+  },
+  {
+   "name": "a filtered deck that reschedules counts",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1792414800180,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1792598400181,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 3
+    },
+    {
+     "id": 1793030400182,
+     "ease": 2,
+     "ivl": 6,
+     "factor": 2350,
+     "type": 3
+    }
+   ],
+   "state": {
+    "stability": 22.492502212524414,
+    "difficulty": 4.748284339904785
+   }
+  },
+  {
+   "name": "only manual entries: no history to go on",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1793289600200,
+     "ease": 0,
+     "ivl": 10,
+     "factor": 2500,
+     "type": 4
+    },
+    {
+     "id": 1794153600201,
+     "ease": 0,
+     "ivl": 14,
+     "factor": 2500,
+     "type": 5
+    }
+   ],
+   "state": null
+  },
+  {
+   "name": "a learning step crossing midnight but not the day start",
+   "weights": "defaults",
+   "ignoreBefore": null,
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1795489200220,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1795410000221,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1795622400222,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 10.971056938171387,
+    "difficulty": 2.1043312549591064
+   }
+  },
+  {
+   "name": "learned, reviewed, lapsed and relearned",
+   "weights": "defaults",
+   "ignoreBefore": "2026-10-05",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1790686800000,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1790687500001,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790870400002,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1791561600003,
+     "ease": 1,
+     "ivl": -600,
+     "factor": 2300,
+     "type": 1
+    },
+    {
+     "id": 1791562500004,
+     "ease": 3,
+     "ivl": 2,
+     "factor": 2300,
+     "type": 2
+    },
+    {
+     "id": 1791993600005,
+     "ease": 2,
+     "ivl": 5,
+     "factor": 2150,
+     "type": 1
+    },
+    {
+     "id": 1793289600006,
+     "ease": 4,
+     "ivl": 20,
+     "factor": 2300,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 13.620636940002441,
+    "difficulty": 9.146747589111328
+   }
+  },
+  {
+   "name": "forgotten (reset), then learned again",
+   "weights": "defaults",
+   "ignoreBefore": "2026-09-15",
+   "nextDayAt": 1795924800,
+   "revlog": [
+    {
+     "id": 1788094800100,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1788192000101,
+     "ease": 3,
+     "ivl": 3,
+     "factor": 2500,
+     "type": 1
+    },
+    {
+     "id": 1788969600102,
+     "ease": 0,
+     "ivl": 0,
+     "factor": 0,
+     "type": 4
+    },
+    {
+     "id": 1789822800103,
+     "ease": 3,
+     "ivl": -600,
+     "factor": 0,
+     "type": 0
+    },
+    {
+     "id": 1789823500104,
+     "ease": 3,
+     "ivl": 1,
+     "factor": 2500,
+     "type": 0
+    },
+    {
+     "id": 1790006400105,
+     "ease": 3,
+     "ivl": 4,
+     "factor": 2500,
+     "type": 1
+    }
+   ],
+   "state": {
+    "stability": 10.971056938171387,
+    "difficulty": 2.1043312549591064
+   }
+  }
+ ]
+}

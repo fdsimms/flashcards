@@ -8,7 +8,10 @@ import { saveCollectionPrefs } from './collectionPrefsService';
 import { runCustomStudy } from './customStudyService';
 import { emptyFilteredDeckNamed, rebuildFilteredDeck, saveFilteredDeckFor } from './filteredDeckService';
 import type { NoteStore } from './noteService';
-import { savePreset } from './presetService';
+import { saveDeckOwn, savePreset, savePresetMore } from './presetService';
+import { choosePreset, newPreset, renamePreset, useForSubdecks } from './presetsService';
+import type { PresetMore } from '../core/presetMore';
+import type { DeckOwnChange } from './presetWrites';
 import type { AnkiRowKeys } from './rowUndo';
 import type { SyncDb } from './sync/collectionSync';
 
@@ -36,6 +39,15 @@ function broadKeys(presetId?: number) {
       ...(result === undefined ? {} : { revlog: await ids(`SELECT id FROM revlog WHERE id > ${lastRevlog}`) }),
     };
   };
+}
+
+/** Every card and deck, every preset (one may be added), and the review log rows added since the first call: a preset action read broadly. */
+function presetsKeys() {
+  const broad = broadKeys();
+  return async (db: SyncDb, result?: unknown): Promise<AnkiRowKeys> => ({
+    ...(await broad(db, result)),
+    deck_config: (await db.all<{ id: number }>('SELECT id FROM deck_config')).map((r) => [Number(r.id)]),
+  });
 }
 
 /** Franki's copy of every card, and the decks' Anki settings by name (`extra`: names a change may add). */
@@ -117,4 +129,54 @@ export async function runCustomStudyRecorded(store: NoteStore, deck: string, stu
   }, () => runCustomStudy(store, deck, study, refresh, now), (r) => (r.kind === 'deck'
     ? `Moved ${cards(r.moved)} into ${r.deck}.`
     : isLimitChange(study) && study.kind === 'moreNew' ? `Raised today's new card limit for ${deck}.` : `Raised today's review limit for ${deck}.`), now);
+}
+
+/** One of Anki options' other groups saved (`savePresetMore`), recorded for Undo; `named` is the group's `named` (PRESET_GROUPS). */
+export async function savePresetMoreRecorded(store: NoteStore, deck: string, presetId: number, change: Partial<PresetMore>, named: string, refresh: () => Promise<void>, now: Date = new Date()) {
+  return recorded(store, {
+    label: `Change ${named}`,
+    franki: await broadScope(store),
+    ankiKeys: broadKeys(presetId),
+    onlyChanged: true,
+  }, () => savePresetMore(store, deck, presetId, change, refresh, now), () => `Saved the ${named}.`, now);
+}
+
+/** "This deck only" saved (`saveDeckOwn`), recorded for Undo with the cards its own retention rescheduled. */
+export async function saveDeckOwnRecorded(
+  store: NoteStore, deck: string, change: DeckOwnChange,
+  opts: { reschedule: boolean; refresh: () => Promise<void> }, now: Date = new Date(),
+) {
+  return recorded(store, {
+    label: "Change this deck's own settings",
+    franki: await broadScope(store),
+    ankiKeys: broadKeys(),
+    onlyChanged: true,
+  }, () => saveDeckOwn(store, deck, change, opts, now),
+  (r) => (r.rescheduled ? `Saved ${deck}'s own settings and rescheduled ${cards(r.rescheduled)}.` : `Saved ${deck}'s own settings.`), now);
+}
+
+const rescheduledLine = (n: number) => (n ? ` and rescheduled ${cards(n)}` : '');
+
+/** Moves a deck to another preset (`choosePreset`), recorded for Undo. */
+export async function choosePresetRecorded(store: NoteStore, deck: string, presetId: number, presetName: string, opts: { reschedule: boolean; refresh: () => Promise<void> }, now: Date = new Date()) {
+  return recorded(store, { label: 'Change preset', franki: await broadScope(store), ankiKeys: presetsKeys(), onlyChanged: true },
+    () => choosePreset(store, deck, presetId, opts, now), (r) => `${deck} uses "${presetName}" now${rescheduledLine(r.rescheduled)}.`, now);
+}
+
+/** A new preset (Anki's defaults, or a copy) that `deck` moves to (`newPreset`), recorded for Undo. */
+export async function newPresetRecorded(store: NoteStore, deck: string, name: string, cloneOf: number | null, opts: { reschedule: boolean; refresh: () => Promise<void> }, now: Date = new Date()) {
+  return recorded(store, { label: cloneOf === null ? 'New preset' : 'Clone preset', franki: await broadScope(store), ankiKeys: presetsKeys(), onlyChanged: true },
+    () => newPreset(store, deck, name, cloneOf, opts, now), (r) => `Made "${name.trim()}" for ${deck}${rescheduledLine(r.rescheduled)}.`, now);
+}
+
+/** Renames a preset (`renamePreset`), recorded for Undo. */
+export async function renamePresetRecorded(store: NoteStore, presetId: number, name: string, refresh: () => Promise<void>, now: Date = new Date()) {
+  return recorded(store, { label: 'Rename preset', franki: await broadScope(store), ankiKeys: async () => ({ deck_config: [[presetId]] }), onlyChanged: true },
+    () => renamePreset(store, presetId, name, refresh, now), () => `Renamed the preset "${name.trim()}".`, now);
+}
+
+/** "Use for subdecks" (`useForSubdecks`), recorded for Undo. */
+export async function useForSubdecksRecorded(store: NoteStore, deck: string, opts: { reschedule: boolean; refresh: () => Promise<void> }, now: Date = new Date()) {
+  return recorded(store, { label: 'Use for subdecks', franki: await broadScope(store), ankiKeys: presetsKeys(), onlyChanged: true },
+    () => useForSubdecks(store, deck, opts, now), (r) => `${r.decks === 1 ? '1 subdeck uses' : `${r.decks} subdecks use`} ${deck}'s preset now${rescheduledLine(r.rescheduled)}.`, now);
 }

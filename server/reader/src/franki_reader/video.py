@@ -1,25 +1,20 @@
 """Videos (docs/read-and-listen/architecture.md, "Videos"): a YouTube video's subtitles in the
-language, read as a text while the video plays. The app turns this on in Settings (off until then);
-the server contacts YouTube only when the learner adds a video.
+language, read as a text while the video plays. The app turns this on in Settings (off until then).
 
-The subtitles come through youtube-transcript-api, which reads them the way YouTube's own page does:
-an unofficial route that YouTube can change, so a failure says so plainly. Subtitles the channel
-wrote are used first, YouTube's automatic ones only when there are none, and the text says which.
-Each cue becomes a line with its times, except that cues too short to read alone (an automatic
-subtitle's fragments) are joined until a line is long enough or a sentence ends. The title and the
-channel come from YouTube's oEmbed. Nothing here grades a card or writes the collection.
+The phone reads the subtitles from YouTube itself (src/reader/youtubeCaptions.ts) and sends them
+with the link: YouTube refuses a server's address, so the server never contacts YouTube. Subtitles
+the channel wrote are used first, YouTube's automatic ones only when there are none, and the text
+says which. Each cue becomes a line with its times, except that cues too short to read alone (an
+automatic subtitle's fragments) are joined until a line is long enough or a sentence ends. Nothing
+here grades a card or writes the collection.
 """
 
-import asyncio
 import html
 import re
-from collections.abc import Callable, Coroutine, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any
 
-import httpx
-
-from franki_reader.languages import LANGUAGES, Code
+from franki_reader.languages import Code
 
 # The longest video added at once, in seconds of subtitles: a long talk. Longer is refused.
 MAX_SECONDS = 60 * 60
@@ -42,6 +37,7 @@ _LINKS = (
 )
 # Sound cues and speaker marks automatic and some written subtitles carry: [Music], (laughs), ♪, >>.
 _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|[♪♫]+|^\s*>>\s*|\s>>\s")
+_TAGS = re.compile(r"<[^>]*>")
 _SENTENCE_END = re.compile(r"[.!?…。！？]['\"”’»)\]」』]*$")
 # YouTube's codes for each language, the first the most usual. Norwegian is "no" as often as "nb".
 _CODES: dict[Code, tuple[str, ...]] = {"nb": ("nb", "no", "nn")}
@@ -70,9 +66,6 @@ class Captions:
     @property
     def seconds(self) -> int:
         return round(self.cues[-1].end_ms / 1000) if self.cues else 0
-
-
-FetchCaptions = Callable[[str, Code], Coroutine[Any, Any, Captions]]
 
 
 def video_id(link: str) -> str | None:
@@ -152,64 +145,18 @@ def checked(captions: Captions) -> Captions:
     return captions
 
 
-def youtube_captions(client: httpx.AsyncClient, user_agent: str) -> FetchCaptions:
-    """Fetches a video's subtitles in the language from YouTube, and its title and channel."""
-
-    async def fetch(video: str, language: Code) -> Captions:
-        from youtube_transcript_api import YouTubeTranscriptApi
-        from youtube_transcript_api._errors import (
-            CouldNotRetrieveTranscript,
-            IpBlocked,
-            RequestBlocked,
-            TranscriptsDisabled,
-            VideoUnavailable,
-        )
-
-        name = LANGUAGES[language].name
-
-        def read() -> tuple[bool, list[tuple[float, float, str]]]:
-            listed = list(YouTubeTranscriptApi().list(video))
-            own = [t for t in listed if matches(t.language_code, language)]
-            chosen = sorted(own, key=lambda t: t.is_generated)
-            if not chosen:
-                raise VideoRefused(
-                    f"This video has no {name} subtitles, so there's nothing to read along with."
-                )
-            fetched = chosen[0].fetch()
-            return chosen[0].is_generated, [(s.start, s.duration, s.text) for s in fetched]
-
-        try:
-            generated, raw = await asyncio.to_thread(read)
-        except VideoRefused:
-            raise
-        except (RequestBlocked, IpBlocked) as e:
-            raise VideoRefused(
-                "YouTube refused to give your server the subtitles. It sometimes blocks servers;"
-                " try again later."
-            ) from e
-        except TranscriptsDisabled as e:
-            raise VideoRefused("This video has subtitles turned off.") from e
-        except VideoUnavailable as e:
-            raise VideoRefused("YouTube says this video isn't available.") from e
-        except CouldNotRetrieveTranscript as e:
-            raise VideoRefused(
-                "Couldn't get this video's subtitles from YouTube. Try again, or try another video."
-            ) from e
-        title, channel = "", ""
-        try:
-            got = await client.get(
-                "https://www.youtube.com/oembed",
-                params={"url": f"https://www.youtube.com/watch?v={video}", "format": "json"},
-                headers={"User-Agent": user_agent},
-                timeout=15,
-            )
-            if got.status_code == 200:
-                body = got.json()
-                title, channel = str(body.get("title", "")), str(body.get("author_name", ""))
-        except (httpx.HTTPError, ValueError):
-            pass  # the title is a nicety: the subtitles are what's needed
-        return Captions(
-            video, title.strip() or "A video", channel.strip(), generated, tuple(timed(raw))
-        )
-
-    return fetch
+def from_phone(
+    video: str,
+    title: str,
+    channel: str,
+    generated: bool,
+    cues: Iterable[tuple[float, float, str]],
+) -> Captions:
+    """The subtitles the phone read from YouTube as `Captions`. Cue text arrives as YouTube wrote it,
+    entities and any <i> marks included, so it's read here the way a cue always is."""
+    plain = (
+        (start, duration, _TAGS.sub("", html.unescape(text))) for start, duration, text in cues
+    )
+    return Captions(
+        video, title.strip() or "A video", channel.strip(), generated, tuple(timed(plain))
+    )

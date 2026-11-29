@@ -406,6 +406,16 @@ export function replayScript(first: string[]): string {
   return `window.replay && window.replay(${JSON.stringify(first)}); true;`;
 }
 
+/** A page's message that one of its sounds started or ended (cardDocument's playSound), or undefined for any other. */
+export function pageAudioMessage(data: string): 'start' | 'end' | undefined {
+  try {
+    const a = JSON.parse(data)?.audio;
+    return a === 'start' || a === 'end' ? a : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** What the app runs in a page to play the sound a play button asked for (`soundTapped`). */
 export function playSoundScript(file: string): string {
   return `window.playSound && window.playSound(${JSON.stringify(file)}); true;`;
@@ -526,7 +536,16 @@ ${opts.font ? cardFontCss(opts.font.id, opts.font.base) : ''}
 <body class="card card${opts.ord + 1}${night}"><div id="qa" style="width:100%${math ? ';opacity:0' : ''}">${ttsButtons(soundButtons(holdMediaAutoplay(html)))}</div>
 <script>
 var player = null;
-function playSound(file) { if (player) player.pause(); player = new Audio(file); player.play(); }
+// Each sound's start and end go to the app (\`pageAudioMessage\`), for Auto Advance's "Wait for audio".
+function postAudio(state) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ audio: state })); }
+function playSound(file) {
+  if (player) player.pause();
+  player = new Audio(file);
+  player.addEventListener('playing', function () { postAudio('start'); });
+  player.addEventListener('pause', function () { postAudio('end'); });
+  player.addEventListener('ended', function () { postAudio('end'); });
+  player.play();
+}
 window.playSound = playSound;
 function tapSound(file) { if (player) player.pause(); if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ sound: file })); else playSound(file); }
 function speakTts(i) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ tts: i })); }

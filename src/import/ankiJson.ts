@@ -1,3 +1,4 @@
+import { autoAdvanceOf } from '../core/autoAdvance';
 import { isOmnilanguage, makeCards } from '../core/cards';
 import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { addCalendarDays, dayKeyOf } from '../core/day';
@@ -101,6 +102,8 @@ export interface AnkiDeckConfig {
   /** Whether a card's sounds play on their own when a side is shown (Anki's "Don't play audio automatically", inverted). */
   autoplay?: boolean;
   replayQuestion?: boolean;
+  /** Auto Advance's settings, as Anki numbers its actions (`AutoAdvance` reads them). */
+  autoAdvance?: { questionSecs: number; answerSecs: number; questionAction: number; answerAction: number; waitForAudio: boolean };
   /** Anki's "Maximum answer seconds": the most time one answer records. */
   maxAnswerSecs?: number;
   /** Anki's "Show answer timer" and "Stop timer on answer". */
@@ -163,6 +166,7 @@ export function deckParamsFromConfigs(configs: Record<string, AnkiDeckConfig>, d
       easyDays: c.easyDays?.length ? c.easyDays : undefined,
       autoplay: c.autoplay,
       replayQuestion: c.replayQuestion,
+      ...(c.autoAdvance && (c.autoAdvance.questionSecs > 0 || c.autoAdvance.answerSecs > 0) ? { autoAdvance: autoAdvanceOf(c.autoAdvance) } : {}),
       maxAnswerSecs: c.maxAnswerSecs,
       ...(c.showTimer ? { showTimer: true } : {}),
       ...(c.stopTimerOnAnswer ? { stopTimerOnAnswer: true } : {}),
