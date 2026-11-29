@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { FRAMES, frameSaying, frameView, framesIn, builtinFrameIds } from '../../src/tools/frames';
-import { applyUserFrames, fromTyped, makeUserFrameId, mergeUserFrames, parseUserFrames, patternProblems, toTyped, userFrameProblems, type UserFrame } from '../../src/tools/userFrames';
+import { applyUserFrames, frameCheckRequest, fromTyped, makeUserFrameId, mergeUserFrames, parseUserFrames, patternProblems, toTyped, userFrameProblems, type UserFrame } from '../../src/tools/userFrames';
 import { DRILL_STEPS, FRAMES_STEPS, frameSections, skillDrafts, skillGroups } from '../../src/tools/skills';
 
 const SEE: UserFrame = {
@@ -147,5 +147,19 @@ describe('how the English words the slot, and which form of the word', () => {
   it('reads a frame saved with the old participle flag as the participle form', () => {
     const { frames } = parseUserFrames({ frames: [{ ...base, participle: true }] });
     expect(frames.frames[0].inflect).toBe('participle');
+  });
+});
+
+describe('what Claude is asked about a pattern', () => {
+  it('sends the pattern and the English as typed, with the kinds of word that fill the gap', () => {
+    expect(frameCheckRequest('th', ' Can I have ___? ', ' ขอ___หน่อย ', ['food', 'thing'])).toEqual({
+      kind: 'frame', language: 'th', attempt: 'ขอ___หน่อย', english: 'Can I have ___?', meaning: 'food and drink, thing',
+    });
+    expect(frameCheckRequest('th', 'Hi ___.', 'สวัสดี___', [])?.meaning).toBe('any word');
+  });
+  it('asks nothing until both have their gap once', () => {
+    expect(frameCheckRequest('th', 'Can I have ___?', 'ขอหน่อย', ['food'])).toBeUndefined();
+    expect(frameCheckRequest('th', 'Can I have it?', 'ขอ___หน่อย', ['food'])).toBeUndefined();
+    expect(frameCheckRequest('th', 'Can I have ___?', 'ขอ___หน่อย___', ['food'])).toBeUndefined();
   });
 });

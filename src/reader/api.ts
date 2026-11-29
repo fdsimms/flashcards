@@ -235,7 +235,9 @@ export type WritingCheck = { verdict: WritingVerdict; corrected: string; english
 export type RetellCheck = WritingCheck & { words: { word: string; english: string; line: number }[]; left_out: string };
 export type WritingRequest =
   | { kind: 'sentence'; language: Language; attempt: string; word: string; meaning: string }
-  | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string };
+  | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string }
+  // A sentence pattern with ___ where a word goes (New frame): `meaning` names the kinds of word that fill it.
+  | { kind: 'frame'; language: Language; attempt: string; english: string; meaning: string };
 // A native speaker's recording of a word, found on Wikimedia Commons (server/reader routes/native.py).
 export type NativeRecordingFound = Schemas['NativeRecordingOut'];
 export type NativeFind = Schemas['NativeFindOut'];

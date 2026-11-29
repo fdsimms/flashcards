@@ -1,7 +1,7 @@
-import type { Language } from '../reader/api';
+import type { Language, WritingRequest } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
 import { ENGLISH_FORMS, type EnglishForm } from './englishVerbs';
-import { builtinFrames, FRAME_CATEGORIES, FRAME_THEMES, GAP, JAPANESE_FORM_LABELS, replaceFrames, type Frame, type FrameCategory, type FramePattern, type FrameThemeId, type SentenceKind } from './frames';
+import { builtinFrames, CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP, JAPANESE_FORM_LABELS, replaceFrames, type Frame, type FrameCategory, type FramePattern, type FrameThemeId, type SentenceKind } from './frames';
 
 /**
  * Frames the owner adds, kept in the Anki collection (src/anki/userFrames.ts) so the phone and the MCP see the same.
@@ -189,4 +189,15 @@ export function mergeUserFrames(user: UserFrames): { frames: Frame[]; patterns: 
 export function applyUserFrames(user: UserFrames = NO_USER_FRAMES): void {
   const merged = mergeUserFrames(user);
   replaceFrames(merged.frames, merged.patterns);
+}
+
+/**
+ * What Claude is asked to judge about a pattern being written (New frame, Check with Claude): the pattern and the English as typed,
+ * with ___ where the word goes, and the kinds of word that fill it. None until both have their gap, so nothing is sent that
+ * `patternProblems` would refuse.
+ */
+export function frameCheckRequest(language: Language, english: string, pattern: string, slot: readonly FrameCategory[]): Extract<WritingRequest, { kind: 'frame' }> | undefined {
+  if (count(pattern, SLOT_MARK) !== 1 || count(english, SLOT_MARK) !== 1) return undefined;
+  const kinds = slot.length ? slot.map((c) => CATEGORY_LABELS[c]).join(', ') : 'any word';
+  return { kind: 'frame', language, attempt: pattern.trim(), english: english.trim(), meaning: kinds };
 }
