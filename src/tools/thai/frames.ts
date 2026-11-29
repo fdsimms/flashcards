@@ -49,6 +49,18 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'done-yet': { text: '_หรือยัง', roman: '_ rǔue-yang' },
   // The slot is only an example word: what is drilled is the question, and any word fits it.
   'call-in-thai': { text: 'ภาษาไทยเรียก_ว่าอะไร', roman: 'phaa-sǎa-thai rîiak _ wâa à-rai' },
+  // Grammar words. Verb slots (a bare verb after the word), in everyday polite speech: ได้ after the verb is "can", ต้อง before it is "must".
+  'just': { text: 'เพิ่ง_', roman: 'phə̂ng _' },
+  'almost': { text: 'เกือบ_', roman: 'gùeap _' },
+  'dont': { text: 'อย่า_', roman: 'yàa _' },
+  'going-to': { text: 'จะ_', roman: 'jà _' },
+  'planning': { text: 'ว่าจะ_', roman: 'wâa jà _' },
+  'can': { text: '_ได้', roman: '_ dâai' },
+  'need-to': { text: 'ต้อง_', roman: 'dtâwng _' },
+  'might': { text: 'อาจจะ_', roman: 'àat jà _' },
+  'also': { text: '_เหมือนกัน', roman: '_ mǔean-gan' },
+  'myself': { text: '_เอง', roman: '_ eeng' },
+  'add-too': { text: 'ขอ_ด้วย', roman: 'khǎaw _ dûai' },
 };
 
 /** The endings of the Thai polite-ending setting (Settings, Lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */

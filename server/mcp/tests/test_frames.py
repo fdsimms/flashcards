@@ -24,7 +24,7 @@ def test_the_catalog_is_the_apps_frames():
     assert "go-to" in ids and len(ids) == len(set(ids)) and len(ids) >= 27
     assert set(frames.CATALOG["patterns"]) >= {"th", "ja"}
     assert frames.GAP == "_" and frames.SLOT_MARK == "___"
-    assert set(frames.THEMES) == {"order", "go", "help", "people", "describe", "time"}
+    assert set(frames.THEMES) == {"order", "go", "help", "people", "describe", "time", "grammar"}
     assert "person" in frames.CATEGORIES and "none" not in frames.CATEGORIES
 
 

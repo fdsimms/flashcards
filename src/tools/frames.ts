@@ -56,6 +56,7 @@ export const FRAME_THEMES = [
   { id: 'people', title: 'People and feelings' },
   { id: 'describe', title: 'Describing' },
   { id: 'time', title: 'Time' },
+  { id: 'grammar', title: 'Grammar words' },
 ] as const;
 export type FrameThemeId = (typeof FRAME_THEMES)[number]['id'];
 
@@ -109,6 +110,19 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'last', theme: 'time', english: 'Last {}.', slot: ['time'], kind: 'statement' },
   { id: 'done-yet', theme: 'help', english: 'Have you {} yet?', slot: ['task', 'action'], kind: 'question', verb: true, participle: true },
   { id: 'call-in-thai', theme: 'help', english: 'What do you call the {} in Thai?', slot: ['thing', 'food', 'place'], kind: 'question' },
+  // Grammar words: the small words (just, almost, don't, can, need to) that are hard to learn alone, drilled around a verb from the deck.
+  // The English is worded so a bare verb or a past participle fits the slot; -ing and -er forms have no flag yet, so "still" and "more" are left out.
+  { id: 'just', theme: 'grammar', english: "I've just {}.", slot: ['action', 'task'], kind: 'statement', verb: true, participle: true },
+  { id: 'almost', theme: 'grammar', english: "I've almost {}.", slot: ['action', 'task'], kind: 'statement', verb: true, participle: true },
+  { id: 'dont', theme: 'grammar', english: "Don't {}.", slot: ['action'], kind: 'statement', verb: true },
+  { id: 'going-to', theme: 'grammar', english: "I'm going to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'planning', theme: 'grammar', english: "I'm planning to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'can', theme: 'grammar', english: 'I can {}.', slot: ['action'], kind: 'statement', verb: true },
+  { id: 'need-to', theme: 'grammar', english: 'I need to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'might', theme: 'grammar', english: 'I might {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'also', theme: 'grammar', english: 'I {} too.', slot: ['action'], kind: 'statement', verb: true },
+  { id: 'myself', theme: 'grammar', english: "I'll {} it myself.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'add-too', theme: 'grammar', english: "I'd like {} too.", slot: ['thing', 'food'], kind: 'statement' },
 ];
 
 /**

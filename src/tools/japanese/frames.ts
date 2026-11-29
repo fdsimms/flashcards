@@ -31,4 +31,9 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'worried': { text: '_のことが心配です', roman: '_のことがしんぱいです' },
   // "I'm lonely without ___": 寂しい is the word for missing someone who isn't there.
   'miss': { text: '_がいなくて寂しいです', roman: '_がいなくてさびしいです' },
+  // Grammar words. A verb here is in its dictionary form, so only the patterns that take it as it is are written (つもり, こと, 必要, かもしれない).
+  'planning': { text: '_つもりです', roman: '_つもりです' },
+  'can': { text: '_ことができます', roman: '_ことができます' },
+  'need-to': { text: '_必要があります', roman: '_ひつようがあります' },
+  'might': { text: '_かもしれません', roman: '_かもしれません' },
 };
