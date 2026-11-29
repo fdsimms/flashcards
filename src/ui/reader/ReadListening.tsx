@@ -188,7 +188,7 @@ export function ReadListening({ voices, onVoices }: {
           footer={(
             <Help>
               Adds A video to New text: share a YouTube video to Franki or paste its link, and read its subtitles under it
-              as it plays. Your server asks YouTube for the subtitles, and the video plays in YouTube's own player, with its
+              as it plays. Your iPhone asks YouTube for the subtitles and sends them to your server, and the video plays in YouTube's own player, with its
               ads. YouTube can change how its subtitles are read, so a video may sometimes fail to add.
             </Help>
           )}
