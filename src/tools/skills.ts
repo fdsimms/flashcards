@@ -642,7 +642,17 @@ export interface SkillCardState {
   paused?: boolean;
   /** Stopped or covered (`setAsideOf`): it stays suspended whatever the ladder or its words say. */
   setAside?: SetAside;
+  /** Never reviewed yet (a new card): a frames card released but not yet started holds a place in `FRAMES_AT_ONCE`. */
+  fresh?: boolean;
 }
+
+/**
+ * How many frames cards a language may have released and not yet started at a time. Frames depend on nothing but the
+ * deck's words, so without this every one of them would be released in the first session and arrive as ten new cards
+ * together. A new one is released once one of these has been reviewed, so the pace follows the learner's own studying
+ * and needs no day counter.
+ */
+export const FRAMES_AT_ONCE = 2;
 
 /**
  * The suspended cards to release: a step whose step before, in the same language, has settled, or a
@@ -650,13 +660,25 @@ export interface SkillCardState {
  */
 export function releasable(cards: readonly SkillCardState[]): string[] {
   const settled = new Set(cards.filter((c) => c.settled).map((c) => `${c.language}|${c.stepId}`));
-  return cards.filter((c) => {
+  const ready = cards.filter((c) => {
     if (!c.suspended || c.paused || c.setAside || c.missing?.length) return false;
     const step = drillStep(c.stepId);
     if (!step) return false;
     if (step.after) return settled.has(`${c.language}|${step.after}`);
     return stepNeeds(step.id, c.language).length > 0;
-  }).map((c) => c.id);
+  });
+  // Frames come a few at a time, in the order of `FRAMES`, after the ones already released and not yet started.
+  const isFrames = (c: SkillCardState) => drillStep(c.stepId)?.group === 'frames';
+  const used = new Map<string, number>();
+  for (const c of cards) if (isFrames(c) && !c.suspended && c.fresh && !c.paused && !c.setAside) used.set(c.language, (used.get(c.language) ?? 0) + 1);
+  const order = (c: SkillCardState) => DRILL_STEPS.findIndex((s) => s.id === c.stepId);
+  const allowed = new Set<string>();
+  for (const c of ready.filter(isFrames).sort((a, b) => order(a) - order(b))) {
+    if ((used.get(c.language) ?? 0) >= FRAMES_AT_ONCE) continue;
+    used.set(c.language, (used.get(c.language) ?? 0) + 1);
+    allowed.add(c.id);
+  }
+  return ready.filter((c) => !isFrames(c) || allowed.has(c.id)).map((c) => c.id);
 }
 
 /**
@@ -775,6 +797,8 @@ export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
       }
       if (aside === 'stopped') return [{ title: step.title, detail: 'Stopped', locked: false, ...(card.noteId ? { action: { kind: 'start' as const, noteId: card.noteId } } : {}) }];
       if (card.suspended && card.missing?.length) return [{ title: step.title, detail: `Starts once you know ${card.missing.join(', ')} well`, locked: true }];
+      // A frames card with enough words waits only for its turn: a couple start at a time (`FRAMES_AT_ONCE`).
+      if (card.suspended && group === 'frames') return [{ title: step.title, detail: 'Starts once you have reviewed the frames before it', locked: true }];
       if (card.suspended) return [{ title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true }];
       if (!card.started) return [{ title: step.title, detail: 'Not started yet', locked: false }];
       if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return [{ title: step.title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } }];
