@@ -115,6 +115,16 @@ async def test_filing_again_moves_nothing_and_leaves_a_tiers_own_limit_alone(cm,
         assert (await call(c, "get_fsrs_settings", deck="Español::Tier 2"))["new_per_day"] != 7
 
 
+async def test_a_gather_order_reaches_the_tier_presets(cm, desktop):
+    omni(desktop)
+    async with client_for(cm) as c:
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        out = await call(c, "set_fsrs_settings", deck="Español", new_card_gather_order="Ascending position")
+        assert len(out["tier_presets_changed"]) == 3
+        for deck in ("Español", "Español::Tier 1", "Español::Tier 3"):
+            assert (await call(c, "get_fsrs_settings", deck=deck))["new_card_gather_order"] == "Ascending position"
+
+
 async def call_tune(cm, deck: str, retention: float) -> None:
     def run(col):
         conf = col.decks.config_dict_for_deck_id(col.decks.id_for_name(deck))
