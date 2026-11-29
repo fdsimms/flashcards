@@ -1,6 +1,7 @@
-import { Stack, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import type { SearchBarCommands } from 'react-native-screens';
 import type { NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded } from '../anki/changeUndo';
 import { browseProblem, parseSearch, readsAnswers } from '../core/ankiSearch';
@@ -29,6 +30,7 @@ import { BrowseNotePanel } from './BrowseNotePanel';
 import { useBrowseActions } from './BrowseActions';
 import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
+import { keepBrowseScope, scopeLabel } from './browseScope';
 import type { UndoState } from './useUndo';
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../core/wide';
 import { withThaiLineHeight } from '../core/script';
@@ -49,7 +51,7 @@ const SYNTAX_HINT = 'Search also takes Anki\'s syntax, e.g. deck:Polski, tag:ver
  * On a window wide enough for a panel beside the list (`sidePanelFits`), a tap picks the note and
  * shows it there instead (BrowseNotePanel.tsx), with Edit note to open the editor.
  */
-export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { repo: NoteStore & Pick<AnkiLink, 'ankiReviewLog' | 'ankiDecks'>; /** The app's Undo (useUndo.ts): deletes made here join it, and it shows in the header. */ undo: UndoState; onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void; /** Opens Card info on one of the picked note's cards (the wide window's panel). */ onCardInfo: (cardId: string) => void; initialDeck: string | null }) {
+export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initialQuery }: { repo: NoteStore & Pick<AnkiLink, 'ankiReviewLog' | 'ankiDecks'>; /** The app's Undo (useUndo.ts): deletes made here join it, and it shows in the header. */ undo: UndoState; onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void; /** Opens Card info on one of the picked note's cards (the wide window's panel). */ onCardInfo: (cardId: string) => void; initialDeck: string | null; /** A search to open with (the Tags page's Browse notes). */ initialQuery?: string }) {
   const { bottomPadding } = useKeyboardScroll();
   const c = useTheme();
   const [notes, setNotes] = useState<Note[] | null>(null);
@@ -57,7 +59,10 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { re
   const [cards, setCards] = useState<{ byNote: Map<string, Card[]>; now: Date; dayStartsAtHour: number; flagLabels?: Record<string, string>; retrievabilityOf: (card: Card) => number | undefined } | null>(null);
   // Every card's answers, read only once a search asks for them (`rated:`): Anki's review log and Franki's own.
   const [answers, setAnswers] = useState<Map<string, { at: number; ease: number }[]> | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery ?? '');
+  const searchBar = useRef<SearchBarCommands>(null);
+  // The search it opened with shows in the bar too.
+  useEffect(() => { if (initialQuery) searchBar.current?.setText(initialQuery); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [scope, setScope] = useState<string | null>(initialDeck);
   const [filter, setFilter] = useState<NoteFilter | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +88,12 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { re
   }, [repo]);
   // Loaded again after an Undo or Redo, which may put notes back or take them away.
   useEffect(() => { load(); }, [load, undo.version]);
+  // Back from a tool that changed notes (Find and Replace, Find Duplicates, Tags), it's read again.
+  const shown = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (shown.current) load();
+    shown.current = true;
+  }, [load]));
 
   const parsedQuery = useMemo(() => parseSearch(query), [query]);
   const wantsAnswers = parsedQuery.ok && readsAnswers(parsedQuery.node);
@@ -189,11 +200,18 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck }: { re
               onPress={() => { haptic.tap(); router.push({ pathname: '/filtered-deck', params: { search: browseSearch(query, scope, filter) } }); }}
             />
           ) : null}
+          {!sel.selecting ? (
+            <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="Browse tools">
+              <Stack.Toolbar.MenuAction icon="magnifyingglass" disabled={!found.length} onPress={() => router.push({ pathname: '/find-replace', params: { scope: keepBrowseScope(foundIds, scopeLabel(found.length, false)) } })}>Find and Replace</Stack.Toolbar.MenuAction>
+              <Stack.Toolbar.MenuAction icon="square.on.square" disabled={!found.length} onPress={() => router.push({ pathname: '/find-duplicates', params: { scope: keepBrowseScope(foundIds, scopeLabel(found.length, false)) } })}>Find Duplicates</Stack.Toolbar.MenuAction>
+              <Stack.Toolbar.MenuAction icon="tag" onPress={() => router.push('/tags')}>Tags</Stack.Toolbar.MenuAction>
+            </Stack.Toolbar.Menu>
+          ) : null}
           {!sel.selecting ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Add a note" onPress={() => edit({ deck: scope })} /> : null}
         </Stack.Toolbar>
       }
     >
-      <Stack.SearchBar placeholder="Words, or e.g. deck:Polski is:due" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
+      <Stack.SearchBar ref={searchBar} placeholder="Words, or e.g. deck:Polski is:due" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
       <FlatList
         data={found}
         keyExtractor={(n) => n.id}

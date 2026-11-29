@@ -1,0 +1,3027 @@
+{
+ "notes": [
+  {
+   "fields": [
+    "kot",
+    "cat; a pet"
+   ],
+   "tags": [
+    "animals",
+    "Polski::nouns"
+   ]
+  },
+  {
+   "fields": [
+    "Kot",
+    "<b>cat</b> (formal)"
+   ],
+   "tags": [
+    "animals::pets",
+    "dupe"
+   ]
+  },
+  {
+   "fields": [
+    "pies",
+    "dog $5"
+   ],
+   "tags": [
+    "Animals::pets::dogs",
+    "travel"
+   ]
+  },
+  {
+   "fields": [
+    "chcę",
+    "I want; chcę"
+   ],
+   "tags": [
+    "verbs",
+    "Polski::verbs"
+   ]
+  },
+  {
+   "fields": [
+    "kot",
+    "cat [sound:kot.mp3]"
+   ],
+   "tags": [
+    "polski::nouns"
+   ]
+  },
+  {
+   "fields": [
+    "ká",
+    "café"
+   ],
+   "tags": [
+    "accent"
+   ]
+  },
+  {
+   "fields": [
+    "",
+    "nothing on the front"
+   ],
+   "tags": []
+  },
+  {
+   "fields": [
+    "one two two",
+    "x1y22z333"
+   ],
+   "tags": [
+    "numbers",
+    "numbers::big"
+   ]
+  }
+ ],
+ "registered": [
+  "Polski::nouns",
+  "Polski::verbs",
+  "a1",
+  "accent",
+  "animals",
+  "animals::pets",
+  "animals::pets::dogs",
+  "dupe",
+  "noun",
+  "numbers",
+  "numbers::big",
+  "orphan::child",
+  "stale",
+  "travel",
+  "verbs"
+ ],
+ "nids": [
+  1795917412073,
+  1795917412074,
+  1795917412075,
+  1795917412076,
+  1795917412077,
+  1795917412078,
+  1795917412079,
+  1795917412080
+ ],
+ "setup": [
+  "DELETE FROM tags",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('a1', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('accent', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('animals', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('animals::pets', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('animals::pets::dogs', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('dupe', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('noun', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('numbers', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('numbers::big', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('orphan::child', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('Polski::nouns', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('Polski::verbs', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('stale', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('travel', -1, 1, NULL)",
+  "INSERT INTO tags (tag, usn, collapsed, config) VALUES ('verbs', -1, 1, NULL)",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412073, 'm:EJj]z1x>', 1794408857890, 1795917412, -1, ' animals Polski::nouns ', 'kot\u001fcat; a pet', 'kot', 2666416138, 0, '')",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412074, 'r>!i7ev>/O', 1794408857890, 1795917412, -1, ' animals::pets dupe ', 'Kot\u001f<b>cat</b> (formal)', 'Kot', 2699414913, 0, '')",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412075, 'AKOQr,m1cj', 1794408857890, 1795917412, -1, ' animals::pets::dogs travel ', 'pies\u001fdog $5', 'pies', 2036238578, 0, '')",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412076, 'F=O=-7>Q)}', 1794408857890, 1795917412, -1, ' Polski::verbs verbs ', 'chcę\u001fI want; chcę', 'chcę', 923214228, 0, '')",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412077, 'c,vzR%s00A', 1794408857890, 1795917412, -1, ' Polski::nouns ', 'kot\u001fcat [sound:kot.mp3]', 'kot', 2666416138, 0, '')",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412078, 'r2{6N/At$`', 1794408857890, 1795917412, -1, ' accent ', 'ká\u001fcafé', 'ká', 2698834086, 0, '')",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412079, 'Ee^W7#cQGL', 1794408857890, 1795917412, -1, '', '\u001fnothing on the front', '', 3661210606, 0, '')",
+  "INSERT INTO notes (id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data) VALUES (1795917412080, 'Nz@GjI%tBw', 1794408857890, 1795917412, -1, ' numbers numbers::big ', 'one two two\u001fx1y22z333', 'one two two', 4085522238, 0, '')"
+ ],
+ "cases": [
+  {
+   "name": "replace 'kot' with 'KOT'",
+   "kind": "fields",
+   "find": "kot",
+   "replace": "KOT",
+   "regex": false,
+   "matchCase": false,
+   "field": null,
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "KOT",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "KOT",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "KOT",
+      "cat [sound:KOT.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'kot' with 'KOT' (match case)",
+   "kind": "fields",
+   "find": "kot",
+   "replace": "KOT",
+   "regex": false,
+   "matchCase": true,
+   "field": null,
+   "count": 2,
+   "notes": [
+    {
+     "fields": [
+      "KOT",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "KOT",
+      "cat [sound:KOT.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'cat' with 'dog' in Back",
+   "kind": "fields",
+   "find": "cat",
+   "replace": "dog",
+   "regex": false,
+   "matchCase": false,
+   "field": "Back",
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "dog; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>dog</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "dog [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'cat' with 'dog' in Front",
+   "kind": "fields",
+   "find": "cat",
+   "replace": "dog",
+   "regex": false,
+   "matchCase": false,
+   "field": "Front",
+   "count": 0,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '$5' with '$10'",
+   "kind": "fields",
+   "find": "$5",
+   "replace": "$10",
+   "regex": false,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $10"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '(\\\\w+);' with '[$1]' (regex)",
+   "kind": "fields",
+   "find": "(\\w+);",
+   "replace": "[$1]",
+   "regex": true,
+   "matchCase": false,
+   "field": null,
+   "count": 2,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "[cat] a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I [want] chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '(?P<n>\\\\d+)' with '<${n}>' (regex) in Back",
+   "kind": "fields",
+   "find": "(?P<n>\\d+)",
+   "replace": "<${n}>",
+   "regex": true,
+   "matchCase": false,
+   "field": "Back",
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $<5>"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp<3>]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x<1>y<22>z<333>"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '(\\\\d)(\\\\d)' with '$2$1' (regex)",
+   "kind": "fields",
+   "find": "(\\d)(\\d)",
+   "replace": "$2$1",
+   "regex": true,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'chcę' with 'chce'",
+   "kind": "fields",
+   "find": "chcę",
+   "replace": "chce",
+   "regex": false,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chce",
+      "I want; chce"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'ká' with 'KA'",
+   "kind": "fields",
+   "find": "ká",
+   "replace": "KA",
+   "regex": false,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "KA",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '<b>' with ''",
+   "kind": "fields",
+   "find": "<b>",
+   "replace": "",
+   "regex": false,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'two' with '$$' (regex)",
+   "kind": "fields",
+   "find": "two",
+   "replace": "$$",
+   "regex": true,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one $ $",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '^' with '> ' (regex) in Front",
+   "kind": "fields",
+   "find": "^",
+   "replace": "> ",
+   "regex": true,
+   "matchCase": false,
+   "field": "Front",
+   "count": 8,
+   "notes": [
+    {
+     "fields": [
+      "> kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "> Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "> pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "> chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "> kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "> ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "> ",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "> one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '(\\\\w+)ę' with '<$1>' (regex)",
+   "kind": "fields",
+   "find": "(\\w+)ę",
+   "replace": "<$1>",
+   "regex": true,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "<chc>",
+      "I want; <chc>"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '\\\\bchc\\\\w' with 'X' (regex)",
+   "kind": "fields",
+   "find": "\\bchc\\w",
+   "replace": "X",
+   "regex": true,
+   "matchCase": false,
+   "field": null,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "X",
+      "I want; X"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '[\\\\w-]+;' with 'W;' (regex) in Back",
+   "kind": "fields",
+   "find": "[\\w-]+;",
+   "replace": "W;",
+   "regex": true,
+   "matchCase": false,
+   "field": "Back",
+   "count": 2,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "W; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I W; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '(?i)KOT' with 'kot!' (regex) (match case) in Front",
+   "kind": "fields",
+   "find": "(?i)KOT",
+   "replace": "kot!",
+   "regex": true,
+   "matchCase": true,
+   "field": "Front",
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot!",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "kot!",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot!",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'animals' with 'fauna' in tags",
+   "kind": "tags",
+   "find": "animals",
+   "replace": "fauna",
+   "regex": false,
+   "matchCase": false,
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "fauna",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "dupe",
+      "fauna::pets"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "fauna::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "fauna",
+    "fauna::pets",
+    "fauna::pets::dogs",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace 'Polski' with 'pl' in tags (match case)",
+   "kind": "tags",
+   "find": "Polski",
+   "replace": "pl",
+   "regex": false,
+   "matchCase": true,
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "pl::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "pl::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "pl::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "pl::nouns",
+    "pl::verbs",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "replace '^(\\\\w+)::' with 'x::$1::' in tags (regex)",
+   "kind": "tags",
+   "find": "^(\\w+)::",
+   "replace": "x::$1::",
+   "regex": true,
+   "matchCase": false,
+   "count": 6,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "x::Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "dupe",
+      "x::animals::pets"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "travel",
+      "x::animals::pets::dogs"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "verbs",
+      "x::Polski::verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "x::Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "x::numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs",
+    "x::Polski::nouns",
+    "x::Polski::verbs",
+    "x::animals::pets",
+    "x::animals::pets::dogs",
+    "x::numbers::big"
+   ]
+  },
+  {
+   "name": "replace 'travel' with '' in tags",
+   "kind": "tags",
+   "find": "travel",
+   "replace": "",
+   "regex": false,
+   "matchCase": false,
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "rename animals to fauna",
+   "kind": "rename",
+   "old": "animals",
+   "new": "fauna",
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "fauna",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "fauna::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "fauna::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "dupe",
+    "fauna",
+    "fauna::pets",
+    "fauna::pets::dogs",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "rename polski to Polish",
+   "kind": "rename",
+   "old": "polski",
+   "new": "Polish",
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polish::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polish::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polish::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polish::nouns",
+    "Polish::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "rename numbers::big to large",
+   "kind": "rename",
+   "old": "numbers::big",
+   "new": "large",
+   "count": 1,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "large"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "large",
+    "noun",
+    "numbers",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "rename animals::pets to pets",
+   "kind": "rename",
+   "old": "animals::pets",
+   "new": "pets",
+   "count": 2,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "pets",
+    "pets::dogs",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "remove animals",
+   "kind": "remove",
+   "tags": "animals",
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "remove polski::nouns numbers",
+   "kind": "remove",
+   "tags": "polski::nouns numbers",
+   "count": 3,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": []
+    }
+   ],
+   "registered": [
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "orphan::child",
+    "stale",
+    "travel",
+    "verbs"
+   ]
+  },
+  {
+   "name": "clear unused tags",
+   "kind": "clearUnused",
+   "count": 2,
+   "notes": [
+    {
+     "fields": [
+      "kot",
+      "cat; a pet"
+     ],
+     "tags": [
+      "animals",
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "Kot",
+      "<b>cat</b> (formal)"
+     ],
+     "tags": [
+      "animals::pets",
+      "dupe"
+     ]
+    },
+    {
+     "fields": [
+      "pies",
+      "dog $5"
+     ],
+     "tags": [
+      "animals::pets::dogs",
+      "travel"
+     ]
+    },
+    {
+     "fields": [
+      "chcę",
+      "I want; chcę"
+     ],
+     "tags": [
+      "Polski::verbs",
+      "verbs"
+     ]
+    },
+    {
+     "fields": [
+      "kot",
+      "cat [sound:kot.mp3]"
+     ],
+     "tags": [
+      "Polski::nouns"
+     ]
+    },
+    {
+     "fields": [
+      "ká",
+      "café"
+     ],
+     "tags": [
+      "accent"
+     ]
+    },
+    {
+     "fields": [
+      "",
+      "nothing on the front"
+     ],
+     "tags": []
+    },
+    {
+     "fields": [
+      "one two two",
+      "x1y22z333"
+     ],
+     "tags": [
+      "numbers",
+      "numbers::big"
+     ]
+    }
+   ],
+   "registered": [
+    "Polski::nouns",
+    "Polski::verbs",
+    "a1",
+    "accent",
+    "animals",
+    "animals::pets",
+    "animals::pets::dogs",
+    "dupe",
+    "noun",
+    "numbers",
+    "numbers::big",
+    "travel",
+    "verbs"
+   ]
+  }
+ ],
+ "duplicates": [
+  {
+   "field": "Front",
+   "groups": [
+    {
+     "value": "kot",
+     "notes": [
+      0,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "field": "back",
+   "groups": []
+  }
+ ]
+}

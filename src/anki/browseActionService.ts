@@ -37,7 +37,7 @@ const stateChange = (a: BulkAction): ((s: CardState) => CardState) | undefined =
 };
 
 /** The Anki note ids of Franki's notes, through their cards' Anki ids. */
-async function ankiNoteIds(store: NoteStore, cards: Card[]): Promise<Map<string, number>> {
+export async function ankiNoteIds(store: NoteStore, cards: Card[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   const withAnki = cards.filter((c) => c.ankiId);
   if (!withAnki.length || !(await store.keptCollection())) return out;
