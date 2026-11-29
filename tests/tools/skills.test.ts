@@ -108,6 +108,21 @@ describe('skill drills', () => {
 });
 
 
+describe('frame steps', () => {
+  it("never give two frames in a language the same title, which is the card's front Anki and the MCP match by", () => {
+    for (const language of new Set(FRAMES_STEPS.map((s) => s.language))) {
+      const titles = FRAMES_STEPS.filter((s) => s.language === language).map((s) => s.title);
+      expect(new Set(titles).size, language).toBe(titles.length);
+    }
+  });
+  it("leave the slot's article off, and keep it only where leaving it off would take another frame's title", () => {
+    const th = (id: string) => FRAMES_STEPS.find((s) => s.id === `frames-th-${id}`)?.title;
+    expect(th('where-is')).toBe('Where is ___?');
+    expect(th('more')).toBe("It's ___.");
+    expect(th('most')).toBe("It's the ___.");
+  });
+});
+
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
