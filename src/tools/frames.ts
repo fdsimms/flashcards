@@ -37,7 +37,11 @@ export const categoryTagOf = (value: string | undefined): string | undefined =>
   value === NO_CATEGORY || (FRAME_CATEGORIES as readonly string[]).includes(value ?? '') ? `${CATEGORY_TAG_PREFIX}${value}` : undefined;
 
 /** Which categories a note's tags put it in. */
-export const categoriesOf = (tags: readonly string[]): FrameCategory[] => FRAME_CATEGORIES.filter((c) => tags.includes(categoryTag(c)));
+export const categoriesOf = (tags: readonly string[]): FrameCategory[] => {
+  // Anki ignores a tag's case, so `Cat::Place` is the same tag as `cat::place`.
+  const lower = new Set(tags.map((t) => t.toLowerCase()));
+  return FRAME_CATEGORIES.filter((c) => lower.has(categoryTag(c)));
+};
 
 /** A question or a statement: the polite ending a language adds differs between them (Thai women's คะ and ค่ะ). */
 export type SentenceKind = 'question' | 'statement';
@@ -74,7 +78,7 @@ export const ENGLISH_SLOT = /(the |any )?\{\}/;
 /** A note's tag giving its English phrase when the meaning with the prompt's article reads wrong: `eng::some_water`, `eng::open_it`. Underscores are spaces. */
 export const ENGLISH_TAG_PREFIX = 'eng::';
 export const englishOverride = (tags: readonly string[]): string | undefined => {
-  const tag = tags.find((t) => t.startsWith(ENGLISH_TAG_PREFIX) && t.length > ENGLISH_TAG_PREFIX.length);
+  const tag = tags.find((t) => t.toLowerCase().startsWith(ENGLISH_TAG_PREFIX) && t.length > ENGLISH_TAG_PREFIX.length);
   return tag?.slice(ENGLISH_TAG_PREFIX.length).replace(/_/g, ' ');
 };
 
@@ -140,22 +144,43 @@ export interface FrameQuestion { frame: string; filler: FrameFiller }
 /** The words of `fillers` that fit a slot taking `slot`. */
 export const fillersFor = (fillers: readonly FrameFiller[], slot: readonly FrameCategory[]): FrameFiller[] => fillers.filter((f) => f.categories.some((c) => slot.includes(c)));
 
-/** How many words a frame needs before its card is released, and the drill can draw a round without repeating one. */
+/** How many words a frame needs before its card is released. */
 export const MIN_FILLERS = 5;
+
+/**
+ * How few a released card may fall to before it is held back again, and the fewest a drill runs with: a round of
+ * three questions without repeating a word. Below release and above this, a card already running stays running, so
+ * one word lapsing (it stops being settled for a while) does not flip a card the learner is drilling off and on.
+ */
+export const KEEP_FILLERS = 3;
 
 /** The first meaning of a note's Meaning field ("bank; to bank" is "bank"), for the English sentence. */
 export function firstSense(meaning: string): string {
-  return meaning.split(/[;,/]/)[0].replace(/^\(.*?\)\s*/, '').trim() || meaning.trim();
+  // Split only outside parentheses, so "bank (the kind, financial)" stays whole, and leave off a leading "(finance)".
+  let depth = 0;
+  let end = meaning.length;
+  for (let i = 0; i < meaning.length; i++) {
+    const c = meaning[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth = Math.max(0, depth - 1);
+    else if (depth === 0 && (c === ';' || c === ',' || c === '/')) { end = i; break; }
+  }
+  const first = meaning.slice(0, end).replace(/^\([^)]*\)\s*/, '').trim();
+  return first || meaning.trim();
 }
 
 /**
  * The English prompt for a filler: the note's own phrase in place of the slot and its article ("some water"), else the
  * first meaning in the prompt as written (an action's without the "to", so "Can you wait for me?").
  */
-function englishFor(template: string, f: FrameFiller): string {
-  if (f.english) return template.replace(ENGLISH_SLOT, f.english);
+function englishFor(template: string, f: FrameFiller, slot: readonly FrameCategory[]): string {
+  // A function, not the text: a meaning with "$&" in it is not a replacement pattern.
+  if (f.english) return template.replace(ENGLISH_SLOT, () => f.english!);
   const sense = firstSense(f.meaning);
-  return template.replace('{}', f.categories.includes('action') ? sense.replace(/^to\s+(?=\S)/, '') : sense);
+  // A verb asked in a frame that takes actions reads as a bare verb ("Can you wait for me?"), without its "to" and
+  // without a preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
+  const bare = slot.includes('action') && f.categories.includes('action') ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
+  return template.replace('{}', () => bare);
 }
 
 /** A question for `frameId`: a word that fits its slot, never `previous` again. Undefined when no word fits. */
@@ -198,10 +223,11 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const full = `${after}${ending?.text ?? ''}`;
   const roman = saying.pattern.roman === undefined ? undefined : (() => {
     const [rb, ra] = cut(saying.pattern.roman);
-    return { before: rb, slot: q.filler.roman ?? '', after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
+    // A word with no transliteration shows as written, so the line is not left with a hole in it.
+    return { before: rb, slot: q.filler.roman ?? q.filler.text, after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
   return {
-    english: englishFor(saying.english, q.filler),
+    english: englishFor(saying.english, q.filler, saying.slot),
     before, slot: q.filler.text, after: full, roman,
     text: `${before}${q.filler.text}${full}`,
   };
