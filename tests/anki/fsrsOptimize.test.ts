@@ -26,6 +26,7 @@ describe("asking the server for FSRS Optimize", () => {
     const old = askFsrs(server(404, 'Not Found').fetcher, 'https://a.org/', 'k', { action: 'optimize', deck: 'x' });
     await expect(old).rejects.toBeInstanceOf(FsrsRefused);
     await expect(old).rejects.toThrow("hasn't updated");
+    await expect(askFsrs(server(502, 'Bad Gateway').fetcher, 'https://a.org/', 'k', { action: 'optimize', deck: 'x' })).rejects.toThrow("MCP, which isn't turned on");
     await expect(askFsrs(server(500, 'oops').fetcher, 'https://a.org/', 'k', { action: 'optimize', deck: 'x' })).rejects.toThrow('answered 500');
   });
 });

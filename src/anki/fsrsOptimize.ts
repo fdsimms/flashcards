@@ -22,6 +22,7 @@ export const fsrsUrl = (syncServer: string) => `${new URL(syncServer).origin}/fr
 /** What the connection guard checks when a request stalls. */
 export const fsrsProbeUrl = (syncServer: string) => `${new URL(syncServer).origin}/mcp-health`;
 
+const NO_MCP = "Optimize runs on your server's MCP, which isn't turned on. Turn it on as the server's README says (MCP), then try again.";
 const NOT_YET = "Your server hasn't updated to a version with Optimize yet. It updates itself within about 15 minutes of a new version; try again then.";
 
 /** Sends one request and reads its answer, or the reason it was refused. */
@@ -32,6 +33,8 @@ export async function askFsrs<T>(fetcher: typeof fetch, syncServer: string, key:
     body: JSON.stringify(body),
   });
   if (r.status === 404 || r.status === 405) throw new FsrsRefused(NOT_YET);
+  // Caddy answers 502 for the MCP's paths while the MCP isn't turned on (server/Caddyfile).
+  if (r.status === 502) throw new FsrsRefused(NO_MCP);
   const json = await r.json().catch(() => null) as (T & { error?: string }) | null;
   if (!r.ok) throw new FsrsRefused(json?.error ?? `Your server couldn't do it (it answered ${r.status}). Try again.`);
   if (!json) throw new FsrsRefused("Your server's answer couldn't be read. Try again.");
