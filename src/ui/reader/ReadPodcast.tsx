@@ -131,14 +131,15 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
       if (opening.current !== mine) return;
       if (state.state !== 'ready') {
         setBusy(null);
-        setError(state.error ?? "Couldn't transcribe the episode. Try again.");
+        // "none" means the server no longer knows this job, which happens when it restarted meanwhile.
+        setError(state.error ?? "Couldn't transcribe the episode. The server lost track of it, probably because it restarted. Try again.");
         return;
       }
       await check(listed, guid);
     } catch (e) {
       if (opening.current !== mine) return;
       setBusy(null);
-      fail(e, "Couldn't transcribe the episode. Try again.");
+      fail(e, "Couldn't reach your server to transcribe the episode. Check your connection and try again.");
     }
   };
   const askTranscribe = (listed: PodcastEpisodes, e: PodcastEpisodes['episodes'][number]) => {
