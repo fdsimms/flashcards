@@ -41,7 +41,7 @@ export function useSkillRelease(
         const note = notes.get(card.noteId);
         const drill = note && drillOfTags(note.tags);
         if (!note || !drill || card.retired) return [];
-        return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), paused: skillsPausedIn(note.deck, settings), missing: missing.get(card.id), setAside: setAsideOf(note.tags) } }];
+        return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: skillsPausedIn(note.deck, settings), missing: missing.get(card.id), setAside: setAsideOf(note.tags) } }];
       });
       const states = skill.map((s) => s.state);
       const release = new Set(releasable(states));

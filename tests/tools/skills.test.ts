@@ -188,6 +188,15 @@ describe('skill progress', () => {
     tags: ['skill', tag, 'skill::lang::th'], suspended: false, started: true, settled: false, dueInDays: 3, percent: 90, ...over,
   });
 
+  it('says why a frames card with enough words is still waiting, and what it waits for when it lacks words', () => {
+    const sections = skillSections([
+      info('skill::drill::frames-th-go-to', { suspended: true }),
+      info('skill::drill::frames-th-where-is', { suspended: true, missing: ['3 more place words'] }),
+    ]);
+    expect(sections[0].title).toBe('Sentence frames');
+    expect(sections[0].rows.map((r) => r.detail)).toEqual(['Starts once you have reviewed the frames before it', 'Starts once you know 3 more place words well']);
+  });
+
   it('lists each drill step in order, locked, new or with when it is due', () => {
     const sections = skillSections([
       info('skill::drill::time-quarters', { suspended: true }),
@@ -717,6 +726,25 @@ describe('Sentence frames skill cards', () => {
     expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(few as never, cs as never))).toEqual(new Map([['c', ['3 more place words']]]));
     const more = [...few, ...['3', '4', '5'].map((i) => place(i, `w${i}`, `m${i}`))];
     expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(more as never, more.map((n) => settled(n.id)) as never)).size).toBe(0);
+  });
+
+  it('releases frames a couple at a time, in order, as the ones started take their place', () => {
+    const ids = FRAMES_STEPS.filter((x) => x.language === 'th').map((x) => x.id);
+    const state = (stepId: string, over: Partial<{ suspended: boolean; fresh: boolean; language: 'th' | 'pl' }> = {}) => ({ id: stepId, stepId, language: 'th' as const, suspended: true, settled: false, fresh: true, ...over });
+    // None started: the first two in order come out, the rest wait, whatever order the cards are given in.
+    const all = [...ids].reverse().map((id) => state(id));
+    expect(releasable(all)).toEqual([ids[1], ids[0]]);
+    // Two released and still new: nothing more. One of them reviewed: its place goes to the next.
+    const live = (id: string, fresh: boolean) => state(id, { suspended: false, fresh });
+    const rest = ids.slice(2).map((id) => state(id));
+    expect(releasable([live(ids[0], true), live(ids[1], true), ...rest])).toEqual([]);
+    expect(releasable([live(ids[0], false), live(ids[1], true), ...rest])).toEqual([ids[2]]);
+    expect(releasable([live(ids[0], false), live(ids[1], false), ...rest])).toEqual([ids[2], ids[3]]);
+    // A card held back, set aside or in a paused deck holds no place, and other skills are not paced.
+    expect(releasable([{ ...live(ids[0], true), paused: true }, { ...live(ids[1], true), setAside: 'stopped' as const }, ...rest])).toEqual([ids[2], ids[3]]);
+    const time = { id: 'time', stepId: 'time-quarters', language: 'th' as const, suspended: true, settled: false, fresh: true };
+    const done = { id: 'hours', stepId: 'time-hours', language: 'th' as const, suspended: false, settled: true, fresh: false };
+    expect(releasable([live(ids[0], true), live(ids[1], true), time, done])).toEqual(['time']);
   });
 
   it('holds a card back below release only once it falls under what a round needs', () => {
