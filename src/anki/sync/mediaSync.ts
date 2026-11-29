@@ -10,8 +10,8 @@ import { MEDIA_FILES_PER_REQUEST, MEDIA_UPLOAD_TARGET_BYTES, SyncError, type Med
  * sounds down to the phone: the server numbers every change to its media folder (usn); Franki
  * remembers the last one it has seen and each file's SHA-1, asks for everything newer, downloads
  * what differs and deletes what the server deleted. Pushing sends the files Franki made itself
- * (a recording), which wait in a pending list until the server has them. Franki never deletes
- * media on its own, so it sends no deletions.
+ * (a recording), which wait in a pending list until the server has them, and the deletions of
+ * files Check Media found unused (`PENDING_DELETION`).
  *
  * A file already in the media folder with no SHA-1 on record came in with the collection package
  * (step 1's import, or a backup), so it's taken to be the server's version rather than downloaded
@@ -56,6 +56,9 @@ export interface MediaPullResult {
   /** Names the server holds that can't be a file name here (a "/" in them), so weren't saved. */
   skipped: string[];
 }
+
+/** A pending entry that's a deletion to send (Check Media's unused files), not a file. */
+export const PENDING_DELETION = 'deleted';
 
 const usable = (name: string) => name.length > 0 && !name.includes('/') && name !== '.' && name !== '..';
 
@@ -154,12 +157,19 @@ export async function pushMedia(client: SyncClient, state: MediaState, folder: M
   const total = (await state.pending()).size;
   if (total) onProgress?.({ phase: 'mediaSend', done: 0, total });
   for (;;) {
-    const pending = [...(await state.pending()).keys()];
+    const waiting = await state.pending();
+    const pending = [...waiting.keys()];
     if (!pending.length) return result;
-    const batch: { name: string; bytes: Uint8Array }[] = [];
+    // A file's bytes, or none for a deletion (Anki's upload meta pairs a name with null).
+    const batch: { name: string; bytes?: Uint8Array }[] = [];
     let size = 0;
     for (const name of pending.slice(0, MEDIA_FILES_PER_REQUEST)) {
       if (size > MEDIA_UPLOAD_TARGET_BYTES) break;
+      if (waiting.get(name) === PENDING_DELETION) {
+        if (usable(name)) batch.push({ name });
+        else await state.setPending(name, null);
+        continue;
+      }
       const bytes = usable(name) && name.normalize('NFC') === name ? await folder.read(name) : undefined;
       if (!bytes?.length) { await state.setPending(name, null); continue; }
       batch.push({ name, bytes });
@@ -168,14 +178,14 @@ export async function pushMedia(client: SyncClient, state: MediaState, folder: M
     if (!batch.length) continue;
 
     const zip: Record<string, Uint8Array> = {};
-    batch.forEach((f, i) => { zip[String(i)] = f.bytes; });
-    zip._meta = utf8Encode(JSON.stringify(batch.map((f, i) => [f.name, String(i)])));
+    batch.forEach((f, i) => { if (f.bytes) zip[String(i)] = f.bytes; });
+    zip._meta = utf8Encode(JSON.stringify(batch.map((f, i) => [f.name, f.bytes ? String(i) : null])));
     const reply = await client.mediaBytes<[number, number]>('uploadChanges', zipSync(zip, { level: 0 }));
     const [processed, serverUsn] = reply;
     if (!processed) throw new SyncError('server', `The server took none of the media files sent (${batch.slice(0, 3).map((f) => f.name).join(', ')}).`);
     const taken = batch.slice(0, processed);
     for (const f of taken) {
-      await state.record(f.name, sha1Hex(f.bytes));
+      await state.record(f.name, f.bytes ? sha1Hex(f.bytes) : null);
       await state.setPending(f.name, null);
     }
     result.uploaded += taken.length;

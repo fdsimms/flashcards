@@ -1,0 +1,970 @@
+{
+ "setup": [
+  "update cards set due = 2000005 where id = 1794408858020",
+  "update cards set due = 200000 where id = 1794408858014",
+  "update cards set ivl = 2.5, odue = 3.7 where id = 1794408858015",
+  "insert into cards select 1794408858100, 42, did, ord, mod, usn, type, queue, due, ivl, factor, reps, lapses, left, odue, odid, flags, data from cards where id = 1794408858018",
+  "update cards set did = 1794408858200 where id = 1794408858030",
+  "update cards set odid = 1794408857991, odue = 12 where id = 1794408858032",
+  "insert into cards select 1794408858101, nid, did, ord, mod, usn, type, queue, due, ivl, factor, reps, lapses, left, odue, odid, flags, data from cards where id = 1794408858016",
+  "insert into cards select 1794408858102, nid, did, 3, mod, usn, type, queue, due, ivl, factor, reps, lapses, left, odue, odid, flags, data from cards where id = 1794408858019",
+  "update notes set flds = flds || char(31) || 'extra' where id = 1794408858016",
+  "update notes set mod = 4102444800 where id = 1794408858018",
+  "delete from cards where id = 1794408858017",
+  "update revlog set ivl = 2.5, time = -5 where id = (select min(id) from revlog)",
+  "insert into revlog select 4102444800000, cid, usn, ease, ivl, lastIvl, factor, time, type from revlog where id = (select max(id) from revlog)",
+  "insert into decks select 1794408858300, 'Gone' || char(31) || 'Child', mtime_secs, usn, common, kind from decks where id = 1794408857991",
+  "insert into tags (tag, usn, collapsed, config) values ('unused', 0, 0, null)",
+  "update notes set tags = ' keep ' where id = 1794408858030",
+  "insert into tags (tag, usn, collapsed, config) values ('keep', 0, 1, null)",
+  "update cards set data = '{}' where id = 1794408858014"
+ ],
+ "today": 17,
+ "start": 1795919083821,
+ "end": 1795919083827,
+ "problems": [
+  "Found ⁨1⁩ new card with a due number >= 1,000,000 - consider repositioning it in the Browse screen.",
+  "Fixed ⁨4⁩ invalid card properties.",
+  "Added last review time to ⁨2⁩ cards.",
+  "Deleted ⁨1⁩ card with missing note.",
+  "Fixed ⁨2⁩ missing decks.",
+  "Fixed ⁨1⁩ note with wrong field count.",
+  "Deleted ⁨1⁩ card with duplicate template.",
+  "Deleted ⁨1⁩ card with missing template.",
+  "Fixed ⁨1⁩ review entry with invalid properties.",
+  "Fixed ⁨1⁩ object with timestamps in the future.",
+  "Database rebuilt and optimized."
+ ],
+ "ok": false,
+ "schemaChanged": true,
+ "tables": {
+  "cards": [
+   {
+    "id": 1794408858014,
+    "nid": 1794408858013,
+    "did": 1794408857990,
+    "ord": 0,
+    "mod": 1795919083,
+    "usn": -1,
+    "type": 2,
+    "queue": 2,
+    "due": 17,
+    "ivl": 3,
+    "factor": 2500,
+    "reps": 2,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{\"lrt\":1794408858}"
+   },
+   {
+    "id": 1794408858015,
+    "nid": 1794408858013,
+    "did": 1794408857990,
+    "ord": 1,
+    "mod": 1795919083,
+    "usn": -1,
+    "type": 2,
+    "queue": 2,
+    "due": 4,
+    "ivl": 3,
+    "factor": 2500,
+    "reps": 2,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{\"pos\":1,\"s\":2.3065,\"d\":2.111,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+   },
+   {
+    "id": 1794408858016,
+    "nid": 1794408858015,
+    "did": 1794408857990,
+    "ord": 0,
+    "mod": 1794408858,
+    "usn": -1,
+    "type": 1,
+    "queue": 1,
+    "due": 1794408924,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 1,
+    "lapses": 0,
+    "left": 2,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{\"pos\":2,\"s\":0.212,\"d\":6.413,\"dr\":0.85,\"decay\":0.154,\"lrt\":1794408858}"
+   },
+   {
+    "id": 1794408858018,
+    "nid": 1794408858016,
+    "did": 1794408858039,
+    "ord": 0,
+    "mod": 1794408858,
+    "usn": -1,
+    "type": 2,
+    "queue": 2,
+    "due": -100000,
+    "ivl": 10,
+    "factor": 2500,
+    "reps": 1,
+    "lapses": 0,
+    "left": 0,
+    "odue": 10,
+    "odid": 1794408857991,
+    "flags": 0,
+    "data": "{\"pos\":3,\"s\":8.2956,\"d\":1.0,\"dr\":0.9,\"decay\":0.154,\"lrt\":4102444800}"
+   },
+   {
+    "id": 1794408858019,
+    "nid": 1794408858017,
+    "did": 1794408857991,
+    "ord": 0,
+    "mod": 1794408858,
+    "usn": -1,
+    "type": 0,
+    "queue": -1,
+    "due": 4,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "id": 1794408858020,
+    "nid": 1794408858018,
+    "did": 1794408857991,
+    "ord": 0,
+    "mod": 1795919083,
+    "usn": -1,
+    "type": 0,
+    "queue": 0,
+    "due": 1000005,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "id": 1794408858030,
+    "nid": 1794408858030,
+    "did": 1794408858200,
+    "ord": 0,
+    "mod": 1794408858,
+    "usn": -1,
+    "type": 0,
+    "queue": 0,
+    "due": 6,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "id": 1794408858031,
+    "nid": 1794408858031,
+    "did": 1794408857991,
+    "ord": 1,
+    "mod": 1794408858,
+    "usn": -1,
+    "type": 0,
+    "queue": 0,
+    "due": 7,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "id": 1794408858032,
+    "nid": 1794408858031,
+    "did": 1794408857991,
+    "ord": 0,
+    "mod": 1794408858,
+    "usn": -1,
+    "type": 0,
+    "queue": 0,
+    "due": 7,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{}"
+   },
+   {
+    "id": 1795919083826,
+    "nid": 1794408858015,
+    "did": 1794408857990,
+    "ord": 1,
+    "mod": 1795919083,
+    "usn": -1,
+    "type": 0,
+    "queue": 0,
+    "due": 8,
+    "ivl": 0,
+    "factor": 0,
+    "reps": 0,
+    "lapses": 0,
+    "left": 0,
+    "odue": 0,
+    "odid": 0,
+    "flags": 0,
+    "data": "{}"
+   }
+  ],
+  "notes": [
+   {
+    "id": 1794408858013,
+    "guid": "d6w&~zeqG5",
+    "mid": 1794408857891,
+    "mod": 1794408858,
+    "usn": -1,
+    "tags": " a1 noun ",
+    "flds": "หนังสือ\u001fbook",
+    "sfld": "หนังสือ",
+    "csum": 3288399446,
+    "flags": 0,
+    "data": ""
+   },
+   {
+    "id": 1794408858015,
+    "guid": "NlOFjJ.F]~",
+    "mid": 1794408857891,
+    "mod": 1794408858,
+    "usn": -1,
+    "tags": "",
+    "flds": "<b>น้ำ</b>\u001fwater",
+    "sfld": "น้ำ",
+    "csum": 2663337250,
+    "flags": 0,
+    "data": ""
+   },
+   {
+    "id": 1794408858016,
+    "guid": "tBUe5qNZSp",
+    "mid": 1794408857890,
+    "mod": 1794408858,
+    "usn": -1,
+    "tags": " db-check ",
+    "flds": "Capital of Peru?\u001fLima; extra",
+    "sfld": "Capital of Peru?",
+    "csum": 1899195448,
+    "flags": 0,
+    "data": ""
+   },
+   {
+    "id": 1794408858017,
+    "guid": "I(wCiN#QiH",
+    "mid": 1794408857890,
+    "mod": 1794408858,
+    "usn": -1,
+    "tags": "",
+    "flds": "Capital of Chile?\u001fSantiago",
+    "sfld": "Capital of Chile?",
+    "csum": 857145718,
+    "flags": 0,
+    "data": ""
+   },
+   {
+    "id": 1794408858018,
+    "guid": "DZL+%Ofb+M",
+    "mid": 1794408857890,
+    "mod": 1795919083,
+    "usn": -1,
+    "tags": "",
+    "flds": "Capital of Bolivia?\u001fSucre",
+    "sfld": "Capital of Bolivia?",
+    "csum": 2475357406,
+    "flags": 0,
+    "data": ""
+   },
+   {
+    "id": 1794408858030,
+    "guid": "v/if?2:_%n",
+    "mid": 1794408857890,
+    "mod": 1794408858,
+    "usn": -1,
+    "tags": " keep ",
+    "flds": "Flag of Peru?<br><img src=\"flag.svg\">\u001fPeru [sound:hello.mp3]",
+    "sfld": "Flag of Peru? flag.svg ",
+    "csum": 3199363499,
+    "flags": 0,
+    "data": ""
+   },
+   {
+    "id": 1794408858031,
+    "guid": "DOEBJVQ0:X",
+    "mid": 1794408857894,
+    "mod": 1794408858,
+    "usn": -1,
+    "tags": "",
+    "flds": "{{c1::Lima}} is the capital of {{c2::Peru::country}}\u001f",
+    "sfld": "{{c1::Lima}} is the capital of {{c2::Peru::country}}",
+    "csum": 2129541644,
+    "flags": 0,
+    "data": ""
+   }
+  ],
+  "revlog": [
+   {
+    "id": 1794408858033,
+    "cid": 1794408858014,
+    "usn": -1,
+    "ease": 3,
+    "ivl": 3,
+    "lastIvl": 0,
+    "factor": 224,
+    "time": 0,
+    "type": 0
+   },
+   {
+    "id": 1794408858034,
+    "cid": 1794408858014,
+    "usn": -1,
+    "ease": 3,
+    "ivl": 3,
+    "lastIvl": -600,
+    "factor": 223,
+    "time": 0,
+    "type": 0
+   },
+   {
+    "id": 1794408858035,
+    "cid": 1794408858015,
+    "usn": -1,
+    "ease": 3,
+    "ivl": -600,
+    "lastIvl": 0,
+    "factor": 224,
+    "time": 0,
+    "type": 0
+   },
+   {
+    "id": 1794408858036,
+    "cid": 1794408858015,
+    "usn": -1,
+    "ease": 3,
+    "ivl": 4,
+    "lastIvl": -600,
+    "factor": 223,
+    "time": 0,
+    "type": 0
+   },
+   {
+    "id": 1794408858037,
+    "cid": 1794408858016,
+    "usn": -1,
+    "ease": 1,
+    "ivl": -60,
+    "lastIvl": 0,
+    "factor": 701,
+    "time": 0,
+    "type": 0
+   },
+   {
+    "id": 1794408858038,
+    "cid": 1794408858018,
+    "usn": -1,
+    "ease": 4,
+    "ivl": 10,
+    "lastIvl": 0,
+    "factor": 100,
+    "time": 0,
+    "type": 0
+   },
+   {
+    "id": 1795919083826,
+    "cid": 1794408858018,
+    "usn": -1,
+    "ease": 4,
+    "ivl": 10,
+    "lastIvl": 0,
+    "factor": 100,
+    "time": 0,
+    "type": 0
+   }
+  ],
+  "graves": [],
+  "decks": [
+   {
+    "id": 1,
+    "name": "Default",
+    "mtime_secs": 0,
+    "usn": 0,
+    "common": [
+     8,
+     1,
+     16,
+     1
+    ],
+    "kind": [
+     10,
+     2,
+     8,
+     1
+    ]
+   },
+   {
+    "id": 1794408857989,
+    "name": "👅 Languages",
+    "mtime_secs": 1794408858,
+    "usn": -1,
+    "common": [
+     8,
+     1,
+     16,
+     1,
+     32,
+     3,
+     56,
+     1
+    ],
+    "kind": [
+     10,
+     2,
+     8,
+     1
+    ]
+   },
+   {
+    "id": 1794408857990,
+    "name": "👅 Languages\u001f🐘 ภาษาไทย",
+    "mtime_secs": 1794408858,
+    "usn": -1,
+    "common": [
+     8,
+     1,
+     16,
+     1,
+     32,
+     3,
+     56,
+     1
+    ],
+    "kind": [
+     10,
+     7,
+     8,
+     137,
+     131,
+     233,
+     216,
+     156,
+     52
+    ]
+   },
+   {
+    "id": 1794408857991,
+    "name": "🧠 Trivia",
+    "mtime_secs": 1794408858,
+    "usn": -1,
+    "common": [
+     8,
+     1,
+     16,
+     1,
+     32,
+     1
+    ],
+    "kind": [
+     10,
+     4,
+     8,
+     1,
+     56,
+     3
+    ]
+   },
+   {
+    "id": 1794408858039,
+    "name": "Filtered Deck 1",
+    "mtime_secs": 1794408858,
+    "usn": -1,
+    "common": [
+     8,
+     1,
+     16,
+     1
+    ],
+    "kind": [
+     18,
+     41,
+     8,
+     1,
+     18,
+     32,
+     10,
+     28,
+     34,
+     100,
+     101,
+     99,
+     107,
+     58,
+     240,
+     159,
+     167,
+     160,
+     32,
+     84,
+     114,
+     105,
+     118,
+     105,
+     97,
+     34,
+     32,
+     105,
+     115,
+     58,
+     114,
+     101,
+     118,
+     105,
+     101,
+     119,
+     16,
+     100,
+     40,
+     216,
+     4,
+     56,
+     60
+    ]
+   },
+   {
+    "id": 1794408858200,
+    "name": "recovered1794408858200",
+    "mtime_secs": 1795919083,
+    "usn": -1,
+    "common": [
+     8,
+     1,
+     16,
+     1
+    ],
+    "kind": [
+     10,
+     2,
+     8,
+     1
+    ]
+   },
+   {
+    "id": 1794408858300,
+    "name": "Gone\u001fChild",
+    "mtime_secs": 1794408858,
+    "usn": -1,
+    "common": [
+     8,
+     1,
+     16,
+     1,
+     32,
+     1
+    ],
+    "kind": [
+     10,
+     4,
+     8,
+     1,
+     56,
+     3
+    ]
+   },
+   {
+    "id": 1795919083826,
+    "name": "Gone",
+    "mtime_secs": 1795919083,
+    "usn": -1,
+    "common": [
+     8,
+     1,
+     16,
+     1
+    ],
+    "kind": [
+     10,
+     2,
+     8,
+     1
+    ]
+   }
+  ],
+  "tags": [
+   {
+    "tag": "a1",
+    "usn": -1,
+    "collapsed": 1,
+    "config": null
+   },
+   {
+    "tag": "db-check",
+    "usn": -1,
+    "collapsed": 1,
+    "config": null
+   },
+   {
+    "tag": "keep",
+    "usn": -1,
+    "collapsed": 1,
+    "config": null
+   },
+   {
+    "tag": "noun",
+    "usn": -1,
+    "collapsed": 1,
+    "config": null
+   }
+  ],
+  "config": [
+   {
+    "KEY": "_deck_1794408857990_lastNotetype",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     49,
+     55,
+     57,
+     52,
+     52,
+     48,
+     56,
+     56,
+     53,
+     55,
+     56,
+     57,
+     49
+    ]
+   },
+   {
+    "KEY": "_deck_1794408857991_lastNotetype",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     49,
+     55,
+     57,
+     52,
+     52,
+     48,
+     56,
+     56,
+     53,
+     55,
+     56,
+     57,
+     52
+    ]
+   },
+   {
+    "KEY": "_nt_1794408857890_lastDeck",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     49,
+     55,
+     57,
+     52,
+     52,
+     48,
+     56,
+     56,
+     53,
+     55,
+     57,
+     57,
+     49
+    ]
+   },
+   {
+    "KEY": "_nt_1794408857891_lastDeck",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     49,
+     55,
+     57,
+     52,
+     52,
+     48,
+     56,
+     56,
+     53,
+     55,
+     57,
+     57,
+     48
+    ]
+   },
+   {
+    "KEY": "_nt_1794408857894_lastDeck",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     49,
+     55,
+     57,
+     52,
+     52,
+     48,
+     56,
+     56,
+     53,
+     55,
+     57,
+     57,
+     49
+    ]
+   },
+   {
+    "KEY": "activeDecks",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     91,
+     49,
+     93
+    ]
+   },
+   {
+    "KEY": "addToCur",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     116,
+     114,
+     117,
+     101
+    ]
+   },
+   {
+    "KEY": "collapseTime",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     49,
+     50,
+     48,
+     48
+    ]
+   },
+   {
+    "KEY": "creationOffset",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     48
+    ]
+   },
+   {
+    "KEY": "curDeck",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     49,
+     55,
+     57,
+     52,
+     52,
+     48,
+     56,
+     56,
+     53,
+     56,
+     48,
+     51,
+     57
+    ]
+   },
+   {
+    "KEY": "curModel",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     49,
+     55,
+     57,
+     52,
+     52,
+     48,
+     56,
+     56,
+     53,
+     55,
+     56,
+     57,
+     52
+    ]
+   },
+   {
+    "KEY": "dayLearnFirst",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     102,
+     97,
+     108,
+     115,
+     101
+    ]
+   },
+   {
+    "KEY": "dueCounts",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     116,
+     114,
+     117,
+     101
+    ]
+   },
+   {
+    "KEY": "estTimes",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     116,
+     114,
+     117,
+     101
+    ]
+   },
+   {
+    "KEY": "fsrs",
+    "usn": -1,
+    "mtime_secs": 1794408857,
+    "val": [
+     116,
+     114,
+     117,
+     101
+    ]
+   },
+   {
+    "KEY": "lastUnburied",
+    "usn": -1,
+    "mtime_secs": 1795919083,
+    "val": [
+     49,
+     55
+    ]
+   },
+   {
+    "KEY": "newSpread",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     48
+    ]
+   },
+   {
+    "KEY": "nextPos",
+    "usn": -1,
+    "mtime_secs": 1795919083,
+    "val": [
+     49,
+     48,
+     48,
+     48,
+     48,
+     48,
+     54
+    ]
+   },
+   {
+    "KEY": "rollover",
+    "usn": -1,
+    "mtime_secs": 1794408858,
+    "val": [
+     52
+    ]
+   },
+   {
+    "KEY": "sched2021",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     116,
+     114,
+     117,
+     101
+    ]
+   },
+   {
+    "KEY": "schedVer",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     50
+    ]
+   },
+   {
+    "KEY": "sortBackwards",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     102,
+     97,
+     108,
+     115,
+     101
+    ]
+   },
+   {
+    "KEY": "sortType",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     34,
+     110,
+     111,
+     116,
+     101,
+     70,
+     108,
+     100,
+     34
+    ]
+   },
+   {
+    "KEY": "timeLim",
+    "usn": 0,
+    "mtime_secs": 0,
+    "val": [
+     48
+    ]
+   }
+  ]
+ }
+}

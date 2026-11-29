@@ -109,8 +109,14 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
   Anki unburies at the day's start; `make-filtered-vectors.py` holds every order to what Anki builds.
 - **Media made in Franki (a recording) is sent by the upload half of Anki's media sync**
   (`pushMedia` in `mediaSync.ts`). A file joins the pending list only once a note is saved with it,
-  and a pending file the server also changed is settled by Anki's rules (`mediaAction`). The live
-  test checks it with Anki's own client reading the file back.
+  and a pending file the server also changed is settled by Anki's rules (`mediaAction`). A file Check
+  Media deletes is pending as `PENDING_DELETION` and sent as Anki sends a deletion (`[name, null]`). The
+  live test checks both with Anki's own client.
+- **Collection upkeep runs on the kept collection as Anki's Tools menu does** (Settings, Decks and cards):
+  Check Database (`dbCheck.ts`, rslib dbcheck.rs with its SQL, held to `db-check-vectors.json`; a fix
+  only a full sync can carry sets `scm`, as Anki's does), Check Media (`mediaCheck.ts`,
+  `media-check-vectors.json`) and Empty Cards (`emptyCards.ts`, `empty-cards-vectors.json`). Each syncs
+  or reads Franki's copy again after it writes, so the two agree.
 - **Sync JSON keeps 64-bit integers exact** (`sync/json.ts`): note type fields and templates carry
   random 64-bit ids that `JSON.parse` would round. Read and write sync JSON only through it.
 - **A sync runs on its own connection to the kept collection, in one transaction, inside

@@ -139,6 +139,13 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
         <NavRow label="Note types" detail="How each note type's cards look: templates and styling" onPress={() => onOpen('/note-types')} />
         <NavRow label="Deck options" detail="Skill cards, cards in progress, new cards, fonts and more, for each deck" onPress={() => onOpen(DECK_OPTIONS_LIST)} />
       </Group>
+      <Section title="Collection upkeep">
+        <Group>
+          <NavRow first label="Check Database" detail="Find and fix problems in the Anki collection" onPress={() => onOpen('/check-database')} />
+          <NavRow label="Check Media" detail="Images and sounds no note uses, and ones notes use that are missing" onPress={() => onOpen('/check-media')} />
+          <NavRow label="Empty Cards" detail="Cards whose front would show nothing" onPress={() => onOpen('/empty-cards')} />
+        </Group>
+      </Section>
     </>
   );
 }

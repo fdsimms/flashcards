@@ -115,6 +115,24 @@ describe('one sync, start to finish', () => {
   });
 });
 
+describe('a one-way sync asked for on purpose', () => {
+  it('uploads or downloads without merging or asking, then syncs media', async () => {
+    vi.spyOn(collectionSync, 'serverMeta').mockResolvedValue({ empty: false, media_usn: 9 } as never);
+    const up = deps({ kind: 'noChanges', mediaUsn: 7 }, { force: 'upload' });
+    expect(await runSync(up.d)).toMatchObject({ collection: 'uploaded' });
+    expect(up.calls).toEqual(['lock', 'upload', 'unlock', 'media 9']);
+    const down = deps({ kind: 'noChanges', mediaUsn: 7 }, { force: 'download' });
+    expect(await runSync(down.d)).toMatchObject({ collection: 'downloaded' });
+    expect(down.calls).toEqual(['lock', 'download', 'unlock', 'media 9']);
+    expect(collectionSync.syncCollection).not.toHaveBeenCalled();
+  });
+
+  it('refuses to upload when the phone has no collection', async () => {
+    vi.spyOn(collectionSync, 'serverMeta').mockResolvedValue({ empty: false, media_usn: 9 } as never);
+    await expect(runSync(deps(null, { force: 'upload' }).d)).rejects.toThrow('no collection on this phone');
+  });
+});
+
 describe('what a sync says', async () => {
   const { reportText, syncStatusText, syncLine, fullSyncPrompt } = await import('../../../src/anki/sync/runSync');
 

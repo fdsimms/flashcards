@@ -19,7 +19,7 @@ export function SyncSettings(props: {
   repo: AnkiLink;
   settings?: Settings;
   syncing: boolean;
-  sync: () => Promise<string | undefined>;
+  sync: (opts?: { force?: 'upload' | 'download' }) => Promise<string | undefined>;
   reload: () => Promise<void>;
 }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
@@ -68,6 +68,23 @@ export function SyncSettings(props: {
     if (line) setLog((l) => [line, ...l]);
   };
 
+  // A one-way full sync on purpose (Anki's "force a one-way sync"), said first: it replaces one side.
+  const oneWay = (force: 'upload' | 'download') => Alert.alert(
+    force === 'upload' ? "Replace the server's collection?" : "Replace this iPhone's collection?",
+    force === 'upload'
+      ? "Franki's collection goes to the server as it is, and your other devices then have to download it, losing anything they haven't synced. Sync them first."
+      : "The server's collection replaces Franki's, and answers or edits made here that haven't synced are lost.",
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: force === 'upload' ? 'Upload' : 'Download', style: 'destructive', onPress: async () => {
+          const line = await props.sync({ force });
+          if (line) setLog((l) => [line, ...l]);
+        },
+      },
+    ],
+  );
+
   const turnOff = () => Alert.alert(
     'Turn off sync?',
     'Franki stops syncing and forgets the sign-in. Your decks stay as they are, and answers given from now on wait until you turn sync back on.',
@@ -108,6 +125,9 @@ export function SyncSettings(props: {
             </Help>
             <Button label="Sync now" onPress={syncNow} busy={props.syncing} busyLabel="Syncing" />
             <Button label="Turn off sync" variant="destructive" onPress={turnOff} disabled={props.syncing} />
+            <Help>To replace one side on purpose, for a collection that went wrong on one device (Anki's one-way sync):</Help>
+            <Button label="Upload Franki's collection" variant="secondary" onPress={() => oneWay('upload')} disabled={props.syncing} />
+            <Button label="Download the server's collection" variant="secondary" onPress={() => oneWay('download')} disabled={props.syncing} />
           </Card>
         ) : (
           <Card>

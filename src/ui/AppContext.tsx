@@ -75,7 +75,7 @@ interface AppValue {
   ankiUnsent: number;
   syncSettings?: SyncSettings;
   syncing: boolean;
-  sync: (opts?: { afterRunning?: boolean }) => Promise<string | undefined>;
+  sync: (opts?: { afterRunning?: boolean; force?: 'upload' | 'download' }) => Promise<string | undefined>;
   reloadSync: () => Promise<void>;
   /** Loads the deck list's rows again. A failure is kept in `loadProblem`, not thrown. */
   refresh: () => Promise<void>;

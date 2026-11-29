@@ -1,0 +1,40 @@
+{
+ "files": {
+  "used.jpg": 1,
+  "a&b.mp3": 1,
+  "unused.png": 1,
+  "_shared.css": 1,
+  "empty.mp3": 0,
+  "spaced name.png": 1,
+  "quoted.svg": 1,
+  "UPPER.png": 1,
+  "sound only.mp3": 1
+ },
+ "fields": [
+  [
+   "<img src=\"used.jpg\">",
+   "[sound:a&amp;b.mp3]"
+  ],
+  [
+   "<img src='spaced name.png'>",
+   "<img src=quoted.svg> and [sound:missing.mp3]"
+  ],
+  [
+   "<img src=\"gone.png\">",
+   "[sound:sound only.mp3]"
+  ],
+  [
+   "<img src=\"upper.png\">",
+   "nothing"
+  ]
+ ],
+ "unused": [
+  "UPPER.png",
+  "unused.png"
+ ],
+ "missing": [
+  "gone.png",
+  "missing.mp3",
+  "upper.png"
+ ]
+}
