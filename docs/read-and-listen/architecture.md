@@ -1184,6 +1184,8 @@ spaced languages do, with these differences:
 - **Hidden until the app was rebuilt with it**, as Japanese was: `HIDDEN_LANGUAGES` in
   `languages.py` keeps a language out of the shelf and settings for a build that has no entry for
   it. Emptied on 17 November 2026, once the owner's build had both (the owner's confirmation).
+  Toki Pona was hidden the same way from 27 November and emptied again on 29 November 2026, at the
+  owner's request.
 
 ### Toki Pona (read, not heard)
 
