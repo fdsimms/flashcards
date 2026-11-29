@@ -2991,11 +2991,26 @@ export interface components {
             practiced_at?: string | null;
             /** Finished At */
             finished_at?: string | null;
+            next_step?: components["schemas"]["FrankiStepIn"] | null;
         };
         /** FrankiCramsIn */
         FrankiCramsIn: {
             /** Crams */
             crams: components["schemas"]["FrankiCramIn"][];
+        };
+        /** FrankiStepIn */
+        FrankiStepIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "plan" | "practice" | "listen" | "rehearse" | "lesson" | "finish" | "done";
+            /** Text */
+            text: string;
+            /** On */
+            on: string;
+            /** Tomorrow */
+            tomorrow?: ("plan" | "practice" | "listen" | "rehearse" | "lesson" | "finish" | "done") | null;
         };
         /** GivenIn */
         GivenIn: {

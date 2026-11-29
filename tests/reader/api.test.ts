@@ -236,7 +236,7 @@ test('the deck list totals are put to the counts route', async () => {
 
 test('the open crams are put to the crams route, as a list under `crams`', async () => {
   const { impl, calls } = fakeFetch(new Response(null, { status: 204 }));
-  const cram = { id: 'thai-lesson-2026-11-20', name: 'Thai lesson', date: '2026-11-20', ends_at: '2026-11-21T09:00:00.000Z', practiced_at: null, finished_at: null };
+  const cram = { id: 'thai-lesson-2026-11-20', name: 'Thai lesson', date: '2026-11-20', ends_at: '2026-11-21T09:00:00.000Z', practiced_at: null, finished_at: null, next_step: { kind: 'rehearse' as const, text: 'Rehearse with Claude', on: '2026-11-19', tomorrow: null } };
   await createApi('https://x', 'p', impl).reportCrams([cram]);
   expect(calls[0].url).toBe('https://x/api/franki-crams');
   expect(calls[0].init.method).toBe('PUT');

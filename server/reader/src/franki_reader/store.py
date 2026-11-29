@@ -1914,6 +1914,9 @@ class FrankiCram:
     ends_at: str  # when its day ends: practice runs until then
     practiced_at: str | None  # when its latest practice round ended
     finished_at: str | None  # when its Finish was pressed
+    # What its Next card asks for on one study day: {kind, text, on, tomorrow}, as Franki sent it;
+    # None from an app built before it sent one.
+    next_step: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)

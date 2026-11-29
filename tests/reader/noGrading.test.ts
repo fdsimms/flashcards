@@ -51,8 +51,9 @@ const EXEMPT: Record<string, string[]> = {
   // tags the deck's words through useCrams.ts and keeps frame sentences as phrases on the cram, and the
   // Next card (CramNext) only opens the cram's own screens; both import only the NoteStore type. A word to
   // learn goes to the note queue, where saving the note in the editor (or Approve all, after its alert) is the approval.
+  // The crams report for dundundun (useCramsReport) reads the notes to work out each cram's step for the day, and sends it.
   'a cram, which imports only the NoteStore and Repo types': [
-    'src/ui/cram/CramLesson.tsx', 'src/ui/cram/CramListen.tsx', 'src/ui/cram/CramMakeCards.tsx', 'src/ui/cram/CramNext.tsx', 'src/ui/cram/CramPhraseEdit.tsx', 'src/ui/cram/CramPlanWords.tsx', 'src/ui/cram/CramQuestions.tsx', 'src/ui/cram/CramRound.tsx', 'src/ui/cram/CramSay.tsx', 'src/ui/cram/CramSuggest.tsx', 'src/ui/cram/CramTalk.tsx', 'src/ui/cram/CramThemeDetail.tsx', 'src/ui/cram/CramThemes.tsx', 'src/ui/cram/CramWords.tsx', 'src/ui/cram/keepThemes.ts',
+    'src/ui/cram/CramLesson.tsx', 'src/ui/cram/CramListen.tsx', 'src/ui/cram/CramMakeCards.tsx', 'src/ui/cram/CramNext.tsx', 'src/ui/cram/CramPhraseEdit.tsx', 'src/ui/cram/CramPlanWords.tsx', 'src/ui/cram/CramQuestions.tsx', 'src/ui/cram/CramRound.tsx', 'src/ui/cram/CramSay.tsx', 'src/ui/cram/CramSuggest.tsx', 'src/ui/cram/CramTalk.tsx', 'src/ui/cram/CramThemeDetail.tsx', 'src/ui/cram/CramThemes.tsx', 'src/ui/cram/CramWords.tsx', 'src/ui/cram/keepThemes.ts', 'src/ui/useCramsReport.ts',
   ],
   // The lesson word picker lists the decks' notes to choose a lesson's words from, and imports only the NoteStore type; it reads, and writes nothing.
   'the audio lesson word picker, which imports only the NoteStore type': ['src/ui/reader/LessonWordPicker.tsx'],

@@ -2,7 +2,7 @@
 (/api/status), and the deck list counts and crams the app reports for it."""
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import AwareDatetime, BaseModel, Field
@@ -20,6 +20,17 @@ class FrankiCountsIn(BaseModel):
     new: int = Field(ge=0, le=1_000_000)
 
 
+StepKind = Literal["plan", "practice", "listen", "rehearse", "lesson", "finish", "done"]
+
+
+class FrankiStepIn(BaseModel):
+    # What a cram's Next card asks for on one study day (cramNextStep in the app's src/core/cram.ts).
+    kind: StepKind
+    text: str = Field(min_length=1, max_length=200)  # its headline: "Rehearse with Claude"
+    on: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")  # the study day it was worked out for
+    tomorrow: StepKind | None = None  # once today's is done, tomorrow's
+
+
 class FrankiCramIn(BaseModel):
     # One open cram (src/core/cramsReport.ts in the app): instants are ISO with their offset.
     id: str = Field(min_length=1, max_length=200)
@@ -28,6 +39,8 @@ class FrankiCramIn(BaseModel):
     ends_at: AwareDatetime
     practiced_at: AwareDatetime | None = None
     finished_at: AwareDatetime | None = None
+    # None from an app built before it carried the step.
+    next_step: FrankiStepIn | None = None
 
 
 class FrankiCramsIn(BaseModel):
@@ -163,6 +176,7 @@ def router(ctx: AppContext) -> APIRouter:
                             "ends_at": c.ends_at,
                             "practiced_at": c.practiced_at,
                             "finished_at": c.finished_at,
+                            "next_step": c.next_step,
                         }
                         for c in crams.crams
                     ],
@@ -196,6 +210,7 @@ def router(ctx: AppContext) -> APIRouter:
                         instant(c.ends_at.astimezone(UTC)),
                         iso(c.practiced_at),
                         iso(c.finished_at),
+                        c.next_step.model_dump() if c.next_step else None,
                     )
                     for c in body.crams
                 ],

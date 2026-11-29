@@ -2467,11 +2467,14 @@ in the current language, with when one was last read to the end. Nothing else le
 - **Franki's crams** (`franki_crams`): crams are in the Anki collection, which this server doesn't read, so under the same setting the
   app sends every cram not yet finished, and one finished today (`cramsReport`, `useCramsReport`),
   to `PUT /api/franki-crams`, each with its name, day, when its day ends, when it was last
-  practiced and when it was finished. Each report replaces the last, and turning the setting off,
+  practiced, when it was finished and its step for the day (`next_step`: what its Next card asks for,
+  `cramNextStep`, with the study day it was worked out for; the report is sent again when a new study day
+  begins). Each report replaces the last, and turning the setting off,
   or signing out of Read & Listen, sends an empty list. Status shows the last report whatever day it was made (crams change only
   while Franki is open), and `null` before the first, which dundundun reads as "not known" rather
-  than "none". dundundun writes a practice task each day one runs and a check-off task once its day
-  is over, mirroring Franki's own Today cards.
+  than "none". dundundun writes a task each day one runs that says that step (Practice, Listen, Rehearse, Plan, Start
+  the lesson; done once the step is "done"), and a check-off task once its day is over, mirroring Franki's
+  own Today cards. Without a step for the day (an app built before it), the task is a plain practice one.
 - **It only reads**, under the same lock and the same 45-second limit as the lexicon
   (`due_with_timeout`), and a read leaves nothing to send (`tests/test_collection.py`). It writes no
   texts: a shelf that's empty says `waiting: 0`.
