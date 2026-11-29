@@ -148,6 +148,61 @@ export async function saveNote(store: NoteStore, draft: NoteDraft, now: Date = n
 }
 
 /**
+ * Saves new fields for many notes at once, as Anki's Find and Replace does (no duplicate check; a card a
+ * field now fills in is added, as an edit adds one): every Anki note in one lock, then Franki's copy. A note
+ * the change would leave with no card at all is left as it is and named in `refused`, as is one whose
+ * Anki note is gone. Tags and decks don't change.
+ */
+export async function saveEditedNotes(
+  store: NoteStore, edits: { note: Note; fields: Record<string, string> }[], now: Date = new Date(),
+): Promise<{ saved: Note[]; refused: { note: Note; reason: string }[] }> {
+  const noteTypes = await store.listNoteTypes();
+  const allCards = await store.listCards();
+  const cardsOf = new Map<string, Card[]>();
+  for (const c of allCards) cardsOf.set(c.noteId, [...(cardsOf.get(c.noteId) ?? []), c]);
+  const refused: { note: Note; reason: string }[] = [];
+  const ready: { note: Note; next: Note; ords: number[] }[] = [];
+  for (const { note, fields } of edits) {
+    const next: Note = { ...note, fields };
+    const generated = cardsFor(next, noteTypes, now);
+    if (!generated.length) { refused.push({ note, reason: 'It would make no cards.' }); continue; }
+    ready.push({ note, next, ords: generated.map((c) => ordOf(next, c.kind)).filter((o) => o >= 0) });
+  }
+  const ankiIds = new Map<string, Map<number, string>>();
+  const gone = new Set<string>();
+  if (ready.length && await store.keptCollection()) {
+    await store.lockAnki(() => store.withSyncConnection(async (db) => {
+      const types = new Map<string, Awaited<ReturnType<typeof ankiNoteType>>>();
+      for (const r of ready) {
+        const old = cardsOf.get(r.note.id) ?? [];
+        if (!old.some((c) => c.ankiId)) continue; // a note of Franki's own
+        const nid = await ankiNoteIdOf(db, old);
+        if (!types.has(r.next.model)) types.set(r.next.model, await ankiNoteType(db, r.next.model, noteTypes.get(r.next.model)?.fields ?? Object.keys(r.next.fields)));
+        const nt = types.get(r.next.model);
+        if (nid === null || !nt) { gone.add(r.note.id); continue; }
+        const added = await editAnkiNote(db, { nid, noteType: nt, fields: r.next.fields, tags: r.next.tags, ords: r.ords, now });
+        ankiIds.set(r.note.id, new Map(added.map((c) => [c.ord, String(c.id)])));
+      }
+    }));
+  }
+  const saved: Note[] = [];
+  const cards: Card[] = [];
+  for (const r of ready) {
+    if (gone.has(r.note.id)) { refused.push({ note: r.note, reason: "Its cards aren't in the Anki collection anymore. Sync, then try again." }); continue; }
+    const byId = new Map((cardsOf.get(r.note.id) ?? []).map((c) => [c.id, c]));
+    const made = ankiIds.get(r.note.id);
+    for (const c of cardsFor(r.next, noteTypes, now)) {
+      const old = byId.get(c.id);
+      const ankiId = made?.get(ordOf(r.next, c.kind));
+      cards.push(old ? { ...old, retired: false } : ankiId ? { ...c, ankiId } : c);
+    }
+    saved.push(r.next);
+  }
+  if (saved.length) await store.upsertNotesAndCards(saved, cards);
+  return { saved, refused };
+}
+
+/**
  * The Anki note a Franki note is, found through its cards' Anki ids. Usually the same number as
  * Franki's id, but not always: a note an import matched to one already here (`reconcileIds`, a
  * TSV note later found in the collection) keeps the id Franki gave it.

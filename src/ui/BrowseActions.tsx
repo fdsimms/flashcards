@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Text, View } from 'react-native';
 import { runBulkActionRecorded } from '../anki/browseActionService';
@@ -10,6 +11,7 @@ import { parseDueDate } from '../core/reschedule';
 import type { Card } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
+import { keepBrowseScope, scopeLabel } from './browseScope';
 import { haptic } from './haptics';
 import { Button, Field, SwitchRow } from './kit';
 import type { UndoState } from './useUndo';
@@ -129,11 +131,14 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
     destructive: 0,
   });
 
+  // Browse's Find and Replace (FindReplace.tsx), on the notes picked.
+  const findReplace = () => router.push({ pathname: '/find-replace', params: { scope: keepBrowseScope(picked, scopeLabel(picked.length, true)) } });
+
   const more = () => {
     haptic.tap();
-    const actions: (() => void)[] = [() => run({ kind: 'bury' }), flag, changeDeck, dueDate, () => setRepositioning(true), forget];
+    const actions: (() => void)[] = [() => run({ kind: 'bury' }), flag, changeDeck, dueDate, () => setRepositioning(true), findReplace, forget];
     const cards = picked.flatMap(cardsOf).filter((c) => !c.retired).length;
-    sheet(`${picked.length === 1 ? '1 note' : `${picked.length} notes`}, ${cards === 1 ? '1 card' : `${cards} cards`}`, ['Bury until tomorrow', 'Flag…', 'Change deck…', 'Set due date…', 'Reposition new cards…', 'Forget…'], (i) => actions[i](), { destructive: 5 });
+    sheet(`${picked.length === 1 ? '1 note' : `${picked.length} notes`}, ${cards === 1 ? '1 card' : `${cards} cards`}`, ['Bury until tomorrow', 'Flag…', 'Change deck…', 'Set due date…', 'Reposition new cards…', 'Find and Replace…', 'Forget…'], (i) => actions[i](), { destructive: 6 });
   };
 
   const suspended = picked.length > 0 && allSuspended(picked.flatMap(cardsOf));
