@@ -9,7 +9,10 @@ import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
  * whatever the language; only how it is said differs, so the list below is shared and each language
  * says its own way in `FRAME_PATTERNS`. A card is one frame in one language, scheduled for the
  * pattern, and each round fills the slot with words the learner has studied, found by a `cat::` tag
- * on the note (`cat::place`). Nothing here rates, schedules or writes a card.
+ * on the note (`cat::place`, or `cat::none` for a word no frame takes). The tag is added when the note is
+ * made: Read & Listen's drafting suggests one (server/reader note_queue.py `CATEGORIES`, tagged in
+ * src/reader/noteQueue.ts), and the MCP's lint asks an agent for one (omnilanguage.py `category-missing`).
+ * Nothing here rates, schedules or writes a card.
  *
  * To add a frame: one entry in `FRAMES`, then a line for it in each language's file that says it
  * (src/tools/thai/frames.ts). A language without a line for a frame simply doesn't offer it, and
@@ -25,6 +28,13 @@ export const CATEGORY_LABELS: Record<FrameCategory, string> = { place: 'place', 
 
 export const CATEGORY_TAG_PREFIX = 'cat::';
 export const categoryTag = (category: FrameCategory): string => `${CATEGORY_TAG_PREFIX}${category}`;
+
+/** The tag a note carries when no frame takes its word, so a word that was looked at can be told from one that was missed. */
+export const NO_CATEGORY = 'none';
+
+/** The `cat::` tag for a category as Claude's draft or an agent gave it ("place", "none"), or undefined for anything else. */
+export const categoryTagOf = (value: string | undefined): string | undefined =>
+  value === NO_CATEGORY || (FRAME_CATEGORIES as readonly string[]).includes(value ?? '') ? `${CATEGORY_TAG_PREFIX}${value}` : undefined;
 
 /** Which categories a note's tags put it in. */
 export const categoriesOf = (tags: readonly string[]): FrameCategory[] => FRAME_CATEGORIES.filter((c) => tags.includes(categoryTag(c)));

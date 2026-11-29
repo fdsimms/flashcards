@@ -102,6 +102,7 @@ def router(ctx: AppContext) -> APIRouter:
                     "retrying": note_queue.retrying(n),
                     "spelling": n.spelling,
                     "alternatives": n.alternatives,
+                    "category": n.category,
                     "heard": {
                         "source": n.heard.source,
                         "text_id": n.heard.text_id,

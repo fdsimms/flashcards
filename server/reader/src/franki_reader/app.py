@@ -165,7 +165,9 @@ marked words, ideas) is in the current language, the `language` setting.
                                       Claude to fill in; 503 without a Claude key. A ready word also
                                       has `spelling`, how it's really written when it was typed the
                                       way it sounds (else empty), and `alternatives`, the other words
-                                      it could be ([{spelling, meaning}])
+                                      it could be ([{spelling, meaning}]), and `category`, which
+                                      sentence-frame slot a noun or verb fits (note_queue.CATEGORIES;
+                                      "none" when no frame takes it, else empty)
     POST  /api/word-lookup            {language, meaning}: words for a meaning typed in English
                                       (word_lookup.py, Quick add's "Don't know the word?"): {words:
                                       [{entry, meaning, note}]}; 503 without a Claude key

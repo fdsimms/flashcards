@@ -15,12 +15,18 @@ GERMAN_NOUN = {
 }  # fmt: skip
 
 
+def problems(fields, tags=()):
+    """`o.problems` for a note that has been through the category check, so each test stays about its own rule (the category rules have tests of their own below)."""
+    tags = list(tags)
+    return o.problems(fields, tags if any(t.startswith("cat::") for t in tags) else [*tags, "cat::none"])
+
+
 def rules(fields: dict[str, str], tags: list[str] | None = None) -> set[str]:
-    return {p.rule for p in o.problems(fields, tags or [])}
+    return {p.rule for p in problems(fields, tags or [])}
 
 
 def test_a_note_in_the_house_style_has_no_problems():
-    assert o.problems(GERMAN_NOUN) == []
+    assert problems(GERMAN_NOUN) == []
 
 
 def test_every_rule_reported_is_described_and_every_fixable_rule_exists():
@@ -41,7 +47,7 @@ def test_the_fixes_run_one_after_another_until_none_is_left():
     assert fixed.fields["PartOfSpeech"] == "noun" and fixed.tags == ["travel"]
     assert fixed.fields["GenerateReverse"] == "y" and fixed.fields["Genitive"] == ""
     # What is left needs a writer: the second sense has no example yet.
-    assert [(p.rule, p.field, p.level) for p in o.problems(fixed.fields, fixed.tags)] == [("meaning-examples", "Context", "required")]
+    assert [(p.rule, p.field, p.level) for p in problems(fixed.fields, fixed.tags)] == [("meaning-examples", "Context", "required")]
 
 
 def test_distinct_senses_are_numbered_lines_and_one_sense_has_no_number():
@@ -68,7 +74,7 @@ def test_distinct_senses_are_numbered_lines_and_one_sense_has_no_number():
     assert rules(two) == {"meaning-examples"}
     examples = {"Context": "Der <b>Zug</b> kommt um acht.<br>Das war ein guter <b>Zug</b>.",
                 "ContextTranslation": "The train comes at eight.<br>That was a good move.", "ContextLabels": "train<br>move"}  # fmt: skip
-    assert o.problems({**two, **examples}) == []
+    assert problems({**two, **examples}) == []
     assert "meaning-examples" in rules({**two, **examples, "Meaning": "1. train<br>2. move<br>3. draft (of air)"})
     # Four senses is a dictionary entry, not a card; so is a sense with four glosses.
     assert "meaning-many" in rules({**base, "Meaning": "1. train<br>2. move<br>3. draft<br>4. platoon"})
@@ -80,7 +86,7 @@ def test_an_article_stays_when_it_disagrees_with_the_gender_on_purpose():
     agua = {"Entry": "el agua", "Meaning": "water", "Language": "spanish", "Register": "neutral", "PartOfSpeech": "noun", "Gender": "f"}
     assert "entry-article" not in rules(agua)
     # With no Gender to go by, "el" before a stressed a could be either: said, but not fixed.
-    unknown = [p for p in o.problems({**agua, "Gender": ""}) if p.rule == "entry-article"]
+    unknown = [p for p in problems({**agua, "Gender": ""}) if p.rule == "entry-article"]
     assert unknown and unknown[0].fix is None
     ficha = o.fix({**agua, "Entry": "la ficha", "Gender": ""})
     assert ficha.fields["Entry"] == "ficha" and ficha.fields["Gender"] == "f"
@@ -100,7 +106,7 @@ def test_an_aspect_pair_moves_to_its_own_field_with_a_label_for_each_example():
     assert fixed["ContextTranslation"] == "He was adding salt.<br>She added salt."
     assert fixed["ContextLabels"] == "imperfective<br>perfective"
     assert fixed["KeyForms"] == "I: добавляю<br>you: добавляешь"
-    assert [(p.rule, p.level) for p in o.problems(fixed)] == [("pattern-missing", "gap")]
+    assert [(p.rule, p.level) for p in problems(fixed)] == [("pattern-missing", "gap")]
     # A slash in another language's Entry, or in a Polish noun, is not an aspect pair.
     assert "entry-aspect-pair" not in rules({**pair, "PartOfSpeech": "noun"})
 
@@ -111,7 +117,7 @@ def test_commas_between_glosses_are_split_only_when_that_is_plainly_what_they_ar
     assert o.fix({**base, "PartOfSpeech": "adjective", "Meaning": "calm, quiet (of the sea, of a person)"}).fields["Meaning"] == "calm; quiet (of the sea, of a person)"
     for unsure in ({"PartOfSpeech": "phrase", "Meaning": "well, yes"}, {"PartOfSpeech": "verb", "Meaning": "can, to be able"},
                    {"PartOfSpeech": "adjective", "Meaning": "done (cooked), complete, or as an intensifier"}):  # fmt: skip
-        found = [p for p in o.problems({**base, **unsure}) if p.rule.startswith("meaning-commas")]
+        found = [p for p in problems({**base, **unsure}) if p.rule.startswith("meaning-commas")]
         assert [(p.rule, p.level, p.fix) for p in found] == [("meaning-commas-check", "review", None)]
 
 
@@ -141,7 +147,7 @@ def test_thai_romanization_is_held_to_one_scheme():
     note = {"Entry": "เดินทาง", "Meaning": "to travel", "Language": "thai", "Register": "neutral", "PartOfSpeech": "verb",
             "Transliteration": "dəən-thaang", "Context": "เขา<b>เดินทาง</b>บ่อย", "ContextRomanized": "khǎo dəən-thaang bàwi",
             "ContextTranslation": "He travels often."}  # fmt: skip
-    assert o.problems(note) == []
+    assert problems(note) == []
     for wrong in ("dəən-taang", "dɤɤn-thaang", "Dəən-thaang", "dəən-thɯang", "pai", "kin"):
         assert "romanization-letters" in rules({**note, "Transliteration": wrong}), wrong
     assert "romanization-missing" in rules({**note, "ContextRomanized": ""})
@@ -180,7 +186,7 @@ def test_several_examples_need_a_label_each():
 def test_a_sense_that_says_which_gloss_it_means_is_two_senses_to_number():
     verb = {"Entry": "ziehen", "Meaning": "to pull; to move", "Language": "german", "Register": "neutral", "PartOfSpeech": "verb",
             "Context": "Er <b>zieht</b> die Tür zu.", "ContextTranslation": "He pulls the door shut."}  # fmt: skip
-    found = lambda fields: [(p.rule, p.field, p.level) for p in o.problems(fields) if p.rule == "sense-names-gloss"]  # noqa: E731
+    found = lambda fields: [(p.rule, p.field, p.level) for p in problems(fields) if p.rule == "sense-names-gloss"]  # noqa: E731
     warned = [("sense-names-gloss", "Sense", "review")]
     assert found({**verb, "Sense": "move as in relocate"}) == warned
     assert found({**verb, "Sense": "to change where you live"}) == []
@@ -198,7 +204,7 @@ def test_a_sense_that_says_which_gloss_it_means_is_two_senses_to_number():
 def test_a_sense_never_holds_the_word_the_reverse_card_asks_for():
     noun = {"Entry": "ducha", "Meaning": "shower", "Language": "spanish", "Register": "neutral", "PartOfSpeech": "noun", "Gender": "f",
             "Context": "La <b>ducha</b> está fría.", "ContextTranslation": "The shower is cold."}  # fmt: skip
-    found = lambda fields: [(p.rule, p.level) for p in o.problems(fields) if p.field == "Sense"]  # noqa: E731
+    found = lambda fields: [(p.rule, p.level) for p in problems(fields) if p.field == "Sense"]  # noqa: E731
     assert found({**noun, "Sense": "a bathroom shower, not rain"}) == []
     # An Entry that could be an English word is for a person to read; any other is refused on write.
     assert found({**noun, "Sense": "a Ducha in the bathroom, not rain"}) == [("sense-has-entry", "review")]
@@ -213,7 +219,7 @@ def test_a_sense_never_holds_the_word_the_reverse_card_asks_for():
 def test_a_sense_contrast_is_one_english_sense_and_its_word_per_line():
     noun = {"Entry": "ducha", "Meaning": "shower", "Sense": "a bathroom shower, not rain", "Language": "spanish", "Register": "neutral",
             "PartOfSpeech": "noun", "Gender": "f", "Context": "La <b>ducha</b> está fría.", "ContextTranslation": "The shower is cold."}  # fmt: skip
-    found = lambda value: [(p.rule, p.level) for p in o.problems({**noun, "SenseContrast": value}) if p.field == "SenseContrast"]  # noqa: E731
+    found = lambda value: [(p.rule, p.level) for p in problems({**noun, "SenseContrast": value}) if p.field == "SenseContrast"]  # noqa: E731
     refused = [("contrast-format", "format")]
     assert found("rain shower = aguacero") == []
     assert found("rain shower = aguacero; chubasco<br>baby shower = fiesta de bebé") == []
@@ -227,14 +233,14 @@ def test_a_sense_contrast_is_one_english_sense_and_its_word_per_line():
 def test_grammar_a_finished_note_carries_is_a_gap_not_a_refusal():
     verb = {"Entry": "werfen", "Meaning": "to throw", "Language": "german", "Register": "neutral", "PartOfSpeech": "verb",
             "Context": "Er <b>wirft</b> den Ball.", "ContextTranslation": "He throws the ball."}  # fmt: skip
-    gaps = {p.field for p in o.problems(verb) if p.level == "gap"}
+    gaps = {p.field for p in problems(verb) if p.level == "gap"}
     assert gaps == {"KeyForms", "VerbClass", "Auxiliary"}
-    ready = o.prepare(verb)
+    ready = o.prepare(verb, ["cat::none"])
     assert ready.refused == [] and len(ready.gaps) == 3 and "a pattern: line" in ready.gaps[0]
     assert "verbclass-unknown" in rules({**verb, "VerbClass": "irregular"})
     assert "auxiliary-unknown" in rules({**verb, "Auxiliary": "werden"})
     masculine = {**GERMAN_NOUN, "Entry": "Tisch", "Gender": "m", "Plural": "Tische"}
-    assert {p.field for p in o.problems(masculine) if p.level == "gap"} == {"Genitive"}
+    assert {p.field for p in problems(masculine) if p.level == "gap"} == {"Genitive"}
 
 
 def test_a_source_tag_is_the_title_in_lowercase_words_joined_by_hyphens():
@@ -310,7 +316,7 @@ def test_a_fix_never_writes_a_field_the_note_type_lacks():
 def test_the_english_deck_keeps_its_definitions():
     word = {"Entry": "plangent", "Meaning": "Loud and resonant, with a mournful tone.", "Language": "english", "Register": "literary",
             "PartOfSpeech": "adjective", "Context": "The <b>plangent</b> toll of the bell carried across the square."}  # fmt: skip
-    assert o.problems(word) == []
+    assert problems(word) == []
 
 
 def test_the_guide_gives_a_languages_rules_values_and_a_finished_note():
@@ -320,7 +326,7 @@ def test_the_guide_gives_a_languages_rules_values_and_a_finished_note():
     assert german["values"]["VerbClass"] == ["mixed", "strong", "weak"] and german["values"]["Auxiliary"] == ["haben", "sein"]
     # Every finished note the guide shows passes its own rules.
     for name, example in {**o.EXAMPLES, "several senses": o.SEVERAL_SENSES}.items():
-        assert [p for p in o.problems(example) if p.level != "gap"] == [], name
+        assert [p for p in problems(example) if p.level != "gap"] == [], name
     assert german["example_with_several_senses"]["Meaning"].startswith("1. ")
     # Sense flags a word that covers only some of its gloss's senses, and is not written beside numbered senses.
     assert "Sense: only when the word covers some, not all" in german["every_note"]
@@ -340,11 +346,11 @@ def test_every_key_form_says_which_form_it_is():
     noun = {"Entry": "ogród", "Meaning": "garden", "Language": "polish", "Register": "neutral", "PartOfSpeech": "noun", "Gender": "m",
             "Context": "W <b>ogrodzie</b> rosną jabłka.", "ContextTranslation": "Apples grow in the garden.", "Forms": POLISH_TABLE}  # fmt: skip
     labeled = {**noun, "KeyForms": "pattern: Masculine inanimate. The ó becomes o.<br>genitive: ogrodu<br>plural: ogrody<br>takes: w + locative (w ogrodzie)"}
-    assert o.problems(labeled) == []
+    assert problems(labeled) == []
     # A bare form is refused; a label nobody defined is too; a note with no pattern line is told so, not refused.
     assert "keyforms-unlabeled" in rules({**noun, "KeyForms": "ogrodu"})
     assert "keyforms-label" in rules({**noun, "KeyForms": "pattern: x<br>second case: ogrodu"})
-    missing = [p for p in o.problems({**noun, "KeyForms": "genitive: ogrodu<br>plural: ogrody"}) if p.rule == "pattern-missing"]
+    missing = [p for p in problems({**noun, "KeyForms": "genitive: ogrodu<br>plural: ogrody"}) if p.rule == "pattern-missing"]
     assert [p.level for p in missing] == ["gap"]
     assert "pattern-missing" not in rules({"Entry": "กลับ", "Language": "thai", "PartOfSpeech": "verb"})
 
@@ -409,7 +415,7 @@ def test_an_example_sentence_keeps_its_own_dashes_and_a_note_about_the_word_does
 def test_a_word_with_no_such_form_says_so_with_a_dash():
     ruhm = {**GERMAN_NOUN, "Entry": "Ruhm", "Meaning": "fame", "Gender": "m", "Plural": o.NO_FORM, "Genitive": "des Ruhmes",
             "Context": "Sein <b>Ruhm</b> ist groß.", "ContextTranslation": "His fame is great."}  # fmt: skip
-    assert o.problems(ruhm) == []
+    assert problems(ruhm) == []
     assert "grammar-gap" in rules({**ruhm, "Plural": ""})
     assert 'holds "-"' in o.guide("german")["every_note"]
 
@@ -436,7 +442,7 @@ def test_a_sense_that_restates_the_meaning_is_flagged_and_one_that_excludes_is_n
     assert "sense-restates-meaning" not in rules(GERMAN_NOUN)
     # It is a review rule: lint reports it, and a write saves the note and says why.
     flagged = {**GERMAN_NOUN, "Meaning": "part; portion", "Sense": "part or portion, or as for"}
-    assert [(p.rule, p.level) for p in o.problems(flagged) if p.rule == "sense-restates-meaning"] == [("sense-restates-meaning", "review")]
+    assert [(p.rule, p.level) for p in problems(flagged) if p.rule == "sense-restates-meaning"] == [("sense-restates-meaning", "review")]
     ready = o.prepare(flagged)
     assert not ready.refused and len(ready.review) == 1 and ready.review[0].startswith("Sense:")
 
@@ -464,6 +470,35 @@ def test_an_icon_is_one_emoji_a_tabler_icon_or_nothing():
     assert "icon-format" in rules({**GERMAN_NOUN, "Icon": "M3 12a9 9 0 0 1 18 0z|M12 12v7a2 2 0 0 1-4 0"})
     assert "icon-format" in rules({**GERMAN_NOUN, "Icon": "M3 12a5 5 0 0 1 5-5h8a5 5 0 0 1 0 10H8a5 5 0 0 1-5-5z"})
     # An icon the set doesn't have says what to try instead of only that it is wrong.
-    missing = [p for p in o.problems({**GERMAN_NOUN, "Icon": "tabler:running-track"}) if p.rule == "icon-format"]
+    missing = [p for p in problems({**GERMAN_NOUN, "Icon": "tabler:running-track"}) if p.rule == "icon-format"]
     assert missing and "Names that contain it" in missing[0].message and "track" in missing[0].message
     assert not o.is_emoji("") and not o.is_emoji("️") and not o.is_emoji("🐘" * 9)
+
+
+def test_a_noun_or_verb_says_which_sentence_frame_slot_it_fits_or_that_none_does():
+    gap = lambda tags: [(p.rule, p.level) for p in o.problems(GERMAN_NOUN, tags) if p.rule.startswith("category")]  # noqa: E731
+    assert gap([]) == [("category-missing", "gap")]
+    assert gap(["travel"]) == [("category-missing", "gap")]
+    for tag in o.CATEGORY_TAGS:
+        assert gap([tag]) == []
+    # Not a noun or a verb, or the app's own skill word: nothing to say.
+    assert [p.rule for p in o.problems({**GERMAN_NOUN, "PartOfSpeech": "adjective", "Gender": ""}, []) if p.rule == "category-missing"] == []
+    assert [p.rule for p in o.problems(GERMAN_NOUN, ["skill::words"]) if p.rule == "category-missing"] == []
+    assert [p.rule for p in o.problems({**GERMAN_NOUN, "PartOfSpeech": "verb", "Gender": ""}, []) if p.rule == "category-missing"] == ["category-missing"]
+
+
+def test_a_category_tag_is_one_of_the_frame_categories_and_a_wrong_case_is_fixed():
+    assert gap_rules(["cat::places"]) == ["category-tag"]
+    assert gap_rules(["cat::Place"]) == ["category-tag"]
+    fixed = o.fix(GERMAN_NOUN, ["Cat::Place", "travel"])
+    assert fixed.tags == ["cat::place", "travel"]
+    # A spelling it cannot guess is refused on a new note, with the list to choose from.
+    bad = o.prepare(GERMAN_NOUN, ["cat::places"])
+    assert any("cat::place" in r for r in bad.refused)
+    # A new noun with no tag is told what is still to fill, and is saved all the same.
+    ready = o.prepare(GERMAN_NOUN, [])
+    assert ready.refused == [] and any("cat::none" in g for g in ready.gaps)
+
+
+def gap_rules(tags):
+    return [p.rule for p in o.problems(GERMAN_NOUN, tags) if p.rule.startswith("category")]
