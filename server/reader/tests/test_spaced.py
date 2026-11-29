@@ -347,10 +347,6 @@ def test_a_toki_pona_text_is_written_and_served_with_no_audio_even_with_a_voice_
 ) -> None:
     from datetime import datetime
 
-    # While Toki Pona is hidden from older builds of the app (languages.HIDDEN_LANGUAGES), a saved
-    # choice of it reads as Thai; this is about writing its texts, so it is shown here.
-    monkeypatch.setattr(store, "HIDDEN_LANGUAGES", frozenset())
-
     from franki_reader.tts import AudioCache
 
     now = datetime(2026, 11, 27, 9, 0)
