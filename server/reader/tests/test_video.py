@@ -167,3 +167,86 @@ def test_subtitles_with_no_words_are_refused_saying_why() -> None:
     with TestClient(create_app(e, "open sesame", None)) as c:
         r = c.post("/api/videos/preview", json=body, headers=AUTH)
         assert r.status_code == 422 and "no words" in r.json()["detail"]
+
+
+def test_a_speaker_mark_starts_a_cue_of_its_own_and_is_never_joined_to_the_one_before() -> None:
+    cues = video.timed([(0.0, 4.0, "สวัสดีค่ะ >> สวัสดีค่ะ"), (4.0, 2.0, ">> ครับ"), (6.0, 1.0, "ไป")])
+    assert [(c.text, c.turn) for c in cues] == [
+        ("สวัสดีค่ะ", False),
+        ("สวัสดีค่ะ", True),
+        ("ครับ", True),
+        ("ไป", False),
+    ]
+    # The first cue's time is shared out by length, so each piece keeps a time of its own.
+    assert cues[0].end_ms == cues[1].start_ms == 2000
+    # "ครับ" is too short to stand alone, but a new speaker's words aren't joined to the line before.
+    assert [(c.text, c.turn) for c in video.lines_of(cues, "th")][:2] == [
+        ("สวัสดีค่ะ", False),
+        ("สวัสดีค่ะ", True),
+    ]
+    # A short cue joins the one before when no one new starts, and the line keeps the first's mark.
+    joined = video.lines_of([Cue(0, 1, "ครับ", True), Cue(1, 2, "ไป")], "th")
+    assert joined == [Cue(0, 2, "ครับ ไป", True)]
+
+
+def test_a_description_loses_its_links_and_is_cut_short() -> None:
+    got = video.from_phone(
+        ID,
+        "t",
+        "c",
+        False,
+        [],
+        "Kruu Noon and Kruu Ae.\nhttps://example.com/x?y=1 Follow www.example.com",
+    )
+    assert got.description == "Kruu Noon and Kruu Ae. Follow"
+    assert len(video.describe("word " * 1000)) <= video.MAX_DESCRIPTION + 1
+    assert video.from_phone(ID, "t", "c", False, []).description == ""
+
+
+LONG_CUES = tuple(
+    Cue(i * 3000, i * 3000 + 2500, "ฉันอยากกินข้าวเหนียวมะม่วงครับ", i == 5) for i in range(300)
+)
+
+
+def test_a_video_is_translated_with_what_it_is_and_the_lines_before_each_run() -> None:
+    translator = Translator()
+    e = engine(translator)
+
+    async def scenario() -> None:
+        captions = Captions(ID, "Is it poisonous?", "Kruu Noon", True, LONG_CUES, "A talk.")
+        text_id = e.add_video("th", captions)
+        await settle(e)
+        kept = video_store.of(e.conn, text_id)
+        assert kept is not None
+        assert (kept.title, kept.description) == ("Is it poisonous?", "A talk.")
+        assert len(kept.turns) == len(kept.times) and [
+            i for i, t in enumerate(kept.turns) if t
+        ] == [5]
+
+    asyncio.run(scenario())
+    first, second = translator.contexts[0], translator.contexts[1]
+    assert first is not None and second is not None and len(translator.asked) > 1
+    assert (first.kind, first.title, first.source) == (
+        "YouTube video",
+        "Is it poisonous?",
+        "Kruu Noon",
+    )
+    assert first.before == () and first.turns[5] and not first.turns[0]
+    assert len(first.turns) == len(translator.asked[0])
+    # The second run sees the end of the first with its English.
+    assert [line for line, _ in second.before] == translator.asked[0][-6:]
+    assert [english for _, english in second.before] == [
+        f"English {i}" for i in range(len(translator.asked[0]) - 6, len(translator.asked[0]))
+    ]
+
+
+def test_a_pasted_text_is_translated_with_no_context() -> None:
+    translator = Translator()
+    e = engine(translator)
+
+    async def scenario() -> None:
+        e.add_own_text("th", "ฉันอยากกินข้าวเหนียวมะม่วงครับ ฉันอยากกินครับ", "")
+        await settle(e)
+
+    asyncio.run(scenario())
+    assert translator.contexts == [None]

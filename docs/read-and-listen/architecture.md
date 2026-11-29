@@ -1974,6 +1974,22 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
   is what automatic subtitles need. Each line's start and end are kept beside the text
   (`video_texts`, `video_store.py`).
+- **A video is translated knowing what it is** (29 November 2026). Subtitles rarely say who is
+  speaking, and the translator, given only the lines, read two teachers' greetings as one person's.
+  A timed text (a video or an episode) is now translated with an `own_text.Context`: its kind, its
+  whole title, the channel or show, the start of the video's description (links taken out, sent by the
+  phone beside the subtitles as `description`, and told to the model as information, never
+  instructions), which lines the subtitles mark as a new speaker's, and the six lines before each run
+  with their English, so a name or a speaker carries across runs. Where a line clearly holds more than
+  one person's words the English separates them with " / " (`TURN_MARK`), keeping one translation per
+  line; the lines and their times are unchanged. A `>>` in a cue used to be thrown away; it now splits
+  the cue there (`video.timed`, its time shared out by length) and marks the new cue as a turn
+  (`Cue.turn`), which `lines_of` never joins to the line before. The context is kept with the video
+  (`video_texts.title`, `description`, `turns`) so a retry has it. This is the one translation that
+  uses the stronger model (`MODEL`, medium effort) and not the cheap one, since telling speakers apart
+  is the part the cheap one got wrong: the preview's cost estimate says so (`estimate_cost(timed=True)`),
+  at about 20 times a pasted text's per character. A pasted text is unchanged. Videos added before this
+  keep their translations, and a retry uses their title and channel only.
 - **It's an own text** (`reason = 'own'`, on the Your texts row, never moving the difficulty), made
   as a pasted one is (`own_text.preview_lines`, `Engine.add_video`): translated a part's worth at a
   time, glossed, and not recorded, since the video is its sound. Its cover says Video, it opens on

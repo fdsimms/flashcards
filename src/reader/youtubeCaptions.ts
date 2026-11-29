@@ -16,7 +16,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 export type VideoCue = { start: number; duration: number; text: string };
 
 /** What the server is sent with a video's link (server/reader routes/videos.py `CaptionsIn`). */
-export type VideoCaptions = { title: string; channel: string; generated: boolean; cues: VideoCue[] };
+export type VideoCaptions = { title: string; channel: string; generated: boolean; cues: VideoCue[]; description: string };
 
 const WATCH = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const PLAYER = (key: string) => `https://www.youtube.com/youtubei/v1/player?key=${key}`;
@@ -124,5 +124,7 @@ export async function fetchVideoCaptions(fetchImpl: Fetch, id: string, language:
     channel: typeof details.author === 'string' ? details.author : '',
     generated: track.kind === 'asr',
     cues,
+    // Told to the server's translation as context (who is talking, how names are spelled).
+    description: typeof details.shortDescription === 'string' ? details.shortDescription : '',
   };
 }

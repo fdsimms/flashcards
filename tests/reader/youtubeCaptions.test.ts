@@ -52,6 +52,13 @@ test('reads the subtitles, the title and the channel', async () => {
   expect(asked[2]).toBe('https://www.youtube.com/api/timedtext?v=1');
 });
 
+test("sends the video's description for the translation to use, or an empty one", async () => {
+  const track = [{ baseUrl: 'u', languageCode: 'pl' }];
+  const described = { ...playing(track), videoDetails: { title: 'Kawa', author: 'Easy Polish', shortDescription: 'Two teachers talk.' } };
+  expect((await fetchVideoCaptions(youtube(described).impl, ID, 'pl', 'Polish')).description).toBe('Two teachers talk.');
+  expect((await fetchVideoCaptions(youtube(playing(track)).impl, ID, 'pl', 'Polish')).description).toBe('');
+});
+
 test('uses the known key when the watch page cannot be read', async () => {
   const { impl, asked } = youtube(playing([{ baseUrl: 'u', languageCode: 'pl' }]), XML, 'nothing here');
   await fetchVideoCaptions(impl, ID, 'pl', 'Polish');

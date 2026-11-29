@@ -2694,6 +2694,11 @@ export interface components {
             generated: boolean;
             /** Cues */
             cues: components["schemas"]["CueIn"][];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
         };
         /** CardTurnIn */
         CardTurnIn: {

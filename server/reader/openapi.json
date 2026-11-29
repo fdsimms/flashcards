@@ -9226,6 +9226,12 @@
             "type": "array",
             "maxItems": 20000,
             "title": "Cues"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Description",
+            "default": ""
           }
         },
         "type": "object",
