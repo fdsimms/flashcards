@@ -1724,10 +1724,24 @@ def test_franki_reports_its_crams_and_status_shows_them() -> None:
                 **THAI_LESSON,
                 "ends_at": "2026-10-22T08:00:00+00:00",
                 "practiced_at": "2026-10-19T08:30:00+00:00",
+                "next_step": None,
             }
         ],
         "reported_at": "2026-10-19T09:00:00+00:00",
     }
+
+
+def test_a_crams_step_for_the_day_is_kept_and_shown_and_an_old_app_sends_none() -> None:
+    c = status_client()
+    step = {"kind": "done", "text": "Done for today", "on": "2026-10-19", "tomorrow": "rehearse"}
+    body = {"crams": [{**THAI_LESSON, "next_step": step}, {**THAI_LESSON, "id": "old-app"}]}
+    assert c.put("/api/franki-crams", json=body, headers=AUTH).status_code == 204
+
+    crams = c.get("/api/status", headers=STATUS_KEY).json()["franki_crams"]["crams"]
+
+    assert [x["next_step"] for x in crams] == [step, None]
+    bad = {"crams": [{**THAI_LESSON, "next_step": {**step, "kind": "nap"}}]}
+    assert c.put("/api/franki-crams", json=bad, headers=AUTH).status_code == 422
 
 
 def test_a_new_report_of_crams_replaces_the_last() -> None:
