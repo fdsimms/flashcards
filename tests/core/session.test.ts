@@ -158,6 +158,22 @@ describe('keepSessionOrder', () => {
     expect(ids(keepSessionOrder(other, next).main)).toEqual(ids(next.main));
   });
 
+  it('keeps a card the rebuild left out only for a limit, and drops one that left', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => card(id));
+    const prev = queueOf([], [a, b, c], []);
+    // A new card answered used up the last review room: the rebuild has lost c, and b was buried meanwhile.
+    const next = queueOf([], [a], []);
+    const carried = keepSessionOrder(prev, next, (old) => (old.id === 'c' ? old : undefined));
+    expect(ids(carried.main)).toEqual(['a', 'c']);
+    expect(ids(carried.order)).toEqual(['a', 'c']);
+    expect(ids(carried.due)).toEqual(['a', 'c']);
+    // With nothing else left in the stretch, the carried card still comes up.
+    const empty = keepSessionOrder(prev, queueOf([], [], []), (old) => (old.id === 'c' ? old : undefined));
+    expect(ids(empty.order)).toEqual(['c']);
+    // Without `carry`, it is dropped as before.
+    expect(ids(keepSessionOrder(prev, next).main)).toEqual(['a']);
+  });
+
   it('drops what left, keeps the rest where it was, and takes the cards as the rebuild has them', () => {
     const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => card(id));
     const prev = queueOf([], [a, b, c, d], []);
