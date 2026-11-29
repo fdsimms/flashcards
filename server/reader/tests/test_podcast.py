@@ -346,3 +346,36 @@ def test_a_failed_transcription_says_why_and_without_azure_it_says_so() -> None:
         assert c.post("/api/podcasts/transcribe", json=body, headers=AUTH).status_code == 503
         listed = c.post("/api/podcasts/episodes", json={"link": FEED}, headers=AUTH).json()
         assert all(x["transcribe_usd"] is None for x in listed["episodes"])
+
+
+def test_a_show_says_which_episodes_are_on_the_shelf_and_adding_twice_makes_one() -> None:
+    e = engine()
+    p = source(Web(FEED_BODY))
+    body: dict[str, Any] = {"language": "pl", "feed": FEED, "guid": "new"}
+    with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
+        before = c.post(
+            "/api/podcasts/episodes", json={"link": FEED, "language": "pl"}, headers=AUTH
+        ).json()
+        assert [x["text_id"] for x in before["episodes"]] == [None, None]
+        first = c.post("/api/podcasts", json=body, headers=AUTH).json()["id"]
+        again = c.post("/api/podcasts", json=body, headers=AUTH).json()["id"]
+        assert again == first
+        after = c.post(
+            "/api/podcasts/episodes", json={"link": FEED, "language": "pl"}, headers=AUTH
+        ).json()
+        new = next(x for x in after["episodes"] if x["guid"] == "new")
+        assert new["text_id"] == first
+        other = c.post(
+            "/api/podcasts/episodes", json={"link": FEED, "language": "de"}, headers=AUTH
+        ).json()
+        assert [x["text_id"] for x in other["episodes"]] == [None, None]
+    asyncio.run(settle(e))
+    with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
+        done = c.post(
+            "/api/podcasts/episodes", json={"link": FEED, "language": "pl"}, headers=AUTH
+        ).json()
+        assert next(x for x in done["episodes"] if x["guid"] == "new")["preparing"] is False
+    # Still being translated: the shelf says so until it's ready.
+    assert podcast_store.added(e.conn, FEED, "pl")["new"] == (first, False)
+    e.conn.execute("UPDATE texts SET status = 'pending' WHERE id = ?", (first,))
+    assert podcast_store.added(e.conn, FEED, "pl")["new"] == (first, True)

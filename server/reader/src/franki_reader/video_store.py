@@ -37,3 +37,17 @@ def of(conn: sqlite3.Connection, text_id: int) -> VideoText | None:
     if row is None:
         return None
     return VideoText(row[0], row[1], bool(row[2]), tuple((a, b) for a, b in json.loads(row[3])))
+
+
+def added(conn: sqlite3.Connection, ids: list[str], language: str) -> dict[str, tuple[int, bool]]:
+    """Which of the videos `ids` are already on the shelf in `language`, by video id: the text's id
+    and whether it is still being translated and glossed (pending)."""
+    if not ids:
+        return {}
+    marks = ",".join("?" * len(ids))
+    rows = conn.execute(
+        "SELECT v.video_id, t.id, t.status FROM video_texts v JOIN texts t ON t.id = v.text_id"
+        f" WHERE v.video_id IN ({marks}) AND t.language = ? ORDER BY t.id",
+        (*ids, language),
+    )
+    return {video_id: (text_id, status == "pending") for video_id, text_id, status in rows}
