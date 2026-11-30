@@ -83,6 +83,26 @@ async def test_previews_then_fills_and_the_ipa_reaches_another_device(cm, deskto
     assert out[str(phrase)]["Pronunciation"] == "" and out[str(house)]["Pronunciation"] == ""
 
 
+async def test_a_thai_entry_goes_with_its_transliteration(cm, desktop):
+    # Read & Listen checks a Thai compound put together from its parts against the romanization.
+    note = lambda **f: json.dumps(f)  # noqa: E731
+    nid = desktop.run(
+        "add-notetype", "Omnilanguage", "Entry,Meaning,Language,Transliteration,Pronunciation",
+        "+", "add-fields-note", "Omnilanguage", "ภาษาไทย",
+        note(Entry="ส่วนใหญ่", Meaning="mostly", Language="thai", Transliteration="sùan-yài"),
+        "+", "sync",
+    )["notes"][0]
+    reader, asked = reader_answering({"ส่วนใหญ่": {"ipa": "/sua̯n˨˩.jaj˨˩/", "source": "parts"}})
+    async with Client(build_server(cm, reader=reader)) as c:
+        done = await call(c, "fill_pronunciation", dry_run=False)
+        # Checked against the romanization, so it isn't tagged as unverified.
+        assert (await call(c, "find_notes", query="tag:ipa-unverified"))["total"] == 0
+    assert asked[-1]["entries"] == [{"language": "th", "entry": "ส่วนใหญ่", "reading": "sùan-yài"}]
+    assert done["filled"] == [{"note_id": nid, "word": "ส่วนใหญ่", "ipa": "/sua̯n˨˩.jaj˨˩/", "source": "parts"}]
+    out = desktop.run("sync", "+", "fields", f"nid:{nid}")["fields"][str(nid)]
+    assert out["Pronunciation"] == "/sua̯n˨˩.jaj˨˩/"
+
+
 async def test_tags_only_the_ipa_claude_wrote(cm, desktop):
     notes(desktop)
     reader, _ = reader_answering(ANSWERS)

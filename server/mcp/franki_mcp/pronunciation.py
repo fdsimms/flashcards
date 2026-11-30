@@ -2,6 +2,7 @@
 Filling the Omnilanguage note type's Pronunciation field, which Franki shows as a card's IPA.
 
 The IPA is Read & Listen's (`/api/pronunciations`, ipa.py there): Wiktionary's tables (CC BY-SA 4.0),
+a Thai compound put together from its words' entries where it agrees with the note's Transliteration,
 Japanese written by rule from the note's KanaReading, and the IPA Claude wrote for texts where a
 table has none. So a card shows what the reader's word popup shows for the same word. The server
 does the lookup; this module finds the notes with an empty field and writes what comes back.
@@ -67,7 +68,7 @@ class Candidate:
     note_id: int
     word: str
     code: str
-    reading: str = ""  # a Japanese word's KanaReading
+    reading: str = ""  # a Japanese word's KanaReading, a Thai word's Transliteration
 
 
 @dataclass
@@ -126,7 +127,8 @@ def survey(col: Collection, query: str = "") -> Survey:
             name = _plain(language).lower() or "(no language)"
             unsupported[name] = unsupported.get(name, 0) + 1
             continue
-        reading = _plain(note["KanaReading"]) if code == "ja" and "KanaReading" in note else ""
+        reading_field = {"ja": "KanaReading", "th": "Transliteration"}.get(code, "")
+        reading = _plain(note[reading_field]) if reading_field in note else ""
         candidates.append(Candidate(nid, word, code, reading))
     return Survey(candidates, unsupported)
 
@@ -213,10 +215,12 @@ def register(server: MCPServer, cm: CollectionManager, reader: ReaderClient) -> 
     async def fill_pronunciation(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
         """Fills the Pronunciation field (IPA) of Omnilanguage notes that have it empty, for Franki to
         show on a card, from Read & Listen's server: Wiktionary's pronunciations (Thai, Spanish,
-        German, French, Russian, Greek, Polish, Norwegian), Japanese written by rule from the note's
-        KanaReading (approximate: no pitch accent), and IPA Claude wrote for a text where Wiktionary
-        has none, which is tagged ipa-unverified. Phrases and words with no entry are left empty and
-        listed in not_found. Needs Read & Listen running. `query` narrows the notes (Anki's search
+        German, French, Russian, Greek, Polish, Norwegian), a Thai compound or phrase put together
+        from its words' entries when it agrees with the note's Transliteration syllable for syllable
+        and tone for tone (source "parts"), Japanese written by rule from the note's KanaReading
+        (approximate: no pitch accent), and IPA Claude wrote for a text where Wiktionary has none,
+        which is tagged ipa-unverified. Phrases and words with no entry are left empty and listed in
+        not_found. Needs Read & Listen running. `query` narrows the notes (Anki's search
         syntax, e.g. "deck:Polski"); `limit` is how many notes, up to 100, counting only notes that
         have IPA to write. With dry_run (the default) nothing is written: show the user the first
         lines and the not_found count, and write only once they agree. A field that has anything in
@@ -243,7 +247,8 @@ def register(server: MCPServer, cm: CollectionManager, reader: ReaderClient) -> 
             "other_languages": planned.unsupported,
             "remaining": planned.remaining,
             "auto_fill": auto,
-            "source": "Wiktionary (CC BY-SA 4.0) via Read & Listen; Japanese by rule from the kana reading; "
+            "source": "Wiktionary (CC BY-SA 4.0) via Read & Listen, a Thai compound from its parts' entries; "
+            "Japanese by rule from the kana reading; "
             f"IPA written by Claude is tagged {UNVERIFIED_TAG}",
         }
 

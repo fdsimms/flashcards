@@ -73,7 +73,9 @@ export type Word = {
   // The word's IPA, when there is some, and where it's from: Wiktionary's entry for the word as written, or
   // written by AI where Wiktionary has none. Absent from a server older than it, and null for a word with none.
   ipa?: string | null;
-  ipa_source?: 'wiktionary' | 'rules' | 'ai' | null; // 'rules': Japanese, written from the kana reading by rule
+  // 'rules': Japanese, written from the kana reading by rule. 'parts': a Thai compound put together from its
+  // words' Wiktionary entries, checked against its romanization.
+  ipa_source?: 'wiktionary' | 'rules' | 'parts' | 'ai' | null;
   // How formal the word is where it's used: the deck note's own Register, else the one Claude gave it in its
   // text. '' for a word with none (and for a name); absent from a server older than it.
   register?: Register | '';

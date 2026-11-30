@@ -86,3 +86,41 @@ def test_a_japanese_entry_is_written_from_its_reading() -> None:
     assert found is not None and found[1] == ipa.SOURCE_RULES
     # Sudachi reads it the same.
     assert ipa.ipa_of_entry("大人", "ja", "おとな") == ipa.ipa_of_entry("大人", "ja")
+
+
+def test_a_thai_compound_is_put_together_from_its_words_entries() -> None:
+    # The table has ส่วน and ใหญ่ but not ส่วนใหญ่.
+    assert ipa.ipa_of("ส่วนใหญ่", "th") is None
+    assert ipa.ipa_of_entry("ส่วนใหญ่", "th", "sùan-yài") == ("/sua̯n˨˩.jaj˨˩/", ipa.SOURCE_PARTS)
+    # A phrase's words, spaced or not, and the repetition mark.
+    assert ipa.thai_compound("คนส่วนใหญ่", "khon sùan-yài") == "/kʰon˧.sua̯n˨˩.jaj˨˩/"
+    assert ipa.thai_compound("เฉยๆ", "chə̌əi-chə̌əi") == "/t͡ɕʰɤːj˩˩˦.t͡ɕʰɤːj˩˩˦/"
+
+
+def test_a_thai_pattern_and_a_prefix_are_put_together_as_the_note_writes_them() -> None:
+    assert ipa.ipa_of_entry("ไม่ว่า...ก็", "th", "mâi wâa gâaw") == (
+        "/maj˥˩.waː˥˩ kɔʔ˥˩/",
+        ipa.SOURCE_PARTS,
+    )
+    # A prefix is the word's own entry.
+    assert ipa.ipa_of_entry("นัก-", "th", "nák-") == (ipa.ipa_of("นัก", "th"), ipa.SOURCE_WIKTIONARY)
+
+
+def test_a_thai_compound_that_disagrees_with_its_romanization_gets_none() -> None:
+    # ตามหา read as ตา + ม + หา: a syllable too many.
+    assert ipa.thai_compound("ตามหา", "dtaam-hǎa") is None
+    assert ipa.thai_compound("ส่วนใหญ่", "sùan-yai") is None  # a tone differs
+    # With no romanization there is nothing to check it against.
+    assert ipa.thai_compound("ส่วนใหญ่", "") is None
+    assert ipa.ipa_of_entry("ส่วนใหญ่", "th") is None
+    # A part with no entry of its own.
+    assert ipa.thai_compound("ฟิตเนส", "fít-nét") is None
+
+
+def test_a_thai_compound_in_a_text_is_checked_against_its_romanization() -> None:
+    out = word_out("ส่วนใหญ่", Lexicon(["ส่วนใหญ่"]), {}, {"ส่วนใหญ่": "sùan-yài"})
+    assert out["ipa"] == "/sua̯n˨˩.jaj˨˩/" and out["ipa_source"] == ipa.SOURCE_PARTS
+    # Claude's IPA comes after the parts, and only where they don't agree.
+    ai = {"ส่วนใหญ่": "/suan.jaj/"}
+    assert ipa.ipa_for("ส่วนใหญ่", Lexicon([]), "sùan-yài", ai)[1] == ipa.SOURCE_PARTS  # type: ignore[index]
+    assert ipa.ipa_for("ส่วนใหญ่", Lexicon([]), None, ai) == ("/suan.jaj/", ipa.SOURCE_AI)

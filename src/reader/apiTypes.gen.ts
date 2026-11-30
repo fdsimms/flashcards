@@ -1758,7 +1758,8 @@ export interface paths {
         /**
          * Pronunciations
          * @description Each entry's IPA and where it's from (ipa.SOURCE_*), or None when there is none to show (a
-         *     phrase, a word the table lacks): the MCP's fill_pronunciation asks here. Reads only: it never
+         *     phrase, a word the table lacks, a Thai compound whose parts don't agree with its
+         *     romanization): the MCP's fill_pronunciation asks here. Reads only: it never
          *     asks Claude for a word's IPA, so it costs nothing, and uses the IPA Claude already wrote for texts.
          */
         post: operations["pronunciations_api_pronunciations_post"];
