@@ -64,7 +64,7 @@ class WordOut(BaseModel):
 
 
 class ExpectOut(BaseModel):
-    question: LineOut  # the tutor's
+    question: LineOut  # the other person's
     answer: LineOut  # the learner's
 
 
@@ -75,8 +75,8 @@ class ThemeOut(BaseModel):
     # Studied words from the rest of the deck it uses, as text: the app finds their notes by word.
     deck_words: list[WordOut]
     new_words: list[WordOut]
-    questions: list[LineOut]  # the questions the learner asks the tutor
-    expects: list[ExpectOut]  # the tutor's likely questions, each with an answer ready
+    questions: list[LineOut]  # the questions the learner asks the other person
+    expects: list[ExpectOut]  # the other person's likely questions, each with an answer ready
     says: list[LineOut]  # what the learner could say about it, in the first person
     # Words its lines use that the learner doesn't know, with a meaning where one is kept.
     unknown: list[WordOut]

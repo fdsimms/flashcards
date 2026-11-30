@@ -15,7 +15,7 @@ import { spokenLanguage } from '../reader/languages';
  * One of the ideas for the cram `id`, by its place in the list (`index`). Use keeps it on the cram and
  * opens the words step in place of the ideas (Back returns to the cram's page); a word to learn sent to
  * the note queue is shown on the cram as being written. Rehearse opens Situations on it, with its
- * questions for the tutor to steer by.
+ * questions for Claude to steer by.
  */
 export default function CramThemeRoute() {
   const router = useRouter();

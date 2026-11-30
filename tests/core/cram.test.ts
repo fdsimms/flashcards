@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addableNotes, capDays, cardsToCap, carryOver, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning,
+  addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carryOver, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
   afterCardsAsked, SOLID_PASSES, standInName, themeTopic, withThemes, dayChoices, lastCramLanguage, lastMissed, missedLately, parseCram, pendingRequests, practiceLabel, practiceProgress, practiceSummary, practiceWords, runningCramTags, searchNotes,
   cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkLine, cramNextStep, cramStepText, lessonContents, stageOf, type CramTalk,
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
@@ -210,6 +210,49 @@ describe('finishing and carrying over', () => {
     expect(carryOver([older, done], new Set(['a', 'b', 'x']))).toEqual({ from: done, noteIds: ['a'] });
     expect(carryOver([{ ...done, carriedTo: 'next' }], new Set(['a']))).toBeUndefined();
     expect(carryOver([cram()], new Set(['a']))).toBeUndefined();
+  });
+});
+
+describe('finishing by itself', () => {
+  // The cram's day is Friday, Nov 20; Today asks how it went through Monday, Nov 23's study day.
+  const TUE_4AM = new Date(2026, 10, 24, H);
+
+  it('waits AUTO_FINISH_DAYS study days after the day, then starts at the next study day', () => {
+    expect(AUTO_FINISH_DAYS).toBe(3);
+    expect(autoFinishAt(cram(), H)).toEqual(TUE_4AM);
+    expect(lastDayToFinish(cram())).toBe('Monday, Nov 23');
+    expect(lastDayToFinish(cram({ date: '2026-11-29' }))).toBe('Wednesday, Dec 2');
+    expect(autoFinished(cram(), ['a'], new Date(2026, 10, 23, 23), H)).toBeUndefined();
+    // 3 AM on Tuesday is still Monday's study day.
+    expect(autoFinished(cram(), ['a'], new Date(2026, 10, 24, 3, 59), H)).toBeUndefined();
+    expect(autoFinished(cram(), ['a'], TUE_4AM, H)).toBeDefined();
+    // A later "next day starts at" moves it with the study day.
+    expect(autoFinished(cram(), ['a'], TUE_4AM, 6)).toBeUndefined();
+    expect(autoFinishAt(cram(), 6)).toEqual(new Date(2026, 10, 24, 6));
+  });
+
+  it("is Finish with the words checked off so far, the rest kept for the next cram", () => {
+    const done = autoFinished(cram({ used: ['b'] }), ['a', 'b', 'c'], TUE_4AM, H)!;
+    expect(done).toEqual(finished(cram({ used: ['b'] }), ['a', 'b', 'c'], ['b'], TUE_4AM));
+    expect(autoFinished(cram(), ['a', 'b'], TUE_4AM, H)).toMatchObject({ used: [], unused: ['a', 'b'] });
+    expect(isAwaitingFinish(done, TUE_4AM, H)).toBe(false);
+    expect(carryOver([done], new Set(['a', 'b', 'c']))).toEqual({ from: done, noteIds: ['a', 'c'] });
+  });
+
+  it('writes the same cram whenever and wherever it runs, and never twice', () => {
+    const one = autoFinished(cram(), ['a'], TUE_4AM, H);
+    const later = autoFinished(cram(), ['a'], new Date(2026, 11, 9, 15), H);
+    expect(later).toEqual(one);
+    expect(one?.finishedAt).toBe(TUE_4AM.toISOString());
+    expect(autoFinished(one!, ['a'], new Date(2026, 11, 9, 15), H)).toBeUndefined();
+    // One finished by hand is left as it was.
+    expect(autoFinished(finished(cram(), ['a'], ['a'], WED), ['a'], TUE_4AM, H)).toBeUndefined();
+  });
+
+  it('keeps the hour across a DST change', () => {
+    // Friday, Oct 30 2026; clocks go back on Sunday, Nov 1 where there's DST.
+    const at = autoFinishAt(cram({ date: '2026-10-30' }), H);
+    expect([at.getDate(), at.getMonth(), at.getHours()]).toEqual([3, 10, H]);
   });
 });
 
@@ -489,7 +532,7 @@ describe('the Next card', () => {
     expect(cramStepText({ kind: 'plan' }, c, [], 'Thai')).toMatchObject({ headline: 'Plan the lesson', action: 'Plan' });
     expect(cramStepText({ kind: 'practice' }, c, ['a', 'b'], 'Thai')).toMatchObject({ headline: 'Practice 2 words', action: 'Practice' });
     expect(cramStepText({ kind: 'listen' }, c, ['a'], 'Thai').action).toBeUndefined();
-    expect(cramStepText({ kind: 'rehearse' }, c, ['a'], 'Thai').help).toBe('Your tutor asks about Race day, and you try your answers.');
+    expect(cramStepText({ kind: 'rehearse' }, c, ['a'], 'Thai').help).toBe('Claude asks about Race day, and you try your answers.');
     expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai')).toMatchObject({ help: '1 talking point, 1 word.', action: 'Start the lesson', secondary: 'Practice 1 word' });
     expect(cramStepText({ kind: 'lesson', practiceToo: false }, c, ['a'], 'Thai').secondary).toBeUndefined();
     expect(cramStepText({ kind: 'done', tomorrow: 'rehearse' }, c, ['a'], 'Thai')).toMatchObject({ help: 'Tomorrow: Rehearse with Claude.', secondary: 'Practice again' });

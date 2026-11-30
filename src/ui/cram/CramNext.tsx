@@ -60,7 +60,7 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
 }
 
 /**
- * Rehearse: Situations with Claude as the tutor, set in the cram's talking point (`talkScene`), working in
+ * Rehearse: Situations with Claude as the person you're talking with, set in the cram's talking point (`talkScene`), working in
  * its words shakiest first and steering by what was prepared (`preparedLines`). Marks the cram rehearsed
  * today (`rehearsedOn`), so the Next card moves on; a failure to save that only leaves the card asking again.
  */

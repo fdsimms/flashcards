@@ -45,7 +45,7 @@ export function CramTalk({ repo, talk, language, size, open, onToggle, onMenu }:
 
 /**
  * What a talking point holds, in the order it's used at a lesson: what you'll say, the questions the
- * tutor may ask with your answer, and the questions you could ask them. Each line is read aloud when
+ * other person may ask with your answer, and the questions you could ask them. Each line is read aloud when
  * tapped (in the cram's language, when Read & Listen knows it), with a word you hadn't studied
  * underlined. The cram's page, its first planning step and lesson mode's ideas show it the same way.
  */

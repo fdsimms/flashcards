@@ -21,7 +21,7 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
   register: RegisterLevel | undefined;
   settingsRegister: RegisterLevel | undefined;
   onRegister: (register: RegisterLevel | undefined) => void;
-  /** Who Claude plays: the learner's tutor, or a person the scene calls for. */
+  /** Who Claude plays: the person the learner is talking with, who asks about the scene ('tutor'), or a person the scene calls for. */
   partner: Partner;
   onPartner: (partner: Partner) => void;
   /** `handsFree`: Talk hands-free was tapped rather than Start. */
@@ -42,11 +42,11 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
         </View>
         <Card>
           <Segments<Partner>
-            options={[{ value: 'tutor', label: 'Your tutor' }, { value: 'scene', label: 'A scene' }]}
+            options={[{ value: 'tutor', label: 'A conversation' }, { value: 'scene', label: 'A scene' }]}
             value={partner}
             onChange={onPartner}
           />
-          <Help>{partner === 'tutor' ? `Claude is your tutor and asks you about "${rehearsal.scene}".` : `Claude plays a person from "${rehearsal.scene}", and you play the other part.`}</Help>
+          <Help>{partner === 'tutor' ? `Claude is the person you're talking with and asks you about "${rehearsal.scene}".` : `Claude plays a person from "${rehearsal.scene}", and you play the other part.`}</Help>
         </Card>
         <Card><RegisterPicker own={register} settings={settingsRegister} onChange={onRegister} /></Card>
         <Button label="Start" onPress={() => { haptic.tap(); onStart(false); }} />

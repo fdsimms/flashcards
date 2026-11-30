@@ -11,8 +11,8 @@ import { isSkillNote } from './skillTag';
 import type { Card, Note } from './types';
 
 /**
- * A cram (Practice, Cram): the plan for a day coming up, a lesson with a tutor say, or a trip: the
- * words to know by then, the questions to ask the tutor, and what to talk about. The words are the
+ * A cram (Practice, Cram): the plan for a day the learner will speak the language (a lesson, a trip,
+ * a meetup): the words to know by then, the questions to ask, and what to talk about. The words are the
  * notes carrying the cram's tag (`cram::<id>`), so Anki and Claude see them too and can add to them.
  * Until the date:
  *
@@ -25,7 +25,8 @@ import type { Card, Note } from './types';
  *   scheduled past it). Only ever earlier, so FSRS still sees the real time between reviews.
  *
  * Afterwards, the words used on the day are checked off (At the lesson), and the ones not used are
- * offered to the next cram (`carryOver`). Pure, so it's tested. Crams are kept in the Anki collection
+ * offered to the next cram (`carryOver`). One left unfinished finishes by itself `AUTO_FINISH_DAYS`
+ * study days after its day (`autoFinished`). Pure, so it's tested. Crams are kept in the Anki collection
  * (src/anki/crams.ts), so a sync carries them and the MCP reads and adds to them, or on the phone alone
  * (SQLite) while Franki has no collection (`Repo.listCrams`); `src/ui/useCrams.ts` reads them.
  */
@@ -51,15 +52,15 @@ export interface CramLine {
 /**
  * A talking point (cramThemes.ts), kept to talk from at the lesson: its title, what the learner will
  * say (written from what they said they want to talk about, or for an idea), the questions the
- * tutor is likely to ask with an answer ready, and the questions the learner asks the tutor. One
+ * other person is likely to ask with an answer ready, and the questions the learner asks them. One
  * kept before there were two kinds of questions has only `questions`; one kept before `says` had a
  * single `story`, read as one line (`parseCram`).
  */
 export interface CramTalk {
   title: string;
-  /** Questions the learner asks the tutor. */
+  /** Questions the learner asks the other person. */
   questions: CramLine[];
-  /** Questions the tutor is likely to ask, each with an answer the learner could give. */
+  /** Questions the other person is likely to ask, each with an answer the learner could give. */
   expects?: { question: CramLine; answer: CramLine }[];
   /** What the learner will say about it, one line each, in the first person. */
   says?: CramLine[];
@@ -69,7 +70,7 @@ export interface CramTalk {
   asked?: string[];
 }
 
-/** A question to ask the tutor, typed on the cram's page and checked off in lesson mode once asked. */
+/** A question to ask about the language, typed on the cram's page and checked off in lesson mode once asked. */
 export interface CramQuestion {
   id: string;
   text: string;
@@ -125,7 +126,7 @@ export interface Cram {
   lesson?: { id: number; noteIds: string[]; lines?: string[] };
   /** What really happened, in the learner's words (Talking points): the stories and answers are written from it. */
   facts?: string;
-  /** Questions about the language to bring to the tutor (how to say something, a grammar point), typed on the cram's page. */
+  /** Questions about the language to ask on the day (how to say something, a grammar point), typed on the cram's page. */
   questions?: CramQuestion[];
   /** Phrases to practice for it (Phrases): typed in Add or suggested, heard in Listen, rehearsed, and tried in a round. */
   phrases?: CramPhrase[];
@@ -234,6 +235,35 @@ export function finished(cram: Cram, noteIds: string[], used: Iterable<string>, 
     used: noteIds.filter((id) => usedSet.has(id)),
     unused: noteIds.filter((id) => !usedSet.has(id)),
   };
+}
+
+/**
+ * How many study days after a cram's day it waits to be finished by hand (Today asks how it went)
+ * before it finishes by itself: the days just after are when the learner still remembers which
+ * words came up, and past them an unfinished cram only kept a card on Today, and a task in
+ * dundundun (`useCramsReport`), for good.
+ */
+export const AUTO_FINISH_DAYS = 3;
+
+/** When an unfinished cram finishes by itself: the start of the study day `AUTO_FINISH_DAYS` after the one following its day. */
+export const autoFinishAt = (cram: Pick<Cram, 'date'>, dayStartsAtHour: number): Date => addCalendarDays(cramEnd(cram, dayStartsAtHour), AUTO_FINISH_DAYS);
+
+/** The last study day it can be finished by hand, as the cram's page says it: "Wednesday, Dec 3". */
+export function lastDayToFinish(cram: Pick<Cram, 'date'>): string {
+  const [y, m, d] = cram.date.split('-').map(Number);
+  return fullDate({ date: dayKeyOf(new Date(y, m - 1, d + AUTO_FINISH_DAYS, 12)) });
+}
+
+/**
+ * The cram finished by itself, or undefined while it isn't due to be (finished already, or still
+ * within `AUTO_FINISH_DAYS` of its day). It is exactly Finish in lesson mode (`finished`) with the
+ * words checked off there so far (`used`, usually none): the rest are kept for the next cram. It is
+ * stamped at `autoFinishAt`, not `now`, so two devices that both do it before a sync write the same cram.
+ */
+export function autoFinished(cram: Cram, noteIds: string[], now: Date, dayStartsAtHour: number): Cram | undefined {
+  if (cram.finishedAt) return undefined;
+  const at = autoFinishAt(cram, dayStartsAtHour);
+  return now >= at ? finished(cram, noteIds, cram.used ?? [], at) : undefined;
 }
 
 /**
@@ -417,7 +447,7 @@ export function phraseLessonLines(cram: Pick<Cram, 'phrases'>): CramLine[] {
     .map((p) => ({ text: p.text, english: p.english }));
 }
 
-/** The phrases as labeled lines for a rehearsal's tutor to work in (`preparedLines`). */
+/** The phrases as labeled lines for a rehearsal's partner to work in (`preparedLines`). */
 export const phrasePreparedLines = (cram: Pick<Cram, 'phrases'>): string[] => (cram.phrases ?? []).map((p) => `Phrase to practice: ${p.text} (${p.english})`);
 
 /**
@@ -458,7 +488,7 @@ export function talkSummary(talk: { questions: unknown[]; expects?: unknown[] | 
   return [...(says ? [`${says} to say`] : []), ...(expects ? [`${expects} they may ask`] : []), `${talk.questions.length} to ask`].join(' · ');
 }
 
-/** The talking points as labeled lines for a rehearsal's tutor to steer by (`rehearsalParams`'s `prepared`). */
+/** The talking points as labeled lines for a rehearsal's partner to steer by (`rehearsalParams`'s `prepared`). */
 export function preparedLines(cram: Pick<Cram, 'themes' | 'phrases'>): string[] {
   return [...(cram.themes ?? []).flatMap((t) => [
     `Topic: ${t.title}`,
@@ -640,7 +670,7 @@ export function withRequest(cram: Cram, request: CramRequest): Cram {
 /** The cram without a card asked for (given up on, or deleted in the queue). */
 export const withoutRequest = (cram: Cram, text: string): Cram => ({ ...cram, requested: (cram.requested ?? []).filter((r) => textKey(r.text) !== textKey(text)) });
 
-/** The cram with a question for the tutor added at the end, or undefined when it's empty or already there. */
+/** The cram with a question to ask added at the end, or undefined when it's empty or already there. */
 export function withQuestion(cram: Cram, text: string, id: string): Cram | undefined {
   const clean = text.replace(/\s+/g, ' ').trim();
   const have = cram.questions ?? [];
@@ -837,7 +867,7 @@ export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], lang
     case 'rehearse':
       return {
         headline: 'Rehearse with Claude',
-        help: cram.themes?.length ? `Your tutor asks about ${talkScene(cram)}, and you try your answers.` : 'Talk it through with Claude, using your words.',
+        help: cram.themes?.length ? `Claude asks about ${talkScene(cram)}, and you try your answers.` : 'Talk it through with Claude, using your words.',
         action: 'Rehearse',
       };
     case 'lesson':

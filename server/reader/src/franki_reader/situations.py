@@ -201,9 +201,10 @@ class Conversation:
     register: Register = DEFAULT
     # Whether the learner is a man or a woman, which Thai's "I" and polite ending follow.
     learner: Learner = "male"
-    # The other person is the learner's own tutor in a lesson, not someone the scene calls for.
+    # The other person is the one the learner is talking with about the scene (a cram's rehearsal),
+    # not someone the scene calls for. Named for the tutor it was first built around.
     tutor: bool = False
-    # What the learner prepared for the lesson (a cram's talking points), as labeled lines.
+    # What the learner prepared for the day (a cram's talking points), as labeled lines.
     prepared: tuple[str, ...] = ()
 
 
@@ -231,16 +232,16 @@ def play_intro(conversation: Conversation) -> str:
     if conversation.words:
         listed = "; ".join(conversation.words)
         notes.append(
-            f"The learner is rehearsing for a lesson and wants to use these words: {listed}. Use "
+            f"The learner is rehearsing a conversation and wants to use these words: {listed}. Use "
             "them naturally in your own lines where the scene allows, and phrase your questions so the "
             "learner has a natural chance to use them too. Never list them, name them or explain them "
             "during the scene, and do not force one in where it doesn't fit."
         )
     if conversation.tutor:
         notes.append(
-            "You are the learner's own tutor, in a lesson, and the situation is the topic you are "
-            "talking through with them. Ask about it and react to their answers as a friendly tutor "
-            "would, staying on the topic."
+            "You are someone the learner is talking with in the language, and the situation is the "
+            "topic you are talking through with them. Ask about it and react to their answers as a "
+            "friendly conversation partner would, staying on the topic."
         )
     if conversation.prepared:
         listed = "\n".join(f"- {p}" for p in conversation.prepared)
@@ -340,9 +341,9 @@ def conversation_message(conversation: Conversation) -> str:
     parts = []
     if roles is None and conversation.tutor:
         parts.append(
-            "Start the conversation. The learner's part (`you`) is their student and yours (`them`) "
-            "is their tutor; give yourself a first name and gender, and say the first line."
-            + _THAI_SPEAKER.get(language, "")
+            'Start the conversation. The learner\'s part (`you`) is "a learner" and yours (`them`) '
+            'is "the person you\'re talking with"; give yourself a first name and gender, and say '
+            "the first line." + _THAI_SPEAKER.get(language, "")
         )
     elif roles is None:
         parts.append(

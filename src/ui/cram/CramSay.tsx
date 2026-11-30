@@ -33,7 +33,7 @@ interface Written { theme: CramTheme; words: ThemeWord[]; said: string; facts: s
  * Planning a new cram, step 1 of 2: what you want to talk about. You say it in English, written all
  * at once (dictated if you like) or answering Claude's questions one at a time, and "Write my talking
  * points" has Read & Listen write your talking point from it alone (`themesRequest`'s `said`): what
- * you'll say, what the tutor may ask with your answer, and what you could ask them, built from your
+ * you'll say, what the other person may ask with your answer, and what you could ask them, built from your
  * words and your sentence frames. Keep these saves it on the cram with what you said (`Cram.facts`),
  * and hands its words to the words step (`planned`). Left blank, the button gets ideas instead
  * (`onIdeas`). Also opened from a cram's page (Plan more), where it adds another talking point.

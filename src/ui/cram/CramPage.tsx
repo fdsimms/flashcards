@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ScrollView, Text } from 'react-native';
 import {
-  cramLanguageOf, cramNextStep, cramNotes, cramTextTopic, daysUntil, lessonPhrases, fullDate, isAwaitingFinish, isRunning, pendingRequests, practiceLabel, stageOf, textWords, withoutCapture, type Cram,
+  cramLanguageOf, cramNextStep, cramNotes, cramTextTopic, daysUntil, lessonPhrases, fullDate, isAwaitingFinish, isRunning, lastDayToFinish, pendingRequests, practiceLabel, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
 import { cramTextAbout } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
@@ -23,9 +23,10 @@ import { CramNext, openRehearsal } from './CramNext';
  * A cram's page, the plan for the day. A track of its four stages (Plan, Prepare, Lesson, Wrap up) and
  * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today.
  * Then Your plan, what was collected for it, one row each: Talking points, Words and phrases, Questions
- * for your tutor, and Plan more (planning's steps again). Then More ways to practice: whatever the Next
+ * to ask, and Plan more (planning's steps again). Then More ways to practice: whatever the Next
  * card isn't showing of Practice, Listen, Read a text, Rehearse and lesson mode. Once the lesson is over,
- * what was typed in it, to make cards from. How formal to be and the cram's Anki tag are under Edit.
+ * what was typed in it, to make cards from, and when it finishes by itself if it isn't finished (`autoFinished`).
+ * How formal to be and the cram's Anki tag are under Edit.
  * Opening it also puts any of its reviews scheduled after the day on the day (`capCramCards`), and
  * says so if that fails.
  */
@@ -128,7 +129,7 @@ export function CramPage(props: {
         <Group>
           <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label={`Talking points · ${talks.length}`} detail={talks.length ? talks.map((t) => t.title).join(', ') : 'None yet'} onPress={() => go('/cram-talks')} />
           <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words and phrases · ${thingsToSay}`} detail={wordsDetail} onPress={() => go('/cram-list')} />
-          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions for your tutor · ${questions.length}`} detail={`About ${language ? LANGUAGES[language].name : 'the language'}: grammar, or how to say something.`} onPress={() => go('/cram-questions')} />
+          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions to ask · ${questions.length}`} detail={`About ${language ? LANGUAGES[language].name : 'the language'}: grammar, or how to say something.`} onPress={() => go('/cram-questions')} />
           {more ? <NavRow icon={{ name: 'sparkles', color: c.accent }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
         </Group>
 
@@ -163,7 +164,7 @@ export function CramPage(props: {
                 <NavRow
                   icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }}
                   label="Rehearse"
-                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : talks.length ? 'Your tutor asks about your talking points, and you try your answers.' : rehearsalWords.length ? `Talk it through with Claude, using ${rehearsalWords.length === 1 ? '1 word' : `${rehearsalWords.length} words`}.` : 'Talk it through with Claude.'}
+                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : talks.length ? 'Claude asks about your talking points, and you try your answers.' : rehearsalWords.length ? `Talk it through with Claude, using ${rehearsalWords.length === 1 ? '1 word' : `${rehearsalWords.length} words`}.` : 'Talk it through with Claude.'}
                   disabled={!api || !language}
                   onPress={() => { if (language) openRehearsal(router, repo, cram, notes, language, H); }}
                 />
@@ -177,6 +178,7 @@ export function CramPage(props: {
 
         {problem ? <ErrorNote message={problem} /> : null}
         {running ? <Help>{`These words come up for review by ${fullDate(cram).split(',')[0]}. After that, they go back to their usual schedule.`}</Help> : null}
+        {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. Words not checked off go into your next cram.`}</Help> : null}
       </ScrollView>
     </Screen>
   );

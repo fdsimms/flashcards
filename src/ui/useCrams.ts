@@ -5,7 +5,7 @@ import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { saveNote, type NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded } from '../anki/changeUndo';
 import { setDueDates } from '../anki/rescheduleService';
-import { cardsToCap, cramTag, finished, isRunning, type Cram } from '../core/cram';
+import { autoFinished, cardsToCap, cramNotes, cramTag, finished, isRunning, type Cram } from '../core/cram';
 import { noteHasTag } from '../core/priority';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
@@ -139,8 +139,46 @@ export async function startCram(repo: NoteStore, cram: Cram, noteIds: string[], 
 /** At the lesson's Finish: the checked words are kept as used, the rest for the next cram, and the tag comes off. */
 export async function finishCram(repo: NoteStore, cram: Cram, notes: Note[], used: Iterable<string>): Promise<void> {
   const ids = notes.map((n) => n.id);
-  await saveCram(repo, finished(cram, ids, used, new Date()));
-  await setCramTag(repo, cram, ids, false);
+  await saveFinished(repo, finished(cram, ids, used, new Date()), ids);
+}
+
+/** A finished cram (`finished`, `autoFinished`) saved, then its tag taken off `noteIds`, its words when it finished. */
+async function saveFinished(repo: NoteStore, done: Cram, noteIds: string[]): Promise<void> {
+  await saveCram(repo, done);
+  await setCramTag(repo, done, noteIds, false);
+}
+
+/**
+ * Finishes each cram left unfinished `AUTO_FINISH_DAYS` study days after its day, by the same path as
+ * Finish (`autoFinished`, `saveFinished`). One pass at a time, each reading the crams as the one before
+ * left them, so a cram is finished once; a cram finished meanwhile (by hand, or on another device and
+ * synced in) is left as it is. Returns how many it finished.
+ */
+export function autoFinishCrams(repo: NoteStore): Promise<number> {
+  const run = finishing.then(() => autoFinishOnce(repo), () => autoFinishOnce(repo));
+  finishing = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+let finishing: Promise<void> = Promise.resolve();
+
+async function autoFinishOnce(repo: NoteStore): Promise<number> {
+  const now = new Date();
+  const { dayStartsAtHour } = await repo.collectionSettings();
+  const due = (await loadCrams(repo)).filter((c) => autoFinished(c, [], now, dayStartsAtHour));
+  if (!due.length) return 0;
+  const notes = await repo.listNotes();
+  let done = 0;
+  for (const { id } of due) {
+    // As it is now: a save since the list was read (Finish pressed meanwhile) is newer.
+    const cram = cramsNow().find((c) => c.id === id);
+    const ids = cram ? cramNotes(cram, notes).map((n) => n.id) : [];
+    const next = cram && autoFinished(cram, ids, now, dayStartsAtHour);
+    if (!next) continue;
+    await saveFinished(repo, next, ids);
+    done++;
+  }
+  return done;
 }
 
 /** Deletes a cram, taking its tag off its words first. */
@@ -189,14 +227,18 @@ async function capOnce(repo: NoteStore): Promise<number> {
 }
 
 /**
- * Reads the crams again and runs the cap whenever the deck list is counted again (after a sync, a
- * new study day, an import, a backup restored), so words tagged elsewhere (in Anki, or by Claude)
- * are capped too. AppContext calls this in one line. A failure is left for the cram's page to
- * show, which runs the cap itself when opened.
+ * Reads the crams again, finishes those left unfinished too long (`autoFinishCrams`) and runs the
+ * cap whenever the deck list is counted again (after a sync, a new study day, an import, a backup
+ * restored), so words tagged elsewhere (in Anki, or by Claude) are capped too. AppContext calls this
+ * in one line. A failure is left for the cram's page to show, which runs the cap itself when opened;
+ * an auto-finish that fails is tried again at the next count.
  */
 export function useCramCap(repo: NoteStore | null, decks: DeckRow[]): void {
   useEffect(() => {
     if (!repo) return;
-    reloadCrams(repo).then(() => capCramCards(repo)).catch(() => undefined);
+    reloadCrams(repo)
+      .then(() => autoFinishCrams(repo).catch(() => 0))
+      .then(() => capCramCards(repo))
+      .catch(() => undefined);
   }, [repo, decks]);
 }

@@ -21,7 +21,7 @@ type AddWords = (language: Language, deck: string, entries: { entry: string; mea
 /**
  * One theme from the ideas (CramThemes): the words of yours it uses (the ones already in this cram in
  * gold), words you lack with a + to send each to Claude through the note queue (saving the note in the
- * editor is the approval), and its talking point (`TalkBody`): what you'll say, the questions the tutor
+ * editor is the approval), and its talking point (`TalkBody`): what you'll say, the questions the other person
  * may ask with your answer and the ones you could ask, each read aloud when tapped, with a word you
  * haven't studied underlined. Use keeps it on the cram it was asked for and goes on to planning's words
  * step, which adds its words, and says so if it can't. A line to say is changed once it's kept, from
@@ -33,7 +33,7 @@ export function CramThemeDetail({ repo, index, decks, add, onRehearse, onUse }: 
   /** The decks Read & Listen has, to send a word to the one for the theme's language. */
   decks: { deck: string; language: Language }[];
   add: AddWords;
-  /** Opens Situations on the theme: its title is the scene, its words are worked in and the tutor steers by its questions. */
+  /** Opens Situations on the theme: its title is the scene, its words are worked in and Claude steers by its questions. */
   onRehearse: (language: Language, theme: CramTheme, words: ThemeWord[]) => void;
   /** Keeps the theme on its cram, with its words for the words step; the screen says so if this throws. */
   onUse: (theme: CramTheme, words: ThemeWord[]) => Promise<void>;
@@ -151,7 +151,7 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
           {unknown.length ? <Help>A dotted word isn't one you've studied yet. Tap it for its meaning.</Help> : null}
         </Card>
         <Group>
-          <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="Rehearse" detail="Your tutor asks about it, and you try your answers." onPress={() => { haptic.tap(); onRehearse(); }} />
+          <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="Rehearse" detail="Claude asks about it, and you try your answers." onPress={() => { haptic.tap(); onRehearse(); }} />
         </Group>
       </ScrollView>
     </Screen>

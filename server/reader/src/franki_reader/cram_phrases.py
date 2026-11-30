@@ -1,6 +1,6 @@
 """Phrases for a cram, written by Claude when the learner opens Suggest words on its Phrases mode.
 
-A phrase is a short line the learner could say to their tutor about what the cram is for (telling
+A phrase is a short line the learner could say to the person they're talking with about what the cram is for (telling
 it, not acting it out), built from the cram's own
 words and words they already know, in the way an ordinary person talks (the register setting). It is
 kept on the cram in the app and is never a note. Claude writes the lines; the code keeps only those
@@ -42,9 +42,9 @@ MAX_EXCLUDED = 100
 MAX_UNKNOWN = 2
 
 SYSTEM = """\
-A learner of {language} is preparing for a conversation lesson with a tutor and named what they \
-want to be able to talk about. Write {count} short phrases in {language} that the learner could \
-say to the tutor to tell them about it, each one or two short sentences: what happened, how it \
+A learner of {language} is preparing to speak {language} with someone (at a lesson, on a trip, \
+with friends) and named what they want to be able to talk about. Write {count} short phrases in \
+{language} that the learner could say to the other person to tell them about it, each one or two short sentences: what happened, how it \
 went, how they felt, what they thought, what they plan next, what was hard or good about it. \
 Most are statements about their own experience, mostly in the past tense when something already \
 happened. They are not lines said inside the situation (a question to a race official, an order \

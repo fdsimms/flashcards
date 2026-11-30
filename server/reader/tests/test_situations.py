@@ -588,15 +588,18 @@ def test_thai_feedback_judges_the_learners_lines_as_their_own_gender() -> None:
     assert "learner is a" not in feedback_system(Conversation("fr", "Dinner", None, ()))
 
 
-def test_a_tutor_conversation_sets_the_other_person_as_the_learners_tutor() -> None:
+def test_a_partner_conversation_sets_the_other_person_as_the_one_the_learner_talks_with() -> None:
     from franki_reader.situations import play_intro
 
     plain = Conversation("th", SCENE, None, ())
-    tutor = Conversation("th", SCENE, None, (), tutor=True)
-    assert "tutor" not in play_intro(plain)
-    assert "own tutor" in play_intro(tutor)
-    assert "their tutor" in conversation_message(tutor)
-    assert "their tutor" not in conversation_message(plain)
+    partner = Conversation("th", SCENE, None, (), tutor=True)
+    assert "conversation partner" not in play_intro(plain)
+    assert "conversation partner" in play_intro(partner)
+    assert "the person you're talking with" in conversation_message(partner)
+    assert "the person you're talking with" not in conversation_message(plain)
+    # A cram is for any day the learner speaks the language, so nobody is cast as a tutor.
+    assert "tutor" not in play_intro(partner)
+    assert "tutor" not in conversation_message(partner)
 
 
 def test_thai_feedback_reads_romanization_by_sound() -> None:
