@@ -203,7 +203,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => withWaniKaniRow(decks, wkReviews === undefined || wkLessons === undefined ? null : { reviews: wkReviews, lessons: wkLessons }),
     [decks, wkReviews, wkLessons],
   );
-  useCountsReport(reader, waiting, dayStartsAtHour);
+  // The decks alone: dundundun's "Franki: N cards left" must not count WaniKani's lessons as new cards (it has its own WaniKani task).
+  useCountsReport(reader, decks, dayStartsAtHour);
   useStudyReminder(waiting, dayStartsAtHour);
   const undo = useUndo(repo, syncing, refresh);
 
