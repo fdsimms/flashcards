@@ -269,7 +269,8 @@ class Engine:
         self._own_retrying = asyncio.Lock()
         self._own_retried: set[int] = set()
         # Videos and episodes being translated again (`retranslate`).
-        self._retranslating: set[int] = set()
+        # and how many of each one's lines have their new English so far.
+        self._retranslating: dict[int, int] = {}
         self._writing_points: set[Code] = set()
 
     # ==== Lexicon ====
@@ -1564,6 +1565,8 @@ class Engine:
                 got, used = await self.write_translation(text.language, chunk, run)
                 english += got
                 cost += used.cost_usd()
+                if text.id in self._retranslating:
+                    self._retranslating[text.id] = len(english)
             store.set_own_translation(self.conn, text.id, english, cost)
         except own_text.TranslationFailed as e:
             log.warning("Couldn't translate pasted text %d: %s", text.id, e)
@@ -1582,10 +1585,17 @@ class Engine:
             raise NotAvailable("The server has no Claude API key yet.")
         if text_id in self._retranslating:
             raise Retranslating("This text is already being translated again.")
-        self._retranslating.add(text_id)
+        self._retranslating[text_id] = 0
         task = asyncio.create_task(self._retranslate(text))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
+
+    def retranslation(self, text_id: int) -> tuple[int, int] | None:
+        """How far a text being translated again has got, as (lines done, lines in all), or None
+        when it isn't being."""
+        done = self._retranslating.get(text_id)
+        text = store.get_text(self.conn, text_id) if done is not None else None
+        return None if done is None or text is None else (done, len(text.lines))
 
     async def _retranslate(self, text: store.StoredText) -> None:
         """Never raises: this runs unattended."""
@@ -1594,7 +1604,7 @@ class Engine:
         except Exception:
             log.exception("Translating text %d again failed", text.id)
         finally:
-            self._retranslating.discard(text.id)
+            self._retranslating.pop(text.id, None)
 
     def translation_context(self, text: store.StoredText) -> own_text.Context | None:
         """What a video's or an episode's translation is told about it (own_text.Context), or None
