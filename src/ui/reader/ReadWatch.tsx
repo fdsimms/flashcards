@@ -157,7 +157,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   if (!text) {
     return (
       <Screen title="Watch" largeTitle={false}>
-        <View style={{ padding: space.l }}>{error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}</View>
+        <View style={{ flex: 1, padding: space.l }}>{error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}</View>
       </Screen>
     );
   }
