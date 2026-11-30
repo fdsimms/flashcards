@@ -68,8 +68,8 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
         {level && level !== 'none' ? (
           <>
             <Section footer={<Help>{language === 'ja'
-              ? 'Counts the words you are studying (cards seen at least once) and the ones learned in WaniKani. Words counted as known by the common words setting are left out.'
-              : 'Counts the words you are studying (cards seen at least once). Words counted as known by the common words setting are left out.'}</Help>}
+              ? "Counts the words you are studying (cards seen at least once) and the ones learned in WaniKani. Common words you've chosen to treat as known aren't included."
+              : "Counts the words you are studying (cards seen at least once). Common words you've chosen to treat as known aren't included."}</Help>}
             >
               <Card style={{ gap: space.s }}>
                 <Text style={{ ...type.largeTitle, color: c.text, fontVariant: ['tabular-nums'] }}>{count(level.known_top)}</Text>
@@ -79,7 +79,7 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
                 </View>
               </Card>
             </Section>
-            {speechPercent(level) != null ? <SpeechCard percent={speechPercent(level)!} measured={language === 'th' ? 'Measured on film and TV subtitles' : 'Measured on subtitles, websites and books'} /> : null}
+            {speechPercent(level) != null ? <SpeechCard percent={speechPercent(level)!} measured={language === 'th' ? 'Based on film and TV subtitles' : 'Based on subtitles, websites and books'} /> : null}
             <Section title={`Last ${CHART_DAYS / 7} weeks`}>
               <Card><Trend level={level} /></Card>
             </Section>
