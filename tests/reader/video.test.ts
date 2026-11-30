@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineAt, loopBack, parsePlayerMessage, playerErrorText, playerHtml, videoIdOf, videoLength } from '../../src/reader/video';
+import { lineAt, loopBack, searchLines, parsePlayerMessage, playerErrorText, playerHtml, videoIdOf, videoLength } from '../../src/reader/video';
 
 const ID = 'dQw4w9WgXcQ';
 const TIMES: [number, number][] = [[1000, 3000], [3000, 5500], [7000, 9000]];
@@ -28,6 +28,22 @@ describe('videos', () => {
     // Sought away from it (a tap on another line turns the loop off first): back too.
     expect(loopBack(TIMES, 1, 500)).toBe(3);
     expect(loopBack(TIMES, 9, 500)).toBeNull();
+  });
+
+  it('finds the lines holding a search, ignoring case and spaces', () => {
+    const w = (...texts: string[]) => texts.map((text) => ({ text }));
+    const lines = [
+      { words: w('สวัสดี', ' ', 'ค่ะ'), english: 'Hello' },
+      { words: w('ครู', 'เอ'), english: 'Teacher Ae' },
+      { words: w('Hello', ' ', 'World'), english: '' },
+    ];
+    expect(searchLines(lines, 'สวัสดีค่ะ', false)).toEqual([0]);
+    expect(searchLines(lines, ' ครู ', false)).toEqual([1]);
+    expect(searchLines(lines, 'helloworld', false)).toEqual([2]);
+    // English is searched only when it's on screen.
+    expect(searchLines(lines, 'teacher', false)).toEqual([]);
+    expect(searchLines(lines, 'teacher', true)).toEqual([1]);
+    expect(searchLines(lines, '  ', true)).toEqual([]);
   });
 
   it('says a length and what an error means', () => {

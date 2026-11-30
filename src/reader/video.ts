@@ -41,6 +41,24 @@ export function lineAt(times: readonly (readonly [number, number])[], ms: number
   return found;
 }
 
+/**
+ * The indexes of the lines that hold `query`, in order. Case, accents' composition and every space
+ * are ignored on both sides: Thai has no spaces between words, and a subtitle line's spaces fall
+ * where the speaker paused, so a search typed without them must still find the line. A line's text
+ * is its words as written; its English is searched too only when `english` is given for it. An
+ * empty query matches nothing, so the caller shows every line instead.
+ */
+export function searchLines(lines: readonly { words: readonly { text: string }[]; english?: string }[], query: string, english: boolean): number[] {
+  const fold = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s+/g, '');
+  const wanted = fold(query);
+  if (!wanted) return [];
+  const found: number[] = [];
+  lines.forEach((l, i) => {
+    if (fold(l.words.map((w) => w.text).join('')).includes(wanted) || (english && l.english && fold(l.english).includes(wanted))) found.push(i);
+  });
+  return found;
+}
+
 /** Where to go back to, in seconds, when the looped `line` has played past its end; null while it hasn't. */
 export function loopBack(times: readonly (readonly [number, number])[], line: number, ms: number): number | null {
   const t = times[line];
