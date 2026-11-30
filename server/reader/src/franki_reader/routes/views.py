@@ -69,6 +69,9 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
     out["topic"] = (story.title or "Your story") if story else (topic.name if topic else "")
     out["reason"] = text.reason
     out["episode"] = text.episode
+    # A video or an episode being translated again: how many lines have their new English.
+    if (again := engine.retranslation(text.id)) is not None:
+        out["retranslating"] = {"done": again[0], "total": again[1]}
     if video is not None:
         out["video"] = video_json(video) | {"times": [list(t) for t in video.times]}
     if episode is not None:
