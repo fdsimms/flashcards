@@ -30,6 +30,13 @@ describe('reverse card front', () => {
     const front = renderCard(n, 'reverse').front.blocks.map((b) => b.text).join('\n');
     expect(front).not.toContain('melde');
   });
+  it('does not quote the word in its Sense or leech hint', () => {
+    const n = omniNote({ Entry: 'melde', Meaning: 'to report', Sense: 'not melde seg på', LeechHint: 'melde sounds like "melody"', Language: 'Norwegian', GenerateReverse: 'y' });
+    const front = renderCard(n, 'reverse').front.blocks.map((b) => b.text).join('\n');
+    expect(front).not.toContain('melde');
+    expect(front).toContain('___ seg på');
+    expect(front).toContain('___ sounds like');
+  });
   it('does not name a synonym that shares the answer\'s stem', () => {
     const a = omniNote({ Entry: 'заболевать', Meaning: 'to fall ill', Language: 'Russian' });
     const b = { ...omniNote({ Entry: 'заболеть', Meaning: 'to fall ill', Language: 'Russian' }), id: 'b' };
