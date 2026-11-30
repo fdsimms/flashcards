@@ -16,6 +16,7 @@ import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedS
 import { availableFont, availableFonts } from '../core/fontDownloads';
 import { cardFontFor, isBundled, languageChoice } from '../core/fonts';
 import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
+import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
 import { boostFor } from '../core/priority';
 import { answerParams, isSkillNote } from '../core/skillTag';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
@@ -1367,6 +1368,16 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           } finally {
             writes.current++;
           }
+        } : undefined}
+        // Add a word from the chat, as Add to deck does. The sheet closes first: the note editor (what opens when the server can't fill the word in) can't open over it, and iOS shows no alert over one that's leaving.
+        onAddWord={onAddWord && note && current && askAboutCard ? (word, meaning) => {
+          const language = glossing?.decks ? glossCardLanguage(current, note, glossing.decks) : null;
+          const wordDeck = (language && glossing?.decks?.[language]) || untiered(cardHomeDeck(current, note.deck));
+          sheets.close(sheet.key);
+          setTimeout(() => {
+            onAddWord({ word, meaning, deck: wordDeck, language: language ?? undefined })
+              .catch((e) => Alert.alert(`Couldn't add ${word}`, failureText(e, { next: 'Try again.' })));
+          }, 600);
         } : undefined}
         onClose={() => sheets.close(sheet.key)}
       />

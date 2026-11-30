@@ -83,6 +83,42 @@ export function withNoteRequest(turns: AskTurn[]): AskTurn[] {
 }
 
 /**
+ * The turn that asks which word to add to the deck, sent after the conversation so far (never shown
+ * in it). One word and its meaning on one line, so `wordDraft` can read it and the learner can edit
+ * both before the word goes to the note queue, where Claude writes the rest.
+ */
+export const WORD_REQUEST =
+  'Which one word or short phrase from our conversation should I add to my flashcard deck? ' +
+  'Answer with only that, on one line, as: word | meaning. ' +
+  'Write the word in the language I am learning, as a dictionary lists it, and the meaning in English in a few words. ' +
+  'No romanization, no markdown, no introduction. If there is no clear word, answer with just: none';
+
+/** The conversation with the request for a word added last, as the server takes it. */
+export function withWordRequest(turns: AskTurn[]): AskTurn[] {
+  return [...turns, { role: 'user', content: WORD_REQUEST }];
+}
+
+/** The longest word and meaning the box takes; a reply longer than this isn't a word. */
+const WORD_MAX = 60;
+const MEANING_MAX = 120;
+
+/**
+ * The word and meaning in Claude's reply to `WORD_REQUEST`, or null when it named none (no bar, an
+ * empty side, "none", or something too long to be a word). Markdown marks and quotes are taken off
+ * and only the first line is read.
+ */
+export function wordDraft(answer: string): { word: string; meaning: string } | null {
+  const line = noteDraft(answer).split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+  const bar = line.indexOf('|');
+  if (bar < 0) return null;
+  const clean = (s: string) => s.trim().replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, '').trim();
+  const word = clean(line.slice(0, bar));
+  const meaning = clean(line.slice(bar + 1).replace(/\s*\|\s*/g, '; '));
+  if (!word || !meaning || word.length > WORD_MAX || meaning.length > MEANING_MAX) return null;
+  return { word, meaning };
+}
+
+/**
  * A drafted note as plain text for the box the learner edits: emphasis marks and list bullets the
  * model slipped in anyway are taken off, since Notes show them literally.
  */
