@@ -43,6 +43,7 @@ import { LoopTextIcon, RepeatLineIcon, StartOverIcon } from './PlayerIcons';
 import { ReaderJumpToLine } from './ReaderJumpToLine';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
+import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ReadChoices } from './ReadChoices';
 import { CheckCard, ReaderCheck } from './ReaderCheck';
 import { LineDrillCard, ReadLineDrill } from './ReadLineDrill';
@@ -190,6 +191,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const review = source.kind === 'past';
   const c = useTheme();
   const [text, setText] = useState<ReaderText | null>(null);
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [english, setEnglish] = useState(false);
@@ -673,6 +675,34 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const hasAudio = text ? firstLine(text.lines) !== null : false;
   // A wide window (an iPad in landscape) keeps the tapped word in a panel beside the text while it's being read.
   const wordPanel = sidePanelFits(windowWidth) && !!text && !!session && !ended && !listenOnly;
+  // Built again only when what it shows changes, not on each line played: a new toolbar is handed to the navigator,
+  // which rebuilds the native header, this menu included, before the frame is drawn (src/core/steady.ts).
+  const toolbar = steadyBuild(toolbarCache.current, text && !ended && !listenOnly ? {
+    xray: text.xray?.length ? () => { haptic.tap(); setXrayOpen(true); } : undefined,
+    key: keyMarks.length > 0 ? () => { haptic.tap(); setKeyOpen(true); } : undefined,
+    english: { on: english, toggle: () => setEnglish(!english) },
+    formQuiz: quiz.any ? { on: formQuizOn, toggle: () => turnOnFormQuiz(!formQuizOn) } : undefined,
+    paragraphs: marked ? { on: paragraphMode, toggle: () => turnOnParagraphs(!paragraphMode) } : undefined,
+    textFont,
+    textSize: { value: textSize, onChange: chooseTextSize },
+  } : undefined, (p) => (p ? (
+    <Stack.Toolbar placement="right">
+      {p.xray ? <Stack.Toolbar.Button icon="person.2" accessibilityLabel="Characters" onPress={p.xray} /> : null}
+      {p.key ? <Stack.Toolbar.Button icon="questionmark.circle" accessibilityLabel="Key to the marks on words" onPress={p.key} /> : null}
+      <Stack.Toolbar.Menu icon="gearshape" accessibilityLabel="Reading options">
+        <Stack.Toolbar.MenuAction isOn={p.english.on} onPress={p.english.toggle}>Show English</Stack.Toolbar.MenuAction>
+        {p.formQuiz ? (
+          <Stack.Toolbar.MenuAction isOn={p.formQuiz.on} onPress={p.formQuiz.toggle}>Practice word forms</Stack.Toolbar.MenuAction>
+        ) : null}
+        {p.paragraphs ? (
+          <Stack.Toolbar.MenuAction isOn={p.paragraphs.on} onPress={p.paragraphs.toggle}>Paragraphs</Stack.Toolbar.MenuAction>
+        ) : null}
+        <Stack.Toolbar.Menu title="Text" icon="textformat.size">
+          {textRows(p.textFont, p.textSize)}
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar.Menu>
+    </Stack.Toolbar>
+  ) : undefined));
 
   return (
     <Screen
@@ -688,26 +718,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       // so locking it once the long press has fired (`phraseDrag.dragging`) was too late: it is off
       // for as long as the words can be selected. The Back button and Back to topics still leave.
       lockGesture={!!text && !!session && !ended && !listenOnly}
-      toolbar={text && !ended && !listenOnly ? (
-        <Stack.Toolbar placement="right">
-          {text.xray?.length ? <Stack.Toolbar.Button icon="person.2" accessibilityLabel="Characters" onPress={() => { haptic.tap(); setXrayOpen(true); }} /> : null}
-          {keyMarks.length > 0 ? (
-            <Stack.Toolbar.Button icon="questionmark.circle" accessibilityLabel="Key to the marks on words" onPress={() => { haptic.tap(); setKeyOpen(true); }} />
-          ) : null}
-          <Stack.Toolbar.Menu icon="gearshape" accessibilityLabel="Reading options">
-            <Stack.Toolbar.MenuAction isOn={english} onPress={() => setEnglish(!english)}>Show English</Stack.Toolbar.MenuAction>
-            {quiz.any ? (
-              <Stack.Toolbar.MenuAction isOn={formQuizOn} onPress={() => turnOnFormQuiz(!formQuizOn)}>Practice word forms</Stack.Toolbar.MenuAction>
-            ) : null}
-            {marked ? (
-              <Stack.Toolbar.MenuAction isOn={paragraphMode} onPress={() => turnOnParagraphs(!paragraphMode)}>Paragraphs</Stack.Toolbar.MenuAction>
-            ) : null}
-            <Stack.Toolbar.Menu title="Text" icon="textformat.size">
-              {textRows(textFont, { value: textSize, onChange: chooseTextSize })}
-            </Stack.Toolbar.Menu>
-          </Stack.Toolbar.Menu>
-        </Stack.Toolbar>
-      ) : undefined}
+      toolbar={toolbar}
       footer={text && !ended ? (
         <>
           {hasAudio ? (

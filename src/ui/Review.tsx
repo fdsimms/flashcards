@@ -642,15 +642,29 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     });
     return { seed, dayStartsAtHour: H, balance, capDays: capDays(crams, notes.get(card.noteId), when, H) };
   };
-  // What Good would bring the current card back in, counted from `from` (a lookalike) or its last review.
-  const goodFrom = (from?: Date) => (current ? previewIntervals(current.sched, now, cardParams, { ...baseContext(current, now), countFrom: from })[3] : '');
+  // The current card's context, worked out once per showing rather than on every render: the load balancer walks every
+  // card due in the next 99 days, and the answer side asks for it several times a render (the buttons, the sooner offer).
+  // A change to the snapshot (an answer, an undo, a reload) always comes with a new `current`.
+  const currentBase = useMemo(() => (current ? baseContext(current, now) : undefined), [current, now, cardParams, collection.loadBalancer, crams, notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What Good would bring the current card back in, counted from `from` (a lookalike) or its last review. Each `from` is worked out once.
+  const goodFrom = useMemo(() => {
+    const known = new Map<number | undefined, string>();
+    return (from?: Date): string => {
+      const at = from?.getTime();
+      if (!known.has(at)) known.set(at, current && currentBase ? previewIntervals(current.sched, now, cardParams, { ...currentBase, countFrom: from })[3] : '');
+      return known.get(at)!;
+    };
+  }, [current, now, cardParams, currentBase]);
   // A lookalike may have given the answer away: counted from when it was seen, unless turned off, or unless
   // that wouldn't change Good's interval (the offer isn't shown then, so it mustn't apply unseen).
   const soonerApplies = !!forms.countFrom && goodFrom(forms.countFrom) !== goodFrom();
   const answerContext = (card: Card, when: Date, params = cardParams): AnswerContext => ({
     ...baseContext(card, when, params), countFrom: card.id === current?.id && soonerApplies ? forms.countFrom : undefined,
   });
-  const intervals = current && revealed ? previewIntervals(current.sched, now, cardParams, answerContext(current, now)) : undefined;
+  const intervals = useMemo(
+    () => (current && currentBase && revealed ? previewIntervals(current.sched, now, cardParams, { ...currentBase, countFrom: soonerApplies ? forms.countFrom : undefined }) : undefined),
+    [current, currentBase, revealed, now, cardParams, soonerApplies, forms.countFrom],
+  );
 
   // One player for the session's recorded audio, released when the screen closes.
   const player = useRef<AudioPlayer | null>(null);
