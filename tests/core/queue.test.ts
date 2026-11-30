@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { treeQueue } from '../../src/core/deckTree';
-import { answerCounts, countKind, dueCounts, introducedTodayCards, isBuried, isDue, nextCard, nextLearningDue, siblingsToBury, studiedToday } from '../../src/core/queue';
+import { answerCounts, countKind, countsAfterAnswer, dueCounts, introducedTodayCards, isBuried, isDue, nextCard, nextLearningDue, siblingsToBury, studiedToday } from '../../src/core/queue';
 import { review } from '../../src/core/scheduler';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -340,5 +340,29 @@ describe("today's counts from Anki's own counters", () => {
     const revlog = [{ id: Date.parse(reviews[0].reviewedAt), cid: 1, ease: 3, lastIvl: 0, time: 0, type: 0 }];
     const written = studiedToday({ notes: [note], cards: [card], reviews, revlog, now: NOW, dayStartsAtHour: H, ankiCounters: [{ deck: 'Polski', introduced: 1, reviewed: 0 }] });
     expect(written.get('Polski')).toEqual({ introduced: 1, reviewed: 0 });
+  });
+});
+
+describe('countsAfterAnswer', () => {
+  const [a, b, c] = [1, 2, 3].map((i) => makeCards({ ...omniNote(), id: `n${i}` }, NOW)[0]);
+  const learning = (card: Card, minutes: number): Card => withSched(card, { state: 1, due: new Date(NOW.getTime() + minutes * 60000).toISOString() });
+
+  it('adds a missed card to the learning count at once, and takes a new card out of the new count', () => {
+    const queue = { due: [] as Card[], fresh: [a, b] };
+    const out = countsAfterAnswer(queue, a, learning(a, 1), [], NOW, 20);
+    expect(dueCounts(out)).toEqual({ learning: 1, reviews: 0 });
+    expect(out.fresh.map((x) => x.id)).toEqual([b.id]);
+  });
+
+  it('does not count a step beyond the learn-ahead window, and drops a review that was answered', () => {
+    const review2 = withSched(c, { state: 2 });
+    const out = countsAfterAnswer({ due: [review2], fresh: [] }, review2, learning(review2, 60), [], NOW, 20);
+    expect(out.due).toEqual([]);
+  });
+
+  it('drops the siblings the answer buried, and keeps a card still on a step from counting twice', () => {
+    const step = learning(a, 5);
+    const out = countsAfterAnswer({ due: [step, b], fresh: [] }, step, learning(a, 10), [b], NOW, 20);
+    expect(out.due.map((x) => x.id)).toEqual([a.id]);
   });
 });
