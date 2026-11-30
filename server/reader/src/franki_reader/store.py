@@ -497,6 +497,18 @@ CREATE TABLE IF NOT EXISTS podcast_transcripts (
     PRIMARY KEY (feed, guid)
 );
 
+-- The podcast shows being followed (podcast_store.py): the feed's address and what the add screen
+-- lists it by, and the newest episode with a transcript as of when it was last opened, which the
+-- phone counts the new ones from ('' when it had none).
+CREATE TABLE IF NOT EXISTS podcast_follows (
+    feed TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL,
+    artwork TEXT NOT NULL,
+    seen_guid TEXT NOT NULL DEFAULT '',
+    followed_at TEXT NOT NULL
+);
+
 -- Your level's figure for each study day (level.py, level_store.py), for its trend: how many of
 -- the 2,000 most common words are known and the share of everyday speech they make up.
 CREATE TABLE IF NOT EXISTS level_days (
@@ -816,6 +828,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # Which sentence-frame slot the word fits ("place", "thing", "food", "activity", "action"), or
         # "none" when no frame takes it, when Claude said (note_queue.Spelled); empty before 29 November 2026.
         conn.execute("ALTER TABLE note_queue ADD COLUMN category TEXT NOT NULL DEFAULT ''")
+    if "aspect" not in queue_columns:
+        # A Russian or Polish verb's aspect, "perfective" or "imperfective", when Claude said (it tags the
+        # note, note_queue.aspect_of); empty before 30 November 2026.
+        conn.execute("ALTER TABLE note_queue ADD COLUMN aspect TEXT NOT NULL DEFAULT ''")
     if "heard" not in queue_columns:
         # Where a word added from a text was heard (QueuedHeard, as JSON), empty for a typed one and
         # before 28 November 2026.
@@ -3610,11 +3626,13 @@ class QueuedNote:
     heard: QueuedHeard | None = None
     # Which sentence-frame slot a noun or verb fits (note_queue.CATEGORIES), or "none"; empty when Claude didn't say.
     category: str = ""
+    # A Russian or Polish verb's aspect ("perfective" or "imperfective"), which tags the note; empty when Claude didn't say.
+    aspect: str = ""
 
 
 _QUEUE_COLUMNS = (
     "id, language, deck, entry, meaning, state, fields, error, attempts, tried_at, spelling,"
-    " alternatives, learner, heard, category"
+    " alternatives, learner, heard, category, aspect"
 )
 
 
@@ -3635,6 +3653,7 @@ def _queued(row: tuple[Any, ...]) -> QueuedNote:
         "female" if row[12] == "female" else "male",
         _heard_of(row[13]),
         row[14],
+        row[15],
     )
 
 
@@ -3735,6 +3754,7 @@ def save_queue_result(
     spelling: str = "",
     alternatives: list[dict[str, str]] | None = None,
     category: str = "",
+    aspect: str = "",
 ) -> None:
     """What came of one word's turn: its filled fields (ready), or why not (failed). A word still waiting
     or failed only: one the owner removed meanwhile is gone, and a ready one stays as it is. The
@@ -3742,7 +3762,7 @@ def save_queue_result(
     with conn:
         updated = conn.execute(
             "UPDATE note_queue SET state = ?, fields = ?, error = ?, attempts = attempts + 1,"
-            " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?, category = ?"
+            " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?, category = ?, aspect = ?"
             " WHERE id = ? AND state IN ('waiting', 'failed')",
             (
                 "ready" if fields is not None else "failed",
@@ -3753,6 +3773,7 @@ def save_queue_result(
                 spelling,
                 json.dumps(alternatives or [], ensure_ascii=False),
                 category,
+                aspect,
                 note_id,
             ),
         ).rowcount

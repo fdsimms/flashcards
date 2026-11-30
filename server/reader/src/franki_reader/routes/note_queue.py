@@ -103,6 +103,7 @@ def router(ctx: AppContext) -> APIRouter:
                     "spelling": n.spelling,
                     "alternatives": n.alternatives,
                     "category": n.category,
+                    "aspect": n.aspect,
                     "heard": {
                         "source": n.heard.source,
                         "text_id": n.heard.text_id,

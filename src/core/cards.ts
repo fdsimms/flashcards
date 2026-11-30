@@ -1,3 +1,4 @@
+import { maskWord } from './answerMask';
 import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
 import { genderArticle, genderOf, pluralWord, spokenEntry, verbMarker } from './gender';
@@ -360,14 +361,16 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   if (kind === 'reverse') {
     // Picture first: the word is recalled from the thing itself, not by translating the English, which waits
     // behind a tap for a picture that isn't clear.
+    // The Meaning, Sense and hint may quote the word itself ("to sign up (melde seg på)"), which is the answer here.
+    const asked = maskWord(meaning, entry);
     if (picture) {
       pushPicture(front);
-      pushIf(front, meaning, undefined, undefined, SHOW_MEANING);
-    } else pushIf(front, meaning, undefined, true);
-    pushIf(front, t(note, 'Sense'), undefined, undefined, undefined, { role: 'sense' });
+      pushIf(front, asked, undefined, undefined, SHOW_MEANING);
+    } else pushIf(front, asked, undefined, true);
+    pushIf(front, maskWord(t(note, 'Sense'), entry), undefined, undefined, undefined, { role: 'sense' });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.
     pushIf(front, wanted ?? '', undefined, undefined, undefined, { role: 'wanted' });
-    pushIf(front, t(note, 'LeechHint'), undefined);
+    pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one.
     pushEntry(back, stressed || entry);
     pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });

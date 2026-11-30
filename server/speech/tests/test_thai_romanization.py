@@ -1,5 +1,6 @@
 from franki_speech.thai_romanization import (
     THAI_SCHEME,
+    agrees,
     is_toneless,
     letters_wrong,
     tone_mismatch,
@@ -43,6 +44,17 @@ def test_marks_that_disagree_with_the_ipa_are_reported() -> None:
     assert tone_mismatch("", "/pʰuː˧.kʰaw˩˩˦/") is None
     # A syllable missing from the romanization drops a marked tone.
     assert tone_mismatch("gaan-khàaeng", "/kaːn˧.kʰɛŋ˨˩.kʰan˩˩˦/") is not None
+
+
+def test_agreeing_takes_every_syllable_and_tone_one_for_one() -> None:
+    assert agrees("sùan-yài", "/sua̯n˨˩.jaj˨˩/")
+    assert agrees("khon sùan-yài", "/kʰon˧.sua̯n˨˩.jaj˨˩/")  # words split by a space or a dot alike
+    assert not agrees("sùan-yai", "/sua̯n˨˩.jaj˨˩/")  # a tone differs
+    # A syllable too many (ม read as its letter's name) fails, though the marked tones would match.
+    assert not agrees("dtaam-hǎa", "/taː˧.mɔː˧.haː˩˩˦/")
+    assert not agrees("sùanyài", "/sua̯n˨˩.jaj˨˩/")  # one token for two syllables
+    assert not agrees("", "/sua̯n˨˩.jaj˨˩/")
+    assert not agrees("sùan", "/sua̯n/")  # no tone letters to compare
 
 
 def test_the_scheme_keeps_its_tone_rule() -> None:

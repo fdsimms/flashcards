@@ -1758,7 +1758,8 @@ export interface paths {
         /**
          * Pronunciations
          * @description Each entry's IPA and where it's from (ipa.SOURCE_*), or None when there is none to show (a
-         *     phrase, a word the table lacks): the MCP's fill_pronunciation asks here. Reads only: it never
+         *     phrase, a word the table lacks, a Thai compound whose parts don't agree with its
+         *     romanization): the MCP's fill_pronunciation asks here. Reads only: it never
          *     asks Claude for a word's IPA, so it costs nothing, and uses the IPA Claude already wrote for texts.
          */
         post: operations["pronunciations_api_pronunciations_post"];
@@ -2323,6 +2324,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/podcasts/follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Followed
+         * @description The shows being followed, with the episode each was last seen at.
+         */
+        get: operations["followed_api_podcasts_follows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow
+         * @description Follows a show, named from its own feed so the phone can't misname one. Following a show
+         *     already followed only brings it up to date.
+         */
+        post: operations["follow_api_podcasts_follow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/unfollow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unfollow */
+        post: operations["unfollow_api_podcasts_unfollow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seen
+         * @description A followed show was opened: its new episodes are counted from `guid` on.
+         */
+        post: operations["seen_api_podcasts_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/photos/read": {
         parameters: {
             query?: never;
@@ -2880,6 +2959,11 @@ export interface components {
              */
             in_language: boolean;
         };
+        /** FeedIn */
+        FeedIn: {
+            /** Feed */
+            feed: string;
+        };
         /** FixCardIn */
         FixCardIn: {
             /** Language */
@@ -2897,6 +2981,31 @@ export interface components {
             note: string;
             /** Chat */
             chat?: components["schemas"]["CardTurnIn"][];
+        };
+        /** FollowIn */
+        FollowIn: {
+            /** Feed */
+            feed: string;
+            /** Seen Guid */
+            seen_guid: string;
+        };
+        /** FollowOut */
+        FollowOut: {
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Feed */
+            feed: string;
+            /** Artwork */
+            artwork: string;
+            /** Seen Guid */
+            seen_guid: string;
+        };
+        /** FollowsOut */
+        FollowsOut: {
+            /** Shows */
+            shows: components["schemas"]["FollowOut"][];
         };
         /** FormExplainIn */
         FormExplainIn: {
@@ -3823,6 +3932,13 @@ export interface components {
         SearchOut: {
             /** Shows */
             shows: components["schemas"]["ShowOut"][];
+        };
+        /** SeenIn */
+        SeenIn: {
+            /** Feed */
+            feed: string;
+            /** Guid */
+            guid: string;
         };
         /** SenseSentenceIn */
         SenseSentenceIn: {
@@ -9159,6 +9275,138 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PodcastAddedOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    followed_api_podcasts_follows_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    follow_api_podcasts_follow_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unfollow_api_podcasts_unfollow_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seen_api_podcasts_seen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

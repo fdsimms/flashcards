@@ -97,6 +97,32 @@ class PodcastAddedOut(BaseModel):
     id: int  # pending until translated and glossed
 
 
+class FollowIn(BaseModel):
+    feed: str = Field(min_length=1, max_length=1000)
+    # The newest episode with a transcript the phone has just seen, '' if there is none.
+    seen_guid: str = Field(max_length=1000)
+
+
+class FeedIn(BaseModel):
+    feed: str = Field(min_length=1, max_length=1000)
+
+
+class SeenIn(FeedIn):
+    guid: str = Field(max_length=1000)
+
+
+class FollowOut(BaseModel):
+    title: str
+    author: str
+    feed: str
+    artwork: str
+    seen_guid: str
+
+
+class FollowsOut(BaseModel):
+    shows: list[FollowOut]
+
+
 def _published(at: datetime | None) -> str | None:
     return instant(at) if at else None
 
@@ -317,5 +343,42 @@ def router(ctx: AppContext) -> APIRouter:
         except NotAvailable as e:
             raise HTTPException(503, str(e)) from e
         return PodcastAddedOut(id=text_id)
+
+    @routes.get("/api/podcasts/follows", dependencies=authed, response_model=FollowsOut)
+    async def followed() -> FollowsOut:
+        """The shows being followed, with the episode each was last seen at."""
+        return FollowsOut(
+            shows=[FollowOut(**f.__dict__) for f in podcast_store.follows(engine.conn)]
+        )
+
+    @routes.post("/api/podcasts/follow", dependencies=authed, response_model=FollowOut)
+    async def follow(body: FollowIn) -> FollowOut:
+        """Follows a show, named from its own feed so the phone can't misname one. Following a show
+        already followed only brings it up to date."""
+        try:
+            feed = await ready().feed(podcast.public_url(body.feed))
+        except podcast.PodcastRefused as e:
+            raise HTTPException(422, str(e)) from e
+        show = podcast_store.Followed(
+            feed.url, feed.title, feed.author, feed.artwork, body.seen_guid
+        )
+        try:
+            podcast_store.follow(engine.conn, show, engine.clock())
+        except podcast_store.TooManyFollowed as e:
+            raise HTTPException(
+                422,
+                f"You can follow up to {podcast_store.MAX_FOLLOWS} shows."
+                " Unfollow one to follow this one.",
+            ) from e
+        return FollowOut(**show.__dict__)
+
+    @routes.post("/api/podcasts/unfollow", dependencies=authed, status_code=204)
+    async def unfollow(body: FeedIn) -> None:
+        podcast_store.unfollow(engine.conn, body.feed)
+
+    @routes.post("/api/podcasts/seen", dependencies=authed, status_code=204)
+    async def seen(body: SeenIn) -> None:
+        """A followed show was opened: its new episodes are counted from `guid` on."""
+        podcast_store.mark_seen(engine.conn, body.feed, body.guid)
 
     return routes

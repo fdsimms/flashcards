@@ -1017,7 +1017,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   this have none for their off-list words. Only Thai's prompt asks for it.
 - **IPA** (15 November 2026, by the owner's decision): the word popover shows a word's IPA beside the word, and tapping it opens a tooltip
   with where it's from ("IPA from Wiktionary"; 18 November 2026, it was a status line), in every language but English (issue #296). It's there by default;
-  there is no setting. A token carries `ipa` and `ipa_source`, one of three:
+  there is no setting. A token carries `ipa` and `ipa_source`, one of four:
   - **`wiktionary`**: the tables are Wiktionary's, built from kaikki.org's extracts by `scripts/build_ipa.py`
     into `data/ipa/<code>.tsv.gz` (`ipa.py`), under CC BY-SA 4.0, which Settings, Read & Listen says.
     **A word is looked up as written, never through its dictionary form**: a form's pronunciation isn't
@@ -1028,6 +1028,14 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
     German, 93% of Spanish, 81% of Greek and 24% of Norwegian.
   - **`rules`** (Japanese): the kana reading (the deck's KanaReading, else Sudachi's) turned into IPA by
     rule (`kana_ipa.py`), in Wiktionary's phonemic style. Approximate: no pitch accent, no devoicing.
+  - **`parts`** (Thai, 30 November 2026, by the owner's decision): Thai's table has single words but few
+    compounds or phrases (ส่วน and ใหญ่, not ส่วนใหญ่), so a Thai word with no entry is put together from
+    its words' entries (`ipa.thai_compound`), and kept only when it agrees with the word's romanization
+    syllable for syllable and tone for tone (`thai_romanization.agrees`): that refuses a compound that
+    inserts a syllable between its parts (ผลไม้) and a lone consonant read as its letter's name (ตา + ม
+    + หา for ตามหา). It needs a romanization (the deck's, else the text's), so a word with none gets
+    none this way. On the owner's deck it gave IPA to 110 of the 117 Thai notes the table had none for.
+    It comes after the table and before `ai`.
   - **`ai`**: written by Claude for a word the table has none for (`ai_ipa.py`), shown labeled as AI
     everywhere (the IPA drawn in the warning color, "IPA written by AI, may be wrong" in its tooltip, "Written by AI. Check
     it before saving." under the note's field), since nothing checks it and stress is where it goes
@@ -1046,7 +1054,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   KanaReading: Thai, Japanese), so the sound isn't given away while the reading is hidden, and plainly
   otherwise (`renderCard`). The MCP's `fill_pronunciation` fills the field for notes already in the deck,
   from `/api/pronunciations` (`ipa.ipa_of_entry`, the same lookup a text's token gets, so a card and the
-  popup agree): previewed first, never over a field with anything in it, and a note whose IPA is `ai`
+  popup agree; a Thai note sends its Transliteration for `parts` to be checked against): previewed first, never over a field with anything in it, and a note whose IPA is `ai`
   is tagged `ipa-unverified`. It reads only and never asks Claude for a word's IPA, so it costs nothing.
   A daily fill for notes added since (`set_pronunciation_auto_fill`) is off until the owner turns it on.
   The field is in `omnilanguageFieldNames`, after Forms, where `add_field` puts it: the live note type
@@ -2048,8 +2056,8 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   the language's own storefront, the first eight results' feeds read to say whether their latest
   episodes have transcripts; a feed's link; or an Apple Podcasts link, looked up to its feed, and to
   its episode when the link names one. Feeds are kept 30 minutes in memory. Shows used before are
-  kept on the phone (`podcastStorage.ts`, at most eight) and listed first, with a note when one has a
-  newer episode with a transcript than when it was last used.
+  kept on the phone (`podcastStorage.ts`, at most eight) and listed under Used before, after the
+  shows followed (see "Playlists and whole shows", Following).
 - **Only an episode with a transcript with times can be added**: `<podcast:transcript>` as JSON,
   WebVTT or SRT, the best kind first (HTML has no times), or one Azure made. Every episode is listed.
   Episodes up to two hours.
@@ -2101,9 +2109,20 @@ episode or video is translated and glossed only when asked for, so a course cost
   it's checked, not when the list opens, so opening a playlist asks YouTube for the list only. Paste a
   playlist's own link (`youtube.com/playlist?list=`) into A video; a watch link that names a playlist
   is still that video, and automatic mixes (`RD`) can't be listed. A playlist shared to Franki is `kind: 'video'` (`ShareViewController.isVideo` accepts a `/playlist` link with a `list`) and opens its list at once.
-- **Followed shows are the ones already remembered** (`podcastStorage.ts`, eight, newest first, with
-  their New note). There is no automatic preparing of a new episode: it would need the server to fetch
-  feeds and spend on Claude and Azure with no tap, and would need its own switch and spending cap.
+- **Following** (decided 30 November 2026, the owner choosing from a mock: rows, and opening a show clears
+  its count). A Follow button in the header of a show's episode list keeps it on the server
+  (`podcast_follows`, up to `MAX_FOLLOWS` = 40, named from its own feed), so it is on every device; the
+  phone keeps a copy (`podcast-follows.json`) for when the server can't be reached, replaced each time
+  it is read. Followed shows are listed under Following, before Used before (which holds the last
+  eight shows used that aren't followed). Each follow stores `seen_guid`, the newest episode with a
+  transcript when the show was last opened; the phone counts the episodes with a transcript newer than
+  it (`newEpisodeGuids`) from the show's feed, read when the add screen opens, and says so on the row
+  ("2 new episodes with transcripts"). Opening the show lists those apart ("New since you last looked")
+  and moves `seen_guid` to the newest (`POST /api/podcasts/seen`), so the count clears. A `seen_guid`
+  that has left the feed can't be counted from, so it shows no count until the show is opened.
+  **There is still no automatic preparing of a new episode, and nothing reads a feed in the
+  background**: it would need the server to fetch feeds and spend on Claude and Azure with no tap, and
+  would need its own switch and spending cap. Reading a feed to count costs nothing.
 
 ## The speaker's voice
 
@@ -2400,17 +2419,11 @@ word counts as known only when its own note is studied), and because some verbs 
 Drilling a pair together is the practice layer's job (`AspectPartner` is a form in the forms drill),
 never a shared card.
 
-Add to deck (`useAddMinedWord`) keeps the pair linked both ways, whichever half is added first:
+Add to deck keeps the pair linked both ways, whichever half is added first (30 November 2026, the owner: a Polish verb tapped in the reader opened the note editor, which they never fill in by hand):
 
-- **Before the editor opens**, a Russian or Polish word with no space in it is sent to
-  `POST /api/aspect-pair` (`aspect.py`): one cheap Claude call, made only on that tap (a plain tap of
-  a word never makes one). The editor opens with `AspectPartner` and the aspect tag filled in, and
-  says under the field that it was written by AI. Nothing checks it against Wiktionary. A failed
-  lookup opens the editor as before, without a suggestion.
-- **After the verb is saved**, `pairFollowUp` offers one thing: add the partner as its own note
-  (pointing back, tagged with the other aspect), or link back a partner already in the deck whose
-  `AspectPartner` is empty. A partner that lists some other verb is left as it is. Both are an alert
-  the owner can decline; saving the new note, or tapping Link them, is the approval.
+- **A Russian or Polish verb goes through the note queue like any word.** Claude writes `AspectPartner` (Polish had no such extra until then) and the verb's `aspect` in the same call as the rest of the note (`note_queue.py`, `aspect_of`); the aspect isn't a field, so it is kept on the queued row (`note_queue.aspect`) and becomes the `perfective` or `imperfective` tag when the note opens or is approved (`reviewTarget`, `aspectTagOf`). Nothing checks either against Wiktionary; the editor shows the partner for the owner to check, and Approve all saves it as written, as every other field.
+- **After the verb is saved, from the editor or Approve all**, `usePairFollowUps` runs `pairFollowUp` over the saved verbs and offers two things, each one alert for the batch: queue the partners the deck lacks (Claude writes their notes for review, with their own `AspectPartner` pointing back), and link back a partner already in the deck whose `AspectPartner` is empty. A partner that lists some other verb is left as it is. Declining adds nothing.
+- **Only when the queue can't take the word** (no Claude key on the server, or no Read & Listen language), Add opens the editor, and then `POST /api/aspect-pair` (`aspect.py`, one cheap Claude call, made only then) fills `AspectPartner` and the tag in, as before, and `useAddMinedWord` makes the offer after the save. A failed lookup opens the editor without a suggestion.
 
 The call's cost goes in `call_costs` (feature `aspect`) and is not yet in `/api/costs`.
 

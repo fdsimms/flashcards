@@ -1,6 +1,7 @@
 import { isOmnilanguage, speechLangFor } from './cards';
 import { headword, withoutArticle } from './forms';
 import { htmlToText } from './html';
+import { sharesStem } from './answerMask';
 import { noteLanguage } from './lookalikes';
 import type { Note } from './types';
 
@@ -102,9 +103,9 @@ export function wantedLine(note: Note, synonyms: readonly Note[] | undefined): s
     const w = bareEntry(s);
     if (!w) continue;
     const lw = w.toLocaleLowerCase();
-    // A word spelled inside the answer, or spelling it (ใจ and หัวใจ, ร้อง and ร้องไห้), shows the
-    // answer or part of it, so it isn't named.
-    if (lw === self || lw.includes(self) || self.includes(lw)) continue;
+    // A word spelled inside the answer, or spelling it (ใจ and หัวใจ, ร้อง and ร้องไห้), or starting
+    // with most of its letters (заболеть and заболевать), shows the answer or part of it, so it isn't named.
+    if (lw === self || lw.includes(self) || self.includes(lw) || sharesStem(lw, self)) continue;
     if (!words.some((x) => x.toLocaleLowerCase() === lw)) words.push(w);
   }
   if (!words.length) return undefined;

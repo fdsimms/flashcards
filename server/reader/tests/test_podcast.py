@@ -386,3 +386,62 @@ def test_an_episodes_notes_become_the_start_of_its_description_without_markup_or
     body = FEED_BODY.replace(b"<enclosure", notes + b"<enclosure", 1)
     feed = podcast.parse_feed(body, FEED)
     assert feed.episodes[0].description == "Rozmowa o kawie."
+
+
+def test_following_a_show_keeps_it_with_the_episode_it_was_seen_at() -> None:
+    e = engine()
+    p = source(Web(FEED_BODY))
+    with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
+        assert c.get("/api/podcasts/follows", headers=AUTH).json() == {"shows": []}
+        assert (
+            c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": "new"}).status_code
+            == 401
+        )
+        # The show is named from its own feed, not by what the phone says.
+        got = c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": "new"}, headers=AUTH)
+        assert got.status_code == 200, got.json()
+        assert got.json() == {
+            "title": "Polski z Anią",
+            "author": got.json()["author"],
+            "feed": FEED,
+            "artwork": "https://img.example.com/a.jpg",
+            "seen_guid": "new",
+        }
+        # Following again only brings it up to date, and opening it moves where new ones count from.
+        c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": ""}, headers=AUTH)
+        [only] = c.get("/api/podcasts/follows", headers=AUTH).json()["shows"]
+        assert only["seen_guid"] == ""
+        seen = c.post("/api/podcasts/seen", json={"feed": FEED, "guid": "new"}, headers=AUTH)
+        assert seen.status_code == 204
+        assert c.get("/api/podcasts/follows", headers=AUTH).json()["shows"][0]["seen_guid"] == "new"
+        # Opening a show that isn't followed changes nothing.
+        c.post(
+            "/api/podcasts/seen", json={"feed": "https://x.example/f", "guid": "g"}, headers=AUTH
+        )
+        assert len(c.get("/api/podcasts/follows", headers=AUTH).json()["shows"]) == 1
+        gone = c.post("/api/podcasts/unfollow", json={"feed": FEED}, headers=AUTH)
+        assert gone.status_code == 204
+        assert c.get("/api/podcasts/follows", headers=AUTH).json() == {"shows": []}
+
+
+def test_a_show_is_followed_only_from_a_public_address_and_only_so_many() -> None:
+    e = engine()
+    p = source(Web(FEED_BODY))
+    with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
+        private = c.post(
+            "/api/podcasts/follow",
+            json={"feed": "http://127.0.0.1/feed.xml", "seen_guid": ""},
+            headers=AUTH,
+        )
+        assert private.status_code == 422
+    for i in range(podcast_store.MAX_FOLLOWS):
+        show = podcast_store.Followed(f"https://f.example/{i}", f"Show {i}", "", "", "")
+        podcast_store.follow(e.conn, show, NOW)
+    with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
+        full = c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": ""}, headers=AUTH)
+        assert full.status_code == 422 and "up to 40" in full.json()["detail"]
+        # A show already followed can still be brought up to date when the list is full.
+        podcast_store.follow(
+            e.conn, podcast_store.Followed("https://f.example/0", "New name", "", "", "g"), NOW
+        )
+        assert podcast_store.follows(e.conn)[0].title == "New name"

@@ -5,6 +5,7 @@ import type { GlossLanguage, QueuedNote, QueueEntry } from '../reader/api';
 import { reviewTarget } from '../reader/noteQueue';
 import { useApp } from './AppContext';
 import { useLineClip } from './useLineClip';
+import { usePairFollowUps } from './usePairFollowUps';
 
 /**
  * Opens a ready queued note in the note editor, resolving true once it's saved. Saving there is the
@@ -15,6 +16,7 @@ import { useLineClip } from './useLineClip';
 export function useReviewQueued(add: (language: GlossLanguage, deck: string, entries: QueueEntry[]) => Promise<unknown>) {
   const { openNoteEditor } = useApp();
   const clip = useLineClip();
+  const followUps = usePairFollowUps();
   return useCallback(async (note: QueuedNote) => {
     const target = await clip.note(reviewTarget(note), note.heard);
     return new Promise<boolean>((resolve) => openNoteEditor(target, (result) => {
@@ -26,8 +28,11 @@ export function useReviewQueued(add: (language: GlossLanguage, deck: string, ent
         });
         return;
       }
-      if (result && 'saved' in result && result.saved) clip.keep(result.saved, note.heard);
+      if (result && 'saved' in result && result.saved) {
+        clip.keep(result.saved, note.heard);
+        void followUps([result.saved]);
+      }
       resolve(!!result && ('saved' in result || 'dropped' in result));
     }));
-  }, [add, openNoteEditor, clip]);
+  }, [add, openNoteEditor, clip, followUps]);
 }

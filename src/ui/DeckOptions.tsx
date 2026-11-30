@@ -3,7 +3,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { DEFAULT_GATE_CAP } from '../core/config';
 import { failureText } from '../core/failure';
-import { groupByDeck, inProgressCount } from '../core/deckTree';
+import { groupByDeck, inProgressCount, isInDeck } from '../core/deckTree';
+import { nativeCandidates } from '../core/nativeRecording';
+import { nativeWanted } from '../anki/nativeRecordings';
 import { skillCardIds } from '../core/skillTag';
 import { GURU_INTERVAL_DAYS, parseGateCap } from '../core/progress';
 import { deckHasAspectLanguage } from '../core/aspectCheck';
@@ -16,6 +18,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { RecordDeps } from '../anki/recordService';
 import { deckScripts } from '../core/fontScripts';
+import { languageOfDeck } from '../tools/skills';
 import type { Script } from '../core/fonts';
 import { useApp } from './AppContext';
 import { DeckDailyGoal } from './DeckDailyGoal';
@@ -27,6 +30,7 @@ import { DeckFormsOptions } from './DeckFormsOptions';
 import { DeckBatchOptions } from './DeckBatchOptions';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
+import { DeckSlowAnswerOptions } from './DeckSlowAnswerOptions';
 import { Card, Field, Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -59,6 +63,8 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
   const [compoundsApply, setCompoundsApply] = useState(false);
   // Whether the deck has reverse or listening cards, which the wait settings are for.
   const [waitApplies, setWaitApplies] = useState(false);
+  // Whether any word in the deck could get a native recording (`nativeCandidates`), which Native recordings needs.
+  const [nativeApplies, setNativeApplies] = useState(false);
   // Every deck's Anki settings, for what a daily goal can set here (`goalTarget`).
   const [params, setParams] = useState<Map<string, DeckParams>>(new Map());
   const { refresh } = useApp();
@@ -78,6 +84,8 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       setCompoundsApply(hasCompounds(deck, notes));
       setWaitApplies(cards.some((c) => c.kind === 'reverse' || c.kind === 'audio'));
       setParams(params);
+      const nativeConfig = await repo.ankiNativeRecordings().catch(() => null);
+      setNativeApplies(!!nativeConfig && nativeCandidates(notes.filter((n) => isInDeck(n.deck, deck)), (l) => nativeWanted(nativeConfig, l)).candidates.length > 0);
       // A goal and a gate set before they excluded each other: the gate goes (`withoutGateUnderGoal`).
       const s = await dropGateUnderGoal(repo, deck, all.get(deck) ?? {});
       setAll(new Map(all).set(deck, s));
@@ -196,13 +204,15 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
           <Group>
             {hasPreset ? <NavRow first label="Anki options" detail="Daily limits, learning steps, maximum interval and desired retention" onPress={onAnkiOptions} /> : null}
             <NavRow first={!hasPreset} label="Custom study" detail="Study more today, or pick cards to study now" onPress={onCustomStudy} />
-            <NavRow label="Skill cards" detail="Times, numbers, dates, prices, letters and cases as cards in your reviews" onPress={onSkillCards} />
+            {/* Only a deck named after a language with skill cards (not Toki Pona's, which has no voices, or a trivia deck): the screen has nothing to offer the others. */}
+            {languageOfDeck(deck) ? <NavRow label="Skill cards" detail="Times, numbers, dates, prices, letters and cases as cards in your reviews" onPress={onSkillCards} /> : null}
             <NavRow label="Browse cards" detail="Search, filter and edit the notes in this deck" onPress={onBrowse} />
-            {onNativeRecordings ? <NavRow label="Native recordings" detail="Native speakers' recordings of this deck's words, from Wikimedia Commons" onPress={onNativeRecordings} /> : null}
+            {onNativeRecordings && nativeApplies ? <NavRow label="Native recordings" detail="Native speakers' recordings of this deck's words, from Wikimedia Commons" onPress={onNativeRecordings} /> : null}
           </Group>
         )}
         {settings ? <DeckBatchOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckPriorityOptions deck={deck} notes={allNotes} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
+        {settings ? <DeckSlowAnswerOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckFontOptions deck={deck} scripts={scripts} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckFormsOptions deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} aspectApplies={aspectApplies} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
