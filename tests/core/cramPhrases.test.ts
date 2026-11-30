@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { cramLessonPhrases, parseCram, phraseLessonLines, phrasesSummary, practiceLabel, preparedLines, type Cram } from '../../src/core/cram';
 import { addPhrases, isPhraseRoundId, MAX_PHRASES, phrasesNotAddedText, phraseIsUsed, phraseOfRoundId, phraseRoundId, withPhraseEdited, withPhraseUsed, withoutPhrase } from '../../src/core/cramPhrases';
 
+const CLOCK = { now: new Date(2026, 10, 18, 9), dayStartsAtHour: 4 };
+
 const cram = (over: Partial<Cram> = {}): Cram => ({
   id: 'race-2026-11-22', name: 'Race', date: '2026-11-22', createdAt: new Date(2026, 10, 20).toISOString(), addNew: true, rounds: [], ...over,
 });
@@ -74,7 +76,7 @@ describe('where phrases reach', () => {
   it("are lines of Listen's lesson, leaving out any too long to send, ahead of the words", () => {
     const c = cram({ phrases: [run, { text: 'ก'.repeat(300), english: 'too long' }] });
     expect(phraseLessonLines(c)).toEqual([{ text: run.text, english: run.english }]);
-    const lesson = cramLessonPhrases(c, [], 'th');
+    const lesson = cramLessonPhrases(c, [], 'th', { now: new Date(2026, 10, 18, 9), dayStartsAtHour: 4 });
     expect(lesson.phrases).toEqual([{ text: run.text, english: run.english }]);
     expect(lesson.lines).toEqual([run.text]);
   });
@@ -89,10 +91,10 @@ describe('where phrases reach', () => {
 
 describe('practice with phrases', () => {
   it('names the phrases in the Practice button', () => {
-    expect(practiceLabel(cram(), ['1', '2'], 3)).toBe('Practice 2 words and 3 phrases');
-    expect(practiceLabel(cram(), ['1', '2'], 1)).toBe('Practice 2 words and 1 phrase');
-    expect(practiceLabel(cram(), [], 2)).toBe('Practice 2 phrases');
-    expect(practiceLabel(cram(), ['1', '2'])).toBe('Practice 2 words');
+    expect(practiceLabel(cram(), ['1', '2'], CLOCK, 3)).toBe('Practice 2 words and 3 phrases');
+    expect(practiceLabel(cram(), ['1', '2'], CLOCK, 1)).toBe('Practice 2 words and 1 phrase');
+    expect(practiceLabel(cram(), [], CLOCK, 2)).toBe('Practice 2 phrases');
+    expect(practiceLabel(cram(), ['1', '2'], CLOCK)).toBe('Practice 2 words');
   });
   it('sums up a cram of phrases alone', () => {
     expect(phrasesSummary(1)).toBe('1 phrase.');

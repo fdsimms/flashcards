@@ -153,7 +153,7 @@ export async function deleteCram(repo: NoteStore, cram: Cram, notes: Note[]): Pr
 }
 
 /**
- * Puts every review scheduled after a running cram's day on that day instead, with Anki's Set Due
+ * Puts every review scheduled after the day before a running cram's day (`capTarget`) on that day instead, with Anki's Set Due
  * Date (memory state kept; a Manual entry in the review log, as Anki writes). Waits for Review's
  * answers to be written first, so it reads each card as answered. Returns how many cards it moved.
  */

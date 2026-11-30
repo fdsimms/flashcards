@@ -20,8 +20,8 @@ import type { Card, Note } from './types';
  *   word answered, can be started any time, as often as wanted. It's practice, never a rating: a
  *   pass's Missed it and Got it are kept in the cram, on the phone, and nothing reaches FSRS
  *   (`cramRound.ts`, tests/core/cramRound.test.ts).
- * - **The review cap**: a card in a cram whose next review would land after the date is due on the
- *   date instead (`capDays`, passed to the scheduler's `review`, and `cardsToCap` for cards already
+ * - **The review cap**: a card in a cram whose next review would land after the day before the date is
+ *   due then instead (`capDays`, passed to the scheduler's `review`, and `cardsToCap` for cards already
  *   scheduled past it). Only ever earlier, so FSRS still sees the real time between reviews.
  *
  * Afterwards, the words used on the day are checked off (At the lesson), and the ones not used are
@@ -262,16 +262,25 @@ export function runningCramTags(crams: Cram[], notes: Iterable<Note>, language: 
 }
 
 /**
- * The most days a review of this note may be put off, from today: the days until the earliest
- * running cram it's in. Undefined when it's in none, or the day is today (a review answered on the
- * day itself is scheduled as usual: the cram has done its work by then).
+ * The day a review is due by, as days from today, for a cram `days` away: the day before the cram,
+ * so a word that lapses in that last review still has a day to be seen again. A cram tomorrow can't
+ * go earlier than tomorrow, so it stays at 1. Both the scheduler's cap and the cards already
+ * scheduled later read it through `capDays`, so they can't disagree.
+ */
+export const capTarget = (days: number): number => (days >= 2 ? days - 1 : days);
+
+/**
+ * The most days a review of this note may be put off, from today: the days until the day before
+ * the earliest running cram it's in (`capTarget`). Undefined when it's in none, or the cram is
+ * today (a review answered on the day itself is scheduled as usual: the cram has done its work by then).
  */
 export function capDays(crams: Cram[], note: Note | undefined, now: Date, dayStartsAtHour: number): number | undefined {
   if (!note) return undefined;
   const days = crams
     .filter((c) => isRunning(c, now, dayStartsAtHour) && noteHasTag(note, cramTag(c)))
     .map((c) => daysUntil(c, now, dayStartsAtHour))
-    .filter((d) => d >= 1);
+    .filter((d) => d >= 1)
+    .map(capTarget);
   return days.length ? Math.min(...days) : undefined;
 }
 
@@ -296,6 +305,95 @@ export function cardsToCap(crams: Cram[], notes: Iterable<Note>, cards: Iterable
     out.set(days, [...(out.get(days) ?? []), card]);
   }
   return out;
+}
+
+/**
+ * The new cards a running cram brings into the queue, ahead of the day's ordinary new cards and over
+ * the deck's daily limit (`TreeQueueInput.cramNew`), so its words are known by the day.
+ *
+ * - `first`: the cards to gather first today. A cram's unseen words are spread over the days left to
+ *   introduce them, finishing the day before the cram (a word needs a review before the day), so a
+ *   cram a day or two away takes everything now and a longer one takes its share. Today's share is
+ *   `ceil((unseen + started today) / days left)`, less what was started today (`introducedToday`), and
+ *   never more than `CRAM_NEW_MAX_PER_DAY` over the limit.
+ * - `introduced`: the cram's cards started today, which the queue leaves out of the deck's count of new
+ *   cards studied, so a cram's words are on top of the limit and don't use up the ordinary new cards.
+ *
+ * A word is its first card (a reverse or listening card follows its word through `reverseHold`), and a
+ * skill card is never one (the cram's own rule, `addableNotes`). Cards that are suspended or retired aren't counted.
+ */
+export interface CramNewCards { first: Set<string>; introduced: Set<string> }
+
+/** The most new words a cram brings in over the limit in a day: a very large cram takes its rest the next day rather than burying the day in new cards. */
+export const CRAM_NEW_MAX_PER_DAY = 20;
+
+function firstCardsOf(cards: Iterable<Card>): Map<string, Card> {
+  const out = new Map<string, Card>();
+  for (const c of cards) if ((c.kind === 'forward' || c.kind === 't0') && !c.suspended && !c.retired) out.set(c.noteId, c);
+  return out;
+}
+
+export function cramNewCards(a: { crams: Cram[]; notes: Iterable<Note>; cards: Iterable<Card>; introducedToday: ReadonlySet<string>; now: Date; dayStartsAtHour: number }): CramNewCards {
+  const out: CramNewCards = { first: new Set(), introduced: new Set() };
+  const running = a.crams.filter((c) => isRunning(c, a.now, a.dayStartsAtHour)).sort((x, y) => x.date.localeCompare(y.date));
+  if (!running.length) return out;
+  const notes = [...a.notes];
+  const firstCards = firstCardsOf(a.cards);
+  for (const cram of running) {
+    const left = Math.max(1, daysUntil(cram, a.now, a.dayStartsAtHour) - 1);
+    const unseen: Card[] = [];
+    let started = 0;
+    for (const n of cramNotes(cram, notes)) {
+      const card = firstCards.get(n.id);
+      if (!card || isSkillNote(n)) continue;
+      if (a.introducedToday.has(card.id)) { started++; out.introduced.add(card.id); } else if (card.sched.state === 0) unseen.push(card);
+    }
+    const today = Math.min(CRAM_NEW_MAX_PER_DAY, Math.max(0, Math.ceil((unseen.length + started) / left) - started));
+    for (const card of unseen.slice(0, today)) out.first.add(card.id);
+  }
+  return out;
+}
+
+/** What a running cram has waiting to be started: its unseen words, and what Review offers of them today. */
+export interface CramStarting {
+  /** The notes whose word has never been studied (a skill card never is one). */
+  unseen: Set<string>;
+  /** How many Review offers today over the limit (`cramNewCards`): the number the Next card says to start. */
+  offered: number;
+  /** The deck most of those are in, which the Next card opens. Undefined when none are offered. */
+  deck?: string;
+}
+
+/** `cram`'s words not yet started, and what is offered of them today, for its Next card and readiness. */
+export function cramStarting(cram: Cram, notes: Iterable<Note>, cards: Iterable<Card>, introducedToday: ReadonlySet<string>, clock: CramClock): CramStarting {
+  const all = [...notes];
+  const mine = cramNotes(cram, all);
+  const list = [...cards];
+  const firstCards = firstCardsOf(list);
+  const unseen = new Set(mine.filter((n) => !isSkillNote(n) && firstCards.get(n.id)?.sched.state === 0).map((n) => n.id));
+  const { first } = cramNewCards({ crams: [cram], notes: all, cards: list, introducedToday, now: clock.now, dayStartsAtHour: clock.dayStartsAtHour });
+  const counts = new Map<string, number>();
+  for (const n of mine) {
+    const card = firstCards.get(n.id);
+    if (card && first.has(card.id)) counts.set(n.deck, (counts.get(n.deck) ?? 0) + 1);
+  }
+  const deck = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return { unseen, offered: first.size, deck };
+}
+
+/** Where the cram's words stand: the readiness line's counts. */
+export interface CramReadiness { total: number; solid: number; toPractice: number; unseen: number }
+
+/** Solid words, words started but still to practice, and words never started: they add up to the cram's words. */
+export function cramReadiness(cram: Cram, noteIds: string[], unseen: ReadonlySet<string>, clock: CramClock): CramReadiness {
+  const { solid, toGo } = practiceProgress(cram, noteIds, clock);
+  const fresh = toGo.filter((id) => unseen.has(id)).length;
+  return { total: noteIds.length, solid: solid.length, toPractice: toGo.length - fresh, unseen: fresh };
+}
+
+/** The readiness line's words: "9 solid · 1 to practice · 4 new to start", leaving out a count of none. */
+export function readinessText(r: CramReadiness): string {
+  return [`${r.solid} solid`, ...(r.toPractice ? [`${r.toPractice} to practice`] : []), ...(r.unseen ? [`${r.unseen} new to start`] : [])].join(' · ');
 }
 
 /** The Read & Listen language most of the words are in, or undefined when none is. */
@@ -378,9 +476,9 @@ export function lessonIsCurrent(cram: Cram, noteIds: string[], lines: string[] =
  * others not solid yet (`practiceProgress`), then the solid ones, each group in the order given. An
  * audio lesson takes the first `LESSON_MAX_WORDS`, so a long cram's lesson teaches what's shakiest.
  */
-export function practiceOrder(cram: Cram, notes: Note[]): Note[] {
+export function practiceOrder(cram: Cram, notes: Note[], clock: CramClock): Note[] {
   const missed = lastMissed(cram);
-  const { solid } = practiceProgress(cram, notes.map((n) => n.id));
+  const { solid } = practiceProgress(cram, notes.map((n) => n.id), clock);
   const solidSet = new Set(solid);
   const rank = (n: Note) => (missed.has(n.id) ? 0 : solidSet.has(n.id) ? 2 : 1);
   return notes.map((n, i) => ({ n, i })).sort((a, b) => rank(a.n) - rank(b.n) || a.i - b.i).map(({ n }) => n);
@@ -424,9 +522,9 @@ export const phrasePreparedLines = (cram: Pick<Cram, 'phrases'>): string[] => (c
  * What Listen's audio lesson teaches: the talking points' lines (`talkLessonLines`), the cram's phrases (`phraseLessonLines`), then the words
  * the cram's practice needs most (`practiceOrder`), at most `LESSON_MAX_WORDS` in all.
  */
-export function cramLessonPhrases(cram: Cram, notes: Note[], language: Language): { phrases: CramLine[]; noteIds: string[]; lines: string[] } {
+export function cramLessonPhrases(cram: Cram, notes: Note[], language: Language, clock: CramClock): { phrases: CramLine[]; noteIds: string[]; lines: string[] } {
   const lines = [...talkLessonLines(cram), ...phraseLessonLines(cram)].filter((l, i, all) => all.findIndex((x) => textKey(x.text) === textKey(l.text)) === i);
-  const words = lessonPhrases(practiceOrder(cram, notes), language).slice(0, LESSON_MAX_WORDS - lines.length);
+  const words = lessonPhrases(practiceOrder(cram, notes, clock), language).slice(0, LESSON_MAX_WORDS - lines.length);
   return {
     phrases: [...lines, ...words.map(({ text, english }) => ({ text, english }))],
     noteIds: words.map((w) => w.noteId),
@@ -517,6 +615,13 @@ export function dayName(cram: Pick<Cram, 'date'>, now: Date, dayStartsAtHour: nu
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
+/** The weekday the cram's words come up for review by (`capTarget`: the day before the lesson, or the lesson's own day when it's tomorrow): "Wednesday". */
+export function reviewByDay(cram: Pick<Cram, 'date'>, now: Date, dayStartsAtHour: number): string {
+  const d = cramDay(cram);
+  d.setDate(d.getDate() - (daysUntil(cram, now, dayStartsAtHour) >= 2 ? 1 : 0));
+  return WEEKDAYS[d.getDay()];
+}
+
 /** "Thursday, Nov 20": the date in full, for the cram's page. */
 export function fullDate(cram: Pick<Cram, 'date'>): string {
   const d = cramDay(cram);
@@ -526,23 +631,41 @@ export function fullDate(cram: Pick<Cram, 'date'>): string {
 /** How many passes in a row a word has to be got the first time to count as solid: one lucky pass isn't enough. */
 export const SOLID_PASSES = 2;
 
-/** Whether the word was got the first time in each of the last `SOLID_PASSES` passes it was in. */
-function isSolid(cram: Cram, noteId: string): boolean {
+/**
+ * How many study days a word stays solid after the pass that made it so. Lessons are a couple of days
+ * apart, so a cram that close never sees a word go stale; one further out brings a word back for a
+ * refresher once this many days have gone by, so the days before the lesson aren't empty.
+ */
+export const SOLID_FRESH_DAYS = 3;
+
+/** What "today" is for the functions that read how fresh practice is: the moment and the study day's start hour. */
+export interface CramClock { now: Date; dayStartsAtHour: number }
+
+/** Whole study days from `iso` to `now`: 0 for a time on the same study day. */
+function studyDaysSince(iso: string, clock: CramClock): number {
+  const from = studyDayStart(new Date(iso), clock.dayStartsAtHour);
+  const to = studyDayStart(clock.now, clock.dayStartsAtHour);
+  // Rounded so a DST change's 23 or 25 hours count as one day.
+  return Math.round((to.getTime() - from.getTime()) / (24 * HOUR_MS));
+}
+
+/** Whether the word was got the first time in each of the last `SOLID_PASSES` passes it was in, the latest within `SOLID_FRESH_DAYS`. */
+function isSolid(cram: Cram, noteId: string, clock: CramClock): boolean {
   const passes = cram.rounds.filter((r) => r.noteIds.includes(noteId)).slice(-SOLID_PASSES);
-  return passes.length === SOLID_PASSES && passes.every((r) => !r.missed.includes(noteId));
+  return passes.length === SOLID_PASSES && passes.every((r) => !r.missed.includes(noteId)) && studyDaysSince(passes[passes.length - 1].finishedAt, clock) <= SOLID_FRESH_DAYS;
 }
 
 /** Which words are solid (`isSolid`) and which are still to go, in the cram's order. */
-export function practiceProgress(cram: Cram, noteIds: string[]): { solid: string[]; toGo: string[] } {
+export function practiceProgress(cram: Cram, noteIds: string[], clock: CramClock): { solid: string[]; toGo: string[] } {
   const solid: string[] = [];
   const toGo: string[] = [];
-  for (const id of noteIds) (isSolid(cram, id) ? solid : toGo).push(id);
+  for (const id of noteIds) (isSolid(cram, id, clock) ? solid : toGo).push(id);
   return { solid, toGo };
 }
 
 /** The words a practice pass goes through: those still to go, or every word once all are solid. */
-export function practiceWords(cram: Cram, noteIds: string[]): string[] {
-  const { toGo } = practiceProgress(cram, noteIds);
+export function practiceWords(cram: Cram, noteIds: string[], clock: CramClock): string[] {
+  const { toGo } = practiceProgress(cram, noteIds, clock);
   return toGo.length ? toGo : noteIds;
 }
 
@@ -555,10 +678,10 @@ const phrasesText = (n: number) => (n === 1 ? '1 phrase' : `${n} phrases`);
  * "Practice all 14 again". `phrases` is how many of the cram's phrases a round also goes through
  * (each time, since a phrase has no solid state): "Practice 14 words and 3 phrases".
  */
-export function practiceLabel(cram: Cram, noteIds: string[], phrases = 0): string {
+export function practiceLabel(cram: Cram, noteIds: string[], clock: CramClock, phrases = 0): string {
   const tail = phrases ? ` and ${phrasesText(phrases)}` : '';
   if (!noteIds.length) return `Practice ${phrasesText(phrases)}`;
-  const { solid, toGo } = practiceProgress(cram, noteIds);
+  const { solid, toGo } = practiceProgress(cram, noteIds, clock);
   if (!solid.length) return `Practice ${wordsText(noteIds.length)}${tail}`;
   if (toGo.length) return `Practice ${wordsText(toGo.length)}${tail}`;
   return noteIds.length === 1 ? `Practice it again${tail}` : `Practice all ${noteIds.length} again${tail}`;
@@ -566,10 +689,10 @@ export function practiceLabel(cram: Cram, noteIds: string[], phrases = 0): strin
 
 /** One line on how practice is going: "9 of 14 words solid.", or "Not practiced yet.", or for a cram
  *  with phrases and no words, "3 phrases.". */
-export function practiceSummary(cram: Cram, noteIds: string[]): string {
+export function practiceSummary(cram: Cram, noteIds: string[], clock: CramClock): string {
   if (!noteIds.length) return cram.phrases?.length ? phrasesSummary(cram.phrases.length) : 'No words yet.';
   if (!cram.rounds.length) return 'Not practiced yet.';
-  const { solid } = practiceProgress(cram, noteIds);
+  const { solid } = practiceProgress(cram, noteIds, clock);
   return `${solid.length} of ${wordsText(noteIds.length)} solid.`;
 }
 
@@ -732,7 +855,7 @@ export function afterCardsAsked(cram: Cram, asked: { capture: string; word: Cram
 }
 
 /** What the cram's Next card asks for today (`cramNextStep`). */
-export type CramStepKind = 'plan' | 'practice' | 'listen' | 'rehearse' | 'lesson' | 'finish' | 'done';
+export type CramStepKind = 'plan' | 'start' | 'practice' | 'listen' | 'rehearse' | 'lesson' | 'finish' | 'done';
 
 export interface CramStep {
   kind: CramStepKind;
@@ -740,12 +863,18 @@ export interface CramStep {
   practiceToo?: boolean;
   /** Once today's step is done: what tomorrow's is. */
   tomorrow?: CramStepKind;
+  /** For `start`: how many new words Review offers today, over the daily limit. */
+  starting?: number;
+  /** For `start`: words or phrases are there to practice too, so Practice is offered beside it. */
+  alsoPractice?: boolean;
 }
 
 /** What can be offered: Listen needs Read & Listen to make lessons in the cram's language, Rehearse needs Read & Listen. */
 export interface CramStepOptions {
   canListen: boolean;
   canRehearse: boolean;
+  /** How many of the cram's new words Review offers today (`CramStarting.offered`). Required, so every caller decides. */
+  newToStart: number;
 }
 
 /** Practice rounds finished during the study day that `now` is in. */
@@ -775,9 +904,11 @@ export function cramNextStep(cram: Cram, noteIds: string[], now: Date, dayStarts
   if (!noteIds.length && !phrases && !cram.themes?.length && !cram.questions?.length && !cram.requested?.length) return { kind: 'plan' };
   const today = studyDayKey(now, dayStartsAtHour);
   const days = daysUntil(cram, now, dayStartsAtHour);
-  const toGo = practiceProgress(cram, noteIds).toGo.length;
+  const toGo = practiceProgress(cram, noteIds, { now, dayStartsAtHour }).toGo.length;
   const practiced = practicedOn(cram, now, dayStartsAtHour);
   const anything = noteIds.length > 0 || phrases > 0;
+  // New words come first, before the lesson's own day: a word met for the first time then has no review after it.
+  if (days > 0 && can.newToStart > 0) return { kind: 'start', starting: can.newToStart, alsoPractice: anything };
   if (days === 0) return { kind: 'lesson', practiceToo: anything && !practiced && (toGo > 0 || !cram.rounds.length) };
   if (anything && !practiced && (toGo > 0 || !cram.rounds.length)) return { kind: 'practice' };
   const step = stepForDays(days, can);
@@ -811,24 +942,33 @@ export function lessonContents(cram: Pick<Cram, 'themes' | 'questions' | 'phrase
 
 /** What a step is called when it's tomorrow's ("Tomorrow: Rehearse with Claude."). */
 const STEP_NAMES: Record<CramStepKind, string> = {
-  plan: 'Plan the lesson', practice: 'Practice', listen: 'Listen to your lesson', rehearse: 'Rehearse with Claude', lesson: 'The lesson', finish: 'Check off the words you used', done: 'Practice',
+  plan: 'Plan the lesson', start: 'Start new words', practice: 'Practice', listen: 'Listen to your lesson', rehearse: 'Rehearse with Claude', lesson: 'The lesson', finish: 'Check off the words you used', done: 'Practice',
 };
 
 /** What the Next card says: a headline, a line under it, its button (none for Listen, whose own row is the button) and a second one. */
 export interface CramStepText { headline: string; help: string; action?: string; secondary?: string }
 
 /** The Next card's words for `step` (`cramNextStep`). The page and Today's card both show them. */
-export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], languageName: string | undefined): CramStepText {
+export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], languageName: string | undefined, clock: CramClock): CramStepText {
   const phrases = cram.phrases?.length ?? 0;
   const anything = noteIds.length > 0 || phrases > 0;
   switch (step.kind) {
     case 'plan':
       return { headline: 'Plan the lesson', help: 'Say what you want to talk about, then pick its words. About 3 minutes.', action: 'Plan' };
+    case 'start': {
+      const n = step.starting ?? 0;
+      return {
+        headline: `Start ${n} new ${n === 1 ? 'word' : 'words'}`,
+        help: "They come first in today's reviews, on top of your daily limit, so you see each one again before the lesson.",
+        action: 'Open the deck',
+        ...(step.alsoPractice ? { secondary: practiceLabel(cram, noteIds, clock, phrases) } : {}),
+      };
+    }
     case 'practice':
       return {
-        headline: practiceLabel(cram, noteIds, phrases),
+        headline: practiceLabel(cram, noteIds, clock, phrases),
         help: noteIds.length && cram.rounds.length
-          ? `${practiceSummary(cram, noteIds)} Words you missed come first.`
+          ? `${practiceSummary(cram, noteIds, clock)} Words you missed come first.`
           : "Words you miss come first. A word is solid after you get it right first try in two rounds in a row. Practicing here doesn't change your cards.",
         action: 'Practice',
       };
@@ -841,7 +981,7 @@ export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], lang
         action: 'Rehearse',
       };
     case 'lesson':
-      return { headline: 'Lesson today', help: lessonContents(cram, noteIds.length, languageName), action: 'Start the lesson', ...(step.practiceToo ? { secondary: practiceLabel(cram, noteIds, phrases) } : {}) };
+      return { headline: 'Lesson today', help: lessonContents(cram, noteIds.length, languageName), action: 'Start the lesson', ...(step.practiceToo ? { secondary: practiceLabel(cram, noteIds, clock, phrases) } : {}) };
     case 'finish':
       return { headline: 'How did it go?', help: 'Check off the words you used. The rest go into your next cram.', action: 'Check off words' };
     case 'done':

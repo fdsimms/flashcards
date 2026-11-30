@@ -20,7 +20,7 @@ import { boostFor } from '../core/priority';
 import { answerParams, isSkillNote } from '../core/skillTag';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
 import { nextStudyDayStart, studyDayKey, studyDayStart } from '../core/day';
-import { answerCounts, countKind, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
+import { answerCounts, countKind, introducedTodayCards, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
 import { ratingsShown, type AnswerButtons } from '../core/answerButtons';
 import { becameLeech, DEFAULT_LEARN_STEPS, DEFAULT_LEECH, DEFAULT_RELEARN_STEPS, paramsForDeck, previewIntervals, previewLog, review, type AnswerContext, type RatingValue } from '../core/scheduler';
 import { fuzzSeed } from '../core/ankiFuzz';
@@ -73,7 +73,7 @@ import { isLiveLeech } from '../core/leechRecovery';
 import { useCardGlosses, type CardGlossing } from './useCardGlosses';
 import { useReadingLines } from './useReadingLines';
 import { lineWord, withReadingLine } from '../reader/readingLines';
-import { capDays } from '../core/cram';
+import { capDays, cramNewCards } from '../core/cram';
 import { QuietChip } from './QuietChip';
 import { chooseQuietLength } from './quietSheet';
 import { saveQuiet, useQuiet } from './quietPrefs';
@@ -279,6 +279,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const sheets = useSheetQueue<ReviewSheet>();
   const [pendingHints, setPendingHints] = useState<PendingHint[]>([]);
   const [studied, setStudied] = useState<Map<string, StudiedToday>>(new Map());
+  // The cards first answered today, here or on another device: a running cram paces its new words by them (`cramNewCards`).
+  const [introduced, setIntroduced] = useState<Set<string>>(new Set());
   const [allParams, setAllParams] = useState<Map<string, DeckParams>>(new Map());
   // While "Read a text with these words" waits for the sync that sends today's answers first.
   const [openingText, setOpeningText] = useState(false);
@@ -397,6 +399,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       setAllParams(params);
       setNoteTypes(types);
       setStudied(today);
+      setIntroduced(introducedTodayCards({ cards: c, reviews, revlog, now, dayStartsAtHour: cs.dayStartsAtHour }));
       setNotes(new Map(n.map((x) => [x.id, x])));
       const deckOfNote = new Map(n.map((x) => [x.id, x.deck]));
       const dayNumber = ankiToday(now, cs.dayStartsAtHour, cs.collectionCreated, cs.creationOffset);
@@ -439,12 +442,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       return cd && studiable([cd]).length && !isBuried(cd, now, H) && !queueHeld?.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
     const q = keepSessionOrder(sessionQueue.current?.key === key ? sessionQueue.current.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held: queueHeld, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held: queueHeld, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
     sessionQueue.current = { key, queue: q };
     timing.queueTook(performance.now() - started);
     return q;
-  }, [cards, notes, allParams, studied, deckSettings, collection, deck, now, queueHeld, vacation, settle]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cards, notes, allParams, studied, introduced, crams, deckSettings, collection, deck, now, queueHeld, vacation, settle]); // eslint-disable-line react-hooks/exhaustive-deps
   const queue = settle ? settle.queue : rebuilt;
   // Reviews a lookalike seen today holds until tomorrow, for the done screen (`heldDue`).
   const heldToday = useMemo(() => (cards ? heldDue(deck, groupByDeck(cards, deckOf), forms.held, now, H) : 0), [cards, deckOf, deck, forms.held, now, H]);
@@ -919,6 +922,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       if (updated.sched.state === 2) recordAnswer(loadSnapshot.current, updated, params?.presetId, updated.sched.scheduledDays);
       // As a reload (`studiedToday`) counts it: a preview or an early review uses none.
       setStudied((s) => bumpStudied(s, record.deck, record.counts, 1));
+      if (record.counts === 'new') setIntroduced((s) => new Set(s).add(cur.id));
       setHistory((h) => [...h, record]);
       misses.answered(cur.id, keptMiss);
       if (rating === 1 && miss === CONFUSED_REASON && canLinkConfused(nt)) sheets.request(confusedSheetFor(nt.id));
@@ -1133,6 +1137,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       setHistory((h) => h.filter((r) => r !== last));
       forms.undone(last.before.id);
       setStudied((s) => bumpStudied(s, last.deck, last.counts, -1));
+      if (last.counts === 'new') setIntroduced((s) => { const next = new Set(s); next.delete(last.before.id); return next; });
       const restored = new Map([last.before, ...last.buried].map((c) => [c.id, c]));
       setCards((prev) => prev && prev.map((c) => restored.get(c.id) ?? c));
       // The card shown again is the very one answered: it can be answered again now.

@@ -24,7 +24,7 @@ import { Button, Card as Box, ErrorNote, Field, Help, Loading, ProgressBar, Scre
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { readable, space, type, useTheme } from '../theme';
 import { TypedDiff } from '../TypedDiff';
-import { saveCram, useCollection, useCrams } from '../useCrams';
+import { saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { useCardGlossing } from '../useCardGlossing';
 import { useCardGlosses } from '../useCardGlosses';
@@ -47,6 +47,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
+  const clock = useCramClock(repo);
   const cram = crams.find((x) => x.id === id);
   const [round, setRound] = useState<RoundState | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -73,7 +74,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   useEffect(() => {
     if (round || !cram || !collection.loaded) return;
     // The notes not solid yet, then every phrase (a phrase has no solid state, so each round goes through them all).
-    setRound(startRound([...practiceWords(cram, cramNotes(cram, collection.notes).map((n) => n.id)), ...(cram.phrases ?? []).map(phraseRoundId)], lastMissed(cram)));
+    setRound(startRound([...practiceWords(cram, cramNotes(cram, collection.notes).map((n) => n.id), clock), ...(cram.phrases ?? []).map(phraseRoundId)], lastMissed(cram)));
   }, [cram, collection.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const byId = useMemo(() => new Map(collection.notes.map((n) => [n.id, n])), [collection.notes]);
