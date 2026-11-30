@@ -35,8 +35,8 @@ from . import fsrs, omnilanguage
 from .articles import article_for, marker_for, with_article
 from .collection import CollectionManager
 from .decks import deck_id
-from .downloads import AudioFetcher, DownloadError, linked_filename
-from .native import NativeRecorder
+from .downloads import AudioFetcher, DownloadError, linked_filename, published_credit
+from .native import CREDIT_FIELD, NativeRecorder
 from .pronunciation import LANGUAGE_CODES
 from .presets import GATHER_ORDERS, MIXES, REVIEW_ORDERS, SORT_ORDERS, TIER_PRESET_KEY, tier_presets_for
 from .reader import ReaderClient
@@ -349,6 +349,10 @@ class Replacement(BaseModel):
 class LinkedAudio(BaseModel):
     note_id: int
     url: str = Field(description="An https link to the recording, e.g. a dictionary's file for the word.")
+    credit: str | None = Field(
+        default=None,
+        description="The credit its license asks for (speaker, license and link, the file's page), kept in the note's "
+                    "AudioCredit when the target is Audio. Left out, a link from Lipu Linku is credited on its own.")
 
 
 class NoteUpdate(BaseModel):
@@ -1691,6 +1695,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         - A note whose target field already has audio is skipped unless `overwrite`, which replaces
           that audio; other text in the field stays.
         - A link that can't be used fails only its own note, with the reason.
+        - With target_field Audio, the recording's credit goes in the note's AudioCredit field: the
+          `credit` given for it, else the one made for a known publisher (Lipu Linku's speakers).
+          Replacing audio clears the old recording's credit when there is no new one. A note type
+          with no AudioCredit field keeps the recording and says so in `warning` (add_field adds one).
         Check the recordings' license first, and credit the speaker where it asks.
         """
         if len(audio) > MAX_LINKED_AUDIO_PER_CALL:
@@ -1712,6 +1720,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                         raise ToolError(f"{target_field} already has audio. Pass overwrite to replace it.")
                     # Compared when saving: the field is only written if no one changed it meanwhile.
                     row["was"] = note[target_field]
+                    row["credit_was"] = note[CREDIT_FIELD] if CREDIT_FIELD in note else ""
                 except ToolError as e:
                     row["error"] = str(e)
             return out
@@ -1719,6 +1728,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         plans = await cm.read(plan)
         # Each row's file goes on the row itself: a note listed twice is two rows, one of them an error.
         files: dict[int, tuple[str, bytes]] = {}
+        credits: dict[int, str | None] = {}
         for i, p in enumerate(plans):
             if "error" in p:
                 continue
@@ -1741,8 +1751,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 p["error"] = f"The file isn't audio that can be played: {e}"
                 continue
             files[i] = (linked_filename(got.data, got.kind, got.url, leveled is not got.data), leveled)
+            credits[i] = (audio[i].credit or "").strip() or published_credit(p["url"], leveled is not got.data)
         if not files:
-            return {"added": 0, "results": [{k: v for k, v in p.items() if k != "was"} for p in plans]}
+            return {"added": 0, "results": [{k: v for k, v in p.items() if k not in ("was", "credit_was")} for p in plans]}
 
         def save(col: Collection) -> list[dict[str, Any]]:
             for i, p in enumerate(plans):
@@ -1757,14 +1768,27 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     p["error"] = "The note changed while the audio was being fetched. Nothing was saved; try it again."
                     continue
                 filename, data = files[i]
+                # The credit belongs to the Audio field's recording; replacing it takes the old credit with it.
+                has_credit = target_field == "Audio" and CREDIT_FIELD in note
+                if has_credit and note[CREDIT_FIELD] != p["credit_was"]:
+                    p["error"] = "The note changed while the audio was being fetched. Nothing was saved; try it again."
+                    continue
                 name = col.media.write_data(filename, data)
                 kept = SOUND.sub("", note[target_field]).strip() if overwrite else note[target_field].strip()
                 note[target_field] = f"{kept} [sound:{name}]" if kept else f"[sound:{name}]"
+                if has_credit:
+                    note[CREDIT_FIELD] = credits[i] or ("" if overwrite else note[CREDIT_FIELD])
+                elif credits[i] and "warning" not in p:
+                    p["warning"] = (f"Saved without its credit: the note type has no {CREDIT_FIELD} field."
+                                    if target_field == "Audio" else
+                                    f"Saved without its credit: it is kept only for the Audio field, not {target_field}.")
                 col.update_note(note)
                 p["audio"] = name
+                if has_credit and credits[i]:
+                    p["credit"] = credits[i]
             return plans
 
-        results = [{k: v for k, v in r.items() if k != "was"} for r in await cm.write(save, media=True)]
+        results = [{k: v for k, v in r.items() if k not in ("was", "credit_was")} for r in await cm.write(save, media=True)]
         return {"added": sum(1 for r in results if "audio" in r), "results": results}
 
     @server.tool(annotations=READ)

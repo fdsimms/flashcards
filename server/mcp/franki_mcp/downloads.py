@@ -145,3 +145,29 @@ def linked_filename(original: bytes, kind: str, url: str, leveled: bool) -> str:
         if not ext.isalnum() or len(ext) > 5:
             ext = "mp3"
     return f"franki-link-{digest}.{ext}"
+
+
+# Lipu Linku, the Toki Pona dictionary, publishes its recordings in the `ijo` repository, one folder per
+# speaker, under CC BY-SA 4.0. A link into one of those folders is credited without being asked; a folder
+# not listed here gets no credit made up for it.
+LINKU_RAW = "/lipu-linku/ijo/main/kalama/"
+LINKU_SPEAKERS = {"jlakuse": "jan Lakuse", "kalaasi2023": "kala Asi"}
+CC_BY_SA = "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/"
+
+
+def published_credit(url: str, leveled: bool) -> str | None:
+    """The credit for a recording from a publisher that is known (Lipu Linku's speakers), in the
+    form the Commons recordings use: who, the license and its link, the file's page, and that it
+    was changed. None for any other link."""
+    try:
+        target = httpx.URL(url)
+    except httpx.InvalidURL:
+        return None
+    if target.host != "raw.githubusercontent.com" or not target.path.startswith(LINKU_RAW):
+        return None
+    folder, _, file = target.path[len(LINKU_RAW):].partition("/")
+    speaker = LINKU_SPEAKERS.get(folder)
+    if not speaker or not file or "/" in file:
+        return None
+    page = f"https://github.com/lipu-linku/ijo/blob/main/kalama/{folder}/{file}"
+    return ", ".join([f"{speaker} (Lipu Linku)", CC_BY_SA, page] + (["loudness-evened"] if leveled else []))
