@@ -5,6 +5,7 @@ import { headword } from '../../core/forms';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
 import { contrastKey, contrastSetsFor, contrastTitle, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
+import type { Retries } from '../../tools/retry';
 import { haptic } from '../haptics';
 import { Button, Card, Chip, ErrorNote, Help, Loading } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -17,6 +18,21 @@ import { useRetries } from './useRetries';
 
 /** How many keys back a sentence isn't asked again while there are others. */
 const RECENT = 20;
+
+/**
+ * Where In a sentence was when another of Similar words' modes was picked, kept while the app runs:
+ * coming back to it in the same language picks up the same question, set, tally and missed questions
+ * still to come back, rather than starting over (the screen is unmounted while another mode shows).
+ */
+let left: {
+  language: Language;
+  only: string | undefined;
+  question: ContrastQuestion | undefined;
+  picked: number | undefined;
+  tally: { right: number; missed: number };
+  recent: string[];
+  retries: Retries<ContrastQuestion | undefined>;
+} | undefined;
 
 /**
  * Similar words' In a sentence (MixupsTool.tsx), Which word fits' sentences (src/tools/contrasts.ts):
@@ -50,13 +66,20 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
     return () => { live = false; };
   }, [repo, language, loads]);
 
-  const [only, setOnly] = useState<string | undefined>(undefined);
+  // Picked up from where it was left, in the same language (`left`).
+  const [back] = useState(() => (left?.language === language ? left : undefined));
+  const [only, setOnly] = useState<string | undefined>(back?.only);
   const scope = `${language}|${only ?? 'all'}`;
-  const retries = useRetries<ContrastQuestion | undefined>();
-  const recent = useRef<string[]>([]);
-  const [question, setQuestion] = useState<ContrastQuestion | undefined>();
-  const [picked, setPicked] = useState<number | undefined>(undefined);
-  const [tally, setTally] = useState({ right: 0, missed: 0 });
+  const retries = useRetries<ContrastQuestion | undefined>(back?.retries);
+  const recent = useRef<string[]>(back?.recent ?? []);
+  const [question, setQuestion] = useState<ContrastQuestion | undefined>(back?.question);
+  const [picked, setPicked] = useState<number | undefined>(back?.picked);
+  const [tally, setTally] = useState(back?.tally ?? { right: 0, missed: 0 });
+  // Kept on the way out, as it is then.
+  const now = useRef({ language, only, question, picked, tally });
+  now.current = { language, only, question, picked, tally };
+  useEffect(() => () => { left = { ...now.current, recent: recent.current, retries: retries.kept() }; }, [retries]);
+  const resuming = useRef(!!back?.question);
   const speech = useAnswer(repo, language);
 
   const ask = (from: ContrastSet[], current: ContrastQuestion | undefined) => {
@@ -69,7 +92,13 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   // A new question whenever the sets load or the set chosen changes.
   useEffect(() => {
     if (only && sets && !sets.some((s) => s.id === only)) { setOnly(undefined); return; }
-    if (sets) ask(sets, undefined);
+    if (!sets) return;
+    // Coming back to the question left on screen, while its set is still there.
+    if (resuming.current) {
+      resuming.current = false;
+      if (question && sets.some((s) => s.id === question.setId)) return;
+    }
+    ask(sets, undefined);
   }, [sets, scope]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = question && sets?.find((s) => s.id === question.setId);

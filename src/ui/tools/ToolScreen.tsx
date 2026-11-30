@@ -13,7 +13,7 @@ import type { ToolPrefs } from '../../tools/prefs';
 import { loadToolPrefs, saveToolPrefs, toolPrefs } from '../../tools/storage';
 import { toolLanguage, type ToolInfo } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Card, Chip, Help, Icon, Screen, Tappable } from '../kit';
+import { Button, Icon, Screen, Tappable } from '../kit';
 import { Reveal } from '../motion';
 import { hairline, MIN_TAP, space, type, useTheme, readable } from '../theme';
 import { useLanguageFont } from '../AppFont';
@@ -82,9 +82,6 @@ export function useAnswer(repo: Repo, language: Language) {
   }, [shown, missed, speech, language]);
 }
 
-/** The footer once Missed it has kept the answer up to show its rule: only Next. */
-export const nextOnly = (next: () => void): ToolActions => ({ primary: { label: 'Next', onPress: next } });
-
 /** The footer's two buttons when a tool needs other than Another one and Show answer (a quiz's Check, Try again, Next). No `secondary` leaves the primary button the whole width. */
 export interface ToolActions {
   secondary?: { label: string; onPress: () => void };
@@ -100,7 +97,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
   onShow: () => void;
   /**
    * Once the answer is showing, Missed it and Got it take the footer's place: each marks the answer
-   * (useMarks) and moves on, except a miss with a rule to show (`nextOnly` then replaces them).
+   * (useMarks) and moves on, unless the tool passes `actions` of its own.
    */
   onMark: (right: boolean) => void;
   /** Replaces the footer's Another one and Show answer. */
@@ -190,23 +187,6 @@ export function ControlLabel({ children }: { children: string }) {
   return <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.xs }}>{children}</Text>;
 }
 
-/** A tool's mode, or another choice among a few, as a labelled row of chips under the exercise ("Answer by", "Practice"). */
-export function ChipChoice<T extends string | number>({ label, options, value, onChange }: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <View style={{ gap: space.s }}>
-      <ControlLabel>{label}</ControlLabel>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        {options.map((o) => <Chip key={o.value} label={o.label} selected={value === o.value} onPress={() => { if (o.value !== value) onChange(o.value); }} />)}
-      </View>
-    </View>
-  );
-}
-
 /**
  * How an answer went, the same in every Practice quiz: a symbol, then "Right.", or after a miss "Incorrect. It's …"
  * for a pick among a few choices (right or not, nothing in between) and "Not quite. It's …" for a typed or spoken answer, which can be partly right.
@@ -228,21 +208,6 @@ export interface Answer {
   also: Phrase[];
   /** The last section: its heading ("Formal", "As written") and what it holds; none when the question already shows it. */
   last?: { title: string; phrase: Phrase };
-}
-
-/** The answer, or until it's shown, `prompt` saying what to do; after a miss, the `rule` behind it. */
-export function AnswerCard({ shown, prompt, answer, rule, onPlay }: {
-  shown: boolean;
-  prompt: string;
-  answer: Answer | undefined;
-  rule?: string;
-  onPlay: (p: Phrase) => void;
-}) {
-  return (
-    <Card style={{ minHeight: 120 }}>
-      {!shown || !answer ? <Help>{prompt}</Help> : <AnswerContent answer={answer} rule={rule} onPlay={onPlay} />}
-    </Card>
-  );
 }
 
 /**
