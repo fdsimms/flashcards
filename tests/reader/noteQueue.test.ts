@@ -59,6 +59,15 @@ describe('the queue', () => {
     expect(reviewTarget(note()).tags).toBeUndefined();
   });
 
+  it('tags a Russian or Polish verb with the aspect Claude gave it', () => {
+    const verb = { PartOfSpeech: 'verb', AspectPartner: 'krzyknąć' };
+    expect(reviewTarget(note({ fields: verb, aspect: 'imperfective' })).tags).toEqual(['imperfective']);
+    expect(reviewTarget(note({ fields: verb, category: 'action', aspect: 'perfective' })).tags).toEqual(['cat::action', 'perfective']);
+    expect(approvalDraft(note({ fields: verb, aspect: 'perfective' }), ['Entry'], ['cram::x']).tags).toEqual(['perfective', 'cram::x']);
+    expect(reviewTarget(note({ fields: verb, aspect: 'both' })).tags).toBeUndefined();
+    expect(reviewTarget(note({ fields: verb, aspect: '' })).tags).toBeUndefined();
+  });
+
   it('tags a word heard in a show with where it was heard', () => {
     const heard = { source: 'Il <b>ricane</b>.<br>Le Podcast', text_id: 3, line: 0, tag: 'source::le-podcast' };
     expect(reviewTarget(note({ fields: { PartOfSpeech: 'verb' }, heard })).tags).toEqual(['source::le-podcast']);

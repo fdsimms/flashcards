@@ -254,6 +254,13 @@ EXTRAS: dict[Code, tuple[Extra, ...]] = {
             _LATIN_GENDER | {"pl", "mpl"},
             3,
         ),
+        Extra(
+            "aspect_partner",
+            "AspectPartner",
+            "for a verb, its partner of the other aspect, as one word (wyjść for wychodzić); else "
+            + _NO,
+            "verb",
+        ),
         _pattern("noun/verb", "Masculine inanimate. Genitive in -u. The e drops out."),
         _form("form_genitive", "genitive", "for a noun, its genitive singular (mężczyzny)", "noun"),
         _form("form_plural", "plural", "for a noun, its nominative plural (mężczyźni)", "noun"),
@@ -374,10 +381,16 @@ trees are not a park). An empty string when no icon is exactly it, for an action
 idea, and when `icon` has an emoji. A name that is not a Tabler icon is dropped
 - hear: "yes" if they would plausibly hear it said to them or around them in everyday speech; "no" if \
 it is met almost only in writing
-{extras}
+{extras}{aspect}
 Leave any field not described for {language} as an empty string. Plain text apart from the <b> tags: \
 no `|`, no asterisks, no em dashes. Entries:
 {entries}"""
+
+# The languages whose verbs come in aspect pairs (aspect.py has the same list for Add to deck's lookup).
+ASPECT_LANGUAGES: tuple[Code, ...] = ("ru", "pl")
+ASPECTS = ("perfective", "imperfective")
+# Not a field: the note is tagged with it (the deck tags each verb), so it is kept apart from `EXTRAS`.
+_ASPECT_ASK = '- aspect: for a verb, "perfective" or "imperfective"; an empty string for anything that is not a verb\n'
 
 # Every language's extra keys, in one schema: a key that doesn't apply to a language is left out of its
 # prompt, and an answer that holds it anyway is ignored.
@@ -418,6 +431,7 @@ SCHEMA: dict[str, Any] = {
                     "category": {"type": "string", "enum": list(CATEGORIES)},
                     "say": {"type": "string", "enum": ["yes", "no"]},
                     "hear": {"type": "string", "enum": ["yes", "no"]},
+                    "aspect": {"type": "string", "enum": [*ASPECTS, ""]},
                     **{key: {"type": "string"} for key in _EXTRA_KEYS},
                 },
                 "required": [
@@ -437,6 +451,7 @@ SCHEMA: dict[str, Any] = {
                     "category",
                     "say",
                     "hear",
+                    "aspect",
                     *_EXTRA_KEYS,
                 ],
                 "additionalProperties": False,
@@ -492,6 +507,7 @@ def request_message(language: Code, asked: list[tuple[str, str]]) -> str:
             else "an empty string"
         ),
         extras="".join(f"- {x.key}: {x.ask}\n" for x in EXTRAS.get(language, ())),
+        aspect=_ASPECT_ASK if language in ASPECT_LANGUAGES else "",
         transliteration=transliteration,
         entries="\n".join(
             f"{i}. {entry}" + (f" (the learner's meaning: {meaning})" if meaning else "")
@@ -653,6 +669,14 @@ def category_of(raw: dict[str, Any]) -> str:
     return ""
 
 
+def aspect_of(raw: dict[str, Any]) -> str:
+    """The aspect in one checked answer, "perfective" or "imperfective", for a verb only; anything else is
+    left empty, never repaired, so a note is tagged only by something Claude said."""
+    part = (_plain(raw.get("part_of_speech"), MAX_REGISTER) or "").casefold()
+    value = (_plain(raw.get("aspect"), MAX_REGISTER) or "").casefold()
+    return value if part == "verb" and value in ASPECTS else ""
+
+
 @dataclass(frozen=True)
 class Spelled:
     """What a typed entry stands for: its spelling when that isn't the entry as typed (a word typed in
@@ -663,9 +687,11 @@ class Spelled:
     alternatives: list[dict[str, str]]
     # Which sentence-frame slot a noun or verb fits (`CATEGORIES`), else empty.
     category: str = ""
+    # A Russian or Polish verb's aspect, which tags the note, else empty.
+    aspect: str = ""
 
 
-def spelled(raw: dict[str, Any], entry: str) -> Spelled:
+def spelled(raw: dict[str, Any], entry: str, language: Code) -> Spelled:
     """The spelling and alternatives in one checked answer. One that doesn't pass is left out rather
     than failing the word: the entry as typed is still a word to check in the editor."""
     spelling = _plain(raw.get("spelling"), MAX_MEANING) or entry
@@ -683,7 +709,8 @@ def spelled(raw: dict[str, Any], entry: str) -> Spelled:
         alternatives.append({"spelling": word, "meaning": meaning})
         if len(alternatives) == MAX_ALTERNATIVES:
             break
-    return Spelled("" if spelling == entry else spelling, alternatives, category_of(raw))
+    aspect = aspect_of(raw) if language in ASPECT_LANGUAGES else ""
+    return Spelled("" if spelling == entry else spelling, alternatives, category_of(raw), aspect)
 
 
 def due(note: store.QueuedNote, now: datetime) -> bool:
@@ -739,7 +766,7 @@ async def fill_pending(
         for x in raw:
             r, reason = checked(x, asked, language)
             if r is not None:
-                results[r[0]] = (r[1], spelled(x, r[0]))
+                results[r[0]] = (r[1], spelled(x, r[0], language))
             elif isinstance(x, dict) and isinstance(x.get("entry"), str):
                 why[x["entry"]] = reason
                 log.warning("Rejected %s note %r: %s", language, x["entry"], reason)
@@ -776,6 +803,7 @@ async def fill_pending(
                     found.spelling,
                     others,
                     found.category,
+                    found.aspect,
                 )
                 filled += 1
 

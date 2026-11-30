@@ -57,13 +57,14 @@ const EXEMPT: Record<string, string[]> = {
   ],
   // The lesson word picker lists the decks' notes to choose a lesson's words from, and imports only the NoteStore type; it reads, and writes nothing.
   'the audio lesson word picker, which imports only the NoteStore type': ['src/ui/reader/LessonWordPicker.tsx'],
-  // Add to deck saves a note itself in one case: after a verb is saved in the note editor, linking
-  // its aspect partner already in the deck, once "Link them" is tapped in the alert that names
-  // both. That tap is the approval; every new note still opens in the note editor.
+  // Linking an aspect partner already in the deck (usePairFollowUps, after a verb is saved in the note
+  // editor or approved from the queue) is the one save outside them: it happens once "Link them" is
+  // tapped in the alert that names both. That tap is the approval; every new note still opens in the
+  // note editor or goes through the queue.
   // Approve all (queued notes) saves every ready note as the editor would, once "Add N notes" is tapped in
   // the alert that names how many; the screen itself imports no writer, and an Approve all never runs
   // without that alert.
-  'approved by an alert': ['src/ui/useAddMinedWord.ts', 'src/ui/useApproveQueued.ts'],
+  'approved by an alert': ['src/ui/usePairFollowUps.ts', 'src/ui/useApproveQueued.ts'],
   // The review screen's "not this word" box (src/core/senseContrast.ts). It reads Read & Listen's
   // language decks and note queue to say where Add sends a word and whether one is already waiting,
   // and Add itself goes through useAddMinedWord. The one thing it saves is the card's own note with

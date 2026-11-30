@@ -2400,17 +2400,11 @@ word counts as known only when its own note is studied), and because some verbs 
 Drilling a pair together is the practice layer's job (`AspectPartner` is a form in the forms drill),
 never a shared card.
 
-Add to deck (`useAddMinedWord`) keeps the pair linked both ways, whichever half is added first:
+Add to deck keeps the pair linked both ways, whichever half is added first (30 November 2026, the owner: a Polish verb tapped in the reader opened the note editor, which they never fill in by hand):
 
-- **Before the editor opens**, a Russian or Polish word with no space in it is sent to
-  `POST /api/aspect-pair` (`aspect.py`): one cheap Claude call, made only on that tap (a plain tap of
-  a word never makes one). The editor opens with `AspectPartner` and the aspect tag filled in, and
-  says under the field that it was written by AI. Nothing checks it against Wiktionary. A failed
-  lookup opens the editor as before, without a suggestion.
-- **After the verb is saved**, `pairFollowUp` offers one thing: add the partner as its own note
-  (pointing back, tagged with the other aspect), or link back a partner already in the deck whose
-  `AspectPartner` is empty. A partner that lists some other verb is left as it is. Both are an alert
-  the owner can decline; saving the new note, or tapping Link them, is the approval.
+- **A Russian or Polish verb goes through the note queue like any word.** Claude writes `AspectPartner` (Polish had no such extra until then) and the verb's `aspect` in the same call as the rest of the note (`note_queue.py`, `aspect_of`); the aspect isn't a field, so it is kept on the queued row (`note_queue.aspect`) and becomes the `perfective` or `imperfective` tag when the note opens or is approved (`reviewTarget`, `aspectTagOf`). Nothing checks either against Wiktionary; the editor shows the partner for the owner to check, and Approve all saves it as written, as every other field.
+- **After the verb is saved, from the editor or Approve all**, `usePairFollowUps` runs `pairFollowUp` over the saved verbs and offers two things, each one alert for the batch: queue the partners the deck lacks (Claude writes their notes for review, with their own `AspectPartner` pointing back), and link back a partner already in the deck whose `AspectPartner` is empty. A partner that lists some other verb is left as it is. Declining adds nothing.
+- **Only when the queue can't take the word** (no Claude key on the server, or no Read & Listen language), Add opens the editor, and then `POST /api/aspect-pair` (`aspect.py`, one cheap Claude call, made only then) fills `AspectPartner` and the tag in, as before, and `useAddMinedWord` makes the offer after the save. A failed lookup opens the editor without a suggestion.
 
 The call's cost goes in `call_costs` (feature `aspect`) and is not yet in `/api/costs`.
 
