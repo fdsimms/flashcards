@@ -2056,8 +2056,8 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   the language's own storefront, the first eight results' feeds read to say whether their latest
   episodes have transcripts; a feed's link; or an Apple Podcasts link, looked up to its feed, and to
   its episode when the link names one. Feeds are kept 30 minutes in memory. Shows used before are
-  kept on the phone (`podcastStorage.ts`, at most eight) and listed first, with a note when one has a
-  newer episode with a transcript than when it was last used.
+  kept on the phone (`podcastStorage.ts`, at most eight) and listed under Used before, after the
+  shows followed (see "Playlists and whole shows", Following).
 - **Only an episode with a transcript with times can be added**: `<podcast:transcript>` as JSON,
   WebVTT or SRT, the best kind first (HTML has no times), or one Azure made. Every episode is listed.
   Episodes up to two hours.
@@ -2109,9 +2109,20 @@ episode or video is translated and glossed only when asked for, so a course cost
   it's checked, not when the list opens, so opening a playlist asks YouTube for the list only. Paste a
   playlist's own link (`youtube.com/playlist?list=`) into A video; a watch link that names a playlist
   is still that video, and automatic mixes (`RD`) can't be listed. A playlist shared to Franki is `kind: 'video'` (`ShareViewController.isVideo` accepts a `/playlist` link with a `list`) and opens its list at once.
-- **Followed shows are the ones already remembered** (`podcastStorage.ts`, eight, newest first, with
-  their New note). There is no automatic preparing of a new episode: it would need the server to fetch
-  feeds and spend on Claude and Azure with no tap, and would need its own switch and spending cap.
+- **Following** (decided 30 November 2026, the owner choosing from a mock: rows, and opening a show clears
+  its count). A Follow button in the header of a show's episode list keeps it on the server
+  (`podcast_follows`, up to `MAX_FOLLOWS` = 40, named from its own feed), so it is on every device; the
+  phone keeps a copy (`podcast-follows.json`) for when the server can't be reached, replaced each time
+  it is read. Followed shows are listed under Following, before Used before (which holds the last
+  eight shows used that aren't followed). Each follow stores `seen_guid`, the newest episode with a
+  transcript when the show was last opened; the phone counts the episodes with a transcript newer than
+  it (`newEpisodeGuids`) from the show's feed, read when the add screen opens, and says so on the row
+  ("2 new episodes with transcripts"). Opening the show lists those apart ("New since you last looked")
+  and moves `seen_guid` to the newest (`POST /api/podcasts/seen`), so the count clears. A `seen_guid`
+  that has left the feed can't be counted from, so it shows no count until the show is opened.
+  **There is still no automatic preparing of a new episode, and nothing reads a feed in the
+  background**: it would need the server to fetch feeds and spend on Claude and Azure with no tap, and
+  would need its own switch and spending cap. Reading a feed to count costs nothing.
 
 ## The speaker's voice
 

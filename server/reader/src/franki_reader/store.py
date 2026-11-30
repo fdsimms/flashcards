@@ -497,6 +497,18 @@ CREATE TABLE IF NOT EXISTS podcast_transcripts (
     PRIMARY KEY (feed, guid)
 );
 
+-- The podcast shows being followed (podcast_store.py): the feed's address and what the add screen
+-- lists it by, and the newest episode with a transcript as of when it was last opened, which the
+-- phone counts the new ones from ('' when it had none).
+CREATE TABLE IF NOT EXISTS podcast_follows (
+    feed TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL,
+    artwork TEXT NOT NULL,
+    seen_guid TEXT NOT NULL DEFAULT '',
+    followed_at TEXT NOT NULL
+);
+
 -- Your level's figure for each study day (level.py, level_store.py), for its trend: how many of
 -- the 2,000 most common words are known and the share of everyday speech they make up.
 CREATE TABLE IF NOT EXISTS level_days (

@@ -101,3 +101,63 @@ def added(conn: sqlite3.Connection, feed: str, language: str) -> dict[str, tuple
         (feed, language),
     )
     return {guid: (text_id, status == "pending") for guid, text_id, status in rows}
+
+
+# The most shows followed at once: each is read from its feed whenever the add screen opens.
+MAX_FOLLOWS = 40
+
+
+@dataclass(frozen=True)
+class Followed:
+    feed: str
+    title: str
+    author: str
+    artwork: str
+    # The newest episode with a transcript as of when the show was last opened, '' if it had none.
+    seen_guid: str
+
+
+class TooManyFollowed(Exception):
+    """Following another show would pass `MAX_FOLLOWS`."""
+
+
+def follows(conn: sqlite3.Connection) -> list[Followed]:
+    """The shows followed, in the order they were followed."""
+    rows = conn.execute(
+        "SELECT feed, title, author, artwork, seen_guid FROM podcast_follows"
+        " ORDER BY followed_at, feed"
+    )
+    return [Followed(*row) for row in rows]
+
+
+def follow(conn: sqlite3.Connection, show: Followed, now: datetime) -> None:
+    """Follows a show, or brings one already followed up to date (its name and artwork, and the
+    episode it was seen at), keeping when it was first followed."""
+    with conn:
+        if conn.execute("SELECT 1 FROM podcast_follows WHERE feed = ?", (show.feed,)).fetchone():
+            conn.execute(
+                "UPDATE podcast_follows SET title = ?, author = ?, artwork = ?, seen_guid = ?"
+                " WHERE feed = ?",
+                (show.title, show.author, show.artwork, show.seen_guid, show.feed),
+            )
+            return
+        (count,) = conn.execute("SELECT COUNT(*) FROM podcast_follows").fetchone()
+        if count >= MAX_FOLLOWS:
+            raise TooManyFollowed
+        conn.execute(
+            "INSERT INTO podcast_follows (feed, title, author, artwork, seen_guid, followed_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (show.feed, show.title, show.author, show.artwork, show.seen_guid, now.isoformat()),
+        )
+
+
+def unfollow(conn: sqlite3.Connection, feed: str) -> None:
+    with conn:
+        conn.execute("DELETE FROM podcast_follows WHERE feed = ?", (feed,))
+
+
+def mark_seen(conn: sqlite3.Connection, feed: str, guid: str) -> None:
+    """A followed show opened with `guid` its newest episode with a transcript; nothing for a show
+    that isn't followed."""
+    with conn:
+        conn.execute("UPDATE podcast_follows SET seen_guid = ? WHERE feed = ?", (guid, feed))

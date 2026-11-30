@@ -244,6 +244,7 @@ export type VideoPreview = Schemas['VideoPreviewOut'];
 export type PodcastShow = Schemas['ShowOut'];
 export type PodcastEpisodes = Schemas['EpisodesOut'];
 export type PodcastPreview = Schemas['PodcastPreviewOut'];
+export type PodcastFollow = Schemas['FollowOut'];
 export type Level = Schemas['LevelOut'];
 // The writing journal (server/reader journal.py): an entry checked by Claude sentence by sentence and kept on
 // the server. A mistake's `kind` is a grammar point's id or a general kind ("case", "word_order"); `case` and
@@ -1040,6 +1041,12 @@ export function createApi(
       call<Schemas['TranscriptStateOut']>('GET', `/api/podcasts/transcript?feed=${encodeURIComponent(feed)}&guid=${encodeURIComponent(guid)}`),
     podcastPreview: (language: GlossLanguage, feed: string, guid: string) => call<PodcastPreview>('POST', '/api/podcasts/preview', { language, feed, guid }),
     addPodcast: (language: GlossLanguage, feed: string, guid: string) => call<Schemas['PodcastAddedOut']>('POST', '/api/podcasts', { language, feed, guid }),
+    // The shows being followed, each with the newest episode with a transcript it was last opened at (`seen_guid`, '' if none).
+    podcastFollows: () => call<Schemas['FollowsOut']>('GET', '/api/podcasts/follows'),
+    followPodcast: (feed: string, seenGuid: string) => call<PodcastFollow>('POST', '/api/podcasts/follow', { feed, seen_guid: seenGuid }),
+    unfollowPodcast: (feed: string) => call<void>('POST', '/api/podcasts/unfollow', { feed }),
+    // A followed show was opened with `guid` its newest episode with a transcript: its new ones are counted from there.
+    podcastSeen: (feed: string, guid: string) => call<void>('POST', '/api/podcasts/seen', { feed, guid }),
     // The reader's language's stories, running first, then ended.
     stories: async () => {
       const out = await call<{ language: GlossLanguage; stories: StoryListItem[] }>('GET', '/api/stories');
