@@ -191,7 +191,7 @@ export function Backup({ store, syncOn, onBackedUp }: {
             </View>
           )}
           <Help>
-            {syncOn ? '' : 'Everything is stored only on this iPhone. '}A backup is one file with your decks, cards, review history,
+            {syncOn ? '' : 'Your decks and cards are only on this iPhone. '}A backup is one file with your decks, cards, review history,
             and the images and sounds imported from Anki. Choose "Save to Files" to keep it in iCloud Drive.
           </Help>
           <Button label={busy === 'backup' ? 'Backing up…' : 'Back up now'} onPress={backUp} disabled={busy !== null} />

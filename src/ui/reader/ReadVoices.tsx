@@ -62,7 +62,7 @@ export function ReadVoices({ api, language, voices, onSettings, onPick, onCast }
                   <Help>{`A second voice that's the same as the first reads two men, or two women, in the same voice. Choose a different one to tell them apart.`}</Help>
                 ) : null}
                 <Help>
-                  {`Texts waiting to be read are recorded again in the new voices; a text you've already read keeps its audio.`}
+                  {`Unread texts are recorded again in the new voices. Texts you've already read keep their audio.`}
                 </Help>
               </>
             )}

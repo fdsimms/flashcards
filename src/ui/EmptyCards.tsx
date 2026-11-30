@@ -63,7 +63,7 @@ export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState })
             <Card key={f.note.id}>
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{notePreview(f.note).front || notePreview(f.note).back || f.note.model}</Text>
               {f.names.length ? <Text style={{ ...type.body, color: c.text }}>{f.names.join(', ')}</Text> : null}
-              {f.allEmpty ? <Help>{f.names.length ? 'Every card of this note is empty, so its first card is kept. Edit the note to fill it in.' : 'This note\'s only card is empty, so it\'s kept. Edit the note to fill it in.'}</Help> : null}
+              {f.allEmpty ? <Help>{f.names.length ? 'All of this note\'s cards are empty, so Franki keeps the first one. Edit the note to fill it in.' : 'This note\'s only card is empty, so Franki keeps it. Edit the note to fill it in.'}</Help> : null}
             </Card>
           ))}
           {found.length > SHOWN ? <Help>{`And ${(found.length - SHOWN).toLocaleString('en-US')} more notes.`}</Help> : null}

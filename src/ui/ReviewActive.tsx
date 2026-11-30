@@ -61,7 +61,7 @@ export function useOwnHook(repo: Repo, showing: string | undefined, onSaved: (no
       const saved = await saveNote(repo as NoteStore, { id: now.id, deck: now.deck, model: now.model, fields: withMnemonic(now.fields, hint), tags: now.tags });
       onSaved(saved);
     } catch (e) {
-      Alert.alert("Couldn't save your mnemonic", failureText(e, { next: `The answer is saved. Add the mnemonic in the note editor: "${hint}"` }));
+      Alert.alert("Couldn't save your mnemonic", failureText(e, { next: `Your answer is saved. You can add the mnemonic in the note editor: "${hint}"` }));
     }
   }, [repo, onSaved]);
   return { on, text, setText, answered };

@@ -163,7 +163,7 @@ function WhatIf({ scope, rows, current, edits, setEdits, base, trial, days }: {
 
   return (
     <View style={{ gap: space.l }}>
-      <Help>Try other daily limits and watch the chart change. Nothing here is saved. Change the real limits in Deck options.</Help>
+      <Help>Try other daily limits and watch the chart change. This is just a preview. Change your actual limits in Deck options.</Help>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <Chip label="Pause new cards" selected={false} onPress={() => allNew(() => 0)} />
         <Chip label="Half the new cards" selected={false} onPress={() => allNew((n) => Math.round(n / 2))} />

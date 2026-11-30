@@ -284,7 +284,7 @@ export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview,
             </Group>
           </View>
         ))}
-        {queue && !items.length && !held.length ? <EmptyState icon="tray" title="Nothing is queued" body="Use Quick add on the deck list to add words, and Claude fills in the rest." /> : null}
+        {queue && !items.length && !held.length ? <EmptyState icon="tray" title="No words waiting" body="Use Quick add on the deck list to add words, and Claude fills in the rest." /> : null}
         {sections.map((section) => (
           <View key={section.key} style={{ gap: space.s }}>
             <SectionTitle>{`${section.title} (${section.rows.length})`}</SectionTitle>
@@ -306,7 +306,7 @@ export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview,
             </Group>
           </View>
         ))}
-        {items.length ? <Help>Claude fills in new words within a few minutes. Nothing is added to your deck until you save it.</Help> : null}
+        {items.length ? <Help>Claude fills in new words in a few minutes. They only join your deck once you save them.</Help> : null}
       </ScrollView>
     </Screen>
   );

@@ -158,7 +158,7 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
                 </Tappable>
               ))}
             </Group>
-            <Help>How much you'd know is counted against your deck as it is now, so it grows as you learn.</Help>
+            <Help>This is based on your deck today, so it goes up as you learn more words.</Help>
           </>
         )}
       </ScrollView>

@@ -144,7 +144,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
           <Help>A story told in episodes, with the same people and places, written from the words in your deck. Each new episode is written after you read the last one. Your pinned series stays pinned.</Help>
           <Field label="What should it be about?" placeholder="e.g. a small café on a rainy day" value={about} onChangeText={setAbout} maxLength={MAX_STORY_ABOUT_CHARS} returnKeyType="done" onSubmitEditing={startSeries} />
           <GenrePick genre={genre} onChange={setGenre} />
-          <Help>Leave the topic empty and Claude picks what the series is about. The genre is kept for every episode and doesn't change which words are used.</Help>
+          <Help>Leave the topic empty and Claude picks what the series is about. Every episode uses the same genre. It doesn't affect which words come up.</Help>
           {error ? <ErrorNote message={error} /> : null}
         </ScrollView>
       </Screen>

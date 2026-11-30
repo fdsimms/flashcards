@@ -37,7 +37,7 @@ export function WordsKnown({ notes, cards, params, now }: { notes: Note[]; cards
           <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{wordsLine(l)}</Text>
         </View>
       ))}
-      <Help>A word is a note in a language's decks. "About" adds up how likely each studied word is to be remembered today, going by its best-known card. Skill cards and suspended cards aren't counted.</Help>
+      <Help>Each note is one word. "About" adds up how likely you are to remember each word you've studied today, based on its strongest card. Skill and suspended cards are left out.</Help>
     </Box>
   );
 }

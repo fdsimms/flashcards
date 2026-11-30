@@ -157,7 +157,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     const missedCount = missedNotes.length + missedPhrases.length;
     const noun = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
     const missedWhat = [missedNotes.length ? noun(missedNotes.length, 'word', 'words') : '', missedPhrases.length ? noun(missedPhrases.length, 'phrase', 'phrases') : ''].filter(Boolean).join(' and ');
-    const gotAll = round.noteIds.length === 1 ? 'of it' : phrasesInRound(round.noteIds) ? `${total} ${onlyPhrases(round.noteIds) ? 'phrases' : 'words and phrases'}` : `${total} words`;
+    const gotAll = round.noteIds.length === 1 ? 'You got it the first time.' : `You got all ${phrasesInRound(round.noteIds) ? `${total} ${onlyPhrases(round.noteIds) ? 'phrases' : 'words and phrases'}` : `${total} words`} the first time.`;
     return (
       <Screen title="Practice" largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
@@ -165,7 +165,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
           <Help>
             {missedCount
               ? `You missed ${missedWhat} the first time. Practice again any time and ${missedCount === 1 ? "it'll" : "they'll"} come first.`
-              : `You got all ${gotAll} the first time.`}
+              : gotAll}
           </Help>
           {missedCount ? <Help>{[...missedNotes.map(headword), ...missedPhrases.map((p) => p.text)].join(', ')}</Help> : null}
           {problem ? (

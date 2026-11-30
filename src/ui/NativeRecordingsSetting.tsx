@@ -50,7 +50,7 @@ export function NativeRecordingsSetting({ repo, languages }: { repo: NativeRepo;
           </Help>
           {!reader.api ? <Help>Uses Read & Listen. Turn it on in Settings, Read & Listen.</Help> : null}
           {hasField === false ? (
-            <Help>{"Your Omnilanguage note type has no AudioCredit field yet, so no native recording is kept. Ask Claude to add the field with the MCP's add_field, after syncing every device."}</Help>
+            <Help>{"Your Omnilanguage note type has no AudioCredit field yet, so native recordings can't be saved. Ask Claude to add the field with the MCP's add_field, after syncing every device."}</Help>
           ) : null}
         </>
       )}
