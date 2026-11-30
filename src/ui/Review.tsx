@@ -87,6 +87,7 @@ import { AnswerExtras, useReviewForms } from './ReviewForms';
 import { SkillBackButton, SkillDrillCard, SkillDrillFooter, useSkillDrill, type Drill } from './SkillDrill';
 import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
+import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
 import { drillOfTags, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep } from '../tools/skills';
 import { fillersFor, frameSaying, KEEP_FILLERS } from '../tools/frames';
@@ -309,6 +310,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The showing whose answer is shown (below): any other card, whatever brought it on (an answer, a
   // reload after the note editor, a learning card coming due), starts with its question.
   const [revealedAt, setRevealedAt] = useState<string>();
+  // How long the showing took to reach Show answer, for a deck's answer time limit (`slowAnswerRule`); undefined when it can't be measured.
+  const [slowTook, setSlowTook] = useState<{ showing: string | undefined; ms?: number }>();
   const [now, setNow] = useState(() => new Date());
   const [history, setHistory] = useState<AnswerRecord[]>([]);
   // The whiteboard (Whiteboard.tsx): on for the session until Done, its strokes cleared for each card.
@@ -530,7 +533,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The aspect check on a Russian or Polish verb's front (AspectCheck.tsx): optional, and only outlines a rating.
   const aspectCheck = useAspectCheck(showing, current && note && aspectCheckOn(note.deck, deckSettings) ? aspectToCheck(note, current) : undefined);
   // A miss on the aspect check suggests Hard; with Hard turned off it's Again, the button that's there.
-  const suggestedRating = skill.suggested ?? (aspectCheck.suggested === 2 && !ratingsShown(answerButtons).includes(2) ? 1 : aspectCheck.suggested);
+  const slowRule = current && note ? slowAnswerRule(cardHomeDeck(current, note.deck), deckSettings) : undefined;
+  const slowMs = revealed && slowTook?.showing === showing ? slowTook.ms : undefined;
+  const slow = !!slowRule && slowMs !== undefined && wasSlow(slowRule, slowMs);
+  // A slow answer outlines Again or Hard (`slowAnswer.ts`) when nothing else has a say; like the others, only the tap rates.
+  const suggestedRating = skill.suggested ?? (aspectCheck.suggested === 2 && !ratingsShown(answerButtons).includes(2) ? 1 : aspectCheck.suggested)
+    ?? (slow && slowRule ? slowRating(slowRule, ratingsShown(answerButtons)) : undefined);
   const glossFor = useCardGlosses(glossing, queue?.order, notes);
   // Look it up on an Anki-template card: a word held, or tapped on the answer side (PageLookUp.tsx).
   const pageLookUp = usePageLookUp(glossing, current, note);
@@ -804,7 +812,13 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const shownAt = useRef(Date.now());
   // One warning per session if answers can't be written into the Anki collection.
   const warnedAnki = useRef(false);
-  useEffect(() => { shownAt.current = Date.now(); }, [showing]);
+  useEffect(() => { shownAt.current = Date.now(); leftApp.current = false; }, [showing]);
+  // Whether the app was left while this card was up: that time isn't thinking time, so no slow answer is suggested for it.
+  const leftApp = useRef(false);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => { if (state !== 'active') leftApp.current = true; });
+    return () => sub.remove();
+  }, []);
   // Each card, and each time a card comes back, starts with an empty box.
   useEffect(() => { if (!revealed) setTyped(''); }, [showing, revealed]);
   // Type it (activeRecall.ts): the box a reverse card's word is typed into, opened from beside Show answer.
@@ -1498,6 +1512,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     Keyboard.dismiss();
     // A take made from memory ends here, quietly, so the answer's own recording plays.
     self.stop(false);
+    // Typed and spoken answers take their own time, so they aren't measured.
+    setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
     if (rendered) speak(autoplayFor(rendered, true));
   };
@@ -1513,6 +1529,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // Under the answer: what was typed against the word, the offer to show the card sooner, the suggestion to practice its forms, and the hook.
   const extras = revealed ? (
     <>
+      {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
       {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
       {typing && typeItWord && spokenIn ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{spokenAnswerNote(rendered?.speechLang)}</Text> : null}
       <AnswerExtras

@@ -373,6 +373,14 @@ export interface DeckSettings {
   /** Days after Franki first saw the tag on a note that its new cards still come first (default 14). */
   priorityDays?: number;
   /** Study each subdeck of the deck in one stretch, in name order (default off, Anki's interleaved order). Set on a subdeck, it overrides the deck above. */
+  /**
+   * Seconds this deck's cards may take before Show answer. Past it, the rating `slowAnswerRating`
+   * is outlined on the answer side, as a suggestion (`src/core/slowAnswer.ts`); unset or 0 is off. A
+   * subdeck without its own takes its nearest ancestor's.
+   */
+  slowAnswerSecs?: number;
+  /** The rating a slow answer suggests: 1 (Again, the default) or 2 (Hard). */
+  slowAnswerRating?: 1 | 2;
   batchBySubdeck?: boolean;
   /*
    * For a deck with no Anki options preset (one made in Franki without an Anki collection), its own
