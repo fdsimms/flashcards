@@ -6,6 +6,7 @@ import { glossInfo } from '../reader/languages';
 import { canAdd, formOf, lookedUpWords, lookUpStatus, wordIn } from '../reader/lookUp';
 import { saidAs } from '../reader/wordAudio';
 import { Button, Card, ErrorNote, Field, Help, Screen, Select } from './kit';
+import { WorkingLine } from './WorkingMark';
 import { glossText } from './lookUpCache';
 import { radius, readable, space, type, useTheme } from './theme';
 import type { CardGlossing } from './useCardGlosses';
@@ -144,9 +145,11 @@ function WordCard({ word, language, glossing }: { word: Word; language: GlossLan
         {pronunciation && !word.translit && ipaGuideFor(language) ? <IpaPill ipa={pronunciation} language={ipaGuideFor(language)!} />
           : pronunciation ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{pronunciation}</Text> : null}
       </View>
-      <Text style={{ ...type.body, color: meaning === null ? c.textSecondary : c.text }}>
-        {meaning === undefined ? 'Looking up the meaning' : meaning ?? "Couldn't find a meaning for it."}
-      </Text>
+      {meaning === undefined ? <WorkingLine text="Looking up the meaning" /> : (
+        <Text style={{ ...type.body, color: meaning === null ? c.textSecondary : c.text }}>
+          {meaning ?? "Couldn't find a meaning for it."}
+        </Text>
+      )}
       {form ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${word.text}: ${form.toLowerCase()}.`}</Text> : null}
       <View style={{ alignSelf: 'flex-start', paddingHorizontal: space.s, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.fill }}>
         <Text style={{ ...type.caption, fontWeight: '600', color: c.textSecondary }}>{lookUpStatus(word)}</Text>

@@ -10,6 +10,7 @@ import { mediaFileUri } from '../media/mediaFiles';
 import type { Api, NativeRecordingFound } from '../reader/api';
 import { useApp } from './AppContext';
 import { Button, ErrorNote, Group, Help, Loading, Screen, SwitchRow } from './kit';
+import { WorkingLine } from './WorkingMark';
 import { haptic } from './haptics';
 import { readable, space, type, useTheme } from './theme';
 import { useOutputWake } from './useOutputWake';
@@ -129,11 +130,9 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
           <Help>{done === 1 ? 'Kept 1 native recording.' : `Kept ${done} native recordings.`} They go to Anki with the next sync.</Help>
         ) : (
           <>
-            <Help>
-              {state.looked < state.total
-                ? `Looking up ${state.total} words on Wikimedia Commons: ${state.looked} so far.`
-                : `Found for ${state.rows.length} of ${state.total} words without one. Each replaces the word's Azure recording, and its credit goes in AudioCredit.`}
-            </Help>
+            {state.looked < state.total
+              ? <WorkingLine text={`Looking up ${state.total} words on Wikimedia Commons: ${state.looked} so far`} />
+              : <Help>{`Found for ${state.rows.length} of ${state.total} words without one. Each replaces the word's Azure recording, and its credit goes in AudioCredit.`}</Help>}
             {state.noField ? <Help>{`${state.noField} ${state.noField === 1 ? "word's note type has" : "words' note type has"} no AudioCredit field, so they're left out. Ask Claude to add it with the MCP's add_field, after syncing every device.`}</Help> : null}
             {state.off.length ? <Help>Native recordings are off for some of this deck's languages in Settings, Voices.</Help> : null}
             {state.rows.length ? (

@@ -3,7 +3,8 @@ import { ScrollView, Text, View } from 'react-native';
 import { CATEGORY_LABELS, CATEGORY_TAG_PREFIX, categoryTag, FRAME_CATEGORIES, framesIn, MIN_FILLERS, NO_CATEGORY } from '../tools/frames';
 import { frameWordCounts, languageOfDeck, type FrameWordCounts } from '../tools/skills';
 import { useApp } from './AppContext';
-import { Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP } from './kit';
+import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP } from './kit';
+import { WorkingLine } from './WorkingMark';
 import { hairline, readable, space, type, useTheme } from './theme';
 
 /** How many untagged words the list shows. */
@@ -37,7 +38,7 @@ export function FrameWords({ deck }: { deck: string }) {
         {!found ? (
           <Card><Help>{"This deck's name doesn't say which language it's in."}</Help></Card>
         ) : !counts ? (
-          <EmptyState icon="text.bubble" title="Counting words" />
+          <WorkingLine text="Counting words" />
         ) : (
           <>
             <Section title="Words by kind" footer={<Help>{`A frame starts once you know ${MIN_FILLERS} words of a kind it takes. A word is known once its next review is a week or more out. Tag a word with the kind, such as ${categoryTag('place')}, in its note's tags.`}</Help>}>

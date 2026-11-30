@@ -27,7 +27,7 @@ export function NextSteps({ steps }: { steps: NextStep[] }) {
       <SectionTitle>Keep going</SectionTitle>
       <Group>
         {steps.map((s, i) => (
-          <NavRow key={s.key} first={i === 0} icon={s.icon} label={s.label} detail={s.busy ? 'Opening…' : s.detail} disabled={s.busy} onPress={s.onPress} />
+          <NavRow key={s.key} first={i === 0} icon={s.icon} label={s.label} detail={s.busy ? 'Opening…' : s.detail} working={s.busy} disabled={s.busy} onPress={s.onPress} />
         ))}
       </Group>
     </View>
