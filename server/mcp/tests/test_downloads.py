@@ -3,6 +3,7 @@ what's refused and why, and that a recording reaches another device."""
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 
@@ -11,7 +12,7 @@ import pytest
 from mcp import Client
 
 from conftest import call, call_error
-from franki_mcp.downloads import MAX_BYTES, AudioFetcher, DownloadError, linked_filename
+from franki_mcp.downloads import MAX_BYTES, AudioFetcher, DownloadError, linked_filename, published_credit
 from franki_mcp.server import build_server
 from franki_mcp.speech import TARGET_LUFS, measure_loudness
 
@@ -22,7 +23,7 @@ BOOK = 1794408858013   # Front "หนังสือ"
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 
-ADDRESSES = {"words.example": ["93.184.216.34"], "mirror.example": ["2606:2800:220:1::1"],
+ADDRESSES = {"words.example": ["93.184.216.34"], "raw.githubusercontent.com": ["185.199.108.133"], "mirror.example": ["2606:2800:220:1::1"],
              "inside.example": ["10.0.0.5"], "half.example": ["93.184.216.35", "127.0.0.1"]}
 
 
@@ -187,3 +188,69 @@ async def test_says_what_went_wrong(client):
     out = await call(client, "add_audio_from_url", audio=[{"note_id": WATER, "url": "http://words.example/a.mp3"}],
                      target_field="Back")
     assert out["added"] == 0 and "Only https" in out["results"][0]["error"]
+
+
+# ---- credit ----
+
+LINKU = "https://raw.githubusercontent.com/lipu-linku/ijo/main/kalama/kalaasi2023/epiku.mp3"
+ASI = ("kala Asi (Lipu Linku), CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/, "
+       "https://github.com/lipu-linku/ijo/blob/main/kalama/kalaasi2023/epiku.mp3, loudness-evened")
+
+
+def test_a_known_publishers_link_is_credited_and_any_other_is_not():
+    assert published_credit(LINKU, leveled=True) == ASI
+    assert published_credit(LINKU, leveled=False) == ASI.removesuffix(", loudness-evened")
+    jan = published_credit("https://raw.githubusercontent.com/lipu-linku/ijo/main/kalama/jlakuse/nasa.mp3", True)
+    assert jan and jan.startswith("jan Lakuse (Lipu Linku), CC BY-SA 4.0")
+    for other in ("https://words.example/epiku.mp3",
+                  "https://raw.githubusercontent.com/lipu-linku/ijo/main/kalama/someone-new/epiku.mp3",  # no speaker made up
+                  "https://raw.githubusercontent.com/lipu-linku/ijo/main/kalama/jlakuse/a/b.mp3",
+                  "https://raw.githubusercontent.com/other/ijo/main/kalama/jlakuse/epiku.mp3", "not a link"):
+        assert published_credit(other, True) is None
+
+
+@pytest.fixture
+def tokipona(desktop):
+    desktop.run("add-notetype", "Omnilanguage", "Entry,Meaning,Audio,AudioCredit",
+                "+", "add-fields-note", "Omnilanguage", "Default", json.dumps({"Entry": "epiku", "Meaning": "epic"}),
+                "+", "add-notetype", "NoCredit", "Entry,Audio",
+                "+", "add-fields-note", "NoCredit", "Default", json.dumps({"Entry": "nasa"}),
+                "+", "sync")
+
+
+async def fields_of(client, entry: str) -> tuple[int, dict]:
+    nid = (await call(client, "find_notes", query=f"Entry:{entry}"))["notes"][0]["note_id"]
+    return nid, (await call(client, "get_notes", note_ids=[nid]))["notes"][0]["fields"]
+
+
+@needs_ffmpeg
+async def test_audio_from_a_known_publisher_is_credited_on_its_own(client, web, tokipona):
+    web.audio(LINKU, tone(0.03))
+    nid, _ = await fields_of(client, "epiku")
+    out = await call(client, "add_audio_from_url", audio=[{"note_id": nid, "url": LINKU}], target_field="Audio")
+    assert out["added"] == 1 and out["results"][0]["credit"] == ASI and "credit_was" not in out["results"][0]
+    assert (await fields_of(client, "epiku"))[1]["AudioCredit"] == ASI
+
+
+@needs_ffmpeg
+async def test_a_given_credit_is_kept_and_replacing_audio_without_one_clears_the_old_credit(client, web, tokipona):
+    web.audio("https://words.example/a.mp3", tone(0.03))
+    web.audio("https://words.example/b.mp3", tone(0.05))
+    nid, _ = await fields_of(client, "epiku")
+    await call(client, "add_audio_from_url", target_field="Audio",
+               audio=[{"note_id": nid, "url": "https://words.example/a.mp3", "credit": "jan Sona, CC BY 4.0"}])
+    assert (await fields_of(client, "epiku"))[1]["AudioCredit"] == "jan Sona, CC BY 4.0"
+    # A recording nobody credited must not keep the previous speaker's name.
+    await call(client, "add_audio_from_url", target_field="Audio", overwrite=True,
+               audio=[{"note_id": nid, "url": "https://words.example/b.mp3"}])
+    assert (await fields_of(client, "epiku"))[1]["AudioCredit"] == ""
+
+
+@needs_ffmpeg
+async def test_a_credit_with_nowhere_to_go_is_said_not_dropped(client, web, tokipona):
+    web.audio(LINKU, tone(0.03))
+    nid, _ = await fields_of(client, "nasa")
+    out = await call(client, "add_audio_from_url", audio=[{"note_id": nid, "url": LINKU}], target_field="Audio")
+    assert out["added"] == 1 and "no AudioCredit field" in out["results"][0]["warning"]
+    out = await call(client, "add_audio_from_url", audio=[{"note_id": WATER, "url": LINKU, "credit": "x"}], target_field="Back")
+    assert out["added"] == 1 and "only for the Audio field" in out["results"][0]["warning"]
