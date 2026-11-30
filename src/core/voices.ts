@@ -11,6 +11,9 @@ import type { Note, NoteType } from './types';
  */
 export type VoiceSettings = Record<string, VoiceChoice>;
 
+/** The key a choice for every language is saved under (only its `rate` is used); a language's own choice outranks it. Never a language: `deckLanguages` skips it. */
+export const ALL_LANGUAGES = '*';
+
 export interface VoiceChoice {
   /** The voice's identifier (`Speech.Voice.identifier`); none leaves the choice to iOS. */
   voice?: string;
@@ -103,7 +106,7 @@ export function deckLanguages(notes: Note[], noteTypes: Iterable<NoteType>, save
       }
     }
   }
-  for (const key of Object.keys(saved)) if (!found.has(key)) add(key, false);
+  for (const key of Object.keys(saved)) if (key !== ALL_LANGUAGES && !found.has(key)) add(key, false);
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -141,6 +144,11 @@ export function chosenVoice(available: PhoneVoice[], settings: VoiceSettings, la
   return id && available.some((v) => v.identifier === id) ? id : undefined;
 }
 
+/** The speed chosen for a language, else the one chosen for every language; none when neither was. */
+export function chosenRate(settings: VoiceSettings, lang: string): number | undefined {
+  return settings[languageKey(lang)]?.rate ?? settings[ALL_LANGUAGES]?.rate;
+}
+
 /** What Speech.speak needs to read a word. */
 export interface SpeechOptions {
   language?: string;
@@ -151,7 +159,7 @@ export interface SpeechOptions {
 /** An Omnilanguage card's word, in its note's language: the chosen voice and speed, else iOS's voice at `OMNI_RATE`. */
 export function wordSpeech(available: PhoneVoice[], settings: VoiceSettings, lang: string | undefined): SpeechOptions {
   if (!lang) return { rate: OMNI_RATE };
-  return { language: lang, voice: chosenVoice(available, settings, lang), rate: settings[languageKey(lang)]?.rate ?? OMNI_RATE };
+  return { language: lang, voice: chosenVoice(available, settings, lang), rate: chosenRate(settings, lang) ?? OMNI_RATE };
 }
 
 /**
@@ -159,7 +167,7 @@ export function wordSpeech(available: PhoneVoice[], settings: VoiceSettings, lan
  * voice at normal speed. Slow is that speed times `slow`, so a speed chosen for the language still counts.
  */
 export function lineSpeech(available: PhoneVoice[], settings: VoiceSettings, lang: string, slow: number): SpeechOptions {
-  return { language: speechLanguage(lang), voice: chosenVoice(available, settings, lang), rate: Number(((settings[languageKey(lang)]?.rate ?? 1) * slow).toFixed(2)) };
+  return { language: speechLanguage(lang), voice: chosenVoice(available, settings, lang), rate: Number(((chosenRate(settings, lang) ?? 1) * slow).toFixed(2)) };
 }
 
 /**
@@ -168,11 +176,10 @@ export function lineSpeech(available: PhoneVoice[], settings: VoiceSettings, lan
  * (`ttsTags`), so only a template's other speeds override the chosen one.
  */
 export function tagSpeech(available: PhoneVoice[], settings: VoiceSettings, tag: TtsTag): SpeechOptions {
-  const chosen = settings[languageKey(tag.lang)];
   return {
     language: speechLanguage(tag.lang),
     voice: pickVoice(available, tag) ?? chosenVoice(available, settings, tag.lang),
-    rate: tag.speed !== 1 ? tag.speed : chosen?.rate ?? 1,
+    rate: tag.speed !== 1 ? tag.speed : chosenRate(settings, tag.lang) ?? 1,
   };
 }
 
