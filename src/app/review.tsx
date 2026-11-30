@@ -11,11 +11,11 @@ import { Screen } from '../ui/kit';
 import { readable, space } from '../ui/theme';
 import { lastStudiedDeck } from '../ui/lastDeck';
 import { useReviewOpen } from '../ui/reviewOpen';
-import { ExtraCard } from '../ui/DailyExtras';
 import { backToDecks } from '../ui/leaveScreen';
 import { Review } from '../ui/Review';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
-import { useDailyExtras } from '../ui/useDailyExtras';
+import { PlanNextCard } from '../ui/TodayPlanCard';
+import { useTodayPlan } from '../ui/useTodayPlan';
 import { useCardGlossing } from '../ui/useCardGlossing';
 import { useReadWithWords } from '../ui/useReadWithWords';
 
@@ -39,7 +39,7 @@ export default function ReviewRoute() {
   // A Read & Listen language's deck: the session can end with a text practicing its words.
   // (`decks` is missing from a server older than the deck setting.)
   const language = readerSettings?.decks ? languageOfDeck(deck, readerSettings.decks) : null;
-  const extras = useDailyExtras();
+  const plan = useTodayPlan();
   const readWithWords = useReadWithWords();
   const practice = readerSettings?.decks && language ? {
     languageDeck: readerSettings.decks[language],
@@ -84,7 +84,7 @@ export default function ReviewRoute() {
   }
   return (
     <Review
-      repo={repo} deck={deck} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={language ? <ExtraCard extras={extras} language={language} /> : undefined} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
+      repo={repo} deck={deck} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={<PlanNextCard plan={plan} />} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
       nextDeck={nextDeck?.split('::').pop()}
       onNextDeck={nextDeck ? () => router.replace({ pathname: '/review', params: { deck: nextDeck } }) : undefined}
       earlierDeck={earlierDeck?.split('::').pop()}

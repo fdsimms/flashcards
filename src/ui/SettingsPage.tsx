@@ -43,7 +43,7 @@ export function SettingsPage({ page, repo, readerOn, dailySummary, lessonRows, o
         {page === 'decks' ? <DeckRows repo={repo} onOpen={onOpen} /> : null}
         {page === 'read' ? <ReadRows readerOn={readerOn} dailySummary={dailySummary} onOpen={onOpen} /> : null}
         {page === 'lessons' ? lessonRows : null}
-        {page === 'practice' ? <PracticeRows onOpen={onOpen} /> : null}
+        {page === 'practice' ? <PracticeRows /> : null}
         <Group>
           <NavRow first label="All settings" detail="Every page's settings, and search" onPress={() => onOpen('/settings')} />
         </Group>
@@ -52,12 +52,11 @@ export function SettingsPage({ page, repo, readerOn, dailySummary, lessonRows, o
   );
 }
 
-function PracticeRows({ onOpen }: { onOpen: (route: string) => void }) {
+function PracticeRows() {
   const [strokes, setStrokes] = useToolPref('writingStrokes');
   return (
     <Group>
-      <NavRow first label="Daily extras" detail="Drills and a text to read, besides your cards" onPress={() => onOpen('/extras')} />
-      <SwitchRow label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
+      <SwitchRow first label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
     </Group>
   );
 }

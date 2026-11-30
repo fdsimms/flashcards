@@ -18,12 +18,13 @@ import { CramNext } from './CramNext';
  * once a cram's day is over, one asking which words were used. Each shows the cram's Next card
  * (`CramNext`), the same one its page leads with, so the two never disagree. A tap on its title opens
  * the cram. Each has an X that hides it for the rest of the study day (`dismissedOn`). Nothing shows
- * without one.
+ * without one. A cram whose step is an item of Today's plan (`exceptId`) has no card: the plan is
+ * where it's done from, and this card is for crams in another language, or with the plan off.
  */
-export function CramCards({ repo }: { repo: NoteStore }) {
+export function CramCards({ repo, exceptId }: { repo: NoteStore; exceptId?: string }) {
   const { crams } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
-  const shown = crams.filter((c) => (isRunning(c, now, H) || isAwaitingFinish(c, now, H)) && !isDismissedToday(c, now, H));
+  const shown = crams.filter((c) => c.id !== exceptId && (isRunning(c, now, H) || isAwaitingFinish(c, now, H)) && !isDismissedToday(c, now, H));
   if (!shown.length) return null;
   return <>{shown.map((c) => <CramCard key={c.id} repo={repo} cram={c} now={now} dayStartsAtHour={H} />)}</>;
 }

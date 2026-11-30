@@ -4,16 +4,17 @@ import { LANGUAGES } from '../reader/languages';
 import { CHOICE_KINDS, PLAN_MINUTES, type ChoiceKind, type PlanMinutes } from '../tools/plan';
 import { Card, Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
 import { readable, space } from './theme';
-import { useDailyExtras } from './useDailyExtras';
 import { useTodayPlan } from './useTodayPlan';
 
 const KIND_LABELS: Record<ChoiceKind, string> = {
+  cram: "A cram's next step",
   read: 'A text to read',
   watch: 'A video or podcast from your shelf',
   listen: 'A Your words lesson',
   drill: 'A drill from what you missed',
   speak: 'A Situations scene',
   write: 'A journal entry',
+  grammar: 'Grammar points due',
 };
 
 /**
@@ -21,8 +22,7 @@ const KIND_LABELS: Record<ChoiceKind, string> = {
  * the most to do, or always one), and what the plan may pick. Reviews and new words are always in it.
  */
 export function TodayPlanSettings() {
-  const extras = useDailyExtras();
-  const plan = useTodayPlan(extras);
+  const plan = useTodayPlan();
   const prefs = plan.prefs;
   if (!prefs) return <Screen title="Today's plan"><Loading /></Screen>;
   const auto = 'The one with the most to do';
@@ -30,7 +30,7 @@ export function TodayPlanSettings() {
   return (
     <Screen title="Today's plan">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
-        <Section footer={<Help>A few things for the day at the top of Today, ticked off as you do them. It takes the place of Daily extras' list; their drills are one kind of item in it.</Help>}>
+        <Section footer={<Help>A few things for the day at the top of Today, ticked off as you do them wherever you do them. With it off, a cram you're preparing for shows its own card on Today.</Help>}>
           <Group>
             <SwitchRow first label="Show today's plan" value={prefs.on} onValueChange={(on) => void plan.savePrefs({ ...prefs, on })} />
           </Group>
@@ -57,7 +57,7 @@ export function TodayPlanSettings() {
             />
           </Card>
         </Section>
-        <Section title="What it can pick" footer={<Help>One thing to take in and one to produce, taking turns from day to day.</Help>}>
+        <Section title="What it can pick" footer={<Help>One thing to take in and one to produce, taking turns from day to day. A cram's step and grammar points due are added whenever there are some, even when reviews fill the time.</Help>}>
           <Group>
             {CHOICE_KINDS.map((k, i) => (
               <SwitchRow key={k} first={i === 0} label={KIND_LABELS[k]} value={prefs.kinds[k]} onValueChange={(on) => void plan.savePrefs({ ...prefs, kinds: { ...prefs.kinds, [k]: on } })} />

@@ -133,7 +133,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
         listen_only: false,
         seconds: Math.round((Date.now() - opened.current) / 1000),
       });
-      // Today's plan's Watch item and Daily extras' read: a video or an episode finished counts as a text read.
+      // Today's plan's Watch and Read items: a video or an episode finished counts as a text read.
       const read = spokenLanguage(text.language);
       if (read) recordExtraRead(read);
       haptic.success();

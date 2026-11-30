@@ -111,12 +111,10 @@ export function Today(props: {
   ready?: boolean;
   /** "Studied today: ..." under the due and new figures (useTodaySummary), once something has been answered today. */
   studied?: StudiedToday;
-  /** Crams due soon (CramCards), under the day's count: they have a date. */
+  /** Crams due soon (CramCards), under the day's count: they have a date. One in Today's plan has none. */
   crams?: React.ReactNode;
   /** Today's plan (TodayPlanCard), at the top. */
   plan?: React.ReactNode;
-  /** Today's extras (DailyExtras.tsx), under the decks. */
-  extrasStrip?: React.ReactNode;
   /** When the last backup was made, and whether another is due (`backupStatus`); warned about only when overdue, and not while sync is on. */
   backup?: { text: string; overdue: boolean };
   /** Why the decks couldn't be loaded, when the last try failed: the rows shown may be out of date. */
@@ -237,7 +235,6 @@ export function Today(props: {
                 {props.extra && props.extra.due + props.extra.fresh > 0 ? props.extra.node : null}
               </>
             )}
-            extras={props.extrasStrip}
           />
         </Reveal>
       </ScrollView>

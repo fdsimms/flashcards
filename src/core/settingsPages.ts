@@ -25,7 +25,7 @@ export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, deck options, Check Database' },
   { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
   { id: 'lessons', title: 'Lessons', summary: 'Narrator, waiting for and hearing your answers, Thai polite ending' },
-  { id: 'practice', title: 'Practice', summary: 'Daily extras, stroke order' },
+  { id: 'practice', title: 'Practice', summary: 'Stroke order' },
 ];
 
 export function settingsPage(id: string | undefined): SettingsPageInfo | undefined {
@@ -78,7 +78,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'deckRecordings', page: 'deck', label: 'Record audio', keywords: ['recordings', 'azure', 'voice'], route: DECK_OPTIONS_LIST },
   { id: 'deckNativeRecordings', page: 'deck', label: 'Native recordings', keywords: ['native speaker', 'lingua libre', 'wiktionary', 'commons', 'pronunciation'], route: DECK_OPTIONS_LIST },
 
-  { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week'], route: '/today-plan' },
+  { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week', 'extras', 'drills', 'cram', 'grammar'], route: '/today-plan' },
   { id: 'reminder', page: 'today', label: 'Study reminder', keywords: ['notification', 'daily'], route: '/reminder' },
   { id: 'vacation', page: 'today', label: 'Vacation mode', keywords: ['pause', 'break', 'away'], route: '/vacation' },
 
@@ -114,7 +114,6 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'lessonPlayBack', page: 'lessons', label: 'Play my answer back', keywords: ['microphone', 'record', 'hear yourself', 'take', 'audio lessons'] },
   { id: 'particle', page: 'lessons', label: 'Thai polite ending', keywords: ['khrap', 'kha', 'krap', 'ครับ', 'ค่ะ', 'man', 'woman', 'politeness'] },
 
-  { id: 'extras', page: 'practice', label: 'Daily extras', keywords: ['drills', 'text', 'today'], route: '/extras' },
   { id: 'strokeOrder', page: 'practice', label: 'Stroke order (Japanese)', keywords: ['writing by hand', 'kanji', 'kana', 'strokes', 'kanjivg', 'download'] },
 ];
 

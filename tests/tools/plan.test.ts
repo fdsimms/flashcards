@@ -88,3 +88,30 @@ describe("Today's plan", () => {
     expect(dayNumberOf('2026-03-30') - dayNumberOf('2026-03-28')).toBe(2);
   });
 });
+
+describe("a cram's step and grammar due", () => {
+  const cram = { id: 'thanksgiving-2026-11-29', name: 'Thanksgiving' };
+
+  it("puts a running cram's step right after reviews, opening the cram", () => {
+    const items = planDay(prefs(), { ...OFFER, cram }, 0);
+    expect(items.map((i) => i.kind).slice(0, 2)).toEqual(['reviews', 'cram']);
+    expect(items[1]).toMatchObject({ title: 'Cram: Thanksgiving', ref: cram.id });
+  });
+
+  it('keeps the cram and grammar due when reviews fill the time', () => {
+    const items = planDay(prefs({ minutes: 15 }), { ...OFFER, due: 500, cram, grammar: { points: 3 } }, 0);
+    expect(items.map((i) => i.kind)).toEqual(['reviews', 'cram', 'grammar']);
+    expect(items[2]).toMatchObject({ title: 'Grammar due', detail: '3 points', minutes: 3 });
+  });
+
+  it('puts grammar due last, and leaves out either when turned off or there is none', () => {
+    expect(planDay(prefs(), { ...OFFER, grammar: { points: 1 } }, 0).at(-1)).toMatchObject({ kind: 'grammar', detail: '1 point' });
+    expect(planDay(prefs(), { ...OFFER, grammar: { points: 0 } }, 0).some((i) => i.kind === 'grammar')).toBe(false);
+    const off = prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, cram: false, grammar: false } });
+    expect(planDay(off, { ...OFFER, cram, grammar: { points: 2 } }, 0).some((i) => i.kind === 'cram' || i.kind === 'grammar')).toBe(false);
+  });
+
+  it('reads settings saved before the two kinds existed as both on', () => {
+    expect(parsePlanPrefs(JSON.stringify({ on: true, kinds: { read: false } })).kinds).toMatchObject({ read: false, cram: true, grammar: true });
+  });
+});

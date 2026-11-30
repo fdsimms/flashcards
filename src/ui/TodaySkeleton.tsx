@@ -56,7 +56,6 @@ export function TodaySkeleton() {
                   ))}
                 </Group>
           )}
-          extras={null}
         />
       </Pulse>
     </ScrollView>

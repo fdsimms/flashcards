@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { PlanItem } from '../tools/plan';
 import { haptic } from './haptics';
-import { Card, Divider, ErrorNote, Icon, Tappable } from './kit';
+import { Button, Card, Divider, ErrorNote, Help, Icon, Tappable } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 import type { useTodayPlan } from './useTodayPlan';
 
@@ -11,6 +11,7 @@ type Plan = ReturnType<typeof useTodayPlan>;
 
 const ICONS: Record<PlanItem['kind'], React.ComponentProps<typeof Icon>['name']> = {
   reviews: 'arrow.triangle.2.circlepath',
+  cram: 'calendar',
   new: 'sparkles',
   read: 'book',
   watch: 'play.rectangle',
@@ -18,13 +19,14 @@ const ICONS: Record<PlanItem['kind'], React.ComponentProps<typeof Icon>['name']>
   drill: 'checklist',
   speak: 'bubble.left.and.bubble.right',
   write: 'square.and.pencil',
+  grammar: 'text.book.closed',
 };
 
 /**
  * Today's plan at the top of Today (src/tools/plan.ts): the day's items in one language, each ticked
  * off as it's done wherever it's done, the minutes done of those planned, and the week's dots. A tap
- * opens the item; the gear opens its settings. In place of Daily extras' strip, whose drills are one
- * kind of item here.
+ * opens the item; the gear opens its settings. Today's one list: it took the place of Daily extras'
+ * strip, the cram's own card and the grammar strip, which are items here.
  */
 export function TodayPlanCard({ plan }: { plan: Plan }) {
   const c = useTheme();
@@ -78,6 +80,36 @@ export function TodayPlanCard({ plan }: { plan: Plan }) {
           </View>
         ))}
       </View>
+      {problem ? <ErrorNote message={problem} /> : null}
+    </Card>
+  );
+}
+
+/**
+ * The end of a review: the plan's next item not done yet, past reviews and new words, with a button
+ * that opens it, as its row on Today does. Nothing when the plan is off or everything in it is done.
+ */
+export function PlanNextCard({ plan }: { plan: Plan }) {
+  const c = useTheme();
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const item = plan.on ? plan.next : undefined;
+  if (!item) return null;
+  const go = async () => {
+    if (busy) return;
+    haptic.tap();
+    setBusy(true);
+    setProblem(await plan.open(item));
+    setBusy(false);
+  };
+  return (
+    <Card style={{ alignSelf: 'stretch', borderColor: c.accent, marginTop: space.m }}>
+      <Text style={{ ...type.overline, color: c.accent }}>{`Next in today's plan · ${plan.languageName}`}</Text>
+      <View style={{ gap: space.xs }}>
+        <Text style={{ ...type.headline, color: c.text }}>{item.title}</Text>
+        {item.detail ? <Help>{`${item.detail}. About ${item.minutes} min.`}</Help> : <Help>{`About ${item.minutes} min.`}</Help>}
+      </View>
+      <Button label="Start" onPress={go} busy={busy} />
       {problem ? <ErrorNote message={problem} /> : null}
     </Card>
   );

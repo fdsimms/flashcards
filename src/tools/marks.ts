@@ -50,7 +50,7 @@ export function recordMark(marks: Marks, list: string, patterns: string[], right
   return next;
 }
 
-/** The misses a tool and language's patterns still count, in all: what Daily extras (extras.ts) reads to see where practice is needed most. */
+/** The misses a tool and language's patterns still count, in all: what Today's plan's drill (extras.ts) reads to see where practice is needed most. */
 export function liveMisses(tallies: Record<string, Tally> | undefined, now: number): number {
   let misses = 0;
   for (const t of Object.values(tallies ?? {})) if (live(t, now)) misses += t.misses;

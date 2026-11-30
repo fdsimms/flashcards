@@ -515,24 +515,39 @@ everyday speech they make up, and the trend.
 Decided 28 November 2026, the owner choosing from a mock with each recommendation picked. A card at the
 top of Today (`TodayPlanCard.tsx`, `useTodayPlan.ts`; the planning in `src/tools/plan.ts`) with a few
 things for the day, in one language, sized to the time set (Settings, Today's plan: 15, 30, 45 or 60
-minutes, 30 by default).
+minutes, 30 by default). **Since 30 November 2026 it is Today's one list** (the owner's choice from a
+mock, after an audit found four places on Today each saying what to do): Daily extras, the cram's own
+card and the grammar strip were folded into it, below.
 
-- **Reviews first, then new words, one thing to take in and one to produce.** When reviews would fill the
-  time, the plan is reviews alone and new words wait. Taking in is a shelf text nearest 95% known, a video
-  or podcast on the Your texts row, or a Your words lesson; producing is Daily extras' drill for the
-  language (first when something in it was missed lately), a Situations scene or a journal entry. Each
-  takes its turn day by day (`dayNumberOf`), among those on offer and turned on.
+- **Reviews first, then a cram's step, new words, one thing to take in, one to produce, and grammar due.**
+  When reviews would fill the time, new words and the rest wait, but a cram's step and the grammar points
+  due are kept, since they're due like reviews. Taking in is a shelf text nearest 95% known, a video or
+  podcast on the Your texts row, or a Your words lesson; producing is the drill missed most in the
+  language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
+  a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
+  Quiet mode), a Situations scene or a journal entry. Each takes its turn day by day (`dayNumberOf`),
+  among those on offer and turned on.
+- **A cram's step is an item** while a cram in the day's language runs or waits to be finished (the
+  soonest): "Cram: name", whose line is the cram's own Next step (`cramNextStep`, `cramStepText`, as its
+  page and card say it) and its day, opening the cram. It's done when the cram's step for today is.
+  That cram has no card of its own on Today (`CramCards`' `exceptId`); a cram in another language, or
+  any cram with the plan off, keeps its card. A cram started during the day makes the plan again
+  (`SavedPlan.cram`).
+- **Grammar due is an item**: the points due today in the language (`useGrammarDueState`), opening
+  Practice, Grammar, done once none are left. Other languages' points are in Practice, Grammar.
 - **One language a day:** the one with the most due, then new, among the decks Read & Listen knows the
   language of, or always one chosen. Without Read & Listen's deck settings there's no plan.
 - **Kept for the day once made** (`SavedPlan`), so done items stay listed, and made again for a new
-  study day, language or length.
+  study day, language, length or cram.
 - **Ticked off from what Franki records, wherever it's done:** reviews and new words when the deck has
-  none left; a text or a video or episode by Daily extras' reads (Watch's Finished counts now too); a
+  none left; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too); a
   drill by its five answers; a lesson heard, a scene finished and an entry checked or held by the plan's
   own record (`recordPlanItem`, called from the lesson player, Situations and the journal). The week's
   dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
-- **It replaces Daily extras' list on Today**, which keeps only Grammar due while the plan shows; their
-  drills are one kind of item here, and the end-of-session card is unchanged. Nothing moves a schedule.
+- **Daily extras is gone** (30 November 2026): its strip, its settings page (languages taking turns,
+  focus languages) and its own day's list. What's left of it is `extras.ts`: the drill picking and the
+  record of what's done. The end of a review shows the plan's next item not done (`PlanNextCard`) in
+  place of Daily extras' card. Nothing moves a schedule.
 - **The week's focus takes the drill's place** (below, "Weekly review"): every day of the week it was
   chosen in, the producing slot is the focus's drill ("Focus: Endings"), and the card says the focus.
   It's ticked off once opened that day, since forms practice and the grammar tool keep no count the
