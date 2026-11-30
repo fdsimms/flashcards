@@ -5,7 +5,7 @@ import { studyDayStart } from '../core/day';
 import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
-import { setAsideOf, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
+import { setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
 import { isSettled } from '../core/progress';
 import type { Card, Note } from '../core/types';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
@@ -565,12 +565,42 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** A Thai play button: the phone's voice reads `text` (Anki's [anki:tts], so Anki on a computer reads it too). */
 const thaiSpeech = (text: string) => `<div>[anki:tts lang=th_TH]${esc(text)}[/anki:tts]</div>`;
 
+const TTS_DIV = /<div>\[anki:tts[^\]]*\][\s\S]*?\[\/anki:tts\]<\/div>/g;
+
+/** A skill card's Front with its [anki:tts] tags taken out. */
+export const withoutSkillTts = (front: string): string => front.replace(TTS_DIV, '');
+
 /**
- * A skill card's Front with its [anki:tts] tags taken out: how a card counts as already added
- * (`haveFronts`, and skills.py's `_have_fronts`), so audio added to a card later never makes the
- * deck's existing cards look missing and written a second time.
+ * How a skill card counts as already added (`haveFronts`, and skills.py's `front_key`): the text of the
+ * Front's first block, which is the thing the card is about (the letter, the noun, the step's title).
+ * Not the whole Front, so that restyling a card or rewording its question never makes the deck's existing
+ * cards look missing and written a second time, and not counting [anki:tts] tags either, so audio added
+ * to a card later doesn't. Every Front opens with that block, on its own, with no block inside it
+ * (`tests/tools/skills.test.ts` holds each language's keys to being unique).
  */
-export const skillFrontKey = (front: string): string => front.replace(/<div>\[anki:tts[^\]]*\][\s\S]*?\[\/anki:tts\]<\/div>/g, '');
+export const skillFrontKey = (front: string): string => {
+  const lead = withoutSkillTts(front).match(/^\s*<div[^>]*>([\s\S]*?)<\/div>/);
+  return (lead ? lead[1] : front).replace(/<[^>]+>/g, '').trim();
+};
+
+/**
+ * The look of a skill card's sides. A Basic note type carries the learner's own CSS and a card can't tell
+ * which theme it is shown in, so every value is inline and works on a light and a dark card: a neutral
+ * gray tint for a tile or a panel, and the text's own color dimmed for a quiet line.
+ */
+const NEUTRAL_TINT = 'rgba(128,128,128,.16)';
+const quiet = (html: string, extra = '', cls = '') => `<div${cls ? ` class="${cls}"` : ''} style="opacity:.65;font-size:.85em;${extra}">${html}</div>`;
+/** The thing a card asks about, large in a neutral tile, as the first block of its Front (it is the card's key). */
+const tile = (text: string, px: number) =>
+  `<div style="display:inline-block;min-width:${Math.round(px * 1.5)}px;padding:${Math.round(px * 0.2)}px ${Math.round(px * 0.4)}px;border-radius:${Math.round(px * 0.4)}px;background:${NEUTRAL_TINT};font-size:${px}px;line-height:1.2">${esc(text)}</div>`;
+/** A small label and the line that follows it, in a box: what the card asks, set apart from what it shows. */
+const askBox = (label: string, line: string) =>
+  `<div class="${SKILL_ASK_CLASS}" style="display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:${NEUTRAL_TINT}"><div style="opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${esc(label)}</div><div>${esc(line)}</div></div>`;
+/** A rounded pill, tinted with `color` where one is given: the answer's headline. */
+const pill = (text: string, color?: string) => {
+  const rgb = color && /^#[0-9a-f]{6}$/i.test(color) ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(',') : undefined;
+  return `<div><span style="display:inline-block;padding:6px 18px;border-radius:999px;background:${rgb ? `rgba(${rgb},.18)` : NEUTRAL_TINT};${color ? `color:${color};` : ''}font-weight:700;font-size:1.1em">${esc(text)}</span></div>`;
+};
 
 /** A Which word fits card's back on Anki on the computer, where there's no drill: each word's rule, to check a sentence against. Nothing for another step. */
 function contrastRules(step: DrillStep): string {
@@ -611,8 +641,8 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
       for (const c of CONSONANTS) {
         drafts.push({
           fields: {
-            Front: `<div style="font-size:64px">${esc(c.letter)}</div>${thaiSpeech(c.say)}<div>Which class?</div>`,
-            Back: `<div><b style="color:${CLASS_COLORS[c.cls]}">● ${CLASS_NAMES[c.cls]} class</b></div><div>${esc(c.name)} · ${esc(c.word)}, ${esc(c.meaning)}</div>`,
+            Front: `${tile(c.letter, 64)}${thaiSpeech(c.say)}${quiet('Which class?', 'font-size:1em;', SKILL_ASK_CLASS)}`,
+            Back: `${pill(`● ${CLASS_NAMES[c.cls]} class`, CLASS_COLORS[c.cls])}<div style="margin-top:10px"><b>${esc(c.name)}</b> · ${esc(c.word)}</div>${quiet(esc(c.meaning))}`,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::consonants`, lang],
           suspended: false,
@@ -626,8 +656,8 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const [sound, ...why] = vowelSteps(v);
         drafts.push({
           fields: {
-            Front: `<div style="font-size:64px">${esc(v.shown)}</div><div>Short or long?</div>`,
-            Back: `<div><b>${v.long ? 'Long' : 'Short'}</b></div><div>${esc(vowelSyllable(v))} · ${esc(sound)}</div>${thaiSpeech(v.example.text)}${why.length ? `<div>${esc(why.join(' '))}</div>` : ''}`,
+            Front: `${tile(v.shown, 64)}${quiet('Short or long?', 'font-size:1em;margin-top:8px;', SKILL_ASK_CLASS)}`,
+            Back: `${pill(v.long ? 'Long' : 'Short')}<div style="margin-top:10px">${esc(vowelSyllable(v))} · ${esc(sound)}</div>${thaiSpeech(v.example.text)}${why.length ? `<div>${esc(why.join(' '))}</div>` : ''}`,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::vowels`, lang],
           suspended: false,
@@ -642,10 +672,17 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
       counting.nouns.forEach((noun, i) => {
         const said = counting.say(i, 3).everyday;
         const rule = counting.rule(i, 3);
+        const counter = counting.counterWord?.(i);
+        const speaks = language === 'th';
+        // The rule is a sentence about this counter ("คน (khon) counts people.") and then the one about word order every noun shares: the
+        // first is the panel, in bold at the counter it opens with, and the second is a quiet line under it.
+        const [what, ...order] = rule ? rule.split(/(?<=\.) /) : [];
+        const whatHtml = what && counter && what.startsWith(counter) ? `<b>${esc(counter)}</b>${esc(what.slice(counter.length))}` : what ? esc(what) : '';
+        const ruleHtml = whatHtml ? `<div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:${NEUTRAL_TINT};text-align:left">${whatHtml}${order.length ? quiet(esc(order.join(' ')), 'margin-top:4px;font-size:.75em;') : ''}</div>` : '';
         drafts.push({
           fields: {
-            Front: `<div style="font-size:40px">${esc(noun.cue.text)}</div>${noun.cue.roman ? `<div>${esc(noun.cue.roman)}</div>` : ''}<div>${esc(noun.meaning)}</div><div>Which ${cls.one}? Say three of them.</div>`,
-            Back: `<div><b>${esc(said.text)}</b></div>${said.roman ? `<div>${esc(said.roman)}</div>` : ''}${rule ? `<div>${esc(rule)}</div>` : ''}`,
+            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${speaks ? thaiSpeech(noun.cue.text) : ''}${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', 'How do you say 3 of these?')}</div>`,
+            Back: `<div style="font-size:1.5em;font-weight:700">${esc(said.text)}</div>${speaks ? thaiSpeech(said.text) : ''}${said.roman ? quiet(esc(said.roman), 'font-size:1em;') : ''}${ruleHtml}`,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::classifiers`, lang],
           suspended: false,
@@ -681,6 +718,37 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
     }
   }
   return drafts;
+}
+
+/**
+ * The groups whose cards have been restyled since they were first written. Existing cards of these are
+ * rewritten to the current text (`skillUpgrades`), found by `skillFrontKey`, which is why restyling a front
+ * doesn't add the card a second time.
+ */
+export const UPGRADED_GROUPS: SkillGroup[] = ['consonants', 'vowels', 'classifiers'];
+
+/**
+ * The skill notes in `notes` of an upgraded group whose text is out of date, each with the fields it
+ * should have. A note with a recording in it (`[sound:...]`) is left alone, since rewriting the field would
+ * lose the file's place, and so is one whose first block was changed by hand (its key matches no card). An
+ * [anki:tts] tag the old card had and the new one doesn't is kept. Skills.py's `stale_notes` does the same.
+ */
+export function skillUpgrades(notes: Iterable<Note>): { note: Note; fields: { Front: string; Back: string } }[] {
+  const wanted = new Map<Language, Map<string, SkillDraft>>();
+  const out: { note: Note; fields: { Front: string; Back: string } }[] = [];
+  for (const note of notes) {
+    if (note.model !== SKILL_NOTE_TYPE || !note.tags.includes(SKILL_TAG) || drillOfTags(note.tags)) continue;
+    const lang = note.tags.find((t) => t.startsWith(`${SKILL_TAG}::lang::`))?.slice(`${SKILL_TAG}::lang::`.length);
+    const language = LANGUAGE_ORDER.find((l) => l === lang);
+    const { Front = '', Back = '' } = note.fields;
+    if (!language || /\[sound:/.test(Front + Back)) continue;
+    if (!wanted.has(language)) wanted.set(language, new Map(skillDrafts(language, LANGUAGES[language].name, UPGRADED_GROUPS).map((d) => [skillFrontKey(d.fields.Front), d])));
+    const draft = wanted.get(language)!.get(skillFrontKey(Front));
+    if (!draft || (withoutSkillTts(Front) === withoutSkillTts(draft.fields.Front) && Back === draft.fields.Back)) continue;
+    const kept = draft.fields.Front.includes('[anki:tts') ? '' : (Front.match(TTS_DIV) ?? []).join('');
+    out.push({ note, fields: { Front: draft.fields.Front + kept, Back: draft.fields.Back } });
+  }
+  return out;
 }
 
 /** The notes for the words the drill groups in `groups` need that the deck may lack (the months for dates, the number words for numbers...). The caller leaves out the ones it has. */

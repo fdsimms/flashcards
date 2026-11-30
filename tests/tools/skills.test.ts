@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
   CONTRAST_STEPS, FRAMES_STEPS, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
-  heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
+  heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
   formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail,
 } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
-import { LANGUAGE_ORDER } from '../../src/reader/languages';
+import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
 import { CLASS_COLORS } from '../../src/tools/thai/letters';
 import { stepNeeds } from '../../src/tools/skillWords';
 import { countEnding } from '../../src/tools/counting';
@@ -162,11 +162,44 @@ describe('skill cards in the collection', () => {
     expect(vowels.every((d) => !d.fields.Front.includes('[anki:tts') && d.fields.Back.includes('[anki:tts lang=th_TH]'))).toBe(true);
   });
 
-  it('counts a card as already added with or without its audio tag', () => {
+  it('counts a card as already added with or without its audio tag, and whatever it looks like', () => {
     const [ko] = skillDrafts('th', 'Thai', ['consonants']);
-    const old = '<div style="font-size:64px">ก</div><div>Which class?</div>';
-    expect(skillFrontKey(ko.fields.Front)).toBe(old);
-    expect(skillFrontKey(old)).toBe(old);
+    expect(skillFrontKey(ko.fields.Front)).toBe('ก');
+    expect(skillFrontKey(ko.fields.Front.replace(/<div>\[anki:tts[^\]]*\].*?\[\/anki:tts\]<\/div>/, ''))).toBe('ก');
+    // The first version of the card, before it was restyled, is the same card.
+    expect(skillFrontKey('<div style="font-size:64px">ก</div><div>Which class?</div>')).toBe('ก');
+  });
+
+  it('gives every card of a language its own key, so a restyled front never matches the wrong card', () => {
+    for (const language of LANGUAGE_ORDER) {
+      const keys = skillDrafts(language, LANGUAGES[language].name, skillGroups(language).map((g) => g.id)).map((d) => skillFrontKey(d.fields.Front));
+      expect(new Set(keys).size, language).toBe(keys.length);
+    }
+  });
+
+  it('rewrites a card from before the restyle to the current look, once', () => {
+    const [ko] = skillDrafts('th', 'Thai', ['consonants']);
+    const old = {
+      id: 'n1', deck: 'Thai::Skills', model: 'Basic', tags: ko.tags,
+      fields: { Front: '<div style="font-size:64px">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>', Back: '<div><b style="color:#3a9a96">● Middle class</b></div><div>old</div>' },
+    };
+    const [up] = skillUpgrades([old]);
+    expect(up.note.id).toBe('n1');
+    expect(up.fields).toEqual(ko.fields);
+    expect(skillUpgrades([{ ...old, fields: up.fields }])).toEqual([]);
+    // A card with a recording, or one whose first block was edited by hand, is left alone.
+    expect(skillUpgrades([{ ...old, fields: { ...old.fields, Back: '[sound:a.mp3]' } }])).toEqual([]);
+    expect(skillUpgrades([{ ...old, fields: { ...old.fields, Front: '<div>mine</div>' } }])).toEqual([]);
+  });
+
+  it('keeps the answer out of the question, and gives the classifier card sound on both sides', () => {
+    const [dek] = skillDrafts('th', 'Thai', ['classifiers']);
+    expect(dek.fields.Front).toContain('[anki:tts lang=th_TH]');
+    expect(dek.fields.Front).toContain('How do you say 3 of these?');
+    expect(dek.fields.Front).not.toContain('Say three of them');
+    expect(dek.fields.Back).toContain('[anki:tts lang=th_TH]');
+    // Japanese counters have no Thai voice to read them.
+    expect(skillDrafts('ja', 'Japanese', ['classifiers']).every((d) => !d.fields.Front.includes('[anki:tts'))).toBe(true);
   });
 
   it('gives each language its own first field, so the same step in two languages is two notes', () => {
@@ -405,7 +438,7 @@ describe('the five additions', () => {
     const groups = skillGroups;
     const th = drafts('th', 'Thai', ['classifiers']);
     expect(th.length).toBeGreaterThan(10);
-    expect(th[0].fields.Front).toContain('Which classifier?');
+    expect(th[0].fields.Front).toContain('How do you say 3 of these?');
     expect(th[0].tags).toContain('skill::classifiers');
     expect(groups('th').some((g) => g.id === 'classifiers')).toBe(true);
     expect(groups('ja').find((g) => g.id === 'classifiers')?.title).toBe('Counters');

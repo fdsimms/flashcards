@@ -4,6 +4,12 @@ import type { Card, DeckParams, Note } from './types';
 
 /** The tag every skill card's note carries (src/tools/skills.ts writes it). */
 export const SKILL_TAG = 'skill';
+/**
+ * The class of a skill card's question line or box (src/tools/skills.ts). On the answer side Franki's card page hides it:
+ * {{FrontSide}} repeats the whole question there, and the part that only says what to do is what pushes the answer below the fold.
+ * Anki on a computer doesn't know the class and shows it.
+ */
+export const SKILL_ASK_CLASS = 'skill-ask';
 /** The subdeck skill cards are written to, under the language deck (`<deck>::Skills`, src/tools/skills.ts). */
 export const SKILLS_SUBDECK = 'Skills';
 /** Whether a deck is a language deck's skills subdeck, which the Today tab never lists on its own account. */
