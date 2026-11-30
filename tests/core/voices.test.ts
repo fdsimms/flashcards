@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteType } from '../../src/core/types';
 import {
-  chosenVoice, deckLanguages, defaultRate, languageKey, OMNI_RATE, parseVoiceSettings, lineSpeech, tagSpeech, voiceQuality, voicesIn, wordSpeech,
+  ALL_LANGUAGES, chosenRate, chosenVoice, deckLanguages, defaultRate, languageKey, OMNI_RATE, parseVoiceSettings, lineSpeech, tagSpeech, voiceQuality, voicesIn, wordSpeech,
 } from '../../src/core/voices';
 import { omniNote } from '../support/fixtures';
 
@@ -102,5 +102,27 @@ describe('a line of conversation', () => {
   it('slowly is the speed times the slow factor, not the card default', () => {
     expect(lineSpeech(voices, {}, 'th-TH', 0.8).rate).toBe(0.8);
     expect(lineSpeech(voices, settings, 'es-MX', 0.8).rate).toBe(0.64);
+  });
+});
+
+describe('a speed chosen for every language', () => {
+  const all = { [ALL_LANGUAGES]: { rate: 0.7 } };
+
+  it("is the speed of a language that has none of its own, and a language's own outranks it", () => {
+    expect(chosenRate(all, 'th-TH')).toBe(0.7);
+    expect(chosenRate({ ...all, th: { rate: 1.2 } }, 'th-TH')).toBe(1.2);
+    expect(chosenRate({}, 'th')).toBeUndefined();
+  });
+
+  it('applies to words, lines and tts tags, but not to a speed a template names', () => {
+    expect(wordSpeech([], all, 'th-TH').rate).toBe(0.7);
+    expect(lineSpeech([], all, 'th-TH', 0.5).rate).toBe(0.35);
+    expect(tagSpeech([], all, { lang: 'th_TH', speed: 1, voices: [] } as never).rate).toBe(0.7);
+    expect(tagSpeech([], all, { lang: 'th_TH', speed: 1.5, voices: [] } as never).rate).toBe(1.5);
+  });
+
+  it('is kept when settings are read, and is never listed as a language', () => {
+    expect(parseVoiceSettings(JSON.stringify(all))).toEqual(all);
+    expect(deckLanguages([], [], all)).toEqual([]);
   });
 });
