@@ -23,6 +23,7 @@ from franki_reader.reader import (
     kanji_for,
     lemma_for,
     parts_for,
+    translit_for,
 )
 from franki_reader.routes.context import AppContext
 from franki_reader.routes.views import instant, rendered_text
@@ -243,11 +244,22 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.get("/api/words", dependencies=authed)
     async def words() -> list[dict[str, Any]]:
         language = engine.language()
-        lexicon = engine.snapshot(language)[1]
+        entries, lexicon = engine.snapshot(language)
         known = engine.meanings(language)
         marked = store.marked_words(engine.conn, language)
+        # Thai's romanization from the deck, which a compound's IPA put together from its parts is
+        # checked against, as the word's popup does (reader.word_out). Japanese reads by Sudachi here.
+        deck_translits = (
+            {e.text: e.translit for e in entries if e.translit} if language == "th" else {}
+        )
         pronounced = {
-            w.word: ipa_for(w.word, lexicon, None, engine.ai_ipa(language)) for w in marked
+            w.word: ipa_for(
+                w.word,
+                lexicon,
+                translit_for(w.word, {}, lexicon, deck_translits) if deck_translits else None,
+                engine.ai_ipa(language),
+            )
+            for w in marked
         }
         return [
             {

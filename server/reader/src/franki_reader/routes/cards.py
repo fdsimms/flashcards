@@ -45,7 +45,8 @@ class ConjugationsIn(BaseModel):
 class PronunciationIn(BaseModel):
     language: Code
     entry: str = Field(min_length=1, max_length=200)
-    # The note's KanaReading (Japanese only), which the IPA is written from; Sudachi's when empty.
+    # The note's KanaReading for Japanese, which the IPA is written from (Sudachi's when empty), and its
+    # Transliteration for Thai, which a compound's IPA put together from its parts is checked against.
     reading: str = Field(default="", max_length=200)
 
 
@@ -344,7 +345,8 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.post("/api/pronunciations", dependencies=authed)
     def pronunciations(body: PronunciationsIn) -> dict[str, list[dict[str, str] | None]]:
         """Each entry's IPA and where it's from (ipa.SOURCE_*), or None when there is none to show (a
-        phrase, a word the table lacks): the MCP's fill_pronunciation asks here. Reads only: it never
+        phrase, a word the table lacks, a Thai compound whose parts don't agree with its
+        romanization): the MCP's fill_pronunciation asks here. Reads only: it never
         asks Claude for a word's IPA, so it costs nothing, and uses the IPA Claude already wrote for texts."""
         found: list[dict[str, str] | None] = []
         for e in body.entries:

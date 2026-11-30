@@ -171,8 +171,9 @@ def word_out(
         "parts": None if gloss or is_name else parts_for(piece, lexicon, meanings),
         "lemma": lemma_for(piece, lexicon),
         "translit": translit,
-        # IPA, and where it's from ("wiktionary"; "rules" for Japanese's kana; "ai" for what Claude
-        # wrote where the table has none, `ai_ipa`); a name has one too.
+        # IPA, and where it's from ("wiktionary"; "rules" for Japanese's kana; "parts" for a Thai
+        # compound put together from its words' entries, checked against `translit`; "ai" for what
+        # Claude wrote where the table has none, `ai_ipa`); a name has one too.
         "ipa": ipa,
         "ipa_source": ipa_source,
         "stretch": (entry or piece) in (stretch or set()),

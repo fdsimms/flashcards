@@ -91,6 +91,16 @@ def tones_of_ipa(ipa: str) -> list[str] | None:
     return out or None
 
 
+def agrees(transliteration: str, ipa: str) -> bool:
+    """Whether a romanization and an IPA transcription say the same syllables with the same tones, one
+    for one: the strict check for IPA put together from a compound's parts (Read & Listen's ipa.py),
+    where a part read wrongly (a lone letter read as its name, a syllable Thai inserts between parts)
+    shows as a syllable too many or too few. False when either can't be read, so nothing unchecked passes."""
+    heard = tones_of_ipa(ipa)
+    written = tones_of(transliteration)
+    return heard is not None and bool(written) and written == heard
+
+
 def tone_mismatch(transliteration: str, ipa: str) -> tuple[list[str], list[str]] | None:
     """The tones the romanization marks and the tones the IPA gives, when they differ; None when they
     agree or can't be compared (no romanization yet). With the same number of syllables each is compared in turn. With a
