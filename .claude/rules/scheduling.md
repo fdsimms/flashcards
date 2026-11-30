@@ -203,14 +203,24 @@ every slot. Reviews and the preset's mix are untouched.
 
 **A cram moves due dates by itself, and only ever earlier** (`src/core/cram.ts`, Practice,
 Cram): until a running cram's day, a review of one of its words (or a day-long learning step) isn't
-put off past that day. Review
+put off past the day before it (`capTarget`; tomorrow for a cram tomorrow), so a word that lapses in
+its last review is seen again before the day. Review
 passes `capDays` to `review`, which shortens the interval after fuzz and balancing (so the buttons,
 the stored interval and the revlog agree), and `capCramCards` moves reviews already scheduled later
 with Set Due Date (memory state kept, a Manual revlog entry, as Anki writes; one at a time, and
 never a review with no last answer, whose memory state Set Due Date would make up). FSRS still sees the
 real time between reviews; it just gets one sooner. A cram's practice (any time, as often as wanted)
 is never a rating: its Missed it / Got it stay in the cram (`cramRound.ts` imports nothing that
-schedules, `tests/core/cramRound.test.ts`). **A new note joins only running crams in its own
+schedules, `tests/core/cramRound.test.ts`). **A cram's new words come first and are on top of the
+limit** (`cramNewCards`, `TreeQueueInput.cramNew`, required on `queueInput`): the first card of each
+unseen word is gathered ahead of every other new card and past the deck's daily limit, paced over the
+days left to introduce them (the day before the cram, so a word has a review before the day; a cram a
+day or two out takes them all now) and at most `CRAM_NEW_MAX_PER_DAY`. The cram's cards started today
+come off the count of new cards studied (`introducedTodayCards`), so they use none of the limit; a
+progress gate refuses them, as it does Custom Study's. The deck list and Review both pass it, a forecast passes
+`undefined`. **A word stops counting as solid after `SOLID_FRESH_DAYS` study days** (`practiceProgress`
+takes a clock), which a cram a couple of days out never sees: it is what gives a cram further out a
+refresher round before the day. **A new note joins only running crams in its own
 language** (`runningCramTags`, the note editor and Approve all), or a batch approved in one
 language lands in every running cram.
 

@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ScrollView, Text } from 'react-native';
 import {
-  cramLanguageOf, cramNextStep, cramNotes, cramTextTopic, daysUntil, lessonPhrases, fullDate, isAwaitingFinish, isRunning, lastDayToFinish, pendingRequests, practiceLabel, stageOf, textWords, withoutCapture, type Cram,
+  cramLanguageOf, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, pendingRequests, practiceLabel, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
 import { cramTextAbout } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
@@ -16,6 +16,8 @@ import { PRACTICE_PATH } from '../tabPaths';
 import { readable, space, type, useTheme } from '../theme';
 import { capCramCards, saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { StageTrack } from './CramBits';
+import { CramReadinessCard } from './CramReadiness';
+import { useCramIntroduced } from './useCramIntroduced';
 import { canListen, CramListen } from './CramListen';
 import { CramNext, openRehearsal } from './CramNext';
 
@@ -45,6 +47,7 @@ export function CramPage(props: {
   const collection = useCollection(repo);
   const cram = crams.find((x) => x.id === id);
   const notes = useMemo(() => (cram ? cramNotes(cram, collection.notes) : []), [cram, collection.notes]);
+  const introduced = useCramIntroduced(repo, collection.cards, now, H);
   const [capProblem, setCapProblem] = useState<string>();
   const [problem, setProblem] = useState<string>();
 
@@ -71,7 +74,9 @@ export function CramPage(props: {
   const phrases = cram.phrases ?? [];
   const questions = cram.questions ?? [];
   const pending = pendingRequests(cram, notes);
-  const step = cramNextStep(cram, ids, now, H, { canListen: canListen(api, cram, notes, language), canRehearse: !!api && !!language });
+  const clock = { now, dayStartsAtHour: H };
+  const starting = cramStarting(cram, collection.notes, collection.cards, introduced, clock);
+  const step = cramNextStep(cram, ids, now, H, { canListen: canListen(api, cram, notes, language, clock), canRehearse: !!api && !!language, newToStart: starting.offered });
   const when = cram.finishedAt ? 'Finished' : over ? 'Over' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
   const readerOff = 'Uses Read & Listen. Turn it on in Settings, Read & Listen.';
   const go = (pathname: string, params: Record<string, string> = {}) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id: cram.id, ...params } }); };
@@ -109,6 +114,7 @@ export function CramPage(props: {
         <PageTitle>{cram.name}</PageTitle>
         <Text style={{ ...type.subhead, color: c.textSecondary }}>{[`${when}, ${fullDate(cram)}`, language ? LANGUAGES[language].name : undefined].filter(Boolean).join(' · ')}</Text>
         {cram.finishedAt ? null : <StageTrack stage={stageOf(step)} />}
+        {running && ids.length ? <CramReadinessCard readiness={cramReadiness(cram, ids, starting.unseen, clock)} /> : null}
 
         <Box style={cram.finishedAt ? undefined : { borderColor: c.accent }}>
           {cram.finishedAt ? (
@@ -119,7 +125,7 @@ export function CramPage(props: {
           ) : (
             <>
               <Text style={{ ...type.overline, color: c.accentInk }}>Next</Text>
-              <CramNext repo={repo} api={api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} onPage />
+              <CramNext repo={repo} api={api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage />
             </>
           )}
         </Box>
@@ -149,10 +155,10 @@ export function CramPage(props: {
           <>
             <SectionTitle>More ways to practice</SectionTitle>
             <Group>
-              {anything && step.kind !== 'practice' && step.kind !== 'done' && !(step.kind === 'lesson' && step.practiceToo) ? (
-                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, phrases.length)} detail="Words you miss come first. Practicing here doesn't change your cards." onPress={() => go('/cram-round')} />
+              {anything && step.kind !== 'practice' && step.kind !== 'done' && !(step.kind === 'lesson' && step.practiceToo) && !(step.kind === 'start' && step.alsoPractice) ? (
+                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H }, phrases.length)} detail="Words you miss come first. Practicing here doesn't change your cards." onPress={() => go('/cram-round')} />
               ) : null}
-              {step.kind !== 'listen' ? <CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} first={!anything || step.kind === 'practice' || step.kind === 'done' || (step.kind === 'lesson' && !!step.practiceToo)} /> : null}
+              {step.kind !== 'listen' ? <CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} first={!anything || step.kind === 'practice' || step.kind === 'done' || (step.kind === 'lesson' && !!step.practiceToo) || (step.kind === 'start' && !!step.alsoPractice)} /> : null}
               <NavRow
                 icon={{ name: 'book', color: c.teal }}
                 label="Read a text"
@@ -166,7 +172,7 @@ export function CramPage(props: {
                   label="Rehearse"
                   detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : talks.length ? 'Claude asks about your talking points, and you try your answers.' : rehearsalWords.length ? `Talk it through with Claude, using ${rehearsalWords.length === 1 ? '1 word' : `${rehearsalWords.length} words`}.` : 'Talk it through with Claude.'}
                   disabled={!api || !language}
-                  onPress={() => { if (language) openRehearsal(router, repo, cram, notes, language, H); }}
+                  onPress={() => { if (language) openRehearsal(router, repo, cram, notes, language, { now, dayStartsAtHour: H }); }}
                 />
               ) : null}
               {step.kind !== 'lesson' ? (
@@ -177,7 +183,7 @@ export function CramPage(props: {
         ) : null}
 
         {problem ? <ErrorNote message={problem} /> : null}
-        {running ? <Help>{`These words come up for review by ${fullDate(cram).split(',')[0]}. After that, they go back to their usual schedule.`}</Help> : null}
+        {running ? <Help>{`These words come up for review by ${reviewByDay(cram, now, H)}. After that, they go back to their usual schedule.`}</Help> : null}
         {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. Words not checked off go into your next cram.`}</Help> : null}
       </ScrollView>
     </Screen>

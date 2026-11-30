@@ -253,7 +253,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
             <RegisterPicker own={register} settings={serverRegister} onChange={setRegister} />
           </Card>
         ) : null}
-        <Help>These words come up for review by the cram's day. After that, they go back to their usual schedule.</Help>
+        <Help>These words come up for review in time for the cram's day. After that, they go back to their usual schedule.</Help>
         {editing ? <Help>{`Its words have the tag ${cramTag(editing)} in Anki, so Claude can find them too.`}</Help> : null}
         {editing ? <Button variant="destructive" label="Delete cram" onPress={remove} disabled={busy} /> : null}
       </ScrollView>

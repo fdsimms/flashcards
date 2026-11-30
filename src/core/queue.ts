@@ -249,5 +249,16 @@ export function studiedToday(input: {
   return out;
 }
 
+/**
+ * The cards first answered today, on any device: what `studiedToday` counts as introduced, by card.
+ * A cram paces its new words by it (`cramNewCards`). Pass `reviews` and `revlog` from the start of the study day.
+ */
+export function introducedTodayCards(input: { cards: Card[]; reviews: ReviewLogEntry[]; revlog: RevlogRow[]; now: Date; dayStartsAtHour: number }): Set<string> {
+  const start = studyDayStart(input.now, input.dayStartsAtHour).getTime();
+  const out = new Set<string>();
+  for (const a of answersFrom(input)) if (!a.preview && a.wasNew && a.at.getTime() >= start) out.add(a.cardId);
+  return out;
+}
+
 /** A deck in the kept collection with its "studied today" counts, its subdecks' included, as Anki keeps them. */
 export interface AnkiDeckStudied { deck: string; introduced: number; reviewed: number }

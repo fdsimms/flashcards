@@ -2,6 +2,7 @@ import { NEW_PER_DAY, REVIEWS_PER_DAY } from './config';
 import { nextStudyDayStart, studyDayKey } from './day';
 import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder, isBehind, mix, REVIEW, sortNew, sortReviews, type SortContext } from './order';
 import { aspectPartners, groupPartners } from './aspectPairs';
+import type { CramNewCards } from './cram';
 import { boostCap, RELEASED_FIRST_PERCENT, releasedReverseCards, type Boost } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isListeningCard } from './quietMode';
@@ -178,6 +179,12 @@ export interface TreeQueueInput {
    * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room. Without it, nothing comes first.
    */
   releasedFirst?: Set<string>;
+  /**
+   * A running cram's new words (`cramNewCards`, set by `queueInput`): `first` are gathered ahead of every other
+   * new card and over the daily limit; `introduced` (the cram's cards started today) are left out of the new
+   * cards a deck counts as studied, so they're on top of the limit rather than using it up. Not under a progress gate.
+   */
+  cramNew?: CramNewCards;
 }
 
 function sumStudied(root: string, studied: Map<string, StudiedToday>): StudiedToday {
@@ -246,6 +253,15 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   if (input.vacation?.paused) return { due: [], fresh: [], order: [], main: [] };
 
   // ---- the limit tree ----
+  // The cram's cards started today, by the deck each is studied in, for the decks they count against.
+  const cramStartedBy = new Map<string, number>();
+  if (input.cramNew?.introduced.size) {
+    for (const [deck, cards] of input.cardsByDeck) {
+      const n = cards.filter((c) => input.cramNew!.introduced.has(c.id)).length;
+      if (n) cramStartedBy.set(deck, n);
+    }
+  }
+  const cramStarted = (d: string) => { let n = 0; for (const [deck, k] of cramStartedBy) if (isInDeck(deck, d)) n += k; return n; };
   const top = input.applyAllParentLimits ? deckLineage(root)[0] : root;
   const active = [...input.cardsByDeck.keys()].filter((d) => isInDeck(d, root));
   const nodeDecks = new Set<string>();
@@ -259,12 +275,14 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
     } else {
       const limits = input.limitsFor(d);
       const done = sumStudied(d, input.studiedByDeck);
+      // A cram's words started today are on top of the limit (`cramNew`), so they don't count as used.
+      const introduced = Math.max(0, done.introduced - cramStarted(d));
       let review = limits.reviewsPerDay - done.reviewed;
-      let fresh = limits.newPerDay - done.introduced;
+      let fresh = limits.newPerDay - introduced;
       // Under a progress gate, the gate (on the gated deck, within its own daily limit) or nothing (below it) replaces the daily new limit.
       if (gatedAt(d)) fresh = gateBudget(d, input) ?? Number.POSITIVE_INFINITY;
       if (cap) {
-        review -= done.introduced;
+        review -= introduced;
         fresh = Math.min(fresh, review);
       }
       node = { review: Math.max(0, review), new: Math.max(0, fresh), capNewToReview: cap };
@@ -358,16 +376,23 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   };
   // Tagged cards first: gathered ahead of the rest, up to a share of the room the limits leave,
   // so they use the same limits and a boosted card that doesn't fit waits in line like any other.
+  // A running cram's new words come before all of those, over the limit, so they're known by its day (`cramNewCards`).
+  // They take no room (their answers are taken back out of the count above), still bury their siblings as any card does,
+  // and stay out from under a progress gate, which refuses extra new cards.
+  const cramPicked = previewDeck || rootFiltered || !input.cramNew?.first.size ? []
+    : newCards.filter((c) => input.cramNew!.first.has(c.id) && !gatedAt(deckOfCard.get(c.id)!) && !heldBack(c, 'new'));
+  const cramNew = sortNew(cramPicked, order.newSortOrder, ctx);
+  const cramIds = new Set(cramNew.map((c) => c.id));
   const boost = previewDeck ? undefined : input.boostFor?.(root);
-  const boosted = boost ? newCards.filter((c) => boost.noteIds.has(c.noteId)) : [];
+  const boosted = boost ? newCards.filter((c) => boost.noteIds.has(c.noteId) && !cramIds.has(c.id)) : [];
   const newRoom = nodes.get(root)!.new;
   const boostedNew = boosted.length ? gatherFresh(boosted, boostCap(boost!.percent, newRoom)) : [];
   // Then the reverse and listening cards of words already started (`releasedReverseCards`), up to their share of the
   // room, so they don't wait behind every new word in the next tier or deck while the daily limit is small.
   const boostedIds = new Set(boostedNew.map((c) => c.id));
-  const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id));
+  const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id) && !cramIds.has(c.id));
   const releasedNew = released.length ? gatherFresh(released, boostCap(RELEASED_FIRST_PERCENT, newRoom)) : [];
-  const firstNew = [...boostedNew, ...releasedNew];
+  const firstNew = [...cramNew, ...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
   const gatheredNew = previewDeck ? [] : [...firstNew, ...gatherFresh(newCards.filter((c) => !firstIds.has(c.id)))];
   // Aspect pairs start together: a new card's partner (the same kind, also new, not left out by a hold or a bury) joins it.
@@ -458,6 +483,12 @@ export function queueInput(a: {
   boostFor?: (root: string) => Boost | undefined;
   /** Vacation mode's setting (`VacationPrefs`), resolved here so the deck list and the review screen both apply it. */
   vacation?: VacationPrefs;
+  /**
+   * A running cram's new words (`cramNewCards`), or undefined where there is no cram to account for (a forecast).
+   * Required, so every caller decides: one that leaves it out offers a deck's new cards in a different order and
+   * count than the review screen's.
+   */
+  cramNew: CramNewCards | undefined;
   /** Study each subdeck in one stretch (`DeckSettings.batchBySubdeck`, read for the deck being opened). */
   batchBySubdeck?: boolean;
 }): TreeQueueInput {
@@ -491,6 +522,7 @@ export function queueInput(a: {
     batchBySubdeck: a.batchBySubdeck,
     partnerOf: aspectPartners(a.notes),
     releasedFirst: releasedReverseCards(a.cards, a.notes),
+    cramNew: a.cramNew,
   };
 }
 

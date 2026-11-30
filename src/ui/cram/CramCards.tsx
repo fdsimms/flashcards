@@ -3,15 +3,16 @@ import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { studyDayKey } from '../../core/day';
 import type { NoteStore } from '../../anki/noteService';
-import { cramLanguageOf, cramNextStep, cramNotes, dayName, isAwaitingFinish, isDismissedToday, isRunning, type Cram } from '../../core/cram';
+import { dayName, isAwaitingFinish, isDismissedToday, isRunning, type Cram } from '../../core/cram';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { useApp } from '../AppContext';
 import { Card, CloseButton, Icon } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
-import { canListen } from './CramListen';
+import { cramStepNow } from './cramStepNow';
 import { CramNext } from './CramNext';
+import { useCramIntroduced } from './useCramIntroduced';
 
 /**
  * Today's cards for crams (src/core/cram.ts), under the day's count: one for each running cram, and
@@ -34,11 +35,14 @@ function CramCard({ repo, cram, now, dayStartsAtHour: H }: { repo: NoteStore; cr
   const router = useRouter();
   const { reader } = useApp();
   const collection = useCollection(repo);
-  const notes = useMemo(() => cramNotes(cram, collection.notes), [cram, collection.notes]);
   const dismiss = () => { saveCram(repo, { ...cram, dismissedOn: studyDayKey(now, H) }).catch(() => undefined); };
   const open = () => { haptic.tap(); router.push({ pathname: '/cram', params: { id: cram.id } }); };
-  const language = collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
-  const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language), canRehearse: !!reader.api && !!language });
+  const introduced = useCramIntroduced(repo, collection.cards, now, H);
+  const { step, words: notes, language: known, starting } = useMemo(
+    () => cramStepNow(cram, collection.notes, collection.cards, introduced, reader.api, { now, dayStartsAtHour: H }),
+    [cram, collection.notes, collection.cards, introduced, reader.api, now, H],
+  );
+  const language = collection.loaded ? known : undefined;
   return (
     <Card style={{ borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
@@ -51,7 +55,7 @@ function CramCard({ repo, cram, now, dayStartsAtHour: H }: { repo: NoteStore; cr
         </HoverPressable>
         <CloseButton label={`Dismiss ${cram.name} until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
       </View>
-      {collection.loaded ? <CramNext repo={repo} api={reader.api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} onPage={false} /> : null}
+      {collection.loaded ? <CramNext repo={repo} api={reader.api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage={false} /> : null}
     </Card>
   );
 }

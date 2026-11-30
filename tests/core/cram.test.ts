@@ -6,12 +6,15 @@ import {
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
 } from '../../src/core/cram';
 import { makeCards } from '../../src/core/cards';
+import { capTarget, CRAM_NEW_MAX_PER_DAY, cramNewCards, cramReadiness, cramStarting, readinessText, reviewByDay, SOLID_FRESH_DAYS } from '../../src/core/cram';
 import type { Card, Note } from '../../src/core/types';
 import { omniNote } from '../support/fixtures';
 
 const H = 4;
 // Wednesday, Nov 18 2026, 9 AM.
 const WED = new Date(2026, 10, 18, 9);
+/** The moment the practice functions read freshness from: the same morning the test passes are made. */
+const CLOCK = { now: WED, dayStartsAtHour: H };
 
 const cram = (over: Partial<Cram> = {}): Cram => ({
   id: 'thai-lesson-2026-11-20', name: 'Thai lesson', date: '2026-11-20', createdAt: new Date(2026, 10, 18, 8).toISOString(), addNew: true, rounds: [], ...over,
@@ -74,36 +77,36 @@ describe('the cram day', () => {
 describe('practice', () => {
   it('can start any time, as often as wanted: the words not solid yet, else all of them', () => {
     const ids = ['a', 'b', 'c'];
-    expect(practiceWords(cram(), ids)).toEqual(ids);
-    expect(practiceLabel(cram(), ids)).toBe('Practice 3 words');
-    expect(practiceSummary(cram(), ids)).toBe('Not practiced yet.');
+    expect(practiceWords(cram(), ids, CLOCK)).toEqual(ids);
+    expect(practiceLabel(cram(), ids, CLOCK)).toBe('Practice 3 words');
+    expect(practiceSummary(cram(), ids, CLOCK)).toBe('Not practiced yet.');
     // Three passes in an hour: nothing waits between them.
     const three = cram({
       rounds: [round(new Date(2026, 10, 18, 8), ids, ['a']), round(new Date(2026, 10, 18, 8, 20), ids, ['a', 'b']), round(new Date(2026, 10, 18, 8, 40), ['a', 'b'], ['a'])],
     });
     // c was got the first time in both passes it was in; b only in the last, so it isn't solid yet.
-    expect(practiceProgress(three, ids)).toEqual({ solid: ['c'], toGo: ['a', 'b'] });
-    expect(practiceWords(three, ids)).toEqual(['a', 'b']);
-    expect(practiceLabel(three, ids)).toBe('Practice 2 words');
-    expect(practiceSummary(three, ids)).toBe('1 of 3 words solid.');
+    expect(practiceProgress(three, ids, CLOCK)).toEqual({ solid: ['c'], toGo: ['a', 'b'] });
+    expect(practiceWords(three, ids, CLOCK)).toEqual(['a', 'b']);
+    expect(practiceLabel(three, ids, CLOCK)).toBe('Practice 2 words');
+    expect(practiceSummary(three, ids, CLOCK)).toBe('1 of 3 words solid.');
     const all = withRound(withRound(three, round(WED, ['a', 'b'], [])), round(WED, ['a'], []));
-    expect(practiceWords(all, ids)).toEqual(ids);
-    expect(practiceLabel(all, ids)).toBe('Practice all 3 again');
-    expect(practiceSummary(cram(), [])).toBe('No words yet.');
+    expect(practiceWords(all, ids, CLOCK)).toEqual(ids);
+    expect(practiceLabel(all, ids, CLOCK)).toBe('Practice all 3 again');
+    expect(practiceSummary(cram(), [], CLOCK)).toBe('No words yet.');
     // A cram with phrases and no words says so on every screen that shows the line (Today, the list, the cram).
-    expect(practiceSummary({ ...cram(), phrases: [{ text: 'Dzień dobry', english: 'Good morning' }] }, [])).toBe('1 phrase.');
+    expect(practiceSummary({ ...cram(), phrases: [{ text: 'Dzień dobry', english: 'Good morning' }] }, [], CLOCK)).toBe('1 phrase.');
   });
   it(`takes ${SOLID_PASSES} clean passes in a row to count a word as solid`, () => {
     expect(SOLID_PASSES).toBe(2);
-    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], [])] }), ['a']).solid).toEqual([]);
-    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], []), round(WED, ['a'], [])] }), ['a']).solid).toEqual(['a']);
+    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], [])] }), ['a'], CLOCK).solid).toEqual([]);
+    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], []), round(WED, ['a'], [])] }), ['a'], CLOCK).solid).toEqual(['a']);
     // A miss in the latest pass undoes it, and so does one in the pass before.
-    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], []), round(WED, ['a'], []), round(WED, ['a'], ['a'])] }), ['a']).solid).toEqual([]);
-    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], ['a']), round(WED, ['a'], [])] }), ['a']).solid).toEqual([]);
+    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], []), round(WED, ['a'], []), round(WED, ['a'], ['a'])] }), ['a'], CLOCK).solid).toEqual([]);
+    expect(practiceProgress(cram({ rounds: [round(WED, ['a'], ['a']), round(WED, ['a'], [])] }), ['a'], CLOCK).solid).toEqual([]);
   });
   it('counts a word added after the last pass as still to go', () => {
     const c = cram({ rounds: [round(WED, ['a'], []), round(WED, ['a'], [])] });
-    expect(practiceProgress(c, ['a', 'new'])).toEqual({ solid: ['a'], toGo: ['new'] });
+    expect(practiceProgress(c, ['a', 'new'], CLOCK)).toEqual({ solid: ['a'], toGo: ['new'] });
   });
   it('names a cram started without a topic after the theme it takes, and asks for free ideas until then', () => {
     const talk = { title: 'My weekend at the beach', questions: [] };
@@ -289,8 +292,10 @@ describe('suggestions for a new cram', () => {
 
 describe('the review cap', () => {
   const tagged = note('a', ['cram::thai-lesson-2026-11-20']);
-  it("is the days until the earliest running cram's day, from tomorrow on", () => {
-    expect(capDays([cram()], tagged, WED, H)).toBe(2);
+  it("is the days until the day before the earliest running cram's day, never less than tomorrow", () => {
+    // The cram is Friday: two days from Wednesday, so reviews are due by Thursday.
+    expect(capDays([cram()], tagged, WED, H)).toBe(1);
+    expect(capDays([cram({ date: '2026-11-22' })], tagged, WED, H)).toBe(3);
     expect(capDays([cram(), cram({ id: 'thai-lesson-2026-11-20', date: '2026-11-19' })], tagged, WED, H)).toBe(1);
     expect(capDays([cram()], note('b', []), WED, H)).toBeUndefined();
     expect(capDays([cram()], tagged, new Date(2026, 10, 20, 9), H)).toBeUndefined();
@@ -304,15 +309,16 @@ describe('the review cap', () => {
   };
   it('finds reviews scheduled after the day, and nothing else', () => {
     const late = reviewCard('late', 'a', new Date(2026, 10, 25, 9));
-    const onDay = reviewCard('onDay', 'a', new Date(2026, 10, 21, 2)); // 2 AM on the 21st is still the 20th's study day
+    const onDay = reviewCard('onDay', 'a', new Date(2026, 10, 21, 2)); // 2 AM on the 21st is still the 20th's study day: the lesson's own, one past Thursday's cap
+    const thursday = reviewCard('thursday', 'a', new Date(2026, 10, 19, 9)); // already due by the day before
     const other = reviewCard('other', 'b', new Date(2026, 10, 25, 9));
     const suspended = reviewCard('susp', 'a', new Date(2026, 10, 25, 9), { suspended: true });
     const filtered = reviewCard('filt', 'a', new Date(2026, 10, 25, 9), { filteredDeck: 'Custom Study Session' });
     const neverAnswered = reviewCard('never', 'a', new Date(2026, 10, 25, 9));
     neverAnswered.sched.lastReview = null;
     const [fresh] = makeCards(omniNote(), WED);
-    const plan = cardsToCap([cram()], [tagged, note('b', [])], [late, onDay, other, suspended, filtered, neverAnswered, { ...fresh, noteId: 'a' }], WED, H);
-    expect([...plan.entries()].map(([d, cs]) => [d, cs.map((c) => c.id)])).toEqual([[2, ['late']]]);
+    const plan = cardsToCap([cram()], [tagged, note('b', [])], [late, onDay, thursday, other, suspended, filtered, neverAnswered, { ...fresh, noteId: 'a' }], WED, H);
+    expect([...plan.entries()].map(([d, cs]) => [d, cs.map((c) => c.id)])).toEqual([[1, ['late', 'onDay']]]);
   });
 });
 
@@ -414,7 +420,7 @@ describe('talking points', () => {
     const notes = ['a', 'b', 'c', 'd'].map((id) => thai(id, id));
     const c = cram({ rounds: [round(WED, ['a', 'b', 'c', 'd'], ['c']), round(WED, ['a', 'b', 'c', 'd'], ['d'])] });
     // a and b were got twice (solid), c was missed once and got since (not solid), d was missed last.
-    expect(practiceOrder(c, notes).map((n) => n.id)).toEqual(['d', 'c', 'a', 'b']);
+    expect(practiceOrder(c, notes, CLOCK).map((n) => n.id)).toEqual(['d', 'c', 'a', 'b']);
   });
   it("teaches each talking point's first line to say, first answer and first question, then the rest, up to the limit", () => {
     const c = cram({ themes: [talk('A'), talk('B')] });
@@ -428,7 +434,7 @@ describe('talking points', () => {
   it("makes Listen's lesson from the talking points' lines, then the shakiest words, within the limit", () => {
     const notes = Array.from({ length: 14 }, (_, i) => thai(`n${i}`, `w${i}`));
     const c = cram({ themes: [talk('A')], rounds: [round(WED, ['n0', 'n13'], ['n13'])] });
-    const got = cramLessonPhrases(c, notes, 'th');
+    const got = cramLessonPhrases(c, notes, 'th', CLOCK);
     expect(got.lines).toEqual(['A say 1', 'A answer 1', 'A ask 1', 'A say 2', 'A answer 2']);
     expect(got.noteIds[0]).toBe('n13');
     expect(got.phrases).toHaveLength(15);
@@ -484,9 +490,9 @@ describe('a talking point kept with a story', () => {
 describe('cramNextStep', () => {
   // The cram is on Friday 20 November; the study day starts at 4.
   const H = 4;
-  const all = { canListen: true, canRehearse: true };
+  const all = { canListen: true, canRehearse: true, newToStart: 0 };
   const on = (day: number, hour = 10) => new Date(2026, 10, day, hour);
-  const solid = (ids: string[]) => [round(on(10), ids), round(on(11), ids)];
+  const solid = (ids: string[]) => [round(on(16), ids), round(on(17), ids)];
   it('asks to plan a cram with nothing in it', () => {
     expect(cramNextStep(cram(), [], on(16), H, all)).toEqual({ kind: 'plan' });
     expect(cramNextStep(cram({ phrases: [{ text: 'x', english: 'x' }] }), [], on(16), H, all).kind).toBe('practice');
@@ -511,9 +517,9 @@ describe('cramNextStep', () => {
   });
   it('falls back to what Read & Listen offers, and to practice without it', () => {
     const c = cram({ rounds: solid(['a']) });
-    expect(cramNextStep(c, ['a'], on(19), H, { canListen: true, canRehearse: false }).kind).toBe('listen');
-    expect(cramNextStep(c, ['a'], on(18), H, { canListen: false, canRehearse: true }).kind).toBe('rehearse');
-    expect(cramNextStep(c, ['a'], on(18), H, { canListen: false, canRehearse: false })).toEqual({ kind: 'done', tomorrow: 'practice' });
+    expect(cramNextStep(c, ['a'], on(19), H, { canListen: true, canRehearse: false, newToStart: 0 }).kind).toBe('listen');
+    expect(cramNextStep(c, ['a'], on(18), H, { canListen: false, canRehearse: true, newToStart: 0 }).kind).toBe('rehearse');
+    expect(cramNextStep(c, ['a'], on(18), H, { canListen: false, canRehearse: false, newToStart: 0 })).toEqual({ kind: 'done', tomorrow: 'practice' });
   });
   it('starts the lesson on the day, with practice beside it while words are to go', () => {
     expect(cramNextStep(cram(), ['a'], on(20), H, all)).toEqual({ kind: 'lesson', practiceToo: true });
@@ -529,13 +535,13 @@ describe('cramNextStep', () => {
 describe('the Next card', () => {
   it('says what each step asks for', () => {
     const c = cram({ themes: [talk('Race day')] });
-    expect(cramStepText({ kind: 'plan' }, c, [], 'Thai')).toMatchObject({ headline: 'Plan the lesson', action: 'Plan' });
-    expect(cramStepText({ kind: 'practice' }, c, ['a', 'b'], 'Thai')).toMatchObject({ headline: 'Practice 2 words', action: 'Practice' });
-    expect(cramStepText({ kind: 'listen' }, c, ['a'], 'Thai').action).toBeUndefined();
-    expect(cramStepText({ kind: 'rehearse' }, c, ['a'], 'Thai').help).toBe('Claude asks about Race day, and you try your answers.');
-    expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai')).toMatchObject({ help: '1 talking point, 1 word.', action: 'Start the lesson', secondary: 'Practice 1 word' });
-    expect(cramStepText({ kind: 'lesson', practiceToo: false }, c, ['a'], 'Thai').secondary).toBeUndefined();
-    expect(cramStepText({ kind: 'done', tomorrow: 'rehearse' }, c, ['a'], 'Thai')).toMatchObject({ help: 'Tomorrow: Rehearse with Claude.', secondary: 'Practice again' });
+    expect(cramStepText({ kind: 'plan' }, c, [], 'Thai', CLOCK)).toMatchObject({ headline: 'Plan the lesson', action: 'Plan' });
+    expect(cramStepText({ kind: 'practice' }, c, ['a', 'b'], 'Thai', CLOCK)).toMatchObject({ headline: 'Practice 2 words', action: 'Practice' });
+    expect(cramStepText({ kind: 'listen' }, c, ['a'], 'Thai', CLOCK).action).toBeUndefined();
+    expect(cramStepText({ kind: 'rehearse' }, c, ['a'], 'Thai', CLOCK).help).toBe('Claude asks about Race day, and you try your answers.');
+    expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: '1 talking point, 1 word.', action: 'Start the lesson', secondary: 'Practice 1 word' });
+    expect(cramStepText({ kind: 'lesson', practiceToo: false }, c, ['a'], 'Thai', CLOCK).secondary).toBeUndefined();
+    expect(cramStepText({ kind: 'done', tomorrow: 'rehearse' }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: 'Tomorrow: Rehearse with Claude.', secondary: 'Practice again' });
   });
   it('counts what the lesson holds', () => {
     expect(lessonContents({ themes: [talk('A')], questions: [{ id: 'q', text: 'x' }], phrases: [{ text: 'p', english: 'p' }] }, 3, 'Thai')).toBe('1 talking point, 1 question about Thai, 1 phrase, 3 words.');
@@ -543,5 +549,129 @@ describe('the Next card', () => {
   });
   it('puts each step in its stage', () => {
     expect(['plan', 'practice', 'listen', 'rehearse', 'done', 'lesson', 'finish'].map((kind) => stageOf({ kind } as never))).toEqual(['plan', 'prepare', 'prepare', 'prepare', 'prepare', 'lesson', 'wrap']);
+  });
+});
+
+describe('capTarget', () => {
+  it('is the day before the cram, and tomorrow for a cram tomorrow', () => {
+    expect([1, 2, 3, 7].map(capTarget)).toEqual([1, 1, 2, 6]);
+  });
+  it("names the weekday the page says words come up by", () => {
+    expect(reviewByDay(cram(), WED, H)).toBe('Thursday');
+    // Tomorrow's cram can't go earlier than tomorrow.
+    expect(reviewByDay(cram(), new Date(2026, 10, 19, 9), H)).toBe('Friday');
+  });
+});
+
+describe('solid words go stale', () => {
+  const ids = ['a'];
+  const passes = (at: Date) => cram({ rounds: [round(at, ids), round(at, ids)] });
+  it(`stay solid for ${SOLID_FRESH_DAYS} study days after the pass that made them so, which a lesson a couple of days away never outlasts`, () => {
+    const made = new Date(2026, 10, 18, 9);
+    const at = (days: number) => ({ now: new Date(2026, 10, 18 + days, 9), dayStartsAtHour: H });
+    expect(practiceProgress(passes(made), ids, at(0)).solid).toEqual(ids);
+    expect(practiceProgress(passes(made), ids, at(2)).solid).toEqual(ids);
+    expect(practiceProgress(passes(made), ids, at(SOLID_FRESH_DAYS)).solid).toEqual(ids);
+    expect(practiceProgress(passes(made), ids, at(SOLID_FRESH_DAYS + 1))).toEqual({ solid: [], toGo: ids });
+  });
+  it('count the study day, not midnight: 3 AM still belongs to the day before', () => {
+    const made = new Date(2026, 10, 18, 22);
+    expect(practiceProgress(passes(made), ids, { now: new Date(2026, 10, 22, 3), dayStartsAtHour: H }).solid).toEqual(ids);
+    expect(practiceProgress(passes(made), ids, { now: new Date(2026, 10, 22, 5), dayStartsAtHour: H }).solid).toEqual([]);
+  });
+  it('bring a refresher round back on the next card for a cram further out', () => {
+    const far = (over: Partial<Cram>) => cram({ date: '2026-11-30', ...over });
+    const c = far({ rounds: [round(new Date(2026, 10, 18, 9)), round(new Date(2026, 10, 18, 9, 10))] });
+    expect(cramNextStep(c, ['a'], new Date(2026, 10, 19, 9), H, { canListen: true, canRehearse: true, newToStart: 0 }).kind).toBe('done');
+    expect(cramNextStep(c, ['a'], new Date(2026, 10, 23, 9), H, { canListen: true, canRehearse: true, newToStart: 0 }).kind).toBe('practice');
+  });
+});
+
+describe('cramNewCards', () => {
+  const words = (n: number, tag = 'cram::thai-lesson-2026-11-20') => Array.from({ length: n }, (_, i) => note(`n${i}`, [tag]));
+  const cardOf = (n: Note, over: Partial<Card['sched']> = {}): Card => {
+    const [c] = makeCards(n, WED);
+    return { ...c, id: `c-${n.id}`, noteId: n.id, sched: { ...c.sched, ...over } };
+  };
+  const run = (c: Cram, ns: Note[], cards: Card[], introducedToday: string[] = [], now = WED) =>
+    cramNewCards({ crams: [c], notes: ns, cards, introducedToday: new Set(introducedToday), now, dayStartsAtHour: H });
+
+  it('takes all of a cram two days out that is made of new words: today to introduce, then a day to review', () => {
+    // Friday's cram on Wednesday: tomorrow is for the review, so every new word comes today, in the cram's order.
+    const ns = words(8);
+    expect([...run(cram(), ns, ns.map((n) => cardOf(n))).first]).toEqual(ns.map((n) => `c-${n.id}`));
+  });
+  it('never takes more than the daily most, so a very large cram finishes the next day', () => {
+    const ns = words(CRAM_NEW_MAX_PER_DAY + 7);
+    expect(run(cram(), ns, ns.map((n) => cardOf(n))).first.size).toBe(CRAM_NEW_MAX_PER_DAY);
+  });
+  it('takes everything for a cram tomorrow or today', () => {
+    const ns = words(6);
+    const cards = ns.map((n) => cardOf(n));
+    expect(run(cram({ date: '2026-11-19' }), ns, cards).first.size).toBe(6);
+    expect(run(cram({ date: '2026-11-18' }), ns, cards).first.size).toBe(6);
+  });
+  it("spreads a longer cram's new words over the days left, less what was started today", () => {
+    const ns = words(12);
+    const far = cram({ date: '2026-11-22' }); // Sunday: introduce by Saturday, 3 days from Wednesday
+    const cards = ns.map((n) => cardOf(n));
+    expect(run(far, ns, cards).first.size).toBe(4);
+    // Two answered already today (no longer new): 2 + 10 left over 3 days is 4 a day, so 2 more.
+    const started = cards.map((c, i) => (i < 2 ? { ...c, sched: { ...c.sched, state: 1 } } : c));
+    const got = run(far, ns, started, ['c-n0', 'c-n1']);
+    expect(got.first.size).toBe(2);
+    expect([...got.introduced]).toEqual(['c-n0', 'c-n1']);
+  });
+  it('leaves out words already studied, skill cards, suspended cards and crams that are over or finished', () => {
+    const ns = [...words(3), note('skill', ['cram::thai-lesson-2026-11-20', 'skill'])];
+    const cards = [cardOf(ns[0], { state: 2 }), cardOf(ns[1]), { ...cardOf(ns[2]), suspended: true }, cardOf(ns[3])];
+    expect([...run(cram(), ns, cards).first]).toEqual(['c-n1']);
+    expect(run(cram({ finishedAt: WED.toISOString() }), ns, cards).first.size).toBe(0);
+    expect(run(cram(), ns, cards, [], new Date(2026, 10, 21, 9)).first.size).toBe(0);
+  });
+});
+
+describe('the start step and readiness', () => {
+  const can = { canListen: true, canRehearse: true };
+  const on = (day: number) => new Date(2026, 10, day, 10);
+  it('leads with starting the new words Review offers, until the day itself', () => {
+    expect(cramNextStep(cram(), ['a'], on(18), H, { ...can, newToStart: 4 })).toEqual({ kind: 'start', starting: 4, alsoPractice: true });
+    expect(cramNextStep(cram(), [], on(18), H, { ...can, newToStart: 2 }).kind).toBe('plan');
+    expect(cramNextStep(cram({ phrases: [{ text: 'x', english: 'y' }] }), [], on(18), H, { ...can, newToStart: 2 })).toEqual({ kind: 'start', starting: 2, alsoPractice: true });
+    // Once today's share is started nothing is offered, so the card moves on to practice.
+    expect(cramNextStep(cram(), ['a'], on(18), H, { ...can, newToStart: 0 }).kind).toBe('practice');
+    // The lesson's own day is the lesson, and a finished cram stays finished.
+    expect(cramNextStep(cram(), ['a'], on(20), H, { ...can, newToStart: 4 }).kind).toBe('lesson');
+    expect(cramNextStep(cram({ finishedAt: on(21).toISOString() }), ['a'], on(18), H, { ...can, newToStart: 4 }).kind).toBe('finish');
+  });
+  it('says how many to start and what it does, with practice beside it only when there is something to practice', () => {
+    const clock = { now: on(18), dayStartsAtHour: H };
+    expect(cramStepText({ kind: 'start', starting: 4, alsoPractice: true }, cram(), ['a', 'b'], 'Thai', clock)).toMatchObject({ headline: 'Start 4 new words', action: 'Open the deck', secondary: 'Practice 2 words' });
+    expect(cramStepText({ kind: 'start', starting: 1, alsoPractice: false }, cram(), [], 'Thai', clock)).toMatchObject({ headline: 'Start 1 new word' });
+    expect(cramStepText({ kind: 'start', starting: 1, alsoPractice: false }, cram(), [], 'Thai', clock).secondary).toBeUndefined();
+  });
+  it('counts solid, started-but-not-solid and never-started words, which add up to the cram', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    const practiced = ['a', 'b', 'c'];
+    const c = cram({ rounds: [round(on(18), practiced), round(on(18), practiced)] });
+    expect(cramReadiness(c, ids, new Set(['d']), { now: on(18), dayStartsAtHour: H })).toEqual({ total: 4, solid: 3, toPractice: 0, unseen: 1 });
+    // With nothing practiced yet, the words started are all still to practice.
+    expect(cramReadiness(cram(), ids, new Set(['c', 'd']), { now: on(18), dayStartsAtHour: H })).toEqual({ total: 4, solid: 0, toPractice: 2, unseen: 2 });
+    expect(readinessText({ total: 14, solid: 9, toPractice: 1, unseen: 4 })).toBe('9 solid · 1 to practice · 4 new to start');
+    expect(readinessText({ total: 3, solid: 3, toPractice: 0, unseen: 0 })).toBe('3 solid');
+  });
+  it('finds what is unseen, what is offered today and the deck to open', () => {
+    const ns = ['a', 'b', 'c'].map((id, i) => ({ ...note(id, ['cram::thai-lesson-2026-11-20']), deck: i < 2 ? 'Thai::Words' : 'Thai::Other' }));
+    const cards = ns.map((n) => ({ ...makeCards(n, WED)[0], id: `c-${n.id}`, noteId: n.id }));
+    const got = cramStarting(cram(), ns, cards, new Set(), { now: WED, dayStartsAtHour: H });
+    expect(got.offered).toBe(3);
+    expect([...got.unseen]).toEqual(['a', 'b', 'c']);
+    expect(got.deck).toBe('Thai::Words');
+    // One started today: no longer unseen, and not offered again.
+    const started = cards.map((c, i) => (i === 0 ? { ...c, sched: { ...c.sched, state: 1 } } : c));
+    const after = cramStarting(cram(), ns, started, new Set(['c-a']), { now: WED, dayStartsAtHour: H });
+    expect([...after.unseen]).toEqual(['b', 'c']);
+    expect(after.offered).toBe(2);
+    expect(cramStarting(cram({ finishedAt: WED.toISOString() }), ns, cards, new Set(), { now: WED, dayStartsAtHour: H }).deck).toBeUndefined();
   });
 });

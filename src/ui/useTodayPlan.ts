@@ -6,7 +6,7 @@ import { listenMinutes } from '../core/listenWords';
 import { ApiError, type Language, type Shelf } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { isWatched, minutesFor } from '../reader/shelf';
-import { cramLanguageOf, cramNextStep, cramNotes, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../core/cram';
+import { cramLanguageOf, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../core/cram';
 import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
 import { countNounsKnown } from '../tools/skills';
@@ -17,7 +17,8 @@ import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
 import { COUNTING, toolById } from '../tools/tools';
 import { useApp } from './AppContext';
-import { canListen } from './cram/CramListen';
+import { cramStepNow } from './cram/cramStepNow';
+import { useCramIntroduced } from './cram/useCramIntroduced';
 import { useQuiet } from './quietPrefs';
 import { useCollection, useCrams } from './useCrams';
 import { useGrammarDueState } from './useGrammarDue';
@@ -101,10 +102,13 @@ export function useTodayPlan() {
       .filter((c) => (isRunning(c, new Date(), hour) || isAwaitingFinish(c, new Date(), hour)) && cramLanguageOf(c, collection.notes) === language)
       .sort((a, b) => a.date.localeCompare(b.date))[0];
   }, [crams, collection.loaded, collection.notes, language, hour, day]); // eslint-disable-line react-hooks/exhaustive-deps -- a new study day can end one
-  const cramWords = useMemo(() => (cram ? cramNotes(cram, collection.notes) : []), [cram, collection.notes]);
-  const cramStep = cram && language
-    ? cramNextStep(cram, cramWords.map((n) => n.id), now, hour, { canListen: canListen(api, cram, cramWords, language), canRehearse: !!api })
-    : undefined;
+  const introduced = useCramIntroduced(repo, collection.cards, now, hour);
+  const cramNow = useMemo(
+    () => (cram ? cramStepNow(cram, collection.notes, collection.cards, introduced, api, { now: new Date(), dayStartsAtHour: hour }) : undefined),
+    [cram, collection.notes, collection.cards, introduced, api, hour, day], // eslint-disable-line react-hooks/exhaustive-deps -- worked out again each study day
+  );
+  const cramStep = cramNow?.step;
+  const cramWords = cramNow?.words ?? [];
 
   // The grammar points due today in the language.
   const grammarDue = useGrammarDueState(api, repo);
@@ -181,7 +185,7 @@ export function useTodayPlan() {
 
   // A cram's step and the grammar left change as they're done, so their details are written as shown.
   const cramDetail = cram && cramStep && language
-    ? `${cramStepText(cramStep, cram, cramWords.map((n) => n.id), LANGUAGES[language].name).headline} · ${dayName(cram, now, hour)}`
+    ? `${cramStepText(cramStep, cram, cramWords.map((n) => n.id), LANGUAGES[language].name, { now, dayStartsAtHour: hour }).headline} · ${dayName(cram, now, hour)}`
     : undefined;
   const shown = useMemo(() => {
     if (!items) return null;

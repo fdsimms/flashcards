@@ -12,7 +12,7 @@ import { loadParticle } from '../../reader/lessonStorage';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Segments, TextButton } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
-import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
+import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { WorkingLine } from '../WorkingMark';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 
@@ -44,6 +44,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { crams, loaded: cramsLoaded } = useCrams(repo);
   const collection = useCollection(repo);
+  const clock = useCramClock(repo);
   const cram = crams.find((x) => x.id === cramId);
   const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
   const name = language ? LANGUAGES[language].name : undefined;
@@ -94,7 +95,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
         }
       } else {
         // The cram's words with their meanings, shakiest first, for the phrases to use.
-        const own = lessonPhrases(practiceOrder(cram, inCram), forLanguage).map(({ text, english }) => ({ text, english }));
+        const own = lessonPhrases(practiceOrder(cram, inCram, clock), forLanguage).map(({ text, english }) => ({ text, english }));
         const found = await api.cramPhrases(cramPhrasesRequest(forLanguage, cram, focus, own, more ? shownPhrases : [], await loadParticle()));
         if (ticket !== latest.current.phrases) return;
         const next = found.map((p) => ({ text: p.text, english: p.english, ...(p.reading ? { reading: p.reading } : {}) }));

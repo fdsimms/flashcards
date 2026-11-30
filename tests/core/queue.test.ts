@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { treeQueue } from '../../src/core/deckTree';
-import { answerCounts, countKind, dueCounts, isBuried, isDue, nextCard, nextLearningDue, siblingsToBury, studiedToday } from '../../src/core/queue';
+import { answerCounts, countKind, dueCounts, introducedTodayCards, isBuried, isDue, nextCard, nextLearningDue, siblingsToBury, studiedToday } from '../../src/core/queue';
 import { review } from '../../src/core/scheduler';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -193,6 +193,19 @@ describe("today's counts", () => {
       { cardId: card.id, ...review(learned, 1, NOW).log },
     ];
     expect(counts({ cards: [card], reviews }).get(deck)).toEqual({ introduced: 1, reviewed: 2 });
+  });
+
+  it('names the cards first answered today, once each, and not ones answered only on an earlier day', () => {
+    const [card] = makeCards(note, NOW);
+    const [other] = makeCards({ ...note, id: 'other-note' }, NOW);
+    const learned = review(card.sched, 3, NOW).sched;
+    const yesterday = new Date(NOW.getTime() - 86400000);
+    const reviews = [
+      { cardId: card.id, ...review(card.sched, 3, NOW).log },
+      { cardId: card.id, ...review(learned, 3, NOW).log },
+      { cardId: other.id, ...review(other.sched, 3, yesterday).log },
+    ];
+    expect([...introducedTodayCards({ cards: [card, other], reviews, revlog: [], now: NOW, dayStartsAtHour: H })]).toEqual([card.id]);
   });
 
   it('counts an answer in the session as a reload will: not a preview, or a review answered before its day', () => {
