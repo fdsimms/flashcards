@@ -1071,8 +1071,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             ) : null}
             {problem && source.kind === 'shelf' && !review ? (
               <Help>{problem === 'offline'
-                ? "You're offline. This reading is saved on this iPhone and sent when you're back online."
-                : "Couldn't reach your server. This reading is saved on this iPhone and sent once it answers."}</Help>
+                ? "You're offline. This reading is saved on this iPhone and will go through when you're back online."
+                : "Couldn't reach your server. This reading is saved on this iPhone and will go through when the server responds."}</Help>
             ) : null}
             {source.kind === 'shelf' && !problem ? (
               <Card style={{ gap: space.m }}>

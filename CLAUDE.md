@@ -142,6 +142,11 @@ effort:low.
 **Plain, literal terms.** Say what a setting or button does, the way the rest of the app talks. No
 jokey metaphors or cutesy voice. Read each line aloud and rewrite it if nobody would say it that way.
 
+**Say what the person sees, not what the app does behind it.** Not "One figure is kept a day, so it
+fills in from here" but "Not enough data for a chart yet. Check back tomorrow." Avoid "is
+kept/saved/stored/counted" for bookkeeping, "figure", "items", a trailing "of it", and a passive with
+no actor.
+
 **Before writing a new message, grep `src` for how the app already says it** and reuse that wording,
 or the shared constant where there is one (`NOTE_GONE` and `NOT_IN_ANKI` in `src/core/failure.ts`,
 `NO_COLLECTION` in `src/anki/noteService.ts`).
@@ -248,18 +253,6 @@ the answer is worked out in memory, shown, and written behind it through `review
 back off the screen. Anything that reads or undoes what an answer wrote awaits
 `reviewWrites.idle()` first. `MemoryRepo` is the reference implementation and must behave like the SQLite one
 (re-import rules included), since every repo test runs against it.
-
-**Audio plays with the silent switch on** (`setAudioModeAsync({ playsInSilentMode: true })` in
-`src/ui/AppContext.tsx`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
-play button look broken. `expo-audio`'s config plugin asks for the microphone only for Record
-yourself (`useSelfRecording`) and an audio lesson's turns (`useLessonTurns`): a take of your own
-voice to play next to a card's, a line's or a lesson's recording, kept in the caches folder until
-you move on and never saved or synced, and never sent anywhere (a scoring feature was tried and
-removed; `architecture.md`, Speaking). The session allows recording only while a take is made,
-since iOS's play-and-record category puts Bluetooth headphones into call quality; the one exception
-is a lesson with a microphone setting on, which keeps it for the whole lesson because iOS won't
-start a recording in the background, and Settings, Lessons says so. The plugin also allows background audio, which only Read & Listen's
-reader turns on, while it's open (`shouldPlayInBackground`), so listening goes on with the screen locked.
 
 **Everything stays on the device, except sync, Read & Listen, WaniKani, and font and stroke downloads.** TTS is `expo-speech` (on-device
 voices, chosen per language in Settings, Voices) and storage is local SQLite. The network calls are

@@ -33,6 +33,11 @@ const light = {
   scrim: 'rgba(0, 0, 0, 0.35)',
   /** Behind a video, where it doesn't fill its box: black in both themes, as a player's is. */
   videoBack: '#000000',
+  /** Over a video (Watch's theater mode): white ink, a glass button fill, the dark fade behind the bars and the scrubber's track. The same in both themes, since they sit on the picture, not on the app. */
+  videoInk: '#ffffff',
+  videoGlass: 'rgba(255, 255, 255, 0.16)',
+  videoScrim: 'rgba(0, 0, 0, 0.6)',
+  videoTrack: 'rgba(255, 255, 255, 0.3)',
   accent: '#876a1e',
   /** Text in the accent's gold on `accentFill` (a HeaderAction, a marked word, a practice word's pill): the accent itself is 4:1 there in light mode. */
   accentInk: '#765c18',
@@ -177,6 +182,11 @@ const dark: typeof light = {
   border: '#2a2e38',
   scrim: 'rgba(0, 0, 0, 0.55)',
   videoBack: '#000000',
+  /** Over a video (Watch's theater mode): white ink, a glass button fill, the dark fade behind the bars and the scrubber's track. The same in both themes, since they sit on the picture, not on the app. */
+  videoInk: '#ffffff',
+  videoGlass: 'rgba(255, 255, 255, 0.16)',
+  videoScrim: 'rgba(0, 0, 0, 0.6)',
+  videoTrack: 'rgba(255, 255, 255, 0.3)',
   accent: '#d4b46a',
   accentInk: '#d4b46a',
   // Gold is light in dark mode, so what sits on it is dark.

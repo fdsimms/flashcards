@@ -40,7 +40,7 @@ export function AutoBackups({ dayStartsAtHour, onRestore, disabled }: {
         <SwitchRow
           first
           label="Back up automatically"
-          hint={`Every ${AUTO_BACKUP_MINUTES} minutes while Franki is open, a copy is kept on this iPhone.`}
+          hint={`While Franki is open, it saves a copy to this iPhone every ${AUTO_BACKUP_MINUTES} minutes.`}
           value={!!on}
           onValueChange={turn}
         />

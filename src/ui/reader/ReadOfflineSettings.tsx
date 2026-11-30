@@ -38,7 +38,7 @@ export function ReadOfflineSettings() {
         onChange={choose}
       />
       <Help>
-        {"New texts, and the next episode of your pinned series, download with their audio when they're ready and are removed once you've read them. A text you start playing is saved too, on any connection, unless this is Off. Downloading a lesson on cellular asks first, unless this is Any connection."}
+        {"Franki downloads new texts and the next episode of your pinned series, with audio, and deletes them once you've read them. A text you start playing downloads too, on any connection, unless this is Off. Downloading a lesson on cellular asks first, unless this is Any connection."}
       </Help>
       <Text style={{ ...type.subhead, color: c.text }}>{usageText(kept)}</Text>
       {any ? <Button label="Remove all from this iPhone" variant="destructive" onPress={removeAll} /> : null}

@@ -236,7 +236,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
                 ))}
               </Card>
             ) : <Loading />}
-            <Help>Fix anything it misread with Fix the text. Only the text is kept, not the photo. Add to Your texts translates and records it, like a text you paste.</Help>
+            <Help>Fix anything it misread with Fix the text. Franki keeps the text but not the photo. Add to Your texts translates and records it, just like pasted text.</Help>
           </>
         ) : null}
       </ScrollView>

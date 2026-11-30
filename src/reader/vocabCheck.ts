@@ -1,5 +1,5 @@
 // The vocabulary check: 20 questions on a language's most common words, adaptive, that suggest the
-// "Common words counted as known" setting (docs/read-and-listen/architecture.md, Languages). The
+// "Treat common words as known" setting (docs/read-and-listen/architecture.md, Languages). The
 // questions come from the server's bank (server/reader/src/franki_reader/vocab_check.py), which
 // samples the same bands as BANDS here. Pure: nothing here grades or writes a card, and the result
 // is only a suggestion the learner accepts or not.

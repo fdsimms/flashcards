@@ -55,6 +55,10 @@ describe('videos', () => {
   it('builds the player for an id only, and reads its messages leniently', () => {
     expect(playerHtml(ID)).toContain(`videoId:"${ID}"`);
     expect(() => playerHtml('"><script>')).toThrow();
+    // YouTube's own fullscreen is off: it would hand the video to iOS's player, with no subtitles over it (theater mode replaces it).
+    expect(playerHtml(ID)).toContain('fs:0');
+    expect(parsePlayerMessage('{"type":"time","ms":1200,"dur":60000}')).toEqual({ type: 'time', ms: 1200, durationMs: 60000 });
+    expect(parsePlayerMessage('{"type":"time","ms":1200,"dur":0}')).toEqual({ type: 'time', ms: 1200 });
     expect(parsePlayerMessage('{"type":"time","ms":1200}')).toEqual({ type: 'time', ms: 1200 });
     expect(parsePlayerMessage('{"type":"error","code":150}')).toEqual({ type: 'error', code: 150 });
     expect(parsePlayerMessage('{"type":"time"}')).toBeNull();

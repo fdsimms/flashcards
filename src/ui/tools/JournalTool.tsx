@@ -72,7 +72,7 @@ export function JournalTool({ tool, repo, readerApi }: ToolScreenProps) {
     content = (
       <View style={{ gap: space.l }}>
         {home?.copy ? <Help>{"Read & Listen can't be reached, so this is your journal as it was last opened. You can still write an entry: it's checked once it can be reached."}</Help> : null}
-        {!shown.checks ? <Help>{"Claude isn't set up on the server, so entries can't be checked (ANTHROPIC_API_KEY in server/.env turns this on)."}</Help> : null}
+        {!shown.checks ? <Help>{"Your server isn't connected to Claude, so entries can't be checked. Add ANTHROPIC_API_KEY to server/.env to turn it on."}</Help> : null}
         <Card style={{ gap: space.s }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>An idea, if you want one</Text>
           <Text style={{ ...type.body, color: c.text }}>{shown.idea.prompt}</Text>
@@ -132,7 +132,7 @@ export function JournalTool({ tool, repo, readerApi }: ToolScreenProps) {
             ))}
           </Group>
         ) : (
-          <Help>{`Write about anything in ${LANGUAGES[language].name}: your day, a message to a friend, what you're planning. Claude checks it sentence by sentence, and your entries are kept here.`}</Help>
+          <Help>{`Write about anything in ${LANGUAGES[language].name}: your day, a message to a friend, what you're planning. Claude checks it sentence by sentence, and you can come back to your entries here.`}</Help>
         )}
       </View>
     );

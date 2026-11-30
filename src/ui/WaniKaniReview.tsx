@@ -812,7 +812,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
         {countRow}
         {copySavedAt || wanikani.offline ? (
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
-            {`${copySavedAt ? `${offlineText(copySavedAt, new Date(), wanikani.dayStartsAtHour)}.` : 'Offline.'} Answers are sent when WaniKani can be reached.`}
+            {`${copySavedAt ? `${offlineText(copySavedAt, new Date(), wanikani.dayStartsAtHour)}.` : 'Offline.'} Answers are sent when you're back online.`}
           </Text>
         ) : null}
         {droppedNote()}

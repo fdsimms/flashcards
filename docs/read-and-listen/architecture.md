@@ -1986,6 +1986,16 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   proof-of-origin token on a track's link is reported as YouTube turning the phone away. The channel's
   own subtitles come first; YouTube's automatic ones only when there are none, and the preview and
   Watch say which. The title and channel are from the player's reply. Up to an hour of video.
+- **Theater mode, not YouTube's fullscreen** (30 November 2026, the owner choosing from a mock). YouTube's
+  own fullscreen button is off (`fs:0` in `playerHtml`), because it hands the video to iOS's player, which
+  nothing of Franki's can draw over. Watch's Theater chip turns the phone to landscape (`useTheater`:
+  `expo-screen-orientation`, with the plugin in `app.json` starting the app locked to portrait) and
+  `VideoPane` fills the screen as the same web view, so it keeps playing and doesn't reload. Franki draws
+  the subtitles and an icon-only control bar over it (`WatchTheater.tsx`); words are tappable, and a
+  tapped word pauses the video until its pop-up closes. The orientation is locked back to portrait on
+  leaving, including by leaving the screen, and holding the phone upright again leaves too (read from the
+  accelerometer, `src/core/theaterTurn.ts`, since the lock stays on landscape). The top bar's ⋯ holds
+  Translate again. Every other screen stays portrait.
 - **Cues become lines with their times.** Sound marks ([Music], ♪, >>) go; a cue too short to read
   alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
   is what automatic subtitles need. Each line's start and end are kept beside the text

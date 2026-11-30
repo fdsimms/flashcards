@@ -86,7 +86,7 @@ export function DeckCounts({ row, repo }: { row?: DeckRow; repo: Pick<Repo, 'lis
             <DeckTotalsCard totals={t} waiting={waiting?.deck === deck ? waiting : undefined} waitingParts={waitingParts?.deck === deck ? waitingParts : undefined} />
             {waiting && waiting.deck === deck && waiting.cards ? <Help>{"New reverse and listening cards wait until their word's own card is scheduled far enough out (Deck options), then come in as new cards."}</Help> : null}
             {waitingParts && waitingParts.deck === deck && waitingParts.cards ? <Help>A compound word's new cards wait until each of its parts is a card you know, then come in as new cards.</Help> : null}
-            <Help>A note is counted in every state one of its cards is in, so a deck's notes can add up to more than it has.</Help>
+            <Help>A note shows under each state its cards are in, so the totals can add up to more than the deck's notes.</Help>
           </>
         )}
       </ScrollView>

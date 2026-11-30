@@ -60,7 +60,7 @@ export function WaniKaniStats({ wanikani, onStats }: { wanikani: WaniKaniState; 
               <Text style={{ ...type.callout, fontWeight: '600', color: c.text, width: 48, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{stats.stages[g.key].toLocaleString()}</Text>
             </View>
           ))}
-          <Help>{plural(startedTotal(stats.stages), 'item', 'items')} started.</Help>
+          <Help>You've started {plural(startedTotal(stats.stages), 'item', 'items')}.</Help>
         </Card>
 
         <Card>
@@ -87,7 +87,7 @@ export function WaniKaniStats({ wanikani, onStats }: { wanikani: WaniKaniState; 
             <Figure style={{ width: '50%' }} value={answers.rightFirstTimeWeek === null ? 'None yet' : `${answers.rightFirstTimeWeek}%`} label="right first time, 7 days" />
             <Figure style={{ width: '50%' }} value={answers.reviewsWeek.toLocaleString()} label="reviews, 7 days" />
           </View>
-          <Help>Answers given on wanikani.com aren't counted here.</Help>
+          <Help>Answers from wanikani.com don't show here.</Help>
         </Card>
 
         <Group>

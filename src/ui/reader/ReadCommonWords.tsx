@@ -18,7 +18,7 @@ export function CommonWords({ settings, onChange }: { settings: Settings; onChan
   return (
     <>
       <Select
-        label="Common words counted as known"
+        label="Treat common words as known"
         options={COMMON_COUNTS.map(commonLabel)}
         value={commonLabel(count)}
         onChange={(label) => {

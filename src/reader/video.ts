@@ -102,22 +102,22 @@ var player=null,last=-1;
 function post(m){window.ReactNativeWebView.postMessage(JSON.stringify(m));}
 function onYouTubeIframeAPIReady(){
   player=new YT.Player('p',{width:'100%',height:'100%',videoId:${JSON.stringify(id)},host:'${PLAYER_ORIGIN}',
-    playerVars:{playsinline:1,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3,origin:'${PLAYER_ORIGIN}'},
+    playerVars:{playsinline:1,fs:0,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3,origin:'${PLAYER_ORIGIN}'},
     events:{onReady:function(){post({type:'ready'});},onStateChange:function(e){post({type:'state',state:e.data});},onError:function(e){post({type:'error',code:e.data});}}});
-  setInterval(function(){if(!player||!player.getCurrentTime)return;var ms=Math.round(player.getCurrentTime()*1000);if(ms!==last){last=ms;post({type:'time',ms:ms});}},200);
+  setInterval(function(){if(!player||!player.getCurrentTime)return;var ms=Math.round(player.getCurrentTime()*1000);if(ms!==last){last=ms;post({type:'time',ms:ms,dur:Math.round((player.getDuration()||0)*1000)});}},200);
 }
 window.franki={seek:function(s){if(player)player.seekTo(s,true);},rate:function(r){if(player)player.setPlaybackRate(r);},play:function(){if(player)player.playVideo();},pause:function(){if(player)player.pauseVideo();}};
 </script></body></html>`;
 }
 
 /** A message from the player's page, read leniently: anything else is null. */
-export type PlayerMessage = { type: 'ready' } | { type: 'time'; ms: number } | { type: 'state'; state: number } | { type: 'error'; code: number };
+export type PlayerMessage = { type: 'ready' } | { type: 'time'; ms: number; durationMs?: number } | { type: 'state'; state: number } | { type: 'error'; code: number };
 
 export function parsePlayerMessage(data: string): PlayerMessage | null {
   try {
     const m = JSON.parse(data) as Record<string, unknown>;
     if (m.type === 'ready') return { type: 'ready' };
-    if (m.type === 'time' && typeof m.ms === 'number') return { type: 'time', ms: m.ms };
+    if (m.type === 'time' && typeof m.ms === 'number') return { type: 'time', ms: m.ms, ...(typeof m.dur === 'number' && m.dur > 0 ? { durationMs: m.dur } : null) };
     if (m.type === 'state' && typeof m.state === 'number') return { type: 'state', state: m.state };
     if (m.type === 'error' && typeof m.code === 'number') return { type: 'error', code: m.code };
   } catch {
