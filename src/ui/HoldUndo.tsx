@@ -16,7 +16,7 @@ const OFFER_MS = 5000;
 export interface HoldOffer {
   /** A new number each time, so a second action replaces the strip and restarts its countdown. */
   id: number;
-  /** What was done, as the strip says it ("Buried this note until tomorrow"). */
+  /** What was done, as the strip says it ("Buried note \"el carrazo\" until tomorrow"). */
   label: string;
   /** The strip offers Redo instead, after an Undo (src/ui/useUndo.ts). */
   redo?: boolean;
