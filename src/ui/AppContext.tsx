@@ -162,7 +162,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Sync, when it's on: at launch, on coming back to the app (from Today or the deck list, so a deck
   // being studied isn't changed under it), after studying a deck (Review's screen asks), and on
-  // leaving the app, unless a review is open (reviewOpen.ts: a sync would end its Undo). With sync
+  // leaving the app or the connection coming back (useSync), unless a review is open (reviewOpen.ts: a
+  // sync would end its Undo). With sync
   // off, coming back counts the decks again, as a sync would: a new study day may have started.
   useOwedAnswers(repo);
   const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, refresh);
