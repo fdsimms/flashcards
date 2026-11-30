@@ -257,10 +257,32 @@ async def test_daily_goals_set_new_cards_per_day_and_refuse_a_gate(client, cm):
 
     await cm.write(keep_to_goals)
     out = await call(client, "get_progress_gates")
-    assert out["daily_goals"] == [
-        {"deck": THAI, "goal": 120, "sets": "new cards per day"},
-        {"deck": TRIVIA, "goal": 40, "sets": "new cards per day"},
+    listed = {d["deck"]: d for d in (await call(client, "list_decks"))["decks"]}
+    assert [(g["deck"], g["goal"], g["sets"]) for g in out["daily_goals"]] == [
+        (THAI, 120, "new cards per day"),
+        (TRIVIA, 40, "new cards per day"),
     ]
+    # Today's room is read the way Anki's queue reads it: the preset's limit until the deck has its own
+    # (what a goal sets), then a limit for today only; new cards started on an earlier day aren't counted.
+    preset = (await call(client, "get_fsrs_settings", deck=THAI))["new_per_day"]
+    thai = out["daily_goals"][0]
+    assert (thai["new_limit"], thai["new_studied_today"], thai["new_left"]) == (preset, 0, listed[THAI]["new"])
+
+    def tune(col):
+        deck = col.decks.get(col.decks.id_for_name(THAI))
+        deck["newLimit"] = 7
+        deck["newToday"] = [col.sched.today, 3]
+        col.decks.save(deck)
+        trivia = col.decks.get(col.decks.id_for_name(TRIVIA))
+        trivia["newLimit"] = 7
+        trivia["newLimitToday"] = {"limit": 2, "today": col.sched.today}
+        trivia["newToday"] = [col.sched.today - 1, 5]
+        col.decks.save(trivia)
+
+    await cm.write(tune)
+    goals = {g["deck"]: g for g in (await call(client, "get_progress_gates"))["daily_goals"]}
+    assert (goals[THAI]["new_limit"], goals[THAI]["new_studied_today"]) == (7, 3)
+    assert (goals[TRIVIA]["new_limit"], goals[TRIVIA]["new_studied_today"]) == (2, 0)
     # A goal and a gate are never both on: a gate is refused for a goal deck, and turned off without a word.
     assert "kept to a daily goal" in await call_error(client, "set_progress_gate", decks=[TRIVIA], cap=30)
     await call(client, "set_progress_gate", decks=[TRIVIA])
