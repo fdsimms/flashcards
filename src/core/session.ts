@@ -80,7 +80,7 @@ export interface CardAction {
   change?: RecordedChange;
   /** The change deleted the note, so an answer to one of its cards can't be undone unless it is. */
   noteDeleted?: boolean;
-  /** What was done, as the undo offer says it ("Suspended this card"). */
+  /** What was done, as the undo offer says it ("Suspended card \"el carrazo\""). */
   label: string;
   /** The cards as they were before. */
   before: Card[];

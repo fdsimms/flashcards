@@ -13,8 +13,8 @@ import { FixProposalView } from './FixProposalView';
 /**
  * Ask Claude about the card on screen, from Review's ⋯ menu. It opens over the card as iOS's own
  * page sheet and sends nothing until a question is sent (`ask`, which reaches Read & Listen's
- * server, present only while it's signed in). The conversation lives only while the sheet is
- * open, and each follow-up sends it again. "Open in the Claude app" hands the card and the typed
+ * server, present only while it's signed in). The conversation is kept by Review while it's open
+ * (`savedTurns`, `onTurns`), so closing the sheet doesn't lose it, and each follow-up sends it again. "Open in the Claude app" hands the card and the typed
  * question to claude.ai instead, for asking without the server's key.
  *
  * `onSaveAnswer` (present only for a note with a Notes field) adds a note there, under what's
@@ -25,8 +25,12 @@ import { FixProposalView } from './FixProposalView';
  * learner sees each changed field old above new. Nothing is saved until Apply.
  * A swipe down closes the sheet, except while an answer is on its way.
  */
-export function AskCardSheet({ card, ask, visible = true, onDismiss, onSaveAnswer, fix, onApplyFix, onClose }: {
+export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, onDismiss, onSaveAnswer, fix, onApplyFix, onClose }: {
   card: CardForClaude;
+  /** The chat about this card from an earlier opening of the sheet, which it starts from. */
+  savedTurns?: AskTurn[];
+  /** Called with the chat each time it ends on an answer, and with none when it's cleared, so Review can keep it for the next opening. */
+  onTurns?: (turns: AskTurn[]) => void;
   ask?: (turns: AskTurn[]) => Promise<string>;
   /** False while the sheet is on its way out: it stays mounted until iOS reports it gone (`onDismiss`), so Review shows the next sheet only then (src/core/sheetQueue.ts). */
   visible?: boolean;
@@ -41,7 +45,7 @@ export function AskCardSheet({ card, ask, visible = true, onDismiss, onSaveAnswe
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
-  const [turns, setTurns] = useState<AskTurn[]>([]);
+  const [turns, setTurns] = useState<AskTurn[]>(savedTurns ?? []);
   const [text, setText] = useState('');
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +67,13 @@ export function AskCardSheet({ card, ask, visible = true, onDismiss, onSaveAnswe
   const follow = useRef<'end' | 'answer'>('end');
   const open = useRef(true);
   useEffect(() => () => { open.current = false; }, []);
+
+  // A chat that ends on a question (it's being answered, or failed) isn't kept: reopening it would show a question nobody answered.
+  useEffect(() => {
+    if (!turns.length) onTurns?.([]);
+    else if (turns.at(-1)?.role === 'assistant') onTurns?.(turns);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turns]);
 
   const send = async (question: string) => {
     if (!ask || asking || !question.trim()) return;
@@ -257,6 +268,9 @@ export function AskCardSheet({ card, ask, visible = true, onDismiss, onSaveAnswe
           <Button label="Close" variant="secondary" onPress={onClose} style={{ flex: 1 }} disabled={asking} />
           {ask ? <Button label="Ask" onPress={() => void send(text)} style={{ flex: 1 }} busy={asking} disabled={!text.trim()} /> : null}
         </View>
+        {turns.length ? (
+          <TextButton icon="arrow.counterclockwise" label="Start a new chat" accessibilityLabel="Clear this chat and start a new one" onPress={() => { haptic.select(); setTurns([]); setDraft(null); setProposal(null); setError(null); }} disabled={asking} style={{ alignSelf: 'flex-start' }} />
+        ) : null}
         <TextButton icon="arrow.up.forward.app" label="Open in the Claude app instead" accessibilityLabel="Open this card in the Claude app" onPress={openInClaude} style={{ alignSelf: 'flex-start' }} />
         <Text style={{ ...type.footnote, color: c.textSecondary }}>
           Opens a new chat with this card and your question filled in, in the Claude app or on claude.ai. It uses your Claude plan, not Read & Listen's Claude key.

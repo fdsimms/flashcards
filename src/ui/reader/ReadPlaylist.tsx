@@ -35,6 +35,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   const c = useTheme();
   const name = glossInfo(language).name;
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [footerHeight, setFooterHeight] = useState(0);
   const [shelf, setShelf] = useState<Map<string, { textId: number; preparing: boolean }>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const batch = usePrepareBatch();
@@ -89,8 +90,8 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   const left = skippedNote(batch.skipped);
 
   return (
-    <Screen title={playlist.title} largeTitle={false} toolbar={toolbar} footer={footer}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.m }}>
+    <Screen title={playlist.title} largeTitle={false} toolbar={toolbar} footer={footer} onFooterLayout={setFooterHeight}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + footerHeight, gap: space.m }}>
         {error ? <ErrorNote message={error} /> : null}
         {batch.phase === 'checking' || batch.phase === 'adding' ? (
           <BatchProgress label={batch.phase === 'checking' ? 'Checking videos' : 'Preparing videos'} done={batch.progress.done} total={batch.progress.total} />

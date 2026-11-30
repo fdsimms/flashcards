@@ -2924,8 +2924,9 @@ learner types a question about the card on screen and `POST /api/ask-card` (`ask
 it with Haiku; nothing is asked until a question is sent. The card goes as plain text (an
 Omnilanguage note's word, meaning, example and mnemonic; any other note type as its template
 renders), so a card of any note type can be asked about, and the language is sent only when the
-note has one Read & Listen writes in. The conversation is kept only while the sheet is open and
-sent again with each follow-up (cut to the latest 12 turns). Answers are text only: they never
+note has one Read & Listen writes in. The conversation is kept per note while Review is open (`useAskChats`, a chat that ends on an
+answer), so closing the sheet and reopening it on the same card carries on; Start a new chat clears
+it. It is sent again with each follow-up (cut to the latest 12 turns). Answers are text only: they never
 grade a card. An answer isn't necessarily a mnemonic (it may be grammar or an example, and often several paragraphs), so it is never added to Notes as it
 is. The button "Write a short note" (Omnilanguage notes only) sends the same conversation to the
 same endpoint with one more turn (`withNoteRequest`, not kept in the chat) asking for a line or
