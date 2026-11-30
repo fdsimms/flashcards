@@ -123,6 +123,8 @@ export function Screen(props: {
   floating?: React.ReactNode;
   /** Turns off swiping the screen away: a sheet with changes that would be lost, or a screen with its own sideways swipe. */
   lockGesture?: boolean;
+  /** Hides the native header, for a screen that takes over the whole display (Watch's theater mode). */
+  hideHeader?: boolean;
   /** False to leave out the header's Offline button, shown while the user's server can't be reached (the Offline sheet itself). */
   offlineButton?: boolean;
   children: React.ReactNode;
@@ -170,8 +172,8 @@ export function Screen(props: {
   }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
   const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
   const options = useMemo(
-    () => ({ title: props.title ?? '', headerLargeTitleEnabled: largeTitle, gestureEnabled: !props.lockGesture }),
-    [props.title, largeTitle, props.lockGesture],
+    () => ({ title: props.title ?? '', headerLargeTitleEnabled: largeTitle, gestureEnabled: !props.lockGesture, headerShown: !props.hideHeader }),
+    [props.title, largeTitle, props.lockGesture, props.hideHeader],
   );
   const leading = useMemo(() => (props.leadingTitle && props.title ? (
     <Stack.Toolbar placement="left">
@@ -1006,8 +1008,10 @@ export function Select({ label, options, value, onChange }: { label: string; opt
 }
 
 /** A choice among a few (a deck, a note type): pill-shaped, filled when chosen. */
-export function Chip({ label, selected = false, onPress, disabled, accessibilityLabel, accessibilityLanguage, accessibilityState }: {
+export function Chip({ label, icon, selected = false, onPress, disabled, accessibilityLabel, accessibilityLanguage, accessibilityState }: {
   label: string;
+  /** An SF Symbol before the label. */
+  icon?: SFSymbol;
   /** A choice that's on. Leave it off for a suggestion that fills something in when tapped (a topic, a question to ask). */
   selected?: boolean;
   onPress: () => void;
@@ -1029,10 +1033,11 @@ export function Chip({ label, selected = false, onPress, disabled, accessibility
       scaleTo={0.95}
       hitSlop={{ top: 4, bottom: 4 }}
       style={{
-        minHeight: 36, justifyContent: 'center', paddingHorizontal: space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
+        minHeight: 36, justifyContent: 'center', flexDirection: icon ? 'row' : undefined, alignItems: icon ? 'center' : undefined, gap: icon ? space.xs : undefined, paddingHorizontal: space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
         backgroundColor: selected ? c.accent : c.surface, borderWidth: hairline, borderColor: selected ? c.accent : c.border,
       }}
     >
+      {icon ? <Icon name={icon} size={13} color={selected ? c.onAccent : c.text} weight="semibold" /> : null}
       <Text accessibilityLanguage={accessibilityLanguage} style={{ ...type.subhead, color: selected ? c.onAccent : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
     </Tappable>
   );

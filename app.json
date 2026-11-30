@@ -3,7 +3,7 @@
     "name": "Franki",
     "slug": "franki",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -35,6 +35,7 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-screen-orientation", { "initialOrientation": "PORTRAIT_UP" }],
       "./plugins/withListeningActivity",
       "./plugins/withAppGroup",
       "./plugins/withShareExtension",

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { parsePlayerMessage, PLAYER_ORIGIN, playerErrorText, playerHtml, PLAYING } from '../../reader/video';
 import { useTheme } from '../theme';
@@ -18,10 +18,13 @@ export type Media = {
  * player, without its own subtitles, in a web view (`playerHtml`). The screen drives it through
  * `bind` and hears its time, whether it plays, and any error it reports.
  */
-export function VideoPane({ id, bind, onTime, onPlaying, onError }: {
+export function VideoPane({ id, fill = false, bind, onTime, onPlaying, onError }: {
   id: string;
+  /** Theater mode: the same player fills its parent instead of sitting at 16:9, so it keeps playing and doesn't reload. */
+  fill?: boolean;
   bind: (media: Media) => void;
-  onTime: (ms: number) => void;
+  /** The video's time, and its length once the player knows it. */
+  onTime: (ms: number, durationMs?: number) => void;
   onPlaying: (playing: boolean) => void;
   /** A message saying why it can't play, or null once it's ready. */
   onError: (message: string | null) => void;
@@ -44,14 +47,14 @@ export function VideoPane({ id, bind, onTime, onPlaying, onError }: {
   const onMessage = (e: WebViewMessageEvent) => {
     const m = parsePlayerMessage(e.nativeEvent.data);
     if (!m) return;
-    if (m.type === 'time') onTime(m.ms);
+    if (m.type === 'time') onTime(m.ms, m.durationMs);
     else if (m.type === 'state') onPlaying(m.state === PLAYING);
     else if (m.type === 'error') onError(playerErrorText(m.code));
     else if (m.type === 'ready') onError(null);
   };
 
   return (
-    <View style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: c.videoBack }}>
+    <View style={fill ? [StyleSheet.absoluteFill, { backgroundColor: c.videoBack }] : { width: '100%', aspectRatio: 16 / 9, backgroundColor: c.videoBack }}>
       <WebView
         ref={web}
         source={{ html: playerHtml(id), baseUrl: PLAYER_ORIGIN }}
@@ -59,7 +62,7 @@ export function VideoPane({ id, bind, onTime, onPlaying, onError }: {
         javaScriptEnabled
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
-        allowsFullscreenVideo
+        allowsFullscreenVideo={false}
         onMessage={onMessage}
         style={{ backgroundColor: 'transparent' }}
       />
