@@ -11,6 +11,7 @@ import { Group, Help, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './
 import type { PlanPrefs } from '../tools/plan';
 import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { useToolPref } from './tools/ToolScreen';
+import { answerTimingOn, setAnswerTimingOn } from './useAnswerTiming';
 import { StudyScreenRows } from './StudyScreenRows';
 import { reminderTime, useReminderPrefs } from './studyReminder';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
@@ -105,6 +106,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
   const [hook, setHook] = useState<boolean>();
   const [senseCount, setSenseCount] = useState<boolean>();
   const [thaiSize, setThaiSize] = useState<ThaiTextSize>();
+  const [timing, setTiming] = useState(answerTimingOn);
   const [furigana, setFurigana] = useState<FuriganaMode>();
   // Read each time the page shows: they're changed on screens over this one.
   useFocusEffect(useCallback(() => {
@@ -166,6 +168,11 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
           <NavRow first label="Check Database" detail="Find and fix problems in the Anki collection" onPress={() => onOpen('/check-database')} />
           <NavRow label="Check Media" detail="Images and sounds no note uses, and ones notes use that are missing" onPress={() => onOpen('/check-media')} />
           <NavRow label="Empty Cards" detail="Cards whose front would show nothing" onPress={() => onOpen('/empty-cards')} />
+        </Group>
+      </Section>
+      <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Stays on until Franki is closed.</Help>}>
+        <Group>
+          <SwitchRow first label="Show answer timing" value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
         </Group>
       </Section>
     </>

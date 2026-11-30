@@ -330,7 +330,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const [settling, setSettling] = useState<{ at: number; next: Card; queue: Queue; cards: Card[]; now: Date } | null>(null);
   const settle = settling && settling.at === history.length ? settling : null;
   useEffect(() => (settling ? afterPaint(() => setSettling(null)) : undefined), [settling]);
-  // Show answer timing, in the ⋯ menu (useAnswerTiming.ts).
+  // Answer timing, a diagnostic turned on in Settings, Decks and cards (useAnswerTiming.ts).
   const timing = useAnswerTiming();
   // The line above the answer buttons offering Undo, or to change the last answer to Good or Again (ChangeRating.tsx).
   const lastAnswer = useLastAnswer();
@@ -1925,8 +1925,6 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             onBrowse: paramsForDeck(deck, allParams)?.filtered ? undefined : onBrowse,
             quietOn: quiet.active,
             onQuiet: chooseQuiet,
-            timingOn: timing.on,
-            onTiming: timing.toggle,
             onSettings,
           })}
         </Stack.Toolbar>
