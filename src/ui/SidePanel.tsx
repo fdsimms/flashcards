@@ -22,7 +22,7 @@ export function SidePanel({ label, empty, footer, children }: { label: string; e
     <View
       ref={header.ref}
       onLayout={header.onLayout}
-      style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: SIDE_PANEL_WIDTH, paddingTop: header.top, borderLeftWidth: hairline, borderLeftColor: c.border }}
+      style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: SIDE_PANEL_WIDTH, ...header.hold, paddingTop: header.top, borderLeftWidth: hairline, borderLeftColor: c.border }}
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m, flexGrow: 1 }}>
         <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary }}>{label}</Text>

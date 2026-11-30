@@ -673,7 +673,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       </Reveal>
     ) : <Button label="Show answer" onPress={revealReturn} />;
     return (
-      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top, paddingBottom: keyboardPad }}>
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: keyboardPad }}>
         <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={returnToolbar} footer={returnFooter}>
           {countRow}
           <ProgressBar value={sessionProgress(study.session)} style={{ marginHorizontal: space.l, marginTop: space.s }} />
@@ -807,7 +807,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
 
   const slots = stackSlots(popups.stack);
   return (
-    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top, paddingBottom: keyboardPad }}>
+    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: keyboardPad }}>
       <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={toolbar} footer={footer}>
         {countRow}
         {copySavedAt || wanikani.offline ? (
