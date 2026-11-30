@@ -56,6 +56,8 @@ services:
       # Read & Listen's server, for its costs (read_and_listen_costs); unused while it's off.
       READER_URL: "http://reader:8080"
       READER_PASSPHRASE: ${READER_PASSPHRASE:-}
+      # The jwt_token cookie of a browser signed in to Duolingo, for duolingo_words; unused while empty.
+      DUOLINGO_JWT: ${DUOLINGO_JWT:-}
     volumes:
       - mcp-data:/data
     depends_on:

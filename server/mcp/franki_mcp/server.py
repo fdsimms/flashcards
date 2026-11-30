@@ -7,11 +7,12 @@ from mcp.server.mcpserver import MCPServer
 from franki_speech.commons import Commons
 
 from . import audits as audits_module
-from . import crams, forms, frames, frequency, known_words, lint, native, pronunciation, skills, stress, tiers, tools, week
+from . import crams, duolingo, forms, frames, frequency, known_words, lint, native, pronunciation, skills, stress, tiers, tools, week
 from . import reader as reader_tools
 from .audits import AuditStore
 from .collection import CollectionManager
 from .downloads import AudioFetcher
+from .duolingo import DuolingoClient
 from .reader import ReaderClient, ReaderSettings
 from .speech import SpeechClient
 
@@ -19,7 +20,7 @@ from .speech import SpeechClient
 def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unimorph: forms.UniMorph | None = None,
                  reader_settings: ReaderSettings | None = None, reader: ReaderClient | None = None,
                  downloads: AudioFetcher | None = None, commons: Commons | None = None,
-                 audits: AuditStore | None = None, **kwargs) -> MCPServer:
+                 audits: AuditStore | None = None, duolingo_client: DuolingoClient | None = None, **kwargs) -> MCPServer:
     """The server with every tool. kwargs go to MCPServer (sign-in settings, for one)."""
     server = MCPServer("Franki", instructions=tools.INSTRUCTIONS, **kwargs)
     # Read & Listen's server (optional): its costs, word ranks and Japanese readings.
@@ -56,4 +57,6 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     known_words.register(server, cm)
     # The weekly review and the week's focus, the cards' side from the review log and the rest from Read & Listen.
     week.register(server, cm, client)
+    # The words learned in the current Duolingo course, sorted for adding (DUOLINGO_JWT; optional).
+    duolingo.register(server, cm, client, duolingo_client or DuolingoClient(None))
     return server
