@@ -348,10 +348,15 @@ export function practiceFromMisses(misses: readonly { noteId: string; miss?: str
   return out;
 }
 
-/** The button that opens a session's misses in this tool: "Practice the 3 missed on tone". `reasonLabel` is the shared reason's menu label. */
+/**
+ * The button that opens a session's misses in this tool: "Practice the 3 missed Thai words on tone".
+ * It names the language because a session over several languages (a parent deck) has one button per
+ * language, and three buttons reading the same are indistinguishable. `reasonLabel` is the shared
+ * reason's menu label.
+ */
 export function missedPracticeLabel(p: MissedPractice, reasonLabel: string | undefined): string {
   const n = p.noteIds.length;
-  const which = n === 1 ? 'the one' : `the ${n}`;
+  const which = n === 1 ? `the one ${LANGUAGES[p.language].name} word` : `the ${n} ${LANGUAGES[p.language].name} words`;
   if (p.reason && reasonLabel) return `Practice ${which} missed on ${reasonLabel.toLowerCase()}`;
   return p.mode === 'ear' ? `Practice ${which} missed, by ear` : p.mode === 'pairs' ? `Practice ${which} missed, with your pairs` : `Practice ${which} missed, by meaning`;
 }
