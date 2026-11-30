@@ -7,7 +7,7 @@ import { radius, smooth, space, type, useTheme } from './theme';
 /**
  * A fix Claude suggested, as the learner approves it: why, then each changed field with the old text
  * above the new, and how many changes were left out for touching a recording or image. Shared by the
- * flag sheet's Fix with Claude now and Ask Claude's Change the card; the buttons are the sheet's own.
+ * flag sheet's Fix with Claude now and Ask Claude's Change this card's text; the buttons are the sheet's own.
  */
 export function FixProposalView({ proposal }: { proposal: FixProposal }) {
   const c = useTheme();

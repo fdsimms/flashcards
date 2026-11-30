@@ -18,7 +18,7 @@ export interface FixRequest {
   fields: Record<string, string>;
   reason: string;
   note: string;
-  /** The chat the change was asked for in (Ask Claude's Change the card); a flag sends none. */
+  /** The chat the change was asked for in (Ask Claude's Change this card's text); a flag sends none. */
   chat?: AskTurn[];
 }
 

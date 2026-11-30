@@ -2966,7 +2966,15 @@ is. The button "Write a short note" (Omnilanguage notes only) sends the same con
 same endpoint with one more turn (`withNoteRequest`, not kept in the chat) asking for a line or
 two worth keeping. The draft, with any markdown taken off (`noteDraft`), is shown in an editable
 box, and "Add to Notes" saves what is in it under what's already in the Notes field
-(`withNotesAnswer`); tapping it is the approval. **"Change the card"** (any note type, while signed in)
+(`withNotesAnswer`); tapping it is the approval. The three actions on a chat share one button, **"Add or change card"**,
+which opens an iOS menu of the ones that apply (decided 30 November 2026, the owner, from a mock): Add a word, Change this card's
+text and Write a short note. A change or a note isn't offered again for an answer it was already applied to.
+**"Add a word"** (while signed in) sends the chat with one more hidden turn (`withWordRequest`, not kept in the chat) asking for
+`word | meaning`; `wordDraft` reads the reply (null when Claude named no word, and the sheet says so), and the learner edits both
+in a box. Add closes the sheet and hands the word to `useAddMinedWord`, as every Add to deck does (the note queue, where Claude
+writes the example sentence, and approving the note is the approval), the deck and language from the card as the sense contrast's
+Add is. The sheet closes first because the note editor, which opens when the server can't fill a word in, can't open over it.
+**"Change this card's text"** (any note type, while signed in)
 edits the card itself: it sends the note's fields and the latest 12 turns of the chat to
 `POST /api/fix-card` (`chatFixRequest`, `chat`), the same endpoint and checks as Fix with Claude (see
 "Fix a flagged card with Claude"), and shows each changed field old above new (`FixProposalView`, shared

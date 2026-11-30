@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { cardForClaude, cardMessage, claudeChatLink, NOTE_REQUEST, noteDraft, withNoteRequest, withNotesAnswer, withQuestion } from '../../src/core/askCard';
+import { cardForClaude, cardMessage, claudeChatLink, NOTE_REQUEST, noteDraft, WORD_REQUEST, wordDraft, withNoteRequest, withNotesAnswer, withQuestion, withWordRequest } from '../../src/core/askCard';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>, deck = 'Polski'): Note => ({
@@ -76,4 +76,32 @@ test('a drafted note loses the markdown the model slipped in', () => {
   expect(noteDraft('- one\n* two\n3. three')).toBe('one\ntwo\nthree');
   expect(noteDraft('It is *not* used with 2 * 3 * 4.')).toBe('It is not used with 2 * 3 * 4.');
   expect(noteDraft('  Plain note.\n\n\n\nSecond.  ')).toBe('Plain note.\n\nSecond.');
+});
+
+test('the request for a word goes last and is not part of the chat', () => {
+  const turns = [{ role: 'user' as const, content: 'Is it used with พยายาม?' }, { role: 'assistant' as const, content: 'Yes.' }];
+  expect(withWordRequest(turns)).toEqual([...turns, { role: 'user', content: WORD_REQUEST }]);
+  expect(turns).toHaveLength(2);
+});
+
+test('a reply of word | meaning is the word and its meaning', () => {
+  expect(wordDraft('ทำสำเร็จ | to succeed; to accomplish')).toEqual({ word: 'ทำสำเร็จ', meaning: 'to succeed; to accomplish' });
+});
+
+test('markdown, quotes and extra lines around the reply are taken off', () => {
+  expect(wordDraft('**"wyjść"** | *to go out*\nIt is a verb.')).toEqual({ word: 'wyjść', meaning: 'to go out' });
+  expect(wordDraft('- ทำสำเร็จ | to succeed')).toEqual({ word: 'ทำสำเร็จ', meaning: 'to succeed' });
+});
+
+test('a second bar stays in the meaning rather than splitting it', () => {
+  expect(wordDraft('a | b | c')).toEqual({ word: 'a', meaning: 'b; c' });
+});
+
+test('a reply with no clear word is null', () => {
+  expect(wordDraft('none')).toBeNull();
+  expect(wordDraft('')).toBeNull();
+  expect(wordDraft('ทำสำเร็จ |')).toBeNull();
+  expect(wordDraft('| to succeed')).toBeNull();
+  expect(wordDraft('I think the word is ทำสำเร็จ, meaning to succeed.')).toBeNull();
+  expect(wordDraft(`${'x'.repeat(61)} | y`)).toBeNull();
 });
