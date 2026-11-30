@@ -9,6 +9,7 @@ through docker-compose.yml):
     AZURE_SPEECH_KEY, AZURE_SPEECH_REGION   for audio (optional; AZURE_SPEECH_ENDPOINT overrides the host)
     MCP_DATA              where the collection copy and sign-ins are kept (default /data)
     READER_URL, READER_PASSPHRASE   Read & Listen's server and its passphrase, for its costs (optional)
+    DUOLINGO_JWT          the jwt_token cookie of a browser signed in to Duolingo, for duolingo_words (optional)
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from starlette.responses import JSONResponse, Response
 from . import forms, fsrs, pronunciation, skills, tiers
 from .auth import SingleUserAuth
 from .collection import CollectionManager, SyncSettings
+from .duolingo import DuolingoClient
 from .reader import ReaderClient, ReaderSettings
 from .server import build_server
 from .speech import SpeechClient
@@ -76,6 +78,7 @@ def build_app(environ=os.environ) -> tuple[Starlette, CollectionManager]:
     server = build_server(
         cm, speech,
         reader=reader_client,
+        duolingo_client=DuolingoClient(environ.get("DUOLINGO_JWT") or None),
         auth_server_provider=auth,
         auth=AuthSettings(
             issuer_url=public,

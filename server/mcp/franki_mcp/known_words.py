@@ -205,6 +205,31 @@ def language_key(language: str) -> str:
     return key
 
 
+def language_index(col: Collection, key: str, deck: str | None = None, tool: str = "check_words") -> tuple[Index, int]:
+    """Every Omnilanguage note of language `key` (in `deck` and its subdecks, if given), indexed, and
+    how many there were. `tool` names the caller in the refusal when the note type is missing."""
+    nt = col.models.by_name(omnilanguage.NOTE_TYPE)
+    if not nt:
+        raise ToolError(f"The collection has no Omnilanguage note type, which is what {tool} reads.")
+    names = [f["name"] for f in nt["flds"]]
+    if "Language" not in names:
+        raise ToolError("The Omnilanguage note type has no Language field, so words can't be told apart by language.")
+    rows = col.db.all("select id, flds from notes where mid = ?", nt["id"])
+    if deck is not None:
+        did = _deck_id(col, deck)
+        within = set(col.find_notes(f'"deck:{search_text(col.decks.name(did))}"'))
+        rows = [r for r in rows if r[0] in within]
+    index = Index()
+    searched = 0
+    for nid, flds in rows:
+        fields = dict(zip(names, flds.split("\x1f")))
+        said = omnilanguage.plain(fields.get("Language", "")).lower()
+        if omnilanguage.LANGUAGE_NAMES.get(said) == key:
+            index.add(nid, fields, key)
+            searched += 1
+    return index, searched
+
+
 def register(server: MCPServer, cm: CollectionManager) -> None:
     @server.tool(annotations=READ)
     async def check_words(language: str, words: list[str], deck: str | None = None) -> dict[str, Any]:
@@ -234,25 +259,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             raise ToolError(f"Up to {MAX_WORDS} words a call; send the rest in another.")
 
         def run(col: Collection) -> dict[str, Any]:
-            nt = col.models.by_name(omnilanguage.NOTE_TYPE)
-            if not nt:
-                raise ToolError("The collection has no Omnilanguage note type, which is what check_words reads.")
-            names = [f["name"] for f in nt["flds"]]
-            if "Language" not in names:
-                raise ToolError("The Omnilanguage note type has no Language field, so words can't be told apart by language.")
-            rows = col.db.all("select id, flds from notes where mid = ?", nt["id"])
-            if deck is not None:
-                did = _deck_id(col, deck)
-                within = set(col.find_notes(f'"deck:{search_text(col.decks.name(did))}"'))
-                rows = [r for r in rows if r[0] in within]
-            index = Index()
-            searched = 0
-            for nid, flds in rows:
-                fields = dict(zip(names, flds.split("\x1f")))
-                said = omnilanguage.plain(fields.get("Language", "")).lower()
-                if omnilanguage.LANGUAGE_NAMES.get(said) == key:
-                    index.add(nid, fields, key)
-                    searched += 1
+            index, searched = language_index(col, key, deck)
             shown: dict[int, dict[str, Any]] = {}
 
             def summary(nid: int) -> dict[str, Any]:
