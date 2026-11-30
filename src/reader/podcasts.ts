@@ -2,7 +2,7 @@
 // as a text while the episode plays (server/reader podcast.py). The shows used before, kept on the
 // phone for the add screen, and what the screens say about shows and episodes. Pure, so it's tested;
 // podcastStorage.ts keeps the list. Nothing here grades a card.
-import type { PodcastShow } from './api';
+import type { PodcastFollow, PodcastShow } from './api';
 
 /** How many shows used before the add screen remembers, newest first. */
 export const REMEMBERED_SHOWS = 8;
@@ -10,9 +10,10 @@ export const REMEMBERED_SHOWS = 8;
 export type RememberedShow = Pick<PodcastShow, 'title' | 'author' | 'feed' | 'artwork'> & {
   /** When an episode of it was last added (epoch ms). */
   usedAt: number;
-  /** The newest episode with a transcript when it was last opened, to say when there's a newer one. */
-  newestGuid?: string;
 };
+
+/** The most shows followed at once; the server refuses more (podcast_store.MAX_FOLLOWS). */
+export const MAX_FOLLOWS = 40;
 
 /** The list with `show` at the top (once, by its feed), the newest `REMEMBERED_SHOWS`. */
 export function rememberShow(list: readonly RememberedShow[], show: RememberedShow): RememberedShow[] {
@@ -24,10 +25,25 @@ export function parseShows(raw: unknown): RememberedShow[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((x): RememberedShow[] => {
     if (!x || typeof x !== 'object') return [];
-    const { title, author, feed, artwork, usedAt, newestGuid } = x as Record<string, unknown>;
+    const { title, author, feed, artwork, usedAt } = x as Record<string, unknown>;
     if (typeof title !== 'string' || typeof feed !== 'string' || !feed || typeof usedAt !== 'number') return [];
-    return [{ title, author: typeof author === 'string' ? author : '', feed, artwork: typeof artwork === 'string' ? artwork : '', usedAt, ...(typeof newestGuid === 'string' ? { newestGuid } : {}) }];
+    return [{ title, author: typeof author === 'string' ? author : '', feed, artwork: typeof artwork === 'string' ? artwork : '', usedAt }];
   }).slice(0, REMEMBERED_SHOWS);
+}
+
+/** The shows used before that aren't followed: a followed show is listed under Following instead. */
+export const unfollowed = (list: readonly RememberedShow[], followed: readonly { feed: string }[]): RememberedShow[] =>
+  list.filter((s) => !followed.some((f) => f.feed === s.feed));
+
+/** The followed shows the phone kept from the server's list, read leniently: anything unreadable is dropped. */
+export function parseFollows(raw: unknown): PodcastFollow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x): PodcastFollow[] => {
+    if (!x || typeof x !== 'object') return [];
+    const { title, author, feed, artwork, seen_guid } = x as Record<string, unknown>;
+    if (typeof title !== 'string' || typeof feed !== 'string' || !feed) return [];
+    return [{ title, author: typeof author === 'string' ? author : '', feed, artwork: typeof artwork === 'string' ? artwork : '', seen_guid: typeof seen_guid === 'string' ? seen_guid : '' }];
+  }).slice(0, MAX_FOLLOWS);
 }
 
 /** A search result's line about its transcripts, or null when its feed wasn't read. */
@@ -54,8 +70,23 @@ export function episodeDetail(e: { published?: string | null; seconds?: number |
 /** The newest episode with a transcript, to remember with the show. */
 export const newestWithTranscript = (episodes: readonly { guid: string; transcript: boolean }[]): string | undefined => episodes.find((e) => e.transcript)?.guid;
 
-/** Whether a remembered show has a newer episode with a transcript than when it was last opened. */
-export const hasNewEpisode = (show: RememberedShow, newest: string | undefined): boolean => !!newest && !!show.newestGuid && newest !== show.newestGuid;
+/**
+ * The episodes with a transcript that came out after `seen`, the newest one with a transcript when the
+ * show was last opened (newest first, as a feed lists them). A show followed before it had any has
+ * `seen` empty, so each is new. A `seen` no longer in the feed can't be counted from, so none are.
+ */
+export function newEpisodeGuids(episodes: readonly { guid: string; transcript: boolean }[], seen: string): string[] {
+  const guids = episodes.filter((e) => e.transcript).map((e) => e.guid);
+  if (!seen) return guids;
+  const at = guids.indexOf(seen);
+  return at < 0 ? [] : guids.slice(0, at);
+}
+
+/** What a followed show's row says about its new episodes, or null when it has none. */
+export function newEpisodesLabel(count: number): string | null {
+  if (count <= 0) return null;
+  return count === 1 ? 'New episode with a transcript' : `${count} new episodes with transcripts`;
+}
 
 /** Whether what was typed is a link (a feed or an Apple Podcasts link) rather than words to search for. */
 export const isLink = (text: string): boolean => /^https?:\/\/\S+$/i.test(text.trim());

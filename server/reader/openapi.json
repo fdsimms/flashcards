@@ -8111,6 +8111,209 @@
         }
       }
     },
+    "/api/podcasts/follows": {
+      "get": {
+        "summary": "Followed",
+        "description": "The shows being followed, with the episode each was last seen at.",
+        "operationId": "followed_api_podcasts_follows_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/follow": {
+      "post": {
+        "summary": "Follow",
+        "description": "Follows a show, named from its own feed so the phone can't misname one. Following a show\nalready followed only brings it up to date.",
+        "operationId": "follow_api_podcasts_follow_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/unfollow": {
+      "post": {
+        "summary": "Unfollow",
+        "operationId": "unfollow_api_podcasts_unfollow_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/podcasts/seen": {
+      "post": {
+        "summary": "Seen",
+        "description": "A followed show was opened: its new episodes are counted from `guid` on.",
+        "operationId": "seen_api_podcasts_seen_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/photos/read": {
       "post": {
         "summary": "Read Photo Text",
@@ -9700,6 +9903,21 @@
         "type": "object",
         "title": "ExplainIn"
       },
+      "FeedIn": {
+        "properties": {
+          "feed": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Feed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed"
+        ],
+        "title": "FeedIn"
+      },
       "FixCardIn": {
         "properties": {
           "language": {
@@ -9762,6 +9980,76 @@
           "reason"
         ],
         "title": "FixCardIn"
+      },
+      "FollowIn": {
+        "properties": {
+          "feed": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Feed"
+          },
+          "seen_guid": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Seen Guid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed",
+          "seen_guid"
+        ],
+        "title": "FollowIn"
+      },
+      "FollowOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "feed": {
+            "type": "string",
+            "title": "Feed"
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork"
+          },
+          "seen_guid": {
+            "type": "string",
+            "title": "Seen Guid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "feed",
+          "artwork",
+          "seen_guid"
+        ],
+        "title": "FollowOut"
+      },
+      "FollowsOut": {
+        "properties": {
+          "shows": {
+            "items": {
+              "$ref": "#/components/schemas/FollowOut"
+            },
+            "type": "array",
+            "title": "Shows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shows"
+        ],
+        "title": "FollowsOut"
       },
       "FormExplainIn": {
         "properties": {
@@ -12498,6 +12786,27 @@
           "shows"
         ],
         "title": "SearchOut"
+      },
+      "SeenIn": {
+        "properties": {
+          "feed": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Feed"
+          },
+          "guid": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Guid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed",
+          "guid"
+        ],
+        "title": "SeenIn"
       },
       "SenseSentenceIn": {
         "properties": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPick, episodeDetail, episodeRowDetail, hasNewEpisode, isLink, newestWithTranscript, parseShows, REMEMBERED_SHOWS, rememberShow, transcribeAsk, transcriptsLabel, type RememberedShow } from '../../src/reader/podcasts';
+import { canPick, episodeDetail, episodeRowDetail, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
 
 const show = (feed: string, usedAt = 1): RememberedShow => ({ title: feed, author: '', feed, artwork: '', usedAt });
 
@@ -16,7 +16,7 @@ describe('podcasts', () => {
 
   it('reads what the phone kept leniently', () => {
     expect(parseShows([{ title: 'A', feed: 'https://x/f', usedAt: 3, newestGuid: 'g' }, { title: 'B' }, null, 'x'])).toEqual([
-      { title: 'A', author: '', feed: 'https://x/f', artwork: '', usedAt: 3, newestGuid: 'g' },
+      { title: 'A', author: '', feed: 'https://x/f', artwork: '', usedAt: 3 },
     ]);
     expect(parseShows({})).toEqual([]);
   });
@@ -31,12 +31,40 @@ describe('podcasts', () => {
     expect(episodeDetail({}, now)).toBe('');
   });
 
-  it('notices a newer episode with a transcript than last time', () => {
+  it('finds the newest episode with a transcript', () => {
     const episodes = [{ guid: 'new', transcript: false }, { guid: 'mid', transcript: true }];
     expect(newestWithTranscript(episodes)).toBe('mid');
-    expect(hasNewEpisode({ ...show('f'), newestGuid: 'old' }, 'mid')).toBe(true);
-    expect(hasNewEpisode({ ...show('f'), newestGuid: 'mid' }, 'mid')).toBe(false);
-    expect(hasNewEpisode(show('f'), 'mid')).toBe(false);
+    expect(newestWithTranscript([{ guid: 'a', transcript: false }])).toBeUndefined();
+  });
+
+  it('counts the episodes with a transcript that came out after the one last seen', () => {
+    const feed = [{ guid: 'e4', transcript: true }, { guid: 'e3', transcript: false }, { guid: 'e2', transcript: true }, { guid: 'e1', transcript: true }];
+    expect(newEpisodeGuids(feed, 'e2')).toEqual(['e4']);
+    expect(newEpisodeGuids(feed, 'e4')).toEqual([]);
+    expect(newEpisodeGuids(feed, 'e1')).toEqual(['e4', 'e2']);
+    // Followed before it had a transcript: each is new. A guid that left the feed can't be counted from.
+    expect(newEpisodeGuids(feed, '')).toEqual(['e4', 'e2', 'e1']);
+    expect(newEpisodeGuids(feed, 'gone')).toEqual([]);
+  });
+
+  it('says how many new episodes a followed show has, or nothing', () => {
+    expect(newEpisodesLabel(0)).toBeNull();
+    expect(newEpisodesLabel(1)).toBe('New episode with a transcript');
+    expect(newEpisodesLabel(3)).toBe('3 new episodes with transcripts');
+  });
+
+  it('lists a followed show once, under Following and not again under Used before', () => {
+    const list = [show('a'), show('b'), show('c')];
+    expect(unfollowed(list, [{ feed: 'b' }]).map((s) => s.feed)).toEqual(['a', 'c']);
+    expect(unfollowed(list, [])).toHaveLength(3);
+  });
+
+  it('reads the followed shows the phone kept leniently', () => {
+    expect(parseFollows([{ title: 'A', feed: 'https://x/f', seen_guid: 'g' }, { title: 'B', feed: '' }, { feed: 'https://y/f' }, null])).toEqual([
+      { title: 'A', author: '', feed: 'https://x/f', artwork: '', seen_guid: 'g' },
+    ]);
+    expect(parseFollows({})).toEqual([]);
+    expect(parseFollows(Array.from({ length: MAX_FOLLOWS + 3 }, (_, i) => ({ title: 't', feed: `f${i}` })))).toHaveLength(MAX_FOLLOWS);
   });
 
   it('tells a link from words to search for', () => {
