@@ -163,9 +163,14 @@ describe('practiceFromMisses', () => {
 
 describe('missedPracticeLabel', () => {
   it('names the shared reason, else the way they are told apart', () => {
-    expect(missedPracticeLabel({ mode: 'ear', language: 'th', noteIds: ['a', 'b', 'c'], reason: 'tone' }, 'Tone')).toBe('Practice the 3 missed on tone');
-    expect(missedPracticeLabel({ mode: 'ear', language: 'th', noteIds: ['a'], reason: 'vowel-length' }, 'Vowel length')).toBe('Practice the one missed on vowel length');
-    expect(missedPracticeLabel({ mode: 'meaning', language: 'es', noteIds: ['a', 'b'] }, undefined)).toBe('Practice the 2 missed, by meaning');
+    expect(missedPracticeLabel({ mode: 'ear', language: 'th', noteIds: ['a', 'b', 'c'], reason: 'tone' }, 'Tone')).toBe('Practice the 3 Thai words missed on tone');
+    expect(missedPracticeLabel({ mode: 'ear', language: 'th', noteIds: ['a'], reason: 'vowel-length' }, 'Vowel length')).toBe('Practice the one Thai word missed on vowel length');
+    expect(missedPracticeLabel({ mode: 'meaning', language: 'es', noteIds: ['a', 'b'] }, undefined)).toBe('Practice the 2 Spanish words missed, by meaning');
+  });
+
+  it('reads differently for each language, so a session over several languages has distinguishable buttons', () => {
+    const labels = (['el', 'th', 'es'] as const).map((language) => missedPracticeLabel({ mode: 'meaning', language, noteIds: ['a'] }, undefined));
+    expect(new Set(labels).size).toBe(3);
   });
 });
 
@@ -192,7 +197,7 @@ describe('your pairs', () => {
   it('is practiced for words missed as mixed up with another, and says no reason', () => {
     const plan = practiceFromMisses([{ noteId: 'esta', miss: 'confused' }, { noteId: 'klâi', miss: 'confused' }], set);
     expect(plan).toEqual([{ mode: 'pairs', language: 'es', noteIds: ['esta'] }]);
-    expect(missedPracticeLabel(plan[0], 'Mixed up with another word')).toBe('Practice the one missed, with your pairs');
+    expect(missedPracticeLabel(plan[0], 'Mixed up with another word')).toBe('Practice the one Spanish word missed, with your pairs');
   });
 
   it('keeps a word missed as mixed up out of the look and sound practice', () => {
