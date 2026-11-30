@@ -179,7 +179,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
       )}
     >
       {fill ? (
-        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top }}><ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider></View>
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}><ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider></View>
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }} keyboardShouldPersistTaps="handled" {...scrollProps}>
           <ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider>

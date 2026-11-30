@@ -259,7 +259,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
       footerStyle={theater.on ? { display: 'none' } : undefined}
     >
       <StatusBar hidden={theater.on} />
-      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: theater.on ? 0 : header.top }}>
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
       {video ? <VideoPane id={video.id} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onError={setPlayerError} /> : null}
       {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} /> : null}
       <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>

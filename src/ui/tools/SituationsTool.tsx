@@ -516,7 +516,7 @@ function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedb
           </View>
         )}
       >
-        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top }}>
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <CardSurface>
             <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.m }}>
               <SituationResult feedback={feedback} mine={mine} look={look} lang={info.speech} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} scene={chat.scene} />
@@ -567,7 +567,7 @@ function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedb
           </View>
         )}
       >
-        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top }}>
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <CardSurface>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
               onLayout={(e) => { sizes.current.view = e.nativeEvent.layout.height; }}
