@@ -540,7 +540,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       setLeaving(then);
       try {
         await api.logReading(text.id, toLog(session, Date.now(), true, checkPicks ? loggedScore(check, checkPicks) : null));
-        // Counts toward today's extra for this language (Daily extras), which Toki Pona has none of.
+        // Counts toward Today's plan's Read item for this language (extras.ts), which Toki Pona has none of.
         const read = spokenLanguage(text.language ?? 'th');
         if (read) recordExtraRead(read);
       } catch {

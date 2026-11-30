@@ -2965,13 +2965,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "plan" | "practice" | "listen" | "rehearse" | "lesson" | "finish" | "done";
+            kind: "plan" | "start" | "practice" | "listen" | "rehearse" | "lesson" | "finish" | "done";
             /** Text */
             text: string;
             /** On */
             on: string;
             /** Tomorrow */
-            tomorrow?: ("plan" | "practice" | "listen" | "rehearse" | "lesson" | "finish" | "done") | null;
+            tomorrow?: ("plan" | "start" | "practice" | "listen" | "rehearse" | "lesson" | "finish" | "done") | null;
         };
         /** GivenIn */
         GivenIn: {
