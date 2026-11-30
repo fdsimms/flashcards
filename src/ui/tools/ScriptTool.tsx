@@ -9,14 +9,13 @@ import { toolPrefs } from '../../tools/storage';
 import { SYLLABLES, TONE_NAMES, toneOf, toneSteps, type Tone } from '../../tools/thai/script';
 import { SCRIPTS, toolLanguage } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, space, type, useTheme } from '../theme';
 import { useLanguageFont } from '../AppFont';
 import type { ToolScreenProps } from './index';
 import { AnswerContent, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { LetterDrill } from './LetterDrill';
-import { PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { NextButton, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { ToneContour, ToneContours } from './ToneContour';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useHearingAudio } from './useHearingAudio';
@@ -71,7 +70,7 @@ export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
   /** Read aloud as written: a stress mark isn't something a voice reads. */
   const spoken: Phrase | undefined = word && { text: word.shown };
 
-  const [picked, setPicked] = useState<{ key: string; tone: Tone | null } | null>(null);
+  const [picked, setPicked] = useState<{ key: string; tone: Tone } | null>(null);
   const pick = picked?.key === key ? picked : null;
   const [marked, setMarked] = useState<string | null>(null);
   const mark = (right: boolean) => {
@@ -91,11 +90,11 @@ export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
 
   const syllable = language === 'th' && index !== undefined ? SYLLABLES[index] : undefined;
   const tone = useMemo(() => (syllable ? toneOf(syllable) : undefined), [syllable]);
-  const chooseTone = (t: Tone | null) => {
+  const chooseTone = (t: Tone) => {
     if (pick || !tone) return;
     setPicked({ key, tone: t });
     mark(t === tone);
-    if (t) haptic.answer();
+    haptic.answer();
     if (spoken) answer.speak(spoken);
   };
 
@@ -131,13 +130,11 @@ export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
   if (mode === 'tone' && syllable && tone && word) {
     back = pick ? (
       <View style={{ gap: space.m }}>
-        {pick.tone === null ? null : (
-          <View style={{ alignItems: 'center' }}>
-            {pick.tone === tone
-              ? <Status tone="good">{`Right. ${TONE_NAMES[tone]} tone.`}</Status>
-              : <Status tone="bad">{`Incorrect. It's ${TONE_NAMES[tone].toLowerCase()}.`}</Status>}
-          </View>
-        )}
+        <View style={{ alignItems: 'center' }}>
+          {pick.tone === tone
+            ? <Status tone="good">{`Right. ${TONE_NAMES[tone]} tone.`}</Status>
+            : <Status tone="bad">{`Incorrect. It's ${TONE_NAMES[tone].toLowerCase()}.`}</Status>}
+        </View>
         <View style={{ alignItems: 'center' }}><ToneContour tone={tone} width={64} /></View>
         <View style={{ gap: space.xs }}>
           <Text style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{word.answer.roman}</Text>
@@ -152,7 +149,7 @@ export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
     footer = (
       <View style={{ gap: space.s }}>
         <ToneContours tone={tone} picked={pick} onChoose={chooseTone} />
-        {pick ? <Button label="Next" onPress={next} /> : <Button variant="secondary" label="Show answer" onPress={() => chooseTone(null)} />}
+        <NextButton ready={!!pick} onPress={next} />
       </View>
     );
   } else {

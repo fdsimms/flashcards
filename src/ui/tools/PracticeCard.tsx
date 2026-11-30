@@ -95,6 +95,24 @@ export function MarkButtons({ onMark }: { onMark: (right: boolean) => void }) {
   );
 }
 
+/**
+ * Next under a quiz's choices. Before a choice is made it is there but invisible and untouchable, so
+ * the choices above it don't jump up under the finger when it appears. There is no Show answer in
+ * its place: a choice is the answer.
+ */
+export function NextButton({ ready, onPress }: { ready: boolean; onPress: () => void }) {
+  return (
+    <View
+      style={{ opacity: ready ? 1 : 0 }}
+      pointerEvents={ready ? 'auto' : 'none'}
+      accessibilityElementsHidden={!ready}
+      importantForAccessibility={ready ? 'auto' : 'no-hide-descendants'}
+    >
+      <Button label="Next" onPress={onPress} />
+    </View>
+  );
+}
+
 /** Whether swiping marks a question: the swipe setting Review's cards follow, read once. */
 export function useSwipeSetting(repo: Repo): boolean {
   const [on, setOn] = useState(false);
