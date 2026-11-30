@@ -87,12 +87,14 @@ class Desktop:
         ivl: int | None = None,
         due: bool = False,
         translit: str = "",
+        tags: tuple[str, ...] = (),
     ) -> int:
         """A note, its card left new (ivl None) or made a Review card with that interval, due today
         or later."""
         assert self.model is not None
         note = self.col.new_note(self.model)
         note["Entry"], note["Meaning"], note["Transliteration"] = entry, meaning, translit
+        note.tags = list(tags)
         self.col.add_note(note, self.deck_id(deck))
         if ivl is not None:
             card = note.cards()[0]
@@ -254,6 +256,14 @@ def test_a_suspended_leech_is_read_as_unreviewed(desktop: Desktop, deck: AnkiDec
         "ฉัน": ("mature", False),
         "ยาก": ("unreviewed", False),
     }
+
+
+def test_a_note_tagged_leech_is_read_as_one(desktop: Desktop, deck: AnkiDeck) -> None:
+    desktop.add(THAI, "ฉัน", "I; me", ivl=40)
+    desktop.add(THAI, "ยาก", "hard", ivl=5, tags=("Leech", "marked"))
+    desktop.sync()
+
+    assert {t: e.leech for t, e in read(deck).items()} == {"ฉัน": False, "ยาก": True}
 
 
 def test_reads_each_notes_transliteration(desktop: Desktop, deck: AnkiDeck) -> None:

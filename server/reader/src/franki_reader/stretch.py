@@ -68,13 +68,19 @@ def pick_stretch(
     days: int = 0,
     reviewed_only: bool = False,
     today: Collection[str] = (),
+    leeches: bool = False,
 ) -> list[Entry]:
     """`practiced` maps a word to the number of earlier days it was a stretch word in a text read.
     `days` is how many study days ago the snapshot of `entries` was read (0: today).
     `reviewed_only` picks only words reviewed today (the shelf's "due" text).
     `today` holds the words that were a stretch word in a text already read this study day: they go
     after every other candidate, so several texts in a day don't keep practicing the same words, but
-    they still fill a pick the other words can't. A pick made only of them drops one word."""
+    they still fill a pick the other words can't. A pick made only of them drops one word.
+    `leeches` (Settings.leech_words) makes sure one leech is among the pick when it has none, in the
+    place of the last word: the most fragile leech that qualifies like any other young word, never
+    one with every card suspended (it's unreviewed) or one that has recovered (it's mature), and
+    never one already a stretch word today. It is only a candidate: in "topic" mode the model still
+    chooses from the list what fits the text, so a leech that doesn't fit is left out."""
     practiced = practiced or {}
 
     def returns(e: Entry) -> bool:
@@ -107,6 +113,10 @@ def pick_stretch(
     fresh = [e for e in ordered if e.text not in today]
     repeats = [e for e in ordered if e.text in today]
     chosen = (fresh + repeats)[:count]
+    if leeches and count > 0 and not any(e.leech for e in chosen):
+        leech = next((e for e in fresh if e.leech and e.tier == "young"), None)
+        if leech is not None:
+            chosen = [*chosen[: count - 1], leech]
     if len(chosen) > 1 and not any(e.text not in today for e in chosen):
         # Nothing fresh to add: a pick made only of today's words drops one, so the text isn't
         # the same words again, and keeps the rest.

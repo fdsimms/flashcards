@@ -48,6 +48,10 @@ class Entry:
     # The note's Register field as one of the reader's four (casual, neutral, formal, slang), or ""
     # when the note has none or says something outside them (normalize_register).
     register: str = ""
+    # The note is tagged `leech`, a word the learner keeps forgetting. Only a word with a card still
+    # being studied is ever a practice word, so one whose cards are all suspended is never offered
+    # (stretch.py, `leech_slot`).
+    leech: bool = False
 
 
 # How the deck's Register field (free text; "neutral" when plain) maps onto the reader's four.
@@ -76,6 +80,8 @@ class NoteRow:
     meaning: str
     translit: str = ""
     register: str = ""
+    # Tagged `leech` (Anki's tag, matched without regard to case).
+    leech: bool = False
 
 
 @dataclass(frozen=True)
@@ -192,6 +198,7 @@ def build_entries(notes: Iterable[NoteRow], cards: Iterable[CardRow]) -> list[En
                 reviewed=note.note_id in reviewed_notes,
                 stability=stability.get(note.note_id),
                 register=normalize_register(note.register),
+                leech=note.leech,
             )
         )
     return entries

@@ -511,6 +511,8 @@ export type Settings = {
   cast?: Partial<Record<Language, Record<CastKind, CastVoice>>>;
   /** How casual or formal the text Claude writes sounds, where a cram or scene doesn't choose its own (registerLevel.ts); missing from a server older than the setting. */
   register?: RegisterLevel;
+  /** Whether each language's texts and series are offered a leech to work in (the server's stretch.py); missing from a server older than the setting. */
+  leech_words?: Partial<Record<GlossLanguage, boolean>>;
 };
 
 /** The settings as the server sends them: `decks` holds every language, gloss-only ones included. */
@@ -536,6 +538,7 @@ export function settingsFromServer(raw: ServerSettings): Settings {
     ...(raw.common ? { common: knownLanguagesOf(raw.common) } : {}),
     ...(raw.daily_tasks ? { daily_tasks: knownLanguagesOf(raw.daily_tasks) } : {}),
     ...(raw.cast ? { cast: knownLanguagesOf(raw.cast) } : {}),
+    ...(raw.leech_words ? { leech_words: knownLanguagesOf(raw.leech_words) } : {}),
   };
   return (raw.decks ? { ...known, ...splitDecks(knownLanguagesOf(raw.decks)) } : known) as Settings;
 }
@@ -547,11 +550,12 @@ export function shelfFromServer(raw: Shelf): Shelf {
 
 // A change to the settings. A deck or voice named '' goes back to the default, and so does a
 // story character's voice set to null.
-export type SettingsChange = Partial<Omit<Settings, 'decks' | 'voices' | 'common' | 'cast'>> & {
+export type SettingsChange = Partial<Omit<Settings, 'decks' | 'voices' | 'common' | 'cast' | 'leech_words'>> & {
   decks?: Partial<Record<GlossLanguage, string>>;
   voices?: Partial<Record<Language, Partial<Speakers>>>;
   common?: Partial<Record<Language, CommonCount>>;
   cast?: Partial<Record<Language, Partial<Record<CastKind, CastVoice | null>>>>;
+  leech_words?: Partial<Record<GlossLanguage, boolean>>;
 };
 
 // One of Azure's voices, as the server lists them.

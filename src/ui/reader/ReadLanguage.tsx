@@ -10,7 +10,7 @@ import { deckOf, glossInfo, splitDecks, spokenLanguage } from '../../reader/lang
 import { DEFAULT_REGISTER, REGISTER_LEVELS, type RegisterLevel } from '../../reader/registerLevel';
 import { describeProgress } from '../../reader/progress';
 import { voicesSummary } from '../../reader/voiceSlots';
-import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Select } from '../kit';
+import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from '../kit';
 import { CommonWords } from './ReadCommonWords';
 import { LevelCard } from './ReadLevel';
 import { space, type, useTheme, readable } from '../theme';
@@ -73,6 +73,7 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
       decks: { ...settings.decks, ...picked?.decks },
       ...(picked?.glossOnlyDecks ? { glossOnlyDecks: { ...settings.glossOnlyDecks, ...picked.glossOnlyDecks } } : {}),
       voices: settings.voices, cast: settings.cast, common: { ...settings.common, ...update.common },
+      ...(update.leech_words ? { leech_words: { ...settings.leech_words, ...update.leech_words } } : {}),
     });
     setFailed(null);
     try {
@@ -165,6 +166,17 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
                     ? 'Picked from your newer cards and the ones you reviewed today, to fit each text. A card due today is used only after you review it.'
                     : "Any of your newer cards and the ones you reviewed today, even ones that don't fit the text. A card due today is used only after you review it. Applies to texts written from now on."}
                 </Help>
+                {settings.leech_words ? (
+                  <SwitchRow
+                    label="Work in leeches"
+                    hint={settings.stretch_words === 'topic'
+                      ? 'Offers one leech you are still studying to each new text and series episode. It is used only when it fits the story. A leech you suspended is left out.'
+                      : 'Includes one leech you are still studying in each new text and series episode, even when it does not fit the story. A leech you suspended is left out.'}
+                    value={settings.leech_words[language] === true}
+                    onValueChange={(on) => change({ leech_words: { [language]: on } }, 'stretch')}
+                    style={{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }}
+                  />
+                ) : null}
               </Card>
             </Section>
 

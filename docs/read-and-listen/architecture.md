@@ -988,6 +988,17 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   coverage and is never a stretch word, and a note with another unsuspended reviewed card is tiered
   from that one. The cards' `queue` is read with their type and interval (`collection.py`, -1 is
   suspended; `build_entries` leaves those cards out).
+- **Work in leeches** (30 November 2026, the owner: leeches should be folded into series "organically",
+  not forced). A per-language switch, off by default (Settings, Practice words; `Settings.leech_words`).
+  The snapshot reads each note's `leech` tag (`Entry.leech`, `collection.read_entries`), and with the
+  switch on `pick_stretch(leeches=True)` makes sure one leech is among the candidates, in the place of the
+  last word. It has to be a leech still being studied: young, not waiting for its review and not a
+  stretch word already today, so a suspended leech (unreviewed, the 13 November rule above stays) and a
+  recovered one (mature) are left out. In "Fit the text" mode it is one of the 15 words the model may
+  choose from, so a leech that doesn't suit the topic or episode is simply not used; in "Any word" mode the
+  picks are forced as before, so it is used. One leech at most per text, and series episodes take the
+  same path. The shelf's reviewed-today text and Read a text with these words don't add one. Display of the
+  tag lags by the snapshot's age (up to a day) after the server first deploys.
 - Mature and young both count as known for coverage. The prompt asks the model to favor mature words.
 - **Partial:** a word that only appears inside a longer deck entry (รับ inside รับอะไรดี). It counts as
   unknown for coverage, and its gloss can point at the entry it came from.
