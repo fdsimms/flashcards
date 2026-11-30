@@ -79,6 +79,17 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   }, [api, textId]);
   useEffect(() => { void load(); }, [load]);
 
+  // While the server translates it again, ask how far it has got every few seconds, and show the
+  // new English once it finishes (the text is read again then, which drops `retranslating`).
+  const retranslating = !!text?.retranslating;
+  useEffect(() => {
+    if (!retranslating) return;
+    const timer = setInterval(() => {
+      api.text(textId).then(setText, () => undefined);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [api, textId, retranslating]);
+
   const times = text?.video?.times ?? text?.podcast?.times ?? [];
   const timesNow = useRef(times);
   timesNow.current = times;
@@ -148,7 +159,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
     if (!text) return;
     try {
       await api.translateAgain(text.id);
-      Alert.alert('Translating again', 'This takes a few minutes. Open it again to see the new English.');
+      // Reading it again picks up `retranslating`, which starts the progress note and its polling.
+      setText(await api.text(text.id));
     } catch (e) {
       Alert.alert("Couldn't translate again", failureText(e, { next: 'Try again.' }));
     }
@@ -204,6 +216,11 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           </View>
         ) : null}
         {error ? <View style={{ paddingHorizontal: space.l }}><ErrorNote message={error} /></View> : null}
+        {text.retranslating ? (
+          <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}>
+            <Help>{`Translating again: ${text.retranslating.done} of ${text.retranslating.total} lines. This takes a few minutes, and the new English appears here when it's done.`}</Help>
+          </View>
+        ) : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
           <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>

@@ -2008,7 +2008,7 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   keep their translations until Translate again (the Watch header's ••• menu, `POST
   /api/texts/{id}/translate-again`, `Engine.retranslate`) redoes one in the background: the English
   under each line is replaced as each run finishes, a failed run leaves the old English, the cost is
-  added to the text's, and a second tap while it runs is refused. It uses the title and channel kept
+  added to the text's, and a second tap while it runs is refused. While it runs, the text's reply carries `retranslating` (`done` and `total` lines, kept in memory by `Engine.retranslation`), which Watch polls every three seconds to show "Translating again: 12 of 80 lines" and to read the text again when it ends. It uses the title and channel kept
   with the video, which for an old one is all there is (no description or turns). An episode's
   context is its title, show and the start of its feed notes (`podcast_texts.description`).
 - **It's an own text** (`reason = 'own'`, on the Your texts row, never moving the difficulty), made
