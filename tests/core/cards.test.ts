@@ -309,6 +309,11 @@ describe('cards', () => {
       expect(speechLangFor(omniNote({ Language: 'čeština' }))).toBe('cs-CZ');
       expect(speechLangFor(omniNote({ Language: 'Bahasa Indonesia' }))).toBe('id-ID');
     });
+    it("reads Toki Pona, which the phone has no voice for, in Finnish's", () => {
+      expect(speechLangFor(omniNote({ Language: 'Toki Pona' }))).toBe('fi-FI');
+      expect(speechLangFor(inDeck('toki pona'))).toBe('fi-FI');
+      expect(speechLangFor(omniNote({ Language: 'None' }))).toBeUndefined();
+    });
     it('finds the language in the deck name when the note has no Language field', () => {
       const cases: [string, string][] = [
         ['Languages::Italiano', 'it-IT'], ['Português::Verbos', 'pt-BR'], ['Languages::中文', 'zh-CN'], ['한국어 단어', 'ko-KR'],
