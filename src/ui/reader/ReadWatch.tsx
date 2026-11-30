@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Alert, Linking, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
@@ -21,7 +22,9 @@ import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EpisodePane } from './EpisodePane';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
+import { useTheater } from './useTheater';
 import { VideoPane, type Media } from './VideoPane';
+import { WatchTheater } from './WatchTheater';
 import { recordExtraRead } from '../../tools/extrasStorage';
 
 /**
@@ -33,7 +36,8 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it. Finished logs it as read, as the reader
- * does, which takes it off the shelf. Nothing here grades a card.
+ * does, which takes it off the shelf. Theater turns the phone to landscape with the video filling it and
+ * Franki's own subtitles and controls over it (WatchTheater, useTheater). Nothing here grades a card.
  */
 export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   api: Api;
@@ -58,6 +62,14 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // Theater mode: the video fills the landscape screen with its own subtitles and controls (WatchTheater).
+  const theater = useTheater();
+  const theaterOn = useRef(false);
+  theaterOn.current = theater.on;
+  const [position, setPosition] = useState({ ms: 0, durationMs: 0 });
+  const durationMs = useRef(0);
+  // A word tapped while theater is playing pauses the video, and closing its pop-up plays it again.
+  const resumeAfterGloss = useRef(false);
   const media = useRef<Media | null>(null);
   const bind = useCallback((m: Media) => { media.current = m; }, []);
   const scroller = useRef<ScrollViewInstance>(null);
@@ -102,7 +114,9 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
 
   // The player's time: a shadowed line stops at its end, a looped line goes back to its start, and
   // otherwise the line it's in is shaded.
-  const onTime = useCallback((ms: number) => {
+  const onTime = useCallback((ms: number, length?: number) => {
+    if (length) durationMs.current = length;
+    if (theaterOn.current) setPosition({ ms, durationMs: durationMs.current });
     shadowNow.current.onTime(ms);
     const loop = looped.current;
     if (loop !== null) {
@@ -187,7 +201,12 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const textStyle: ReadTextStyle = { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, readingFont) };
   const tap = (word: Word, x: number, y: number) => {
     glossed.current.add(word.text);
+    if (theater.on && playing) { media.current?.pause(); resumeAfterGloss.current = true; }
     setTapped({ word, x, y });
+  };
+  const closeGloss = () => {
+    setTapped(null);
+    if (resumeAfterGloss.current) { resumeAfterGloss.current = false; media.current?.play(); }
   };
   const tappedLine = tapped ? text.lines.find((l) => l.words.includes(tapped.word)) : undefined;
   const canAdd = tapped && mining && mining.language === language && !tapped.word.deck && tapped.word.status !== 'name';
@@ -203,13 +222,19 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       )}
+      hideHeader={theater.on}
+      lockGesture={theater.on}
       footer={<Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />}
+      // Hidden rather than left out: the screen's layout, and the player in it, stay as they are through the turn.
+      footerStyle={theater.on ? { display: 'none' } : undefined}
     >
-      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top }}>
-      {video ? <VideoPane id={video.id} bind={bind} onTime={onTime} onPlaying={setPlaying} onError={setPlayerError} /> : null}
+      <StatusBar hidden={theater.on} />
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: theater.on ? 0 : header.top }}>
+      {video ? <VideoPane id={video.id} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onError={setPlayerError} /> : null}
       {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} /> : null}
-      <View style={{ ...readable, flex: 1, width: '100%' }}>
+      <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s }}>
+          {video ? <Chip label="Theater" icon="arrow.up.left.and.arrow.down.right" disabled={!!playerError} onPress={theater.enter} /> : null}
           <Chip label="Loop line" selected={looping !== null} disabled={shadow.on || (looping === null && line < 0)} onPress={toggleLoop} />
           <Chip label="Shadow" selected={shadow.on} disabled={!times.length} onPress={() => { setLooping(null); shadow.toggle(); }} />
           {VIDEO_RATES.filter((r) => r !== 1).map((r) => <Chip key={r} label={`${r}×`} selected={rate === r} onPress={() => chooseRate(rate === r ? 1 : r)} />)}
@@ -267,6 +292,34 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           </ScrollView>
         )}
       </View>
+      {video && theater.on ? (
+        <WatchTheater
+          line={line >= 0 ? text.lines[line] ?? null : null}
+          textStyle={textStyle}
+          tappedWord={tapped?.word ?? null}
+          english={english}
+          textHidden={hidden}
+          playing={playing}
+          looping={looping !== null}
+          loopDisabled={shadow.on || (looping === null && line < 0)}
+          shadowOn={shadow.on}
+          shadowDisabled={!times.length}
+          slow={rate === 0.75}
+          positionMs={position.ms}
+          durationMs={position.durationMs}
+          onTapWord={tap}
+          onSeek={(f) => media.current?.seek((f * position.durationMs) / 1000)}
+          onPrev={() => jump(Math.max(0, line - 1))}
+          onNext={() => jump(Math.min(times.length - 1, line + 1))}
+          onPlayPause={() => (playing ? media.current?.pause() : media.current?.play())}
+          onLoop={toggleLoop}
+          onShadow={() => { setLooping(null); shadow.toggle(); }}
+          onSlow={() => chooseRate(rate === 0.75 ? 1 : 0.75)}
+          onEnglish={() => setEnglish((e) => !e)}
+          onText={() => setHidden((h) => !h)}
+          onExit={theater.exit}
+        />
+      ) : null}
       </View>
       <GlossPopover
         tapped={tapped}
@@ -284,12 +337,12 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
         }}
         onAddToDeck={canAdd ? () => {
           const word = tapped!.word;
-          setTapped(null);
+          closeGloss();
           // The line it was heard in goes with it, with the line's clip where there is one (src/reader/heardLine.ts).
           const line = tappedLine ? text.lines.indexOf(tappedLine) : -1;
           mining!.onAdd(word.text, word.gloss ?? '', word, line >= 0 ? heardIn(text, line, tappedLine!.words.indexOf(word)) : null);
         } : null}
-        onClose={() => setTapped(null)}
+        onClose={closeGloss}
       />
     </Screen>
   );
