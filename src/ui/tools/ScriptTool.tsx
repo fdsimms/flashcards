@@ -19,6 +19,7 @@ import { LetterDrill } from './LetterDrill';
 import { PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { ToneContour, ToneContours } from './ToneContour';
 import { drawFromBag } from '../../tools/drillSeenStorage';
+import { useHearingAudio } from './useHearingAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 
@@ -41,11 +42,13 @@ export function practiceMenu(mode: ScriptMode, onChange: (m: ScriptMode) => void
  * LetterDrill's. A new word leans toward the
  * letters and tone rules missed lately (useMarks), and one missed comes back a few words later.
  */
-export function ScriptTool({ tool, repo }: ToolScreenProps) {
+export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
   const c = useTheme();
   const [language, setLanguage] = useToolLanguage(tool);
   const font = useLanguageFont(language);
-  const answer = useAnswer(repo, language);
+  // A word is said by Azure's voice when Read & Listen is on or the word was recorded before (shared with Hearing sounds), else the phone's: iOS's Thai voice reads ข้าว as "kha rao".
+  const hearing = useHearingAudio(repo, readerApi, language, { ahead: false });
+  const answer = useAnswer(repo, language, (p) => { void hearing.play({ word: p.text, roman: '', meaning: '' }, 0); });
   const marks = useMarks(tool.id, language);
   const retries = useRetries<number>();
   const [savedMode, setMode] = useToolPref('scriptMode');

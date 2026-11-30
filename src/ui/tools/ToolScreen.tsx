@@ -1,6 +1,6 @@
 import * as Speech from 'expo-speech';
 import { Stack, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Repo } from '../../db/repo';
@@ -58,13 +58,19 @@ export function useToolPref<K extends Exclude<keyof ToolPrefs, 'language'>>(key:
  * Whether the answer is showing, and reading it aloud: showing it reads it once. Once it's marked
  * Missed it, `missed` keeps it up with the rule behind it (rules.ts) until Next.
  */
-export function useAnswer(repo: Repo, language: Language) {
+export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => void) {
   const speech = usePhoneSpeech(repo);
+  // A tool that says its words another way (the script drill's Azure voice) passes `say`; it is read through a ref so a new function each render doesn't rebuild `speak`.
+  const sayRef = useRef(say);
+  sayRef.current = say;
   const [shown, setShown] = useState(false);
   const [missed, setMissed] = useState(false);
   useEffect(() => () => { Speech.stop(); }, []);
   return useMemo(() => {
-    const speak = (p: Phrase) => { void stopSpeechIfRunning().then(() => speech.sayWord(p.text, LANGUAGES[language].speech)); };
+    const speak = (p: Phrase) => {
+      if (sayRef.current) { sayRef.current(p); return; }
+      void stopSpeechIfRunning().then(() => speech.sayWord(p.text, LANGUAGES[language].speech));
+    };
     return {
       shown,
       missed,
