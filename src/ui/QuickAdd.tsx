@@ -13,6 +13,7 @@ import { QUEUED_MODEL } from '../reader/noteQueue';
 import { deckShortName } from './deckShortName';
 import { haptic } from './haptics';
 import { Button, Card, Chip, CloseButton, Divider, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Select, Tappable, TextButton } from './kit';
+import { WorkingLine } from './WorkingMark';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -302,7 +303,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
             onAdd={(w) => { haptic.tap(); setWords((list) => addWord(list, { entry: w.entry, meaning: w.meaning })); }}
           />
         ) : null}
-        {lookingUp && lookupBusy ? <Help>Looking it up…</Help> : null}
+        {lookingUp && lookupBusy ? <WorkingLine text="Looking it up" /> : null}
 
         {mode === 'one' && words.length ? (
           <Group>

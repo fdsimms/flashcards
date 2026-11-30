@@ -8,6 +8,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
 import { Card as Box, Chip, Help, Icon, Tappable } from './kit';
+import { WorkingLine } from './WorkingMark';
 import { Bars } from './StatsBars';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { useForecastBase, useForecastRun } from './useForecast';
@@ -93,7 +94,7 @@ export function ForecastBox({ repo, data, answers, scope, decks, fallback, days 
           <Text style={{ ...type.footnote, color: c.textSecondary }}>
             Expected counts new cards and the reviews that come back, within your daily limits, assuming you pass {Math.round(rate * 100)}% of reviews, as you did in the last {days} days.
           </Text>
-        ) : base ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Working out what to expect.</Text> : null}
+        ) : base ? <WorkingLine text="Working out what to expect" /> : null}
       </Box>
 
       {limits ? (

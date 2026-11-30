@@ -33,6 +33,7 @@ const youtubeFetch = (): typeof fetch => (youtube ??= guardedFetch('https://www.
 export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; toolbar: React.ReactNode; onDone: () => void }) {
   const c = useTheme();
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
+  const [footerHeight, setFooterHeight] = useState(0);
   const [link, setLink] = useState(shared?.url ?? shared?.text ?? '');
   const [preview, setPreview] = useState<{ language: GlossLanguage; link: string; found: VideoPreview; captions: VideoCaptions } | null>(null);
   const [busy, setBusy] = useState<'check' | 'add' | 'playlist' | null>(null);
@@ -117,10 +118,10 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
     : <Button label="Check" onPress={check} busy={busy === 'check'} busyLabel="Checking" disabled={!id || busy !== null} />;
 
   return (
-    <Screen title={`A ${name} video`} largeTitle={false} toolbar={toolbar} footer={footer}>
+    <Screen title={`A ${name} video`} largeTitle={false} toolbar={toolbar} footer={footer} onFooterLayout={setFooterHeight}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + bottomPadding, gap: space.m }}
+        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + footerHeight + bottomPadding, gap: space.m }}
         keyboardShouldPersistTaps="handled"
         {...scrollProps}
       >

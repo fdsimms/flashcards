@@ -232,7 +232,7 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
 /** Pick the phrase: the right one among phrases for nearby dates, in the footer. The right one is marked once answered. */
 export function PickChoices({ quiz }: { quiz: DateQuiz }) {
   const c = useTheme();
-  const answered = quiz.picked !== null || quiz.revealed;
+  const answered = quiz.picked !== null;
   return (
     <View style={{ gap: space.s }}>
       {quiz.options.map((o, i) => {
@@ -270,12 +270,10 @@ export function PickBack({ quiz, rule }: { quiz: DateQuiz; rule: string | undefi
   const wrong = quiz.picked !== null && quiz.picked !== quiz.correct ? quiz.options[quiz.picked] : undefined;
   return (
     <View style={{ gap: space.m }}>
-      {quiz.picked !== null ? (
-        <View style={{ alignItems: 'center' }}>
-          {wrong ? <Status tone="bad">{`Incorrect. That phrase is ${dateLabel(wrong.date)}.`}</Status> : <Status tone="good">Right.</Status>}
-        </View>
-      ) : null}
-      {(wrong || quiz.revealed) && rule ? <RuleLine rule={rule} /> : null}
+      <View style={{ alignItems: 'center' }}>
+        {wrong ? <Status tone="bad">{`Incorrect. That phrase is ${dateLabel(wrong.date)}.`}</Status> : <Status tone="good">Right.</Status>}
+      </View>
+      {wrong && rule ? <RuleLine rule={rule} /> : null}
     </View>
   );
 }

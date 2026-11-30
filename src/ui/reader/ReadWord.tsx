@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import type { TextGrammar, Word } from '../../reader/api';
-import type { ReadFont } from '../../reader/fonts';
+import { wordFontSize, type ReadFont } from '../../reader/fonts';
 import type { HideableMark } from '../../reader/marks';
 import { slotWidth, type SlotView } from '../../reader/formQuiz';
 import { haptic } from '../haptics';
@@ -73,7 +73,7 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
     // border), not given a computed height: the font can measure a word's Text a little taller than
     // its lineHeight, and a gap at lineHeight + 4.5 then sat about a point shorter, so the phrase's
     // bar stepped up at every space.
-    const textBox = { fontSize: textStyle.fontSize, lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily };
+    const textBox = { fontSize: wordFontSize(textStyle.font, textStyle.fontSize, word.text), lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily };
     const piece = word.text.trim()
       ? <Text style={{ ...textBox, color: c.text }}>{word.text}</Text>
       : <View style={{ width: textStyle.fontSize * 0.3 }} />;
@@ -140,7 +140,7 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
       ) : null}
       <Text
         style={[
-          { fontSize: textStyle.fontSize, lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily, color: stretch ? c.accent : c.text },
+          { fontSize: wordFontSize(textStyle.font, textStyle.fontSize, word.text), lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily, color: stretch ? c.accent : c.text },
           stretch ? textStyle.font.emphasis : null,
           // Every word has the same transparent bottom border so a row stays aligned; the visible
           // underline is drawn below, as a line under the glyphs rather than under the line box.

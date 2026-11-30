@@ -360,6 +360,8 @@ export type ReaderText = {
   story_id?: number | null;
   /** A text made from a video's subtitles: the video, and each line's [start, end] in ms. Missing for any other text. */
   video?: VideoRef & { times: [number, number][] };
+  /** Present while a video or an episode is being translated again: how many of its lines have their new English. Missing from a server older than this. */
+  retranslating?: { done: number; total: number };
   /** A text made from a podcast episode's transcript: the episode, and each line's [start, end] in ms. Missing for any other text. */
   podcast?: PodcastRef & { audio: string; times: [number, number][] };
   // A story episode's options for what happens next, and the index of the one picked (null until
