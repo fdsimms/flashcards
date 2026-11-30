@@ -33,7 +33,7 @@ from typing import Any, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 from franki_speech.icons import icon_drawing
-from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wrong
+from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wrong, wrong_syllables
 
 from franki_reader import store
 from franki_reader.claude_errors import didnt_answer
@@ -588,7 +588,9 @@ def checked(
             # The deck's scheme and tone marks: a draft without them is refused, not saved for the
             # owner to find later (the MCP's lint holds saved notes to the same rules).
             if letters_wrong(romanization) or letters_wrong(transliteration):
-                return None, "the romanization wasn't in the deck's scheme"
+                bad = wrong_syllables(romanization) + wrong_syllables(transliteration)
+                shown = ", ".join(f'"{b}"' for b in list(dict.fromkeys(bad))[:3])
+                return None, f"the romanization wasn't in the deck's scheme ({shown})"
             if is_toneless(romanization):
                 return None, "the romanization had no tone marks"
         fields["ContextRomanized"] = romanization
