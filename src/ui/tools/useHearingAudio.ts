@@ -68,8 +68,12 @@ async function clipFor(api: Api | null, language: Language, word: HearingWord, v
  * recorded ahead in the background so the tool works offline afterward. A recording already kept
  * plays with Read & Listen off too, since that reaches nothing. Without one, the phone's voice
  * says the word, and `HeardIn` says so, so the screen can tell the learner it's one voice only.
+ *
+ * `ahead: false` records a word only when it's played, for a tool that isn't Hearing sounds (the
+ * script drill) and so shouldn't spend requests on Hearing's whole word list. It shares Hearing's
+ * recordings: a word kept by one is played by the other.
  */
-export function useHearingAudio(repo: Repo, api: Api | null, language: Language) {
+export function useHearingAudio(repo: Repo, api: Api | null, language: Language, { ahead = true }: { ahead?: boolean } = {}) {
   const phone = usePhoneSpeech(repo);
   const wake = useOutputWake();
   const [voices, setVoices] = useState<{ language: Language; list: string[]; unreachable: boolean } | null>(null);
@@ -107,7 +111,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language)
   // for each word would only fail as many times.
   useEffect(() => {
     const def = HEARING[language];
-    if (!api || !list?.length || !def) return;
+    if (!ahead || !api || !list?.length || !def) return;
     let live = true;
     (async () => {
       for (const word of allWords(def)) {
@@ -122,7 +126,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language)
       }
     })();
     return () => { live = false; };
-  }, [api, language, list]);
+  }, [ahead, api, language, list]);
 
   const play = useCallback(async (word: HearingWord, turn: number): Promise<HeardIn> => {
     const mine = ++latest.current;
