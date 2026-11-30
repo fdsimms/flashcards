@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
-import { japaneseFont, thaiDescentRoom } from '../../core/script';
+import { japaneseFont, thaiVerticalRoom } from '../../core/script';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { extendStroke, inkViewBox, strokePath, type Stroke } from '../../tools/ink';
@@ -28,7 +28,7 @@ export function Glyph({ text, language, width, height, color, opacity, face }: {
         adjustsFontSizeToFit
         minimumFontScale={0.2}
         numberOfLines={1}
-        style={{ width: width * 0.88, textAlign: 'center', fontSize, lineHeight: Math.round(fontSize * (language === 'th' ? 1.5 : 1.25)), ...(language === 'th' ? { paddingBottom: thaiDescentRoom(fontSize) } : null), ...japaneseFont(text, language === 'ja' ? 'ja' : undefined, font), ...(face ? { fontFamily: face } : null), color }}
+        style={{ width: width * 0.88, textAlign: 'center', fontSize, lineHeight: Math.round(fontSize * (language === 'th' ? 1.5 : 1.25)), ...(language === 'th' ? thaiVerticalRoom(fontSize) : null), ...japaneseFont(text, language === 'ja' ? 'ja' : undefined, font), ...(face ? { fontFamily: face } : null), color }}
       >
         {text}
       </Text>
