@@ -196,7 +196,7 @@ export function ReadListening({ voices, onVoices }: {
           title="Videos"
           footer={(
             <Help>
-              Adds A video to New text: share a YouTube video to Franki or paste its link, and read its subtitles under it
+              Share a YouTube video to Franki or paste its link, and read its subtitles under it
               as it plays. Your iPhone asks YouTube for the subtitles and sends them to your server, and the video plays in YouTube's own player, with its
               ads. YouTube can change how its subtitles are read, so a video may sometimes fail to add.
             </Help>
@@ -218,7 +218,7 @@ export function ReadListening({ voices, onVoices }: {
           title="Podcasts"
           footer={(
             <Help>
-              Adds A podcast to New text: find a show in Apple's podcast directory, paste its feed or an Apple Podcasts
+              Find a show in Apple's podcast directory, paste its feed or an Apple Podcasts
               link, or share an episode to Franki, and read its transcript as it plays. Only episodes that publish a
               transcript can be added. Your server asks Apple's directory and the show's feed, and this iPhone plays the
               episode from the show's own site.
@@ -241,7 +241,7 @@ export function ReadListening({ voices, onVoices }: {
           title="Photos"
           footer={(
             <Help>
-              New text's A photo reads the text in a photo on this iPhone, where it can read the language: Thai, Japanese,
+              A photo's text is read on this iPhone where it can read the language: Thai, Japanese,
               Russian, Spanish, German and French, but not Polish, Greek or Norwegian. With this on, a photo in one of those
               can be read by Claude instead, after you're asked each time. The photo goes to your server and on to
               Anthropic, about $0.01 a photo, and isn't kept.
