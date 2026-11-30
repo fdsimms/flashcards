@@ -112,7 +112,7 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
               </Group>
             </Section>
             {mine.length ? (
-              <Section title="Your frames" footer={<Help>Frames you added. They are saved with your collection, so Claude can see and add them too. A new one's card is added from Skill cards, with the Add button there. Your server's automatic adding leaves out frames you wrote.</Help>}>
+              <Section title="Your frames" footer={<Help>Frames you added. They are saved with your collection, so Claude can see and add them too. A new one's card is added from Skill cards, with the Add button there. If automatic adding is on, your server adds it after your next sync.</Help>}>
                 <Group>
                   {mine.map((f, i) => <NavRow key={f.frame.id} first={i === 0} label={f.english.replace(/\{\}/, '___')} detail={f.pattern.text.replace('_', '___')} onPress={() => onEdit(f.frame.id)} />)}
                 </Group>

@@ -12,7 +12,7 @@ import { paramsForDeck } from '../core/scheduler';
 import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
-import { cleanWeeks, DRILL_STEPS, fillersIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, serverAdds, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
+import { cleanWeeks, DRILL_STEPS, fillersIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
@@ -77,8 +77,6 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
   const onGroups = groups.filter((g) => !settings.off.includes(g.id)).map((g) => g.id);
   const drafts = useMemo(() => (found ? missingDrafts(notes, found.language, found.name, onGroups) : []), [notes, found, settings.off, framesVersion]);
   const missing = drafts.length;
-  // Cards for frames the learner wrote, which the server's automatic adding doesn't add (`serverAdds`).
-  const ownMissing = useMemo(() => drafts.filter((d) => !serverAdds(d)).length, [drafts]);
   // The words the skills that are on need (the months and weekdays for dates) that the deck doesn't have: added with the cards.
   const missingWords = useMemo(() => (found && canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords, framesVersion]);
   const unwritable = useMemo(() => (found && !canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords, framesVersion]);
@@ -278,11 +276,8 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
                 <>
                   {!settings.on ? (
                     <Help>Skill cards are paused. Nothing is added until you turn them back on.</Help>
-                  ) : settings.auto ? (
-                    <>
-                      {missing - ownMissing || missingWords ? <Help>{`${addNouns(missing - ownMissing, missingWords)} will be added by your server after your next sync.`}</Help> : null}
-                      {ownMissing ? <Help>{`${ownMissing} ${ownMissing === 1 ? 'card is' : 'cards are'} for frames you wrote, which your server doesn't add. Add ${ownMissing === 1 ? 'it' : 'them'} with the button below.`}</Help> : null}
-                    </>
+                  ) : settings.auto && (missing || missingWords) ? (
+                    <Help>{`${addNouns(missing, missingWords)} will be added by your server after your next sync.`}</Help>
                   ) : null}
                 </>
               )}

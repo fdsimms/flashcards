@@ -7,9 +7,15 @@ words by itself for a deck whose automatic switch is on, and lets Claude read an
 
 The cards come from `skill_catalog.json`, which the app writes out of its own skill definitions
 (src/tools/skillCatalog.ts, `npm run catalog:skills`; a test fails when the file is stale), so there is
-no second copy of their text here. A deck's settings are one collection config value, the way the
-progress gates are kept: a JSON object from the deck's id to `{"on", "auto", "off"}`
-(src/anki/skillSettings.ts says what each means). Franki reads and writes the same key.
+no second copy of their text here. Sentence frames' cards are built here instead, because the learner writes frames of
+their own (frames.py reads them from the collection, as the app does): from the frames in use, the app's and the
+learner's, with the catalog's `frameCards`, the card's sides as the app's own functions write them (`frame_groups`).
+tests/fixtures/skill-frame-vectors.json, which the app's suite writes and both suites run, holds them to the app's
+`skillDrafts`, so Add now and the hourly job write the same card for every frame.
+
+A deck's settings are one collection config value, the way the progress gates are kept: a JSON object
+from the deck's id to `{"on", "auto", "off"}` (src/anki/skillSettings.ts says what each means). Franki
+reads and writes the same key.
 """
 
 from __future__ import annotations
@@ -32,6 +38,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from .collection import CollectionManager
+from .frames import CATALOG as FRAMES_CATALOG
+from .frames import GAP, SLOT_MARK, saved_frames
 from .omnilanguage import loose_spelling
 from .tools import READ, WRITE, _deck_id, search_text
 
@@ -49,10 +57,15 @@ NOT_WORDS = f"-tag:{TAG}::words"
 SUBDECK = CATALOG["subdeck"]
 DRILL_TAG = f"{TAG}::drill::"
 # A Sentence frames theme's group (`frames-go`) is in every language that offers frames, even one the app has no frames of its
-# own in: the learner's own frames can put any theme there (`frameGroups` in src/tools/skillCatalog.ts). Their cards are Franki's to add.
+# own in: the learner's own frames can put any theme there (`frameGroups` in src/tools/skillCatalog.ts). Its cards are built
+# from the frames in use (`frame_groups`), the learner's included, so the hourly job adds them as Add now does.
 FRAME_GROUPS: dict[str, str] = {g["id"]: g["title"] for g in CATALOG["frameGroups"]}
+FRAME_GROUP_OF_THEME: dict[str, str] = {g["theme"]: g["id"] for g in CATALOG["frameGroups"]}
 FRAME_LANGUAGES = frozenset(CATALOG["frameLanguages"])
 GROUP_IDS = {g["id"] for lang in CATALOG["languages"].values() for g in lang["groups"]} | set(FRAME_GROUPS)
+FRAME_CARDS: dict[str, Any] = CATALOG["frameCards"]
+_ENGLISH_SLOT = re.compile(FRAME_CARDS["englishSlot"])
+_FIELD = re.compile(r"\{(language|title|category|pattern|roman|step|lang)\}")
 
 
 @dataclass(frozen=True)
@@ -131,13 +144,73 @@ def front_key(front: str) -> str:
     return _TTS_DIV.sub("", front)
 
 
-def _groups(language: str) -> list[dict[str, Any]]:
-    return CATALOG["languages"][language]["groups"]
+def _esc(s: str) -> str:
+    """HTML's special characters escaped, as the app's skill cards escape them (`esc` in src/tools/skills.ts)."""
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def skill_ids(language: str) -> set[str]:
-    """The skills a deck in `language` can switch on and off: the app's groups for it, and every frames theme where it offers frames."""
-    return {g["id"] for g in _groups(language)} | (set(FRAME_GROUPS) if language in FRAME_LANGUAGES else set())
+def _frames_in(language: str, learner: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """The frames `language` says, each with its pattern there: the app's in their order, then the learner's, a pattern the learner
+    gave one of the app's frames taking the place of its own (the app's `mergeUserFrames` and `framesIn`)."""
+    patterns = dict(FRAMES_CATALOG["patterns"].get(language, {}))
+    for f in learner["frames"]:
+        if language in f["patterns"]:
+            patterns[f["id"]] = f["patterns"][language]
+    for fid, by_language in learner["patterns"].items():
+        if language in by_language:
+            patterns[fid] = by_language[language]
+    return [(f, patterns[f["id"]]) for f in [*FRAMES_CATALOG["frames"], *learner["frames"]] if f["id"] in patterns]
+
+
+def frame_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]:
+    """A language's Sentence frames groups, a theme each, with the cards the app's `skillDrafts` writes for them: one per frame the
+    language says, titled as `framesSteps` titles it (the slot and its article as ___, or only the slot where an earlier frame has
+    that title), and suspended, since a frame's card waits for five words of its kind (Franki's Review releases it). The learner's
+    frames are `learner` (frames.saved_frames)."""
+    name = CATALOG["languages"][language]["name"]
+    taken: set[str] = set()
+    notes: dict[str, list[dict[str, Any]]] = {}
+    for frame, p in _frames_in(language, learner):
+        english, slot = p.get("english", frame["english"]), p.get("slot", frame["slot"])
+        bare = _ENGLISH_SLOT.sub(lambda _: SLOT_MARK, english, count=1)
+        title = english.replace("{}", SLOT_MARK, 1) if bare in taken else bare
+        taken.add(title)
+        roman = p.get("roman")
+        values = {
+            "language": _esc(name),
+            "title": _esc(title),
+            "category": _esc(FRAME_CARDS["categoryLabels"][slot[0]]),
+            "pattern": _esc(p["text"].replace(GAP, SLOT_MARK, 1)),
+            "roman": _esc(roman.replace(GAP, SLOT_MARK, 1)) if roman else "",
+            "step": f"{FRAME_CARDS['stepPrefix']}{language}-{frame['id']}",
+            "lang": language,
+        }
+
+        def fill(template: str, values: dict[str, str] = values) -> str:
+            return _FIELD.sub(lambda m: values[m[1]], template)
+
+        notes.setdefault(FRAME_GROUP_OF_THEME[frame["theme"]], []).append({
+            "front": fill(FRAME_CARDS["front"]),
+            "back": fill(FRAME_CARDS["backRoman" if roman else "back"]),
+            "tags": [fill(t) for t in FRAME_CARDS["tags"]],
+            "suspended": FRAME_CARDS["suspended"],
+        })
+    return [{"id": gid, "title": FRAME_GROUPS[gid], "notes": notes[gid], "words": []} for gid in FRAME_GROUPS if gid in notes]
+
+
+def _groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]:
+    """A language's skill groups in the app's order (`skillGroups`): the catalog's, then a Sentence frames theme for each with frames."""
+    return [*CATALOG["languages"][language]["groups"], *frame_groups(language, learner)]
+
+
+def skill_ids(language: str, learner: dict[str, Any]) -> set[str]:
+    """The skills a deck in `language` can switch on and off: its groups, and every frames theme where it offers frames."""
+    return {g["id"] for g in _groups(language, learner)} | (set(FRAME_GROUPS) if language in FRAME_LANGUAGES else set())
+
+
+def _frame_steps(learner: dict[str, Any]) -> set[str]:
+    """The drill tags of every frames card in use, in any language: each waits for its words, as `stepWaits` says in the app."""
+    return {t for lang in CATALOG["languages"] for g in frame_groups(lang, learner) for n in g["notes"] for t in n["tags"] if t.startswith(DRILL_TAG)}
 
 
 def _have_fronts(col: Collection) -> set[str]:
@@ -151,9 +224,9 @@ def _have_fronts(col: Collection) -> set[str]:
     return out
 
 
-def _missing(col: Collection, language: str, off: tuple[str, ...]) -> list[dict[str, Any]]:
+def _missing(col: Collection, language: str, off: tuple[str, ...], learner: dict[str, Any]) -> list[dict[str, Any]]:
     have = _have_fronts(col)
-    return [n for g in _groups(language) if g["id"] not in off for n in g["notes"] if front_key(n["front"]) not in have]
+    return [n for g in _groups(language, learner) if g["id"] not in off for n in g["notes"] if front_key(n["front"]) not in have]
 
 
 def _norm_word(w: str) -> str:
@@ -193,7 +266,8 @@ def _can_write_words(col: Collection) -> bool:
 def _missing_words(col: Collection, deck_name: str, language: str, off: tuple[str, ...]) -> list[dict[str, Any]]:
     """The words the skills that are on need that the deck lacks, in any of its subdecks, studied or not."""
     # A word two skills need (a hundred: numbers and money) is one note.
-    wanted = {_norm_word(w["fields"]["Entry"]): w for g in _groups(language) if g["id"] not in off for w in g["words"]}
+    # Only the catalog's groups need words: a frame needs words of a kind, not named ones.
+    wanted = {_norm_word(w["fields"]["Entry"]): w for g in CATALOG["languages"][language]["groups"] if g["id"] not in off for w in g["words"]}
     if not wanted:
         return []
     have = _headwords(col, deck_name)
@@ -201,7 +275,8 @@ def _missing_words(col: Collection, deck_name: str, language: str, off: tuple[st
 
 
 def add_missing(col: Collection, deck_name: str, language: str, off: tuple[str, ...]) -> dict[str, Any]:
-    """Adds the cards of the skills that are on and the deck lacks, as the app's Add now does: Basic notes in `<deck>::Skills`, later drill steps suspended."""
+    """Adds the cards of the skills that are on and the deck lacks, as the app's Add now does: Basic notes in `<deck>::Skills`, later drill
+    steps and every frame's card suspended. The frames are the app's and the learner's (`frame_groups`)."""
     nt = col.models.by_name(NOTE_TYPE)
     if not nt or not {"Front", "Back"} <= {f["name"] for f in nt["flds"]}:
         raise ToolError(
@@ -209,7 +284,7 @@ def add_missing(col: Collection, deck_name: str, language: str, off: tuple[str, 
             "In Anki on the computer, add one (Tools, Manage Note Types, Add, then Add: Basic), sync, and try again."
         )
     subdeck = f"{deck_name}::{SUBDECK}"
-    todo = _missing(col, language, off)
+    todo = _missing(col, language, off, saved_frames(col))
     words = _missing_words(col, deck_name, language, off)
     if not todo and not words:
         return {"deck": subdeck, "added": 0, "words": 0, "words_skipped": 0, "skipped": 0}
@@ -252,7 +327,7 @@ def add_missing(col: Collection, deck_name: str, language: str, off: tuple[str, 
 
 def set_paused(col: Collection, deck_name: str, paused: bool) -> int:
     """Suspends every skill card in the deck, or resumes them: all but a later drill step, which waits for Franki's Review to release it once the step before has settled, and a step set aside (stopped by the learner, or covered by a later step: `setAsideTags`). Returns how many cards changed."""
-    later = {f"{DRILL_TAG}{s}" for s in CATALOG["laterSteps"]}
+    later = {f"{DRILL_TAG}{s}" for s in CATALOG["laterSteps"]} | _frame_steps(saved_frames(col))
     aside = {t.lower() for t in CATALOG["setAsideTags"]}
     ids: list[int] = []
     for nid in col.find_notes(f'"deck:{search_text(deck_name)}" tag:{TAG} {NOT_WORDS}'):
@@ -271,14 +346,15 @@ def set_paused(col: Collection, deck_name: str, paused: bool) -> int:
 def _state(col: Collection, deck_id: int, name: str, language: str) -> dict[str, Any]:
     s = read_settings(col, deck_id)
     have = _have_fronts(col)
-    headwords = _headwords(col, name) if any(g["words"] for g in _groups(language)) else set()
+    groups = _groups(language, saved_frames(col))
+    headwords = _headwords(col, name) if any(g["words"] for g in groups) else set()
     skills = [
         {
             "id": g["id"], "title": g["title"], "on": g["id"] not in s.off,
             "cards": len(g["notes"]), "missing": sum(1 for n in g["notes"] if front_key(n["front"]) not in have),
             "words_missing": sum(1 for w in g["words"] if _norm_word(w["fields"]["Entry"]) not in headwords),
         }
-        for g in _groups(language)
+        for g in groups
     ]
     return {
         "deck": name, "language": CATALOG["languages"][language]["name"], "on": s.on, "auto": s.auto, "skills": skills,
@@ -291,6 +367,7 @@ def _work(col: Collection) -> list[tuple[str, str, tuple[str, ...]]]:
     """The decks whose automatic switch is on, with cards to add: (name, language, skills off)."""
     out = []
     raw = col.get_config(SKILL_CARDS_KEY, {}) or {}
+    learner = saved_frames(col)
     for key in raw if isinstance(raw, dict) else []:
         s = _settings_of(raw[key])
         if not (s.on and s.auto) or not key.isdigit() or not (deck := col.decks.get(int(key), default=False)):
@@ -298,7 +375,7 @@ def _work(col: Collection) -> list[tuple[str, str, tuple[str, ...]]]:
         name = deck["name"]
         language = language_of_deck(name)
         # Words that can't be written (no note type for them) are no work: the pass would change nothing, every hour.
-        if language and (_missing(col, language, s.off) or (_can_write_words(col) and _missing_words(col, name, language, s.off))):
+        if language and (_missing(col, language, s.off, learner) or (_can_write_words(col) and _missing_words(col, name, language, s.off))):
             out.append((name, language, s.off))
     return out
 
@@ -315,7 +392,8 @@ async def auto_add(cm: CollectionManager) -> int:
 
 
 async def auto_add_loop(cm: CollectionManager, first_delay: float = FIRST_RUN_DELAY, every: float = EVERY) -> None:
-    """Every hour, adds the skill cards decks with automatic adding on lack (the app's Skill cards screen turns it on; `set_skill_cards` does too)."""
+    """Every hour, adds the skill cards decks with automatic adding on lack, the learner's own frames' included (the app's Skill cards
+    screen turns it on; `set_skill_cards` does too)."""
     await anyio.sleep(first_delay)
     while True:
         try:
@@ -335,7 +413,17 @@ def _skill_deck(col: Collection, name: str) -> tuple[int, str, str]:
             f'"{real}" has no language in its name, so there are no skill cards to offer. Skill cards come for a deck named after '
             "its language, such as Thai or Polski."
         )
+    if not _offers_skills(language, saved_frames(col)):
+        raise ToolError(
+            f'"{real}" has no skill cards to offer yet. In {CATALOG["languages"][language]["name"]}, the only skill cards are '
+            "Sentence frames the learner writes, and there are none (add_frames saves one)."
+        )
     return did, real, language
+
+
+def _offers_skills(language: str, learner: dict[str, Any]) -> bool:
+    """Whether a deck in `language` has skill cards to offer: English has none until the learner writes a frame for it."""
+    return bool(skill_ids(language, learner))
 
 
 def register(server: MCPServer, cm: CollectionManager) -> None:
@@ -350,9 +438,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),
         and how many cards each skill still `missing`, and how many `words_missing` (the words the drills
         are said in, such as months, weekdays and Norwegian's day ordinals: the server adds them to the deck too, tagged skill::words, and Franki
-        brings some up each day; a drill starts once its words are known, each card's next review a week or more out). The skills listed are
-        the app's own: a Sentence frame the learner wrote (list_frames), in any language deck, has its card added only by Franki's Add now,
-        never here or by the hourly job. With no deck, every language deck. To remove skill
+        brings some up each day; a drill starts once its words are known, each card's next review a week or more out). Sentence frames count
+        the learner's own frames (list_frames) with the app's, a theme each: their cards are added here and by the hourly job as Franki's Add
+        now adds them, suspended until the deck has five known words of the slot's kind. With no deck, every language deck. To remove skill
         cards for good, find_notes "deck:<name> tag:skill -tag:skill::words" and delete_notes (the words stay: they are the deck's own); set auto to false first, or the
         server adds them again."""
 
@@ -361,10 +449,12 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 did, name, language = _skill_deck(col, deck)
                 return {"decks": [_state(col, did, name, language)]}
             found = []
+            learner = saved_frames(col)
             for d in sorted(col.decks.all_names_and_ids(), key=lambda d: d.name):
                 # The top deck of a language: not the Skills subdeck or another subdeck under one that has it.
-                if language_of_deck(d.name) and not any(language_of_deck(p) for p in _parents(d.name)):
-                    found.append(_state(col, d.id, d.name, language_of_deck(d.name)))  # type: ignore[arg-type]
+                language = language_of_deck(d.name)
+                if language and _offers_skills(language, learner) and not any(language_of_deck(p) for p in _parents(d.name)):
+                    found.append(_state(col, d.id, d.name, language))
             return {"decks": found}
 
         return await cm.read(run)
@@ -382,7 +472,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
 
         def run(col: Collection) -> dict[str, Any]:
             did, name, language = _skill_deck(col, deck)
-            known = skill_ids(language)
+            known = skill_ids(language, saved_frames(col))
             if skills_off is not None and (bad := [g for g in skills_off if g not in known]):
                 raise ToolError(f"{name} has no skill {', '.join(repr(b) for b in bad)}. Its skills: {', '.join(sorted(known))}.")
             was = read_settings(col, did)
@@ -400,8 +490,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     @server.tool(annotations=WRITE)
     async def add_skill_cards(deck: str, dry_run: bool = True) -> dict[str, Any]:
         """Adds the skill cards of the skills that are on in a language deck and it lacks, as Franki's Add now
-        does: Basic notes in "<deck>::Skills", a later drill step suspended until the step before settles,
-        and the words those skills need (the months and weekdays for dates) that the deck lacks, as
+        does: Basic notes in "<deck>::Skills", a later drill step suspended until the step before settles, a Sentence frame's card
+        (the app's frames and the learner's own) suspended until the deck has five known words of its slot's kind, and the words those skills need (the months and weekdays for dates) that the deck lacks, as
         Omnilanguage notes in the same subdeck. Cards already there are skipped. With dry_run (the default) nothing is written: it says how many cards
         each skill would add. Refused while the deck's skill cards are paused (set_skill_cards on=true)."""
 

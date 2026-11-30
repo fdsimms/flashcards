@@ -8,8 +8,8 @@ it) and `patterns` (a pattern for one of the app's frames, by frame id and langu
 `userFrameProblems` and `patternProblems`, so a frame this module saves is one the app reads.
 
 These tools list the frames, offer a language's phrase notes to look for new ones in, and save and remove the learner's
-own. They never add the cards: Franki adds a frame's card with the rest of the skill cards (Deck options, Skill cards, Add now),
-after its next sync.
+own. They never add the cards themselves: a frame's card comes with the rest of the skill cards, from Franki's Add now (Deck
+options, Skill cards) after its next sync, or from skills.py's hourly job for a deck whose automatic switch is on.
 """
 
 from __future__ import annotations
@@ -53,8 +53,8 @@ in Latin letters ({", ".join(ROMAN_LANGUAGES)}) `roman` as well: the romanizatio
 Write everyday polite speech, not formal. Leave out a frame the language can only say by changing the slot word (a verb or adjective that
 needs a form, a noun that takes a case or an article by gender): the slot is a word as it is written in its note, with the pattern's own
 words around it. Base a frame on a pattern the learner's phrase notes already show, or one you are sure of, and say which. Show the learner the
-frames before calling add_frames; a pattern is not checked by a speaker of the language. The learner's new frames reach Franki at its next sync,
-and Franki adds the cards with Add now in Deck options, Skill cards."""
+frames before calling add_frames; a pattern is not checked by a speaker of the language. The learner's new frames reach Franki at its next sync.
+Their cards come with Add now in Deck options, Skill cards, or within the hour from the server for a deck with automatic adding on."""
 
 
 # ---- the rules (the app's userFrames.ts) ----
@@ -275,6 +275,11 @@ def _stored(col: Collection) -> dict[str, Any]:
     return raw if isinstance(raw, dict) else {}
 
 
+def saved_frames(col: Collection) -> dict[str, Any]:
+    """The learner's frames as the app reads them (`userFramesFromConfig`): what fails the rules is left out."""
+    return parse(_stored(col))[0]
+
+
 def _save(col: Collection, data: dict[str, Any]) -> None:
     if data["frames"] or data["patterns"]:
         col.set_config(USER_FRAMES_KEY, data)
@@ -347,7 +352,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         you give one ("u-" then words); a frame with an id that is already saved replaces it. `patterns` adds or replaces how a language says
         one of the app's own frames: {frame id: {language code: {text, roman}}}. Everything is checked first and nothing is saved if any frame
         is wrong; the error says what to fix. list_frames shows the ids and kinds of word; suggest_frames has the rules and the phrase
-        notes to base a frame on. The cards come when the learner taps Add now in Franki's Deck options, Skill cards."""
+        notes to base a frame on. The cards come when the learner taps Add now in Franki's Deck options, Skill cards, or from the
+        server's hourly job for a deck whose skill cards are added automatically (set_skill_cards auto)."""
         if not frames and not patterns:
             raise ToolError("Give frames, patterns, or both. suggest_frames says how to write them.")
         if patterns is not None and not isinstance(patterns, dict):
@@ -395,7 +401,10 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             return {"saved": saved, "replaced": replaced, "patterns_saved": sorted(patterns or {}), "frames_total": len(clean["frames"])}
 
         out = await cm.write(save)
-        out["next"] = "Franki reads these at its next sync. Add the cards with Add now in Deck options, Skill cards (they start suspended and come two at a time)."
+        out["next"] = (
+            "Franki reads these at its next sync. Add the cards with Add now in Deck options, Skill cards, or let the server add them within the "
+            "hour for a deck with automatic adding on (skill_cards says which). They start suspended and come two at a time."
+        )
         return out
 
     @server.tool(annotations=WRITE)

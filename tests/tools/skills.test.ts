@@ -3,7 +3,7 @@ import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, FRAME_THEMES, type FrameCategor
 import {
   CONTRAST_STEPS, FRAMES_STEPS, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
-  formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, serverAdds,
+  formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail,
 } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER } from '../../src/reader/languages';
@@ -884,16 +884,6 @@ describe('Sentence frames in every language', () => {
     // A word that fits its slot is found the same way as for the app's own frames: a known note tagged with its kind.
     const note = { id: '1', deck: 'Russian', model: 'Omnilanguage', fields: { Entry: 'мама', Meaning: 'mom', Transliteration: 'mama' }, tags: ['cat::person'] };
     expect(frameFillers([note] as never, [{ noteId: '1', sched: { state: 2, scheduledDays: 30 } }] as never, 'Russian')[0]).toMatchObject({ text: 'мама', roman: 'mama', categories: ['person'] });
-  });
-
-  it("says the server adds only the cards of the app's own frames", () => {
-    applyUserFrames({ frames: [{ ...MISS, patterns: { ...MISS.patterns, th: { text: 'คิดถึง_บ่อย', roman: 'khít thʉ̌ng _ bɔ̀i' } } }], patterns: { 'go-to': { ru: { text: 'Я хочу пойти в _', roman: 'Ya khochu poyti v _' } } } });
-    const ru = skillDrafts('ru', 'Russian', FRAME_THEMES.map((t) => `frames-${t.id}` as const));
-    expect(ru.length).toBe(2);
-    expect(ru.every((d) => !serverAdds(d))).toBe(true);
-    const th = skillDrafts('th', 'Thai', ['frames-people', 'time']);
-    expect(th.filter((d) => !serverAdds(d)).map((d) => d.tags.find((t) => t.startsWith('skill::drill::')))).toEqual(['skill::drill::frames-th-u-i-often-think-of']);
-    expect(th.filter(serverAdds).length).toBe(th.length - 1);
   });
 });
 

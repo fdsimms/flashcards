@@ -1,9 +1,10 @@
 import { deckNameLanguage, LANG_TAGS } from '../core/cards';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { SKILL_COVERED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
-import { DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, GROUP_TITLES, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts } from './skills';
+import type { Language } from '../reader/api';
+import { drillBack, drillFront, drillTags, DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, frameGroupTheme, frameSelfCheck, FRAMES_STEPS, GROUP_TITLES, patternRules, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts, stepWaits, type SkillGroupInfo } from './skills';
 import { SKILL_WORD_NOTE_TYPE, stepNeeds } from './skillWords';
-import { FRAME_THEMES } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, FRAME_THEMES, FRAMES_STEP_PREFIX } from './frames';
 
 /**
  * Everything the MCP's daily job needs to add skill cards (server/mcp/franki_mcp/skills.py), written
@@ -11,6 +12,12 @@ import { FRAME_THEMES } from './frames';
  * name means, each language's groups, and the notes each group adds. The server has no copy of the
  * skills to keep in step; `tests/tools/skillCatalog.test.ts` fails when the file is stale, and
  * `npm run catalog:skills` rewrites it.
+ *
+ * Sentence frames are the exception, because the learner writes frames of their own (userFrames.ts, kept in the
+ * collection): their cards are built on the server from the frames in use (frames_catalog.json and the collection's
+ * `frankiFrames`) with `frameCards`, the frames card's sides written out of the app's own functions. The steps' titles
+ * are worked out there by `framesSteps`' rule, and tests/fixtures/skill-frame-vectors.json, which both test suites run,
+ * holds the server's cards to the ones `skillDrafts` writes, the app's frames and the learner's alike.
  */
 export interface SkillCatalog {
   noteType: string;
@@ -29,10 +36,29 @@ export interface SkillCatalog {
   /**
    * Every Sentence frames theme's group (`frames-go`), and the languages whose decks offer frames (`FRAME_LANGUAGES`). A frame
    * the learner writes can put any theme in any of those languages, so its switch is there even where the app has no frames
-   * of its own (`languages` lists only the app's). The server never adds a card for the learner's own frame: Franki does, with Add now.
+   * of its own. A theme's cards are not in `languages`: the server builds them from `frameCards`.
    */
-  frameGroups: { id: string; title: string }[];
+  frameGroups: { id: string; theme: string; title: string }[];
   frameLanguages: string[];
+  /**
+   * How a frames card is written: `front`, `back` (a pattern with no romanization) and `backRoman` with `{language}`, `{title}`,
+   * `{category}`, `{pattern}` and `{roman}` where the values go, each escaped as HTML first; `tags` with `{step}` and `{lang}`. A
+   * step is `stepPrefix`, the language and the frame's id; its title is the frame's English with `englishSlot` (the slot and
+   * the article before it) as the catalog's `slotMark` (frames_catalog.json), or only `{}` as it when an earlier frame in the
+   * language has that title already; a pattern's `gap` is shown as `slotMark` too;
+   * `{category}` is the label of the first kind of word the slot takes. Every frames card waits for its words (`suspended`).
+   */
+  frameCards: {
+    stepPrefix: string;
+    englishSlot: string;
+    categoryLabels: Record<string, string>;
+    front: string;
+    back: string;
+    backRoman: string;
+    tags: string[];
+    suspended: boolean;
+  };
+  /** Every language, with the groups the app's own definitions give it apart from Sentence frames (none for English, whose only skill cards are frames the learner wrote). */
   languages: Record<string, {
     name: string;
     groups: {
@@ -52,9 +78,20 @@ const DECK_EXAMPLES = [
   'Gdansk trip', 'Russian::Polish cognates', 'Polish for Thai speakers', 'Spanish::French false friends', 'thai-thai', 'Español (México)',
 ];
 
+/** A group as the catalog writes it: its notes and the words it needs. */
+const catalogGroup = (l: Language, g: SkillGroupInfo) => ({
+  id: g.id,
+  title: g.title,
+  notes: skillDrafts(l, LANGUAGES[l].name, [g.id]).map((d) => ({ front: d.fields.Front, back: d.fields.Back, tags: d.tags, suspended: d.suspended })),
+  words: skillWordDrafts(l, [g.id]).map((d) => ({ fields: d.fields, tags: d.tags })),
+});
+
+/** A language's Sentence frames groups, with the frames in use (the learner's too, once `applyUserFrames` has them), as the server builds them from `frameCards`. */
+export const frameCatalogGroups = (l: Language) => skillGroups(l).filter((g) => frameGroupTheme(g.id)).map((g) => catalogGroup(l, g));
+
 export function skillCatalog(): SkillCatalog {
-  const withSkills = LANGUAGE_ORDER.filter((l) => skillGroups(l).length);
-  const languageOfSpeech = (speech: string) => withSkills.find((l) => LANGUAGES[l].speech === speech) ?? null;
+  // Any language can have skill cards: an English deck has frames only when the learner writes one.
+  const languageOfSpeech = (speech: string) => LANGUAGE_ORDER.find((l) => LANGUAGES[l].speech === speech) ?? null;
   return {
     noteType: SKILL_NOTE_TYPE,
     wordNoteType: SKILL_WORD_NOTE_TYPE,
@@ -67,16 +104,21 @@ export function skillCatalog(): SkillCatalog {
       const speech = deckNameLanguage(deck);
       return [deck, speech ? languageOfSpeech(speech) : null];
     }),
-    frameGroups: FRAME_THEMES.map((t) => ({ id: frameGroupId(t.id), title: `${GROUP_TITLES.frames}: ${t.title}` })),
+    frameGroups: FRAME_THEMES.map((t) => ({ id: frameGroupId(t.id), theme: t.id, title: `${GROUP_TITLES.frames}: ${t.title}` })),
     frameLanguages: [...FRAME_LANGUAGES],
-    languages: Object.fromEntries(withSkills.map((l) => [l, {
+    frameCards: {
+      stepPrefix: FRAMES_STEP_PREFIX,
+      englishSlot: ENGLISH_SLOT.source,
+      categoryLabels: { ...CATEGORY_LABELS },
+      front: drillFront('{language}', GROUP_TITLES.frames, '{title}', frameSelfCheck('{category}')),
+      back: drillBack(patternRules('{pattern}', undefined)),
+      backRoman: drillBack(patternRules('{pattern}', '{roman}')),
+      tags: drillTags('{step}', '{lang}'),
+      suspended: FRAMES_STEPS.every((s) => stepWaits(s, s.language)),
+    },
+    languages: Object.fromEntries(LANGUAGE_ORDER.map((l) => [l, {
       name: LANGUAGES[l].name,
-      groups: skillGroups(l).map((g) => ({
-        id: g.id,
-        title: g.title,
-        notes: skillDrafts(l, LANGUAGES[l].name, [g.id]).map((d) => ({ front: d.fields.Front, back: d.fields.Back, tags: d.tags, suspended: d.suspended })),
-        words: skillWordDrafts(l, [g.id]).map((d) => ({ fields: d.fields, tags: d.tags })),
-      })),
+      groups: skillGroups(l).filter((g) => !frameGroupTheme(g.id)).map((g) => catalogGroup(l, g)),
     }])),
   };
 }

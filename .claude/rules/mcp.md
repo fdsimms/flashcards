@@ -58,7 +58,9 @@ and never the server's files, so searches, note adds, scheduling and sync behave
 - **Skill cards come from the app's own definitions** (`skills.py`): the notes it adds are read from
   `skill_catalog.json`, which `src/tools/skillCatalog.ts` writes (`npm run catalog:skills`), and
   `tests/tools/skillCatalog.test.ts` fails when the file is stale, so the server has no second copy of
-  a card's text. A deck's settings are one config value shared with the app (`frankiSkillCards`,
+  a card's text. Sentence frames' cards are built on the server from the frames in use, the learner's
+  included, with the catalog's `frameCards` templates, and `tests/fixtures/skill-frame-vectors.json`
+  (written by the same command, run by both suites) holds them to the app's `skillDrafts`. A deck's settings are one config value shared with the app (`frankiSkillCards`,
   `src/anki/skillSettings.ts`); the hourly job only adds where `on` and `auto` are both set.
 - **Sentence frames come from the app's own definitions too** (`frames.py`): the app's frames, themes and kinds of word are read from
   `frames_catalog.json` (`src/tools/framesCatalog.ts`, `npm run catalog:frames`; `tests/tools/framesCatalog.test.ts` fails when it is
@@ -66,7 +68,7 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   holds them to the same rules as the app (`src/tools/userFrames.ts`) before it writes, and the app drops what fails them when it reads.
   A frame's `inflect` (participle, gerund, comparative, superlative) is how the English words the slot, and a pattern's `form` (Japanese only) is
   which form of a verb goes in it, read from the note's Forms field; both are in the catalog, so the server has no list of its own.
-  The tools never add a frame's card: Franki does, with Add now.
+  The frame tools never add a frame's card: Add now does, or `skills.py`'s hourly job for a deck with automatic adding on.
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
   to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it
   kept on the phone into it once. The tools read them and add talking points, questions to ask and phrases by the app's rules
