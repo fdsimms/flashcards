@@ -99,7 +99,7 @@ async def test_adding_previews_then_writes_with_later_steps_suspended(client, cm
     preview = await call(client, "add_skill_cards", deck="Thai")
     assert preview["written"] == 0 and await count(cm, "tag:skill") == 0
     done = await call(client, "add_skill_cards", deck="Thai", dry_run=False)
-    assert done == {"deck": "Thai::Skills", "added": ALL, "words": WORDS, "words_skipped": 0, "skipped": 0}
+    assert done == {"deck": "Thai::Skills", "added": ALL, "words": WORDS, "words_skipped": 0, "skipped": 0, "upgraded": 0}
     assert await count(cm, f'"deck:Thai::Skills" {CARDS}') == ALL
     assert await count(cm, CARDS + " is:suspended") == LATER
     again = await call(client, "add_skill_cards", deck="Thai", dry_run=False)
@@ -161,11 +161,34 @@ async def test_settings_are_saved_in_the_collection_for_franki(client, desktop, 
     assert out["deck"] == "Russian"
 
 
-def test_a_card_counts_as_added_with_or_without_its_audio_tag():
+def test_a_card_counts_as_added_with_or_without_its_audio_tag_and_whatever_it_looks_like():
     old = '<div style="font-size:64px">ก</div><div>Which class?</div>'
     new = '<div style="font-size:64px">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>'
-    assert skills.front_key(new) == old
-    assert skills.front_key(old) == old
+    assert skills.front_key(new) == "ก"
+    assert skills.front_key(old) == "ก"
+
+
+async def test_a_card_from_before_the_restyle_is_rewritten_once(client, cm, thai):
+    old_front = '<div style="font-size:64px">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>'
+
+    def seed(col):
+        note = col.new_note(col.models.by_name(skills.NOTE_TYPE))
+        note["Front"], note["Back"] = old_front, "<div><b>old</b></div>"
+        note.tags = ["skill", "skill::consonants", "skill::lang::th"]
+        col.add_note(note, col.decks.id_for_name("Thai") or col.decks.id("Thai"))
+
+    await cm.write(seed)
+    await call(client, "set_skill_cards", deck="Thai", auto=True)
+    assert await skills.auto_add(cm) > 0
+
+    def check(col):
+        notes = [col.get_note(n) for n in col.find_notes("tag:skill::consonants")]
+        ko = [n for n in notes if skills.front_key(n["Front"]) == "ก"]
+        assert len(ko) == 1  # rewritten in place, not added a second time
+        assert "Which class?" in ko[0]["Front"] and "border-radius" in ko[0]["Front"] and "border-radius" in ko[0]["Back"]
+
+    await cm.read(check)
+    assert await skills.auto_add(cm) == 0
 
 
 async def test_the_hourly_job_adds_only_for_decks_that_are_on_and_automatic(client, cm, thai):

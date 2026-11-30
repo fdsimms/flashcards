@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutputWake } from './useOutputWake';
 import { Alert, AppState, ScrollView } from 'react-native';
 import {
-  azureVoiceName, chosenVoice, deckLanguages, defaultRate, voiceQuality, voicesIn, VOICE_RATES,
+  ALL_LANGUAGES, azureVoiceName, chosenRate, chosenVoice, deckLanguages, defaultRate, voiceQuality, voicesIn, VOICE_RATES,
   type DeckLanguage, type PhoneVoice, type VoiceChoice, type VoiceSettings,
 } from '../core/voices';
 import { failureText } from '../core/failure';
@@ -19,6 +19,10 @@ import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, 
 import { NativeRecordingsSetting } from './NativeRecordingsSetting';
 import { space, readable } from './theme';
 import { stopSpeechIfRunning } from './usePhoneSpeech';
+
+/** The speed choice with no `rate` saved: the language's own, else every language's, else the card's default. */
+const AUTO_SPEED = 0;
+const SPEED_OPTIONS = [{ value: AUTO_SPEED, label: 'Auto', accessibilityLabel: 'Automatic speed' }, ...VOICE_RATES.map((r) => ({ value: r, label: `${r.toFixed(1)}×`, accessibilityLabel: `Speed ${r}` }))];
 
 const DOWNLOAD_HELP =
   'To download more iPhone voices, open Settings, Accessibility, Spoken Content, Voices. ' +
@@ -94,7 +98,7 @@ function useVoiceChoices(repo: VoicesRepo) {
 function summary(lang: DeckLanguage, voices: PhoneVoice[], settings: VoiceSettings): { label: string; value: string }[] {
   const choice = settings[lang.key];
   const id = chosenVoice(voices, settings, lang.key);
-  const rate = `${(choice?.rate ?? defaultRate(lang)).toFixed(1)}×`;
+  const rate = `${(chosenRate(settings, lang.key) ?? defaultRate(lang)).toFixed(1)}×`;
   const azure = choice?.azureVoice ? [{ label: 'Azure', value: azureVoiceName(choice.azureVoice) }] : [];
   const iphone = (value: string) => [...azure, { label: 'iPhone', value }];
   if (id) return iphone(`${voices.find((v) => v.identifier === id)?.name ?? id}, ${rate}`);
@@ -104,11 +108,22 @@ function summary(lang: DeckLanguage, voices: PhoneVoice[], settings: VoiceSettin
 
 /** Settings > Voices: each language the decks are read aloud in, with its voice and speed. */
 export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (key: string) => void }) {
-  const { languages, voices, settings, error, retry } = useVoiceChoices(repo);
+  const { languages, voices, settings, choose, error, retry } = useVoiceChoices(repo);
   return (
     <Screen title="Voices">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        {languages?.length ? (
+          <Section
+            title="Speed"
+            footer={<Help>The iPhone voice reads cards without a recording at this speed. A language with its own speed keeps it. Auto reads Omnilanguage cards at 0.9× and the rest at 1.0×.</Help>}
+          >
+            <Group>
+              <Segments<number> options={SPEED_OPTIONS} value={settings[ALL_LANGUAGES]?.rate ?? AUTO_SPEED} onChange={(r) => void choose(ALL_LANGUAGES, { rate: r === AUTO_SPEED ? undefined : r })} />
+            </Group>
+          </Section>
+        ) : null}
         <Section
+          title="Languages"
           footer={(
             <>
               <Help>
@@ -164,7 +179,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
 
   const choice = settings[lang.key];
   const current = chosenVoice(voices, settings, lang.key);
-  const rate = choice?.rate ?? defaultRate(lang);
+  const rate = chosenRate(settings, lang.key) ?? defaultRate(lang);
   const inLanguage = voicesIn(voices, lang.key);
 
   const listen = (voice: string | undefined, speed: number) => {
@@ -206,10 +221,14 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
           )}
         </Section>
         <Section title="iPhone voice speed">
-          <Segments
-            options={VOICE_RATES.map((r) => ({ value: r, label: `${r.toFixed(1)}×`, accessibilityLabel: `Speed ${r}` }))}
-            value={rate}
-            onChange={(r) => { listen(current, r); choose(lang.key, { rate: r }); }}
+          <Segments<number>
+            options={SPEED_OPTIONS}
+            value={choice?.rate ?? AUTO_SPEED}
+            onChange={(r) => {
+              const own = r === AUTO_SPEED ? undefined : r;
+              listen(current, own ?? settings[ALL_LANGUAGES]?.rate ?? defaultRate(lang));
+              choose(lang.key, { rate: own });
+            }}
           />
         </Section>
         <Section

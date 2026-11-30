@@ -185,6 +185,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
       if (got.words) parts.push(`${got.words} ${got.words === 1 ? 'word' : 'words'} the drills need ${got.words === 1 ? 'was' : 'were'} added there too, and some come up in your new cards every day until you know them.`);
       if (got.wordsSkipped) parts.push(`${got.wordsSkipped} ${got.wordsSkipped === 1 ? 'word' : 'words'} couldn't be added because your collection has no ${SKILL_WORD_NOTE_TYPE} note type. The steps that use them start once you've added those words and know them well.`);
       if (got.skipped) parts.push(`${got.skipped} ${got.skipped === 1 ? 'was' : 'were'} there already.`);
+      if (got.upgraded) parts.push(`${got.upgraded} of the cards already there ${got.upgraded === 1 ? 'was' : 'were'} updated to the new look.`);
       parts.push('Later steps start once you know the earlier ones.');
       setLoads((n) => n + 1);
       Alert.alert('Skill cards added', parts.join(' '), [{ text: 'OK', onPress: onDone }]);

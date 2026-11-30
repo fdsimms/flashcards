@@ -136,12 +136,51 @@ def language_of_deck(name: str) -> str | None:
 
 
 _TTS_DIV = re.compile(r"<div>\[anki:tts[^\]]*\].*?\[/anki:tts\]</div>", re.DOTALL)
+_LEAD_DIV = re.compile(r"^\s*<div[^>]*>(.*?)</div>", re.DOTALL)
 
 
 def front_key(front: str) -> str:
-    """A Front with its [anki:tts] tags taken out: how a card counts as already added, so audio put on
-    a card later never makes the deck's existing cards look missing. The app's `skillFrontKey`."""
-    return _TTS_DIV.sub("", front)
+    """How a card counts as already added: the text of the Front's first block (the letter, the noun, the step's title), without its
+    [anki:tts] tags, so audio put on a card later, or a card restyled since, never makes the deck's existing cards look missing.
+    The app's `skillFrontKey`."""
+    front = _TTS_DIV.sub("", front)
+    lead = _LEAD_DIV.match(front)
+    return re.sub(r"<[^>]+>", "", lead[1] if lead else front).strip()
+
+
+# The groups whose cards have been restyled since they were first written: existing ones take the current text (the app's `UPGRADED_GROUPS`).
+UPGRADED_GROUPS = ("consonants", "vowels", "classifiers")
+
+
+def stale_notes(col: Collection, deck_name: str, language: str) -> list[tuple[Any, dict[str, Any]]]:
+    """The deck's skill notes of an upgraded group whose text is out of date, each with the catalog's card for it: the app's
+    `skillUpgrades`. A note with a recording in it, or one whose first block was changed by hand, is left alone."""
+    wanted = {
+        front_key(n["front"]): n
+        for g in CATALOG["languages"][language]["groups"] if g["id"] in UPGRADED_GROUPS for n in g["notes"]
+    }
+    out = []
+    for nid in col.find_notes(f'"deck:{search_text(deck_name)}" "note:{search_text(NOTE_TYPE)}" tag:{TAG} tag:{TAG}::lang::{language} {NOT_WORDS}'):
+        note = col.get_note(nid)
+        front, back = note["Front"], note["Back"]
+        card = wanted.get(front_key(front))
+        if not card or "[sound:" in front + back or any(t.lower().startswith(DRILL_TAG) for t in note.tags):
+            continue
+        if _TTS_DIV.sub("", front) == _TTS_DIV.sub("", card["front"]) and back == card["back"]:
+            continue
+        out.append((note, card))
+    return out
+
+
+def upgrade_stale(col: Collection, deck_name: str, language: str) -> int:
+    """Rewrites each of `stale_notes` to the catalog's text, keeping an [anki:tts] tag the old front had and the new one doesn't."""
+    done = 0
+    for note, card in stale_notes(col, deck_name, language):
+        kept = "" if "[anki:tts" in card["front"] else "".join(m.group(0) for m in _TTS_DIV.finditer(note["Front"]))
+        note["Front"], note["Back"] = card["front"] + kept, card["back"]
+        col.update_note(note)
+        done += 1
+    return done
 
 
 def _esc(s: str) -> str:
@@ -286,8 +325,9 @@ def add_missing(col: Collection, deck_name: str, language: str, off: tuple[str, 
     subdeck = f"{deck_name}::{SUBDECK}"
     todo = _missing(col, language, off, saved_frames(col))
     words = _missing_words(col, deck_name, language, off)
+    upgraded = upgrade_stale(col, deck_name, language)
     if not todo and not words:
-        return {"deck": subdeck, "added": 0, "words": 0, "words_skipped": 0, "skipped": 0}
+        return {"deck": subdeck, "added": 0, "words": 0, "words_skipped": 0, "skipped": 0, "upgraded": upgraded}
     # Without the note type the words are written in, the cards are added and the words reported as not added: the steps that wait for them come in once the learner knows them.
     wnt = col.models.by_name(WORD_NOTE_TYPE) if words else None
     words_skipped = 0
@@ -322,7 +362,7 @@ def add_missing(col: Collection, deck_name: str, language: str, off: tuple[str, 
         # allows it and only warns. One in this deck is already counted as the word being there (`_headwords`).
         col.add_note(note, did)
         added_words += 1
-    return {"deck": subdeck, "added": added, "words": added_words, "words_skipped": words_skipped, "skipped": skipped}
+    return {"deck": subdeck, "added": added, "words": added_words, "words_skipped": words_skipped, "skipped": skipped, "upgraded": upgraded}
 
 
 def set_paused(col: Collection, deck_name: str, paused: bool) -> int:
@@ -375,7 +415,7 @@ def _work(col: Collection) -> list[tuple[str, str, tuple[str, ...]]]:
         name = deck["name"]
         language = language_of_deck(name)
         # Words that can't be written (no note type for them) are no work: the pass would change nothing, every hour.
-        if language and (_missing(col, language, s.off, learner) or (_can_write_words(col) and _missing_words(col, name, language, s.off))):
+        if language and (_missing(col, language, s.off, learner) or stale_notes(col, name, language) or (_can_write_words(col) and _missing_words(col, name, language, s.off))):
             out.append((name, language, s.off))
     return out
 
@@ -386,7 +426,7 @@ async def auto_add(cm: CollectionManager) -> int:
         return 0  # nothing to write, so no change to send
 
     def run(col: Collection) -> int:
-        return sum(r["added"] + r["words"] for r in (add_missing(col, name, language, off) for name, language, off in _work(col)))
+        return sum(r["added"] + r["words"] + r["upgraded"] for r in (add_missing(col, name, language, off) for name, language, off in _work(col)))
 
     return await cm.write(run)
 
@@ -492,7 +532,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         """Adds the skill cards of the skills that are on in a language deck and it lacks, as Franki's Add now
         does: Basic notes in "<deck>::Skills", a later drill step suspended until the step before settles, a Sentence frame's card
         (the app's frames and the learner's own) suspended until the deck has five known words of its slot's kind, and the words those skills need (the months and weekdays for dates) that the deck lacks, as
-        Omnilanguage notes in the same subdeck. Cards already there are skipped. With dry_run (the default) nothing is written: it says how many cards
+        Omnilanguage notes in the same subdeck. Cards already there are skipped, and a letter, vowel or classifier card from before its restyle is rewritten to the current look (`upgraded`). With dry_run (the default) nothing is written: it says how many cards
         each skill would add. Refused while the deck's skill cards are paused (set_skill_cards on=true)."""
 
         def run(col: Collection) -> dict[str, Any]:

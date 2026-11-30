@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { buildExport } from '../../src/anki/collection';
 import { saveNote, type NoteStore } from '../../src/anki/noteService';
 import { addSkillCards, deleteSkillCards, missingDrafts, missingWordDrafts, setSkillsPaused, setStepStopped, SkillsRefused } from '../../src/anki/skillCards';
+import { skillFrontKey } from '../../src/tools/skills';
 import type { NoteType } from '../../src/core/types';
 import { omnilanguageFieldNames } from '../../src/import/models';
 import { MemoryRepo } from '../../src/db/repo';
@@ -43,7 +44,7 @@ describe('adding skill cards', () => {
     const { store, anki } = await franki();
     const got = await addSkillCards(store, { ...add, groups: ['time'] });
     // The collection has no Omnilanguage note type, so the words telling the time needs (one to ten, half, o'clock, the times of day...) are reported, not added.
-    expect(got).toEqual({ deck: 'Thai::Skills', added: 4, words: 0, wordsSkipped: 22, skipped: 0 });
+    expect(got).toEqual({ deck: 'Thai::Skills', added: 4, words: 0, wordsSkipped: 22, skipped: 0, upgraded: 0 });
     const notes = [...store.notes.values()].filter((n) => n.tags.includes('skill'));
     expect(notes).toHaveLength(4);
     expect(notes.every((n) => n.deck === 'Thai::Skills' && n.model === 'Basic' && /^\d+$/.test(n.id))).toBe(true);
@@ -61,6 +62,20 @@ describe('adding skill cards', () => {
     await addSkillCards(store, { ...add, groups: ['time'] });
     const again = await addSkillCards(store, { ...add, groups: ['time', 'numbers'] });
     expect(again).toMatchObject({ deck: 'Thai::Skills', added: 4, words: 0, skipped: 4 });
+  });
+
+  it('rewrites a consonant card from before the restyle in place, without adding it twice', async () => {
+    const { store } = await franki();
+    await addSkillCards(store, { ...add, groups: ['consonants'] });
+    const ko = [...store.notes.values()].find((n) => n.tags.includes('skill::consonants') && skillFrontKey(n.fields.Front) === 'ก')!;
+    const current = { ...ko.fields };
+    await saveNote(store, { id: ko.id, deck: ko.deck, model: ko.model, tags: ko.tags, fields: { Front: '<div style="font-size:64px">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>', Back: '<div>old</div>' } }, NOW);
+    const before = store.notes.size;
+    const again = await addSkillCards(store, { ...add, groups: ['consonants'] });
+    expect(again).toMatchObject({ added: 0, upgraded: 1 });
+    expect(store.notes.size).toBe(before);
+    expect((await store.getNote(ko.id))!.fields).toMatchObject(current);
+    expect(await addSkillCards(store, { ...add, groups: ['consonants'] })).toMatchObject({ added: 0, upgraded: 0 });
   });
 
   it('refuses without a Basic note type, adding nothing', async () => {
@@ -102,7 +117,7 @@ describe('writing the words a skill needs', () => {
   it('adds each missing word as an Omnilanguage note in the Skills subdeck, tagged, with its cards live', async () => {
     const store = await offline();
     const got = await addSkillCards(store, { ...add, groups: ['dates'] });
-    expect(got).toEqual({ deck: 'Thai::Skills', added: 3, words: 34, wordsSkipped: 0, skipped: 0 });
+    expect(got).toEqual({ deck: 'Thai::Skills', added: 3, words: 34, wordsSkipped: 0, skipped: 0, upgraded: 0 });
     const words = [...store.notes.values()].filter((n) => n.model === 'Omnilanguage');
     expect(words).toHaveLength(34);
     expect(words.every((n) => n.deck === 'Thai::Skills' && n.tags.join() === 'skill::words' && n.fields.Language === 'thai')).toBe(true);

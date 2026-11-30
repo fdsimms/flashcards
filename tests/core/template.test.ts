@@ -208,6 +208,14 @@ describe('cardDocument', () => {
     expect(doc).toContain("document.getElementById('answer')");
     expect(doc).toContain("addEventListener('load', showAnswer)");
   });
+  it('opens a text front as far down as its answer needs, and a front with media at the answer line', () => {
+    const doc = cardDocument('<div>ภ</div><hr id=answer>Low class', { css: '', ord: 0, dark: false, autoplay: false });
+    expect(doc).toContain("document.querySelector('#qa img, #qa video, #qa canvas, #qa object')");
+    expect(doc).toContain('window.scrollTo(0, document.documentElement.scrollHeight)');
+  });
+  it('hides a skill card\'s question line on its answer side only', () => {
+    expect(cardDocument('x', { css: '', ord: 0, dark: false, autoplay: false })).toContain('#qa:has(#answer) .skill-ask { display: none !important; }');
+  });
   it('wraps the card with its CSS, Anki body classes and sound buttons', () => {
     const doc = cardDocument('Hi [sound:hello.mp3]', { css: '.card { color: red; }', ord: 1, dark: true, autoplay: true });
     expect(doc).toContain('<body class="card card2 nightMode night_mode">');

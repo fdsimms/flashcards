@@ -124,10 +124,19 @@ export function ReadListening({ voices, onVoices }: {
           )}
         >
           <Group>
-            {LANGUAGE_ORDER.map((l, i) => (
+            <SwitchRow
+              first
+              label="All languages"
+              value={LANGUAGE_ORDER.every((l) => slowLanguages.includes(l))}
+              onValueChange={(on) => {
+                const next = on ? [...LANGUAGE_ORDER] : [];
+                savePrefs({ slowLanguages: next });
+                setSlowLanguages(next);
+              }}
+            />
+            {LANGUAGE_ORDER.map((l) => (
               <SwitchRow
                 key={l}
-                first={i === 0}
                 label={flaggedName(l)}
                 value={slowLanguages.includes(l)}
                 onValueChange={(on) => {
