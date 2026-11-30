@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { maskWord, sharesStem } from '../../src/core/answerMask';
+import { renderCard } from '../../src/core/cards';
+import { wantedLine } from '../../src/core/synonyms';
+import { omniNote } from '../support/fixtures';
+
+describe('maskWord', () => {
+  it('replaces the word where a meaning quotes it, whole words only', () => {
+    expect(maskWord('to sign up (melde seg på)', 'melde')).toBe('to sign up (___ seg på)');
+    expect(maskWord('neither (paired: weder…noch = neither…nor)', 'weder')).toBe('neither (paired: ___…noch = neither…nor)');
+    expect(maskWord('to report; meldet', 'melde')).toBe('to report; meldet');
+  });
+  it('leaves other text alone', () => {
+    expect(maskWord('to wait', 'esperar')).toBe('to wait');
+    expect(maskWord('to wait', '')).toBe('to wait');
+  });
+});
+
+describe('sharesStem', () => {
+  it('catches an aspect pair and not unrelated synonyms', () => {
+    expect(sharesStem('заболеть', 'заболевать')).toBe(true);
+    expect(sharesStem('esperar', 'aguardar')).toBe(false);
+    expect(sharesStem('идти', 'ходить')).toBe(false);
+  });
+});
+
+describe('reverse card front', () => {
+  it('does not quote the word in its meaning', () => {
+    const n = omniNote({ Entry: 'melde', Meaning: 'to sign up (melde seg på)', Language: 'Norwegian', GenerateReverse: 'y' });
+    const front = renderCard(n, 'reverse').front.blocks.map((b) => b.text).join('\n');
+    expect(front).not.toContain('melde');
+  });
+  it('does not name a synonym that shares the answer\'s stem', () => {
+    const a = omniNote({ Entry: 'заболевать', Meaning: 'to fall ill', Language: 'Russian' });
+    const b = { ...omniNote({ Entry: 'заболеть', Meaning: 'to fall ill', Language: 'Russian' }), id: 'b' };
+    expect(wantedLine(a, [b])).toBeUndefined();
+  });
+});
