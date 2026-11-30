@@ -1,4 +1,5 @@
 import random
+from dataclasses import replace
 
 from fake_anki import card, note
 
@@ -145,3 +146,58 @@ def test_a_suspended_leech_is_never_a_stretch_word() -> None:
         [card(1, 2, 5, suspended=True), card(2, 2, 5, due_in=3)],
     )
     assert [e.text for e in pick_stretch(entries, 3, random.Random(1), {"ยาก": 1})] == ["ไป"]
+
+
+LEECH_POOL = [
+    Entry(1, "ไป", "go", "young", due_in=6, stability=5.0),
+    Entry(2, "มา", "come", "young", due_in=7, stability=6.0),
+    Entry(3, "กิน", "eat", "young", due_in=8, stability=7.0),
+    Entry(4, "นอน", "sleep", "young", due_in=9, stability=30.0, leech=True),
+]
+
+
+def test_a_leech_is_left_to_chance_unless_the_setting_is_on() -> None:
+    picked = pick_stretch(LEECH_POOL, 3, random.Random(1))
+    assert texts(picked) == {"ไป", "มา", "กิน"}
+
+
+def test_a_leech_takes_the_last_place_when_the_setting_is_on() -> None:
+    picked = pick_stretch(LEECH_POOL, 3, random.Random(1), leeches=True)
+    assert [e.text for e in picked] == ["ไป", "มา", "นอน"]
+
+
+def test_a_leech_already_in_the_pick_is_left_where_it_is() -> None:
+    pool = [replace(LEECH_POOL[0], leech=True), *LEECH_POOL[1:]]
+    picked = pick_stretch(pool, 3, random.Random(1), leeches=True)
+    assert [e.text for e in picked] == ["ไป", "มา", "กิน"]
+
+
+def test_only_one_leech_is_added() -> None:
+    pool = [*LEECH_POOL, Entry(5, "นั่ง", "sit", "young", due_in=9, stability=40.0, leech=True)]
+    picked = pick_stretch(pool, 3, random.Random(1), leeches=True)
+    assert sum(e.leech for e in picked) == 1
+
+
+def test_a_recovered_or_suspended_leech_is_not_added() -> None:
+    pool = [
+        *LEECH_POOL[:3],
+        Entry(4, "นอน", "sleep", "mature", due_in=40, reviewed=True, leech=True),  # recovered
+        Entry(5, "นั่ง", "sit", "unreviewed", leech=True),  # every card suspended
+    ]
+    picked = pick_stretch(pool, 3, random.Random(1), leeches=True)
+    assert not any(e.leech for e in picked)
+
+
+def test_a_leech_waiting_for_its_review_is_not_added() -> None:
+    pool = [*LEECH_POOL[:3], Entry(4, "นอน", "sleep", "young", due=True, due_in=0, leech=True)]
+    assert not any(e.leech for e in pick_stretch(pool, 3, random.Random(1), leeches=True))
+
+
+def test_a_leech_already_a_stretch_word_today_is_not_added() -> None:
+    picked = pick_stretch(LEECH_POOL, 3, random.Random(1), today={"นอน"}, leeches=True)
+    assert not any(e.leech for e in picked)
+
+
+def test_a_leech_fills_a_pick_with_room_left() -> None:
+    pool = [LEECH_POOL[0], LEECH_POOL[3]]
+    assert texts(pick_stretch(pool, 5, random.Random(1), leeches=True)) == {"ไป", "นอน"}

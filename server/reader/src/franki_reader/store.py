@@ -705,6 +705,9 @@ class Settings:
     # How casual or formal the text Claude writes sounds, where a cram or a scene doesn't choose its
     # own (register.py).
     register: Register = DEFAULT_REGISTER
+    # The languages whose texts and series may be offered a leech to work in (stretch.py,
+    # `pick_stretch`'s `leeches`), where it's on. Off for a language that isn't here.
+    leech_words: dict[str, bool] = field(default_factory=dict)
 
     def common_for(self, language: Code) -> int:
         return self.common.get(language, LANGUAGES[language].common)
@@ -789,6 +792,8 @@ def connect(path: Path | str) -> sqlite3.Connection:
         ("stability", "stability REAL"),
         # The note's Register field, as one of the reader's four or '' (lexicon.normalize_register).
         ("register", "register TEXT NOT NULL DEFAULT ''"),
+        # Tagged leech (lexicon.Entry.leech); false until the next snapshot reads the tags.
+        ("leech", "leech INTEGER NOT NULL DEFAULT 0"),
     ):
         if column not in lexicon_columns:
             conn.execute(f"ALTER TABLE lexicon ADD COLUMN {sql}")
@@ -988,7 +993,7 @@ def save_snapshot(
             # OR REPLACE: a note moved to the other language's deck belongs to the newer snapshot.
             "INSERT OR REPLACE INTO lexicon"
             " (note_id, entry, meaning, tier, due, language, translit, due_in, reviewed, stability,"
-            " register) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " register, leech) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (
                     e.note_id,
@@ -1002,6 +1007,7 @@ def save_snapshot(
                     int(e.reviewed),
                     e.stability,
                     e.register,
+                    int(e.leech),
                 )
                 for e in entries
             ],
@@ -1013,16 +1019,26 @@ def load_snapshot(
     conn: sqlite3.Connection, language: Code = "th"
 ) -> tuple[list[Entry], datetime | None]:
     rows = conn.execute(
-        "SELECT note_id, entry, meaning, tier, due, translit, due_in, reviewed, stability, register"
-        " FROM lexicon"
+        "SELECT note_id, entry, meaning, tier, due, translit, due_in, reviewed, stability, register,"
+        " leech FROM lexicon"
         " WHERE language = ? ORDER BY note_id",
         (language,),
     )
     entries = [
         Entry(
-            nid, entry, meaning, tier, bool(due), translit, due_in, bool(reviewed), stability, reg
+            nid,
+            entry,
+            meaning,
+            tier,
+            bool(due),
+            translit,
+            due_in,
+            bool(reviewed),
+            stability,
+            reg,
+            bool(leech),
         )
-        for nid, entry, meaning, tier, due, translit, due_in, reviewed, stability, reg in rows
+        for nid, entry, meaning, tier, due, translit, due_in, reviewed, stability, reg, leech in rows
     ]
     taken_at = _get_meta(conn, _per_language("snapshot_taken_at", language))
     return entries, datetime.fromisoformat(taken_at) if taken_at else None

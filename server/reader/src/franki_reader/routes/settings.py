@@ -50,6 +50,8 @@ class SettingsUpdate(BaseModel):
     daily_tasks: dict[Code, read_plan.Mode] | None = None
     # How many rotating languages get a task a day.
     daily_rotate_count: int | None = Field(default=None, ge=1, le=10)
+    # Whether a language's texts and series are offered a leech to work in (stretch.py).
+    leech_words: dict[Code, bool] | None = None
     # An Azure voice for each of a language's voice slots; an empty name goes back to the default.
     voices: dict[Code, dict[VoiceSlot, Annotated[str, Field(max_length=100)]]] | None = None
     # A voice and pitch for each kind of story character (cast.py); null goes back to the default.
@@ -115,6 +117,12 @@ def router(ctx: AppContext) -> APIRouter:
             "voices": voices,
             "common": common,
             "cast": story_cast,
+            # Every language, off where it wasn't turned on.
+            "leech_words": {
+                code: current.leech_words.get(code, False)
+                for code in LANGUAGES
+                if code not in HIDDEN_LANGUAGES
+            },
             # Every language's mode, the default where none was chosen.
             "daily_tasks": {
                 code: current.daily_tasks.get(code, read_plan.default_mode(code))
@@ -157,6 +165,12 @@ def router(ctx: AppContext) -> APIRouter:
                 common[code] = count
         daily_tasks: dict[str, str] = dict(current.daily_tasks)
         daily_tasks.update({str(code): mode for code, mode in (body.daily_tasks or {}).items()})
+        leech_words = dict(current.leech_words)
+        for code, on in (body.leech_words or {}).items():
+            if on:
+                leech_words[code] = True
+            else:
+                leech_words.pop(code, None)
         decks = dict(current.decks)
         changed_decks: list[Code] = []
         for code, name in (body.decks or {}).items():
@@ -202,6 +216,7 @@ def router(ctx: AppContext) -> APIRouter:
             daily_tasks=daily_tasks,
             daily_rotate_count=body.daily_rotate_count or current.daily_rotate_count,
             register=body.register_level or current.register,
+            leech_words=leech_words,
         )
         store.save_settings(engine.conn, updated)
         for code in changed_decks:

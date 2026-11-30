@@ -706,6 +706,7 @@ class Engine:
             picked = studied[:STRETCH_CHOICES]
             return request(picked, min(difficulty.stretch, len(picked)))
         days = self.snapshot_days(language)
+        leeches = settings.leech_words.get(language, False)
         if any_words:
             # The shelf's "due" text: only words already reviewed today (stretch.py).
             picked = pick_stretch(
@@ -714,9 +715,19 @@ class Engine:
             return request(picked)
         if settings.stretch_words == "any":
             return request(
-                pick_stretch(entries, difficulty.stretch, self.rng, practiced, days, today=today)
+                pick_stretch(
+                    entries,
+                    difficulty.stretch,
+                    self.rng,
+                    practiced,
+                    days,
+                    today=today,
+                    leeches=leeches,
+                )
             )
-        choices = pick_stretch(entries, STRETCH_CHOICES, self.rng, practiced, days, today=today)
+        choices = pick_stretch(
+            entries, STRETCH_CHOICES, self.rng, practiced, days, today=today, leeches=leeches
+        )
         return request(choices, difficulty.stretch) if choices else request([])
 
     def snapshot_days(self, language: Code) -> int:

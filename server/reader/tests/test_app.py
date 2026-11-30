@@ -433,6 +433,9 @@ DAILY_TASKS = {
     code: "off" if code == "tok" else "rotate" for code in LANGUAGES if code not in HIDDEN_LANGUAGES
 }
 
+# No language is offered a leech until it's turned on (stretch.py).
+LEECH_WORDS = {code: False for code in LANGUAGES if code not in HIDDEN_LANGUAGES}
+
 # What the first story character of each kind is given in each language when nothing was chosen.
 CAST = {
     code: {
@@ -465,6 +468,7 @@ def test_the_stretch_setting_can_be_read_and_changed() -> None:
         "daily_tasks": DAILY_TASKS,
         "daily_rotate_count": 1,
         "register": "everyday",
+        "leech_words": LEECH_WORDS,
     }
     changed = c.patch("/api/settings", headers=AUTH, json={"stretch_words": "any"})
     assert changed.json() == {
@@ -479,6 +483,7 @@ def test_the_stretch_setting_can_be_read_and_changed() -> None:
         "daily_tasks": DAILY_TASKS,
         "daily_rotate_count": 1,
         "register": "everyday",
+        "leech_words": LEECH_WORDS,
     }
     assert c.get("/api/settings", headers=AUTH).json() == {
         "stretch_words": "any",
@@ -492,6 +497,7 @@ def test_the_stretch_setting_can_be_read_and_changed() -> None:
         "daily_tasks": DAILY_TASKS,
         "daily_rotate_count": 1,
         "register": "everyday",
+        "leech_words": LEECH_WORDS,
     }
     assert (
         c.patch("/api/settings", headers=AUTH, json={"stretch_words": "loose"}).status_code == 422
@@ -655,6 +661,7 @@ def test_the_length_setting_can_be_changed_to_a_length_offered() -> None:
         "daily_tasks": DAILY_TASKS,
         "daily_rotate_count": 1,
         "register": "everyday",
+        "leech_words": LEECH_WORDS,
     }
     assert c.patch("/api/settings", headers=AUTH, json={"lines": 30}).status_code == 422
 
@@ -1615,6 +1622,21 @@ def test_the_daily_reading_task_settings_can_be_read_and_changed() -> None:
         {"daily_rotate_count": 11},
     ):
         assert c.patch("/api/settings", headers=AUTH, json=bad).status_code == 422
+
+
+def test_a_language_can_be_offered_leeches_one_at_a_time() -> None:
+    c = client()
+    assert c.get("/api/settings", headers=AUTH).json()["leech_words"] == LEECH_WORDS
+    on = c.patch("/api/settings", headers=AUTH, json={"leech_words": {"th": True}}).json()
+    assert on["leech_words"] == {**LEECH_WORDS, "th": True}
+    # A change names only the languages it changes.
+    both = c.patch("/api/settings", headers=AUTH, json={"leech_words": {"de": True}}).json()
+    assert both["leech_words"] == {**LEECH_WORDS, "th": True, "de": True}
+    off = c.patch("/api/settings", headers=AUTH, json={"leech_words": {"th": False}}).json()
+    assert off["leech_words"] == {**LEECH_WORDS, "de": True}
+    assert (
+        c.patch("/api/settings", headers=AUTH, json={"leech_words": {"th": "x"}}).status_code == 422
+    )
 
 
 def test_the_status_key_opens_status_and_nothing_else() -> None:

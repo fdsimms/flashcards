@@ -153,7 +153,8 @@ def read_entries(col: Collection, language: Language) -> list[Entry]:
     note_ids = list(col.find_notes(language.notes_query))
     notes = []
     for nid in note_ids:
-        fields = dict(col.get_note(nid).items())
+        note = col.get_note(nid)
+        fields = dict(note.items())
         if ENTRY_FIELD not in fields:
             continue  # another note type in the deck
         notes.append(
@@ -163,6 +164,7 @@ def read_entries(col: Collection, language: Language) -> list[Entry]:
                 fields.get(MEANING_FIELD, ""),
                 fields.get(language.translit_field, ""),
                 fields.get(REGISTER_FIELD, ""),
+                leech=any(t.lower() == "leech" for t in note.tags),
             )
         )
     if not notes:

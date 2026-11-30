@@ -4019,6 +4019,10 @@ export interface components {
             } | null;
             /** Daily Rotate Count */
             daily_rotate_count?: number | null;
+            /** Leech Words */
+            leech_words?: {
+                [key: string]: boolean;
+            } | null;
             /** Voices */
             voices?: {
                 [key: string]: {

@@ -13162,6 +13162,35 @@
             ],
             "title": "Daily Rotate Count"
           },
+          "leech_words": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "th",
+                    "es",
+                    "de",
+                    "fr",
+                    "ru",
+                    "el",
+                    "pl",
+                    "nb",
+                    "ja",
+                    "en",
+                    "tok"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leech Words"
+          },
           "voices": {
             "anyOf": [
               {
