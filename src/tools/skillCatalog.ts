@@ -1,8 +1,9 @@
 import { deckNameLanguage, LANG_TAGS } from '../core/cards';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { SKILL_COVERED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
-import { DRILL_STEPS, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts } from './skills';
+import { DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, GROUP_TITLES, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts } from './skills';
 import { SKILL_WORD_NOTE_TYPE, stepNeeds } from './skillWords';
+import { FRAME_THEMES } from './frames';
 
 /**
  * Everything the MCP's daily job needs to add skill cards (server/mcp/franki_mcp/skills.py), written
@@ -25,6 +26,13 @@ export interface SkillCatalog {
   deckKeys: [string, string | null][];
   /** Deck names with the language the app reads from each: the MCP's `language_of_deck` is tested against them, so the two can't drift. */
   deckExamples: [string, string | null][];
+  /**
+   * Every Sentence frames theme's group (`frames-go`), and the languages whose decks offer frames (`FRAME_LANGUAGES`). A frame
+   * the learner writes can put any theme in any of those languages, so its switch is there even where the app has no frames
+   * of its own (`languages` lists only the app's). The server never adds a card for the learner's own frame: Franki does, with Add now.
+   */
+  frameGroups: { id: string; title: string }[];
+  frameLanguages: string[];
   languages: Record<string, {
     name: string;
     groups: {
@@ -59,6 +67,8 @@ export function skillCatalog(): SkillCatalog {
       const speech = deckNameLanguage(deck);
       return [deck, speech ? languageOfSpeech(speech) : null];
     }),
+    frameGroups: FRAME_THEMES.map((t) => ({ id: frameGroupId(t.id), title: `${GROUP_TITLES.frames}: ${t.title}` })),
+    frameLanguages: [...FRAME_LANGUAGES],
     languages: Object.fromEntries(withSkills.map((l) => [l, {
       name: LANGUAGES[l].name,
       groups: skillGroups(l).map((g) => ({

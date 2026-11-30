@@ -520,6 +520,47 @@
    "es"
   ]
  ],
+ "frameGroups": [
+  {
+   "id": "frames-order",
+   "title": "Sentence frames: Ordering and shopping"
+  },
+  {
+   "id": "frames-go",
+   "title": "Sentence frames: Getting around"
+  },
+  {
+   "id": "frames-help",
+   "title": "Sentence frames: Asking for help"
+  },
+  {
+   "id": "frames-people",
+   "title": "Sentence frames: People and feelings"
+  },
+  {
+   "id": "frames-describe",
+   "title": "Sentence frames: Describing"
+  },
+  {
+   "id": "frames-time",
+   "title": "Sentence frames: Time"
+  },
+  {
+   "id": "frames-grammar",
+   "title": "Sentence frames: Grammar words"
+  }
+ ],
+ "frameLanguages": [
+  "th",
+  "es",
+  "fr",
+  "de",
+  "el",
+  "ja",
+  "nb",
+  "pl",
+  "ru"
+ ],
  "languages": {
   "th": {
    "name": "Thai",

@@ -21,7 +21,7 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { BUILTIN_PATTERNS, CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -530,6 +530,25 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   return out;
 }
 
+/**
+ * The languages whose Skill cards offer Sentence frames: every app language but English, which the frames are asked in.
+ * A language the app has no patterns for (Russian, Greek) starts with none, and the learner writes their own
+ * (New frame, on the Sentence frames screen), or Claude does (add_frames); their cards are added with Add now like the
+ * app's. English still gets the screen where it has a frame (one added through the MCP).
+ */
+export const FRAME_LANGUAGES: readonly Language[] = LANGUAGE_ORDER.filter((l) => l !== 'en');
+
+/** What the Sentence frames row says for a language with no frames yet. */
+export const FRAMES_NONE = 'None yet';
+
+/** What Skill cards' Sentence frames row says for a language ("12 frames in 3 themes", or `FRAMES_NONE`); undefined where it has no row. */
+export function framesRowDetail(language: Language): string | undefined {
+  const themes = skillGroups(language).filter((g) => frameGroupTheme(g.id));
+  if (!themes.length) return FRAME_LANGUAGES.includes(language) ? FRAMES_NONE : undefined;
+  const n = themes.reduce((sum, g) => sum + g.count, 0);
+  return `${n} ${n === 1 ? 'frame' : 'frames'} in ${themes.length} ${themes.length === 1 ? 'theme' : 'themes'}`;
+}
+
 export interface SkillDraft {
   fields: { Front: string; Back: string };
   tags: string[];
@@ -662,6 +681,18 @@ export function drillOfTags(tags: readonly string[]): { step: DrillStep; languag
   const language = tags.map((t) => t.startsWith(`${SKILL_TAG}::lang::`) ? t.slice(`${SKILL_TAG}::lang::`.length) : undefined)
     .find((l): l is Language => !!l && (LANGUAGE_ORDER as string[]).includes(l));
   return step && language ? { step, language } : undefined;
+}
+
+/**
+ * Whether the server's hourly job adds a draft's card too (server/mcp/franki_mcp/skills.py). It adds the cards in
+ * skill_catalog.json, which `skillCatalog` writes from the app's own definitions, so never one for a frame the learner
+ * wrote or for a pattern they gave a language the app has none for: those come only with Add now.
+ */
+export function serverAdds(draft: Pick<SkillDraft, 'tags'>): boolean {
+  const drill = drillOfTags(draft.tags);
+  if (drill?.step.group !== 'frames') return true;
+  const step = drill.step as FramesStep;
+  return !!BUILTIN_PATTERNS[step.language]?.[step.frame];
 }
 
 /** A skill card's place for releasing the next step: its drill step and language, whether it's suspended, and whether it has settled. */

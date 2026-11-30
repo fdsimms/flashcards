@@ -44,6 +44,14 @@ def test_settings_are_read_as_the_app_reads_them():
     assert skills._settings_of("junk") == skills.Settings() == skills._settings_of(None)
 
 
+def test_every_frames_theme_can_be_switched_off_in_a_language_the_app_has_no_frames_for():
+    # Russian has no frames of the app's own, but the learner can write some in any theme, and Franki shows each theme's switch.
+    assert "ru" in skills.FRAME_LANGUAGES
+    assert not any(g["id"].startswith("frames-") for g in skills._groups("ru"))
+    assert set(skills.FRAME_GROUPS) <= skills.skill_ids("ru")
+    assert skills._settings_of({"off": ["frames-go"]}).off == ("frames-go",)
+
+
 async def count(cm, query: str) -> int:
     return await cm.read(lambda col: len(col.find_cards(query)))
 
@@ -123,6 +131,10 @@ async def test_settings_are_saved_in_the_collection_for_franki(client, desktop, 
     finally:
         col.close()
     assert "no skill 'nope'" in await call_error(client, "set_skill_cards", deck="Thai", skills_off=["nope"])
+    # A frames theme the app has no frames in for a language is still one the learner's own frames can fill.
+    desktop.run("add-deck", "Russian", "+", "sync")
+    out = await call(client, "set_skill_cards", deck="Russian", skills_off=["frames-people"])
+    assert out["deck"] == "Russian"
 
 
 def test_a_card_counts_as_added_with_or_without_its_audio_tag():

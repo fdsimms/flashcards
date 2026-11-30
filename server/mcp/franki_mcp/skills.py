@@ -48,7 +48,11 @@ TAG = CATALOG["tag"]
 NOT_WORDS = f"-tag:{TAG}::words"
 SUBDECK = CATALOG["subdeck"]
 DRILL_TAG = f"{TAG}::drill::"
-GROUP_IDS = {g["id"] for lang in CATALOG["languages"].values() for g in lang["groups"]}
+# A Sentence frames theme's group (`frames-go`) is in every language that offers frames, even one the app has no frames of its
+# own in: the learner's own frames can put any theme there (`frameGroups` in src/tools/skillCatalog.ts). Their cards are Franki's to add.
+FRAME_GROUPS: dict[str, str] = {g["id"]: g["title"] for g in CATALOG["frameGroups"]}
+FRAME_LANGUAGES = frozenset(CATALOG["frameLanguages"])
+GROUP_IDS = {g["id"] for lang in CATALOG["languages"].values() for g in lang["groups"]} | set(FRAME_GROUPS)
 
 
 @dataclass(frozen=True)
@@ -129,6 +133,11 @@ def front_key(front: str) -> str:
 
 def _groups(language: str) -> list[dict[str, Any]]:
     return CATALOG["languages"][language]["groups"]
+
+
+def skill_ids(language: str) -> set[str]:
+    """The skills a deck in `language` can switch on and off: the app's groups for it, and every frames theme where it offers frames."""
+    return {g["id"] for g in _groups(language)} | (set(FRAME_GROUPS) if language in FRAME_LANGUAGES else set())
 
 
 def _have_fronts(col: Collection) -> set[str]:
@@ -341,7 +350,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),
         and how many cards each skill still `missing`, and how many `words_missing` (the words the drills
         are said in, such as months, weekdays and Norwegian's day ordinals: the server adds them to the deck too, tagged skill::words, and Franki
-        brings some up each day; a drill starts once its words are known, each card's next review a week or more out). With no deck, every language deck. To remove skill
+        brings some up each day; a drill starts once its words are known, each card's next review a week or more out). The skills listed are
+        the app's own: a Sentence frame the learner wrote (list_frames), in any language deck, has its card added only by Franki's Add now,
+        never here or by the hourly job. With no deck, every language deck. To remove skill
         cards for good, find_notes "deck:<name> tag:skill -tag:skill::words" and delete_notes (the words stay: they are the deck's own); set auto to false first, or the
         server adds them again."""
 
@@ -366,11 +377,12 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         step before has settled). `auto` true lets the server add the cards of the skills that are on by
         itself every hour, including cards from later app updates; turn it on only after the user has seen
         what add_skill_cards would add. `skills_off` replaces the list of skills switched off (ids from
-        skill_cards; [] switches all on); switching a skill off only stops adding its cards."""
+        skill_cards, or any Sentence frames theme such as frames-go, which the learner's own frames can use in any
+        language deck; [] switches all on); switching a skill off only stops adding its cards."""
 
         def run(col: Collection) -> dict[str, Any]:
             did, name, language = _skill_deck(col, deck)
-            known = {g["id"] for g in _groups(language)}
+            known = skill_ids(language)
             if skills_off is not None and (bad := [g for g in skills_off if g not in known]):
                 raise ToolError(f"{name} has no skill {', '.join(repr(b) for b in bad)}. Its skills: {', '.join(sorted(known))}.")
             was = read_settings(col, did)
