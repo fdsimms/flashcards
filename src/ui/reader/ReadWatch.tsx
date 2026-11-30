@@ -8,11 +8,11 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
 import { shadowTick } from '../../reader/shadow';
-import { lineAt, loopBack, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
+import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
 import { saidAs } from '../../reader/wordAudio';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Help, Icon, Loading, Screen, Tappable } from '../kit';
+import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { GlossPopover, type Tapped } from './Reader';
 import { WordView, type ReadTextStyle } from './ReadWord';
@@ -31,7 +31,7 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * video's subtitles or a podcast episode's transcript, read under it as it plays (server/reader
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
  * from its show's site (EpisodePane); whatever Up Next was playing stops. The line being said is
- * shaded and kept in view, a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video, Loop line plays it again and again,
+ * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video, Loop line plays it again and again,
  * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it. Finished logs it as read, as the reader
@@ -54,6 +54,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const [rate, setRate] = useState<VideoRate>(1);
   const [hidden, setHidden] = useState(false);
   const [english, setEnglish] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
   const header = useHeaderInset();
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [tapped, setTapped] = useState<Tapped | null>(null);
@@ -84,6 +86,17 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   }, [api, textId]);
   useEffect(() => { void load(); }, [load]);
 
+  // While the server translates it again, ask how far it has got every few seconds, and show the
+  // new English once it finishes (the text is read again then, which drops `retranslating`).
+  const retranslating = !!text?.retranslating;
+  useEffect(() => {
+    if (!retranslating) return;
+    const timer = setInterval(() => {
+      api.text(textId).then(setText, () => undefined);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [api, textId, retranslating]);
+
   const times = text?.video?.times ?? text?.podcast?.times ?? [];
   const timesNow = useRef(times);
   timesNow.current = times;
@@ -107,16 +120,18 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
       const back = loopBack(timesNow.current, loop, ms);
       if (back !== null) { media.current?.seek(back); return; }
     }
-    const now = lineAt(timesNow.current, ms);
+    // A looped line stays the shaded one: the player runs a moment past its end before it's sent back,
+    // and by then the next line has begun.
+    const now = loop !== null ? loop : lineAt(timesNow.current, ms);
     setLine((prev) => (prev === now ? prev : now));
   }, []);
 
   // The line being said stays in view, a little below the top, unless the text is hidden.
   useEffect(() => {
-    if (line < 0 || hidden) return;
+    if (line < 0 || hidden || searching) return;
     const y = lineTops.current[line];
     if (y !== undefined) scroller.current?.scrollTo({ y: Math.max(0, y - space.xl), animated: true });
-  }, [line, hidden]);
+  }, [line, hidden, searching]);
 
   const chooseRate = (r: VideoRate) => { setRate(r); media.current?.rate(r); };
   const stopOnce = () => { onceNow.current = null; setOnce(null); };
@@ -178,7 +193,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
     if (!text) return;
     try {
       await api.translateAgain(text.id);
-      Alert.alert('Translating again', 'This takes a few minutes. Open it again to see the new English.');
+      // Reading it again picks up `retranslating`, which starts the progress note and its polling.
+      setText(await api.text(text.id));
     } catch (e) {
       Alert.alert("Couldn't translate again", failureText(e, { next: 'Try again.' }));
     }
@@ -187,7 +203,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   if (!text) {
     return (
       <Screen title="Watch" largeTitle={false}>
-        <View style={{ padding: space.l }}>{error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}</View>
+        <View style={{ flex: 1, padding: space.l }}>{error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}</View>
       </Screen>
     );
   }
@@ -195,6 +211,9 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const language = text.language;
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, prefs().textSize);
+  // Search on: only the lines holding the query, each still known by its place in the whole text so a tap plays from the right time.
+  const matches = searching && query.trim() ? searchLines(text.lines, query) : null;
+  const shown = matches ?? text.lines.map((_, i) => i);
   const textStyle: ReadTextStyle = { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, readingFont) };
   const tap = (word: Word, x: number, y: number) => {
     glossed.current.add(word.text);
@@ -224,6 +243,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           <Chip label="Loop line" selected={looping !== null} disabled={shadow.on || (looping === null && line < 0)} onPress={toggleLoop} />
           <Chip label="Shadow" selected={shadow.on} disabled={!times.length} onPress={() => { stopOnce(); setLooping(null); shadow.toggle(); }} />
           {VIDEO_RATES.filter((r) => r !== 1).map((r) => <Chip key={r} label={`${r}×`} selected={rate === r} onPress={() => chooseRate(rate === r ? 1 : r)} />)}
+          <Chip label="Search" selected={searching} onPress={() => { setSearching((on) => !on); setQuery(''); }} />
           <Chip label="Hide text" selected={hidden} onPress={() => setHidden((h) => !h)} />
           <Chip label="English" selected={english} onPress={() => setEnglish((e) => !e)} />
         </View>
@@ -234,13 +254,24 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           </View>
         ) : null}
         {error ? <View style={{ paddingHorizontal: space.l }}><ErrorNote message={error} /></View> : null}
+        {searching && !hidden ? (
+          <View style={{ paddingHorizontal: space.l, paddingBottom: space.s, gap: space.xs }}>
+            <Field label="Search the transcript" value={query} onChangeText={setQuery} placeholder={`A word in ${info.name}`} autoCapitalize="none" autoCorrect={false} autoFocus returnKeyType="search" clearButtonMode="while-editing" keyboardLanguage={info.speech} />
+            {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
+          </View>
+        ) : null}
+        {text.retranslating ? (
+          <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}>
+            <Help>{`Translating again: ${text.retranslating.done} of ${text.retranslating.total} lines. This takes a few minutes, and the new English appears here when it's done.`}</Help>
+          </View>
+        ) : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
           <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>
         ) : (
-          <ScrollView ref={scroller} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (shadow.on ? 0 : WATCH_PLAY_CLEARANCE), gap: space.xs }}>
+          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (shadow.on ? 0 : WATCH_PLAY_CLEARANCE), gap: space.xs }}>
             {video?.generated ? <Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help> : null}
-            {text.lines.map((l, i) => (
+            {shown.map((i) => { const l = text.lines[i]; return (
               <View
                 key={i}
                 onLayout={(e) => { lineTops.current[i] = e.nativeEvent.layout.y; }}
@@ -272,10 +303,10 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
                       </View>
                     ))}
                   </View>
-                  {english && l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
+                  {(english || matches) && l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
                 </View>
               </View>
-            ))}
+            ); })}
           </ScrollView>
         )}
         {shadow.on ? null : <WatchPlayButton playing={playing} onPress={togglePlaying} />}

@@ -14,7 +14,7 @@ import { space, type, useTheme } from '../theme';
 import { CalendarMonth, dateLabel } from './CalendarMonth';
 import { DateFront, PickBack, PickChoices, TapBack, TapFront, today, TypeBack, TypeField, useDateQuiz } from './DateQuiz';
 import type { ToolScreenProps } from './index';
-import { ListenFooter, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { ListenFooter, NextButton, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { AnswerContent, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
@@ -105,13 +105,13 @@ export function DateTool({ tool, repo }: ToolScreenProps) {
     footer = <SayFooter shown={answer.shown} missed={answer.missed} onShow={showAnswer} onNext={next} onMark={markAndMove} />;
     playable = answer.shown && !!saying;
   } else if (mode === 'pick') {
-    const answered = quiz.picked !== null || quiz.revealed;
+    const answered = quiz.picked !== null;
     front = <DateFront date={date} parts={parts} />;
     back = answered ? <PickBack quiz={quiz} rule={rule} /> : undefined;
     footer = (
       <View style={{ gap: space.s }}>
         <PickChoices quiz={quiz} />
-        {answered ? <Button label="Next" onPress={next} /> : <Button variant="secondary" label="Show answer" onPress={quiz.reveal} />}
+        <NextButton ready={answered} onPress={next} />
       </View>
     );
     playable = answered && !!saying;

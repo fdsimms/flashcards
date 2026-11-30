@@ -6,6 +6,7 @@ import { LANGUAGES } from '../reader/languages';
 import { ipaBreakdown } from '../tools/ipaGuide';
 import { IpaSoundRow } from './IpaSoundRow';
 import { Card, Group, Help, NavRow, Screen } from './kit';
+import { sheetClose } from './sheetClose';
 import { readable, space, type, useTheme } from './theme';
 
 /**
@@ -25,7 +26,7 @@ export function IpaSheet({ ipa, language, allSounds, onSay }: {
   const { parts, marks } = ipaBreakdown(ipa, language);
   const info = LANGUAGES[language];
   return (
-    <Screen title="How it's said" largeTitle={false}>
+    <Screen title="How it's said" largeTitle={false} toolbar={sheetClose(() => router.back())}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
         <Text style={{ ...type.title, fontWeight: '500', color: c.text, textAlign: 'center' }} accessibilityLabel={`Pronunciation ${ipa}`}>{ipa}</Text>
         {parts.length ? (

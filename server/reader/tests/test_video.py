@@ -280,10 +280,13 @@ def test_translating_a_video_again_replaces_its_english_with_context_and_costs_o
         # Back to how a video added before the translator was told anything is: other English.
         store.set_own_translation(e.conn, text_id, ["Old"] * len(before.lines), 0.0)
         asked = len(translator.asked)
+        assert e.retranslation(text_id) is None
         e.retranslate(text_id)
+        assert e.retranslation(text_id) == (0, len(before.lines))
         with pytest.raises(Retranslating):
             e.retranslate(text_id)
         await settle(e)
+        assert e.retranslation(text_id) is None
         after = store.get_text(e.conn, text_id)
         assert after is not None and after.lines[0].english == "English 0"
         assert len(translator.asked) == asked + 1

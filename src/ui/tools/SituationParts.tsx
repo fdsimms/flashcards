@@ -6,6 +6,7 @@ import { needsMeaning } from '../../reader/languages';
 import { lineParts } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Button, TextButton } from '../kit';
+import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import { TypedDiff } from '../TypedDiff';
@@ -49,7 +50,9 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, lookup }:
       () => setLooked((l) => ({ ...l, [next]: '' })),
     );
   };
-  const meaning = word === null || tapped === null ? '' : word.gloss ?? word.parts ?? looked[tapped] ?? (lookup && needsMeaning(word) ? 'Looking up the meaning...' : '');
+  const known = word === null || tapped === null ? '' : word.gloss ?? word.parts ?? looked[tapped] ?? null;
+  const lookingUp = known === null && !!lookup && word !== null && needsMeaning(word);
+  const meaning = known ?? '';
   return (
     <View style={{ alignSelf: 'flex-start', maxWidth: '88%', backgroundColor: c.surface, borderRadius: radius.l, borderBottomLeftRadius: radius.s / 2, ...smooth, padding: space.m, gap: space.xs }}>
       <Text style={{ ...type.headline, color: c.onSpeakerB }}>{name}</Text>
@@ -78,9 +81,10 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, lookup }:
       {word ? (
         <Text style={{ ...type.footnote, color: c.textSecondary }}>
           <Text accessibilityLanguage={lang}>{word.text}</Text>
-          {`${word.translit ? ` (${word.translit})` : ''}: ${meaning || 'no meaning yet'}`}
+          {`${word.translit ? ` (${word.translit})` : ''}${lookingUp ? '' : `: ${meaning || 'no meaning yet'}`}`}
         </Text>
       ) : null}
+      {word && lookingUp ? <WorkingLine text="Looking up the meaning" /> : null}
       {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (
         <TextButton label="Show English" onPress={() => setEnglish(true)} style={{ alignSelf: 'flex-start' }} />
       )}

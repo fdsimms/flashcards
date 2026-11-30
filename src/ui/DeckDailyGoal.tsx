@@ -6,6 +6,7 @@ import { failureText } from '../core/failure';
 import type { DeckSettings } from '../core/types';
 import { Bars } from './StatsBars';
 import { Card, ErrorNote, Field, Group, Help, Section, SwitchRow } from './kit';
+import { WorkingLine } from './WorkingMark';
 import { radius, space, type, useTheme } from './theme';
 
 /** Where the line under the switch is shown before a goal is set. */
@@ -97,7 +98,7 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff }: {
             error={!!error}
           />
           {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
-          {busy ? <Help>Working out today's value.</Help>
+          {busy ? <WorkingLine text="Working out today's value" />
             : problem ? <ErrorNote message={problem} />
             : tuned ? <Outcome result={tuned} /> : null}
         </Card>

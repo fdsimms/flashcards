@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { japaneseFont, thaiDescentRoom } from '../../core/script';
+import { japaneseFont, thaiVerticalRoom } from '../../core/script';
 import { LANGUAGES } from '../../reader/languages';
 import type { Phrase } from '../../tools/phrase';
 import { randomWord, type ScriptMode } from '../../tools/script';
@@ -9,16 +9,16 @@ import { toolPrefs } from '../../tools/storage';
 import { SYLLABLES, TONE_NAMES, toneOf, toneSteps, type Tone } from '../../tools/thai/script';
 import { SCRIPTS, toolLanguage } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, space, type, useTheme } from '../theme';
 import { useLanguageFont } from '../AppFont';
 import type { ToolScreenProps } from './index';
 import { AnswerContent, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { LetterDrill } from './LetterDrill';
-import { PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { NextButton, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { ToneContour, ToneContours } from './ToneContour';
 import { drawFromBag } from '../../tools/drillSeenStorage';
+import { useHearingAudio } from './useHearingAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 
@@ -41,11 +41,13 @@ export function practiceMenu(mode: ScriptMode, onChange: (m: ScriptMode) => void
  * LetterDrill's. A new word leans toward the
  * letters and tone rules missed lately (useMarks), and one missed comes back a few words later.
  */
-export function ScriptTool({ tool, repo }: ToolScreenProps) {
+export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
   const c = useTheme();
   const [language, setLanguage] = useToolLanguage(tool);
   const font = useLanguageFont(language);
-  const answer = useAnswer(repo, language);
+  // A word is said by Azure's voice when Read & Listen is on or the word was recorded before (shared with Hearing sounds), else the phone's: iOS's Thai voice reads ข้าว as "kha rao".
+  const hearing = useHearingAudio(repo, readerApi, language, { ahead: false });
+  const answer = useAnswer(repo, language, (p) => { void hearing.play({ word: p.text, roman: '', meaning: '' }, 0); });
   const marks = useMarks(tool.id, language);
   const retries = useRetries<number>();
   const [savedMode, setMode] = useToolPref('scriptMode');
@@ -68,7 +70,7 @@ export function ScriptTool({ tool, repo }: ToolScreenProps) {
   /** Read aloud as written: a stress mark isn't something a voice reads. */
   const spoken: Phrase | undefined = word && { text: word.shown };
 
-  const [picked, setPicked] = useState<{ key: string; tone: Tone | null } | null>(null);
+  const [picked, setPicked] = useState<{ key: string; tone: Tone } | null>(null);
   const pick = picked?.key === key ? picked : null;
   const [marked, setMarked] = useState<string | null>(null);
   const mark = (right: boolean) => {
@@ -88,11 +90,11 @@ export function ScriptTool({ tool, repo }: ToolScreenProps) {
 
   const syllable = language === 'th' && index !== undefined ? SYLLABLES[index] : undefined;
   const tone = useMemo(() => (syllable ? toneOf(syllable) : undefined), [syllable]);
-  const chooseTone = (t: Tone | null) => {
+  const chooseTone = (t: Tone) => {
     if (pick || !tone) return;
     setPicked({ key, tone: t });
     mark(t === tone);
-    if (t) haptic.answer();
+    haptic.answer();
     if (spoken) answer.speak(spoken);
   };
 
@@ -118,7 +120,7 @@ export function ScriptTool({ tool, repo }: ToolScreenProps) {
 
   const front = (
     <View style={{ alignItems: 'center', gap: space.xs }}>
-      <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardFront, fontSize: language === 'th' ? 56 : 40, lineHeight: language === 'th' ? 80 : 52, ...(language === 'th' ? { paddingBottom: thaiDescentRoom(56) } : null),...japaneseFont(word?.shown ?? '', 'ja', font), color: c.text, textAlign: 'center' }}>{word?.shown}</Text>
+      <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardFront, fontSize: language === 'th' ? 56 : 40, lineHeight: language === 'th' ? 80 : 52, ...(language === 'th' ? thaiVerticalRoom(56) : null),...japaneseFont(word?.shown ?? '', 'ja', font), color: c.text, textAlign: 'center' }}>{word?.shown}</Text>
       <Text style={{ ...type.subhead, color: c.textSecondary }}>{mode === 'tone' ? 'Which tone?' : word?.meaning}</Text>
     </View>
   );
@@ -128,13 +130,11 @@ export function ScriptTool({ tool, repo }: ToolScreenProps) {
   if (mode === 'tone' && syllable && tone && word) {
     back = pick ? (
       <View style={{ gap: space.m }}>
-        {pick.tone === null ? null : (
-          <View style={{ alignItems: 'center' }}>
-            {pick.tone === tone
-              ? <Status tone="good">{`Right. ${TONE_NAMES[tone]} tone.`}</Status>
-              : <Status tone="bad">{`Incorrect. It's ${TONE_NAMES[tone].toLowerCase()}.`}</Status>}
-          </View>
-        )}
+        <View style={{ alignItems: 'center' }}>
+          {pick.tone === tone
+            ? <Status tone="good">{`Right. ${TONE_NAMES[tone]} tone.`}</Status>
+            : <Status tone="bad">{`Incorrect. It's ${TONE_NAMES[tone].toLowerCase()}.`}</Status>}
+        </View>
         <View style={{ alignItems: 'center' }}><ToneContour tone={tone} width={64} /></View>
         <View style={{ gap: space.xs }}>
           <Text style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{word.answer.roman}</Text>
@@ -149,7 +149,7 @@ export function ScriptTool({ tool, repo }: ToolScreenProps) {
     footer = (
       <View style={{ gap: space.s }}>
         <ToneContours tone={tone} picked={pick} onChoose={chooseTone} />
-        {pick ? <Button label="Next" onPress={next} /> : <Button variant="secondary" label="Show answer" onPress={() => chooseTone(null)} />}
+        <NextButton ready={!!pick} onPress={next} />
       </View>
     );
   } else {

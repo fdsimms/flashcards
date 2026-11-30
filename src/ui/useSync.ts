@@ -9,6 +9,7 @@ import { normalizeEndpoint } from '../anki/sync/client';
 import { SyncError } from '../anki/sync/protocol';
 import { originOf } from '../core/connection';
 import { connection, probe, useBackOnline } from './connection';
+import { reviewOpen } from './reviewOpen';
 
 /**
  * Sync as the app runs it: one at a time, its settings and progress for the screens, and the
@@ -91,7 +92,9 @@ export function useSync(repo: (Repo & AnkiLink) | null, onSynced: () => void) {
     }
   }, [repo, reload, onSynced]);
 
-  useBackOnline(() => { void sync(); });
+  // Not while a review is open: a sync ends Undo (reviewOpen.ts), and a phone's connection changes
+  // often (Wi-Fi to cellular, a lift, a station). The review syncs when it's left.
+  useBackOnline(() => { if (!reviewOpen()) void sync(); });
 
   return { settings, syncing, sync, reload };
 }

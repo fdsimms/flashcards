@@ -384,7 +384,9 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     if (!study || !question || answeredFrom.current === study) return;
     answeredFrom.current = study;
     haptic.answer();
-    answerFlash.flash(correct ? 3 : 1);
+    // A typed answer flashed when it was checked; flash again only when this answer differs from that verdict (or none was typed).
+    const shownAtCheck = !!verdict && verdict.result === (correct ? 'correct' : 'wrong');
+    if (!shownAtCheck) answerFlash.flash(correct ? 3 : 1);
     const ms = (itemMs.current.get(question.assignmentId) ?? 0) + Math.min(60_000, Date.now() - shownAt.current);
     itemMs.current.set(question.assignmentId, ms);
     const r = studyAnswer(study, correct, new Date());
@@ -398,7 +400,6 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     const change = outcome?.kind === 'review' ? stageChange(outcome.srsStage, outcome.wrongMeaning + outcome.wrongReading, srs.get(subjects.get(outcome.subjectId)?.srsId ?? 1)) : null;
     // A typed answer already showed its popup when it was judged (a rise when it finished the item, a
     // drop when it missed): leave that one up. A marked-correct answer or a button press shows it now.
-    const shownAtCheck = !!verdict && verdict.result === (correct ? 'correct' : 'wrong');
     // The popup of the check, if there was one and this answer differs from it, comes down.
     const shownBefore = checkPopup.current;
     checkPopup.current = null;
@@ -500,6 +501,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     setRetry(null);
     setVerdict(v);
     setRevealed(true);
+    // The flash comes with the check, not with the Next press after it.
+    answerFlash.flash(v.result === 'correct' ? 3 : 1);
     if (v.result === 'correct') {
       haptic.select();
       // The stage popup comes with the right answer, not with the Next press after it.
@@ -840,8 +843,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           {panel ? <MnemonicsPanel subject={subject} showMeaning={showMeaning} showReading={showReading} onClose={() => setPanel(false)} /> : null}
           {answerFlash.overlay}
         </CardSurface>
-        {/* The stage popup hangs off the card's top edge, over the progress bar, so it never covers the card's text. Outside CardSurface, which clips. */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: cardTop, left: 0, right: 0 }}>
+        {/* The stage popup rests at the card's foot, just above the question band (or the card's edge in a lesson, which has none), clear of the header. Outside CardSurface, which clips. */}
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: space.xs + (question.kind !== 'lesson' ? MIN_TAP : 0) + space.m, left: 0, right: 0 }}>
           {popups.stack.map((e, i) => <StagePopup key={e.id} change={e.change} slot={slots[i]} animate={prefs.stageAnimation} />)}
         </View>
         </Pressable>

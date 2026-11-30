@@ -6,6 +6,7 @@ import { failureText } from '../core/failure';
 import type { AskTurn } from '../core/askCard';
 import { REPLY_MAX, followUpThread, threadAfter, type FixProposal } from '../core/fixCard';
 import { Button, Chip, ErrorNote, Field, SheetHeader } from './kit';
+import { WorkingLine } from './WorkingMark';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { AskingText } from './AskingText';
 import { FixProposalView } from './FixProposalView';
@@ -188,7 +189,8 @@ export function AgentFlagSheet({ word, reason: initialReason, note: initialNote,
 
         {asking ? (
           <>
-            <Text style={{ ...type.subhead, color: c.textSecondary }}>{`Checking ${word || 'this card'} and your note. Closing this keeps the flag.`}</Text>
+            <WorkingLine text={`Checking ${word || 'this card'} and your note`} />
+            <Text style={{ ...type.subhead, color: c.textSecondary }}>Closing this keeps the flag.</Text>
             <Button label="Close" variant="secondary" onPress={onClose} />
           </>
         ) : null}

@@ -224,7 +224,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
               label="Focus (optional)"
               value={focus}
               onChangeText={(t) => setFocus(t.slice(0, SUGGEST_FOCUS_CHARS))}
-              placeholder="e.g. how the race felt"
+              placeholder="e.g. food, travel, or how it felt"
               returnKeyType="search"
               onSubmitEditing={() => { if (!busy) void ask(mode, false); }}
               autoCapitalize="none"

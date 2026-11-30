@@ -46,6 +46,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
   const [remembered, setRemembered] = useState<RememberedShow[]>([]);
   const [newer, setNewer] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const batch = usePrepareBatch();
@@ -239,10 +240,10 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
       : <Button label={isLink(query) ? 'Open' : 'Search'} onPress={search} busy={busy === 'search' || busy === 'show'} busyLabel={isLink(query) ? 'Opening' : 'Searching'} disabled={!query.trim() || busy !== null} />;
 
   return (
-    <Screen title={step.kind === 'find' ? `A ${name} podcast` : step.listed.show.title} largeTitle={false} toolbar={toolbar} footer={footer}>
+    <Screen title={step.kind === 'find' ? `A ${name} podcast` : step.listed.show.title} largeTitle={false} toolbar={toolbar} footer={footer} onFooterLayout={setFooterHeight}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + bottomPadding, gap: space.m }}
+        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + footerHeight + bottomPadding, gap: space.m }}
         keyboardShouldPersistTaps="handled"
         {...scrollProps}
       >
