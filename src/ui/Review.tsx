@@ -1636,6 +1636,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // Suspend, bury or flag cards from the menu: in Franki first, then in the kept collection, as Anki writes it.
   // `label` says what was done, which puts it in Undo (`actions`); `strip` also floats Undo over the next
   // card for a few seconds (HoldUndo.tsx), for a change that takes the card off screen.
+  // What an action's label says it was done to: the word, so Undo (the strip and the menu) names it.
+  const named = (what: 'card' | 'note', verb: string, rest = '') => {
+    const word = note ? headword(note) : '';
+    const shown = word.length > 30 ? `${word.slice(0, 29)}…` : word;
+    return `${verb} ${what}${shown ? ` "${shown}"` : ''}${rest}`;
+  };
   const setStates = async (targets: Card[], change: (s: CardState) => CardState, label?: string, strip = false) => {
     if (busy.current || !targets.length) return;
     busy.current = true;
@@ -1787,7 +1793,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     if (action === 'showAnswer') { if (!revealed) reveal(); }
     else if (action === 'undo') { if (undoNext) void (undoNext === 'action' ? undoAction() : undo()); }
     else if (action === 'replay') replayAudio?.();
-    else if (action === 'bury') void setStates([current], (s) => ({ ...s, buried: true }), 'Buried this card until tomorrow', true);
+    else if (action === 'bury') void setStates([current], (s) => ({ ...s, buried: true }), named('card', 'Buried', ' until tomorrow'), true);
     else if (action === 'flagRed') { const flag = current.flag === 1 ? 0 : 1; void setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)); }
     else if (action === 'mark') toggleMark();
   };
@@ -1802,7 +1808,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   autoActs.current = {
     showAnswer: () => { if (!revealed) reveal(); },
     answer: (r) => void rate(r),
-    bury: () => { if (current) void setStates([current], (s) => ({ ...s, buried: true }), 'Buried this card until tomorrow', true); },
+    bury: () => { if (current) void setStates([current], (s) => ({ ...s, buried: true }), named('card', 'Buried', ' until tomorrow'), true); },
   };
   const chooseFlag = () => {
     const names = flagNames(collection.flagLabels);
@@ -1920,10 +1926,10 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           },
           onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
           onAgentFlag: agentFlags ? chooseAgentFlag : undefined,
-          onBuryCard: () => setStates([current], (s) => ({ ...s, buried: true }), 'Buried this card until tomorrow', true),
-          onBuryNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, buried: true }), 'Buried this note until tomorrow', true),
-          onSuspend: () => setStates([current], (s) => ({ ...s, suspended: true }), 'Suspended this card', true),
-          onSuspendNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, suspended: true }), 'Suspended this note', true),
+          onBuryCard: () => setStates([current], (s) => ({ ...s, buried: true }), named('card', 'Buried', ' until tomorrow'), true),
+          onBuryNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, buried: true }), named('note', 'Buried', ' until tomorrow'), true),
+          onSuspend: () => setStates([current], (s) => ({ ...s, suspended: true }), named('card', 'Suspended'), true),
+          onSuspendNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, suspended: true }), named('note', 'Suspended'), true),
           onDueDate: chooseDueDate,
           onForget: chooseForget,
           // The deck is loaded again when Card Info closes: the same card stays on screen.

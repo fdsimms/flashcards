@@ -423,13 +423,20 @@ def test_a_thai_draft_without_tones_or_outside_the_scheme_is_refused() -> None:
     ipa = {**ok, "romanization": "khǎo dtà-goon rîak phûean khâam thà-nɔ̌ɔn"}
     assert checked(filled("ภูเขา", **ipa), asked, "th") == (
         None,
-        "the romanization wasn't in the deck's scheme",
+        "the romanization wasn't in the deck's scheme (\"nɔ̌ɔn\")",
     )
     plain = {**ok, "transliteration": "pak-ka"}
     assert checked(filled("ภูเขา", **plain), asked, "th") == (
         None,
-        "the romanization wasn't in the deck's scheme",
+        'the romanization wasn\'t in the deck\'s scheme ("pak", "ka")',
     )
+    # An initial ก is g even after a final k: the refusal names the syllable, and the scheme says so.
+    cookie = {**ok, "romanization": "khúk-kíi", "transliteration": "khúk-kíi"}
+    assert checked(filled("คุกกี้", **cookie), {"คุกกี้": ""}, "th") == (
+        None,
+        "the romanization wasn't in the deck's scheme (\"kíi\")",
+    )
+    assert "khúk-gíi" in request_message("th", [("คุกกี้", "")])
 
 
 def test_the_thai_request_gives_the_scheme_with_its_tones() -> None:
