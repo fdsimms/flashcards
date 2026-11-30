@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { TEXT_SIZES, legacyLanguageFont, readFont, textScale, scaledFontSize, talkTextStyle } from '../../src/reader/fonts';
+import { TEXT_SIZES, legacyLanguageFont, readFont, textScale, scaledFontSize, talkTextStyle, wordFontSize } from '../../src/reader/fonts';
 
 test('Prompt gives loopless Thai, and a practice word its Medium face rather than a synthesized bold', () => {
   const font = readFont('th', 'prompt');
@@ -52,4 +52,19 @@ test('a text size is a multiplier over a screen\'s own sizes', () => {
   expect(textScale('default')).toBe(1);
   expect(textScale('small')).toBeLessThan(1);
   expect(textScale('largest')).toBeGreaterThan(textScale('larger'));
+});
+
+test('a number or English word in system-face Thai is drawn smaller, to sit level with the Thai beside it', () => {
+  const font = readFont('th');
+  expect(wordFontSize(font, 23, '2551')).toBe(18.5);
+  expect(wordFontSize(font, 23, 'OK')).toBe(18.5);
+  expect(wordFontSize(font, 23, 'ค่ะ')).toBe(23);
+  expect(wordFontSize(font, 23, 'ปี2551')).toBe(23);
+  expect(wordFontSize(font, 23, '...')).toBe(23);
+});
+
+test("Prompt's own Latin already matches its Thai, and other languages never scale", () => {
+  expect(wordFontSize(readFont('th', 'prompt'), 23, '2551')).toBe(23);
+  expect(wordFontSize(readFont('es'), 20, '2551')).toBe(20);
+  expect(wordFontSize(readFont('ja'), 21, 'abc')).toBe(21);
 });
