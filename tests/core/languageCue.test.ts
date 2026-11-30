@@ -26,7 +26,9 @@ describe('the language cue', () => {
     const note = (deck: string, Language?: string) => ({ deck, fields: Language ? { Language } : {} }) as never;
     expect(cueLanguageFor(note('Toki Pona', 'Toki Pona'), undefined)).toBe('tok');
     expect(cueLanguageFor(note('toki pona'), undefined)).toBe('tok');
-    expect(cueLanguageFor(note('toki pona', 'No language'), undefined)).toBeUndefined();
+    expect(cueLanguageFor(note('toki pona', 'None'), undefined)).toBeUndefined();
+    // The phone reads it in Finnish, and the cue still says Toki Pona.
+    expect(cueLanguageFor(note('Toki Pona', 'Toki Pona'), 'fi-FI')).toBe('tok');
     expect(cueLanguageFor(note('Polish'), 'pl-PL')).toBe('pl-PL');
   });
 });

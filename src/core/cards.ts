@@ -75,7 +75,26 @@ export function speechLangFor(note: Note): string | undefined {
   const raw = htmlToText(note.fields.Language ?? '').normalize('NFC').trim().toLowerCase();
   // A note in a deck set to no language (trivia named after a place) says so, over its deck's name.
   if (raw === NO_LANGUAGE.toLowerCase()) return undefined;
-  return (raw ? LANG_TAGS[raw] ?? languageOfCode(raw) : undefined) ?? deckNameLanguage(note.deck);
+  const standIn = standInOf(note);
+  return (standIn ? STAND_IN_PHONE_VOICES[standIn] : undefined) ?? (raw ? LANG_TAGS[raw] ?? languageOfCode(raw) : undefined) ?? deckNameLanguage(note.deck);
+}
+
+/**
+ * Languages the phone has no voice for, by the name a Language field holds, to the nearby language's
+ * voice that reads them: Finnish for Toki Pona, whose sounds are all Finnish's (the owner's choice, 28
+ * November 2026, the same one `STAND_IN_LANGUAGES` makes for its recording voice, src/core/recording.ts).
+ */
+const STAND_IN_PHONE_VOICES: Readonly<Record<string, string>> = { 'toki pona': 'fi-FI' };
+
+/**
+ * The stand-in language (a key of `STAND_IN_PHONE_VOICES`) a note is in: its Language field names it, or
+ * the field is empty and its deck's name does. Undefined for every other note. Not a language the
+ * app knows how to name or check, so `languageCue` names it itself.
+ */
+export function standInOf(note: Note): string | undefined {
+  const field = htmlToText(note.fields.Language ?? '').normalize('NFC').trim().toLowerCase();
+  const deck = note.deck.normalize('NFC').toLowerCase();
+  return Object.keys(STAND_IN_PHONE_VOICES).find((name) => field === name || (!field && deck.includes(name)));
 }
 
 /** A Language field holding a code rather than a name, as a shared deck may: pl, th-TH, zh_HK. */
