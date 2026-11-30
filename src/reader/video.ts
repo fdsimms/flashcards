@@ -42,19 +42,18 @@ export function lineAt(times: readonly (readonly [number, number])[], ms: number
 }
 
 /**
- * The indexes of the lines that hold `query`, in order. Case, accents' composition and every space
- * are ignored on both sides: Thai has no spaces between words, and a subtitle line's spaces fall
- * where the speaker paused, so a search typed without them must still find the line. A line's text
- * is its words as written; its English is searched too only when `english` is given for it. An
- * empty query matches nothing, so the caller shows every line instead.
+ * The indexes of the lines that hold `query` in their words or in their English, in order. Case,
+ * accents' composition and every space are ignored on both sides: Thai has no spaces between words,
+ * and a subtitle line's spaces fall where the speaker paused, so a search typed without them must
+ * still find the line. An empty query matches nothing, so the caller shows every line instead.
  */
-export function searchLines(lines: readonly { words: readonly { text: string }[]; english?: string }[], query: string, english: boolean): number[] {
+export function searchLines(lines: readonly { words: readonly { text: string }[]; english?: string }[], query: string): number[] {
   const fold = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s+/g, '');
   const wanted = fold(query);
   if (!wanted) return [];
   const found: number[] = [];
   lines.forEach((l, i) => {
-    if (fold(l.words.map((w) => w.text).join('')).includes(wanted) || (english && l.english && fold(l.english).includes(wanted))) found.push(i);
+    if (fold(l.words.map((w) => w.text).join('')).includes(wanted) || (l.english && fold(l.english).includes(wanted))) found.push(i);
   });
   return found;
 }

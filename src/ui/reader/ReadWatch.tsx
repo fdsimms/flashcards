@@ -168,7 +168,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, prefs().textSize);
   // Search on: only the lines holding the query, each still known by its place in the whole text so a tap plays from the right time.
-  const matches = searching && query.trim() ? searchLines(text.lines, query, english) : null;
+  const matches = searching && query.trim() ? searchLines(text.lines, query) : null;
   const shown = matches ?? text.lines.map((_, i) => i);
   const textStyle: ReadTextStyle = { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, readingFont) };
   const tap = (word: Word, x: number, y: number) => {
@@ -241,7 +241,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
                       </View>
                     ))}
                   </View>
-                  {english && l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
+                  {(english || matches) && l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
                 </View>
               </View>
             ); })}

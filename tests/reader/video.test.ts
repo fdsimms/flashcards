@@ -37,13 +37,12 @@ describe('videos', () => {
       { words: w('ครู', 'เอ'), english: 'Teacher Ae' },
       { words: w('Hello', ' ', 'World'), english: '' },
     ];
-    expect(searchLines(lines, 'สวัสดีค่ะ', false)).toEqual([0]);
-    expect(searchLines(lines, ' ครู ', false)).toEqual([1]);
-    expect(searchLines(lines, 'helloworld', false)).toEqual([2]);
-    // English is searched only when it's on screen.
-    expect(searchLines(lines, 'teacher', false)).toEqual([]);
-    expect(searchLines(lines, 'teacher', true)).toEqual([1]);
-    expect(searchLines(lines, '  ', true)).toEqual([]);
+    expect(searchLines(lines, 'สวัสดีค่ะ')).toEqual([0]);
+    expect(searchLines(lines, ' ครู ')).toEqual([1]);
+    expect(searchLines(lines, 'helloworld')).toEqual([2]);
+    // The translation is searched too.
+    expect(searchLines(lines, 'teacher')).toEqual([1]);
+    expect(searchLines(lines, '  ')).toEqual([]);
   });
 
   it('says a length and what an error means', () => {
