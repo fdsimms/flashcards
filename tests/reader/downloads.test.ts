@@ -84,6 +84,15 @@ describe('planTexts', () => {
     expect(planTexts(withOwn, index).drop).toEqual([]);
   });
 
+  it("doesn't keep a video's or an episode's text, and drops one kept before", () => {
+    const video = card({ id: 10, reason: 'own', video: { id: 'abc', channel: 'Easy Polish', generated: false } });
+    const episode = card({ id: 11, reason: 'own', podcast: { show: 'Polski z Anią', artwork: '' } });
+    const withWatched = { ...shelf([card({ id: 2 })]), own: [video, episode] };
+    const index = { texts: [saved(2), saved(10, { card: video })] };
+    expect(planTexts(withWatched, index).fetch.map((t) => t.id)).toEqual([]);
+    expect(planTexts(withWatched, index).drop).toEqual([10]);
+  });
+
   it('drops kept texts of the shelf language that left it, and leaves other languages alone', () => {
     const index = { texts: [saved(2), saved(4), saved(5, { language: 'th' })] };
     expect(planTexts(shelf([card({ id: 2 })]), index).drop).toEqual([4]);

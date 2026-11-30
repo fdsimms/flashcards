@@ -18,17 +18,13 @@ from franki_reader.explain import (
     IN_LANGUAGE,
     PHRASE_SYSTEM,
     SYSTEM,
-    CheckRequest,
     ExplainFailed,
     ExplainRequest,
     FormRequest,
     PhraseRequest,
-    check_message,
-    claude_check,
     claude_explain,
     claude_explain_phrase,
     clean,
-    clean_check,
     clean_form,
     clean_phrase,
     form_message,
@@ -47,7 +43,6 @@ def client(
     explain_phrase: Any = None,
     explain_form: Any = None,
     text: dict[str, Any] = GOOD,
-    check_natural: Any = None,
 ) -> tuple[TestClient, int]:
     conn = store.connect(":memory:")
     store.save_snapshot(conn, ENTRIES, NOW)
@@ -69,7 +64,6 @@ def client(
         explain,
         explain_phrase,
         explain_form,
-        check_natural=check_natural,
     )
     return started(app), text_id
 
@@ -421,115 +415,13 @@ def test_a_phrase_over_lines_names_and_marks_each_of_them() -> None:
     assert "3. B: No. (No.)\n" in message and message.count("<- the selected line") == 2
 
 
-# ==== Does this sound natural? ====
+# ==== A failed call's cost ====
 
-VERDICT = {"verdict": "stiff", "reason": "Too written for a market.", "alternative": "ฉัน|กิน"}
 COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")
 
 
-def natural_url(text_id: int, line: int = 0) -> str:
-    return f"/api/texts/{text_id}/lines/{line}/natural"
-
-
-def test_checks_the_line_with_who_says_it_and_the_whole_text() -> None:
-    seen: list[CheckRequest] = []
-
-    async def check(request: CheckRequest) -> tuple[dict[str, str], Usage]:
-        seen.append(request)
-        return VERDICT, COST
-
-    c, text_id = client(check_natural=check)
-    response = c.post(natural_url(text_id, 1), headers=AUTH)
-    assert response.status_code == 200 and response.json() == VERDICT
-    assert len(seen) == 1 and "|" not in seen[0].line and "*" not in seen[0].line
-    assert seen[0].speaker == "B (Customer)"
-    shown_lines = c.get(f"/api/texts/{text_id}", headers=AUTH).json()["lines"]
-    assert len(seen[0].context) == len(shown_lines) and seen[0].index == 1
-    assert seen[0].line in seen[0].context[1]
-
-
-def test_checks_a_line_once_and_counts_it_with_the_explanations() -> None:
-    calls: list[str] = []
-
-    async def check(request: CheckRequest) -> tuple[dict[str, str], Usage]:
-        calls.append(request.line)
-        return VERDICT, COST
-
-    c, text_id = client(check_natural=check)
-    for _ in range(3):
-        assert c.post(natural_url(text_id), headers=AUTH).json() == VERDICT
-    assert len(calls) == 1
-    spent = c.get("/api/costs", headers=AUTH).json()["explanations"]
-    assert spent["asked"] == 1 and spent["cost_usd"] == 2.0
-
-
-def test_a_failed_check_is_not_kept() -> None:
-    results: list[Any] = [ExplainFailed("Claude didn't check this line. Try again in a moment.")]
-
-    async def check(request: CheckRequest) -> tuple[dict[str, str], Usage]:
-        if results:
-            raise results.pop()
-        return VERDICT, COST
-
-    c, text_id = client(check_natural=check)
-    failed = c.post(natural_url(text_id), headers=AUTH)
-    assert failed.status_code == 503 and "didn't check" in failed.json()["detail"]
-    assert c.post(natural_url(text_id), headers=AUTH).json() == VERDICT
-
-
-def test_a_check_needs_the_passphrase_a_real_line_and_claude() -> None:
-    async def check(request: CheckRequest) -> tuple[dict[str, str], Usage]:
-        raise AssertionError("not asked")
-
-    c, text_id = client(check_natural=check)
-    assert c.post(natural_url(text_id)).status_code == 401
-    assert c.post(natural_url(text_id, 99), headers=AUTH).status_code == 404
-    assert c.post(natural_url(text_id + 1), headers=AUTH).status_code == 404
-    unset, other = client()
-    off = unset.post(natural_url(other), headers=AUTH)
-    assert off.status_code == 503 and "ANTHROPIC_API_KEY" in off.json()["detail"]
-
-
-def test_clean_check_needs_a_known_verdict_and_a_reason() -> None:
-    assert clean_check(
-        {"verdict": "stiff", "reason": " Too formal. ", "alternative": " Pourquoi tu "}
-    ) == {
-        "verdict": "stiff",
-        "reason": "Too formal.",
-        "alternative": "Pourquoi tu",
-    }
-    # A natural line has no alternative, whatever the model sent.
-    natural = clean_check({"verdict": "natural", "reason": "Fine.", "alternative": "Same."})
-    assert natural is not None and natural["alternative"] == ""
-    assert clean_check({"verdict": "wrong", "reason": "x", "alternative": ""}) is None
-    assert clean_check({"verdict": "stiff", "reason": " ", "alternative": ""}) is None
-    assert clean_check({"verdict": "stiff", "alternative": ""}) is None
-
-
-def test_the_check_request_names_the_language_speaker_and_register() -> None:
-    message = check_message(
-        CheckRequest(
-            "fr",
-            "Pourquoi regardes-tu cela ?",
-            "Why are you looking at that?",
-            "A (Friend)",
-            "formal",
-            ("A: Salut. (Hi.)", "B: Pourquoi regardes-tu cela ? (Why are you looking at that?)"),
-            index=1,
-        )
-    )
-    assert "French" in message and "Line 2: Pourquoi regardes-tu cela ?" in message
-    assert "Spoken by: A (Friend)" in message and "written as: formal" in message
-    assert "1. A: Salut. (Hi.)\n" in message and "   <- the selected line" in message
-    bare = check_message(CheckRequest("fr", "Salut.", "Hi."))
-    assert "Spoken by" not in bare and "written as" not in bare
-
-
-# ==== A failed call's cost ====
-
-
 def test_a_failed_call_claude_answered_counts_with_the_explanations_but_isnt_kept() -> None:
-    failures = {"explain": 1, "phrase": 1, "natural": 1}
+    failures = {"explain": 1, "phrase": 1}
 
     def failing_once(kind: str, answer: Any) -> Any:
         async def ask(request: Any) -> Any:
@@ -543,21 +435,18 @@ def test_a_failed_call_claude_answered_counts_with_the_explanations_but_isnt_kep
     c, text_id = client(
         failing_once("explain", POINTS),
         failing_once("phrase", ANSWER),
-        check_natural=failing_once("natural", VERDICT),
     )
     phrase = {"phrase": line_text(c, text_id, 0)[:2]}
     assert c.post(url(text_id), json={}, headers=AUTH).status_code == 503
     assert c.post(phrase_url(text_id), json=phrase, headers=AUTH).status_code == 503
-    assert c.post(natural_url(text_id), headers=AUTH).status_code == 503
     spent = c.get("/api/costs", headers=AUTH).json()["explanations"]
-    assert spent["asked"] == 3 and spent["cost_usd"] == 6.0
-    assert spent["languages"] == [{"language": "th", "name": "Thai", "asked": 3, "cost_usd": 6.0}]
+    assert spent["asked"] == 2 and spent["cost_usd"] == 4.0
+    assert spent["languages"] == [{"language": "th", "name": "Thai", "asked": 2, "cost_usd": 4.0}]
     # Nothing was kept, so each is asked again, and those answers count too.
     assert c.post(url(text_id), json={}, headers=AUTH).json()["points"] == POINTS
     assert c.post(phrase_url(text_id), json=phrase, headers=AUTH).json() == ANSWER
-    assert c.post(natural_url(text_id), headers=AUTH).json() == VERDICT
     spent = c.get("/api/costs", headers=AUTH).json()["explanations"]
-    assert spent["asked"] == 6 and spent["cost_usd"] == 12.0
+    assert spent["asked"] == 4 and spent["cost_usd"] == 8.0
 
 
 def test_a_call_claude_never_answered_costs_nothing() -> None:
@@ -594,18 +483,6 @@ def test_claude_explain_phrase_keeps_the_usage_of_an_answer_it_cant_use(
     explain = claude_explain_phrase(FakeClient(response(stop_reason, text)))  # type: ignore[arg-type]
     with pytest.raises(ExplainFailed) as failed:
         finish(explain(PhraseRequest("th", "ฉัน", "ฉัน", "I")))
-    assert failed.value.usage.output_tokens == 900
-
-
-@pytest.mark.parametrize(
-    ("stop_reason", "text"), [*BAD_ANSWERS, ("end_turn", '{"verdict": "fine", "reason": "x"}')]
-)
-def test_claude_check_keeps_the_usage_of_an_answer_it_cant_use(
-    stop_reason: str, text: str | None
-) -> None:
-    check = claude_check(FakeClient(response(stop_reason, text)))  # type: ignore[arg-type]
-    with pytest.raises(ExplainFailed) as failed:
-        finish(check(CheckRequest("th", "ฉัน", "I")))
     assert failed.value.usage.output_tokens == 900
 
 

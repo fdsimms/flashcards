@@ -13,10 +13,10 @@ import { parseVoiceSettings } from '../core/voices';
 import type { Card, DeckParams, DeckSettings, Note, NoteType, ReviewLogEntry } from '../core/types';
 import { clearMedia, listMedia, writeMedia } from '../media/mediaFiles';
 import { ankiFolder, fileSink, fileSource, keptCollectionFile } from '../anki/files';
-import { ANKI_SETTING_KEYS, makeAnkiLink, type AnkiLink } from './ankiLink';
+import { makeAnkiLink, type AnkiLink } from './ankiLink';
 import { withCollectionGoals } from '../anki/dailyGoals';
 import { withCollectionGates } from '../anki/progressGates';
-import { restorePlan, sqliteFileKind, type BackupInfo, type BackupProgress } from './backup';
+import { restorePlan, restoresSetting, sqliteFileKind, type BackupInfo, type BackupProgress } from './backup';
 import type { Repo } from './repo';
 import { transact } from './transact';
 import { readRows, writeRows, type RowDb } from './rowSnapshot';
@@ -734,10 +734,16 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         } finally {
           if (aside.exists) aside.delete();
         }
-        // The collection's own settings (its day start, creation time) go with it, as what was sent does.
-        for (const key of [...ANKI_SETTING_KEYS, 'collection_settings']) {
-          await db.runAsync('DELETE FROM main.settings WHERE key = ?', key);
-          await db.runAsync('INSERT INTO main.settings (key, value) SELECT key, value FROM backup.settings WHERE key = ?', key);
+        // Every setting but this phone's own (`restoresSetting`): the preferences, and the collection's
+        // own settings (its day start, what of it was sent), go with it. A key the backup doesn't have
+        // goes back to its default, as a table the backup doesn't have is emptied.
+        const here = await db.getAllAsync<{ key: string }>('SELECT key FROM main.settings');
+        for (const { key } of here) {
+          if (restoresSetting(key)) await db.runAsync('DELETE FROM main.settings WHERE key = ?', key);
+        }
+        const backedUp = await db.getAllAsync<{ key: string }>('SELECT key FROM backup.settings');
+        for (const { key } of backedUp) {
+          if (restoresSetting(key)) await db.runAsync('INSERT INTO main.settings (key, value) SELECT key, value FROM backup.settings WHERE key = ?', key);
         }
         const hasMedia = await db.getFirstAsync("SELECT 1 FROM backup.sqlite_master WHERE type = 'table' AND name = 'media'");
         if (hasMedia) {

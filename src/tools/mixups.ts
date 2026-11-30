@@ -10,6 +10,7 @@ import { meaningSet, sameMeaning } from '../core/synonyms';
 import type { Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
+import { contrastSetsFor } from './contrasts';
 import { practicedByHearing } from './hearing';
 
 /**
@@ -22,12 +23,23 @@ import { practicedByHearing } from './hearing';
  *   está), or written the same in kana (Japanese 橋 and 箸).
  * - **Your pairs**: words the learner linked by hand as ones they mix up (src/core/confusedPairs.ts),
  *   asked like By meaning, whatever the words look or sound like.
+ * - **In a sentence**: Which word fits' sentences with a gap (contrasts.ts), from hand-written sets
+ *   rather than the decks; its logic is all in contrasts.ts, and only the menu and mode are here.
  * Only words already being studied are asked or offered as choices: telling apart a word not yet
  * learned tests nothing. Like every tool, it never grades a card (tools.ts).
  */
 
 export const MIXUP_MODES = ['meaning', 'ear', 'pairs'] as const;
 export type MixupMode = (typeof MIXUP_MODES)[number];
+
+/** Every mode in Similar words' menu: the three asked from the decks, then In a sentence (contrasts.ts). */
+export const SIMILAR_MODES = [...MIXUP_MODES, 'sentence'] as const;
+export type SimilarMode = (typeof SIMILAR_MODES)[number];
+
+/** Whether `mode` can be practiced in `language`: In a sentence only in a language with sets (`contrastSetsFor`). */
+export function similarModeIn(mode: SimilarMode, language: Language): boolean {
+  return mode !== 'sentence' || contrastSetsFor(language).length > 0;
+}
 
 export interface MixupWord {
   noteId: string;

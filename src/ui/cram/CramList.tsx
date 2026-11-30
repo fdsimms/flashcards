@@ -70,7 +70,7 @@ export function CramList({ repo }: { repo: NoteStore }) {
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
         {loaded && !crams.length ? (
           <Help>
-            Get ready for a tutor lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too. Tap + to start one.
+            Get ready for a day you'll speak the language, e.g. a lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too. Tap + to start one.
           </Help>
         ) : null}
         {current.length ? (

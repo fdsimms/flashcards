@@ -22,12 +22,12 @@ import { useTextFont } from '../textMenu';
 import { withThaiLineHeight } from '../../core/script';
 
 /**
- * Lesson mode, during the lesson itself (a video call with a tutor, say), on one screen: the talking
+ * Lesson mode, during the day itself (a lesson, a trip, a talk with a friend), on one screen: the talking
  * points first (one open at a time, the first to begin with), each with what you'll say, the questions
- * the tutor may ask with your answer, and the questions you ask to check off as they're asked; then the
+ * the other person may ask with your answer, and the questions you ask to check off as they're asked; then the
  * questions about the language, checked off too; then the phrases, checked off as they're used; then
  * the words as big tiles, tapped when used (a
- * long press plays one). A field in the footer, always a tap away, jots down a word the tutor used,
+ * long press plays one). A field in the footer, always a tap away, jots down a word you heard,
  * kept on the cram to make cards from afterwards. Every tap is kept as it's made, so the screen can be
  * left and come back to. Finish ends the cram: the words not used go into the next cram.
  */
@@ -114,7 +114,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
         <>
           {problem ? <ErrorNote message={problem} /> : null}
           <Field
-            label="Jot down a word your tutor used"
+            label="Jot down a word you heard"
             value={draft}
             onChangeText={setDraft}
             onSubmitEditing={jot}
@@ -229,7 +229,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   );
 }
 
-/** A talking point in lesson mode: folded to its title and what it holds, or open to what you'll say, the tutor's questions with your answers, and yours to ask (checked off as asked). */
+/** A talking point in lesson mode: folded to its title and what it holds, or open to what you'll say, the other person's questions with your answers, and yours to ask (checked off as asked). */
 function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overline }: {
   talk: CramTalk;
   open: boolean;

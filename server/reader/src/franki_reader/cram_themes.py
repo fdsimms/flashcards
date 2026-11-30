@@ -1,7 +1,7 @@
-"""Themes to talk about at a lesson with a tutor, for a cram (docs/read-and-listen/architecture.md,
-Cram themes). A theme is a topic with the learner's own words that fit it, a few words the deck
-lacks, questions the learner asks to steer the conversation, questions the tutor is likely to ask
-them with an answer ready, and a few lines the learner could say about it.
+"""Themes to talk about on a day the learner speaks the language (a lesson, a trip), for a cram
+(docs/read-and-listen/architecture.md, Cram themes). A theme is a topic with the learner's own words
+that fit it, a few words the deck lacks, questions the learner asks to steer the conversation,
+questions the other person is likely to ask them with an answer ready, and a few lines the learner could say about it.
 
 The app sends words from the deck, each labeled by why it's on offer (chosen for this cram, not used
 at the last cram, missed in its rounds, added lately, or simply studied), what Practice has been
@@ -146,7 +146,7 @@ class Line:
 
 @dataclass(frozen=True)
 class Expect:
-    """A question the tutor is likely to ask, and an answer the learner could give."""
+    """A question the other person is likely to ask, and an answer the learner could give."""
 
     question: Line
     answer: Line
@@ -250,26 +250,26 @@ theme doesn't need any.
 - why: one short English sentence on why the theme suits this learner, using only what the \
 lists show (words chosen for the lesson, words they haven't used yet, words they miss, what they \
 have been missing in practice). Do not give counts.
-- asks: 1 to {max_asks} questions the learner asks the tutor to open the theme up and keep the \
-talk going, in {language} with the English. The tutor answers them, so they are about the tutor's \
-own life, opinions or experience with the theme, never about what the learner did or felt (a \
-question like "how did you feel after your run?" is one the tutor would ask the learner, so it \
-goes in expects).
-- expects: 1 to {max_expects} questions the tutor is likely to ask the learner about the theme, \
+- asks: 1 to {max_asks} questions the learner asks the person they're talking with to open the \
+theme up and keep the talk going, in {language} with the English. That person answers them, so they \
+are about that person's own life, opinions or experience with the theme, never about what the \
+learner did or felt (a question like "how did you feel after your run?" is one the other person \
+would ask the learner, so it goes in expects).
+- expects: 1 to {max_expects} questions the other person is likely to ask the learner about the theme, \
 each with an answer the learner could give (one or two short sentences, in the first person), \
 both in {language} with the English.
 - says: {says}{thai}
 
-Everything the learner says (the asks, the answers and the says lines) is for speaking aloud with a \
-tutor. {register} Build those lines from the learner's words, in both lists, and very common \
+Everything the learner says (the asks, the answers and the says lines) is for speaking aloud with \
+the person they're talking with. {register} Build those lines from the learner's words, in both lists, and very common \
 words; the new words should be the only others they need.
 
 Everything in {language} is written in {language}'s own writing, never romanization, with no \
 translations in brackets. Write the English in American English, without em dashes.{differ}{topic}{facts}{level}"""
 
 IDEAS = """\
-A learner of {language} has a conversation lesson with a tutor soon and wants things to talk \
-about. Suggest {count} different themes. Each is a topic a learner could really talk about for a \
+A learner of {language} will speak {language} with someone soon (at a lesson, on a trip, with \
+friends) and wants things to talk about. Suggest {count} different themes. Each is a topic a learner could really talk about for a \
 while, written as a short English title of two to six words (like "Ordering at a restaurant" or \
 "What I did last weekend")."""
 IDEAS_SAYS = """two to four short lines in {language} that the learner could say about the \
@@ -277,25 +277,25 @@ theme, in the first person, using several of the learner's words, with the Engli
 DIFFER = " The themes must differ from each other and from any listed as taken."
 # Written from what the learner said (`Seeds.said`): one theme, its lines their own things to say.
 SAID = """\
-A learner of {language} has a conversation lesson with a tutor soon and has said, in English, what \
-they want to talk about (the message starts with it). Write one theme from it, titled with a short \
+A learner of {language} will speak {language} with someone soon (at a lesson, on a trip, with \
+friends) and has said, in English, what they want to talk about (the message starts with it). Write one theme from it, titled with a short \
 English title of two to six words that names what they want to talk about."""
 SAID_SAYS = """one line in {language} for each thing the learner said they want to say, in the \
 order they said it, in the first person, built from the learner's words, with the English. At most \
 {max_says}; leave out what they said only as an aside."""
 
 # The learner says the asks, the answers and the says lines, so they are written as they would say them
-# (the same rule as a lesson's phrases, lesson_writer.thai_problems). The tutor's questions are the
-# tutor's, whose gender isn't known.
+# (the same rule as a lesson's phrases, lesson_writer.thai_problems). The other person's questions are
+# theirs, and their gender isn't known.
 THAI_MAN = (
     ' The learner is a man: in everything the learner says, write "I" as ผม and end polite '
-    "sentences with ครับ, never ฉัน, ดิฉัน, ค่ะ or คะ. Leave the polite ending off the tutor's "
-    "questions in expects, since the tutor's own isn't known."
+    "sentences with ครับ, never ฉัน, ดิฉัน, ค่ะ or คะ. Leave the polite ending off the other "
+    "person's questions in expects, since their own isn't known."
 )
 THAI_WOMAN = (
     ' The learner is a woman: in everything the learner says, write "I" as ดิฉัน or ฉัน, end '
     "statements with ค่ะ and questions with คะ, never ผม or ครับ. Leave the polite ending off the "
-    "tutor's questions in expects, since the tutor's own isn't known."
+    "other person's questions in expects, since their own isn't known."
 )
 
 STRETCH = """ The learner wants a stretch: lines a little above their level, while still built \

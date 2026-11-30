@@ -11,7 +11,7 @@ import { readable, space } from '../ui/theme';
 import { useCollection, useCrams } from '../ui/useCrams';
 import { useKeyboardScroll } from '../ui/useKeyboardScroll';
 
-/** The questions for the tutor kept on the cram `id` (its page's Your plan): how to say something, a grammar point. */
+/** The questions to ask kept on the cram `id` (its page's Your plan): how to say something, a grammar point. */
 export default function CramQuestionsRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { repo } = useApp();
@@ -22,9 +22,9 @@ export default function CramQuestionsRoute() {
   const cram = crams.find((x) => x.id === id);
   const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
   const font = useTextFont(language);
-  if (!cram || !collection.loaded) return <Screen title="Questions for your tutor" largeTitle={false}><Loading /></Screen>;
+  if (!cram || !collection.loaded) return <Screen title="Questions to ask" largeTitle={false}><Loading /></Screen>;
   return (
-    <Screen title="Questions for your tutor" largeTitle={false} toolbar={<Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, font)}</Stack.Toolbar>}>
+    <Screen title="Questions to ask" largeTitle={false} toolbar={<Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, font)}</Stack.Toolbar>}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
         <CramQuestions repo={repo} cram={cram} language={language} size={size} />
       </ScrollView>

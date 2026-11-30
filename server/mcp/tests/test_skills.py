@@ -3,23 +3,29 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
-from franki_mcp import skills
+from franki_mcp import frames, skills
 
 pytestmark = pytest.mark.anyio
 
+# The frames cards the app's skillDrafts writes, for the app's frames and for a learner's own (tests/tools/skillCatalog.test.ts writes them).
+VECTORS = json.loads((Path(__file__).parents[3] / "tests" / "fixtures" / "skill-frame-vectors.json").read_text(encoding="utf-8"))
+NO_FRAMES = frames.parse(None)[0]
 THAI = skills.CATALOG["languages"]["th"]
-ALL = sum(len(g["notes"]) for g in THAI["groups"])
-LATER = sum(1 for g in THAI["groups"] for n in g["notes"] if n["suspended"])
-WORDS = len({w["fields"]["Entry"] for g in THAI["groups"] for w in g["words"]})  # a hundred serves numbers and money
+# Thai's groups with the app's own frames, a theme each, as a deck with no frames of the learner's has them.
+THAI_GROUPS = skills._groups("th", NO_FRAMES)
+ALL = sum(len(g["notes"]) for g in THAI_GROUPS)
+LATER = sum(1 for g in THAI_GROUPS for n in g["notes"] if n["suspended"])
+WORDS = len({w["fields"]["Entry"] for g in THAI_GROUPS for w in g["words"]})  # a hundred serves numbers and money
 # Anki's `tag:skill` also matches `skill::words`, so a count of the skill cards leaves the words out.
 CARDS = "tag:skill -tag:skill::words"
 # A skill card that's live once added (Thai's drills all wait for words first), found by its front: setting it aside is what keeps it suspended.
-LIVE_FRONT = next(n["front"] for g in THAI["groups"] for n in g["notes"] if not n["suspended"])
+LIVE_FRONT = next(n["front"] for g in THAI_GROUPS for n in g["notes"] if not n["suspended"])
 
 
 def test_a_deck_name_means_the_language_the_app_reads_from_it():
@@ -44,6 +50,32 @@ def test_settings_are_read_as_the_app_reads_them():
     assert skills._settings_of("junk") == skills.Settings() == skills._settings_of(None)
 
 
+def test_every_frames_theme_can_be_switched_off_in_a_language_the_app_has_no_frames_for():
+    # Russian has no frames of the app's own, but the learner can write some in any theme, and Franki shows each theme's switch.
+    assert "ru" in skills.FRAME_LANGUAGES
+    assert not any(g["id"].startswith("frames-") for g in skills._groups("ru", NO_FRAMES))
+    assert set(skills.FRAME_GROUPS) <= skills.skill_ids("ru", NO_FRAMES)
+    assert skills._settings_of({"off": ["frames-go"]}).off == ("frames-go",)
+
+
+def test_builds_the_frames_cards_the_app_writes_for_its_frames_and_the_learners():
+    # The same vectors the app's skillCatalog.test.ts writes from `skillDrafts`, so Add now and the hourly job write one card per frame.
+    assert [c["name"] for c in VECTORS["cases"]] == ["none", "learner"]
+    for case in VECTORS["cases"]:
+        learner, _ = frames.parse(case["frames"])
+        for language in skills.CATALOG["languages"]:
+            assert skills.frame_groups(language, learner) == case["groups"].get(language, []), (case["name"], language)
+
+
+def test_english_has_skill_cards_only_from_the_learners_own_frames():
+    learner, _ = frames.parse(VECTORS["cases"][1]["frames"])
+    assert skills.skill_ids("en", NO_FRAMES) == set()
+    assert skills.skill_ids("en", learner) == {"frames-order"}
+    # Every frames card waits for its words, the learner's in a language the app has frames in too: a resume leaves them suspended.
+    assert "skill::drill::frames-th-u-can-i-have-any" in skills._frame_steps(learner)
+    assert "skill::drill::frames-ru-go-to" in skills._frame_steps(learner)
+
+
 async def count(cm, query: str) -> int:
     return await cm.read(lambda col: len(col.find_cards(query)))
 
@@ -59,7 +91,7 @@ async def test_lists_the_decks_with_skills_and_what_each_lacks(client, thai):
     assert [d["deck"] for d in out["decks"]] == ["Thai", "👅 Languages::🐘 ภาษาไทย"]
     d = out["decks"][0]
     assert (d["on"], d["auto"], d["missing"]) == (True, False, ALL)
-    assert {s["id"] for s in d["skills"]} == {g["id"] for g in THAI["groups"]}
+    assert {s["id"] for s in d["skills"]} == {g["id"] for g in THAI_GROUPS}
     assert "no language" in await call_error(client, "skill_cards", deck="Default")
 
 
@@ -123,6 +155,10 @@ async def test_settings_are_saved_in_the_collection_for_franki(client, desktop, 
     finally:
         col.close()
     assert "no skill 'nope'" in await call_error(client, "set_skill_cards", deck="Thai", skills_off=["nope"])
+    # A frames theme the app has no frames in for a language is still one the learner's own frames can fill.
+    desktop.run("add-deck", "Russian", "+", "sync")
+    out = await call(client, "set_skill_cards", deck="Russian", skills_off=["frames-people"])
+    assert out["deck"] == "Russian"
 
 
 def test_a_card_counts_as_added_with_or_without_its_audio_tag():
@@ -135,9 +171,9 @@ def test_a_card_counts_as_added_with_or_without_its_audio_tag():
 async def test_the_hourly_job_adds_only_for_decks_that_are_on_and_automatic(client, cm, thai):
     assert await skills.auto_add(cm) == 0  # automatic is off by default
     await call(client, "set_skill_cards", deck="Thai", auto=True, skills_off=["money"])
-    money = len(next(g for g in THAI["groups"] if g["id"] == "money")["notes"])
+    money = len(next(g for g in THAI_GROUPS if g["id"] == "money")["notes"])
     # The words of the skills that are on: money's currency waits for money.
-    others = {w["fields"]["Entry"] for g in THAI["groups"] if g["id"] != "money" for w in g["words"]}
+    others = {w["fields"]["Entry"] for g in THAI_GROUPS if g["id"] != "money" for w in g["words"]}
     assert await skills.auto_add(cm) == ALL - money + len(others)
     assert await skills.auto_add(cm) == 0
     # Switching the skill on is all it takes for its cards to come.
@@ -196,3 +232,56 @@ async def test_a_word_another_language_spells_the_same_is_still_added(client, cm
     assert (await call(client, "skill_cards", deck="Thai"))["decks"][0]["words_missing"] == WORDS
     assert (await call(client, "add_skill_cards", deck="Thai", dry_run=False))["words"] == WORDS
     assert await count(cm, "Entry:มกราคม") == 2
+
+
+LEARNER = VECTORS["cases"][1]
+
+
+async def test_the_hourly_job_adds_the_learners_own_frames_as_add_now_does(client, cm, desktop):
+    desktop.run("add-deck", "Russian", "+", "add-notetype", "Omnilanguage", "Entry,Meaning,Language,PartOfSpeech,GenerateReverse", "+", "sync")
+    await cm.write(lambda col: col.set_config(frames.USER_FRAMES_KEY, LEARNER["frames"]))
+    want = [n for g in LEARNER["groups"]["ru"] for n in g["notes"]]
+    state = (await call(client, "skill_cards", deck="Russian"))["decks"][0]
+    frame_skills = [s for s in state["skills"] if s["id"].startswith("frames-")]
+    assert [(s["id"], s["missing"]) for s in frame_skills] == [(g["id"], len(g["notes"])) for g in LEARNER["groups"]["ru"]]
+    # Only the frames on, so the count is theirs: Russian's other skills stay off.
+    others = [g["id"] for g in skills.CATALOG["languages"]["ru"]["groups"]]
+    await call(client, "set_skill_cards", deck="Russian", auto=True, skills_off=others)
+    assert await skills.auto_add(cm) == len(want)
+    assert await skills.auto_add(cm) == 0
+
+    def written(col):
+        notes = [col.get_note(n) for n in col.find_notes(f'"deck:Russian::Skills" {CARDS}')]
+        return sorted(({"front": n["Front"], "back": n["Back"], "tags": sorted(n.tags)} for n in notes), key=lambda n: n["front"])
+
+    expected = sorted(({"front": n["front"], "back": n["back"], "tags": sorted(n["tags"])} for n in want), key=lambda n: n["front"])
+    assert await cm.read(written) == expected
+    # Each waits, suspended, for five known words of its slot's kind, and a resume leaves it waiting.
+    assert await count(cm, f'"deck:Russian::Skills" {CARDS} is:suspended') == len(want)
+    await call(client, "set_skill_cards", deck="Russian", on=False)
+    assert (await call(client, "set_skill_cards", deck="Russian", on=True))["cards_changed"] == 0
+    assert await count(cm, f'"deck:Russian::Skills" {CARDS} is:suspended') == len(want)
+
+
+async def test_a_learners_frame_counts_as_missing_beside_the_apps_own(client, cm, thai):
+    await call(client, "add_skill_cards", deck="Thai", dry_run=False)
+    await cm.write(lambda col: col.set_config(frames.USER_FRAMES_KEY, LEARNER["frames"]))
+    have = {n["front"] for g in VECTORS["cases"][0]["groups"]["th"] for n in g["notes"]}
+    new = [(g["id"], n) for g in LEARNER["groups"]["th"] for n in g["notes"] if n["front"] not in have]
+    assert new  # a new frame, and one of the app's said another way, are cards of their own
+    assert (await call(client, "skill_cards", deck="Thai"))["decks"][0]["missing"] == len(new)
+    # A theme switched off stops its cards, the learner's included.
+    await call(client, "set_skill_cards", deck="Thai", skills_off=sorted({gid for gid, _ in new}))
+    assert (await call(client, "skill_cards", deck="Thai"))["decks"][0]["missing"] == 0
+    await call(client, "set_skill_cards", deck="Thai", skills_off=[])
+    done = await call(client, "add_skill_cards", deck="Thai", dry_run=False)
+    assert (done["added"], done["skipped"]) == (len(new), 0)
+
+
+async def test_an_english_deck_has_skill_cards_once_the_learner_writes_a_frame_for_it(client, cm, desktop):
+    desktop.run("add-deck", "English", "+", "sync")
+    assert "no skill cards to offer yet" in await call_error(client, "skill_cards", deck="English")
+    assert "English" not in [d["deck"] for d in (await call(client, "skill_cards"))["decks"]]
+    await cm.write(lambda col: col.set_config(frames.USER_FRAMES_KEY, LEARNER["frames"]))
+    state = (await call(client, "skill_cards", deck="English"))["decks"][0]
+    assert [(s["id"], s["missing"]) for s in state["skills"]] == [("frames-order", 1)]

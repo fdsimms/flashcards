@@ -24,9 +24,9 @@ export function useMarks(tool: ToolId, language: Language) {
         noteDrillAsked(language, tool, keyOf(picked));
         return picked;
       },
-      /** `again`: a second mark for a question already counted (Which case's typed form), tallied but not counted twice toward Daily extras. */
+      /** `again`: a second mark for a question already counted (Which case's typed form), tallied but not counted twice toward Today's plan. */
       mark: (patterns: string[], right: boolean, again = false) => {
-        // Every question counts once toward today's extra for this drill (Daily extras).
+        // Every question counts once toward Today's plan's drill (extras.ts).
         if (!again) recordExtraAnswer(tool, language);
         // After the stored tallies are in, so a mark made while they load isn't overwritten by them.
         loadToolMarks().then(() => saveToolMarks(recordMark(toolMarks(), list, patterns, right, Date.now())));

@@ -21,11 +21,11 @@ export interface SettingsPageInfo {
 
 /** In the order Settings lists them: the tab bar's. */
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
-  { id: 'today', title: 'Today', summary: 'Study reminder, vacation mode' },
+  { id: 'today', title: 'Today', summary: "Today's plan, study reminder, vacation mode" },
   { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, deck options, Check Database' },
   { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
   { id: 'lessons', title: 'Lessons', summary: 'Narrator, waiting for and hearing your answers, Thai polite ending' },
-  { id: 'practice', title: 'Practice', summary: 'Daily extras, stroke order' },
+  { id: 'practice', title: 'Practice', summary: 'Stroke order' },
 ];
 
 export function settingsPage(id: string | undefined): SettingsPageInfo | undefined {
@@ -78,7 +78,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'deckRecordings', page: 'deck', label: 'Record audio', keywords: ['recordings', 'azure', 'voice'], route: DECK_OPTIONS_LIST },
   { id: 'deckNativeRecordings', page: 'deck', label: 'Native recordings', keywords: ['native speaker', 'lingua libre', 'wiktionary', 'commons', 'pronunciation'], route: DECK_OPTIONS_LIST },
 
-  { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week'], route: '/today-plan' },
+  { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week', 'extras', 'drills', 'cram', 'grammar'], route: '/today-plan' },
   { id: 'reminder', page: 'today', label: 'Study reminder', keywords: ['notification', 'daily'], route: '/reminder' },
   { id: 'vacation', page: 'today', label: 'Vacation mode', keywords: ['pause', 'break', 'away'], route: '/vacation' },
 
@@ -88,6 +88,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'hook', page: 'decks', label: 'Ask for your own mnemonic', keywords: ['hook', 'memory hint'] },
   { id: 'showIntervals', page: 'decks', label: 'Show intervals on answer buttons', keywords: ['next review time', 'estimate', 'hide'] },
   { id: 'showRemaining', page: 'decks', label: 'Show remaining card count', keywords: ['due count', 'counts', 'hide', 'numbers'] },
+  { id: 'answerTiming', page: 'decks', label: 'Show answer timing', keywords: ['diagnostic', 'speed', 'slow', 'lag', 'milliseconds'] },
   { id: 'flagNames', page: 'decks', label: 'Flag names', keywords: ['rename flag', 'flags', 'red', 'colors'], route: '/flag-names' },
   { id: 'thaiSize', page: 'decks', label: 'Thai text size', keywords: ['script', 'larger', 'bigger'], route: '/thai-text-size' },
   { id: 'furigana', page: 'decks', label: 'Furigana', keywords: ['kanji', 'reading', 'japanese', 'ruby'], route: '/furigana' },
@@ -113,7 +114,6 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'lessonPlayBack', page: 'lessons', label: 'Play my answer back', keywords: ['microphone', 'record', 'hear yourself', 'take', 'audio lessons'] },
   { id: 'particle', page: 'lessons', label: 'Thai polite ending', keywords: ['khrap', 'kha', 'krap', 'ครับ', 'ค่ะ', 'man', 'woman', 'politeness'] },
 
-  { id: 'extras', page: 'practice', label: 'Daily extras', keywords: ['drills', 'text', 'today'], route: '/extras' },
   { id: 'strokeOrder', page: 'practice', label: 'Stroke order (Japanese)', keywords: ['writing by hand', 'kanji', 'kana', 'strokes', 'kanjivg', 'download'] },
 ];
 

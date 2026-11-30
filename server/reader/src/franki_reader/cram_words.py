@@ -34,9 +34,9 @@ MAX_EXCLUDED = 150
 MAX_TEXT = 200
 
 SYSTEM = """\
-A learner of {language} is preparing for a conversation lesson with a tutor and named what they \
-want to be able to talk about. List the {language} words they will most need to tell the tutor \
-about it (what happened, how it went, how they felt), the ones a person would actually say when \
+A learner of {language} is preparing to speak {language} with someone (at a lesson, on a trip, \
+with friends) and named what they want to be able to talk about. List the {language} words they \
+will most need to tell the other person about it (what happened, how it went, how they felt), the ones a person would actually say when \
 talking about it afterward, most useful first. For each: text, the word written the way \
 {language} is written (never romanization, never English), a single word or a short fixed \
 expression and not a sentence, a word in {citation}; reading, {reading}; english, the meaning in a few plain words. \

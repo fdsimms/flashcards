@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
   CONTRAST_STEPS, FRAMES_STEPS, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
-  formsOf,
+  formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail,
 } from '../../src/tools/skills';
+import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
+import { LANGUAGE_ORDER } from '../../src/reader/languages';
 import { CLASS_COLORS } from '../../src/tools/thai/letters';
 import { stepNeeds } from '../../src/tools/skillWords';
 import { countEnding } from '../../src/tools/counting';
@@ -851,6 +853,37 @@ describe('Sentence frames skill cards', () => {
     expect(drillAnswer(q, 'th')?.everyday.text).toMatch(/^อยากไป.+ครับ$/);
     expect(drillAnswer(q, 'th', 'kha')?.everyday.text).toMatch(/^อยากไป.+ค่ะ$/);
     expect(heardRight(q, drillAnswer(q, 'th', 'kha')!.everyday.text, 'th', 'kha')).toBe(true);
+  });
+});
+
+describe('Sentence frames in every language', () => {
+  afterEach(() => applyUserFrames());
+  const MISS: UserFrame = {
+    id: 'u-i-often-think-of', theme: 'people', english: 'I often think of {}.', slot: ['person'], kind: 'statement',
+    patterns: { ru: { text: 'Я часто думаю о _', roman: 'Ya chasto dumayu o _' } },
+  };
+
+  it('gives every language deck but English the Sentence frames row, with "None yet" where there are none', () => {
+    expect(FRAME_LANGUAGES).toEqual(LANGUAGE_ORDER.filter((l) => l !== 'en'));
+    for (const l of FRAME_LANGUAGES) expect(framesRowDetail(l)).toBeDefined();
+    expect(framesRowDetail('ru')).toBe(FRAMES_NONE);
+    expect(framesRowDetail('el')).toBe(FRAMES_NONE);
+    expect(framesRowDetail('en')).toBeUndefined();
+    expect(framesRowDetail('th')).toMatch(/^\d+ frames in 7 themes$/);
+    expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 1 theme$/);
+  });
+
+  it('turns a frame the learner writes in a language with none into its theme group and its card', () => {
+    applyUserFrames({ frames: [MISS], patterns: {} });
+    expect(framesRowDetail('ru')).toBe('1 frame in 1 theme');
+    expect(skillGroups('ru').filter((g) => g.id.startsWith('frames-')).map((g) => g.id)).toEqual(['frames-people']);
+    const drafts = skillDrafts('ru', 'Russian', ['frames-people']);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0].fields.Front).toContain('Russian · Sentence frames: I often think of ___');
+    expect(drafts[0].fields.Back).toContain('Я часто думаю о ___');
+    // A word that fits its slot is found the same way as for the app's own frames: a known note tagged with its kind.
+    const note = { id: '1', deck: 'Russian', model: 'Omnilanguage', fields: { Entry: 'мама', Meaning: 'mom', Transliteration: 'mama' }, tags: ['cat::person'] };
+    expect(frameFillers([note] as never, [{ noteId: '1', sched: { state: 2, scheduledDays: 30 } }] as never, 'Russian')[0]).toMatchObject({ text: 'мама', roman: 'mama', categories: ['person'] });
   });
 });
 

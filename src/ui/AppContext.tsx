@@ -6,7 +6,7 @@ import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { normalizeEndpoint } from '../anki/sync/client';
 import { studyDayStart } from '../core/day';
 import { listedDecks } from '../core/deckNames';
-import { deckRows, queueInput, type DeckRow } from '../core/deckTree';
+import { deckRows, queueInput, withWaniKaniRow, type DeckRow } from '../core/deckTree';
 import { introducedTodayCards, studiedToday } from '../core/queue';
 import { quietActive } from '../core/quietMode';
 import type { WordChoice } from '../core/quickAdd';
@@ -187,9 +187,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour);
   useWrittenPoints(reader.api);
   useAppLanguageSync(reader);
-  useCountsReport(reader, decks, dayStartsAtHour);
   useCramsReport(reader, repo, dayStartsAtHour);
-  useStudyReminder(decks, dayStartsAtHour);
   useBackupReminder(repo ?? undefined, decks, dayStartsAtHour);
   useAutoBackup(repo ?? undefined, decks, dayStartsAtHour);
   useVacationRefresh(refresh);
@@ -198,6 +196,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useDailyGoals(repo, decks, refresh);
   useUserFrames(repo, decks);
   const wanikani = useWaniKani(repo, dayStartsAtHour, reader.api);
+  // Everything waiting, as Today's header counts it: the decks, and WaniKani's reviews and lessons.
+  const wkReviews = wanikani.on ? wanikani.counts?.reviews : undefined;
+  const wkLessons = wanikani.on ? wanikani.counts?.lessons : undefined;
+  const waiting = useMemo(
+    () => withWaniKaniRow(decks, wkReviews === undefined || wkLessons === undefined ? null : { reviews: wkReviews, lessons: wkLessons }),
+    [decks, wkReviews, wkLessons],
+  );
+  useCountsReport(reader, waiting, dayStartsAtHour);
+  useStudyReminder(waiting, dayStartsAtHour);
   const undo = useUndo(repo, syncing, refresh);
 
   const editorClose = useRef<((result?: NoteEditorResult) => void) | null>(null);

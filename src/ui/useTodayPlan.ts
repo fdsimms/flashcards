@@ -6,17 +6,22 @@ import { listenMinutes } from '../core/listenWords';
 import { ApiError, type Language, type Shelf } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { isWatched, minutesFor } from '../reader/shelf';
-import { EXTRA_ANSWERS, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
+import { cramLanguageOf, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../core/cram';
+import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
-import { liveMisses, markList } from '../tools/marks';
+import { countNounsKnown } from '../tools/skills';
 import {
   FOCUS_REF, dayNumberOf, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
 } from '../tools/plan';
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
-import { saveToolPrefs, toolMarks } from '../tools/storage';
-import { toolById } from '../tools/tools';
+import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
+import { COUNTING, toolById } from '../tools/tools';
 import { useApp } from './AppContext';
-import type { useDailyExtras } from './useDailyExtras';
+import { cramStepNow } from './cram/cramStepNow';
+import { useCramIntroduced } from './cram/useCramIntroduced';
+import { useQuiet } from './quietPrefs';
+import { useCollection, useCrams } from './useCrams';
+import { useGrammarDueState } from './useGrammarDue';
 import { useListenWords } from './useListenWords';
 import { useStudyDay } from './useStudyDay';
 import { useWeekState } from './weekStorage';
@@ -25,24 +30,27 @@ import { useWeekState } from './weekStorage';
 const OPEN_GAP_MS = 1000;
 
 /**
- * Today's plan (src/tools/plan.ts) for the Today tab: the language to plan in, what's on offer in it
- * (its deck's reviews and new words, the shelf's texts and its videos and podcasts, a Your words
- * lesson, a drill from Daily extras' plan, a scene, an entry), the day's items kept once made so the
- * list holds still, and which are done, from what Franki records. Needs Read & Listen's deck settings
- * to know which deck is which language, so it plans nothing while those aren't there. Never touches a card.
+ * Today's plan (src/tools/plan.ts) for the Today tab and the end of a review: the language to plan in,
+ * what's on offer in it (its deck's reviews and new words, a running cram, the shelf's texts and its
+ * videos and podcasts, a Your words lesson, the drill missed most, a scene, an entry, the grammar points
+ * due), the day's items kept once made so the list holds still, and which are done, from what Franki
+ * records. Needs Read & Listen's deck settings to know which deck is which language, so it plans
+ * nothing while those aren't there. Never touches a card.
  */
-export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
+export function useTodayPlan() {
   const router = useRouter();
-  const { decks, reader } = useApp();
+  const { decks, reader, repo } = useApp();
   const [plan, setPlan] = useState<{ prefs: PlanPrefs; state: PlanState }>();
   const [extraState, setExtraState] = useState<ExtraState>();
+  const [marksIn, setMarksIn] = useState(false);
 
   useEffect(() => {
     let live = true;
     const read = () => loadPlan().then((p) => { if (live) setPlan({ ...p }); });
-    const readExtras = () => loadExtras().then((e) => { if (live) setExtraState(e.state); });
+    const readExtras = () => loadExtras().then((e) => { if (live) setExtraState(e); });
     read();
     readExtras();
+    loadToolMarks().then(() => { if (live) setMarksIn(true); }, () => { if (live) setMarksIn(true); });
     const stop = subscribePlan(read);
     const stopExtras = subscribeExtras(readExtras);
     return () => { live = false; stop(); stopExtras(); };
@@ -83,32 +91,68 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
 
   const { words } = useListenWords(deck?.deck, 30);
 
+  // A cram in the day's language, running or waiting to be finished, the soonest first: its step is an item,
+  // worked out the way its page and its card work it out (`cramNextStep`).
+  const collection = useCollection(repo);
+  const { crams } = useCrams(repo);
+  const now = new Date();
+  const cram = useMemo<Cram | undefined>(() => {
+    if (!language || !collection.loaded) return undefined;
+    return crams
+      .filter((c) => (isRunning(c, new Date(), hour) || isAwaitingFinish(c, new Date(), hour)) && cramLanguageOf(c, collection.notes) === language)
+      .sort((a, b) => a.date.localeCompare(b.date))[0];
+  }, [crams, collection.loaded, collection.notes, language, hour, day]); // eslint-disable-line react-hooks/exhaustive-deps -- a new study day can end one
+  const introduced = useCramIntroduced(repo, collection.cards, now, hour);
+  const cramNow = useMemo(
+    () => (cram ? cramStepNow(cram, collection.notes, collection.cards, introduced, api, { now: new Date(), dayStartsAtHour: hour }) : undefined),
+    [cram, collection.notes, collection.cards, introduced, api, hour, day], // eslint-disable-line react-hooks/exhaustive-deps -- worked out again each study day
+  );
+  const cramStep = cramNow?.step;
+  const cramWords = cramNow?.words ?? [];
+
+  // The grammar points due today in the language.
+  const grammarDue = useGrammarDueState(api, repo);
+  const grammarPoints = language ? grammarDue.due?.languages.find((l) => l.language === language)?.count ?? 0 : 0;
+
+  // The drill missed most in the language (`drillFor`): Counting things only once the deck
+  // knows a counter (its own screen's test), and nothing that needs sound in Quiet mode.
+  const quiet = useQuiet().active;
+  const noCounters = useMemo(() => {
+    if (!language || !COUNTING[language]?.counterWord || !collection.loaded) return false;
+    return !countNounsKnown(language, collection.notes, collection.cards)?.length;
+  }, [language, collection.loaded, collection.notes, collection.cards]);
+  const drill = useMemo(
+    () => (language && marksIn ? drillFor({ language, marks: toolMarks(), noCounters, quiet, now: new Date(), dayStartsAtHour: hour }) : null),
+    [language, marksIn, noCounters, quiet, hour, day], // eslint-disable-line react-hooks/exhaustive-deps -- worked out again each study day
+  );
+
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || words === null) return null;
+    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded || (api && !grammarDue.settled)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
     const watch = s?.own?.find(isWatched);
-    const drillExtra = extras.items.find((i) => i.extra.language === language && i.extra.kind !== 'read')?.extra;
-    const drillTitle = drillExtra ? toolById(drillExtra.kind)?.title : undefined;
+    const drillTitle = drill ? toolById(drill.tool)?.title : undefined;
     return {
       due: deck.due,
       fresh: deck.fresh,
       ...(read ? { read: { title: read.title, minutes: minutesFor(read.lines), coverage: read.coverage } } : {}),
       ...(watch ? { watch: { id: watch.id, title: watch.title, minutes: minutesFor(watch.lines), what: watch.podcast ? 'podcast' as const : 'video' as const } } : {}),
       ...(api && words.length >= 3 ? { listen: { words: words.length, minutes: listenMinutes(words) } } : {}),
-      ...(drillExtra && drillTitle ? { drill: { tool: drillExtra.kind, title: drillTitle, missed: liveMisses(toolMarks()[markList(drillExtra.kind as Exclude<ExtraKind, 'read'>, language)], Date.now()) > 0 } } : {}),
+      ...(drill && drillTitle ? { drill: { tool: drill.tool, title: drillTitle, missed: drill.missed } } : {}),
       speak: !!api,
       write: !!api,
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
+      ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
+      ...(grammarPoints > 0 ? { grammar: { points: grammarPoints } } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, extras.items, api, focus, focusTarget]);
+  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, grammarDue.settled, drill, api, focus, focusTarget, cram, grammarPoints]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out); made again for a new day, language or length.
   const saved = plan?.state.saved;
   const focusKey = focus && focusTarget ? focus.key : undefined;
-  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey;
+  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id;
   const items = useMemo<PlanItem[] | null>(() => {
     if (!plan?.prefs.on || !language) return null;
     if (keep && saved) return saved.items;
@@ -117,8 +161,8 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
   }, [plan, language, keep, saved, offer, day]);
   useEffect(() => {
     if (!items || keep || !language || !plan) return;
-    updatePlanState((s) => ({ ...s, saved: { day, language, minutes: plan.prefs.minutes, ...(focusKey ? { focus: focusKey } : {}), items } }));
-  }, [items, keep, language, plan, day, focusKey]);
+    updatePlanState((s) => ({ ...s, saved: { day, language, minutes: plan.prefs.minutes, ...(focusKey ? { focus: focusKey } : {}), ...(cram ? { cram: cram.id } : {}), items } }));
+  }, [items, keep, language, plan, day, focusKey, cram?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = studyDayStart(new Date(), hour).getTime();
   const done = useCallback((item: PlanItem): boolean => {
@@ -131,16 +175,29 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
       case 'drill':
         // The week's focus counts as done once its drill is opened today: its drills keep no count of their own here.
         if (item.ref === FOCUS_REF) return (plan?.state.done[`focus|${language}`] ?? 0) >= start;
-        return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language, why: 'turn' }, start);
+        return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language }, start);
+      // Done when the cram says today's step is (or it's been finished); a cram since gone is done too.
+      case 'cram': return !cram || cram.id !== item.ref || cramStep?.kind === 'done' || !!cram.finishedAt;
+      case 'grammar': return grammarDue.settled && grammarPoints === 0;
       default: return (plan?.state.done[`${item.kind}|${language}`] ?? 0) >= start;
     }
-  }, [language, deck, extraState, plan, start]);
+  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, grammarDue.settled, grammarPoints]);
 
+  // A cram's step and the grammar left change as they're done, so their details are written as shown.
+  const cramDetail = cram && cramStep && language
+    ? `${cramStepText(cramStep, cram, cramWords.map((n) => n.id), LANGUAGES[language].name, { now, dayStartsAtHour: hour }).headline} · ${dayName(cram, now, hour)}`
+    : undefined;
   const shown = useMemo(() => {
     if (!items) return null;
     const byKind = new Map(items.map((i) => [i.kind, i] as const));
-    return withDone(items, (k: PlanKind) => done(byKind.get(k)!));
-  }, [items, done]);
+    const marked = withDone(items, (k: PlanKind) => done(byKind.get(k)!));
+    return {
+      ...marked,
+      items: marked.items.map((i) => (i.kind === 'cram' && cramDetail ? { ...i, detail: cramDetail }
+        : i.kind === 'grammar' && grammarPoints > 0 ? { ...i, detail: `${grammarPoints} ${grammarPoints === 1 ? 'point' : 'points'}` }
+        : i)),
+    };
+  }, [items, done, cramDetail, grammarPoints]);
 
   // The day's outcome for the week's dots.
   const outcome = shown ? outcomeOf(shown.items) : null;
@@ -160,7 +217,22 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
         router.push({ pathname: '/review', params: { deck: deck.deck } });
         return undefined;
       case 'read':
-        return extras.open({ kind: 'read', language, why: 'turn' });
+        if (!api) return 'Turn on Read & Listen in Settings to read a text.';
+        try {
+          reader.setSettings(await api.updateSettings({ language }));
+        } catch (e) {
+          openedAt.current = 0; // nothing opened: Try again is taken at once
+          return e instanceof ApiError ? e.message : "Couldn't open Read & Listen. Try again.";
+        }
+        router.navigate('/read');
+        return undefined;
+      case 'cram':
+        router.push({ pathname: '/cram', params: { id: item.ref ?? '' } });
+        return undefined;
+      case 'grammar':
+        saveToolPrefs({ language });
+        router.push({ pathname: '/tool', params: { id: 'grammar' } });
+        return undefined;
       case 'watch':
         router.push({ pathname: '/watch', params: { text: item.ref ?? '' } });
         return undefined;
@@ -172,7 +244,9 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
           router.push(focusTarget);
           return undefined;
         }
-        return extras.open({ kind: (item.ref ?? 'counting') as ExtraKind, language, why: 'turn' });
+        saveToolPrefs({ language });
+        router.push({ pathname: '/tool', params: { id: item.ref ?? 'counting' } });
+        return undefined;
       case 'speak':
       case 'write':
         saveToolPrefs({ language });
@@ -189,7 +263,7 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
         router.navigate('/lessons');
         return undefined;
     }
-  }, [language, deck, router, extras, api, reader.setSettings, focusTarget]);
+  }, [language, deck, router, api, reader.setSettings, focusTarget]);
 
   const savePrefs = useCallback((next: PlanPrefs) => savePlanPrefs(next), []);
 
@@ -210,6 +284,9 @@ export function useTodayPlan(extras: ReturnType<typeof useDailyExtras>) {
     planned: shown?.items.reduce((sum, i) => sum + i.minutes, 0) ?? 0,
     week: plan ? weekDots(plan.state, day) : [],
     open,
-    extraAnswers: EXTRA_ANSWERS,
+    /** The cram whose step is an item, so Today doesn't show it a card of its own as well. */
+    cramId: items?.some((i) => i.kind === 'cram') ? cram?.id : undefined,
+    /** The first item not done yet past reviews and new words, for the end of a review. */
+    next: shown?.items.find((i) => !i.done && i.kind !== 'reviews' && i.kind !== 'new'),
   };
 }

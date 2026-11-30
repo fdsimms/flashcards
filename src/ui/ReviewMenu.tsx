@@ -9,13 +9,12 @@ import { textRows, type TextFont } from './textMenu';
  * color checked, so choosing one doesn't open a second sheet. Forget is the destructive one: it
  * clears the card's memory (and asks first). Each of them, and a flag, can be taken back with Undo
  * (Review's `actions`), as an answer can.
- * Show answer timing, last, times each answer on this phone (useAnswerTiming.ts).
  *
  * A plain function called inside `<Stack.Toolbar>`, not a component to render there: the toolbar keeps only
  * its own Button, Menu, Spacer and View children and silently drops any other element, so `<ReviewMenu />`
  * left the whole menu off the header.
  */
-export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, onReplay, onReposition, onGradeNow, onPreviousCardInfo, whiteboardOn, onWhiteboard, autoAdvanceOn, onAutoAdvance, cramOn, onCram, onAskClaude, onMnemonic, onLinkConfused, onFlag, onAgentFlag, onBuryCard, onBuryNote, onSuspend, onSuspendNote, onDueDate, onForget, onCardInfo, onBrowse, quietOn, onQuiet, timingOn, onTiming, onSettings }: {
+export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, onReplay, onReposition, onGradeNow, onPreviousCardInfo, whiteboardOn, onWhiteboard, autoAdvanceOn, onAutoAdvance, cramOn, onCram, onAskClaude, onMnemonic, onLinkConfused, onFlag, onAgentFlag, onBuryCard, onBuryNote, onSuspend, onSuspendNote, onDueDate, onForget, onCardInfo, onBrowse, quietOn, onQuiet, onSettings }: {
   /** The Text submenu's font rows, for the card's language; none when `code` is missing (a deck with its own card font). */
   text: TextFont;
   /** The Text size shared with Read & Listen, which scales the card's text. */
@@ -68,8 +67,6 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
   quietOn: boolean;
   onQuiet: () => void;
   /** Whether Review shows how long each answer took to bring up the next card. */
-  timingOn: boolean;
-  onTiming: () => void;
   /** Opens Settings, Decks and cards: answer buttons, swiping, Thai text size, furigana. */
   onSettings: () => void;
 }) {
@@ -126,7 +123,6 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
         <Stack.Toolbar.MenuAction icon="info.circle" onPress={onCardInfo}>Card info</Stack.Toolbar.MenuAction>
         {onPreviousCardInfo ? <Stack.Toolbar.MenuAction icon="clock.arrow.circlepath" onPress={onPreviousCardInfo}>Previous card info</Stack.Toolbar.MenuAction> : null}
         {onBrowse ? <Stack.Toolbar.MenuAction icon="magnifyingglass" onPress={onBrowse}>Browse this deck</Stack.Toolbar.MenuAction> : null}
-        <Stack.Toolbar.MenuAction icon="stopwatch" isOn={timingOn} onPress={onTiming}>Show answer timing</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="gearshape" onPress={onSettings}>Card settings</Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
     </Stack.Toolbar.Menu>

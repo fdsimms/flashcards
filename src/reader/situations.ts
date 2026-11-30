@@ -28,13 +28,17 @@ export interface Chat {
   words?: string[];
   /** The register this scene chose; unset, the server's Settings one applies. */
   register?: RegisterLevel;
-  /** Set to 'tutor' when the other person is the learner's own tutor in a lesson, not a person the scene calls for. */
+  /** Set to 'tutor' (the stored name) when the other person is the one the learner is talking with about the scene, not a person the scene calls for. */
   partner?: Partner;
-  /** What the learner prepared for the lesson (a cram's talking points, `preparedLines`), for their tutor to steer by. */
+  /** What the learner prepared for the day (a cram's talking points, `preparedLines`), for the other person to steer by. */
   prepared?: string[];
 }
 
-/** Who the other person is: the learner's tutor (a cram's rehearsal begins with this), or whoever the scene calls for. */
+/**
+ * Who the other person is: 'tutor', the person the learner is talking with, who asks about the scene (a
+ * cram's rehearsal begins with this; the name predates crams being for any day the learner speaks the
+ * language, and stays since conversations are kept with it), or whoever the scene calls for.
+ */
 export type Partner = 'tutor' | 'scene';
 
 export function startChat(language: Chat['language'], scene: string, focus?: SituationFocus, words?: string[], register?: RegisterLevel, partner?: Partner, prepared?: string[]): Chat {
@@ -111,9 +115,9 @@ export interface Rehearsal {
   words: string[];
   /** The cram's own register, when it chose one. */
   register?: RegisterLevel;
-  /** Who the other person is to begin with: a rehearsal talks with the learner's tutor unless the route says 'scene'. */
+  /** Who the other person is to begin with: a rehearsal talks with the person the learner is talking with ('tutor') unless the route says 'scene'. */
   partner: Partner;
-  /** The cram's talking points as labeled lines, which the tutor steers by (sent only when the partner is the tutor). */
+  /** The cram's talking points as labeled lines, which the other person steers by (sent only when the partner is 'tutor'). */
   prepared: string[];
 }
 

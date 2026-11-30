@@ -5,7 +5,8 @@ import { MAX_ENGLISH, MAX_ID, MAX_PATTERN, ROMAN_LANGUAGES, SLOT_MARK } from './
 
 /**
  * The app's own Sentence frames, written out for the MCP (server/mcp/franki_mcp/frames.py) to list, to check the
- * owner's frames against, and to suggest new ones from. The server has no copy of the frames to keep in step:
+ * owner's frames against, to suggest new ones from, and to build the frames' skill cards from (skills.py, with the owner's
+ * frames and skill_catalog.json's `frameCards`). The server has no copy of the frames to keep in step:
  * `tests/tools/framesCatalog.test.ts` fails when server/mcp/franki_mcp/frames_catalog.json is stale, and
  * `npm run catalog:frames` rewrites it. It holds only the built-in frames; the owner's are in the collection.
  */

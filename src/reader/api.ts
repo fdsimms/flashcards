@@ -225,16 +225,13 @@ export type TextLine = { speaker: 'A' | 'B' | 'N'; english: string; words: Word[
 // How a line is said by a native speaker in its situation.
 export type Register = 'casual' | 'neutral' | 'formal' | 'slang';
 
-// Claude's check of the owner's own writing (server/reader production.py): a sentence with a word, their
-// way of saying a Sentences prompt, or a retelling of a text. `corrected` is theirs with only the mistakes
-// fixed, and theirs as written when it's right. Never kept, never graded.
+// Claude's check of the owner's own writing (server/reader production.py): their way of saying a
+// Sentences prompt or a cram's line, or a sentence pattern of their own. `corrected` is theirs with only
+// the mistakes fixed, and theirs as written when it's right. Never kept, never graded.
 export type WritingVerdict = 'right' | 'almost' | 'wrong';
 // `hints` say where each mistake is and what kind, never the fix: shown before the correction, for another try (absent from an older server).
-export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[]; used_word?: boolean };
-// A retelling's check adds words from the text it could have used (each with the line it's in) and what it left out.
-export type RetellCheck = WritingCheck & { words: { word: string; english: string; line: number }[]; left_out: string };
+export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[] };
 export type WritingRequest =
-  | { kind: 'sentence'; language: Language; attempt: string; word: string; meaning: string }
   | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string }
   // A sentence pattern with ___ where a word goes (New frame): `meaning` names the kinds of word that fill it.
   | { kind: 'frame'; language: Language; attempt: string; english: string; meaning: string };
@@ -282,10 +279,6 @@ export type SituationFeedback = {
   words: { word: string; english: string; why: 'asked' | 'heard' }[];
 };
 
-// Claude's answer to "Does this sound natural?" on a line: `alternative` is what a native speaker would
-// more likely say, and empty when the line is natural.
-export type NaturalVerdict = 'natural' | 'stiff' | 'unusual';
-export type NaturalCheck = { verdict: NaturalVerdict; reason: string; alternative: string };
 
 // A dialogue between two speakers, or a short story told by a narrator.
 export type Form = 'dialogue' | 'story';
@@ -1135,11 +1128,8 @@ export function createApi(
     },
     // Whether a native speaker would say a line, judged by Claude on the server: asked on the owner's tap and
     // kept per line there.
-    checkNatural: (textId: number, line: number) =>
-      call<NaturalCheck>('POST', `/api/texts/${textId}/lines/${line}/natural`),
     // The owner's own writing, checked by Claude on their tap (production.py). Never kept, never graded.
     checkWriting: (request: WritingRequest) => call<WritingCheck>('POST', '/api/production/check', request),
-    retell: (textId: number, attempt: string) => call<RetellCheck>('POST', `/api/texts/${textId}/retell`, { attempt }),
     // The writing journal (journal.py): the language's entries, the kinds of mistake their first checks found
     // in the last `days` days (0: all time) and the day's idea; an entry checked and kept; one entry; a delete.
     journal: (language: Language, days?: number) =>

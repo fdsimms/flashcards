@@ -5,6 +5,7 @@ import { headword } from '../../core/forms';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
 import { contrastKey, contrastSetsFor, contrastTitle, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
+import type { Retries } from '../../tools/retry';
 import { haptic } from '../haptics';
 import { Button, Card, Chip, ErrorNote, Help, Loading } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -12,22 +13,42 @@ import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './ContrastParts';
 import { PracticeCard } from './PracticeCard';
-import { ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
+import { ToolScreen, useAnswer } from './ToolScreen';
 import { useRetries } from './useRetries';
 
 /** How many keys back a sentence isn't asked again while there are others. */
 const RECENT = 20;
 
 /**
- * Which word fits (src/tools/contrasts.ts) on the Practice tab: a sentence with a gap from the sets
- * whose words are all studied, the set's words to pick from, and the sentence filled in with the rule
- * once one is picked. Chips above the card pick one set or all of them. A miss comes back a few
- * questions later (useRetries). Nothing here grades a card: the skill cards in Review are where a set
- * is scheduled (src/tools/skills.ts).
+ * Where In a sentence was when another of Similar words' modes was picked, kept while the app runs:
+ * coming back to it in the same language picks up the same question, set, tally and missed questions
+ * still to come back, rather than starting over (the screen is unmounted while another mode shows).
  */
-export function ContrastTool({ tool, repo }: ToolScreenProps) {
+let left: {
+  language: Language;
+  only: string | undefined;
+  question: ContrastQuestion | undefined;
+  picked: number | undefined;
+  tally: { right: number; missed: number };
+  recent: string[];
+  retries: Retries<ContrastQuestion | undefined>;
+} | undefined;
+
+/**
+ * Similar words' In a sentence (MixupsTool.tsx), Which word fits' sentences (src/tools/contrasts.ts):
+ * a sentence with a gap from the sets whose words are all studied, the set's words to pick from, and
+ * the sentence filled in with the rule once one is picked. Chips above the card pick one set or all
+ * of them. A miss comes back a few questions later (useRetries). The language and the header's menu
+ * are Similar words'. Nothing here grades a card: the skill cards in Review are where a set is
+ * scheduled (src/tools/skills.ts).
+ */
+export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<ToolScreenProps, 'tool' | 'repo'> & {
+  language: Language;
+  onLanguage: (l: Language) => void;
+  /** Similar words' modes, as ToolScreen's `menu`. */
+  menu: React.ReactNode[];
+}) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
   const [sets, setSets] = useState<ContrastSet[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
@@ -45,13 +66,20 @@ export function ContrastTool({ tool, repo }: ToolScreenProps) {
     return () => { live = false; };
   }, [repo, language, loads]);
 
-  const [only, setOnly] = useState<string | undefined>(undefined);
+  // Picked up from where it was left, in the same language (`left`).
+  const [back] = useState(() => (left?.language === language ? left : undefined));
+  const [only, setOnly] = useState<string | undefined>(back?.only);
   const scope = `${language}|${only ?? 'all'}`;
-  const retries = useRetries<ContrastQuestion | undefined>();
-  const recent = useRef<string[]>([]);
-  const [question, setQuestion] = useState<ContrastQuestion | undefined>();
-  const [picked, setPicked] = useState<number | undefined>(undefined);
-  const [tally, setTally] = useState({ right: 0, missed: 0 });
+  const retries = useRetries<ContrastQuestion | undefined>(back?.retries);
+  const recent = useRef<string[]>(back?.recent ?? []);
+  const [question, setQuestion] = useState<ContrastQuestion | undefined>(back?.question);
+  const [picked, setPicked] = useState<number | undefined>(back?.picked);
+  const [tally, setTally] = useState(back?.tally ?? { right: 0, missed: 0 });
+  // Kept on the way out, as it is then.
+  const now = useRef({ language, only, question, picked, tally });
+  now.current = { language, only, question, picked, tally };
+  useEffect(() => () => { left = { ...now.current, recent: recent.current, retries: retries.kept() }; }, [retries]);
+  const resuming = useRef(!!back?.question);
   const speech = useAnswer(repo, language);
 
   const ask = (from: ContrastSet[], current: ContrastQuestion | undefined) => {
@@ -64,7 +92,13 @@ export function ContrastTool({ tool, repo }: ToolScreenProps) {
   // A new question whenever the sets load or the set chosen changes.
   useEffect(() => {
     if (only && sets && !sets.some((s) => s.id === only)) { setOnly(undefined); return; }
-    if (sets) ask(sets, undefined);
+    if (!sets) return;
+    // Coming back to the question left on screen, while its set is still there.
+    if (resuming.current) {
+      resuming.current = false;
+      if (question && sets.some((s) => s.id === question.setId)) return;
+    }
+    ask(sets, undefined);
   }, [sets, scope]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = question && sets?.find((s) => s.id === question.setId);
@@ -99,15 +133,22 @@ export function ContrastTool({ tool, repo }: ToolScreenProps) {
     <ToolScreen
       tool={tool}
       language={language}
-      onLanguage={(l: Language) => { setOnly(undefined); setLanguage(l); }}
+      onLanguage={(l: Language) => { setOnly(undefined); onLanguage(l); }}
       shown={false}
       onRandomize={next}
       onShow={() => {}}
       onMark={() => next()}
       fill
       footer={footer}
+      menu={menu}
     >
-      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !sets.length ? (
+      {!contrastSetsFor(language).length ? (
+        <View style={{ padding: space.l }}>
+          <Card>
+            <Help>{`There are no ${LANGUAGES[language].name} sentences yet. Choose By meaning, By ear or Your pairs in the menu.`}</Help>
+          </Card>
+        </View>
+      ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !sets.length ? (
         <View style={{ padding: space.l }}>
           <Card>
             <Help>{`A set comes up here once you've studied all of its words. None of the ${LANGUAGES[language].name} sets are ready yet: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`}</Help>

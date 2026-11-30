@@ -280,9 +280,11 @@ def test_new_words_are_asked_for_in_their_dictionary_form() -> None:
     )
 
 
-def test_the_asks_are_for_the_tutor_to_answer_not_about_the_learner() -> None:
+def test_the_asks_are_for_the_other_person_to_answer_not_about_the_learner() -> None:
     text = system_message("fr", False, topic=True)
-    assert "about the tutor's own life" in text
+    assert "about that person's own life" in text
+    # (The register says "polite enough for a shop or a tutor", which casts nobody.)
+    assert "the tutor" not in text and "with a tutor" not in text
     assert "never about what the learner did or felt" in text
 
 
@@ -313,7 +315,7 @@ def test_what_the_learner_says_in_thai_is_asked_for_in_their_gender() -> None:
     assert "in everything the learner says" in male
     assert "ผม" in male
     assert "never ฉัน" in male
-    assert "Leave the polite ending off the tutor's questions" in male
+    assert "Leave the polite ending off the other person's questions" in male
     assert "ค่ะ" in system_message("th", False, learner="female")
     assert "ครับ" not in system_message("fr", False, learner="male")
 
@@ -357,7 +359,7 @@ def test_the_learners_own_thai_questions_and_answers_must_be_in_their_gender() -
     raw = {"themes": [theme(asks=asks, expects=expects, says=[{"text": "ผมวิ่ง", "english": "x"}])]}
     t = clean_themes(raw, seeds(learner="male"), "th")[0]
     assert [a.text for a in t.asks] == ["ครูเคยวิ่งมาราธอนไหมครับ"]
-    # The tutor's question isn't checked (the tutor's gender isn't known); the learner's answer is.
+    # The other person's question isn't checked (their gender isn't known); the learner's answer is.
     assert [e.answer.text for e in t.expects] == ["เหนื่อยมากครับ"]
 
 

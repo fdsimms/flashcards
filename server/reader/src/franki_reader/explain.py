@@ -1,9 +1,9 @@
 """A line's grammar and vocabulary explained in English, when the owner taps Explain on it, a
-phrase the owner selected in a line, when they select one, why a word has the form it has in the
-form quiz, and whether a line sounds natural, when they ask.
+phrase the owner selected in a line, when they select one, and why a word has the form it has in
+the form quiz.
 
 Asked only on that tap, once per line, phrase or word (the answer is kept in `explanations`,
-`phrase_explanations`, `form_explanations` and `naturalness`), never ahead of time. Reading and listening still never
+`phrase_explanations` and `form_explanations`), never ahead of time. Reading and listening still never
 grade or write cards: this only shows text.
 """
 
@@ -189,32 +189,6 @@ FORM_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-VERDICTS = ("natural", "stiff", "unusual")
-
-CHECK_SYSTEM = (
-    "You are a native speaker of the language, reviewing one line of a short text written for "
-    "learners. Judge whether a native speaker would actually say or write this line in this "
-    "situation, given who is speaking and the whole text, which is there so you can judge whether the line fits what came before it. Answer with `verdict`: "
-    '"natural" (a native speaker would say it), "stiff" (correct, but too formal, too literal or '
-    'too written for this situation) or "unusual" (grammatical, but a native speaker would '
-    "hardly say it this way). Give `reason`, one or two short plain English sentences naming "
-    "what is off, or why it works when it is natural. Give `alternative`: what a native speaker "
-    "would more likely say, in the language and as plain text with no markup, or an empty "
-    'string when the verdict is "natural". Judge only naturalness and register, not whether the '
-    "words are easy for a learner. Do not use em dashes."
-)
-
-CHECK_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "verdict": {"type": "string", "enum": list(VERDICTS)},
-        "reason": {"type": "string"},
-        "alternative": {"type": "string"},
-    },
-    "required": ["verdict", "reason", "alternative"],
-    "additionalProperties": False,
-}
-
 
 class ExplainFailed(Exception):
     """Written to be shown as it is. `usage` is what the failed call was billed for, when Claude
@@ -281,23 +255,6 @@ class FormRequest:
 
 # The explanation (`deciding`, `rule`, `changes`, `tip`; see clean_form), and what asking for it cost.
 ExplainForm = Callable[[FormRequest], Awaitable[tuple[dict[str, Any], Usage]]]
-
-
-@dataclass(frozen=True)
-class CheckRequest:
-    language: Code
-    line: str  # plain text, as shown
-    english: str
-    speaker: str = ""  # who says it, e.g. "A (Waiter)"; empty for a narrator
-    register: str = ""  # what the text was written as, when it says
-    # The whole text as for ExplainRequest (this line too); `index` is this line's place in it.
-    context: tuple[str, ...] = ()
-    title: str = ""
-    index: int = 0
-
-
-# {verdict, reason, alternative}, and what asking for it cost.
-CheckNatural = Callable[[CheckRequest], Awaitable[tuple[dict[str, str], Usage]]]
 
 
 def whole_text(
@@ -388,32 +345,6 @@ def clean_form(answer: dict[str, Any], line: str) -> dict[str, Any] | None:
     }
 
 
-def check_message(request: CheckRequest) -> str:
-    lines = [f"Language: {LANGUAGES[request.language].name}"]
-    lines.extend(whole_text(request.context, request.title, request.index))
-    lines.append(f"Line {request.index + 1}: {request.line}")
-    if request.speaker:
-        lines.append(f"Spoken by: {request.speaker}")
-    if request.register:
-        lines.append(f"The text was written as: {request.register}")
-    lines.append(f"English: {request.english}")
-    return "\n".join(lines)
-
-
-def clean_check(answer: dict[str, Any]) -> dict[str, str] | None:
-    """The verdict, reason and alternative the model gave, trimmed; None without a verdict from
-    the list or a reason. A natural line has no alternative."""
-    verdict, reason, alternative = (answer.get(k) for k in ("verdict", "reason", "alternative"))
-    if verdict not in VERDICTS or not isinstance(reason, str) or not reason.strip():
-        return None
-    alt = alternative.strip()[:MAX_CHARS] if isinstance(alternative, str) else ""
-    return {
-        "verdict": verdict,
-        "reason": reason.strip()[:MAX_CHARS],
-        "alternative": "" if verdict == "natural" else alt,
-    }
-
-
 def in_reading_order(points: list[dict[str, str]], within: str) -> list[dict[str, str]]:
     """`points` ordered by where each one's phrase first appears in `within`, so the notes read
     in the order of the sentence whatever order the model gave them. A point about the whole
@@ -495,19 +426,6 @@ def claude_explain(client: anthropic.AsyncAnthropic) -> Explain:
         return points, used
 
     return explain
-
-
-def claude_check(client: anthropic.AsyncAnthropic) -> CheckNatural:
-    async def check(request: CheckRequest) -> tuple[dict[str, str], Usage]:
-        answer, used = await _ask(
-            client, CHECK_SYSTEM, check_message(request), CHECK_SCHEMA, "this line"
-        )
-        cleaned = clean_check(answer)
-        if cleaned is None:
-            raise ExplainFailed("Claude didn't check this line. Try again in a moment.", used)
-        return cleaned, used
-
-    return check
 
 
 def clean_phrase(answer: dict[str, Any], phrase: str = "") -> dict[str, Any] | None:

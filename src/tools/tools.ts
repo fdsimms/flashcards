@@ -2,7 +2,6 @@ import { deckNameLanguage } from '../core/cards';
 import { grammarPointsFor } from '../core/grammar';
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
-import { contrastSetsFor } from './contrasts';
 import { sayFrenchDate } from './french/date';
 import { sayFrenchMoney } from './french/money';
 import { sayFrenchNumber } from './french/number';
@@ -77,7 +76,7 @@ import { THAI_WRITING } from './thai/writing';
 /** The languages the tools come in: every app language but English, which the app is already in. */
 export const TOOL_LANGUAGES: Language[] = LANGUAGE_ORDER.filter((l) => l !== 'en');
 
-export type ToolId = 'mixups' | 'sounds' | 'hearing' | 'contrast' | 'journal' | 'sentences' | 'situations' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'writing' | 'grammar' | 'cases';
+export type ToolId = 'mixups' | 'sounds' | 'hearing' | 'journal' | 'sentences' | 'situations' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'writing' | 'grammar' | 'cases';
 
 export interface ToolInfo {
   id: ToolId;
@@ -190,10 +189,12 @@ const withSayer = (sayers: Partial<Record<Language, unknown>>) => TOOL_LANGUAGES
 
 export const TOOLS: ToolInfo[] = [
   {
-    // Lookalikes, sound-alikes and linked pairs from the learner's own decks (mixups.ts). Every language: a deck with none says so.
+    // Lookalikes, sound-alikes and linked pairs from the learner's own decks (mixups.ts), and hand-written
+    // sentences that only one word of a set fits (In a sentence, contrasts.ts; also skill cards in Review).
+    // Every language: a deck with none says so, and In a sentence is off in a language with no sets.
     id: 'mixups',
     title: 'Similar words',
-    summary: 'Tell apart look-alikes, sound-alikes and words you link as mixed up.',
+    summary: 'Tell apart words that look, sound or mean alike, alone or in a sentence.',
     languages: TOOL_LANGUAGES,
   },
   {
@@ -211,13 +212,6 @@ export const TOOLS: ToolInfo[] = [
     title: 'Hearing sounds',
     summary: 'Hear a word in different voices and pick which one it was.',
     languages: withSayer(HEARING),
-  },
-  {
-    // Hand-written sentences that only one word of a set fits (contrasts.ts): จน or จนกว่า. Also skill cards in Review.
-    id: 'contrast',
-    title: 'Which word fits',
-    summary: 'Pick the word that fits a sentence, from words easily mixed up.',
-    languages: TOOL_LANGUAGES.filter((l) => contrastSetsFor(l).length > 0),
   },
   {
     // Anything written in the language, checked by Claude sentence by sentence and kept (server/reader
@@ -304,6 +298,25 @@ export const TOOLS: ToolInfo[] = [
 
 export function toolById(id: string | undefined): ToolInfo | undefined {
   return TOOLS.find((t) => t.id === id);
+}
+
+/**
+ * Ids that were tools of their own and are now a mode of another, with the parameters that open it
+ * there: Which word fits (`contrast`) is Similar words' In a sentence. A link with the old id still
+ * opens it.
+ */
+const MOVED_TOOLS: Record<string, { id: ToolId; params: Record<string, string> }> = {
+  contrast: { id: 'mixups', params: { mode: 'sentence' } },
+};
+
+/**
+ * What a `/tool` link opens: the tool `id` names and the link's other parameters, or for a tool that
+ * moved (`MOVED_TOOLS`), the one it moved to, with the mode it moved into. Undefined for an unknown id.
+ */
+export function toolLink(id: string | undefined, params: Record<string, string | undefined>): { tool: ToolInfo; params: Record<string, string | undefined> } | undefined {
+  const moved = id ? MOVED_TOOLS[id] : undefined;
+  const tool = toolById(moved?.id ?? id);
+  return tool ? { tool, params: { ...params, ...moved?.params } } : undefined;
 }
 
 /** The language a tool opens in: the one last practiced if the tool has it, else its first. */

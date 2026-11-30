@@ -1,14 +1,15 @@
 """
-Franki's crams (src/core/cram.ts): the plan for a day coming up, a lesson with a tutor say. A cram's words are the notes
-tagged `cram::` then its id; the rest of it (its day, talking points, questions for the tutor, phrases, practice) is one
+Franki's crams (src/core/cram.ts): the plan for a day the learner will speak the language, a lesson or a trip say. A cram's
+words are the notes tagged `cram::` then its id; the rest of it (its day, talking points, questions to ask, phrases, practice) is one
 collection config value (`frankiCrams`, src/anki/crams.ts), a JSON object from a cram's id to the cram, which the app
 writes and a sync carries. These tools read the crams and add to one what Claude can help plan: a talking point, questions
-for the tutor and phrases. They follow the app's rules (`withThemes`, `withQuestion`, `addPhrases`), so what they save is
+to ask and phrases. They follow the app's rules (`withThemes`, `withQuestion`, `addPhrases`), so what they save is
 what the app would.
 
 A sync sends the whole config of whichever side changed last, so an addition here can be overwritten when the phone has
 changes of its own it hasn't synced: the tools say to open Franki and let it sync, which sends the phone's first.
-Practice, the lesson's check marks and finishing stay the app's. Nothing here writes a card or grades one.
+Practice, the lesson's check marks and finishing stay the app's (a cram left unfinished finishes by itself three study days
+after its day). Nothing here writes a card or grades one.
 """
 
 from __future__ import annotations
@@ -199,9 +200,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
 
     @server.tool(annotations=READ)
     async def list_crams(include_finished: bool = False) -> dict[str, Any]:
-        """The learner's crams in Franki (a cram is the plan for a day coming up, a lesson with a tutor say), soonest first: each one's id,
+        """The learner's crams in Franki (a cram is the plan for a day the learner will speak the language, a lesson or a trip say), soonest first: each one's id,
         name, day, status (upcoming, today, over: its day passed and the lesson isn't checked off, finished), language, the tag its words
-        carry, how many words, its talking points' titles, how many questions for the tutor and phrases, how many cards are being written
+        carry, how many words, its talking points' titles, how many questions to ask and phrases, how many cards are being written
         for it and when it was last practiced. Finished ones only with include_finished (the newest ten; older ones are on the phone alone).
         get_cram has one in full."""
         def run(col: Collection) -> dict[str, Any]:
@@ -214,8 +215,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     @server.tool(annotations=READ)
     async def get_cram(cram: str) -> dict[str, Any]:
         """One cram in full, by its id or name: its words (the notes with its tag, entry and meaning), its talking points (each with what the
-        learner will `say`, the questions the tutor may ask with an answer ready, and the questions to ask, those asked in the lesson
-        marked), its questions for the tutor, its phrases (a sentence frame's marked with the frame), cards being written for it, words
+        learner will `say`, the questions the other person may ask with an answer ready, and the questions to ask them, those asked in the lesson
+        marked), its questions to ask about the language, its phrases (a sentence frame's marked with the frame), cards being written for it, words
         jotted down in the lesson, what the learner said they want to talk about (`said`) and practice so far."""
         def run(col: Collection) -> dict[str, Any]:
             c = find_cram(crams_of(_stored(col)), cram)
@@ -228,7 +229,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                     "title": t.get("title"), "say": t.get("says") or ([t["story"]] if t.get("story") else []),
                     "they_may_ask": t.get("expects") or [], "you_ask": t.get("questions") or [], "asked": t.get("asked") or [],
                 } for t in talks],
-                "questions_for_tutor": [{"text": q.get("text"), "asked": bool(q.get("asked"))} for q in c.get("questions") or [] if isinstance(q, dict)],
+                "questions_to_ask": [{"text": q.get("text"), "asked": bool(q.get("asked"))} for q in c.get("questions") or [] if isinstance(q, dict)],
                 "phrases": c.get("phrases") or [], "being_written": c.get("requested") or [],
                 "jotted_in_lesson": c.get("captured") or [], "said": c.get("facts") or "",
                 "practice_rounds": len(c.get("rounds") or []), "register": c.get("register"),
@@ -252,8 +253,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                                 you_ask: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Adds a talking point to a cram (by its id or name), the way Franki's planning writes one: a short English title (2 to 6 words),
         `say`: what the learner will say, one line each in the first person ({text in the language, english}, at most 6), `they_may_ask`: the
-        tutor's likely questions each with an answer ready ({question: {text, english}, answer: {text, english}}, at most 4), and `you_ask`:
-        questions the learner asks the tutor about the tutor's own life or views ({text, english}, at most 4). Write the lines in the
+        other person's likely questions each with an answer ready ({question: {text, english}, answer: {text, english}}, at most 4), and `you_ask`:
+        questions the learner asks the other person about their own life or views ({text, english}, at most 4). Write the lines in the
         language's own script, the way a person talks, from words the learner knows (get_cram lists the cram's; check_words checks others),
         and never invent facts about their life: ask them first. A title the cram already has gets a number. Its words aren't tagged here:
         add the cram's tag to the notes it uses with manage_tags. Nothing is saved if a line is wrong; the error says what to fix."""
@@ -270,7 +271,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
 
     @server.tool(annotations=WRITE)
     async def add_cram_questions(cram: str, questions: list[str]) -> dict[str, Any]:
-        """Adds questions for the tutor to a cram (by its id or name): things to ask about the language itself, like how to say something
+        """Adds questions to ask to a cram (by its id or name): things to ask about the language itself, like how to say something
         or a grammar point, in English or the language. (A talking point's questions to ask are conversation; add those with
         add_talking_point.) One the cram already has, ignoring case and spacing, is left out and said so. Lesson mode checks them off."""
         texts = [_plain(q) for q in questions if _plain(q)]

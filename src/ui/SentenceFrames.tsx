@@ -8,7 +8,7 @@ import { failureText } from '../core/failure';
 import { retrievability } from '../core/order';
 import { isInProgress } from '../core/progress';
 import { paramsForDeck } from '../core/scheduler';
-import { framesIn, MIN_FILLERS } from '../tools/frames';
+import { categoryTag, framesIn, MIN_FILLERS } from '../tools/frames';
 import { fillersIn, frameSections, knownIn, languageOfDeck, missingByCard, SKILL_TAG, type FrameThemeSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
@@ -20,7 +20,8 @@ import { readable, space, useTheme } from './theme';
  * themes. Each theme is a skill group of its own (`frames-<theme>`), so it has its own switch, saved in the
  * collection with the other skill settings (src/anki/skillSettings.ts); it also shows how many of its frames are
  * added and running. A frame is added with the rest of the skill cards, from Skill cards. Words for frames
- * (FrameWords.tsx) says which words feed them.
+ * (FrameWords.tsx) says which words feed them. Every language deck but English reaches it (`FRAME_LANGUAGES`), so a
+ * language the app has no frames for shows New frame with a line on what a frame is: that is where its first one is written.
  */
 export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string; onWords: () => void; /** Opens the editor for a new frame of the owner's own. */ onNew: () => void; /** Opens the editor for one of the owner's frames. */ onEdit: (id: string) => void }) {
   const c = useTheme();
@@ -78,6 +79,8 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
 
   // The owner's frames in this language, which `shown` reads again on coming back from the editor.
   const mine = useMemo(() => (found ? framesIn(found.language).filter((f) => f.frame.user) : []), [found, shown, sections]);
+  // Known without reading the deck, so the screen doesn't show "no frames" while its cards load.
+  const hasFrames = useMemo(() => (found ? framesIn(found.language).length > 0 : false), [found, shown, sections]);
   const total = sections.reduce((n, s) => n + s.rows.length, 0);
   const added = sections.reduce((n, s) => n + s.added, 0);
   const running = sections.reduce((n, s) => n + s.running, 0);
@@ -86,23 +89,30 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
         {!found ? (
           <Card><Help>{"This deck's name doesn't say which language it's in. Sentence frames need a deck named after its language, e.g. Thai or Polski."}</Help></Card>
-        ) : !sections.length ? (
-          <EmptyState icon="text.bubble" title={`No sentence frames for ${found.name} yet`} />
         ) : (
           <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              <Tag text={`${total} frames`} color={c.accentInk} fill={c.accentFill} />
-              <Tag text={`${added} added`} color={c.textSecondary} fill={c.fill} />
-              <Tag text={`${running} running`} color={c.goodInk} fill={c.goodFill} />
-            </View>
-            <Section footer={<Help>{`A frame starts once you know ${MIN_FILLERS} words of a kind it takes. Words for frames shows what you have.`}</Help>}>
+            {hasFrames ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                <Tag text={`${total} frames`} color={c.accentInk} fill={c.accentFill} />
+                <Tag text={`${added} added`} color={c.textSecondary} fill={c.fill} />
+                <Tag text={`${running} running`} color={c.goodInk} fill={c.goodFill} />
+              </View>
+            ) : (
+              <EmptyState icon="text.bubble" title={`No sentence frames for ${found.name} yet`} />
+            )}
+            <Section footer={(
+              <>
+                {hasFrames ? null : <Help>{`A frame is a sentence with a gap that a word from your deck fills, e.g. "I want to go to the ___". Each time its card comes up, a different word goes in the gap. Franki has none for ${found.name}, so write your own with New frame.`}</Help>}
+                <Help>{`A frame starts once you know ${MIN_FILLERS} words of a kind it takes, each tagged with its kind, such as ${categoryTag('place')}. Words for frames shows what you have.`}</Help>
+              </>
+            )}>
               <Group>
                 <NavRow first label="Words for frames" detail="Which words each kind of frame uses" onPress={onWords} />
                 <NavRow label="New frame" detail="Add a sentence pattern of your own" icon={{ name: 'plus', color: c.accentInk }} onPress={onNew} />
               </Group>
             </Section>
             {mine.length ? (
-              <Section title="Your frames" footer={<Help>Frames you added. They are saved with your collection, so Claude can see and add them too. A new one is added to the deck with the other skill cards.</Help>}>
+              <Section title="Your frames" footer={<Help>Frames you added. They are saved with your collection, so Claude can see and add them too. A new one's card is added from Skill cards, with the Add button there. If automatic adding is on, your server adds it after your next sync.</Help>}>
                 <Group>
                   {mine.map((f, i) => <NavRow key={f.frame.id} first={i === 0} label={f.english.replace(/\{\}/, '___')} detail={f.pattern.text.replace('_', '___')} onPress={() => onEdit(f.frame.id)} />)}
                 </Group>

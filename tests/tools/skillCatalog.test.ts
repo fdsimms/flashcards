@@ -1,15 +1,65 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { LANGUAGE_ORDER } from '../../src/reader/languages';
 import { languageOfDeck } from '../../src/tools/skills';
-import { skillCatalog } from '../../src/tools/skillCatalog';
+import { frameCatalogGroups, skillCatalog } from '../../src/tools/skillCatalog';
+import { applyUserFrames, parseUserFrames } from '../../src/tools/userFrames';
 
 const FILE = join(__dirname, '..', '..', 'server', 'mcp', 'franki_mcp', 'skill_catalog.json');
 const text = () => `${JSON.stringify(skillCatalog(), null, 1)}\n`;
 
+// The frames cards the server builds are held to these (server/mcp/tests/test_skills.py runs the same file).
+const VECTORS = join(__dirname, '..', 'fixtures', 'skill-frame-vectors.json');
+
+/**
+ * Saved `frankiFrames` values, as the collection holds them: none; and a learner's own frames with every case a card's
+ * sides turn on (a language the app has no frames in, a pattern given to one of the app's frames in a language that
+ * lacks it and in place of one with its own English and slot, a title an earlier frame has, HTML to escape, English, and
+ * one the app leaves out as invalid).
+ */
+const CASES: { name: string; frames: unknown }[] = [
+  { name: 'none', frames: null },
+  {
+    name: 'learner',
+    frames: {
+      frames: [
+        {
+          id: 'u-i-often-think-of', theme: 'people', english: 'I often think of {}.', slot: ['person'], kind: 'statement',
+          patterns: { ru: { text: 'Я часто думаю о _', roman: 'Ya chasto dumayu o _' }, th: { text: 'คิดถึง_บ่อย', roman: 'khít thʉ̌ng _ bɔ̀i' } },
+        },
+        { id: 'u-can-i-have-any', theme: 'order', english: 'Can I have any {}?', slot: ['food', 'thing'], kind: 'statement', patterns: { th: { text: 'ต้องการ_', roman: 'dtɔ̂ng gaan _' } } },
+        { id: 'u-salt-and', theme: 'order', english: 'Salt & {} <please>.', slot: ['food'], kind: 'question', patterns: { pl: { text: 'Sól & _ <proszę>' }, en: { text: 'Salt & _, please.' } } },
+        { id: 'u-broken', theme: 'nope', english: 'Broken {}.', slot: ['thing'], kind: 'statement', patterns: { pl: { text: 'Zepsuty _' } } },
+      ],
+      patterns: {
+        'go-to': { ru: { text: 'Я хочу пойти в _', roman: 'Ya khochu poyti v _' } },
+        'need': { th: { text: 'อยากได้_', roman: 'yàak dâai _', english: 'I would like {}.', slot: ['food'] } },
+      },
+    },
+  },
+];
+
+const vectors = () => {
+  const out = CASES.map(({ name, frames }) => {
+    applyUserFrames(parseUserFrames(frames).frames);
+    const groups = Object.fromEntries(LANGUAGE_ORDER.map((l) => [l, frameCatalogGroups(l)]).filter(([, g]) => g.length));
+    applyUserFrames();
+    return { name, frames, groups };
+  });
+  return `${JSON.stringify({ cases: out }, null, 1)}\n`;
+};
+
 describe("the skill catalog the MCP's daily job reads", () => {
-  // `npm run catalog:skills` sets this and rewrites the file.
-  if (process.env.UPDATE_SKILL_CATALOG) it('is rewritten', () => { writeFileSync(FILE, text()); });
+  afterEach(() => applyUserFrames());
+
+  // `npm run catalog:skills` sets this and rewrites the files.
+  if (process.env.UPDATE_SKILL_CATALOG) {
+    it('is rewritten', () => {
+      writeFileSync(FILE, text());
+      writeFileSync(VECTORS, vectors());
+    });
+  }
 
   it('is the one skills.ts makes now (run `npm run catalog:skills` after changing a skill)', () => {
     expect(readFileSync(FILE, 'utf8')).toBe(text());
@@ -25,5 +75,21 @@ describe("the skill catalog the MCP's daily job reads", () => {
       const app = languageOfDeck(deck)?.language ?? null;
       expect(language, deck).toBe(app && skillCatalog().languages[app] ? app : null);
     }
+  });
+
+  it('has the frames cards skillDrafts writes, the learner\'s own included (run `npm run catalog:skills` after changing one)', () => {
+    expect(readFileSync(VECTORS, 'utf8')).toBe(vectors());
+  });
+
+  it('covers in its vectors what the learner case is there for', () => {
+    const learner = JSON.parse(vectors()).cases[1].groups;
+    const fronts = (l: string) => learner[l].flatMap((g: { notes: { front: string }[] }) => g.notes.map((n) => n.front)).join('\n');
+    expect(fronts('ru')).toContain('I often think of ___');
+    expect(fronts('ru')).toContain('I want to go to ___');
+    expect(fronts('th')).toContain('Sentence frames: Can I have any ___?');
+    expect(fronts('th')).toContain('I would like ___.');
+    expect(fronts('pl')).toContain('Salt &amp; ___ &lt;please&gt;.');
+    expect(fronts('pl')).not.toContain('Broken');
+    expect(fronts('en')).toContain('Salt &amp; ___');
   });
 });

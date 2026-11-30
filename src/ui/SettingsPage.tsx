@@ -8,7 +8,10 @@ import type { FuriganaMode } from '../core/furigana';
 import { DECK_OPTIONS_LIST, settingsPage, type SettingsPageId } from '../core/settingsPages';
 import type { Repo } from '../db/repo';
 import { Group, Help, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import type { PlanPrefs } from '../tools/plan';
+import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { useToolPref } from './tools/ToolScreen';
+import { answerTimingOn, setAnswerTimingOn } from './useAnswerTiming';
 import { StudyScreenRows } from './StudyScreenRows';
 import { reminderTime, useReminderPrefs } from './studyReminder';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
@@ -40,7 +43,7 @@ export function SettingsPage({ page, repo, readerOn, dailySummary, lessonRows, o
         {page === 'decks' ? <DeckRows repo={repo} onOpen={onOpen} /> : null}
         {page === 'read' ? <ReadRows readerOn={readerOn} dailySummary={dailySummary} onOpen={onOpen} /> : null}
         {page === 'lessons' ? lessonRows : null}
-        {page === 'practice' ? <PracticeRows onOpen={onOpen} /> : null}
+        {page === 'practice' ? <PracticeRows /> : null}
         <Group>
           <NavRow first label="All settings" detail="Every page's settings, and search" onPress={() => onOpen('/settings')} />
         </Group>
@@ -49,17 +52,30 @@ export function SettingsPage({ page, repo, readerOn, dailySummary, lessonRows, o
   );
 }
 
-function PracticeRows({ onOpen }: { onOpen: (route: string) => void }) {
+function PracticeRows() {
   const [strokes, setStrokes] = useToolPref('writingStrokes');
   return (
     <Group>
-      <NavRow first label="Daily extras" detail="Drills and a text to read, besides your cards" onPress={() => onOpen('/extras')} />
-      <SwitchRow label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
+      <SwitchRow first label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
     </Group>
   );
 }
 
+/** Today's plan's saved choices, read again when they change, for its row. */
+function usePlanPrefs(): PlanPrefs | undefined {
+  const [prefs, setPrefs] = useState<PlanPrefs>();
+  useEffect(() => {
+    let live = true;
+    const read = () => loadPlan().then((p) => { if (live) setPrefs(p.prefs); });
+    void read();
+    const stop = subscribePlan(read);
+    return () => { live = false; stop(); };
+  }, []);
+  return prefs;
+}
+
 function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
+  const plan = usePlanPrefs();
   const reminder = useReminderPrefs();
   const vacation = useVacationPrefs();
   const { today } = useStudyToday();
@@ -67,6 +83,12 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
     <Group>
       <NavRow
         first
+        label="Today's plan"
+        loading={!plan}
+        detail={!plan ? undefined : plan.on ? `${plan.minutes} minutes a day` : 'Off. A few things for the day at the top of Today'}
+        onPress={() => onOpen('/today-plan')}
+      />
+      <NavRow
         label="Study reminder"
         loading={!reminder}
         detail={!reminder ? undefined : reminder.on ? `Every day at ${reminderTime(reminder)}` : 'Off. A notification each day with how many cards are waiting'}
@@ -83,6 +105,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
   const [hook, setHook] = useState<boolean>();
   const [senseCount, setSenseCount] = useState<boolean>();
   const [thaiSize, setThaiSize] = useState<ThaiTextSize>();
+  const [timing, setTiming] = useState(answerTimingOn);
   const [furigana, setFurigana] = useState<FuriganaMode>();
   // Read each time the page shows: they're changed on screens over this one.
   useFocusEffect(useCallback(() => {
@@ -144,6 +167,11 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
           <NavRow first label="Check Database" detail="Find and fix problems in the Anki collection" onPress={() => onOpen('/check-database')} />
           <NavRow label="Check Media" detail="Images and sounds no note uses, and ones notes use that are missing" onPress={() => onOpen('/check-media')} />
           <NavRow label="Empty Cards" detail="Cards whose front would show nothing" onPress={() => onOpen('/empty-cards')} />
+        </Group>
+      </Section>
+      <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Stays on until Franki is closed.</Help>}>
+        <Group>
+          <SwitchRow first label="Show answer timing" value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
         </Group>
       </Section>
     </>

@@ -210,21 +210,6 @@ def test_a_text_keeps_each_lines_register_and_an_older_one_has_none(conn) -> Non
     assert old is not None and old.lines == (Line("A", "ฉัน", "I.", False, ""),)
 
 
-def test_a_naturalness_answer_is_kept_per_line(conn) -> None:  # type: ignore[no-untyped-def]
-    from test_generator import GOOD, MANGO, ScriptedModel, run
-
-    from franki_reader.generator import TextRequest
-    from franki_reader.store import get_naturalness, save_naturalness
-
-    generated = run(ScriptedModel(GOOD), TextRequest("food", (MANGO,)))
-    text_id = save_text(conn, add_topic(conn, "food", NOW).id, generated, [], 0.95, NOW)
-    answer = {"verdict": "stiff", "reason": "Too written.", "alternative": "ฉัน กิน"}
-    assert get_naturalness(conn, text_id, 0) is None
-    save_naturalness(conn, text_id, 0, answer, NOW, 0.01)
-    assert get_naturalness(conn, text_id, 0) == answer
-    assert get_naturalness(conn, text_id, 1) is None
-
-
 def test_a_text_keeps_its_speakers_characters(conn) -> None:  # type: ignore[no-untyped-def]
     from test_generator import GOOD, MANGO, ScriptedModel, run
 
@@ -501,3 +486,51 @@ def test_titles_kept_with_line_markup_are_cleaned_when_the_store_opens(tmp_path)
     reopened = connect(path)
     titles = {i: get_text(reopened, i).title for i in (thai, german, clean)}  # type: ignore[union-attr]
     assert titles == {thai: "ทางป่า", german: "Im Wald", clean: "At the stall"}
+
+
+def test_texts_written_unasked_are_taken_off_the_shelf_once(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The shelf holds only texts asked for: the ones the old automatic top-up left waiting are
+    skipped once, on the first connect after the change, and nothing asked for is touched."""
+    from scripted import GOOD
+
+    from franki_reader.coverage import check
+    from franki_reader.generator import Generated, Line
+    from franki_reader.lexicon import lexicon_from
+
+    path = tmp_path / "reader.db"
+    first = connect(path)
+    topic = add_topic(first, "Food", NOW)
+    lines = tuple(Line(ln["speaker"], ln["text"], ln["english"]) for ln in GOOD["lines"])
+    generated = Generated(
+        "t", lines, {}, check([ln.text for ln in lines], lexicon_from(OLD)), 1, True, ()
+    )
+    ids = {
+        reason: save_text(first, topic.id, generated, [], 0.95, NOW, reason=reason)
+        for reason in ("liked", "due", "new", "", "asked", "own")
+    }
+    read = save_text(first, topic.id, generated, [], 0.95, NOW, status="read", reason="due")
+    # As a database from before the change: the step hasn't run on it yet.
+    with first:
+        first.execute("DELETE FROM meta WHERE key = 'unasked_texts_skipped'")
+    first.close()
+
+    again = connect(path)
+    status = {reason: _status(again, text_id) for reason, text_id in ids.items()}
+    assert status == {
+        "liked": "skipped",
+        "due": "skipped",
+        "new": "skipped",
+        "": "skipped",
+        "asked": "ready",
+        "own": "ready",
+    }
+    assert _status(again, read) == "read"
+
+    # Once only: a text written unasked later (none is, now) isn't skipped by the next connect.
+    later = save_text(again, topic.id, generated, [], 0.95, NOW, reason="new")
+    again.close()
+    assert _status(connect(path), later) == "ready"
+
+
+def _status(conn, text_id: int) -> str:  # type: ignore[no-untyped-def]
+    return str(conn.execute("SELECT status FROM texts WHERE id = ?", (text_id,)).fetchone()[0])

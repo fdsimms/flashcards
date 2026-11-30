@@ -11,7 +11,7 @@ import { RuleLine, Status } from './ToolScreen';
 
 /**
  * Which word fits' pieces (src/tools/contrasts.ts), shared by its skill card in Review (SkillDrill.tsx)
- * and the Practice tool (ContrastTool.tsx): the sentence with its gap, and the set's words to pick from.
+ * and Similar words' In a sentence on the Practice tab (SentenceMode.tsx): the sentence with its gap, and the set's words to pick from.
  */
 
 /** The verdict after a pick: Right, or which word it was. A pick from a few words is right or it isn't, so never "Not quite". */

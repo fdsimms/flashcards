@@ -5,7 +5,7 @@ import { MONEY_MAXES, type MoneyMax } from './money';
 import { COUNT_MAXES, COUNT_MODES, type CountMax, type CountMode } from './counting';
 import { ANSWER_MODES, type AnswerMode } from './listen';
 import { NUMBER_KINDS, type NumberKind } from './number';
-import { MIXUP_MODES, type MixupMode } from './mixups';
+import { SIMILAR_MODES, type SimilarMode } from './mixups';
 import { SCRIPT_MODES, type ScriptMode } from './script';
 import { MINUTE_STEPS, type MinuteStep } from './time';
 import { WRITING_KINDS, WRITING_MODES, WRITING_STYLES, type WritingKind, type WritingMode, type WritingStyle } from './writing';
@@ -42,8 +42,8 @@ export interface ToolPrefs {
   countMax: CountMax;
   /** Reading the script: read a word aloud, or (Thai) name a syllable's tone, a consonant's class or a vowel's length. */
   scriptMode: ScriptMode;
-  /** Similar words: told apart by meaning or by ear. */
-  mixupMode: MixupMode;
+  /** Similar words: told apart by meaning, by ear, among your pairs, or in a sentence. */
+  mixupMode: SimilarMode;
   /** Writing by hand: over the answer shown faintly or in an empty box, and letters, words or (Japanese) kanji. */
   writingMode: WritingMode;
   writingKind: WritingKind;
@@ -84,7 +84,7 @@ export function parseToolPrefs(raw: string | null): ToolPrefs {
     countMode: COUNT_MODES.find((m) => m === saved.countMode) ?? DEFAULT_TOOL_PREFS.countMode,
     countMax: COUNT_MAXES.find((m) => m === saved.countMax) ?? DEFAULT_TOOL_PREFS.countMax,
     scriptMode: SCRIPT_MODES.find((m) => m === saved.scriptMode) ?? DEFAULT_TOOL_PREFS.scriptMode,
-    mixupMode: MIXUP_MODES.find((m) => m === saved.mixupMode) ?? DEFAULT_TOOL_PREFS.mixupMode,
+    mixupMode: SIMILAR_MODES.find((m) => m === saved.mixupMode) ?? DEFAULT_TOOL_PREFS.mixupMode,
     writingMode: WRITING_MODES.find((m) => m === saved.writingMode) ?? DEFAULT_TOOL_PREFS.writingMode,
     writingKind: WRITING_KINDS.find((k) => k === saved.writingKind) ?? DEFAULT_TOOL_PREFS.writingKind,
     writingStyle: WRITING_STYLES.find((s) => s === saved.writingStyle) ?? DEFAULT_TOOL_PREFS.writingStyle,

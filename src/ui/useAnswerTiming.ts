@@ -1,8 +1,16 @@
 import { useCallback, useRef, useState } from 'react';
 import { timingLine, withSample, type AnswerTiming } from '../core/answerTiming';
 
-// A diagnostic, turned on from Review's ⋯ menu: it stays on until the app is closed, across decks.
+// A diagnostic, turned on from Settings, Decks and cards: it stays on until the app is closed, across decks.
 let timingOn = false;
+
+/** Whether answer timing is on, for its switch in Settings. */
+export const answerTimingOn = (): boolean => timingOn;
+
+/** Turns answer timing on or off; Review reads it each time it opens. */
+export function setAnswerTimingOn(on: boolean): void {
+  timingOn = on;
+}
 
 /**
  * Review's answer timing (src/core/answerTiming.ts): `revealPressed` and `revealShown` around Show
@@ -10,7 +18,7 @@ let timingOn = false;
  * nothing here sets state until a step is known, so the answer itself isn't slowed by it.
  */
 export function useAnswerTiming() {
-  const [on, setOn] = useState(timingOn);
+  const [on] = useState(timingOn);
   const [latest, setLatest] = useState<AnswerTiming>();
   const [recent, setRecent] = useState<number[]>([]);
   // The last flip, kept until the next one: it happens before the answer, so it isn't part of a sample.
@@ -19,15 +27,6 @@ export function useAnswerTiming() {
   // The answer being timed: when its button was pressed, the showing it was pressed on, and what's known so far.
   const sample = useRef<{ at: number; from: string; timing: AnswerTiming } | null>(null);
 
-  const toggle = useCallback(() => {
-    timingOn = !timingOn;
-    setOn(timingOn);
-    sample.current = null;
-    setLatest(undefined);
-    setRecent([]);
-    setFlip(undefined);
-    flipAt.current = null;
-  }, []);
 
   /** Show answer was pressed (or the card tapped). */
   const revealPressed = useCallback(() => {
@@ -82,5 +81,5 @@ export function useAnswerTiming() {
   }, []);
 
   const withFlip = flip === undefined ? latest : { ...latest, flip };
-  return { on, toggle, revealPressed, revealShown, pressed, shown, queueTook, flush, saved, line: on ? timingLine(withFlip, recent) : null };
+  return { on, revealPressed, revealShown, pressed, shown, queueTook, flush, saved, line: on ? timingLine(withFlip, recent) : null };
 }

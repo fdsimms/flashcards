@@ -115,12 +115,17 @@ export function shelfCards(shelf: Pick<Shelf, 'story' | 'texts' | 'own'>): Shelf
  * What to do after reading the shelf: the texts on it not kept yet (or kept only in part) to
  * download, in shelf order, and the kept texts of that language that have left it (read, or
  * removed) to delete. Texts of other languages are left alone: this shelf says nothing about them.
+ * A video's or an episode's text isn't kept: Watch plays YouTube's player or the show's own audio,
+ * which need the connection anyway, so a kept copy would only mark it "On this iPhone" when it
+ * can't be played there. Fetch and drop both go by `playOrder`, which leaves those out, so the
+ * two agree (fetching from every card while dropping by `playOrder` downloaded and deleted such a
+ * text again each time the shelf was read).
  */
 export function planTexts(shelf: Shelf, index: Pick<DownloadIndex, 'texts'>): { fetch: ShelfText[]; drop: number[] } {
   const on = new Set(playOrder(shelf));
   const complete = new Set(index.texts.filter((t) => t.complete).map((t) => t.id));
   return {
-    fetch: shelfCards(shelf).filter((t) => !complete.has(t.id)),
+    fetch: shelfCards(shelf).filter((t) => on.has(t.id) && !complete.has(t.id)),
     drop: index.texts.filter((t) => !t.past && t.language === shelf.language && !on.has(t.id)).map((t) => t.id),
   };
 }

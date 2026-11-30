@@ -5,7 +5,7 @@ import { inDeck, meaningOf } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { Icon, Tappable } from '../kit';
 import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
-import { RegisterChip } from './ReaderNatural';
+import { RegisterChip } from './RegisterChip';
 
 /**
  * The small notes the gloss popover keeps out of its text: a tooltip that opens on a tap (where a

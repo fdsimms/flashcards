@@ -608,6 +608,17 @@ export function earlierDeckToStudy(rows: DeckRow[], collapsed: Set<string>, deck
 }
 
 /**
+ * The deck list's rows with WaniKani as one more top-level deck, its reviews due and its lessons
+ * new, as Today's header counts it: for what counts everything waiting away from Today (the study
+ * reminder, the icon's badge, dundundun's counts). Null counts (WaniKani off, or not read yet) add nothing.
+ */
+export function withWaniKaniRow(rows: DeckRow[], wanikani: { reviews: number; lessons: number } | null): DeckRow[] {
+  if (!wanikani) return rows;
+  const { reviews: due, lessons: fresh } = wanikani;
+  return [...rows, { deck: 'WaniKani', name: 'WaniKani', depth: 0, due, fresh, total: due + fresh, unstudied: fresh }];
+}
+
+/**
  * What's waiting across the whole deck list. A top-level row's counts already include its
  * subdecks, so adding every row would count a subdeck's cards twice: only the top ones are summed.
  */

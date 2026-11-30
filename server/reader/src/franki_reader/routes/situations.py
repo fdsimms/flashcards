@@ -44,7 +44,7 @@ class SituationIn(BaseModel):
     # Words from a cram being rehearsed, each "word (meaning)", for the other person to work in.
     words: list[str] = Field(default_factory=list, max_length=situations.MAX_REHEARSAL_WORDS)
     # What the learner prepared for a cram's lesson (its talking points), each a short labeled line
-    # ("You ask: ...", "They may ask you: ...", "Your story: ..."), for their tutor to steer by.
+    # ("You ask: ...", "They may ask you: ...", "Your story: ..."), for the other person to steer by.
     prepared: list[str] = Field(default_factory=list, max_length=situations.MAX_PREPARED)
     roles: SituationRoles | None = None
     lines: list[SituationLine] = Field(default_factory=list, max_length=situations.MAX_LINES)
@@ -54,7 +54,8 @@ class SituationIn(BaseModel):
     # How casual or formal the other person's lines are; the Settings default when left out.
     # Named `register_level` because a pydantic model has a `register` of its own (ABCMeta's).
     register_level: Register | None = Field(default=None, alias="register")
-    # "tutor": the other person is the learner's own tutor in a lesson; left out, whoever the scene calls for.
+    # "tutor": the other person is the one the learner is talking with about the scene (the name is the API's,
+    # from when a cram was for a tutor lesson); left out, whoever the scene calls for.
     partner: Literal["tutor"] | None = None
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
     # audio lessons use. The learner's own lines are judged and corrected as that speaker's.

@@ -21,7 +21,8 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { SLOT_MARK } from './userFrames';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -106,6 +107,9 @@ export const CONTRAST_STEPS: ContrastStep[] = (Object.entries(CONTRAST_SETS) as 
   selfCheck: 'Say a sentence aloud with each word, then check it against the rules on the back.',
 })));
 
+/** What a frames card asks of the learner, with the label of the first kind of word its slot takes (`CATEGORY_LABELS`). */
+export const frameSelfCheck = (category: string): string => `Say it aloud with three different ${category} words from your deck.`;
+
 /**
  * Frames: a step per frame a language says, each independent (none waits on another), in the order of `FRAMES`. A step's
  * title is its card's front, which Anki and the MCP match a card by, so no two in a language may share one: the slot's
@@ -115,8 +119,8 @@ export const CONTRAST_STEPS: ContrastStep[] = (Object.entries(CONTRAST_SETS) as 
 const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => {
   const taken = new Set<string>();
   return framesIn(language).map((saying): FramesStep => {
-    const bare = saying.english.replace(ENGLISH_SLOT, '___');
-    const title = taken.has(bare) ? saying.english.replace('{}', '___') : bare;
+    const bare = saying.english.replace(ENGLISH_SLOT, SLOT_MARK);
+    const title = taken.has(bare) ? saying.english.replace('{}', SLOT_MARK) : bare;
     taken.add(title);
     return {
       id: `${FRAMES_STEP_PREFIX}${language}-${saying.frame.id}`,
@@ -125,7 +129,7 @@ const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language
       frame: saying.frame.id,
       theme: saying.frame.theme,
       title,
-      selfCheck: `Say it aloud with three different ${CATEGORY_LABELS[saying.slot[0]]} words from your deck.`,
+      selfCheck: frameSelfCheck(CATEGORY_LABELS[saying.slot[0]]),
     };
   });
 });
@@ -530,6 +534,25 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   return out;
 }
 
+/**
+ * The languages whose Skill cards offer Sentence frames: every app language but English, which the frames are asked in.
+ * A language the app has no patterns for (Russian, Greek) starts with none, and the learner writes their own
+ * (New frame, on the Sentence frames screen), or Claude does (add_frames); their cards are added like the app's, with
+ * Add now or by the server's automatic adding. English still gets the screen where it has a frame (one added through the MCP).
+ */
+export const FRAME_LANGUAGES: readonly Language[] = LANGUAGE_ORDER.filter((l) => l !== 'en');
+
+/** What the Sentence frames row says for a language with no frames yet. */
+export const FRAMES_NONE = 'None yet';
+
+/** What Skill cards' Sentence frames row says for a language ("12 frames in 3 themes", or `FRAMES_NONE`); undefined where it has no row. */
+export function framesRowDetail(language: Language): string | undefined {
+  const themes = skillGroups(language).filter((g) => frameGroupTheme(g.id));
+  if (!themes.length) return FRAME_LANGUAGES.includes(language) ? FRAMES_NONE : undefined;
+  const n = themes.reduce((sum, g) => sum + g.count, 0);
+  return `${n} ${n === 1 ? 'frame' : 'frames'} in ${themes.length} ${themes.length === 1 ? 'theme' : 'themes'}`;
+}
+
 export interface SkillDraft {
   fields: { Front: string; Back: string };
   tags: string[];
@@ -561,8 +584,22 @@ function frameRules(step: DrillStep): string {
   if (step.group !== 'frames') return '';
   const s = step as FramesStep;
   const saying = frameSaying(s.language, s.frame);
-  return saying ? `<div><b>${esc(saying.pattern.text.replace('_', '___'))}</b>${saying.pattern.roman ? ` (${esc(saying.pattern.roman.replace('_', '___'))})` : ''}</div>` : '';
+  return saying ? patternRules(saying.pattern.text, saying.pattern.roman) : '';
 }
+
+/** A pattern and its romanization, the gap shown as ___, for a frames card's back. */
+export const patternRules = (text: string, roman: string | undefined): string =>
+  `<div><b>${esc(text.replace(GAP, SLOT_MARK))}</b>${roman ? ` (${esc(roman.replace(GAP, SLOT_MARK))})` : ''}</div>`;
+
+/**
+ * A drill card's two sides. The language leads the front, so the same step for two languages isn't the same first field.
+ * skillCatalog.ts writes the frames card's sides out of these for the server, which builds the learner's frames' cards.
+ */
+export const drillFront = (languageName: string, groupTitle: string, title: string, selfCheck: string): string =>
+  `<div><b>${esc(languageName)} · ${esc(groupTitle)}: ${esc(title)}</b></div><div>${esc(selfCheck)}</div>`;
+export const drillBack = (rules: string): string => `${rules}<div>Rate how it went. In Franki this card is a short drill.</div>`;
+/** A drill card's tags: what it is, which step, and which language. */
+export const drillTags = (stepId: string, language: string): string[] => [SKILL_TAG, `${SKILL_DRILL_TAG}${stepId}`, `${SKILL_TAG}::lang::${language}`];
 
 /** The notes adding `groups` in `language` writes, in order. */
 export function skillDrafts(language: Language, languageName: string, groups: SkillGroup[]): SkillDraft[] {
@@ -637,12 +674,8 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
     if (!hasDrills(drillGroup, language)) continue;
     for (const step of DRILL_STEPS.filter((s) => s.group === drillGroup && stepIn(s, language) && (!theme || (s as FramesStep).theme === theme))) {
       drafts.push({
-        fields: {
-          // The language leads, so the same step for two languages isn't the same first field.
-          Front: `<div><b>${esc(languageName)} · ${esc(GROUP_TITLES[drillGroup])}: ${esc(step.title)}</b></div><div>${esc(step.selfCheck)}</div>`,
-          Back: `${contrastRules(step)}${frameRules(step)}<div>Rate how it went. In Franki this card is a short drill.</div>`,
-        },
-        tags: [SKILL_TAG, `${SKILL_DRILL_TAG}${step.id}`, lang],
+        fields: { Front: drillFront(languageName, GROUP_TITLES[drillGroup], step.title, step.selfCheck), Back: drillBack(`${contrastRules(step)}${frameRules(step)}`) },
+        tags: drillTags(step.id, language),
         suspended: stepWaits(step, language),
       });
     }

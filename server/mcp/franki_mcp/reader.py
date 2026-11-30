@@ -166,7 +166,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         choices, the model that wrote it, and every reading (rating, words the reader flagged,
         time). `asked` is everything Claude answered when the owner asked about a line, by line
         (`line`, the index in `lines`) and `kind`: "explain" (Explain, with `version` and
-        `points`), "natural" (Does this sound natural?, `answer`), "phrase" (a selected phrase's
+        `points`), "phrase" (a selected phrase's
         explanation, `phrase`, `answer`), "phrase_chat" (the questions asked about a phrase and
         the answers, `turns`, kept only for a couple of hours) and "form" (why a word has its form,
         `word`, `answer`). Works for skipped texts and dropped drafts too (`dropped_for`, as in
@@ -202,7 +202,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
 
     @server.tool(annotations=READ)
     async def list_audio_lessons(language: str | None = None, days: int | None = None, limit: int = 50) -> dict[str, Any]:
-        """Read & Listen's audio lessons (Practice, Lessons: a dialogue and a few phrases Claude
+        """Read & Listen's audio lessons (the Lessons tab: a dialogue and a few phrases Claude
         wrote, taught by a narrator and recorded), newest first, for review, as `lessons`, of every
         state: "making", "ready" or "failed" (with the reason in `error`). `language` is a code,
         `days` keeps those made in the last that many days, `limit` is 1 to 200. Each has `id`,

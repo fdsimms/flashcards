@@ -6,9 +6,10 @@ import { nextQuestion, noRetries, queueMiss, type Retries } from '../../tools/re
  * ref, not state: nothing on screen shows the queue, and a mark and the next question come in
  * the same tap, so the second has to see what the first queued. `scope` is what the questions are
  * asked in (the language, the mode); a question missed in one isn't handed back in another.
+ * `start` is a queue kept from before (`kept`), for a screen that picks up where it was.
  */
-export function useRetries<T>() {
-  const held = useRef<Retries<T>>(noRetries());
+export function useRetries<T>(start?: Retries<T>) {
+  const held = useRef<Retries<T>>(start ?? noRetries());
   return useMemo(() => ({
     /** A miss of `item`, which `key` tells from other questions. */
     missed: (scope: string, key: string, item: T) => { held.current = queueMiss(held.current, scope, key, item); },
@@ -18,5 +19,7 @@ export function useRetries<T>() {
       held.current = retries;
       return item;
     },
+    /** The queue as it is, to keep for later (`start`). */
+    kept: (): Retries<T> => held.current,
   }), []);
 }

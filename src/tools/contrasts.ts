@@ -11,8 +11,8 @@ import { knownAmong } from './knownWords';
  * hand-written sentences that only one of them fits. A sentence is shown with a gap, the set's words
  * are the choices, and the answer shows the sentence filled in with the rule for the word that fits.
  * Asked in two places: a skill card per set in Review (src/tools/skills.ts, the `contrast` drill
- * group), which waits until the deck knows the set's words, and the Practice tab's Which word fits
- * (src/ui/tools/ContrastTool.tsx), which offers a set once its words are studied. Like every tool it
+ * group), which waits until the deck knows the set's words, and the Practice tab's Similar words, in
+ * its In a sentence mode (src/ui/tools/SentenceMode.tsx), which offers a set once its words are studied. Like every tool it
  * never grades a card: in Review the learner's tap on a rating does. Pure.
  *
  * The sets are written by hand per language (thai/contrasts.ts), so a sentence can be checked by a
@@ -63,7 +63,7 @@ export interface ContrastSet {
 /** How a set's skill step id starts (`contrast-th-jon`), in src/tools/skills.ts. */
 export const CONTRAST_STEP_PREFIX = 'contrast-';
 
-/** Each language's sets. A language with none has no Which word fits. */
+/** Each language's sets. A language with none has no Which word fits cards, and Similar words' In a sentence is off in it. */
 export const CONTRAST_SETS: Partial<Record<Language, readonly ContrastSet[]>> = { th: THAI_CONTRASTS, de: GERMAN_CONTRASTS, fr: FRENCH_CONTRASTS, el: GREEK_CONTRASTS, pl: POLISH_CONTRASTS };
 
 export const contrastSetsFor = (language: Language): readonly ContrastSet[] => CONTRAST_SETS[language] ?? [];

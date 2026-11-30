@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backupFileName, NotABackupError, restorePlan, oldestAdded } from '../../src/db/backup';
+import { backupFileName, NotABackupError, restorePlan, restoresSetting, oldestAdded } from '../../src/db/backup';
 
 const current = new Map([
   ['notes', ['id', 'deck', 'model', 'fields', 'tags']],
@@ -144,5 +144,19 @@ describe('oldestAdded', () => {
     expect(oldestAdded([0, 300, 100, 0])).toBe(100);
     expect(oldestAdded([0, 0])).toBe(0);
     expect(oldestAdded([])).toBe(0);
+  });
+});
+
+describe('restoresSetting', () => {
+  it('puts back the preferences and the collection\'s own settings', () => {
+    for (const key of ['answer_buttons', 'gestures', 'voices', 'app_font', 'furigana', 'collection_settings', 'anki_last_sent_revlog_id', 'anki_last_sent_at']) {
+      expect(restoresSetting(key)).toBe(true);
+    }
+  });
+
+  it('keeps this phone\'s sync, its last backup and its cached deck list', () => {
+    for (const key of ['sync_enabled', 'sync_server', 'sync_user', 'sync_last_at', 'sync_media_usn', 'last_backup_at', 'last_backup_info', 'deck_list_snapshot']) {
+      expect(restoresSetting(key)).toBe(false);
+    }
   });
 });

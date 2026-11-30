@@ -217,15 +217,6 @@ test('the kept conversation about a phrase is read by its line and phrase', asyn
   expect(calls[0].url).toBe(`https://x/reader/api/texts/3/lines/1/ask?phrase=${encodeURIComponent('คน หนึ่ง')}`);
 });
 
-test('a naturalness check is asked of the line and comes back as the server sent it', async () => {
-  const answer = { verdict: 'stiff', reason: 'Too written.', alternative: 'Pourquoi tu regardes ça ?' };
-  const { impl, calls } = fakeFetch(json(answer));
-  const got = await createApi('https://x/reader', 'p', impl).checkNatural(3, 1);
-  expect(calls[0].url).toBe('https://x/reader/api/texts/3/lines/1/natural');
-  expect(calls[0].init.method).toBe('POST');
-  expect(got).toEqual(answer);
-});
-
 test('the deck list totals are put to the counts route', async () => {
   const { impl, calls } = fakeFetch(new Response(null, { status: 204 }));
   await createApi('https://x', 'p', impl).reportCounts({ due: 12, new: 8 });
@@ -243,18 +234,14 @@ test('the open crams are put to the crams route, as a list under `crams`', async
   expect(JSON.parse(calls[0].init.body as string)).toEqual({ crams: [cram] });
 });
 
-test("the owner's writing is posted to be checked, and a retelling to its text", async () => {
-  const answer = { verdict: 'almost', corrected: 'Potrzebuję narzędzia.', english: 'I need a tool.', notes: ['Genitive.'], used_word: true };
+test("the owner's writing is posted to be checked", async () => {
+  const answer = { verdict: 'almost', corrected: 'Potrzebuję narzędzia.', english: 'I need a tool.', notes: ['Genitive.'] };
   const { impl, calls } = fakeFetch(json(answer));
   const api = createApi('https://x/reader', 'p', impl);
-  const request = { kind: 'sentence' as const, language: 'pl' as const, attempt: 'Potrzebuję narzędzie.', word: 'narzędzie', meaning: 'tool' };
+  const request = { kind: 'translate' as const, language: 'pl' as const, attempt: 'Potrzebuję narzędzie.', english: 'I need a tool.', reference: 'Potrzebuję narzędzia.' };
   expect(await api.checkWriting(request)).toEqual(answer);
   expect(calls[0].url).toBe('https://x/reader/api/production/check');
   expect(JSON.parse(String(calls[0].init.body))).toEqual(request);
-  const retold = fakeFetch(json({ ...answer, words: [], left_out: '' }));
-  await createApi('https://x/reader', 'p', retold.impl).retell(7, 'Marta perdió su perro.');
-  expect(retold.calls[0].url).toBe('https://x/reader/api/texts/7/retell');
-  expect(JSON.parse(String(retold.calls[0].init.body))).toEqual({ attempt: 'Marta perdió su perro.' });
 });
 
 test('sentences are asked for by language and count', async () => {

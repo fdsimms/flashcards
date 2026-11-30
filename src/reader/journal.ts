@@ -3,6 +3,7 @@
 // screens decide, pure so it's tested: the first try's marks, the headline, which practice a kind of
 // mistake offers, and the entries held on the phone while the server can't be reached. Nothing here grades
 // a card or writes a note.
+import { studyDayStart } from '../core/day';
 import type { JournalCheck, JournalEntry, JournalKind, JournalSentence, Language } from './api';
 
 /** The longest entry the server checks (journal.py, `MAX_ENTRY`). */
@@ -89,6 +90,20 @@ export const asksAnotherTry = (entry: Pick<JournalEntry, 'tries' | 'check'>): bo
 export function kindPractice(kind: Pick<JournalKind, 'group' | 'point'>, caseLanguages: readonly Language[], language: Language): 'cases' | 'point' | null {
   if (kind.group.startsWith('case:') && caseLanguages.includes(language)) return 'cases';
   return kind.point ? 'point' : null;
+}
+
+/**
+ * When an entry was written, as the journal's list says it: Today, Yesterday, a weekday this week,
+ * else the date. Counted in study days (src/core/day.ts), so an entry written at 1 AM with a 4 AM
+ * day start is still the day before's, as everything else in the app counts it.
+ */
+export function writtenWhen(at: string, now: Date, dayStartsAtHour: number): string {
+  const day = studyDayStart(new Date(at), dayStartsAtHour);
+  const days = Math.round((studyDayStart(now, dayStartsAtHour).getTime() - day.getTime()) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return day.toLocaleDateString('en-US', { weekday: 'long' });
+  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 /** A first line for the list of entries: the start of the entry, on one line. */

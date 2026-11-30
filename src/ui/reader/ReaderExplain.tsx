@@ -9,16 +9,13 @@ import { grammarTag } from '../grammarTag';
 import { HeaderAction, Tappable, ErrorNote, Segments, Tag } from '../kit';
 import { MakingBody } from '../MakingCard';
 import { haptic } from '../haptics';
-import { NaturalPill, NaturalResult, useNaturalCheck } from './ReaderNatural';
 import { hairline, radius, space, type, useTheme, smooth } from '../theme';
 
 /**
  * A line's explanation, opened under it by the reader's explain button. It asks the server when it
  * mounts (the server writes it once and keeps it, so opening a line again costs nothing), and
  * "Explain more simply" asks for the plainer version. Under it, the grammar points the server found
- * in the line (docs/grammar.md, step 3). Beside "Explain more simply", "Does this sound natural?" asks
- * Claude whether a native speaker would say the line (ReaderNatural.tsx). Nothing here grades a
- * word or touches a card.
+ * in the line (docs/grammar.md, step 3). Nothing here grades a word or touches a card.
  * `grammarChosen` is what the reader has seen chosen this session, here or in a word's popover.
  */
 export function LineExplanation({ api, textId, line, grammarChosen, onGrammarChosen, onOpenGrammar }: {
@@ -35,7 +32,6 @@ export function LineExplanation({ api, textId, line, grammarChosen, onGrammarCho
   const [points, setPoints] = useState<ExplainPoint[] | null>(null);
   const [grammar, setGrammar] = useState<LineGrammar[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const natural = useNaturalCheck(api, textId, line);
   // Counts requests, so an answer that arrives after a newer one was asked for (or after closing) is dropped.
   const latest = useRef(0);
 
@@ -86,9 +82,7 @@ export function LineExplanation({ api, textId, line, grammarChosen, onGrammarCho
                 <Text style={{ ...type.footnote, color: c.text }}>Explain more simply</Text>
               </Tappable>
             )}
-            <NaturalPill {...natural} />
           </View>
-          <NaturalResult {...natural} />
           <GrammarInLine api={api} grammar={grammar} chosen={grammarChosen} onChosen={onGrammarChosen} onOpen={onOpenGrammar} />
         </>
       )}

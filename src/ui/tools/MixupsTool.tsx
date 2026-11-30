@@ -5,7 +5,7 @@ import { failureText } from '../../core/failure';
 import { hasThai, japaneseFont, romanLanguage, thaiTextStyle } from '../../core/script';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { MIXUP_MODES, mixupQuestion, mixupSet, nextMixup, type MixupMode, type MixupQuestion, type MixupSet, type MixupWord } from '../../tools/mixups';
+import { mixupQuestion, mixupSet, nextMixup, SIMILAR_MODES, similarModeIn, type MixupQuestion, type MixupSet, type MixupWord, type SimilarMode } from '../../tools/mixups';
 import { haptic } from '../haptics';
 import { answerLook, type AnswerState, Button, Card, ErrorNote, Help, Icon, Loading, Tappable } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -15,10 +15,11 @@ import { useWordAudio } from '../useWordAudio';
 import type { ToolScreenProps } from './index';
 import { ListenPrompt, PracticeCard } from './PracticeCard';
 import { PlayButton, Status, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
+import { SentenceMode } from './SentenceMode';
 import { useRetries } from './useRetries';
 
-/** The three ways, in the header's menu. */
-const MODES: { value: MixupMode; label: string }[] = [{ value: 'meaning', label: 'By meaning' }, { value: 'ear', label: 'By ear' }, { value: 'pairs', label: 'Your pairs' }];
+/** The four ways, in the header's menu. */
+const MODES: { value: SimilarMode; label: string }[] = [{ value: 'meaning', label: 'By meaning' }, { value: 'ear', label: 'By ear' }, { value: 'pairs', label: 'Your pairs' }, { value: 'sentence', label: 'In a sentence' }];
 
 /** A word's romanization (or reading) and meaning as one string, for the spoken label; shown on separate lines. */
 const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(' · ');
@@ -28,7 +29,8 @@ const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(' · 
  * the choices are footer buttons, and Tell them apart is in the header's menu. A meaning and the word for it among its look-alikes or the
  * words linked to it as ones you mix up, or a word played and which of its sound-alikes it was.
  * Opened from Review's session end with the words just missed (`notes`, a JSON list of note ids, and `mode`), it asks those first. A miss
- * comes back a few questions later. Nothing here grades a card.
+ * comes back a few questions later. In a sentence, the fourth mode, is Which word fits' sentences (SentenceMode.tsx), off in the
+ * menu for a language with no sets; a link to the old `contrast` tool opens it (tools.ts, `toolLink`). Nothing here grades a card.
  */
 export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
@@ -38,7 +40,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const opened = useMemo(() => {
     let focus: string[] = [];
     try { focus = JSON.parse(params.notes ?? '[]') as string[]; } catch { /* none */ }
-    const mode = MIXUP_MODES.find((m) => m === params.mode);
+    const mode = SIMILAR_MODES.find((m) => m === params.mode);
     const language = tool.languages.find((l) => l === params.language);
     return { focus, mode, language };
   }, [params.notes, params.mode, params.language, tool.languages]);
@@ -70,6 +72,8 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const scope = `${language}|${mode}`;
 
   const ask = (s: MixupSet, current: string | undefined) => {
+    // In a sentence asks its own questions (SentenceMode).
+    if (mode === 'sentence') return;
     const draw = () => nextMixup(s, mode, language, focus, asked.current, Math.random);
     const id = retries.next(scope, current, draw) ?? draw();
     const q = id ? mixupQuestion(s, mode, id, Math.random) : undefined;
@@ -148,22 +152,31 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
     footer = <View />;
   }
 
+  const onLanguage = (l: Language) => { setLanguage(l); setOverride((o) => ({ ...o, language: undefined })); };
+  const menu = [
+    <Stack.Toolbar.Menu key="1" inline title="Tell them apart">
+      {MODES.map((m) => {
+        // In a sentence is off in a language with no sets, saying why, as a menu's unavailable action is.
+        const off = !similarModeIn(m.value, language);
+        return <Stack.Toolbar.MenuAction key={m.value} isOn={m.value === mode} disabled={off} subtitle={off ? `No ${LANGUAGES[language].name} sentences yet` : undefined} onPress={() => { if (m.value !== mode) { setMode(m.value); setOverride((o) => ({ ...o, mode: undefined })); } }}>{m.label}</Stack.Toolbar.MenuAction>;
+      })}
+    </Stack.Toolbar.Menu>,
+  ];
+
+  if (mode === 'sentence') return <SentenceMode tool={tool} repo={repo} language={language} onLanguage={onLanguage} menu={menu} />;
+
   return (
     <ToolScreen
       tool={tool}
       language={language}
-      onLanguage={(l: Language) => { setLanguage(l); setOverride((o) => ({ ...o, language: undefined })); }}
+      onLanguage={onLanguage}
       shown={false}
       onRandomize={next}
       onShow={() => choose(null)}
       onMark={() => next()}
       fill
       footer={footer}
-      menu={[
-        <Stack.Toolbar.Menu key="1" inline title="Tell them apart">
-          {MODES.map((m) => <Stack.Toolbar.MenuAction key={m.value} isOn={m.value === mode} onPress={() => { if (m.value !== mode) { setMode(m.value); setOverride((o) => ({ ...o, mode: undefined })); } }}>{m.label}</Stack.Toolbar.MenuAction>)}
-        </Stack.Toolbar.Menu>,
-      ]}
+      menu={menu}
     >
       {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !set ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !question ? (
         <View style={{ padding: space.l }}>

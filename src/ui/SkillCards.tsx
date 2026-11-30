@@ -12,14 +12,14 @@ import { paramsForDeck } from '../core/scheduler';
 import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
-import { cleanWeeks, DRILL_STEPS, fillersIn, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
+import { cleanWeeks, DRILL_STEPS, fillersIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { readable, space, type, useTheme } from './theme';
-import { categoryTag, MIN_FILLERS } from '../tools/frames';
+import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
 
 /**
  * Skill cards (src/tools/skills.ts, src/anki/skillCards.ts), from a deck's options: how the deck's
@@ -34,7 +34,11 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
   const c = useTheme();
   const { repo, refresh, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
-  const groups = useMemo(() => (found ? skillGroups(found.language) : []), [found]);
+  // The frames in use change when one is saved on the Sentence frames screen above this one: the groups follow.
+  const [framesVersion, setFramesVersion] = useState(0);
+  useEffect(() => onFramesChanged(() => setFramesVersion((v) => v + 1)), []);
+  const groups = useMemo(() => (found ? skillGroups(found.language) : []), [found, framesVersion]);
+  const framesDetail = useMemo(() => (found ? framesRowDetail(found.language) : undefined), [found, framesVersion]);
   const [settings, setSettings] = useState<SkillSettings>(DEFAULT_SKILL_SETTINGS);
   const [notes, setNotes] = useState<Note[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -71,10 +75,11 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
     return () => { live = false; };
   }, [repo, deck, loads, undo.version]);
   const onGroups = groups.filter((g) => !settings.off.includes(g.id)).map((g) => g.id);
-  const missing = useMemo(() => (found ? missingDrafts(notes, found.language, found.name, onGroups).length : 0), [notes, found, settings.off]);
+  const drafts = useMemo(() => (found ? missingDrafts(notes, found.language, found.name, onGroups) : []), [notes, found, settings.off, framesVersion]);
+  const missing = drafts.length;
   // The words the skills that are on need (the months and weekdays for dates) that the deck doesn't have: added with the cards.
-  const missingWords = useMemo(() => (found && canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords]);
-  const unwritable = useMemo(() => (found && !canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords]);
+  const missingWords = useMemo(() => (found && canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords, framesVersion]);
+  const unwritable = useMemo(() => (found && !canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords, framesVersion]);
   const skillCount = useMemo(() => notes.filter((n) => n.tags.includes(SKILL_TAG) && (n.deck === deck || n.deck.startsWith(`${deck}::`))).length, [notes, deck]);
   const sample = DRILL_STEPS.find((s) => !settings.off.includes(s.group));
   const subdeck = `${deck.split('::').pop()}::${SKILLS_SUBDECK}`;
@@ -153,6 +158,17 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
     ],
   );
 
+  // Every language deck but English has the row, whether or not it has frames yet: the screen it opens is where the first one is written.
+  const framesRow = onFrames && found && framesDetail ? (
+    <Section footer={<Help>{framesDetail === FRAMES_NONE
+      ? `Sentences with a gap that a word from your deck fills, e.g. "I want to go to the ___". Franki has none for ${found.name} yet. Write your own on the next screen.`
+      : 'Sentence patterns with a word in the slot, in themes you can switch on and off.'}</Help>}>
+      <Group>
+        <NavRow first label="Sentence frames" detail={framesDetail} onPress={onFrames} />
+      </Group>
+    </Section>
+  ) : null;
+
   const add = async () => {
     if (!found || busy.current || !(missing || missingWords)) return;
     busy.current = true;
@@ -198,7 +214,10 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
         {!found ? (
           <Card><Help>{"This deck's name doesn't say which language it's in. Skill cards need a deck named after its language, e.g. Thai or Polski."}</Help></Card>
         ) : !groups.length ? (
-          <EmptyState icon="square.stack.3d.up" title={`No skill cards for ${found.name} yet`} />
+          <>
+            <EmptyState icon="square.stack.3d.up" title={`No skill cards for ${found.name} yet`} />
+            {framesRow}
+          </>
         ) : (
           <>
             {sections.map((sec, si) => (
@@ -208,13 +227,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
                 </Card>
               </Section>
             ))}
-            {onFrames && groups.some((g) => g.id.startsWith('frames-')) ? (
-              <Section footer={<Help>Sentence patterns with a word in the slot, in themes you can switch on and off.</Help>}>
-                <Group>
-                  <NavRow first label="Sentence frames" detail={`${groups.filter((g) => g.id.startsWith('frames-')).reduce((n, g) => n + g.count, 0)} frames in ${groups.filter((g) => g.id.startsWith('frames-')).length} themes`} onPress={onFrames} />
-                </Group>
-              </Section>
-            ) : null}
+            {framesRow}
             <Section title="Skill cards">
               <Group>
                 <SwitchRow

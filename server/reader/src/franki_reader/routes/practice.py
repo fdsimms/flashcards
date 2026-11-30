@@ -1,4 +1,4 @@
-"""The owner's own writing checked by Claude (production.py, a retelling) and sentences to say."""
+"""The owner's own writing checked by Claude (production.py) and sentences to say."""
 
 from typing import Any
 
@@ -11,11 +11,7 @@ from franki_reader import (
     sentences,
     store,
 )
-from franki_reader.coverage import parse_line
-from franki_reader.languages import (
-    LANGUAGES,
-    Code,
-)
+from franki_reader.languages import Code
 from franki_reader.lexicon import Entry
 from franki_reader.routes.context import AppContext
 from franki_reader.stretch import reviewed_words
@@ -26,14 +22,9 @@ class AttemptIn(BaseModel):
     kind: production.Kind
     language: Code
     attempt: str = Field(min_length=1, max_length=production.MAX_ATTEMPT)
-    word: str = Field(default="", max_length=200)
     meaning: str = Field(default="", max_length=300)
     english: str = Field(default="", max_length=500)
     reference: str = Field(default="", max_length=500)
-
-
-class RetellIn(BaseModel):
-    attempt: str = Field(min_length=1, max_length=production.MAX_ATTEMPT)
 
 
 class SentencesIn(BaseModel):
@@ -46,7 +37,6 @@ def router(ctx: AppContext) -> APIRouter:
     authed = ctx.authed
     engine = ctx.engine
     check_attempt = ctx.check_attempt
-    check_retell = ctx.check_retell
     write_sentences = ctx.write_sentences
     keep_failed_cost = ctx.keep_failed_cost
     # Languages whose sentences are being written (sentences.top_up).
@@ -62,8 +52,6 @@ def router(ctx: AppContext) -> APIRouter:
         """Never writes to Anki or grades a card: it only answers."""
         if check_attempt is None:
             raise HTTPException(503, NO_CLAUDE)
-        if body.kind == "sentence" and not body.word.strip():
-            raise HTTPException(422, "A sentence is checked for a word: send `word`.")
         if body.kind == "translate" and not body.english.strip():
             raise HTTPException(422, "A translation is checked against `english`: send it.")
         if body.kind == "frame" and not body.english.strip():
@@ -72,7 +60,6 @@ def router(ctx: AppContext) -> APIRouter:
             body.language,
             body.kind,
             body.attempt.strip(),
-            body.word.strip(),
             body.meaning.strip(),
             body.english.strip(),
             body.reference.strip(),
@@ -85,27 +72,6 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(
             engine.conn, "production", body.language, engine.clock(), used.cost_usd()
-        )
-        return answer
-
-    @routes.post("/api/texts/{text_id}/retell", dependencies=authed)
-    async def retell(text_id: int, body: RetellIn) -> dict[str, Any]:
-        text = store.get_text(engine.conn, text_id)
-        if text is None:
-            raise HTTPException(404, "No such text.")
-        if check_retell is None:
-            raise HTTPException(503, NO_CLAUDE)
-        spaced = LANGUAGES[text.language].spaced
-        lines = tuple((parse_line(ln.text, spaced)[0], ln.english) for ln in text.lines)
-        try:
-            answer, used = await check_retell(
-                production.RetellRequest(text.language, body.attempt.strip(), lines)
-            )
-        except production.ProductionFailed as e:
-            keep_failed_cost("production", text.language, e.usage)
-            raise HTTPException(503, str(e)) from e
-        store.save_call_cost(
-            engine.conn, "production", text.language, engine.clock(), used.cost_usd()
         )
         return answer
 

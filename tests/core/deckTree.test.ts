@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { deckLimits, deckLineage, deckListTotals, deckRows, deckTree, earlierDeckToStudy, isInDeck, isTierDeck, nextDeckToStudy, queueInput, shownDeckRows, todayDeckRows, treeQueue, untiered, type TreeQueueInput } from '../../src/core/deckTree';
+import { deckLimits, deckLineage, deckListTotals, withWaniKaniRow, deckRows, deckTree, earlierDeckToStudy, isInDeck, isTierDeck, nextDeckToStudy, queueInput, shownDeckRows, todayDeckRows, treeQueue, untiered, type TreeQueueInput } from '../../src/core/deckTree';
 import { buildExport, type CollectionRows } from '../../src/anki/collection';
 import { dueCounts, studiedToday } from '../../src/core/queue';
 import type { RevlogRow } from '../../src/core/stats';
@@ -693,6 +693,23 @@ describe(`a deck's queue as Anki ${queueVectors.anki} builds it (tests/fixtures/
       }
     });
   }
+});
+
+describe('withWaniKaniRow', () => {
+  const rows = [
+    { deck: 'A', name: 'A', depth: 0, due: 3, fresh: 2, total: 5, unstudied: 10 },
+    { deck: 'A::B', name: 'B', depth: 1, due: 1, fresh: 0, total: 1, unstudied: 0 },
+  ];
+
+  it('adds WaniKani as a top-level deck, so the totals count it as Today does', () => {
+    const all = withWaniKaniRow(rows, { reviews: 40, lessons: 5 });
+    expect(deckListTotals(all)).toEqual({ due: 43, fresh: 7 });
+    expect(all.at(-1)).toMatchObject({ name: 'WaniKani', depth: 0, due: 40, fresh: 5 });
+  });
+
+  it('adds nothing without counts', () => {
+    expect(withWaniKaniRow(rows, null)).toBe(rows);
+  });
 });
 
 describe("a running cram's new words (cramNew)", () => {

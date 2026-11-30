@@ -37,7 +37,6 @@ def test_a_texts_detail_carries_every_answer_asked_about_its_lines_in_line_order
     later = NOW + timedelta(minutes=5)
     store.save_explanation(conn, text_id, 1, 1, [{"text": "plain point"}], later)
     store.save_explanation(conn, text_id, 0, 0, [{"text": "full point"}], NOW)
-    store.save_naturalness(conn, text_id, 0, {"verdict": "natural"}, later)
     store.save_phrase_explanation(conn, text_id, 0, "อยากกิน", 0, {"meaning": "want to eat"}, NOW)
     store.save_phrase_chat(conn, text_id, 0, "อยากกิน", [{"q": "why?", "a": "because"}], NOW)
     store.save_form_explanation(conn, text_id, 1, "กิน", {"parts": ["base form"]}, NOW)
@@ -48,16 +47,14 @@ def test_a_texts_detail_carries_every_answer_asked_about_its_lines_in_line_order
         (0, "explain"),
         (0, "phrase"),
         (0, "phrase_chat"),
-        (0, "natural"),
         (1, "form"),
         (1, "explain"),
     ]
     assert asked[0]["version"] == "full" and asked[0]["points"] == [{"text": "full point"}]
-    assert asked[5]["version"] == "plain"
+    assert asked[4]["version"] == "plain"
     assert asked[1]["phrase"] == "อยากกิน" and asked[1]["answer"] == {"meaning": "want to eat"}
     assert asked[2]["turns"] == [{"q": "why?", "a": "because"}]
-    assert asked[3]["answer"] == {"verdict": "natural"}
-    assert asked[4]["word"] == "กิน"
+    assert asked[3]["word"] == "กิน"
 
 
 def test_a_text_nobody_asked_about_has_nothing_asked_and_says_its_floor() -> None:
