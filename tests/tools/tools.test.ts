@@ -3,7 +3,7 @@ import { LANGUAGE_ORDER } from '../../src/reader/languages';
 import { CURRENCIES } from '../../src/tools/money';
 import { FIRST_YEAR, LAST_YEAR } from '../../src/tools/date';
 import { MAX_AGE, MAX_NUMBER, MIN_AGE, NUMBER_KINDS, randomQuestion } from '../../src/tools/number';
-import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, studiedLanguages, TIME_SAYERS, TOOL_LANGUAGES, toolById, listLanguage, toolLanguage, TOOLS } from '../../src/tools/tools';
+import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, studiedLanguages, TIME_SAYERS, TOOL_LANGUAGES, toolById, listLanguage, toolLanguage, toolLink, TOOLS } from '../../src/tools/tools';
 
 describe('the Practice tools', () => {
   it('offers Telling the time in every app language but English, in the app order', () => {
@@ -81,6 +81,18 @@ describe('the Practice tools', () => {
   it('has a distinct id for each tool', () => {
     expect(new Set(TOOLS.map((t) => t.id)).size).toBe(TOOLS.length);
     expect(toolById('nope')).toBeUndefined();
+  });
+
+  it("opens a link to Which word fits, which is no longer a tool of its own, as Similar words' In a sentence", () => {
+    expect(toolById('contrast')).toBeUndefined();
+    expect(TOOLS.map((t) => t.id)).not.toContain('contrast');
+    const link = toolLink('contrast', { language: 'th', mode: 'ear' });
+    expect(link?.tool.id).toBe('mixups');
+    expect(link?.params).toEqual({ language: 'th', mode: 'sentence' });
+    // Any other id opens its own tool with its parameters as given.
+    expect(toolLink('mixups', { mode: 'ear' })).toEqual({ tool: toolById('mixups'), params: { mode: 'ear' } });
+    expect(toolLink('nope', {})).toBeUndefined();
+    expect(toolLink(undefined, {})).toBeUndefined();
   });
 
   it('opens in the language last practiced when the tool has it, else its first', () => {

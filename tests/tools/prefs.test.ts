@@ -11,6 +11,10 @@ describe("the Practice tools' saved settings", () => {
     expect(parseToolPrefs('{"hearingGroups":{"th":"tones","xx":"tones","pl":3,"ru":""}}').hearingGroups).toEqual({ th: 'tones' });
   });
 
+  it("reads In a sentence as a saved mode of Similar words", () => {
+    expect(parseToolPrefs('{"mixupMode":"sentence"}').mixupMode).toBe('sentence');
+  });
+
   it('reads Explore as a saved mode of telling the time and saying dates', () => {
     expect(parseToolPrefs('{"timeMode":"explore"}').timeMode).toBe('explore');
     expect(parseToolPrefs('{"dateMode":"explore"}').dateMode).toBe('explore');

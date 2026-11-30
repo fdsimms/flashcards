@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '../../src/core/types';
-import { askable, isRepeatForm, linkCandidates, missedPracticeLabel, mixupLanguage, mixupQuestion, mixupSet, nextMixup, practiceFromMisses, searchWords, soundKey } from '../../src/tools/mixups';
+import { askable, isRepeatForm, SIMILAR_MODES, similarModeIn, linkCandidates, missedPracticeLabel, mixupLanguage, mixupQuestion, mixupSet, nextMixup, practiceFromMisses, searchWords, soundKey } from '../../src/tools/mixups';
 import { newPair } from '../../src/core/confusedPairs';
 import { omniNote } from '../support/fixtures';
 
@@ -236,5 +236,18 @@ describe('searchWords', () => {
     expect(searchWords(set, 'es', 'esper', 'esperar', new Set(['esperanza'])).map((w) => w.noteId)).toEqual(['espera']);
     expect(searchWords(set, 'es', 'book', 'esta', new Set())).toEqual([]);
     expect(searchWords(set, 'es', '  ', 'esta', new Set())).toEqual([]);
+  });
+});
+
+describe("Similar words' modes", () => {
+  it('ends with In a sentence, after the three asked from the decks', () => {
+    expect(SIMILAR_MODES).toEqual(['meaning', 'ear', 'pairs', 'sentence']);
+  });
+
+  it('offers In a sentence only in a language with Which word fits sets', () => {
+    for (const l of ['th', 'de', 'fr', 'el', 'pl'] as const) expect(similarModeIn('sentence', l)).toBe(true);
+    for (const l of ['es', 'ja', 'nb', 'ru'] as const) expect(similarModeIn('sentence', l)).toBe(false);
+    // The modes asked from the decks come in every language.
+    for (const m of ['meaning', 'ear', 'pairs'] as const) expect(similarModeIn(m, 'es')).toBe(true);
   });
 });

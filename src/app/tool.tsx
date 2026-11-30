@@ -1,18 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { toolById } from '../tools/tools';
+import { toolLink } from '../tools/tools';
 import { useApp } from '../ui/AppContext';
 import { TOOL_SCREENS } from '../ui/tools';
 import { leaveScreen } from '../ui/leaveScreen';
 import { PRACTICE_PATH } from '../ui/tabPaths';
 
-/** One Practice tool, named by the `id` parameter; the others go to the tool (a grammar drill's `points` and `count`, a topic Situations practices as `focus`). */
+/**
+ * One Practice tool, named by the `id` parameter; the others go to the tool (a grammar drill's `points` and `count`, a topic Situations practices as `focus`).
+ * An id that moved into another tool's mode (`toolLink`: `contrast` is Similar words' In a sentence) opens that tool in that mode.
+ */
 export default function ToolRoute() {
   const router = useRouter();
   const { repo, reader } = useApp();
-  const { id, ...params } = useLocalSearchParams<{ id: string; points?: string; focus?: string; count?: string }>();
-  const tool = toolById(id);
-  if (!tool) return null;
-  const { Screen } = TOOL_SCREENS[tool.id];
-  return <Screen tool={tool} repo={repo} readerApi={reader.api} params={params} onClose={() => leaveScreen(router, PRACTICE_PATH)} />;
+  const { id, ...rest } = useLocalSearchParams<{ id: string; points?: string; focus?: string; count?: string }>();
+  const link = toolLink(id, rest);
+  if (!link) return null;
+  const { Screen } = TOOL_SCREENS[link.tool.id];
+  return <Screen tool={link.tool} repo={repo} readerApi={reader.api} params={link.params} onClose={() => leaveScreen(router, PRACTICE_PATH)} />;
 }

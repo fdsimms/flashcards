@@ -12,22 +12,27 @@ import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './ContrastParts';
 import { PracticeCard } from './PracticeCard';
-import { ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
+import { ToolScreen, useAnswer } from './ToolScreen';
 import { useRetries } from './useRetries';
 
 /** How many keys back a sentence isn't asked again while there are others. */
 const RECENT = 20;
 
 /**
- * Which word fits (src/tools/contrasts.ts) on the Practice tab: a sentence with a gap from the sets
- * whose words are all studied, the set's words to pick from, and the sentence filled in with the rule
- * once one is picked. Chips above the card pick one set or all of them. A miss comes back a few
- * questions later (useRetries). Nothing here grades a card: the skill cards in Review are where a set
- * is scheduled (src/tools/skills.ts).
+ * Similar words' In a sentence (MixupsTool.tsx), Which word fits' sentences (src/tools/contrasts.ts):
+ * a sentence with a gap from the sets whose words are all studied, the set's words to pick from, and
+ * the sentence filled in with the rule once one is picked. Chips above the card pick one set or all
+ * of them. A miss comes back a few questions later (useRetries). The language and the header's menu
+ * are Similar words'. Nothing here grades a card: the skill cards in Review are where a set is
+ * scheduled (src/tools/skills.ts).
  */
-export function ContrastTool({ tool, repo }: ToolScreenProps) {
+export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<ToolScreenProps, 'tool' | 'repo'> & {
+  language: Language;
+  onLanguage: (l: Language) => void;
+  /** Similar words' modes, as ToolScreen's `menu`. */
+  menu: React.ReactNode[];
+}) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
   const [sets, setSets] = useState<ContrastSet[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
@@ -99,15 +104,22 @@ export function ContrastTool({ tool, repo }: ToolScreenProps) {
     <ToolScreen
       tool={tool}
       language={language}
-      onLanguage={(l: Language) => { setOnly(undefined); setLanguage(l); }}
+      onLanguage={(l: Language) => { setOnly(undefined); onLanguage(l); }}
       shown={false}
       onRandomize={next}
       onShow={() => {}}
       onMark={() => next()}
       fill
       footer={footer}
+      menu={menu}
     >
-      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !sets.length ? (
+      {!contrastSetsFor(language).length ? (
+        <View style={{ padding: space.l }}>
+          <Card>
+            <Help>{`There are no ${LANGUAGES[language].name} sentences yet. Choose By meaning, By ear or Your pairs in the menu.`}</Help>
+          </Card>
+        </View>
+      ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !sets.length ? (
         <View style={{ padding: space.l }}>
           <Card>
             <Help>{`A set comes up here once you've studied all of its words. None of the ${LANGUAGES[language].name} sets are ready yet: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`}</Help>
