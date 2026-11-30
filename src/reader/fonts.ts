@@ -43,7 +43,25 @@ export type ReadFont = {
   emphasis: { fontFamily?: string; fontWeight: '700' | 'normal' };
   /** Semibold text (a line's heading, a chosen answer): the face to spread in place of `fontWeight: '600'`. */
   strong: { fontFamily?: string; fontWeight: '600' | 'normal' };
+  /** Thai in the system face: the share of the line's size a word with no Thai in it (a number, English) is drawn at. See `wordFontSize`. */
+  latinScale?: number;
 };
+
+/**
+ * Thai is drawn bigger than Latin text at the same size, because Thai's glyphs are small. The system
+ * face's digits and letters are not, so "2551" in a Thai line stood a third taller than the Thai beside
+ * it. Prompt draws its own Latin at a matching size, so only the system face needs this.
+ */
+const THAI_SYSTEM_LATIN_SCALE = 0.8;
+
+const THAI_CHARACTER = /[\u0E00-\u0E7F]/;
+const LATIN_OR_DIGIT = /[A-Za-z0-9]/;
+
+/** The size to draw one word at: the line's size, or the face's `latinScale` of it for a word with no Thai and some Latin or digits. */
+export function wordFontSize(font: ReadFont, fontSize: number, text: string): number {
+  if (!font.latinScale || THAI_CHARACTER.test(text) || !LATIN_OR_DIGIT.test(text)) return fontSize;
+  return Math.round(fontSize * font.latinScale * 2) / 2;
+}
 
 // A bundled family is registered by its PostScript names, so iOS finds a weight by name: asking a custom
 // family for weight 700 draws a synthesized bold, which `resolveFontFace` avoids by picking the face itself.
@@ -61,7 +79,10 @@ export function readFont(language: GlossLanguage, font: AppFont = 'system'): Rea
   }
   const regular = resolveFontFace(font, 400);
   // `fontFamily: undefined` is a choice (the system face), which the app's font leaves alone; leaving the key out would let it in.
-  if (!regular) return { emphasis: { fontWeight: '700' }, strong: { fontFamily: undefined, fontWeight: '600' } };
+  if (!regular) {
+    const system: ReadFont = { emphasis: { fontWeight: '700' }, strong: { fontFamily: undefined, fontWeight: '600' } };
+    return language === 'th' ? { ...system, latinScale: THAI_SYSTEM_LATIN_SCALE } : system;
+  }
   return {
     fontFamily: regular,
     emphasis: { fontFamily: EMPHASIS_FACE[font] ?? resolveFontFace(font, 700), fontWeight: 'normal' },
