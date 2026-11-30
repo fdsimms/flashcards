@@ -101,6 +101,7 @@ import { isMarked, notePreview } from '../core/noteEditing';
 import { AgentFlagSheet } from './AgentFlagSheet';
 import { LeechHintSheet } from './LeechHintSheet';
 import { AskCardSheet } from './AskCardSheet';
+import { useAskChats } from './useAskChats';
 import { useSheetQueue } from './useSheetQueue';
 import { cardForClaude, withNotesAnswer, type AskTurn, type CardForClaude } from '../core/askCard';
 import { addPendingHint, removePendingHint, removePendingHintForCard, type PendingHint } from '../core/pendingHints';
@@ -277,6 +278,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // A leech made in this session doesn't stop the review: it waits in `pendingHints` for the
   // summary's row, which raises one hint sheet after another (src/core/pendingHints.ts).
   const sheets = useSheetQueue<ReviewSheet>();
+  // Ask Claude's chat for each note, kept so closing the sheet doesn't lose it (useAskChats.ts).
+  const askChats = useAskChats();
   const [pendingHints, setPendingHints] = useState<PendingHint[]>([]);
   const [studied, setStudied] = useState<Map<string, StudiedToday>>(new Map());
   // The cards first answered today, here or on another device: a running cram paces its new words by them (`cramNewCards`).
@@ -1324,6 +1327,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         visible={sheets.visible}
         onDismiss={() => sheets.dismissed(sheet.key)}
         card={askCard}
+        savedTurns={askChats.get(note?.id)}
+        onTurns={(turns) => askChats.set(note?.id, turns)}
         ask={askAboutCard ? (turns) => askAboutCard(askCard, turns) : undefined}
         // Added to the note's Notes field, as an edit made in the note editor would be.
         onSaveAnswer={note && isOmnilanguage(note) ? async (answer) => {
