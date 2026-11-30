@@ -1,3 +1,4 @@
+import { SKILL_ASK_CLASS } from './skillTag';
 import { ttsFilter, ttsTags, withoutTts, TTS_NO_LANGUAGE, type TtsTag } from './tts';
 import { clozeForTyping, clozeNumbers, clozeOnly, renderCloze } from './cloze';
 import { occlusionPlan, occlusionScript } from './imageOcclusion';
@@ -510,6 +511,7 @@ html { height: 100%; }
 body { margin: 0; padding: 16px; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; font-family: -apple-system, system-ui, ${ja ? `"${JAPANESE_FONT}", ` : ''}sans-serif; font-size: 20px; text-align: center;
   background: ${colors.background}; color: ${colors.text}; }
 img { max-width: 100%; height: auto; }
+#qa:has(#answer) .${SKILL_ASK_CLASS} { display: none !important; }
 .cloze { font-weight: bold; color: ${colors.cloze}; }
 /* A play button is a round control in the page's own text color, not a link's default blue. A deck's own CSS, after this, can restyle it. */
 .replay-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 6px; border-radius: 50%; box-sizing: border-box; padding: 0 0 0 3px; font-size: 18px; line-height: 1; text-decoration: none; color: inherit; background: ${opts.dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}; -webkit-tap-highlight-color: transparent; }
@@ -556,8 +558,14 @@ window.replay = function (first) {
   from(0);
 };
 var autoplayed = false;
-// As Anki's reviewer does, a back that repeats a tall front (an image) opens at the line above the answer, not at the top.
-function showAnswer() { var a = document.getElementById('answer'); if (a && a.scrollIntoView) a.scrollIntoView(); }
+// A back that repeats a tall front (an image) opens at the line above the answer, as Anki's reviewer does. A text front opens as far down
+// as the answer needs and no further, so the card's own first lines (a letter, a word) aren't scrolled off the top for nothing.
+function showAnswer() {
+  var a = document.getElementById('answer');
+  if (!a) return;
+  if (document.querySelector('#qa img, #qa video, #qa canvas, #qa object')) { if (a.scrollIntoView) a.scrollIntoView(); }
+  else window.scrollTo(0, document.documentElement.scrollHeight);
+}
 showAnswer();
 window.addEventListener('load', showAnswer);
 window.startAutoplay = function () {

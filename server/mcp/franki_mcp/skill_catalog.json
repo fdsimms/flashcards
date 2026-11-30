@@ -1805,8 +1805,8 @@
      "title": "Consonant classes",
      "notes": [
       {
-       "front": "<div style=\"font-size:64px\">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>gaaw gài · ไก่, chicken</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>gaaw gài</b> · ไก่</div><div style=\"opacity:.65;font-size:.85em;\">chicken</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1815,8 +1815,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">จ</div><div>[anki:tts lang=th_TH]จอ จาน[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>jaaw jaan · จาน, plate</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">จ</div><div>[anki:tts lang=th_TH]จอ จาน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>jaaw jaan</b> · จาน</div><div style=\"opacity:.65;font-size:.85em;\">plate</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1825,8 +1825,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ด</div><div>[anki:tts lang=th_TH]ดอ เด็ก[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>daaw dèk · เด็ก, child</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ด</div><div>[anki:tts lang=th_TH]ดอ เด็ก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>daaw dèk</b> · เด็ก</div><div style=\"opacity:.65;font-size:.85em;\">child</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1835,8 +1835,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ต</div><div>[anki:tts lang=th_TH]ตอ เต่า[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>dtaaw dtào · เต่า, turtle</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ต</div><div>[anki:tts lang=th_TH]ตอ เต่า[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>dtaaw dtào</b> · เต่า</div><div style=\"opacity:.65;font-size:.85em;\">turtle</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1845,8 +1845,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฎ</div><div>[anki:tts lang=th_TH]ดอ ชฎา[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>daaw chá-daa · ชฎา, a dancer's crown</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฎ</div><div>[anki:tts lang=th_TH]ดอ ชฎา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>daaw chá-daa</b> · ชฎา</div><div style=\"opacity:.65;font-size:.85em;\">a dancer's crown</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1855,8 +1855,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฏ</div><div>[anki:tts lang=th_TH]ตอ ปฏัก[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>dtaaw bpà-dtàk · ปฏัก, a goad</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฏ</div><div>[anki:tts lang=th_TH]ตอ ปฏัก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>dtaaw bpà-dtàk</b> · ปฏัก</div><div style=\"opacity:.65;font-size:.85em;\">a goad</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1865,8 +1865,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">บ</div><div>[anki:tts lang=th_TH]บอ ใบไม้[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>baaw bai-máai · ใบไม้, leaf</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">บ</div><div>[anki:tts lang=th_TH]บอ ใบไม้[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>baaw bai-máai</b> · ใบไม้</div><div style=\"opacity:.65;font-size:.85em;\">leaf</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1875,8 +1875,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ป</div><div>[anki:tts lang=th_TH]ปอ ปลา[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>bpaaw bplaa · ปลา, fish</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ป</div><div>[anki:tts lang=th_TH]ปอ ปลา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>bpaaw bplaa</b> · ปลา</div><div style=\"opacity:.65;font-size:.85em;\">fish</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1885,8 +1885,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">อ</div><div>[anki:tts lang=th_TH]ออ อ่าง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#3a9a96\">● Middle class</b></div><div>aaw àang · อ่าง, basin</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">อ</div><div>[anki:tts lang=th_TH]ออ อ่าง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(58,154,150,.18);color:#3a9a96;font-weight:700;font-size:1.1em\">● Middle class</span></div><div style=\"margin-top:10px\"><b>aaw àang</b> · อ่าง</div><div style=\"opacity:.65;font-size:.85em;\">basin</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1895,8 +1895,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ข</div><div>[anki:tts lang=th_TH]ขอ ไข่[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>khǎaw khài · ไข่, egg</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ข</div><div>[anki:tts lang=th_TH]ขอ ไข่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>khǎaw khài</b> · ไข่</div><div style=\"opacity:.65;font-size:.85em;\">egg</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1905,8 +1905,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฃ</div><div>[anki:tts lang=th_TH]ขอ ฃวด[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>khǎaw khùat · ฃวด, bottle</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฃ</div><div>[anki:tts lang=th_TH]ขอ ฃวด[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>khǎaw khùat</b> · ฃวด</div><div style=\"opacity:.65;font-size:.85em;\">bottle</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1915,8 +1915,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฉ</div><div>[anki:tts lang=th_TH]ฉอ ฉิ่ง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>chǎaw chìng · ฉิ่ง, small cymbals</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฉ</div><div>[anki:tts lang=th_TH]ฉอ ฉิ่ง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>chǎaw chìng</b> · ฉิ่ง</div><div style=\"opacity:.65;font-size:.85em;\">small cymbals</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1925,8 +1925,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ถ</div><div>[anki:tts lang=th_TH]ถอ ถุง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>thǎaw thǔng · ถุง, bag</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ถ</div><div>[anki:tts lang=th_TH]ถอ ถุง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>thǎaw thǔng</b> · ถุง</div><div style=\"opacity:.65;font-size:.85em;\">bag</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1935,8 +1935,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฐ</div><div>[anki:tts lang=th_TH]ถอ ฐาน[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>thǎaw thǎan · ฐาน, base</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฐ</div><div>[anki:tts lang=th_TH]ถอ ฐาน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>thǎaw thǎan</b> · ฐาน</div><div style=\"opacity:.65;font-size:.85em;\">base</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1945,8 +1945,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ผ</div><div>[anki:tts lang=th_TH]ผอ ผึ้ง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>phǎaw phûeng · ผึ้ง, bee</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ผ</div><div>[anki:tts lang=th_TH]ผอ ผึ้ง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>phǎaw phûeng</b> · ผึ้ง</div><div style=\"opacity:.65;font-size:.85em;\">bee</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1955,8 +1955,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฝ</div><div>[anki:tts lang=th_TH]ฝอ ฝา[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>fǎaw fǎa · ฝา, lid</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฝ</div><div>[anki:tts lang=th_TH]ฝอ ฝา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>fǎaw fǎa</b> · ฝา</div><div style=\"opacity:.65;font-size:.85em;\">lid</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1965,8 +1965,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ศ</div><div>[anki:tts lang=th_TH]สอ ศาลา[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>sǎaw sǎa-laa · ศาลา, open pavilion</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ศ</div><div>[anki:tts lang=th_TH]สอ ศาลา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>sǎaw sǎa-laa</b> · ศาลา</div><div style=\"opacity:.65;font-size:.85em;\">open pavilion</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1975,8 +1975,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ษ</div><div>[anki:tts lang=th_TH]สอ ฤๅษี[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>sǎaw ruue-sǐi · ฤๅษี, hermit</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ษ</div><div>[anki:tts lang=th_TH]สอ ฤๅษี[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>sǎaw ruue-sǐi</b> · ฤๅษี</div><div style=\"opacity:.65;font-size:.85em;\">hermit</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1985,8 +1985,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ส</div><div>[anki:tts lang=th_TH]สอ เสือ[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>sǎaw sǔea · เสือ, tiger</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ส</div><div>[anki:tts lang=th_TH]สอ เสือ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>sǎaw sǔea</b> · เสือ</div><div style=\"opacity:.65;font-size:.85em;\">tiger</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -1995,8 +1995,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ห</div><div>[anki:tts lang=th_TH]หอ หีบ[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#d0527f\">● High class</b></div><div>hǎaw hìip · หีบ, chest, box</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ห</div><div>[anki:tts lang=th_TH]หอ หีบ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(208,82,127,.18);color:#d0527f;font-weight:700;font-size:1.1em\">● High class</span></div><div style=\"margin-top:10px\"><b>hǎaw hìip</b> · หีบ</div><div style=\"opacity:.65;font-size:.85em;\">chest, box</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2005,8 +2005,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ค</div><div>[anki:tts lang=th_TH]คอ ควาย[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>khaaw khwaai · ควาย, buffalo</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ค</div><div>[anki:tts lang=th_TH]คอ ควาย[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>khaaw khwaai</b> · ควาย</div><div style=\"opacity:.65;font-size:.85em;\">buffalo</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2015,8 +2015,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฅ</div><div>[anki:tts lang=th_TH]คอ ฅน[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>khaaw khon · ฅน, person</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฅ</div><div>[anki:tts lang=th_TH]คอ ฅน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>khaaw khon</b> · ฅน</div><div style=\"opacity:.65;font-size:.85em;\">person</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2025,8 +2025,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฆ</div><div>[anki:tts lang=th_TH]คอ ระฆัง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>khaaw rá-khang · ระฆัง, bell</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฆ</div><div>[anki:tts lang=th_TH]คอ ระฆัง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>khaaw rá-khang</b> · ระฆัง</div><div style=\"opacity:.65;font-size:.85em;\">bell</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2035,8 +2035,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ง</div><div>[anki:tts lang=th_TH]งอ งู[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>ngaaw nguu · งู, snake</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ง</div><div>[anki:tts lang=th_TH]งอ งู[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>ngaaw nguu</b> · งู</div><div style=\"opacity:.65;font-size:.85em;\">snake</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2045,8 +2045,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ช</div><div>[anki:tts lang=th_TH]ชอ ช้าง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>chaaw cháang · ช้าง, elephant</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ช</div><div>[anki:tts lang=th_TH]ชอ ช้าง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>chaaw cháang</b> · ช้าง</div><div style=\"opacity:.65;font-size:.85em;\">elephant</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2055,8 +2055,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ซ</div><div>[anki:tts lang=th_TH]ซอ โซ่[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>saaw sôo · โซ่, chain</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ซ</div><div>[anki:tts lang=th_TH]ซอ โซ่[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>saaw sôo</b> · โซ่</div><div style=\"opacity:.65;font-size:.85em;\">chain</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2065,8 +2065,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฌ</div><div>[anki:tts lang=th_TH]ชอ เฌอ[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>chaaw chəə · เฌอ, tree</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฌ</div><div>[anki:tts lang=th_TH]ชอ เฌอ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>chaaw chəə</b> · เฌอ</div><div style=\"opacity:.65;font-size:.85em;\">tree</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2075,8 +2075,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ญ</div><div>[anki:tts lang=th_TH]ยอ หญิง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>yaaw yǐng · หญิง, woman</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ญ</div><div>[anki:tts lang=th_TH]ยอ หญิง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>yaaw yǐng</b> · หญิง</div><div style=\"opacity:.65;font-size:.85em;\">woman</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2085,8 +2085,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฑ</div><div>[anki:tts lang=th_TH]ทอ มณโฑ[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>thaaw mon-thoo · มณโฑ, Montho, a queen in the Ramakien</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฑ</div><div>[anki:tts lang=th_TH]ทอ มณโฑ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>thaaw mon-thoo</b> · มณโฑ</div><div style=\"opacity:.65;font-size:.85em;\">Montho, a queen in the Ramakien</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2095,8 +2095,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฒ</div><div>[anki:tts lang=th_TH]ทอ ผู้เฒ่า[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>thaaw phûu-thâo · ผู้เฒ่า, elder</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฒ</div><div>[anki:tts lang=th_TH]ทอ ผู้เฒ่า[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>thaaw phûu-thâo</b> · ผู้เฒ่า</div><div style=\"opacity:.65;font-size:.85em;\">elder</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2105,8 +2105,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ณ</div><div>[anki:tts lang=th_TH]นอ เณร[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>naaw neen · เณร, novice monk</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ณ</div><div>[anki:tts lang=th_TH]นอ เณร[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>naaw neen</b> · เณร</div><div style=\"opacity:.65;font-size:.85em;\">novice monk</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2115,8 +2115,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ท</div><div>[anki:tts lang=th_TH]ทอ ทหาร[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>thaaw thá-hǎan · ทหาร, soldier</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ท</div><div>[anki:tts lang=th_TH]ทอ ทหาร[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>thaaw thá-hǎan</b> · ทหาร</div><div style=\"opacity:.65;font-size:.85em;\">soldier</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2125,8 +2125,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ธ</div><div>[anki:tts lang=th_TH]ทอ ธง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>thaaw thong · ธง, flag</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ธ</div><div>[anki:tts lang=th_TH]ทอ ธง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>thaaw thong</b> · ธง</div><div style=\"opacity:.65;font-size:.85em;\">flag</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2135,8 +2135,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">น</div><div>[anki:tts lang=th_TH]นอ หนู[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>naaw nǔu · หนู, mouse</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">น</div><div>[anki:tts lang=th_TH]นอ หนู[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>naaw nǔu</b> · หนู</div><div style=\"opacity:.65;font-size:.85em;\">mouse</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2145,8 +2145,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">พ</div><div>[anki:tts lang=th_TH]พอ พาน[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>phaaw phaan · พาน, footed tray</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">พ</div><div>[anki:tts lang=th_TH]พอ พาน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>phaaw phaan</b> · พาน</div><div style=\"opacity:.65;font-size:.85em;\">footed tray</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2155,8 +2155,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฟ</div><div>[anki:tts lang=th_TH]ฟอ ฟัน[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>faaw fan · ฟัน, tooth</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฟ</div><div>[anki:tts lang=th_TH]ฟอ ฟัน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>faaw fan</b> · ฟัน</div><div style=\"opacity:.65;font-size:.85em;\">tooth</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2165,8 +2165,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ภ</div><div>[anki:tts lang=th_TH]พอ สำเภา[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>phaaw sǎm-phao · สำเภา, junk (sailing ship)</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ภ</div><div>[anki:tts lang=th_TH]พอ สำเภา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>phaaw sǎm-phao</b> · สำเภา</div><div style=\"opacity:.65;font-size:.85em;\">junk (sailing ship)</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2175,8 +2175,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ม</div><div>[anki:tts lang=th_TH]มอ ม้า[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>maaw máa · ม้า, horse</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ม</div><div>[anki:tts lang=th_TH]มอ ม้า[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>maaw máa</b> · ม้า</div><div style=\"opacity:.65;font-size:.85em;\">horse</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2185,8 +2185,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ย</div><div>[anki:tts lang=th_TH]ยอ ยักษ์[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>yaaw yák · ยักษ์, giant</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ย</div><div>[anki:tts lang=th_TH]ยอ ยักษ์[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>yaaw yák</b> · ยักษ์</div><div style=\"opacity:.65;font-size:.85em;\">giant</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2195,8 +2195,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ร</div><div>[anki:tts lang=th_TH]รอ เรือ[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>raaw ruea · เรือ, boat</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ร</div><div>[anki:tts lang=th_TH]รอ เรือ[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>raaw ruea</b> · เรือ</div><div style=\"opacity:.65;font-size:.85em;\">boat</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2205,8 +2205,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ล</div><div>[anki:tts lang=th_TH]ลอ ลิง[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>laaw ling · ลิง, monkey</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ล</div><div>[anki:tts lang=th_TH]ลอ ลิง[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>laaw ling</b> · ลิง</div><div style=\"opacity:.65;font-size:.85em;\">monkey</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2215,8 +2215,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ว</div><div>[anki:tts lang=th_TH]วอ แหวน[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>waaw wǎen · แหวน, ring</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ว</div><div>[anki:tts lang=th_TH]วอ แหวน[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>waaw wǎen</b> · แหวน</div><div style=\"opacity:.65;font-size:.85em;\">ring</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2225,8 +2225,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฬ</div><div>[anki:tts lang=th_TH]ลอ จุฬา[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>laaw jù-laa · จุฬา, a kind of kite</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฬ</div><div>[anki:tts lang=th_TH]ลอ จุฬา[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>laaw jù-laa</b> · จุฬา</div><div style=\"opacity:.65;font-size:.85em;\">a kind of kite</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2235,8 +2235,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ฮ</div><div>[anki:tts lang=th_TH]ฮอ นกฮูก[/anki:tts]</div><div>Which class?</div>",
-       "back": "<div><b style=\"color:#6b76d6\">● Low class</b></div><div>haaw nók-hûuk · นกฮูก, owl</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ฮ</div><div>[anki:tts lang=th_TH]ฮอ นกฮูก[/anki:tts]</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>haaw nók-hûuk</b> · นกฮูก</div><div style=\"opacity:.65;font-size:.85em;\">owl</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -2252,8 +2252,8 @@
      "title": "Vowel length",
      "notes": [
       {
-       "front": "<div style=\"font-size:64px\">กะ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>ga · A, as in \"cup\". Example: จะ (jà), will.</div><div>[anki:tts lang=th_TH]จะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ga · A, as in \"cup\". Example: จะ (jà), will.</div><div>[anki:tts lang=th_TH]จะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2262,8 +2262,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กิ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gi · I, as in \"sit\". Example: คิด (khít), think.</div><div>[anki:tts lang=th_TH]คิด[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กิ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gi · I, as in \"sit\". Example: คิด (khít), think.</div><div>[anki:tts lang=th_TH]คิด[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2272,8 +2272,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กึ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gue · Example: ตึก (dtùek), building.</div><div>[anki:tts lang=th_TH]ตึก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กึ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gue · Example: ตึก (dtùek), building.</div><div>[anki:tts lang=th_TH]ตึก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2282,8 +2282,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กุ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gu · U, as in \"put\". Example: สุข (sùk), happy.</div><div>[anki:tts lang=th_TH]สุข[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กุ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gu · U, as in \"put\". Example: สุข (sùk), happy.</div><div>[anki:tts lang=th_TH]สุข[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2292,8 +2292,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">เกะ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>ge · E, as in \"bed\". Example: เด็ก (dèk), child.</div><div>[anki:tts lang=th_TH]เด็ก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ge · E, as in \"bed\". Example: เด็ก (dèk), child.</div><div>[anki:tts lang=th_TH]เด็ก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2302,8 +2302,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">แกะ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gae · A, as in \"cat\". Example: และ (láe), and.</div><div>[anki:tts lang=th_TH]และ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gae · A, as in \"cat\". Example: และ (láe), and.</div><div>[anki:tts lang=th_TH]และ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2312,8 +2312,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">โกะ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>go · Example: โต๊ะ (dtó), table.</div><div>[anki:tts lang=th_TH]โต๊ะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">go · Example: โต๊ะ (dtó), table.</div><div>[anki:tts lang=th_TH]โต๊ะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2322,8 +2322,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">เกาะ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gaw · Aw, as in \"saw\", cut short. Example: เกาะ (gàw), island.</div><div>[anki:tts lang=th_TH]เกาะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกาะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gaw · Aw, as in \"saw\", cut short. Example: เกาะ (gàw), island.</div><div>[anki:tts lang=th_TH]เกาะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2332,8 +2332,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กา</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>gaa · A, as in \"father\". Example: มา (maa), come.</div><div>[anki:tts lang=th_TH]มา[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กา</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaa · A, as in \"father\". Example: มา (maa), come.</div><div>[anki:tts lang=th_TH]มา[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2342,8 +2342,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กี</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>gii · Ee, as in \"see\". Example: ดี (dii), good.</div><div>[anki:tts lang=th_TH]ดี[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กี</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gii · Ee, as in \"see\". Example: ดี (dii), good.</div><div>[anki:tts lang=th_TH]ดี[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2352,8 +2352,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กือ</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>guue · Example: ซื้อ (súue), buy.</div><div>[anki:tts lang=th_TH]ซื้อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กือ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guue · Example: ซื้อ (súue), buy.</div><div>[anki:tts lang=th_TH]ซื้อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2362,8 +2362,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กู</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>guu · Oo, as in \"moon\". Example: ดู (duu), watch.</div><div>[anki:tts lang=th_TH]ดู[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กู</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guu · Oo, as in \"moon\". Example: ดู (duu), watch.</div><div>[anki:tts lang=th_TH]ดู[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2372,8 +2372,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">เก</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>gee · Ay, as in \"say\", held steady. Example: เพลง (phleeng), song.</div><div>[anki:tts lang=th_TH]เพลง[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gee · Ay, as in \"say\", held steady. Example: เพลง (phleeng), song.</div><div>[anki:tts lang=th_TH]เพลง[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2382,8 +2382,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">แก</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>gaae · A, as in \"cat\", held longer. Example: แม่ (mâae), mother.</div><div>[anki:tts lang=th_TH]แม่[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaae · A, as in \"cat\", held longer. Example: แม่ (mâae), mother.</div><div>[anki:tts lang=th_TH]แม่[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2392,8 +2392,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">โก</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>goo · O, as in \"go\", held steady. Example: โทร (thoo), phone, call.</div><div>[anki:tts lang=th_TH]โทร[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">goo · O, as in \"go\", held steady. Example: โทร (thoo), phone, call.</div><div>[anki:tts lang=th_TH]โทร[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2402,8 +2402,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กอ</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>gaaw · Aw, as in \"saw\". Example: พ่อ (phâaw), father.</div><div>[anki:tts lang=th_TH]พ่อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กอ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaaw · Aw, as in \"saw\". Example: พ่อ (phâaw), father.</div><div>[anki:tts lang=th_TH]พ่อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2412,8 +2412,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">เกอ</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>gəə · Er, as in \"her\". Example: เธอ (thəə), she, you.</div><div>[anki:tts lang=th_TH]เธอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกอ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gəə · Er, as in \"her\". Example: เธอ (thəə), she, you.</div><div>[anki:tts lang=th_TH]เธอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2422,8 +2422,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กัว</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>guua · Example: ตัว (dtuua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]ตัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กัว</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guua · Example: ตัว (dtuua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]ตัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2432,8 +2432,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">เกีย</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>giia · Example: เรียน (riian), study.</div><div>[anki:tts lang=th_TH]เรียน[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกีย</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">giia · Example: เรียน (riian), study.</div><div>[anki:tts lang=th_TH]เรียน[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2442,8 +2442,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">เกือ</div><div>Short or long?</div>",
-       "back": "<div><b>Long</b></div><div>guea · Example: เรือ (ruea), boat.</div><div>[anki:tts lang=th_TH]เรือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกือ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guea · Example: เรือ (ruea), boat.</div><div>[anki:tts lang=th_TH]เรือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2452,8 +2452,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">กำ</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gam · Um, as in \"drum\". Example: ทำ (tham), do, make.</div><div>[anki:tts lang=th_TH]ทำ[/anki:tts]</div><div>A short vowel, but it ends in m, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กำ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gam · Um, as in \"drum\". Example: ทำ (tham), do, make.</div><div>[anki:tts lang=th_TH]ทำ[/anki:tts]</div><div>A short vowel, but it ends in m, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2462,8 +2462,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ไก</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gai · I, as in \"Thai\". Example: ไม่ (mâi), not.</div><div>[anki:tts lang=th_TH]ไม่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ไก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\". Example: ไม่ (mâi), not.</div><div>[anki:tts lang=th_TH]ไม่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2472,8 +2472,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">ใก</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gai · I, as in \"Thai\", the same sound as ไ. Example: ใช่ (châi), yes, that's right.</div><div>[anki:tts lang=th_TH]ใช่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ใก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\", the same sound as ไ. Example: ใช่ (châi), yes, that's right.</div><div>[anki:tts lang=th_TH]ใช่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2482,8 +2482,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:64px\">เกา</div><div>Short or long?</div>",
-       "back": "<div><b>Short</b></div><div>gao · Ow, as in \"now\". Example: เขา (khǎo), he, she, they.</div><div>[anki:tts lang=th_TH]เขา[/anki:tts]</div><div>A short vowel, but it ends in o, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกา</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gao · Ow, as in \"now\". Example: เขา (khǎo), he, she, they.</div><div>[anki:tts lang=th_TH]เขา[/anki:tts]</div><div>A short vowel, but it ends in o, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2499,8 +2499,8 @@
      "title": "Classifiers",
      "notes": [
       {
-       "front": "<div style=\"font-size:40px\">แมว</div><div>maew</div><div>cat</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>แมวสามตัว</b></div><div>maew sǎam dtua</div><div>ตัว (dtua) counts animals, and tables, chairs and clothes. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">แมว</div><div>[anki:tts lang=th_TH]แมว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">maew</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">cat</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">แมวสามตัว</div><div>[anki:tts lang=th_TH]แมวสามตัว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">maew sǎam dtua</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>ตัว</b> (dtua) counts animals, and tables, chairs and clothes.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2509,8 +2509,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">หมา</div><div>mǎa</div><div>dog</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>หมาสามตัว</b></div><div>mǎa sǎam dtua</div><div>ตัว (dtua) counts animals, and tables, chairs and clothes. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">หมา</div><div>[anki:tts lang=th_TH]หมา[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">mǎa</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">dog</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">หมาสามตัว</div><div>[anki:tts lang=th_TH]หมาสามตัว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">mǎa sǎam dtua</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>ตัว</b> (dtua) counts animals, and tables, chairs and clothes.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2519,8 +2519,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">โต๊ะ</div><div>dtó</div><div>table</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>โต๊ะสามตัว</b></div><div>dtó sǎam dtua</div><div>ตัว (dtua) counts animals, and tables, chairs and clothes. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">โต๊ะ</div><div>[anki:tts lang=th_TH]โต๊ะ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">dtó</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">table</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">โต๊ะสามตัว</div><div>[anki:tts lang=th_TH]โต๊ะสามตัว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">dtó sǎam dtua</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>ตัว</b> (dtua) counts animals, and tables, chairs and clothes.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2529,8 +2529,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">เสื้อ</div><div>sûea</div><div>shirt</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>เสื้อสามตัว</b></div><div>sûea sǎam dtua</div><div>ตัว (dtua) counts animals, and tables, chairs and clothes. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">เสื้อ</div><div>[anki:tts lang=th_TH]เสื้อ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">sûea</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">shirt</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">เสื้อสามตัว</div><div>[anki:tts lang=th_TH]เสื้อสามตัว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">sûea sǎam dtua</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>ตัว</b> (dtua) counts animals, and tables, chairs and clothes.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2539,8 +2539,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">นักเรียน</div><div>nák-rian</div><div>student</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>นักเรียนสามคน</b></div><div>nák-rian sǎam khon</div><div>คน (khon) counts people. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">นักเรียน</div><div>[anki:tts lang=th_TH]นักเรียน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">nák-rian</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">student</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">นักเรียนสามคน</div><div>[anki:tts lang=th_TH]นักเรียนสามคน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">nák-rian sǎam khon</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>คน</b> (khon) counts people.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2549,8 +2549,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">เด็ก</div><div>dèk</div><div>child</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>เด็กสามคน</b></div><div>dèk sǎam khon</div><div>คน (khon) counts people. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">เด็ก</div><div>[anki:tts lang=th_TH]เด็ก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">dèk</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">child</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">เด็กสามคน</div><div>[anki:tts lang=th_TH]เด็กสามคน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">dèk sǎam khon</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>คน</b> (khon) counts people.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2559,8 +2559,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">หนังสือ</div><div>nǎng-sǔue</div><div>book</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>หนังสือสามเล่ม</b></div><div>nǎng-sǔue sǎam lêm</div><div>เล่ม (lêm) counts books and knives. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">หนังสือ</div><div>[anki:tts lang=th_TH]หนังสือ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">nǎng-sǔue</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">book</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">หนังสือสามเล่ม</div><div>[anki:tts lang=th_TH]หนังสือสามเล่ม[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">nǎng-sǔue sǎam lêm</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>เล่ม</b> (lêm) counts books and knives.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2569,8 +2569,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">รถ</div><div>rót</div><div>car</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>รถสามคัน</b></div><div>rót sǎam khan</div><div>คัน (khan) counts vehicles, umbrellas and spoons. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">รถ</div><div>[anki:tts lang=th_TH]รถ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">rót</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">car</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">รถสามคัน</div><div>[anki:tts lang=th_TH]รถสามคัน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">rót sǎam khan</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>คัน</b> (khan) counts vehicles, umbrellas and spoons.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2579,8 +2579,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">ร่ม</div><div>rôm</div><div>umbrella</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>ร่มสามคัน</b></div><div>rôm sǎam khan</div><div>คัน (khan) counts vehicles, umbrellas and spoons. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">ร่ม</div><div>[anki:tts lang=th_TH]ร่ม[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">rôm</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">umbrella</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">ร่มสามคัน</div><div>[anki:tts lang=th_TH]ร่มสามคัน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">rôm sǎam khan</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>คัน</b> (khan) counts vehicles, umbrellas and spoons.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2589,8 +2589,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">กระเป๋า</div><div>grà-bpǎo</div><div>bag</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>กระเป๋าสามใบ</b></div><div>grà-bpǎo sǎam bai</div><div>ใบ (bai) counts containers, bags and cards. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">กระเป๋า</div><div>[anki:tts lang=th_TH]กระเป๋า[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">grà-bpǎo</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">bag</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">กระเป๋าสามใบ</div><div>[anki:tts lang=th_TH]กระเป๋าสามใบ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">grà-bpǎo sǎam bai</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>ใบ</b> (bai) counts containers, bags and cards.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2599,8 +2599,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">ส้ม</div><div>sôm</div><div>orange</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>ส้มสามลูก</b></div><div>sôm sǎam lûuk</div><div>ลูก (lûuk) counts fruit and balls. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">ส้ม</div><div>[anki:tts lang=th_TH]ส้ม[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">sôm</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">orange</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">ส้มสามลูก</div><div>[anki:tts lang=th_TH]ส้มสามลูก[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">sôm sǎam lûuk</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>ลูก</b> (lûuk) counts fruit and balls.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2609,8 +2609,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">บ้าน</div><div>bâan</div><div>house</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>บ้านสามหลัง</b></div><div>bâan sǎam lǎng</div><div>หลัง (lǎng) counts houses and buildings. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">บ้าน</div><div>[anki:tts lang=th_TH]บ้าน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">bâan</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">house</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">บ้านสามหลัง</div><div>[anki:tts lang=th_TH]บ้านสามหลัง[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">bâan sǎam lǎng</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>หลัง</b> (lǎng) counts houses and buildings.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2619,8 +2619,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">เบียร์</div><div>bia</div><div>beer</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>เบียร์สามขวด</b></div><div>bia sǎam khùat</div><div>ขวด (khùat) counts bottles of something. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">เบียร์</div><div>[anki:tts lang=th_TH]เบียร์[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">bia</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">beer</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">เบียร์สามขวด</div><div>[anki:tts lang=th_TH]เบียร์สามขวด[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">bia sǎam khùat</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>ขวด</b> (khùat) counts bottles of something.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -2629,8 +2629,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">กาแฟ</div><div>gaa-fae</div><div>coffee</div><div>Which classifier? Say three of them.</div>",
-       "back": "<div><b>กาแฟสามแก้ว</b></div><div>gaa-fae sǎam gâew</div><div>แก้ว (gâew) counts glasses and cups of a drink. The noun comes first, then the number, then the classifier.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">กาแฟ</div><div>[anki:tts lang=th_TH]กาแฟ[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">gaa-fae</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">coffee</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">กาแฟสามแก้ว</div><div>[anki:tts lang=th_TH]กาแฟสามแก้ว[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">gaa-fae sǎam gâew</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>แก้ว</b> (gâew) counts glasses and cups of a drink.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">The noun comes first, then the number, then the classifier.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12779,8 +12779,8 @@
      "title": "Counters",
      "notes": [
       {
-       "front": "<div style=\"font-size:40px\">鉛筆</div><div>えんぴつ</div><div>pencil</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>鉛筆が三本</b></div><div>えんぴつがさんぼん</div><div>本 counts long, thin things. It changes the sound of some numbers: いっぽん, さんぼん, ろっぽん, はっぽん, じゅっぽん.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">鉛筆</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">えんぴつ</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">pencil</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">鉛筆が三本</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">えんぴつがさんぼん</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>本</b> counts long, thin things.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっぽん, さんぼん, ろっぽん, はっぽん, じゅっぽん.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12789,8 +12789,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">傘</div><div>かさ</div><div>umbrella</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>傘が三本</b></div><div>かさがさんぼん</div><div>本 counts long, thin things. It changes the sound of some numbers: いっぽん, さんぼん, ろっぽん, はっぽん, じゅっぽん.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">傘</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">かさ</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">umbrella</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">傘が三本</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">かさがさんぼん</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>本</b> counts long, thin things.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっぽん, さんぼん, ろっぽん, はっぽん, じゅっぽん.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12799,8 +12799,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">切手</div><div>きって</div><div>stamp</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>切手が三枚</b></div><div>きってがさんまい</div><div>枚 counts flat things: paper, stamps, shirts.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">切手</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">きって</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">stamp</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">切手が三枚</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">きってがさんまい</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>枚</b> counts flat things: paper, stamps, shirts.</div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12809,8 +12809,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">シャツ</div><div>shirt</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>シャツが三枚</b></div><div>シャツがさんまい</div><div>枚 counts flat things: paper, stamps, shirts.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">シャツ</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">shirt</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">シャツが三枚</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">シャツがさんまい</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>枚</b> counts flat things: paper, stamps, shirts.</div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12819,8 +12819,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">猫</div><div>ねこ</div><div>cat</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>猫が三匹</b></div><div>ねこがさんびき</div><div>匹 counts small animals. It changes the sound of some numbers: いっぴき, さんびき, ろっぴき, はっぴき, じゅっぴき.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">猫</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ねこ</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">cat</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">猫が三匹</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ねこがさんびき</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>匹</b> counts small animals.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっぴき, さんびき, ろっぴき, はっぴき, じゅっぴき.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12829,8 +12829,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">魚</div><div>さかな</div><div>fish</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>魚が三匹</b></div><div>さかながさんびき</div><div>匹 counts small animals. It changes the sound of some numbers: いっぴき, さんびき, ろっぴき, はっぴき, じゅっぴき.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">魚</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">さかな</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">fish</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">魚が三匹</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">さかながさんびき</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>匹</b> counts small animals.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっぴき, さんびき, ろっぴき, はっぴき, じゅっぴき.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12839,8 +12839,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">本</div><div>ほん</div><div>book</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>本が三冊</b></div><div>ほんがさんさつ</div><div>冊 counts books and magazines. It changes the sound of some numbers: いっさつ, はっさつ, じゅっさつ.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">本</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ほん</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">book</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">本が三冊</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">ほんがさんさつ</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>冊</b> counts books and magazines.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっさつ, はっさつ, じゅっさつ.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12849,8 +12849,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">車</div><div>くるま</div><div>car</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>車が三台</b></div><div>くるまがさんだい</div><div>台 counts machines and vehicles.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">車</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">くるま</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">car</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">車が三台</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">くるまがさんだい</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>台</b> counts machines and vehicles.</div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12859,8 +12859,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">学生</div><div>がくせい</div><div>student</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>学生が三人</b></div><div>がくせいがさんにん</div><div>人 counts people. It changes the sound of some numbers: ひとり, ふたり, then さんにん; 4 is よにん.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">学生</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">がくせい</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">student</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">学生が三人</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">がくせいがさんにん</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>人</b> counts people.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: ひとり, ふたり, then さんにん; 4 is よにん.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12869,8 +12869,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">子供</div><div>こども</div><div>child</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>子供が三人</b></div><div>こどもがさんにん</div><div>人 counts people. It changes the sound of some numbers: ひとり, ふたり, then さんにん; 4 is よにん.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">子供</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">こども</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">child</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">子供が三人</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">こどもがさんにん</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>人</b> counts people.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: ひとり, ふたり, then さんにん; 4 is よにん.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12879,8 +12879,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">コーヒー</div><div>coffee</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>コーヒーが三杯</b></div><div>コーヒーがさんばい</div><div>杯 counts cups and glasses of a drink. It changes the sound of some numbers: いっぱい, さんばい, ろっぱい, はっぱい, じゅっぱい.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">コーヒー</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">coffee</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">コーヒーが三杯</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">コーヒーがさんばい</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>杯</b> counts cups and glasses of a drink.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっぱい, さんばい, ろっぱい, はっぱい, じゅっぱい.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12889,8 +12889,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">りんご</div><div>apple</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>りんごが三個</b></div><div>りんごがさんこ</div><div>個 counts small, round things. It changes the sound of some numbers: いっこ, ろっこ, はっこ, じゅっこ.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">りんご</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">apple</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">りんごが三個</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">りんごがさんこ</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>個</b> counts small, round things.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっこ, ろっこ, はっこ, じゅっこ.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12899,8 +12899,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">卵</div><div>たまご</div><div>egg</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>卵が三個</b></div><div>たまごがさんこ</div><div>個 counts small, round things. It changes the sound of some numbers: いっこ, ろっこ, はっこ, じゅっこ.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">卵</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">たまご</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">egg</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">卵が三個</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">たまごがさんこ</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>個</b> counts small, round things.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっこ, ろっこ, はっこ, じゅっこ.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
@@ -12909,8 +12909,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\">牛</div><div>うし</div><div>cow</div><div>Which counter? Say three of them.</div>",
-       "back": "<div><b>牛が三頭</b></div><div>うしがさんとう</div><div>頭 counts large animals. It changes the sound of some numbers: いっとう, はっとう, じゅっとう.</div>",
+       "front": "<div style=\"display:inline-block;font-size:44px;line-height:1.3\">牛</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">うし</div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">cow</div><div><div class=\"skill-ask\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:14px;background:rgba(128,128,128,.16)\"><div style=\"opacity:.65;font-size:.65em;font-weight:700;letter-spacing:.06em;text-transform:uppercase\">Count it</div><div>How do you say 3 of these?</div></div></div>",
+       "back": "<div style=\"font-size:1.5em;font-weight:700\">牛が三頭</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">うしがさんとう</div><div style=\"margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);text-align:left\"><b>頭</b> counts large animals.<div style=\"opacity:.65;font-size:.85em;margin-top:4px;font-size:.75em;\">It changes the sound of some numbers: いっとう, はっとう, じゅっとう.</div></div>",
        "tags": [
         "skill",
         "skill::classifiers",
