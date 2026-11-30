@@ -27,6 +27,7 @@ import { DeckFormsOptions } from './DeckFormsOptions';
 import { DeckBatchOptions } from './DeckBatchOptions';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
+import { DeckSlowAnswerOptions } from './DeckSlowAnswerOptions';
 import { Card, Field, Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -203,6 +204,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
         )}
         {settings ? <DeckBatchOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckPriorityOptions deck={deck} notes={allNotes} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
+        {settings ? <DeckSlowAnswerOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckFontOptions deck={deck} scripts={scripts} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {settings ? <DeckFormsOptions deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} aspectApplies={aspectApplies} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
         {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
