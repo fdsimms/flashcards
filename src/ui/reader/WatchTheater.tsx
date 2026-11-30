@@ -77,7 +77,7 @@ function Scrubber({ positionMs, durationMs, onSeek, onTouch }: {
   );
 }
 
-export function WatchTheater({ line, textStyle, tappedWord, english, textHidden, playing, looping, loopDisabled, shadowOn, shadowDisabled, slow, positionMs, durationMs, onTapWord, onSeek, onPrev, onNext, onPlayPause, onLoop, onShadow, onSlow, onEnglish, onText, onExit }: {
+export function WatchTheater({ line, textStyle, tappedWord, english, textHidden, playing, looping, loopDisabled, shadowOn, shadowDisabled, slow, positionMs, durationMs, onTapWord, onSeek, onPrev, onNext, onPlayPause, onLoop, onShadow, onSlow, onEnglish, onText, onMore, onExit }: {
   /** The line being said, or null before the first. */
   line: Line | null;
   textStyle: ReadTextStyle;
@@ -102,6 +102,8 @@ export function WatchTheater({ line, textStyle, tappedWord, english, textHidden,
   onSlow: () => void;
   onEnglish: () => void;
   onText: () => void;
+  /** The ⋯ button: what else Watch can do with this text (Translate again). */
+  onMore: () => void;
   onExit: () => void;
 }) {
   const c = useTheme();
@@ -132,6 +134,8 @@ export function WatchTheater({ line, textStyle, tappedWord, english, textHidden,
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: Math.max(insets.top, space.m), paddingBottom: space.xl, backgroundColor: c.videoScrim, ...side }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <IconButton icon="arrow.down.right.and.arrow.up.left" label="Exit theater" onPress={onExit} />
+            <View style={{ flex: 1 }} />
+            <IconButton icon="ellipsis" label="More" onPress={() => { touched(); onMore(); }} />
           </View>
         </View>
       ) : null}

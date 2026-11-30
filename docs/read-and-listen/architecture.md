@@ -1993,7 +1993,9 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   `VideoPane` fills the screen as the same web view, so it keeps playing and doesn't reload. Franki draws
   the subtitles and an icon-only control bar over it (`WatchTheater.tsx`); words are tappable, and a
   tapped word pauses the video until its pop-up closes. The orientation is locked back to portrait on
-  leaving, including by leaving the screen. Every other screen stays portrait.
+  leaving, including by leaving the screen, and holding the phone upright again leaves too (read from the
+  accelerometer, `src/core/theaterTurn.ts`, since the lock stays on landscape). The top bar's ⋯ holds
+  Translate again. Every other screen stays portrait.
 - **Cues become lines with their times.** Sound marks ([Music], ♪, >>) go; a cue too short to read
   alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
   is what automatic subtitles need. Each line's start and end are kept beside the text
