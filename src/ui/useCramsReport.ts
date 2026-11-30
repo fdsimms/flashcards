@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { cramLanguageOf, cramNextStep, cramNotes, cramStepText, isAwaitingFinish, isRunning } from '../core/cram';
+import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, isAwaitingFinish, isRunning } from '../core/cram';
+import { loadIntroducedToday } from './cram/useCramIntroduced';
 import { cramsReport, stepReport, type CramStepReport } from '../core/cramsReport';
 import { studyDayKey } from '../core/day';
 import type { NoteStore } from '../anki/noteService';
@@ -51,7 +52,8 @@ export function useCramsReport(reader: ReaderState, repo: NoteStore | null, dayS
     (async () => {
       const at = new Date();
       // The notes as they are now, for each cram's words: read here, above any screen, rather than kept.
-      const notes = await repo.listNotes();
+      const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
+      const introduced = await loadIntroducedToday(repo, cards, at, dayStartsAtHour);
       // Each running or just-over cram's step today, as its page and Today card work it out.
       const steps = new Map<string, CramStepReport>();
       for (const c of crams) {
@@ -59,7 +61,7 @@ export function useCramsReport(reader: ReaderState, repo: NoteStore | null, dayS
         const mine = cramNotes(c, notes);
         const ids = mine.map((n) => n.id);
         const language = cramLanguageOf(c, notes);
-        const step = cramNextStep(c, ids, at, dayStartsAtHour, { canListen: canListen(api, c, mine, language, { now: at, dayStartsAtHour }), canRehearse: !!language });
+        const step = cramNextStep(c, ids, at, dayStartsAtHour, { canListen: canListen(api, c, mine, language, { now: at, dayStartsAtHour }), canRehearse: !!language, newToStart: cramStarting(c, notes, cards, introduced, { now: at, dayStartsAtHour }).offered });
         steps.set(c.id, stepReport(step, cramStepText(step, c, ids, language ? LANGUAGES[language].name : undefined, { now: at, dayStartsAtHour }).headline, studyDayKey(at, dayStartsAtHour)));
       }
       const report = cramsReport(crams, at, dayStartsAtHour, steps);

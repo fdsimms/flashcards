@@ -3,13 +3,14 @@ import React, { useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { failureText } from '../../core/failure';
-import { cramLanguageOf, cramNextStep, cramNotes, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../../core/cram';
+import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../../core/cram';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { canListen } from './CramListen';
 import { Group, Help, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
 import { readable, space, useTheme } from '../theme';
 import { deleteCram, useCollection, useCramClock, useCrams } from '../useCrams';
+import { useCramIntroduced } from './useCramIntroduced';
 
 /**
  * Practice, Cram: every cram, the ones coming up first with what's next for each, then those
@@ -22,6 +23,7 @@ export function CramList({ repo }: { repo: NoteStore }) {
   const { crams, loaded } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
   const collection = useCollection(repo);
+  const introduced = useCramIntroduced(repo, collection.cards, now, H);
   const { reader } = useApp();
   const current = crams.filter((x) => !x.finishedAt).sort((a, b) => a.date.localeCompare(b.date));
   const past = crams.filter((x) => x.finishedAt).sort((a, b) => b.date.localeCompare(a.date));
@@ -52,7 +54,7 @@ export function CramList({ repo }: { repo: NoteStore }) {
     if (!isRunning(cram, now, H) || !collection.loaded) return dayName(cram, now, H);
     const notes = cramNotes(cram, collection.notes);
     const language = cramLanguageOf(cram, collection.notes);
-    const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language, { now, dayStartsAtHour: H }), canRehearse: !!reader.api && !!language });
+    const step = cramNextStep(cram, notes.map((n) => n.id), now, H, { canListen: canListen(reader.api, cram, notes, language, { now, dayStartsAtHour: H }), canRehearse: !!reader.api && !!language, newToStart: cramStarting(cram, collection.notes, collection.cards, introduced, { now, dayStartsAtHour: H }).offered });
     const headline = cramStepText(step, cram, notes.map((n) => n.id), undefined, { now, dayStartsAtHour: H }).headline;
     return `${dayName(cram, now, H)}. ${step.kind === 'done' ? headline : `Next: ${headline}`}.`;
   };

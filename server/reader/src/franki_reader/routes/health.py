@@ -20,7 +20,7 @@ class FrankiCountsIn(BaseModel):
     new: int = Field(ge=0, le=1_000_000)
 
 
-StepKind = Literal["plan", "practice", "listen", "rehearse", "lesson", "finish", "done"]
+StepKind = Literal["plan", "start", "practice", "listen", "rehearse", "lesson", "finish", "done"]
 
 
 class FrankiStepIn(BaseModel):

@@ -1740,6 +1740,8 @@ def test_a_crams_step_for_the_day_is_kept_and_shown_and_an_old_app_sends_none() 
     crams = c.get("/api/status", headers=STATUS_KEY).json()["franki_crams"]["crams"]
 
     assert [x["next_step"] for x in crams] == [step, None]
+    start = {**step, "kind": "start", "text": "Start 4 new words"}
+    assert c.put("/api/franki-crams", json={"crams": [{**THAI_LESSON, "next_step": start}]}, headers=AUTH).status_code == 204
     bad = {"crams": [{**THAI_LESSON, "next_step": {**step, "kind": "nap"}}]}
     assert c.put("/api/franki-crams", json=bad, headers=AUTH).status_code == 422
 
