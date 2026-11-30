@@ -1,4 +1,4 @@
-import { htmlToText } from './html';
+import { standInOf } from './cards';
 import { STAND_IN_LANGUAGES } from './recording';
 import type { CardKind, Note } from './types';
 import { languageKey, languageName } from './voices';
@@ -25,13 +25,10 @@ export function languageCue(kind: CardKind, speechLang: string | undefined): { f
 }
 
 /**
- * What `languageCue` is given for a note: its speech language, else the stand-in language its Language
- * field or its deck's name gives (Toki Pona has no phone voice, so no speech language, but its cards
- * still say which way they ask). Undefined when neither names one.
+ * What `languageCue` is given for a note: its speech language, but the stand-in language's own code when
+ * the note is in one (Toki Pona is read in Finnish's voice, and its cue must still say Toki Pona).
  */
 export function cueLanguageFor(note: Note, speechLang: string | undefined): string | undefined {
-  if (speechLang) return speechLang;
-  const field = htmlToText(note.fields.Language ?? '').normalize('NFC').trim().toLowerCase();
-  const deck = note.deck.normalize('NFC').toLowerCase();
-  return Object.entries(STAND_IN_LANGUAGES).find(([name]) => field === name || (!field && deck.includes(name)))?.[1];
+  const standIn = standInOf(note);
+  return standIn ? STAND_IN_LANGUAGES[standIn] : speechLang;
 }

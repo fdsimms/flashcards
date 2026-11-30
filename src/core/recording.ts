@@ -1,5 +1,5 @@
 import { strToU8 } from 'fflate';
-import { isOmnilanguage, speechLangFor } from './cards';
+import { isOmnilanguage, speechLangFor, standInOf } from './cards';
 import { spokenEntry } from './gender';
 import { htmlToText, soundFiles } from './html';
 import { sha1Hex } from '../anki/sha1';
@@ -38,7 +38,8 @@ export interface RecordingRequest {
 }
 
 export function recordingRequest(note: Note): RecordingRequest {
-  const language = speechLangFor(note);
+  // A stand-in language is recorded by its collection voice alone: the phone's Finnish isn't what Azure is asked for.
+  const language = standInOf(note) ? undefined : speechLangFor(note);
   const reading = language?.startsWith('ja') ? htmlToText(note.fields.KanaReading ?? '').trim() : '';
   return { text: recordingText(note), ...(language ? { language } : {}), ...(reading ? { reading } : {}) };
 }
