@@ -136,7 +136,7 @@ function Trend({ level }: { level: Level }) {
   const c = useTheme();
   const points = chartPoints(level.history);
   if (points.length < 2) {
-    return <Help>The trend starts today. One figure is kept a day, so it fills in from here.</Help>;
+    return <Help>No chart yet. Your count is saved once a day, and the chart needs two days of it. Check back tomorrow.</Help>;
   }
   const values = points.map((p) => p.known);
   const lo = Math.min(...values);
