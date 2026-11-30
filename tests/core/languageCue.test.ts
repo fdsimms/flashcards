@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { languageCue } from '../../src/core/languageCue';
+import { cueLanguageFor, languageCue } from '../../src/core/languageCue';
 
 describe('the language cue', () => {
   it('names the word\'s language, then English, on a forward card', () => {
@@ -18,5 +18,15 @@ describe('the language cue', () => {
     expect(languageCue('forward', undefined)).toBeUndefined();
     expect(languageCue('forward', 'en-US')).toBeUndefined();
     expect(languageCue('t1', 'ru-RU')).toBeUndefined();
+  });
+
+  it('names Toki Pona, which has no phone voice, from its Language field or its deck', () => {
+    expect(languageCue('reverse', 'tok')).toEqual({ from: 'English', to: 'Toki Pona' });
+    expect(languageCue('forward', 'tok')).toEqual({ from: 'Toki Pona', to: 'English' });
+    const note = (deck: string, Language?: string) => ({ deck, fields: Language ? { Language } : {} }) as never;
+    expect(cueLanguageFor(note('Toki Pona', 'Toki Pona'), undefined)).toBe('tok');
+    expect(cueLanguageFor(note('toki pona'), undefined)).toBe('tok');
+    expect(cueLanguageFor(note('toki pona', 'No language'), undefined)).toBeUndefined();
+    expect(cueLanguageFor(note('Polish'), 'pl-PL')).toBe('pl-PL');
   });
 });

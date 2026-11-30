@@ -1,4 +1,6 @@
-import type { CardKind } from './types';
+import { htmlToText } from './html';
+import { STAND_IN_LANGUAGES } from './recording';
+import type { CardKind, Note } from './types';
 import { languageKey, languageName } from './voices';
 
 /** The language a note's Meaning is written in. Omnilanguage notes are always glossed in English. */
@@ -20,4 +22,16 @@ export function languageCue(kind: CardKind, speechLang: string | undefined): { f
   if (kind === 'forward' || kind === 'audio') return { from: word, to: MEANING_LANGUAGE };
   if (kind === 'reverse') return { from: MEANING_LANGUAGE, to: word };
   return undefined;
+}
+
+/**
+ * What `languageCue` is given for a note: its speech language, else the stand-in language its Language
+ * field or its deck's name gives (Toki Pona has no phone voice, so no speech language, but its cards
+ * still say which way they ask). Undefined when neither names one.
+ */
+export function cueLanguageFor(note: Note, speechLang: string | undefined): string | undefined {
+  if (speechLang) return speechLang;
+  const field = htmlToText(note.fields.Language ?? '').normalize('NFC').trim().toLowerCase();
+  const deck = note.deck.normalize('NFC').toLowerCase();
+  return Object.entries(STAND_IN_LANGUAGES).find(([name]) => field === name || (!field && deck.includes(name)))?.[1];
 }
