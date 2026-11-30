@@ -926,8 +926,27 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # pasted text's part left without English is translated again (Engine.retry_own_translations).
         conn.execute("UPDATE texts SET status = 'ready' WHERE status = 'pending'")
         _clean_titles(conn)
+        _skip_unasked_texts(conn)
     register_written_points(conn)
     return conn
+
+
+_UNASKED_SKIPPED_KEY = "unasked_texts_skipped"
+
+
+def _skip_unasked_texts(conn: sqlite3.Connection) -> None:
+    """Once: takes the texts written without being asked for (`Reason` "liked", "due", "new" and
+    "", from before the shelf held only texts asked for) off the shelf, as Not this would, so the
+    Texts row holds only what the owner asks for. The owner chose this on 30 November 2026, when
+    about 34 of them had waited unread since the 12th and 13th. Skipped, not deleted: they stay
+    in the history and the costs. Episodes, pasted texts and texts asked for are left alone."""
+    if _get_meta(conn, _UNASKED_SKIPPED_KEY):
+        return
+    conn.execute(
+        "UPDATE texts SET status = 'skipped' WHERE status = 'ready' AND story_id IS NULL"
+        " AND reason IN ('liked', 'due', 'new', '')"
+    )
+    _set_meta(conn, _UNASKED_SKIPPED_KEY, "1")
 
 
 def _clean_titles(conn: sqlite3.Connection) -> None:
