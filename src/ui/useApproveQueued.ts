@@ -12,6 +12,7 @@ import { approvalDraft, queuedFieldNames } from '../reader/noteQueue';
 import { useApp } from './AppContext';
 import { afterSave, useVoiceSettings } from './RecordAudio';
 import { cramsNow, loadCrams } from './useCrams';
+import { usePairFollowUps } from './usePairFollowUps';
 import { useRecorder } from './useRecorder';
 
 /** How an approval went: the notes saved, the ones the deck refused (still queued, with why), and the ones saved but not taken off the queue. */
@@ -20,7 +21,7 @@ export type Approval = { saved: number; refused: { id: number; entry: string; re
 /**
  * "Approve all" on the queued notes: saves each ready note as the note editor would save it untouched
  * (`approvalDraft`), then takes it off the queue. The caller asks first, in an alert naming how many
- * notes will be added, and that tap is the approval (the way `useAddMinedWord` links an aspect pair).
+ * notes will be added, and that tap is the approval (the way `usePairFollowUps` links an aspect pair).
  * `onProgress` hears after each note is dealt with, so the screen can show how far along it is.
  * A note the deck refuses (a duplicate) stays queued with its reason, and the rest are still saved.
  * New notes are recorded afterward one at a time, in the background, with one alert if any fail, and a
@@ -31,6 +32,7 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
   const api = reader.api;
   const recorder = useRecorder();
   const settings = useVoiceSettings(repo);
+  const followUps = usePairFollowUps();
 
   return useCallback(async (notes, onProgress) => {
     const noteTypes = await repo.listNoteTypes();
@@ -63,6 +65,8 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
       }
       onProgress?.(++done, note.id, true);
     }
+    // Each saved verb's aspect pair: the partner to queue, or to link back (Russian and Polish).
+    void followUps(savedNotes);
     // Recording is slow and not part of approving: one at a time, so a long list isn't 50 requests at once.
     void (async () => {
       let failed = 0;
@@ -90,5 +94,5 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
       }
     })();
     return result;
-  }, [repo, recorder, settings, remove, api]);
+  }, [repo, recorder, settings, remove, api, followUps]);
 }

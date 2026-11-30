@@ -25,9 +25,9 @@ export function hasAspectPairs(language: GlossLanguage): language is Language {
 }
 
 /**
- * Whether the aspect lookup found a partner, which is what sends an added word to the note editor instead of the note
- * queue (the queue doesn't write aspect tags). The server answers a word that isn't a verb, or has one aspect only, with a
- * pair whose fields are all null, so a pair being there isn't enough.
+ * Whether the aspect lookup found a partner. Add to deck only looks one up when the note queue can't take the word
+ * (the editor fallback), since the queue has Claude write the partner and the aspect tag itself. The server answers a
+ * word that isn't a verb, or has one aspect only, with a pair whose fields are all null, so a pair being there isn't enough.
  */
 export function hasAspectPartner(pair: AspectPair | null): pair is AspectPair & { partner: string } {
   return !!pair?.partner;
@@ -80,6 +80,9 @@ export function minedNote(
 
 const OTHER_ASPECT = { perfective: 'imperfective', imperfective: 'perfective' } as const;
 const ASPECT_TAGS: string[] = Object.keys(OTHER_ASPECT);
+
+/** The `perfective` or `imperfective` tag for an aspect as the note queue gave it, or undefined for anything else. */
+export const aspectTagOf = (value: string | undefined): string | undefined => (value && ASPECT_TAGS.includes(value) ? value : undefined);
 
 /** What to offer after saving one half of a pair. */
 export type PairFollowUp =

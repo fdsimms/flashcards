@@ -261,6 +261,26 @@ def test_a_russian_verb_gets_its_aspect_partner_and_first_person() -> None:
     assert fields["AspectPartner"] == "добиться" and fields["KeyForms"] == "I: добиваюсь"
 
 
+def test_a_polish_verb_gets_its_aspect_partner() -> None:
+    fields = got_fields("pl", "krzyczeć", part_of_speech="verb", aspect_partner="krzyknąć")
+    assert fields["AspectPartner"] == "krzyknąć"
+    assert "AspectPartner" not in got_fields("pl", "dom", part_of_speech="noun", aspect_partner="x")
+
+
+def test_a_russian_or_polish_verb_is_asked_for_its_aspect_and_tagged_with_it() -> None:
+    for language in ("ru", "pl"):
+        assert "- aspect:" in request_message(language, [("x", "")])
+        assert (
+            spelled({"part_of_speech": "verb", "aspect": "imperfective"}, "x", language).aspect
+            == "imperfective"
+        )
+    # Never for a noun, for an answer that isn't one of the two, or for a language without pairs.
+    assert "- aspect:" not in request_message("de", [("x", "")])
+    assert spelled({"part_of_speech": "verb", "aspect": "imperfective"}, "x", "de").aspect == ""
+    assert spelled({"part_of_speech": "noun", "aspect": "perfective"}, "x", "pl").aspect == ""
+    assert spelled({"part_of_speech": "verb", "aspect": "both"}, "x", "pl").aspect == ""
+
+
 def test_polish_key_forms_are_for_nouns_and_verbs_alike() -> None:
     forms: dict[str, Any] = {
         "form_genitive": "mężczyzny", "form_plural": "mężczyźni", "form_i": "mam", "form_you": "masz",
@@ -802,12 +822,12 @@ def test_a_word_sent_twice_is_queued_once() -> None:
 
 
 def test_a_spelling_that_differs_from_the_entry_is_kept_and_one_that_doesnt_is_empty() -> None:
-    assert spelled({"spelling": "торговаться"}, "torgovatsya") == Spelled("торговаться", [])
-    assert spelled({"spelling": "ricane"}, "ricane") == Spelled("", [])
+    assert spelled({"spelling": "торговаться"}, "torgovatsya", "ru") == Spelled("торговаться", [])
+    assert spelled({"spelling": "ricane"}, "ricane", "ru") == Spelled("", [])
     # Missing or unusable: the entry as typed stands.
-    assert spelled({}, "ricane") == Spelled("", [])
-    assert spelled({"spelling": "a | b"}, "ricane") == Spelled("", [])
-    assert spelled({"spelling": "<i>x</i>"}, "ricane") == Spelled("", [])
+    assert spelled({}, "ricane", "ru") == Spelled("", [])
+    assert spelled({"spelling": "a | b"}, "ricane", "ru") == Spelled("", [])
+    assert spelled({"spelling": "<i>x</i>"}, "ricane", "ru") == Spelled("", [])
 
 
 def test_alternatives_are_checked_without_repeats_and_capped() -> None:
@@ -825,7 +845,7 @@ def test_alternatives_are_checked_without_repeats_and_capped() -> None:
             {"spelling": "быт", "meaning": "everyday life"},
         ],
     }
-    got = spelled(raw, "bit")
+    got = spelled(raw, "bit", "ru")
     assert got.spelling == "быть"
     assert got.alternatives == [
         {"spelling": "бить", "meaning": "to beat"},

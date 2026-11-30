@@ -1,7 +1,5 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
-import { saveNote } from '../anki/noteService';
-import { failureText } from '../core/failure';
 import type { Note } from '../core/types';
 import type { AspectPair, GlossLanguage } from '../reader/api';
 import type { Heard } from '../reader/heardLine';
@@ -11,6 +9,7 @@ import { connection } from './connection';
 import { haptic } from './haptics';
 import { useLineClip } from './useLineClip';
 import { useNoteQueue } from './useNoteQueue';
+import { linkPartner } from './usePairFollowUps';
 
 /** What to add to the deck: a word from a text, the marked words, the vocabulary check or a card's example sentence. */
 export type AddWord = {
@@ -28,9 +27,11 @@ export type AddWord = {
  * "Add to deck", for every screen that offers it. A word goes to the note queue, where Claude writes the example
  * sentence, its translation, the romanization and the register, and it opens in the note editor from "ready to review"
  * (saving there is the approval). With no Read & Listen language, or when the server can't fill it in (no Claude key),
- * the editor opens at once on the word and its meaning. A Russian or Polish verb first has its aspect partner looked
- * up, and opens in the editor with it and the aspect tag, since the queue doesn't write those. After the verb is saved, offers to add the partner as its own note, or to link a partner already in the
- * deck back (`pairFollowUp`), so a pair is two notes linked both ways whichever half was added first.
+ * the editor opens at once on the word and its meaning. A Russian or Polish verb goes to the queue like any word:
+ * Claude writes its aspect partner and the aspect tag there, and the pair is made whole when it's approved
+ * (`usePairFollowUps`). Only in the editor fallback is the aspect partner looked up here, and after that verb is
+ * saved, offers to add the partner as its own note, or to link a partner already in the deck back (`pairFollowUp`),
+ * so a pair is two notes linked both ways whichever half was added first.
  * Resolves to whether the word was handled: queued, or its note saved.
  */
 export function useAddMinedWord(): (add: AddWord) => Promise<boolean> {
@@ -42,14 +43,6 @@ export function useAddMinedWord(): (add: AddWord) => Promise<boolean> {
   const edit = useCallback((target: MinedNote) => new Promise<Note | null>((resolve) => {
     openNoteEditor(target, (result) => resolve(result && 'saved' in result ? result.saved : null));
   }), [openNoteEditor]);
-
-  const link = useCallback(async (offer: Extract<PairFollowUp, { kind: 'link' }>) => {
-    try {
-      await saveNote(repo, { id: offer.note.id, deck: offer.note.deck, model: offer.note.model, fields: offer.fields, tags: offer.tags });
-    } catch (e) {
-      Alert.alert(`Couldn't link ${offer.partner} to ${offer.word}`, failureText(e, { next: 'Try again from the note.' }));
-    }
-  }, [repo]);
 
   const offer = useCallback(async (saved: Note, pair: AspectPair) => {
     let follow: PairFollowUp | null;
@@ -74,19 +67,13 @@ export function useAddMinedWord(): (add: AddWord) => Promise<boolean> {
       Alert.alert(
         `Link ${linkOffer.partner} to ${word}?`,
         `${linkOffer.partner} is in your deck but doesn't list ${word} as its aspect pair.`,
-        [{ text: 'Not now', style: 'cancel' }, { text: 'Link them', onPress: () => { void link(linkOffer); } }],
+        [{ text: 'Not now', style: 'cancel' }, { text: 'Link them', onPress: () => { void linkPartner(repo, linkOffer); } }],
       );
     }
-  }, [repo, edit, link]);
+  }, [repo, edit]);
 
   return useCallback(async ({ word, meaning, deck, language, pronunciation, heard }: AddWord) => {
-    let pair: AspectPair | null = null;
-    // A phrase has no aspect. A failed lookup, or an answer with no partner (not a verb), goes to the queue like any other word.
-    // Offline there's no lookup to wait on: the word is held for Claude below.
-    if (api && language && !connection.cantReachHome() && hasAspectPairs(language) && !/\s/.test(word.trim())) {
-      pair = await api.aspectPair(language, word).catch(() => null);
-    }
-    if (!hasAspectPartner(pair) && api && language) {
+    if (api && language) {
       try {
         const added = await queue.add(language, deck, [{ entry: word, meaning: meaning ?? '', ...(heard ? { heard } : {}) }]);
         haptic.success();
@@ -96,6 +83,11 @@ export function useAddMinedWord(): (add: AddWord) => Promise<boolean> {
       } catch {
         // The server refused it (no Claude key): the editor still works by hand. Offline it was held instead.
       }
+    }
+    // A phrase has no aspect. A failed lookup, or an answer with no partner (not a verb), opens the editor as before.
+    let pair: AspectPair | null = null;
+    if (api && language && !connection.cantReachHome() && hasAspectPairs(language) && !/\s/.test(word.trim())) {
+      pair = await api.aspectPair(language, word).catch(() => null);
     }
     const saved = await edit(await clip.note(minedNote(word, meaning, deck, pronunciation, pair, language), heard));
     if (!saved) return false;
