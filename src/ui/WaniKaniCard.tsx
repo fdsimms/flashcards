@@ -69,6 +69,7 @@ export function SubjectFront({ subject, label, tier }: { subject: Subject; label
  * What a question asks, as a band across the card's foot: light for the meaning, dark for the
  * reading (WaniKani's own cue), split in two when one question asks both.
  */
+// zIndex keeps the band above the card's answer flash, which fills the whole card.
 export function QuestionBand({ kind }: { kind: 'meaning' | 'reading' | 'both' }) {
   const c = useTheme();
   const half = (k: 'meaning' | 'reading') => (
@@ -77,7 +78,7 @@ export function QuestionBand({ kind }: { kind: 'meaning' | 'reading' | 'both' })
     </View>
   );
   return (
-    <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={kind === 'both' ? 'Meaning and reading' : kind === 'meaning' ? 'Meaning' : 'Reading'}>
+    <View style={{ flexDirection: 'row', zIndex: 1 }} accessible accessibilityLabel={kind === 'both' ? 'Meaning and reading' : kind === 'meaning' ? 'Meaning' : 'Reading'}>
       {kind === 'both' ? [half('meaning'), half('reading')] : half(kind)}
     </View>
   );
