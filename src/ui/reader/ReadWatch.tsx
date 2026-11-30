@@ -96,7 +96,9 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
       const back = loopBack(timesNow.current, loop, ms);
       if (back !== null) { media.current?.seek(back); return; }
     }
-    const now = lineAt(timesNow.current, ms);
+    // A looped line stays the shaded one: the player runs a moment past its end before it's sent back,
+    // and by then the next line has begun.
+    const now = loop !== null ? loop : lineAt(timesNow.current, ms);
     setLine((prev) => (prev === now ? prev : now));
   }, []);
 

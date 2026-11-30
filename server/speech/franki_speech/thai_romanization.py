@@ -14,6 +14,7 @@ THAI_SCHEME = """\
 Thai romanization, derived from the Thai spelling by the tone rules:
 - Initials: ก g; ข ค ฆ kh; จ j; ฉ ช ฌ ch; ด ฎ d; ต ฏ dt; บ b; ป bp; ถ ฐ ท ธ ฑ ฒ th; ผ พ ภ ph; ฝ ฟ f; ซ ศ ษ ส s;
   ง ng; ญ ย y; น ณ n; ม m; ร r; ล ฬ l; ว w; ห ฮ h; อ nothing. Finals: k t p ng n m.
+  A syllable that starts with ก is always g, even right after a final k: คุกกี้ khúk-gíi, never khúk-kíi.
 - Vowels, short / long: a / aa, i / ii, ue / uue, u / uu, e / ee, ae / aae, o / oo, aw / aaw, ə / əə.
   Diphthongs written once: ia, uea, ua. -ำ am (น้ำ alone náam). ไ ใ ai; -าย aai; เ-า ao; -าว aao.
 - A final ย is i (sǔai, ráawi, ləəi); a final ว is o (láaeo, reo, dǐao), or u after i (hǐu).
@@ -43,6 +44,12 @@ def letters_wrong(text: str) -> bool:
     capital, an IPA vowel the scheme doesn't have, punctuation)."""
     bare = _MARKS.sub("", unicodedata.normalize("NFD", text))
     return bool(re.search(r"[^a-zə\s-]|(?:^|[\s-])(?:t(?!h)|p(?!h)|k(?!h))", bare))
+
+
+def wrong_syllables(text: str) -> list[str]:
+    """The syllables of `text` that use a letter or spelling outside the scheme, so a refusal can name
+    them instead of only saying the whole romanization was wrong."""
+    return [s for s in syllables(text) if letters_wrong(s)]
 
 
 def syllables(text: str) -> list[str]:

@@ -18,6 +18,7 @@ import { Reveal } from '../motion';
 import { hairline, MIN_TAP, space, type, useTheme, readable } from '../theme';
 import { useLanguageFont } from '../AppFont';
 import { textMenu, useTextFont } from '../textMenu';
+import { useHeaderInset } from '../useHeaderInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { PlayPill } from '../PlayButton';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
@@ -126,6 +127,8 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
   // stay above it: the number and decimal pads have no Return key to submit with.
   const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
   const insets = useSafeAreaInsets();
+  // A `fill` tool isn't a ScrollView, so nothing moves it below the native header: pad it (useHeaderInset).
+  const header = useHeaderInset();
   const router = useRouter();
   const name = LANGUAGES[language].name;
   const text = useTextFont(language);
@@ -176,7 +179,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
       )}
     >
       {fill ? (
-        <View style={{ flex: 1 }}><ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider></View>
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, paddingTop: header.top }}><ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider></View>
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }} keyboardShouldPersistTaps="handled" {...scrollProps}>
           <ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider>
