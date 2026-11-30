@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActionSheetIOS, Alert, AppState, Keyboard, Linking, Pressable, ScrollView, Text, TextInput, useColorScheme, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { studyDayStart } from '../core/day';
+import { steadyBuild, type SteadyCache } from '../core/steady';
 import { checkMeaning, checkReading, type Verdict } from '../wanikani/answers';
 import { problemText, WaniKaniError, type WaniKaniApi, type WaniKaniUser } from '../wanikani/api';
 import { withPending } from '../wanikani/synonyms';
@@ -602,12 +603,16 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       return picked !== 'Open on wanikani.com' && picked !== 'WaniKani options';
     });
   } : undefined), [subject, onOptions, askable, study, lesson, question, cram.entry]); // eslint-disable-line react-hooks/exhaustive-deps
-  const toolbar = (
+  // Built again only when the buttons shown change, not on every render (each keystroke in the answer box is one): a
+  // new toolbar is handed to the navigator, which rebuilds the native header before the frame is drawn (src/core/steady.ts).
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
+  const returnToolbarCache = useRef<SteadyCache<React.ReactNode>>({});
+  const toolbar = steadyBuild(toolbarCache.current, { undo: study && canUndo(study) ? undo : undefined, menu: menu ?? undefined }, (p) => (
     <Stack.Toolbar placement="right">
-      {study && canUndo(study) ? <Stack.Toolbar.Button icon="arrow.uturn.backward" accessibilityLabel="Undo the last answer" onPress={undo} /> : null}
-      {menu ? <Stack.Toolbar.Button icon="ellipsis.circle" accessibilityLabel="More: ask later, cram this word, skip this word, open on wanikani.com or WaniKani's options" onPress={menu} /> : null}
+      {p.undo ? <Stack.Toolbar.Button icon="arrow.uturn.backward" accessibilityLabel="Undo the last answer" onPress={p.undo} /> : null}
+      {p.menu ? <Stack.Toolbar.Button icon="ellipsis.circle" accessibilityLabel="More: ask later, cram this word, skip this word, open on wanikani.com or WaniKani's options" onPress={p.menu} /> : null}
     </Stack.Toolbar>
-  );
+  ));
 
   // Refused answers are said with the session and at its end; those said are marked seen as the screen closes.
   const droppedNote = () => {
@@ -651,12 +656,12 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
         if (picked === 'WaniKani options') onOptions();
       });
     };
-    const returnToolbar = (
+    const returnToolbar = steadyBuild(returnToolbarCache.current, { undo: canUndo(study) ? undo : undefined, menu: returnMenu }, (p) => (
       <Stack.Toolbar placement="right">
-        {canUndo(study) ? <Stack.Toolbar.Button icon="arrow.uturn.backward" accessibilityLabel="Undo the last answer" onPress={undo} /> : null}
-        <Stack.Toolbar.Button icon="ellipsis.circle" accessibilityLabel="More: stop cramming this word, open on wanikani.com or WaniKani's options" onPress={returnMenu} />
+        {p.undo ? <Stack.Toolbar.Button icon="arrow.uturn.backward" accessibilityLabel="Undo the last answer" onPress={p.undo} /> : null}
+        <Stack.Toolbar.Button icon="ellipsis.circle" accessibilityLabel="More: stop cramming this word, open on wanikani.com or WaniKani's options" onPress={p.menu} />
       </Stack.Toolbar>
-    );
+    ));
     const revealReturn = () => { Keyboard.dismiss(); setRevealed(true); if (prefs.autoplay && (asked === 'reading' || asked === 'both')) play(audioUrl(returnSubject)); };
     const returnFooter = revealed ? (
       <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
