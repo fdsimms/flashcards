@@ -13,7 +13,7 @@ import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
 import type { UndoState } from './useUndo';
 import { Button, EmptyState, Group, Help, Icon, Loading, Screen, SwipeAction, SwipeToReveal, Tappable } from './kit';
-import { CountingText, Reveal, useReduceMotion } from './motion';
+import { RollingNumber, Reveal, useReduceMotion } from './motion';
 import { useHeaderInset } from './useHeaderInset';
 import { DeckPanel } from './DeckPanel';
 import { SIDE_PANEL_WIDTH, twoColumnsFit } from '../core/wide';
@@ -62,7 +62,7 @@ function Stat({ value, label, color, fill }: { value: number; label: string; col
   return (
     <View style={{ minWidth: 44, alignItems: 'center', gap: space.xs }}>
       <View style={{ minWidth: 40, alignItems: 'center', borderRadius: radius.pill, ...smooth, paddingHorizontal: space.s, paddingVertical: space.xs, backgroundColor: value ? fill : 'transparent' }}>
-        <CountingText value={value} style={{ ...type.headline, color: value ? color : c.textDim, fontVariant: ['tabular-nums'] }} />
+        <RollingNumber value={value} style={{ ...type.headline, color: value ? color : c.textDim, fontVariant: ['tabular-nums'] }} />
       </View>
       <Text style={{ ...type.caption, color: c.textSecondary }}>{label}</Text>
     </View>

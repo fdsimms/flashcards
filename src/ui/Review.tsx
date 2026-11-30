@@ -185,7 +185,7 @@ function SessionSummary({ history, delay = 0 }: { history: AnswerRecord[]; delay
   const c = useTheme();
   const { answered, again, takenMs } = sessionSummary(history);
   const pace = secondsPerCard(answered, takenMs);
-  // The counts run up from 0 once the summary has appeared (the end of a session is a small payoff).
+  // The counts roll up from 0 once the summary has appeared (the end of a session is a small payoff).
   const [counting, setCounting] = useState(false);
   useEffect(() => { const t = setTimeout(() => setCounting(true), delay + 80); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const tile = (value: string | number, label: string) => (
