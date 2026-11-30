@@ -1003,6 +1003,31 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         raw = col.get_config(DAILY_GOALS_KEY, {}) or {}
         return {i: g for i, g in raw.items() if isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= MAX_DAILY_GOAL}
 
+    def _new_cards_today(col: Collection, deck_id: int) -> dict[str, int]:
+        """A deck's new cards today as Anki's queue reads them: the limit in force (a limit for today only,
+        else the deck's own, else its preset's), how many new cards it and its subdecks have started today
+        (a count from an earlier study day is none), and how many Anki would still offer."""
+        deck = col.decks.get(deck_id)
+        assert deck is not None
+        today = col.sched.today
+        for_today = deck.get("newLimitToday") or {}
+        if for_today.get("today") == today:
+            limit = for_today["limit"]
+        elif deck.get("newLimit") is not None:
+            limit = deck["newLimit"]
+        else:
+            limit = col.decks.config_dict_for_deck_id(deck_id)["new"]["perDay"]
+        day, started = deck.get("newToday") or (0, 0)
+        left = 0
+        stack = list(col.sched.deck_due_tree().children)
+        while stack:
+            node = stack.pop()
+            if node.deck_id == deck_id:
+                left = node.new_count
+                break
+            stack.extend(node.children)
+        return {"new_limit": limit, "new_studied_today": started if day == today else 0, "new_left": left}
+
     def _goal_set_limits(col: Collection, names: list[str]) -> list[str]:
         """Of these decks, the ones whose new cards per day Franki sets itself each study day: those with a daily goal."""
         goals = _daily_goals(col)
@@ -1187,7 +1212,12 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         in the deck and its subdecks are in progress (started, and not yet scheduled a week or more out).
         `daily_goals` lists the decks kept to a daily goal (cards a day, reviews and new together),
         set on Franki's Deck options: each study day Franki sets such a deck's own new cards per day to
-        the most that keeps the next 30 days at or under the goal. A deck has a goal or a gate, never both."""
+        the most that keeps the next 30 days at or under the goal. A deck has a goal or a gate, never both.
+        For each goal deck, `new_limit` is its new cards per day today (what the goal set), `new_studied_today`
+        how many new cards it has started today, and `new_left` how many Anki would still offer. So
+        `new_left` 0 with `new_studied_today` at `new_limit` means today's room is used up, and a
+        `new_limit` of 0 means the goal turned new cards off. The goal itself counts only the cards still
+        to study today, not the ones already answered."""
 
         def run(col: Collection) -> dict[str, Any]:
             names = {str(n.id): n.name for n in col.decks.all_names_and_ids()}
@@ -1196,7 +1226,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return {
                 "gates": sorted(({"deck": names[i], "cap": cap} for i, cap in gates.items() if i in names), key=lambda g: g["deck"]),
                 "daily_goals": sorted((
-                    {"deck": names[i], "goal": goal, "sets": "new cards per day"}
+                    {"deck": names[i], "goal": goal, "sets": "new cards per day", **_new_cards_today(col, int(i))}
                     for i, goal in goals.items() if i in names
                 ), key=lambda g: g["deck"]),
             }

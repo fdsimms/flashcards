@@ -1,4 +1,6 @@
-import type { CardKind } from './types';
+import { standInOf } from './cards';
+import { STAND_IN_LANGUAGES } from './recording';
+import type { CardKind, Note } from './types';
 import { languageKey, languageName } from './voices';
 
 /** The language a note's Meaning is written in. Omnilanguage notes are always glossed in English. */
@@ -20,4 +22,13 @@ export function languageCue(kind: CardKind, speechLang: string | undefined): { f
   if (kind === 'forward' || kind === 'audio') return { from: word, to: MEANING_LANGUAGE };
   if (kind === 'reverse') return { from: MEANING_LANGUAGE, to: word };
   return undefined;
+}
+
+/**
+ * What `languageCue` is given for a note: its speech language, but the stand-in language's own code when
+ * the note is in one (Toki Pona is read in Finnish's voice, and its cue must still say Toki Pona).
+ */
+export function cueLanguageFor(note: Note, speechLang: string | undefined): string | undefined {
+  const standIn = standInOf(note);
+  return standIn ? STAND_IN_LANGUAGES[standIn] : speechLang;
 }

@@ -16,6 +16,7 @@ import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedS
 import { availableFont, availableFonts } from '../core/fontDownloads';
 import { cardFontFor, isBundled, languageChoice } from '../core/fonts';
 import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
+import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
 import { boostFor } from '../core/priority';
 import { answerParams, isSkillNote } from '../core/skillTag';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
@@ -65,6 +66,7 @@ import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side } from './CardSide';
 import { CardStateChips } from './CardStateChips';
+import { cueLanguageFor } from '../core/languageCue';
 import { LanguageCue } from './LanguageCue';
 import { MemoryStrength } from './MemoryStrength';
 import { fragilePercent } from '../core/memoryStrength';
@@ -184,7 +186,7 @@ function SessionSummary({ history, delay = 0 }: { history: AnswerRecord[]; delay
   const c = useTheme();
   const { answered, again, takenMs } = sessionSummary(history);
   const pace = secondsPerCard(answered, takenMs);
-  // The counts run up from 0 once the summary has appeared (the end of a session is a small payoff).
+  // The counts roll up from 0 once the summary has appeared (the end of a session is a small payoff).
   const [counting, setCounting] = useState(false);
   useEffect(() => { const t = setTimeout(() => setCounting(true), delay + 80); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const tile = (value: string | number, label: string) => (
@@ -1367,6 +1369,16 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             writes.current++;
           }
         } : undefined}
+        // Add a word from the chat, as Add to deck does. The sheet closes first: the note editor (what opens when the server can't fill the word in) can't open over it, and iOS shows no alert over one that's leaving.
+        onAddWord={onAddWord && note && current && askAboutCard ? (word, meaning) => {
+          const language = glossing?.decks ? glossCardLanguage(current, note, glossing.decks) : null;
+          const wordDeck = (language && glossing?.decks?.[language]) || untiered(cardHomeDeck(current, note.deck));
+          sheets.close(sheet.key);
+          setTimeout(() => {
+            onAddWord({ word, meaning, deck: wordDeck, language: language ?? undefined })
+              .catch((e) => Alert.alert(`Couldn't add ${word}`, failureText(e, { next: 'Try again.' })));
+          }, 600);
+        } : undefined}
         onClose={() => sheets.close(sheet.key)}
       />
     );
@@ -2026,7 +2038,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
               <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
-              <LanguageCue kind={current.kind} speechLang={speechLang} />
+              <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
               {senseCountOn && !senseMarks.reminder && !revealed && senseCountLabel(senseMarks.count) ? <SenseCount text={senseCountLabel(senseMarks.count)!} /> : null}

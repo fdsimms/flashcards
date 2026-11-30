@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Modal, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActionSheetIOS, Linking, Modal, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { claudeChatLink, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, type AskTurn, type CardForClaude } from '../core/askCard';
+import { claudeChatLink, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
 import { failureText } from '../core/failure';
 import type { FixProposal } from '../core/fixCard';
 import { haptic } from './haptics';
@@ -21,11 +21,15 @@ import { FixProposalView } from './FixProposalView';
  * already in it. An answer is never added as it is: Claude drafts a one or two line note from the
  * chat, the learner edits it, and Add to Notes saves what's in the box.
  * `fix` and `onApplyFix` (present while Read & Listen is signed in) let the chat change the card
- * itself: Change the card sends the chat to the server, which suggests new field values, and the
+ * itself: Change this card's text sends the chat to the server, which suggests new field values, and the
  * learner sees each changed field old above new. Nothing is saved until Apply.
+ * `onAddWord` (present while Read & Listen is signed in) adds a word from the chat: Claude names
+ * one word and its meaning from the chat, the learner edits both, and Add hands them to the note
+ * queue (useAddMinedWord), where Claude writes the rest and the learner approves the note.
+ * The three actions share one button, "Add or change card", which opens a menu of the ones that apply.
  * A swipe down closes the sheet, except while an answer is on its way.
  */
-export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, onDismiss, onSaveAnswer, fix, onApplyFix, onClose }: {
+export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, onDismiss, onSaveAnswer, fix, onApplyFix, onAddWord, onClose }: {
   card: CardForClaude;
   /** The chat about this card from an earlier opening of the sheet, which it starts from. */
   savedTurns?: AskTurn[];
@@ -41,6 +45,8 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
   fix?: (turns: AskTurn[]) => Promise<FixProposal>;
   /** Saves a suggested change to the note; throws when it can't. */
   onApplyFix?: (proposal: FixProposal) => Promise<void>;
+  /** Adds a word to the deck. The caller closes this sheet (the note editor can't open over it) and says what happened. */
+  onAddWord?: (word: string, meaning: string) => void;
   onClose: () => void;
 }) {
   const c = useTheme();
@@ -61,6 +67,9 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
   const [fixing, setFixing] = useState(false);
   const [appliedAnswer, setAppliedAnswer] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
+  // The word Claude picked from the chat (null until asked for), in the box the learner edits.
+  const [words, setWords] = useState<{ word: string; meaning: string } | null>(null);
+  const [wording, setWording] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   // Where the scroll follows content: to the bottom (a question just sent, a draft or an error
   // appearing), or to the top of the newest answer so a long reply is read from its first line.
@@ -83,6 +92,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
     setText('');
     setDraft(null);
     setProposal(null);
+    setWords(null);
     setAsking(true);
     setError(null);
     try {
@@ -110,6 +120,24 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
       if (open.current) setError(failureText(e, { what: "Couldn't write a note.", next: 'Try again.' }));
     } finally {
       if (open.current) setDrafting(false);
+    }
+  };
+
+  // Claude's pick of one word from the chat, for the learner to edit. The request isn't kept in the turns.
+  const pickWord = async () => {
+    if (!ask || !onAddWord || wording || asking) return;
+    follow.current = 'end';
+    setWording(true);
+    setError(null);
+    try {
+      const got = wordDraft(await ask(withWordRequest(turns)));
+      if (!open.current) return;
+      if (got) setWords(got);
+      else setError("Couldn't find a word in this chat. Say which word you mean, then try again.");
+    } catch (e) {
+      if (open.current) setError(failureText(e, { what: "Couldn't get a word from Claude.", next: 'Try again.' }));
+    } finally {
+      if (open.current) setWording(false);
     }
   };
 
@@ -165,6 +193,19 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
   };
 
   const lastAnswer = [...turns].reverse().find((t) => t.role === 'assistant')?.content;
+  // What the chat can do now: a change or a note isn't offered again for an answer it was already applied to.
+  const actions = lastAnswer && ask && !asking ? [
+    ...(onAddWord ? [{ label: 'Add a word', run: pickWord }] : []),
+    ...(fix && appliedAnswer !== lastAnswer ? [{ label: "Change this card's text", run: changeCard }] : []),
+    ...(onSaveAnswer && addedAnswer !== lastAnswer ? [{ label: 'Write a short note', run: draftNote }] : []),
+  ] : [];
+  const chooseAction = () => {
+    haptic.select();
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: 'What should Claude do?', message: 'You see the result before anything is saved.', options: [...actions.map((a) => a.label), 'Cancel'], cancelButtonIndex: actions.length },
+      (i) => { if (i < actions.length) void actions[i].run(); },
+    );
+  };
   // A question that failed goes back in the box to resend, rather than staying as an unanswered turn.
   const failed = error && turns.at(-1)?.role === 'user' ? turns.at(-1)?.content : undefined;
   return (
@@ -207,18 +248,11 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
             ))}
           </View>
         ) : null}
-        {fix && ask && lastAnswer && !asking ? (
+        {lastAnswer && ask && !asking ? (
           <View style={{ gap: space.m }}>
-            {appliedAnswer === lastAnswer ? (
-              <Text style={{ ...type.callout, fontWeight: '600', color: c.goodInk }}>Card changed</Text>
-            ) : proposal === null ? (
-              <View style={{ gap: space.xs }}>
-                <Button label="Change the card" onPress={() => void changeCard()} busy={fixing} disabled={drafting} accessibilityLabel="Have Claude change this card's text from this chat" />
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                  Claude suggests new text for the card from this chat. You see each change before it's saved.
-                </Text>
-              </View>
-            ) : (
+            {appliedAnswer === lastAnswer ? <Text style={{ ...type.callout, fontWeight: '600', color: c.goodInk }}>Card changed</Text> : null}
+            {addedAnswer === lastAnswer ? <Text style={{ ...type.callout, fontWeight: '600', color: c.goodInk }}>Added to Notes</Text> : null}
+            {proposal !== null ? (
               <>
                 <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>
                   {proposal.changes.length ? (proposal.changes.length === 1 ? 'Claude suggests one change' : `Claude suggests ${proposal.changes.length} changes`) : 'Claude found nothing to change'}
@@ -235,21 +269,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
                   </Text>
                 )}
               </>
-            )}
-          </View>
-        ) : null}
-        {onSaveAnswer && ask && lastAnswer && !asking && !proposal ? (
-          <View style={{ gap: space.xs }}>
-            {addedAnswer === lastAnswer ? (
-              <Text style={{ ...type.callout, fontWeight: '600', color: c.goodInk }}>Added to Notes</Text>
-            ) : draft === null ? (
-              <>
-                <Button label="Write a short note" variant="secondary" onPress={() => void draftNote()} busy={drafting} disabled={fixing} accessibilityLabel="Have Claude write a short note from this chat for the Notes field" />
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                  Claude writes a line or two from this chat. You can edit it before it's added to Notes.
-                </Text>
-              </>
-            ) : (
+            ) : draft !== null ? (
               <>
                 <Field label="Note" value={draft} onChangeText={setDraft} multiline />
                 <View style={{ flexDirection: 'row', gap: space.m }}>
@@ -260,7 +280,26 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
                   It goes under anything already in Notes, shows on the card's back and syncs to Anki.
                 </Text>
               </>
-            )}
+            ) : words !== null ? (
+              <>
+                <Field label="Word" value={words.word} onChangeText={(word) => setWords({ ...words, word })} />
+                <Field label="Meaning" value={words.meaning} onChangeText={(meaning) => setWords({ ...words, meaning })} />
+                <View style={{ flexDirection: 'row', gap: space.m }}>
+                  <Button label="Cancel" variant="secondary" onPress={() => setWords(null)} style={{ flex: 1 }} />
+                  <Button label="Add" onPress={() => { haptic.select(); onAddWord?.(words.word.trim(), words.meaning.trim()); }} style={{ flex: 1 }} disabled={!words.word.trim() || !words.meaning.trim()} accessibilityLabel="Add this word to the deck" />
+                </View>
+                <Text style={{ ...type.footnote, color: c.textSecondary }}>
+                  The word goes to your note queue. Claude writes the example sentence there, and you approve the note before it becomes a card.
+                </Text>
+              </>
+            ) : actions.length ? (
+              <View style={{ gap: space.xs }}>
+                <Button label="Add or change card" variant="secondary" onPress={chooseAction} busy={fixing || drafting || wording} accessibilityLabel="Add a word, change this card's text or write a note from this chat" />
+                <Text style={{ ...type.footnote, color: c.textSecondary }}>
+                  Claude works from this chat. You see the result before anything is saved.
+                </Text>
+              </View>
+            ) : null}
           </View>
         ) : null}
         <Field label="Question" value={text} onChangeText={setText} placeholder={turns.length ? 'Ask a follow-up' : 'Why is it used this way?'} multiline />
@@ -269,7 +308,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
           {ask ? <Button label="Ask" onPress={() => void send(text)} style={{ flex: 1 }} busy={asking} disabled={!text.trim()} /> : null}
         </View>
         {turns.length ? (
-          <TextButton icon="arrow.counterclockwise" label="Start a new chat" accessibilityLabel="Clear this chat and start a new one" onPress={() => { haptic.select(); setTurns([]); setDraft(null); setProposal(null); setError(null); }} disabled={asking} style={{ alignSelf: 'flex-start' }} />
+          <TextButton icon="arrow.counterclockwise" label="Start a new chat" accessibilityLabel="Clear this chat and start a new one" onPress={() => { haptic.select(); setTurns([]); setDraft(null); setProposal(null); setWords(null); setError(null); }} disabled={asking} style={{ alignSelf: 'flex-start' }} />
         ) : null}
         <TextButton icon="arrow.up.forward.app" label="Open in the Claude app instead" accessibilityLabel="Open this card in the Claude app" onPress={openInClaude} style={{ alignSelf: 'flex-start' }} />
         <Text style={{ ...type.footnote, color: c.textSecondary }}>

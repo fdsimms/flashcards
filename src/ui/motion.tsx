@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, LayoutAnimation, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, LayoutAnimation, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import Reanimated, { Easing as ReEasing, LayoutAnimationConfig, LinearTransition, withTiming, type EntryAnimationsValues, type ExitAnimationsValues, type LayoutAnimation as LayoutAnimationSpec } from 'react-native-reanimated';
 
 /**
  * Motion, kept short and kept off for anyone who asked the system for less of it (Settings,
@@ -33,26 +34,75 @@ export function useLeaveAnimation(count: number): void {
 }
 
 /**
- * A number that counts up to its value (the "reviews complete" summary only),
- * and shows the first value as it is. The text is redrawn each frame, so it's JS-driven; only
- * counts that changed run.
+ * A number whose changed digits roll to the new value, as iOS's own counts do: down when it
+ * drops (the new digit comes in from above), up when it grows. Only the digits that differ move,
+ * so 299 to 298 rolls the last digit and nothing else, and a jump of 24 is one roll rather than
+ * 24 ticks. The first value is shown as it is.
+ *
+ * Reanimated's layout animations run it on the UI thread, so a busy JS thread (just after an
+ * answer, while the deck list recounts) can't make it stutter. That was the trouble with the
+ * counter this replaced, which redrew the text from JS every frame.
  */
-export function CountingText({ value, style }: { value: number; style?: StyleProp<TextStyle> }) {
+export function RollingNumber({ value, style }: { value: number; style?: StyleProp<TextStyle> }) {
   const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(value)).current;
-  const [shown, setShown] = useState(value);
+  const target = Math.round(value);
+  const [shown, setShown] = useState({ n: target, down: false });
+  // A change renders twice: first with the old digits and the new direction, then with the new
+  // digits. A view that leaves animates with the `exiting` it last rendered with, so the old
+  // digits have to learn which way to roll before they're removed.
+  const down = target === shown.n ? shown.down : target < shown.n;
   useEffect(() => {
-    const id = v.addListener(({ value: n }) => setShown(Math.round(n)));
-    return () => v.removeListener(id);
-  }, [v]);
-  useEffect(() => {
-    if (reduce) { v.setValue(value); return undefined; }
-    const run = Animated.timing(v, { toValue: value, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: false });
-    run.start();
-    return () => run.stop();
-  }, [value, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Text style={style}>{shown}</Text>;
+    if (target !== shown.n) setShown({ n: target, down: target < shown.n });
+  }, [target, shown.n]);
+  const chars = [...String(shown.n)];
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={String(target)} style={{ flexDirection: 'row', overflow: 'hidden' }}>
+      <LayoutAnimationConfig skipEntering>
+        {chars.map((ch, i) => (
+          // Keyed by place from the right, so the units stay the units when the number gains a digit.
+          <Reanimated.View
+            key={`${chars.length - 1 - i}:${ch}`}
+            entering={reduce ? undefined : down ? IN_FROM_ABOVE : IN_FROM_BELOW}
+            exiting={reduce ? undefined : down ? OUT_DOWNWARD : OUT_UPWARD}
+            layout={reduce ? undefined : SHIFT}
+          >
+            <Text style={style}>{ch}</Text>
+          </Reanimated.View>
+        ))}
+      </LayoutAnimationConfig>
+    </View>
+  );
 }
+
+const ROLL_MS = 340;
+/** How far a digit travels, as a share of its own height: short of a full line, so it fades rather than slides out of sight. */
+const ROLL_TRAVEL = 0.7;
+const rollIn = (fromAbove: boolean) => (values: EntryAnimationsValues): LayoutAnimationSpec => {
+  'worklet';
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: (fromAbove ? -1 : 1) * ROLL_TRAVEL * values.targetHeight }] },
+    animations: {
+      opacity: withTiming(1, { duration: ROLL_MS * 0.6, easing: ReEasing.out(ReEasing.quad) }),
+      transform: [{ translateY: withTiming(0, { duration: ROLL_MS, easing: ReEasing.out(ReEasing.cubic) }) }],
+    },
+  };
+};
+const rollOut = (downward: boolean) => (values: ExitAnimationsValues): LayoutAnimationSpec => {
+  'worklet';
+  return {
+    initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
+    animations: {
+      opacity: withTiming(0, { duration: ROLL_MS * 0.6, easing: ReEasing.in(ReEasing.quad) }),
+      transform: [{ translateY: withTiming((downward ? 1 : -1) * ROLL_TRAVEL * values.currentHeight, { duration: ROLL_MS * 0.8, easing: ReEasing.in(ReEasing.quad) }) }],
+    },
+  };
+};
+const IN_FROM_ABOVE = rollIn(true);
+const IN_FROM_BELOW = rollIn(false);
+const OUT_DOWNWARD = rollOut(true);
+const OUT_UPWARD = rollOut(false);
+/** The digits that stay slide over when the number gains or loses one (99 to 100). */
+const SHIFT = LinearTransition.duration(ROLL_MS).easing(ReEasing.out(ReEasing.cubic));
 
 /** Fades its content in, rising a few points, when it first appears. Key it to replay. */
 export function Reveal({ children, style, rise = 8, delay = 0, duration = 240 }: {
