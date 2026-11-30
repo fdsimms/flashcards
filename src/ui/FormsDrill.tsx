@@ -439,7 +439,7 @@ function Summary({ answered, notice }: { answered: Answered[]; notice?: string }
                   <Text style={{ ...type.subhead, color: c.textSecondary, width: 130 }}>{asked}</Text>
                   <View style={{ flex: 1, gap: space.xs }}>
                     <Text style={{ ...type.headline, color: c.text }}>{a.prompt.answers[0]}</Text>
-                    {a.verdict === 'almost' && a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>Accent missed, counted as right</Text> : null}
+                    {a.verdict === 'almost' && a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>Missed the accent, but marked right</Text> : null}
                     {!isRight(a) ? <Text style={{ ...type.footnote, color: c.danger }}>{`You answered “${a.given}”`}</Text> : null}
                   </View>
                   <Icon name={isRight(a) ? 'checkmark' : 'xmark'} size={18} color={isRight(a) ? c.countDue : c.danger} weight="bold" />

@@ -141,7 +141,7 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
           {onWaniKani || !data ? null : <WordsKnown notes={data.notes} cards={stats.cards} params={data.params} now={data.now} />}
 
           {onWaniKani ? (
-            <Help>WaniKani answers given in Franki. Answers given on wanikani.com aren't counted here.</Help>
+            <Help>Only answers you give in Franki show here, not ones from wanikani.com.</Help>
           ) : null}
 
           {onWaniKani || !data ? null : (

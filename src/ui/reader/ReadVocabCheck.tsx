@@ -18,7 +18,7 @@ const POLL_MS = 3000;
 
 /**
  * The vocabulary check (reader/vocabCheck.ts): 20 questions on the language's most common words,
- * from the server's bank, that suggest the "Common words counted as known" setting. After each answer
+ * from the server's bank, that suggest the "Treat common words as known" setting. After each answer
  * the right meaning is shown until Next, and the word can be added to the deck: that opens the note
  * editor (the read-vocab-check route), where saving is the approval. Nothing else here touches the
  * deck or a card: the result is only a suggestion, and the setting changes when you tap Use.
@@ -178,7 +178,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
             <Text style={{ ...type.headline, color: c.text }}>{`${QUESTIONS} questions on common ${name} words`}</Text>
             <Help>It takes about two minutes. You pick the meaning of each word, and the questions get harder or easier as you go. After each answer you see the right meaning, and can add the word to your deck.</Help>
             <Help>Words from your deck are left out, since they already count as known. If you aren't sure of a word, choose "I don't know this word" instead of guessing: a wrong guess counts against you.</Help>
-            <Help>At the end it suggests a setting for common words counted as known. It changes nothing until you choose it.</Help>
+            <Help>At the end it suggests how many common words to treat as known. Nothing changes until you choose it.</Help>
           </Card>,
         )}
       </Screen>

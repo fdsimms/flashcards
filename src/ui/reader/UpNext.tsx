@@ -65,7 +65,7 @@ export function UpNext() {
           </View>
         ) : null}
         {next.length === 0 ? (
-          <EmptyState icon="list.bullet" title="Nothing is queued" body="Touch and hold a text on the Read & Listen shelf or in Reread, or a lesson on the Lessons tab, and choose Play Next or Play Later." />
+          <EmptyState icon="list.bullet" title="Nothing up next" body="Touch and hold a text on the Read & Listen shelf or in Reread, or a lesson on the Lessons tab, and choose Play Next or Play Later." />
         ) : (
           <DragList
             items={next}

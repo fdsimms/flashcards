@@ -190,7 +190,7 @@ export function Today(props: {
                 {anyDecks && !firstEmpty ? <TodaySummary due={totals.due} fresh={totals.fresh} studied={props.studied} /> : null}
                 {firstEmpty ? <EmptyDeckCard deck={firstEmpty} /> : null}
                 {backup?.overdue ? (
-                  <WarningBanner title={backup.text} detail="Everything is stored only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
+                  <WarningBanner title={backup.text} detail="Your decks and cards are only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
                 ) : null}
                 {props.loadProblem ? (
                   <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />

@@ -1262,7 +1262,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           setPendingHints((list) => removePendingHint(list, sheet.noteId));
           sheets.close(sheet.key);
           if (cardError) {
-            Alert.alert("Couldn't unsuspend this card", failureText(cardError, { next: 'Your mnemonic is saved. To study the card again, unsuspend it when you edit its note.' }));
+            Alert.alert("Couldn't unsuspend this card", failureText(cardError, { next: 'Your mnemonic is saved. To study this card again, unsuspend it in the note editor.' }));
           } else if (ankiError) {
             Alert.alert("Couldn't save this change for Anki", failureText(ankiError, { next: NOT_IN_ANKI }));
           }

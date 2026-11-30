@@ -284,7 +284,7 @@ export function CheckCard({ text, questions, picks, onStart }: {
           </View>
         );
       })}
-      {unanswered > 0 ? <Help>{`${unanswered} not answered, so not counted.`}</Help> : null}
+      {unanswered > 0 ? <Help>{`${unanswered} skipped, so ${unanswered === 1 ? "it doesn't" : "they don't"} count.`}</Help> : null}
     </Card>
   );
 }

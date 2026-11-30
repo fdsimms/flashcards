@@ -29,7 +29,7 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
   const unsent = wanikani.unsent ? `, ${wanikani.unsent} ${wanikani.unsent === 1 ? "answer isn't" : "answers aren't"} sent yet` : '';
   const saved = wanikani.offlineSavedAt;
   const detail = wanikani.offline
-    ? { text: wanikani.unsent ? `Offline. ${wanikani.unsent} ${wanikani.unsent === 1 ? 'answer' : 'answers'} will be sent when WaniKani can be reached` : saved ? offlineText(saved, new Date(), wanikani.dayStartsAtHour) : 'Offline. Studying from the last copy' }
+    ? { text: wanikani.unsent ? `Offline. ${wanikani.unsent} ${wanikani.unsent === 1 ? 'answer' : 'answers'} will be sent when you're back online` : saved ? offlineText(saved, new Date(), wanikani.dayStartsAtHour) : 'Offline. Studying from the last copy' }
     : wanikani.problem
     ? { text: PROBLEM_LINE[wanikani.problem] + unsent, warning: true }
     // Shown until the review screen has said it in full (it marks them seen there).

@@ -49,3 +49,19 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 ## Settings
 
 - **Every setting is reachable from Settings and from its own page's gear.** `src/core/settingsPages.ts` lists the pages (one per tab) and one entry per setting, which is what Settings' search reads; `src/ui/SettingsPage.tsx` holds a page's rows, `src/app/settings-page.tsx` (`?page=lessons`) opens it, and each tab's header has the same `gearshape` button pushing it. A setting added to a page or to Settings gets an entry there, and a control that belongs to one tab (Lessons' narrator) lives on that tab's settings page, not on the tab.
+
+## Audio
+
+Moved out of `CLAUDE.md`, verbatim.
+
+**Audio plays with the silent switch on** (`setAudioModeAsync({ playsInSilentMode: true })` in
+`src/ui/AppContext.tsx`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
+play button look broken. `expo-audio`'s config plugin asks for the microphone only for Record
+yourself (`useSelfRecording`) and an audio lesson's turns (`useLessonTurns`): a take of your own
+voice to play next to a card's, a line's or a lesson's recording, kept in the caches folder until
+you move on and never saved or synced, and never sent anywhere (a scoring feature was tried and
+removed; `architecture.md`, Speaking). The session allows recording only while a take is made,
+since iOS's play-and-record category puts Bluetooth headphones into call quality; the one exception
+is a lesson with a microphone setting on, which keeps it for the whole lesson because iOS won't
+start a recording in the background, and Settings, Lessons says so. The plugin also allows background audio, which only Read & Listen's
+reader turns on, while it's open (`shouldPlayInBackground`), so listening goes on with the screen locked.
