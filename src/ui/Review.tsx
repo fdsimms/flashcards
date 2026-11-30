@@ -65,6 +65,7 @@ import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side } from './CardSide';
 import { CardStateChips } from './CardStateChips';
+import { cueLanguageFor } from '../core/languageCue';
 import { LanguageCue } from './LanguageCue';
 import { MemoryStrength } from './MemoryStrength';
 import { fragilePercent } from '../core/memoryStrength';
@@ -2026,7 +2027,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
               <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
-              <LanguageCue kind={current.kind} speechLang={speechLang} />
+              <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
               {senseCountOn && !senseMarks.reminder && !revealed && senseCountLabel(senseMarks.count) ? <SenseCount text={senseCountLabel(senseMarks.count)!} /> : null}
