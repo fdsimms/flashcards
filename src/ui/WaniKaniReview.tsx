@@ -843,8 +843,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           {panel ? <MnemonicsPanel subject={subject} showMeaning={showMeaning} showReading={showReading} onClose={() => setPanel(false)} /> : null}
           {answerFlash.overlay}
         </CardSurface>
-        {/* The stage popup hangs off the card's top edge, over the progress bar, so it never covers the card's text. Outside CardSurface, which clips. */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: cardTop, left: 0, right: 0 }}>
+        {/* The stage popup rests at the card's foot, just above the question band (or the card's edge in a lesson, which has none), clear of the header. Outside CardSurface, which clips. */}
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: space.xs + (question.kind !== 'lesson' ? MIN_TAP : 0) + space.m, left: 0, right: 0 }}>
           {popups.stack.map((e, i) => <StagePopup key={e.id} change={e.change} slot={slots[i]} animate={prefs.stageAnimation} />)}
         </View>
         </Pressable>

@@ -16,9 +16,9 @@ export const STAGE_POPUP_EXIT_MS = 260;
 const EXIT_MS = STAGE_POPUP_EXIT_MS;
 
 /**
- * The pill just above the card when an answer moves an item into another stage group
- * (Apprentice, Guru, Master, Enlightened, Burned). Put it in a view at the card's top edge: it hangs off
- * that view's top edge, over the progress bar, clear of the card's text. A rise starts slightly below where it rests and fades in while moving up into
+ * The pill at the card's foot when an answer moves an item into another stage group
+ * (Apprentice, Guru, Master, Enlightened, Burned). Put it in a view whose bottom edge is where it rests: it sits on that
+ * edge and newer ones push older ones up. It is not at the top, where the native header draws over it. A rise starts slightly below where it rests and fades in while moving up into
  * place; the arrow hops. Each group takes a tint from the theme, and a white ring lifts it off any card color. A drop is a quiet neutral pill with a down arrow that
  * does the same over a shorter distance, so a miss shows without an alarm color or a fanfare. The parent removes it after
  * `stagePopupMs`; it lifts itself away just before. Key it to the answer so each one replays. Several
@@ -92,7 +92,7 @@ export function StagePopup({ change, slot, animate }: {
   ];
 
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: space.l, alignItems: 'center', zIndex: 10, elevation: 10 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', zIndex: 10, elevation: 10 }}>
       <Animated.View
         accessible
         accessibilityRole="alert"
