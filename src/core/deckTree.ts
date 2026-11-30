@@ -610,7 +610,7 @@ export function earlierDeckToStudy(rows: DeckRow[], collapsed: Set<string>, deck
 /**
  * The deck list's rows with WaniKani as one more top-level deck, its reviews due and its lessons
  * new, as Today's header counts it: for what counts everything waiting away from Today (the study
- * reminder, the icon's badge, dundundun's counts). Null counts (WaniKani off, or not read yet) add nothing.
+ * reminder and the icon's badge; not the counts sent to dundundun, whose Franki task has a WaniKani task of its own). Null counts (WaniKani off, or not read yet) add nothing.
  */
 export function withWaniKaniRow(rows: DeckRow[], wanikani: { reviews: number; lessons: number } | null): DeckRow[] {
   if (!wanikani) return rows;
