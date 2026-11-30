@@ -4,7 +4,7 @@ import type { Language } from '../reader/api';
 import type { Note, NoteType } from '../core/types';
 import { headword } from '../core/forms';
 import { setAsideOf, SKILL_COVERED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
-import { drillOfTags, stepWaits, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillFrontKey, skillWordDrafts, type SkillDraft, type SkillGroup } from '../tools/skills';
+import { drillOfTags, stepWaits, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillFrontKey, skillUpgrades, skillWordDrafts, type SkillDraft, type SkillGroup } from '../tools/skills';
 import { knownAmong } from '../tools/knownWords';
 import { SKILL_WORD_NOTE_TYPE, type SkillWordDraft } from '../tools/skillWords';
 import { ensureDeck } from './deckService';
@@ -57,9 +57,10 @@ export const canWriteWords = (type: NoteType | undefined): type is NoteType => !
  * Adds what `groups` writes, skipping a card the deck already has, and the words those skills need that
  * the deck lacks (`missingWordDrafts`), as ordinary notes in the same `::Skills` subdeck. Returns the
  * deck, how many cards and how many words were added, how many words couldn't be (the collection has no
- * note type to write them in), and how many cards were already there.
+ * note type to write them in), how many cards were already there, and how many of the deck's cards were
+ * rewritten to the current look (`skillUpgrades`).
  */
-export async function addSkillCards(store: NoteStore & Pick<AnkiLink, 'setAnkiCardStates'>, add: SkillAdd): Promise<{ deck: string; added: number; words: number; wordsSkipped: number; skipped: number }> {
+export async function addSkillCards(store: NoteStore & Pick<AnkiLink, 'setAnkiCardStates'>, add: SkillAdd): Promise<{ deck: string; added: number; words: number; wordsSkipped: number; skipped: number; upgraded: number }> {
   const now = add.now ?? new Date();
   const basic = (await store.listNoteTypes()).get(SKILL_NOTE_TYPE);
   if (!basic || !basic.fields.includes('Front') || !basic.fields.includes('Back')) {
@@ -75,7 +76,8 @@ export async function addSkillCards(store: NoteStore & Pick<AnkiLink, 'setAnkiCa
   const deck = await ensureDeck(store, `${add.deck}::${SKILLS_SUBDECK}`, add.refresh, now);
 
   // A card already added (by an earlier Add, here or on another phone) is skipped, by its first field.
-  const have = haveFronts(await store.listNotes());
+  const existing = await store.listNotes();
+  const have = haveFronts(existing);
   const suspend = new Set<string>();
   let added = 0;
   let skipped = 0;
@@ -111,7 +113,13 @@ export async function addSkillCards(store: NoteStore & Pick<AnkiLink, 'setAnkiCa
     const cards = (await store.listCards()).filter((c) => suspend.has(c.noteId));
     await setCardStates(store, cards, (s) => ({ ...s, suspended: true }), now, add.dayStartsAtHour);
   }
-  return { deck, added, words, wordsSkipped: wordsSkipped + refused, skipped };
+  // Cards of this deck added before a restyle take the new text, so a deck doesn't hold two looks.
+  let upgraded = 0;
+  for (const u of skillUpgrades(skillNotesIn(existing, add.deck))) {
+    await saveNote(store, { id: u.note.id, deck: u.note.deck, model: u.note.model, fields: { ...u.note.fields, ...u.fields }, tags: u.note.tags }, now);
+    upgraded++;
+  }
+  return { deck, added, words, wordsSkipped: wordsSkipped + refused, skipped, upgraded };
 }
 
 /** A note type's fields, each empty, so a Basic with extra fields still gets all of them. */

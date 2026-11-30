@@ -10,6 +10,34 @@ import { haptic } from '../haptics';
 import { Divider, ErrorNote, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Tappable } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 
+/** The all-languages menu's value while the languages are on different modes. */
+const MIXED = 'mixed';
+
+/** One row: a name and a menu to pick its mode. `mixed` shows "Mixed" for the all-languages row while the languages differ. */
+function ModeRow({ first, label, selection, mixed, onChange }: { first?: boolean; label: string; selection: DailyTaskMode | typeof MIXED; mixed?: boolean; onChange: (mode: DailyTaskMode) => void }) {
+  const c = useTheme();
+  const dark = useColorScheme() === 'dark';
+  return (
+    <View style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l }}>
+      {first ? null : <Divider inset={space.l} />}
+      <Text style={{ ...type.body, color: c.text, flex: 1 }}>{label}</Text>
+      <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.accent}>
+        <Picker
+          label={label}
+          modifiers={[pickerStyle('menu')]}
+          selection={selection}
+          onSelectionChange={(mode: DailyTaskMode | typeof MIXED) => { if (mode === MIXED) return; haptic.select(); onChange(mode); }}
+        >
+          {mixed ? <SwiftText modifiers={[tag(MIXED)]}>Mixed</SwiftText> : null}
+          {DAILY_MODES.map((m) => (
+            <SwiftText key={m.value} modifiers={[tag(m.value)]}>{m.label}</SwiftText>
+          ))}
+        </Picker>
+      </Host>
+    </View>
+  );
+}
+
 /**
  * The daily reading tasks: which languages dundundun adds a Read & Listen task for each day. Each
  * language is Every day, Rotate or Off, and a number of the rotating ones get a task a day. The
@@ -65,6 +93,9 @@ export function ReadDailyTasks({ api, onSettings }: {
   // A server from before the setting doesn't send it, and has nothing to change.
   const supported = settings?.daily_tasks !== undefined;
   const count = settings?.daily_rotate_count ?? 1;
+  // The mode every language is on, or null while they differ.
+  const modes = settings ? TEXT_LANGUAGE_ORDER.map((l) => dailyModeOf(settings, l)) : [];
+  const sharedMode = modes.length && modes.every((m) => m === modes[0]) ? modes[0] : null;
   const setCount = (next: number) => {
     const clamped = clampRotateCount(next);
     if (clamped === count) return;
@@ -96,26 +127,20 @@ export function ReadDailyTasks({ api, onSettings }: {
               )}
             >
               <Group>
-                {TEXT_LANGUAGE_ORDER.map((language: GlossLanguage, i) => (
-                  <View
+                <ModeRow
+                  first
+                  label="All languages"
+                  selection={sharedMode ?? MIXED}
+                  mixed={sharedMode === null}
+                  onChange={(mode) => change({ daily_tasks: Object.fromEntries(TEXT_LANGUAGE_ORDER.map((l) => [l, mode])) })}
+                />
+                {TEXT_LANGUAGE_ORDER.map((language: GlossLanguage) => (
+                  <ModeRow
                     key={language}
-                    style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l }}
-                  >
-                    {i === 0 ? null : <Divider inset={space.l} />}
-                    <Text style={{ ...type.body, color: c.text, flex: 1 }}>{flaggedName(language)}</Text>
-                    <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.accent}>
-                      <Picker
-                        label={flaggedName(language)}
-                        modifiers={[pickerStyle('menu')]}
-                        selection={dailyModeOf(settings, language)}
-                        onSelectionChange={(mode: DailyTaskMode) => { haptic.select(); change({ daily_tasks: { [language]: mode } }); }}
-                      >
-                        {DAILY_MODES.map((m) => (
-                          <SwiftText key={m.value} modifiers={[tag(m.value)]}>{m.label}</SwiftText>
-                        ))}
-                      </Picker>
-                    </Host>
-                  </View>
+                    label={flaggedName(language)}
+                    selection={dailyModeOf(settings, language)}
+                    onChange={(mode) => change({ daily_tasks: { [language]: mode } })}
+                  />
                 ))}
               </Group>
             </Section>

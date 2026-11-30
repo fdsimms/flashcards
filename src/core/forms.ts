@@ -5,6 +5,7 @@ import { examplesOf } from './examples';
 import { grammarPointForForms, type GrammarPointInfo } from './grammar';
 import { elidesBefore } from './gender';
 import { htmlToText } from './html';
+import { withoutTts } from './tts';
 import { canonicalText, foldYo, unaccented } from './letters';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from './types';
 import { isNoForm } from './wordGrammar';
@@ -167,7 +168,8 @@ export function withoutArticle(word: string, lang?: string): string {
 /** The word a drill is about, as plain text: the note's Entry, else its first field. */
 export function headword(note: Note): string {
   const raw = isOmnilanguage(note) ? note.fields.Entry : Object.values(note.fields)[0];
-  return htmlToText(raw ?? '').replace(/\s+/g, ' ').trim();
+  // A play button's text is the word read aloud a second time, not part of the word.
+  return htmlToText(withoutTts(raw ?? '')).replace(/\s+/g, ' ').trim();
 }
 
 function lines(field: string | undefined): string[] {

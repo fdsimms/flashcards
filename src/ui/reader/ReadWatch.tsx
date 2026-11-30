@@ -7,11 +7,12 @@ import { heardIn, type Heard } from '../../reader/heardLine';
 import { readFont, scaledFontSize } from '../../reader/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
+import { shadowTick } from '../../reader/shadow';
 import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
 import { saidAs } from '../../reader/wordAudio';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Field, Help, Loading, Screen, Tappable } from '../kit';
+import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { GlossPopover, type Tapped } from './Reader';
 import { WordView, type ReadTextStyle } from './ReadWord';
@@ -22,6 +23,7 @@ import { EpisodePane } from './EpisodePane';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
 import { VideoPane, type Media } from './VideoPane';
+import { WATCH_PLAY_CLEARANCE, WatchPlayButton } from './WatchPlayButton';
 import { recordExtraRead } from '../../tools/extrasStorage';
 
 /**
@@ -29,7 +31,7 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * video's subtitles or a podcast episode's transcript, read under it as it plays (server/reader
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
  * from its show's site (EpisodePane); whatever Up Next was playing stops. The line being said is
- * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, Loop line plays it again and again,
+ * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video, Loop line plays it again and again,
  * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it. Finished logs it as read, as the reader
@@ -62,6 +64,9 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const bind = useCallback((m: Media) => { media.current = m; }, []);
   const scroller = useRef<ScrollViewInstance>(null);
   const lineTops = useRef<number[]>([]);
+  // The one line a line's own play button is playing: it stops at that line's end (src/reader/shadow.ts, shadowTick).
+  const [once, setOnce] = useState<number | null>(null);
+  const onceNow = useRef<{ line: number; begun: boolean } | null>(null);
   const looped = useRef<number | null>(null);
   looped.current = looping;
   const glossed = useRef(new Set<string>());
@@ -104,6 +109,12 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   // otherwise the line it's in is shaded.
   const onTime = useCallback((ms: number) => {
     shadowNow.current.onTime(ms);
+    const one = onceNow.current;
+    if (one) {
+      const tick = shadowTick(timesNow.current, one.line, one.begun, ms);
+      one.begun = tick.begun;
+      if (tick.done) { onceNow.current = null; setOnce(null); media.current?.pause(); return; }
+    }
     const loop = looped.current;
     if (loop !== null) {
       const back = loopBack(timesNow.current, loop, ms);
@@ -123,11 +134,30 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   }, [line, hidden, searching]);
 
   const chooseRate = (r: VideoRate) => { setRate(r); media.current?.rate(r); };
+  const stopOnce = () => { onceNow.current = null; setOnce(null); };
+  // A line's own play button: plays that line once and stops at its end; tapped again while it plays, pauses.
+  const playOnce = (i: number) => {
+    haptic.select();
+    const t = times[i];
+    if (!t) return;
+    if (once === i && playing) { stopOnce(); media.current?.pause(); return; }
+    setLooping(null);
+    onceNow.current = { line: i, begun: false };
+    setOnce(i);
+    media.current?.seek(t[0] / 1000);
+    media.current?.play();
+  };
+  const togglePlaying = () => {
+    stopOnce();
+    if (playing) media.current?.pause(); else media.current?.play();
+  };
   const toggleLoop = () => {
+    stopOnce();
     setLooping((l) => (l === null && line >= 0 ? line : null));
   };
   const jump = (i: number) => {
     haptic.select();
+    stopOnce();
     if (shadow.on) { shadow.playLine(i); return; }
     setLooping((l) => (l === null ? null : i));
     const t = times[i];
@@ -211,7 +241,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
       <View style={{ ...readable, flex: 1, width: '100%' }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s }}>
           <Chip label="Loop line" selected={looping !== null} disabled={shadow.on || (looping === null && line < 0)} onPress={toggleLoop} />
-          <Chip label="Shadow" selected={shadow.on} disabled={!times.length} onPress={() => { setLooping(null); shadow.toggle(); }} />
+          <Chip label="Shadow" selected={shadow.on} disabled={!times.length} onPress={() => { stopOnce(); setLooping(null); shadow.toggle(); }} />
           {VIDEO_RATES.filter((r) => r !== 1).map((r) => <Chip key={r} label={`${r}×`} selected={rate === r} onPress={() => chooseRate(rate === r ? 1 : r)} />)}
           <Chip label="Search" selected={searching} onPress={() => { setSearching((on) => !on); setQuery(''); }} />
           <Chip label="Hide text" selected={hidden} onPress={() => setHidden((h) => !h)} />
@@ -239,7 +269,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
         {hidden ? (
           <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>
         ) : (
-          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.xs }}>
+          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (shadow.on ? 0 : WATCH_PLAY_CLEARANCE), gap: space.xs }}>
             {video?.generated ? <Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
               <View
@@ -247,9 +277,22 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
                 onLayout={(e) => { lineTops.current[i] = e.nativeEvent.layout.y; }}
                 style={{ flexDirection: 'row', gap: space.s, padding: space.s, borderRadius: radius.m, backgroundColor: i === line ? c.accentFill : 'transparent' }}
               >
-                <Tappable onPress={() => jump(i)} accessibilityRole="button" accessibilityLabel={`Play from ${videoLength((times[i]?.[0] ?? 0) / 1000)}`} style={{ paddingTop: 3, minWidth: 40 }}>
-                  <Text style={{ ...type.caption, color: i === line ? c.accentInk : c.textTertiary, fontVariant: ['tabular-nums'] }}>{videoLength((times[i]?.[0] ?? 0) / 1000)}</Text>
-                </Tappable>
+                <View style={{ alignItems: 'center', gap: space.xs, minWidth: 40 }}>
+                  <Tappable onPress={() => jump(i)} accessibilityRole="button" accessibilityLabel={`Play from ${videoLength((times[i]?.[0] ?? 0) / 1000)}`} style={{ paddingTop: 3 }}>
+                    <Text style={{ ...type.caption, color: i === line ? c.accentInk : c.textTertiary, fontVariant: ['tabular-nums'] }}>{videoLength((times[i]?.[0] ?? 0) / 1000)}</Text>
+                  </Tappable>
+                  {shadow.on || !times[i] ? null : (
+                    <Tappable
+                      onPress={() => playOnce(i)}
+                      accessibilityRole="button"
+                      accessibilityLabel={once === i && playing ? 'Pause line' : 'Play line'}
+                      scaleTo={0.9}
+                      style={{ width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: once === i && playing ? c.accent : c.fill }}
+                    >
+                      <Icon name={once === i && playing ? 'pause.fill' : 'play.fill'} size={14} color={once === i && playing ? c.onAccent : c.textSecondary} />
+                    </Tappable>
+                  )}
+                </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
                     {wrapGroups(l.words).map((chunk, j) => (
@@ -266,6 +309,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
             ); })}
           </ScrollView>
         )}
+        {shadow.on ? null : <WatchPlayButton playing={playing} onPress={togglePlaying} />}
       </View>
       </View>
       <GlossPopover
