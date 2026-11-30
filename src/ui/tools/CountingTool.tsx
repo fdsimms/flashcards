@@ -9,11 +9,11 @@ import type { Phrase } from '../../tools/phrase';
 import { toolPrefs } from '../../tools/storage';
 import { COUNTING, toolLanguage } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { answerLook, Button, Icon, Tappable } from '../kit';
+import { answerLook, Icon, Tappable } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
-import { PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { NextButton, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { AnswerContent, RuleLine, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
@@ -70,7 +70,7 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
     [question, counting, saying],
   );
 
-  const [picked, setPicked] = useState<{ key: string; index: number | null } | null>(null);
+  const [picked, setPicked] = useState<{ key: string; index: number } | null>(null);
   const pick = picked?.key === key ? picked : null;
   const [marked, setMarked] = useState<string | null>(null);
   const motion = useRef<CardMotion | null>(null);
@@ -98,16 +98,10 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
     haptic.answer();
     answer.speak(saying.everyday);
   };
-  const revealPick = () => {
-    if (pick || !saying) return;
-    setPicked({ key, index: null });
-    mark(false);
-    answer.speak(saying.everyday);
-  };
 
   const noun = question && counting ? counting.nouns[question.noun] : undefined;
     const answered = mode === 'pick' ? !!pick : answer.shown;
-  const missedPick = !!pick && pick.index !== null && pick.index !== correct;
+  const missedPick = !!pick && pick.index !== correct;
 
   // A mark, from a button or a swipe: Missed it with a rule keeps the answer up with the rule until Next.
   const markAndMove = (right: boolean) => {
@@ -136,8 +130,8 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
   } else if (pick) {
     back = (
       <View style={{ gap: space.m }}>
-        {pick.index !== null ? (missedPick ? <Status tone="bad">{`Incorrect. It's ${choiceText(choices[correct], !!counting?.pickByReading)}.`}</Status> : <Status tone="good">Right.</Status>) : null}
-        {(missedPick || pick.index === null) && rule ? <RuleLine rule={rule} /> : null}
+        {missedPick ? <Status tone="bad">{`Incorrect. It's ${choiceText(choices[correct], !!counting?.pickByReading)}.`}</Status> : <Status tone="good">Right.</Status>}
+        {missedPick && rule ? <RuleLine rule={rule} /> : null}
       </View>
     );
   }
@@ -147,7 +141,7 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
     footer = (
       <View style={{ gap: space.s }}>
         <Choices speech={LANGUAGES[language].speech} choices={choices} correct={correct} picked={pick} byReading={!!counting?.pickByReading} onChoose={choose} />
-        {pick ? <Button label="Next" onPress={() => next()} /> : <Button variant="secondary" label="Show answer" onPress={revealPick} />}
+        <NextButton ready={!!pick} onPress={() => next()} />
       </View>
     );
   } else footer = <SayFooter shown={answer.shown} missed={answer.missed} onShow={showAnswer} onNext={() => next()} onMark={markAndMove} />;
