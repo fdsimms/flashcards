@@ -4,6 +4,7 @@ import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-nat
 import { cardsFor, setCardStates, type NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded, saveNoteRecorded, type RecordedChange } from '../anki/changeUndo';
 import { cardStateOf, FLAG_NAMES, type CardState } from '../core/cardState';
+import { steadyBuild, type SteadyCache } from '../core/steady';
 import { runningCramTags, type Cram } from '../core/cram';
 import { omnilanguageFieldNames } from '../import/models';
 import { readerLanguageOf } from '../core/leechHint';
@@ -78,6 +79,7 @@ export function NoteEditor(props: {
   // What a note being added opened with (filled in by Read & Listen or a cram), so opening it isn't a change.
   const [start, setStart] = useState<{ fields: Record<string, string>; tags: string }>();
   const [busy, setBusy] = useState(false);
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const [error, setError] = useState<string>();
   // Until the note (or, adding one, the decks and note types) is in, the form isn't shown.
   const [loaded, setLoaded] = useState(false);
@@ -308,21 +310,24 @@ export function NoteEditor(props: {
     );
   };
 
+  // Built again only when Save's state changes, not on each keystroke: a new toolbar is handed to the navigator, which
+  // rebuilds the native header before the frame is drawn (src/core/steady.ts).
+  const toolbar = steadyBuild(toolbarCache.current, { saving: busy, disabled: busy || !loaded || missing, cancel, save: () => save() }, (p) => (
+    <>
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={p.cancel}>Cancel</Stack.Toolbar.Button>
+      </Stack.Toolbar>
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button accessibilityLabel="Save the note" disabled={p.disabled} onPress={p.save}>{p.saving ? 'Saving…' : 'Save'}</Stack.Toolbar.Button>
+      </Stack.Toolbar>
+    </>
+  ));
   return (
     <Screen
       title={editing ? 'Edit note' : 'Add note'}
       largeTitle={false}
       lockGesture={changed}
-      toolbar={
-        <>
-          <Stack.Toolbar placement="left">
-            <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={cancel}>Cancel</Stack.Toolbar.Button>
-          </Stack.Toolbar>
-          <Stack.Toolbar placement="right">
-            <Stack.Toolbar.Button accessibilityLabel="Save the note" disabled={busy || !loaded || missing} onPress={() => save()}>{busy ? 'Saving…' : 'Save'}</Stack.Toolbar.Button>
-          </Stack.Toolbar>
-        </>
-      }
+      toolbar={toolbar}
     >
       {!loaded ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : missing ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>

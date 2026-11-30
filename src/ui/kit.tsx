@@ -1,6 +1,6 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Animated, Easing, LayoutAnimation, Pressable, Switch, Text, TextInput, useColorScheme, View,
   type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
@@ -137,41 +137,53 @@ export function Screen(props: {
     const routes = navigation.getState()?.routes ?? [];
     return showsHomeButton(routes.length, routes[routes.length - 1]?.name ?? '');
   });
+  // The header is handed to the navigator again whenever these are new objects, and the navigator then
+  // re-renders the stack and rebuilds the native header before the frame is drawn: each is kept while
+  // what it holds is the same, so a screen's render doesn't redo its header. A screen keeps its own
+  // `toolbar` the same across renders for the same reason (Review's, src/core/steady.ts).
   // On a screen several pushes deep, a house to go back to the tab in one tap (dismissAll closes every pushed screen).
-  const withHome = home
-    ? withRightButton(props.toolbar, (
-      <Stack.Toolbar.Button
-        key="home"
-        icon="house"
-        accessibilityLabel="Home"
-        accessibilityHint="Goes back to the main screen"
-        onPress={() => { haptic.tap(); router.dismissAll(); }}
-      />
-    ))
-    : props.toolbar;
-  // No Wi-Fi for offline; a cloud with a warning when the internet works but the user's server doesn't answer.
-  const toolbar = problem && props.offlineButton !== false
-    ? withRightButton(withHome, (
-      <Stack.Toolbar.Button
-        key="offline"
-        icon={problem === 'offline' ? 'wifi.slash' : 'exclamationmark.icloud'}
-        separateBackground
-        accessibilityLabel={problem === 'offline' ? 'Offline' : "Can't reach your server"}
-        accessibilityHint="Shows what's waiting to be sent"
-        onPress={() => { haptic.tap(); router.push('/offline'); }}
-      />
-    ))
-    : withHome;
+  const toolbar = useMemo(() => {
+    const withHome = home
+      ? withRightButton(props.toolbar, (
+        <Stack.Toolbar.Button
+          key="home"
+          icon="house"
+          accessibilityLabel="Home"
+          accessibilityHint="Goes back to the main screen"
+          onPress={() => { haptic.tap(); router.dismissAll(); }}
+        />
+      ))
+      : props.toolbar;
+    // No Wi-Fi for offline; a cloud with a warning when the internet works but the user's server doesn't answer.
+    return problem && props.offlineButton !== false
+      ? withRightButton(withHome, (
+        <Stack.Toolbar.Button
+          key="offline"
+          icon={problem === 'offline' ? 'wifi.slash' : 'exclamationmark.icloud'}
+          separateBackground
+          accessibilityLabel={problem === 'offline' ? 'Offline' : "Can't reach your server"}
+          accessibilityHint="Shows what's waiting to be sent"
+          onPress={() => { haptic.tap(); router.push('/offline'); }}
+        />
+      ))
+      : withHome;
+  }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
+  const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
+  const options = useMemo(
+    () => ({ title: props.title ?? '', headerLargeTitleEnabled: largeTitle, gestureEnabled: !props.lockGesture }),
+    [props.title, largeTitle, props.lockGesture],
+  );
+  const leading = useMemo(() => (props.leadingTitle && props.title ? (
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.View hidesSharedBackground>
+        <Text accessibilityRole="header" numberOfLines={1} style={{ ...type.largeTitle, fontSize: 28, color: c.text }}>{props.title}</Text>
+      </Stack.Toolbar.View>
+    </Stack.Toolbar>
+  ) : null), [props.leadingTitle, props.title, c.text]);
   const head = (
     <>
-      <Stack.Screen options={{ title: props.title ?? '', headerLargeTitleEnabled: !!props.title && props.largeTitle !== false && !props.leadingTitle, gestureEnabled: !props.lockGesture }} />
-      {props.leadingTitle && props.title ? (
-        <Stack.Toolbar placement="left">
-          <Stack.Toolbar.View hidesSharedBackground>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ ...type.largeTitle, fontSize: 28, color: c.text }}>{props.title}</Text>
-          </Stack.Toolbar.View>
-        </Stack.Toolbar>
-      ) : null}
+      <Stack.Screen options={options} />
+      {leading}
       {toolbar}
     </>
   );

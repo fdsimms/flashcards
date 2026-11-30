@@ -3,6 +3,7 @@ import { Stack, usePreventRemove } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-native';
 import { failureText } from '../core/failure';
+import { steadyBuild, type SteadyCache } from '../core/steady';
 import { withThaiLineHeight } from '../core/script';
 import {
   addWord, asTyped, counts, MAX_QUEUED, parseWordList, splitLine, wordState,
@@ -73,6 +74,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
   const [found, setFound] = useState<{ meaning: string; words: FoundWord[] } | null>(null);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [busy, setBusy] = useState(false);
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const [problem, setProblem] = useState<string | null>(null);
   // Words the deck refused when Add was tapped, by entry, with why: they stay on the list.
   const [refused, setRefused] = useState<Record<string, string>>({});
@@ -189,15 +191,17 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
     ? (toAdd.length ? `Add ${toAdd.length} to queue` : 'Add to queue')
     : (toAdd.length === 1 ? 'Add 1 note' : toAdd.length ? `Add ${toAdd.length} notes` : 'Add notes');
 
+  // Kept across keystrokes: a new toolbar is handed to the navigator, which rebuilds the native header (src/core/steady.ts).
+  const toolbar = steadyBuild(toolbarCache.current, { onDone }, (p) => (
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={p.onDone}>Cancel</Stack.Toolbar.Button>
+    </Stack.Toolbar>
+  ));
   return (
     <Screen
       title="Quick add"
       largeTitle={false}
-      toolbar={
-        <Stack.Toolbar placement="left">
-          <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={onDone}>Cancel</Stack.Toolbar.Button>
-        </Stack.Toolbar>
-      }
+      toolbar={toolbar}
       footer={<Button label={buttonLabel} onPress={add} busy={busy} disabled={!toAdd.length || tooMany} />}
     >
       <ScrollView

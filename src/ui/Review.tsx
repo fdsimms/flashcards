@@ -160,6 +160,7 @@ import { afterPaint, painted } from './afterPaint';
 import { useAnswerTiming } from './useAnswerTiming';
 import { MissingKeyboardNote } from './useMissingKeyboard';
 import { READABLE_WIDTH } from '../core/wide';
+import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Figure } from './Figure';
 export { CardSurface };
 
@@ -641,15 +642,29 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     });
     return { seed, dayStartsAtHour: H, balance, capDays: capDays(crams, notes.get(card.noteId), when, H) };
   };
-  // What Good would bring the current card back in, counted from `from` (a lookalike) or its last review.
-  const goodFrom = (from?: Date) => (current ? previewIntervals(current.sched, now, cardParams, { ...baseContext(current, now), countFrom: from })[3] : '');
+  // The current card's context, worked out once per showing rather than on every render: the load balancer walks every
+  // card due in the next 99 days, and the answer side asks for it several times a render (the buttons, the sooner offer).
+  // A change to the snapshot (an answer, an undo, a reload) always comes with a new `current`.
+  const currentBase = useMemo(() => (current ? baseContext(current, now) : undefined), [current, now, cardParams, collection.loadBalancer, crams, notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What Good would bring the current card back in, counted from `from` (a lookalike) or its last review. Each `from` is worked out once.
+  const goodFrom = useMemo(() => {
+    const known = new Map<number | undefined, string>();
+    return (from?: Date): string => {
+      const at = from?.getTime();
+      if (!known.has(at)) known.set(at, current && currentBase ? previewIntervals(current.sched, now, cardParams, { ...currentBase, countFrom: from })[3] : '');
+      return known.get(at)!;
+    };
+  }, [current, now, cardParams, currentBase]);
   // A lookalike may have given the answer away: counted from when it was seen, unless turned off, or unless
   // that wouldn't change Good's interval (the offer isn't shown then, so it mustn't apply unseen).
   const soonerApplies = !!forms.countFrom && goodFrom(forms.countFrom) !== goodFrom();
   const answerContext = (card: Card, when: Date, params = cardParams): AnswerContext => ({
     ...baseContext(card, when, params), countFrom: card.id === current?.id && soonerApplies ? forms.countFrom : undefined,
   });
-  const intervals = current && revealed ? previewIntervals(current.sched, now, cardParams, answerContext(current, now)) : undefined;
+  const intervals = useMemo(
+    () => (current && currentBase && revealed ? previewIntervals(current.sched, now, cardParams, { ...currentBase, countFrom: soonerApplies ? forms.countFrom : undefined }) : undefined),
+    [current, currentBase, revealed, now, cardParams, soonerApplies, forms.countFrom],
+  );
 
   // One player for the session's recorded audio, released when the screen closes.
   const player = useRef<AudioPlayer | null>(null);
@@ -1352,13 +1367,21 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   useEffect(() => {
     if (sheet && !sheetHost) { sheets.close(sheet.key); sheets.dismissed(sheet.key); }
   }, [sheet, sheetHost]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The header's buttons and menu, built again only when what they show changes, not on every render (src/core/steady.ts):
+  // a new toolbar is handed to the navigator, which rebuilds the native header before the frame is drawn, and Show answer
+  // renders this screen several times. Refs here, ahead of the returns below; filled where each toolbar is drawn.
+  const doneToolbar = useRef<SteadyCache<React.ReactNode>>({});
+  const cardToolbar = useRef<SteadyCache<React.ReactNode>>({});
   if (!cards) return <Screen title={title} largeTitle={false}><Loading error={loadError} onRetry={() => setReloads((n) => n + 1)} /></Screen>;
 
   // Undo takes back the latest thing done, an answer or a menu action, as Anki's does.
   const undoNext = nextUndo(history.length, actions);
-  const undoButton = undoNext
-    ? <Stack.Toolbar.Button icon="arrow.uturn.backward" accessibilityLabel={undoNext === 'action' ? `Undo: ${actions[actions.length - 1].label}` : 'Undo the last answer'} onPress={() => (undoNext === 'action' ? undoAction() : undo())} />
-    : null;
+  const undoProps = undoNext
+    ? { label: undoNext === 'action' ? `Undo: ${actions[actions.length - 1].label}` : 'Undo the last answer', onPress: () => (undoNext === 'action' ? undoAction() : undo()) }
+    : undefined;
+  const undoButton = (u: typeof undoProps) => (u ? <Stack.Toolbar.Button icon="arrow.uturn.backward" accessibilityLabel={u.label} onPress={u.onPress} /> : null);
+  const quietProps = quiet.active ? { label: `Quiet mode is on ${quiet.prefs ? quietEndsText(quiet.prefs, now) : ''}. Change it`, color: c.accent, onPress: chooseQuiet } : undefined;
+  const quietButton = (q: typeof quietProps) => (q ? <Stack.Toolbar.Button icon="speaker.slash.fill" tintColor={q.color} accessibilityLabel={q.label} onPress={q.onPress} /> : null);
 
   if (!current || !note || (!rendered && !page)) {
     const minutes = waitingFor ? Math.max(1, Math.ceil((waitingFor.getTime() - Date.now()) / 60000) - collection.learnAheadMinutes) : 0;
@@ -1407,7 +1430,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       <Screen
         title={title}
         largeTitle={false}
-        toolbar={undoButton || quiet.active ? <Stack.Toolbar placement="right">{quiet.active ? <Stack.Toolbar.Button icon="speaker.slash.fill" tintColor={c.accent} accessibilityLabel={`Quiet mode is on ${quiet.prefs ? quietEndsText(quiet.prefs, now) : ''}. Change it`} onPress={chooseQuiet} /> : null}{undoButton}</Stack.Toolbar> : undefined}
+        toolbar={steadyBuild(doneToolbar.current, { undo: undoProps, quiet: quietProps }, (p) => (p.undo || p.quiet ? <Stack.Toolbar placement="right">{quietButton(p.quiet)}{undoButton(p.undo)}</Stack.Toolbar> : undefined))}
         footer={footer}
       >
         <View style={{ flex: 1 }}>
@@ -1860,65 +1883,65 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       largeTitle={false}
       // The stack's swipe-back would take a rightward drag before the card's own swipe sees it.
       lockGesture={(swipeOn && revealed && (!!page || !!rendered || !!drill)) || board.on}
-      toolbar={
+      toolbar={steadyBuild(cardToolbar.current, {
+        flag: current.flag ? { color: c.flags[current.flag], label: `Flagged ${flagName(current.flag, collection.flagLabels)}. Change the flag`, onPress: chooseFlag } : undefined,
+        quiet: quietProps,
+        undo: undoProps,
+        onEditNote: () => onEditNote({ noteId: note.id }, (result) => {
+          if (!result) return;
+          if (!('deleted' in result)) setPreferId(current.id);
+          editorClosed(result);
+          setReloads((n) => n + 1);
+        }),
+        menu: {
+          text: deckOwnsFont ? { ...cardText, code: undefined } : cardText,
+          textSize: { value: textSize, onChange: chooseTextSize },
+          flag: current.flag ?? 0,
+          flagNames: flagNames(collection.flagLabels),
+          marked,
+          onMark: toggleMark,
+          onReplay: replayAudio,
+          onReposition: current.sched.state === 0 ? chooseReposition : undefined,
+          onGradeNow: (r) => void gradeNow(r),
+          whiteboardOn: board.on,
+          onWhiteboard: () => { haptic.select(); setBoard((b) => ({ on: !b.on, strokes: [] })); },
+          autoAdvanceOn: autoAdvance.on,
+          onAutoAdvance: autoAdvance.toggle,
+          // The deck is loaded again when Card Info closes: the same card stays on screen.
+          onPreviousCardInfo: history.length ? () => { setPreferId(current.id); onCardInfo(history[history.length - 1].before.id); } : undefined,
+          onMnemonic: canAddMnemonic(note) ? () => sheets.request({ key: `leech:${note.id}`, kind: 'leech', noteId: note.id }) : undefined,
+          onLinkConfused: canLinkConfused(note) ? () => sheets.request(confusedSheetFor(note.id)) : undefined,
+          cramOn: !!cram.entry(current.id),
+          onCram: isSkillNote(note) ? undefined : () => { haptic.select(); cram.toggle(current.id, history.some((h) => h.before.id === current.id)); },
+          onAskClaude: () => {
+            const card = cardForClaude(note, noteTypes.get(note.model), current.kind);
+            if (card) sheets.request({ key: 'ask', kind: 'ask', card });
+            else Alert.alert("Can't ask about this card", 'This card has no text to ask about. Open its note to see the fields.');
+          },
+          onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
+          onAgentFlag: agentFlags ? chooseAgentFlag : undefined,
+          onBuryCard: () => setStates([current], (s) => ({ ...s, buried: true }), 'Buried this card until tomorrow', true),
+          onBuryNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, buried: true }), 'Buried this note until tomorrow', true),
+          onSuspend: () => setStates([current], (s) => ({ ...s, suspended: true }), 'Suspended this card', true),
+          onSuspendNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, suspended: true }), 'Suspended this note', true),
+          onDueDate: chooseDueDate,
+          onForget: chooseForget,
+          // The deck is loaded again when Card Info closes: the same card stays on screen.
+          onCardInfo: () => { setPreferId(current.id); onCardInfo(current.id); },
+          onBrowse: paramsForDeck(deck, allParams)?.filtered ? undefined : onBrowse,
+          quietOn: quiet.active,
+          onQuiet: chooseQuiet,
+          onSettings,
+        } satisfies Parameters<typeof reviewMenu>[0],
+      }, (p) => (
         <Stack.Toolbar placement="right">
-          {current.flag ? (
-            <Stack.Toolbar.Button icon="flag.fill" tintColor={c.flags[current.flag]} accessibilityLabel={`Flagged ${flagName(current.flag, collection.flagLabels)}. Change the flag`} onPress={chooseFlag} />
-          ) : null}
-          {quiet.active ? <Stack.Toolbar.Button icon="speaker.slash.fill" tintColor={c.accent} accessibilityLabel={`Quiet mode is on ${quiet.prefs ? quietEndsText(quiet.prefs, now) : ''}. Change it`} onPress={chooseQuiet} /> : null}
-          {undoButton}
-          <Stack.Toolbar.Button
-            icon="square.and.pencil"
-            accessibilityLabel="Edit this card's note"
-            onPress={() => onEditNote({ noteId: note.id }, (result) => {
-              if (!result) return;
-              if (!('deleted' in result)) setPreferId(current.id);
-              editorClosed(result);
-              setReloads((n) => n + 1);
-            })}
-          />
-          {reviewMenu({
-            text: deckOwnsFont ? { ...cardText, code: undefined } : cardText,
-            textSize: { value: textSize, onChange: chooseTextSize },
-            flag: current.flag ?? 0,
-            flagNames: flagNames(collection.flagLabels),
-            marked,
-            onMark: toggleMark,
-            onReplay: replayAudio,
-            onReposition: current.sched.state === 0 ? chooseReposition : undefined,
-            onGradeNow: (r) => void gradeNow(r),
-            whiteboardOn: board.on,
-            onWhiteboard: () => { haptic.select(); setBoard((b) => ({ on: !b.on, strokes: [] })); },
-            autoAdvanceOn: autoAdvance.on,
-            onAutoAdvance: autoAdvance.toggle,
-            // The deck is loaded again when Card Info closes: the same card stays on screen.
-            onPreviousCardInfo: history.length ? () => { setPreferId(current.id); onCardInfo(history[history.length - 1].before.id); } : undefined,
-            onMnemonic: canAddMnemonic(note) ? () => sheets.request({ key: `leech:${note.id}`, kind: 'leech', noteId: note.id }) : undefined,
-            onLinkConfused: canLinkConfused(note) ? () => sheets.request(confusedSheetFor(note.id)) : undefined,
-            cramOn: !!cram.entry(current.id),
-            onCram: isSkillNote(note) ? undefined : () => { haptic.select(); cram.toggle(current.id, history.some((h) => h.before.id === current.id)); },
-            onAskClaude: () => {
-              const card = cardForClaude(note, noteTypes.get(note.model), current.kind);
-              if (card) sheets.request({ key: 'ask', kind: 'ask', card });
-              else Alert.alert("Can't ask about this card", 'This card has no text to ask about. Open its note to see the fields.');
-            },
-            onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
-            onAgentFlag: agentFlags ? chooseAgentFlag : undefined,
-            onBuryCard: () => setStates([current], (s) => ({ ...s, buried: true }), 'Buried this card until tomorrow', true),
-            onBuryNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, buried: true }), 'Buried this note until tomorrow', true),
-            onSuspend: () => setStates([current], (s) => ({ ...s, suspended: true }), 'Suspended this card', true),
-            onSuspendNote: () => setStates(noteCards(current, cards ?? []), (s) => ({ ...s, suspended: true }), 'Suspended this note', true),
-            onDueDate: chooseDueDate,
-            onForget: chooseForget,
-            // The deck is loaded again when Card Info closes: the same card stays on screen.
-            onCardInfo: () => { setPreferId(current.id); onCardInfo(current.id); },
-            onBrowse: paramsForDeck(deck, allParams)?.filtered ? undefined : onBrowse,
-            quietOn: quiet.active,
-            onQuiet: chooseQuiet,
-            onSettings,
-          })}
+          {p.flag ? <Stack.Toolbar.Button icon="flag.fill" tintColor={p.flag.color} accessibilityLabel={p.flag.label} onPress={p.flag.onPress} /> : null}
+          {quietButton(p.quiet)}
+          {undoButton(p.undo)}
+          <Stack.Toolbar.Button icon="square.and.pencil" accessibilityLabel="Edit this card's note" onPress={p.onEditNote} />
+          {reviewMenu(p.menu)}
         </Stack.Toolbar>
-      }
+      ))}
       footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} /> : null}{footer}</ReviewFooter>}
       floating={holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
