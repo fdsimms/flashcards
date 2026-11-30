@@ -104,7 +104,7 @@ marked words, ideas) is in the current language, the `language` setting.
                                       the MCP's list_read_and_listen_texts): ?language, story, days,
                                       limit, status (shown, the default; skipped; dropped; all)
     GET   /api/audit/texts/{id}       one of them in full, with `asked`: what Claude answered when
-                                      its lines were asked about (Explain, natural, phrase, form)
+                                      its lines were asked about (Explain, phrase, form)
     GET   /api/audit/lessons          audio lessons of every state with their marks' count
                                       (?language, days, limit); /api/audit/lessons/{id} one in full:
                                       phrases, dialogue, script and the phrases marked
@@ -123,7 +123,7 @@ marked words, ideas) is in the current language, the `language` setting.
                                       language, not just the current one; the MCP's
                                       read_and_listen_costs reads it). Then, over the same days,
                                       apart from the texts: `explanations`, what Explain's calls
-                                      (lines and phrases) and the naturalness check cost;
+                                      (lines and phrases) cost;
                                       `drills`, `meanings` (glossing common words), `vocab_checks`
                                       and `note_queue`; `mnemonics`, memory hints; `questions`,
                                       the check after reading's questions (comprehension.py);
@@ -235,10 +235,6 @@ marked words, ideas) is in the current language, the `language` setting.
                                       from an answer kept earlier), points: [{phrase, note}]}.
                                       Kept per phrase, like
                                       the line's
-    POST  /api/texts/{id}/lines/{n}/natural   whether a native speaker would say the line, judged by
-                                      Claude: {verdict, reason, alternative}, verdict one of
-                                      natural, stiff, unusual. Asked on the owner's tap and kept
-                                      per line
     POST  /api/texts/{id}/lines/{n}/ask       {phrase, turns: [{role, content}], in_language?} the answer
                                       to the owner's question about a phrase selected in the line,
                                       from the conversation so far (the last turn is the new
@@ -289,14 +285,11 @@ marked words, ideas) is in the current language, the `language` setting.
     DELETE /api/journal/{id}          deletes an entry and its mistakes from the counts
     POST  /api/production/check       {kind, language, attempt, word?, meaning?, english?, reference?}
                                       the owner's own writing checked by Claude (production.py):
-                                      a sentence with `word` (kind "sentence") or their way of
-                                      saying `english` (kind "translate", `reference` the sentence
-                                      written for it): {verdict, corrected, english, notes,
-                                      used_word}, verdict one of right, almost, wrong. Asked on the
+                                      their way of saying `english` (kind "translate",
+                                      `reference` the sentence written for it) or a sentence
+                                      pattern (kind "frame"): {verdict, corrected, english, notes,
+                                      hints}, verdict one of right, almost, wrong. Asked on the
                                       owner's tap, never kept
-    POST  /api/texts/{id}/retell      {attempt} the owner's retelling of the text, checked the same
-                                      way, plus {words: [{word, english, line}], left_out}: words
-                                      from the text it could have used, and what it left out
     POST  /api/sentences              {language, count?} sentences to say (sentences.py), one a
                                       word, reviewed-today words first: {sentences: [{id, word,
                                       meaning, sentence, english, reviewed_today}], writing}. More
@@ -492,11 +485,9 @@ from franki_reader.collection import AnkiDeck, SyncSettings
 from franki_reader.cram_themes import WriteThemes
 from franki_reader.engine import Engine
 from franki_reader.explain import (
-    CheckNatural,
     Explain,
     ExplainForm,
     ExplainPhrase,
-    claude_check,
     claude_explain,
     claude_explain_form,
     claude_explain_phrase,
@@ -572,10 +563,8 @@ def create_app(
     write_drills: drills.WriteDrills | None = None,
     write_vocab: vocab_check.WriteVocab | None = None,
     write_notes: note_queue.WriteNotes | None = None,
-    check_natural: CheckNatural | None = None,
     check_attempt: production.CheckAttempt | None = None,
     check_journal: journal.CheckEntry | None = None,
-    check_retell: production.CheckRetell | None = None,
     write_sentences: sentences.WriteSentences | None = None,
     play: situations.Play | None = None,
     give_feedback: situations.GiveFeedback | None = None,
@@ -686,10 +675,8 @@ def create_app(
         write_drills=write_drills,
         write_vocab=write_vocab,
         write_notes=write_notes,
-        check_natural=check_natural,
         check_attempt=check_attempt,
         check_journal=check_journal,
-        check_retell=check_retell,
         write_sentences=write_sentences,
         play=play,
         give_feedback=give_feedback,
@@ -746,10 +733,8 @@ def production_app() -> FastAPI:
     explain: Explain | None = None
     explain_phrase: ExplainPhrase | None = None
     explain_form: ExplainForm | None = None
-    check_natural: CheckNatural | None = None
     check_attempt: production.CheckAttempt | None = None
     check_journal: journal.CheckEntry | None = None
-    check_retell: production.CheckRetell | None = None
     write_sentences: sentences.WriteSentences | None = None
     play: situations.Play | None = None
     give_feedback: situations.GiveFeedback | None = None
@@ -787,10 +772,8 @@ def production_app() -> FastAPI:
         explain = claude_explain(client)
         explain_phrase = claude_explain_phrase(client)
         explain_form = claude_explain_form(client)
-        check_natural = claude_check(client)
         check_attempt = production.claude_attempt(client)
         check_journal = journal.claude_check(client)
-        check_retell = production.claude_retell(client)
         write_sentences = sentences.claude_sentences(client)
         play = situations.claude_play(client)
         give_feedback = situations.claude_feedback(client)
@@ -898,10 +881,8 @@ def production_app() -> FastAPI:
         write_drills=write_drills,
         write_vocab=write_vocab,
         write_notes=write_notes,
-        check_natural=check_natural,
         check_attempt=check_attempt,
         check_journal=check_journal,
-        check_retell=check_retell,
         write_sentences=write_sentences,
         play=play,
         give_feedback=give_feedback,

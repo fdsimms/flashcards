@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { collectionChanged } from '../core/collectionChanged';
 import { earlierDeckToStudy, nextDeckToStudy } from '../core/deckTree';
 import { languageOfDeck } from '../reader/practice';
-import type { WordToUse } from '../reader/production';
 import { ScrollView } from 'react-native';
 import { useApp } from '../ui/AppContext';
 import { EmptyDeckCard } from '../ui/EmptyDeckCard';
@@ -45,8 +44,6 @@ export default function ReviewRoute() {
     languageDeck: readerSettings.decks[language],
     // Unless this screen was left while it ran: then the text would open over whatever is in front.
     onRead: (words: string[]) => readWithWords(language, words, () => !left.current),
-    // Use today's words: a sentence of one's own with each word learned in the session, checked by Claude.
-    onUseWords: readerApi ? (words: WordToUse[]) => router.push({ pathname: '/read-use-words', params: { language, words: JSON.stringify(words) } }) : undefined,
   } : undefined;
   // An example sentence's words, tapped for their meanings while Read & Listen is signed in.
   const glossing = useCardGlossing(repo);

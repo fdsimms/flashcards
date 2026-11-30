@@ -210,21 +210,6 @@ def test_a_text_keeps_each_lines_register_and_an_older_one_has_none(conn) -> Non
     assert old is not None and old.lines == (Line("A", "ฉัน", "I.", False, ""),)
 
 
-def test_a_naturalness_answer_is_kept_per_line(conn) -> None:  # type: ignore[no-untyped-def]
-    from test_generator import GOOD, MANGO, ScriptedModel, run
-
-    from franki_reader.generator import TextRequest
-    from franki_reader.store import get_naturalness, save_naturalness
-
-    generated = run(ScriptedModel(GOOD), TextRequest("food", (MANGO,)))
-    text_id = save_text(conn, add_topic(conn, "food", NOW).id, generated, [], 0.95, NOW)
-    answer = {"verdict": "stiff", "reason": "Too written.", "alternative": "ฉัน กิน"}
-    assert get_naturalness(conn, text_id, 0) is None
-    save_naturalness(conn, text_id, 0, answer, NOW, 0.01)
-    assert get_naturalness(conn, text_id, 0) == answer
-    assert get_naturalness(conn, text_id, 1) is None
-
-
 def test_a_text_keeps_its_speakers_characters(conn) -> None:  # type: ignore[no-untyped-def]
     from test_generator import GOOD, MANGO, ScriptedModel, run
 

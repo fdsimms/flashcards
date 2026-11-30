@@ -108,17 +108,13 @@ Franki's (Client, below).
   a line is said, and neither grades or adds anything. (1) Each line carries a **register** chip
   (casual, neutral, formal or slang) at the end of its buttons. The generator asks for it with the
   line (`Line.register`, `REGISTERS`, `generator.py`), so it costs no extra call and is kept in the
-  text's `lines`; a text written before it, or an answer outside the list, shows no chip. (2) The
-  explanation has **Does this sound natural?**, asked only on the tap
-  (`POST /api/texts/{id}/lines/{n}/natural`, `explain.py`) and kept per line in `naturalness`, so
-  asking again costs nothing; its cost counts under `explanations` in `/api/costs`. It is a second,
-  separate call that judges the line as a native speaker with who says it and the whole text (the lines around it until 15 November 2026)
-  (a model grading its own draft in the same call mostly approves it), and answers natural, stiff or
-  unusual with a reason and, unless natural, what a native speaker would more likely say. That is
-  text only: the line's recorded audio is unchanged. Tried and left out for now: running the review
-  on every line when a text is written (a cost on every text for lines never questioned), to be
-  reconsidered if the taps show lines are often off, and coloring the chip when it disagrees with the
-  situation.
+  text's `lines`; a text written before it, or an answer outside the list, shows no chip
+  (`src/ui/reader/RegisterChip.tsx`). (2) **Does this sound natural?** in a line's explanation was
+  removed on 30 November 2026 (the owner's decision after an audit found it unused for 30 days;
+  issue #1111 records what it did): it was Claude judging a line Claude wrote, a call each tap. Its
+  route (`POST /api/texts/{id}/lines/{n}/natural`) and prompt are gone, and the server no longer
+  creates or reads the `naturalness` table, so an older database keeps its rows unread. Tried and
+  left out before that: coloring the chip when it disagrees with the situation.
 - **Register on words and phrases** (17 November 2026, by the owner's decision after a mock). A
   phrase explanation carries `register` (one of the four, or "" when the model isn't sure) and a
   one-sentence `register_note`, shown as a **Register** line (`explain.py`; answers kept before it
@@ -340,24 +336,22 @@ listening consolidate words; these make the owner produce them, which retrieval 
 teaches more (brief, Evidence base). **Nothing here grades FSRS or writes a note**, and Claude's
 answers aren't kept.
 
-- **One check for the owner's own writing** (`production.py`, `POST /api/production/check`): a
-  sentence with a word (`kind: "sentence"`, which also says whether the word was used) or their own
-  way of saying a Sentences prompt (`kind: "translate"`, the stored sentence sent as a reference that
-  theirs needn't match). Claude gives a verdict (right, almost, wrong), their writing with only the
+- **One check for the owner's own writing** (`production.py`, `POST /api/production/check`): their
+  own way of saying a Sentences prompt or a cram's line (`kind: "translate"`, the stored sentence sent
+  as a reference that theirs needn't match), or a sentence pattern of their own (`kind: "frame"`).
+  The `sentence` kind (a sentence with a word, which also said whether the word was used, and
+  `used_word` with it) went with Use today's words on 30 November 2026. Claude gives a verdict (right, almost, wrong), their writing with only the
   mistakes fixed (theirs as written when right), its English and up to three notes. One call per tap,
   `effort: medium` (raised from low on 15 November 2026, since a wrong verdict teaches the wrong
   thing); the cost is `production` in `/api/costs`, failed calls included. The app draws the
   correction against what was typed with Review's own comparison (`src/core/typedCompare.ts`).
-- **A try before the correction** (21 November 2026, the owner, from a mock with and without hints; `asksAnotherTry` in `src/reader/production.ts`). The first check of a sentence or retelling with mistakes shows the verdict, the writing with its mistakes picked out, and `hints`: where each mistake is and what kind, never the fix. The buttons are Show the correction and Try again; the second check, or Show the correction, gives the whole result as before, and a right answer goes straight to it. Fixing a mistake oneself is what a correction read off the screen doesn't ask for. The server drops a hint holding a word that is in `corrected` and not in the writing (`_hints`, `production.py`), so a hint can't hand over the fix; in a language written without spaces only the prompt keeps that. Sentences' Check mine is left as it was: its own sentence is already on screen when the check is asked for.
-- **Use today's words** (`src/ui/reader/ReadUseWords.tsx`, the `read-use-words` route): offered at the end
-  of a review session of a language's deck while Read & Listen is on, with the notes answered while
-  new in it (`wordsToUse`), one at a time, to write a sentence with. Placed after the session rather
-  than on the answer side (the owner's choice): it doesn't slow reviewing, and recalling the word a
-  few minutes later is the better practice.
-- **Retell it** (`POST /api/texts/{id}/retell`, `src/ui/reader/ReadRetell.tsx`): the third row of the end
-  view's "Use the lines yourself". The same check, with the text's lines and English sent, plus up to
-  four words from the text the retelling could have used (each kept only if it is in the text and not
-  already in the retelling, with the line it's in, which a tap shows and plays) and what it left out.
+- **A try before the correction** (21 November 2026, the owner, from a mock with and without hints; `asksAnotherTry` in `src/reader/production.ts`). The first check of a sentence with mistakes shows the verdict, the writing with its mistakes picked out, and `hints`: where each mistake is and what kind, never the fix. The buttons are Show the correction and Try again; the second check, or Show the correction, gives the whole result as before, and a right answer goes straight to it. Fixing a mistake oneself is what a correction read off the screen doesn't ask for. The server drops a hint holding a word that is in `corrected` and not in the writing (`_hints`, `production.py`), so a hint can't hand over the fix; in a language written without spaces only the prompt keeps that. Sentences' Check mine is left as it was: its own sentence is already on screen when the check is asked for.
+- **Use today's words** was removed on 30 November 2026 (the owner's decision after an audit found it
+  unused for 30 days; issue #1111 records what it did). It was offered at the end of a review session
+  of a language's deck, to write a sentence with each word answered while new, checked by Claude.
+- **Retell it** was removed on 30 November 2026, for the same reason (issue #1111). It was the third
+  row of the end view's "Use the lines yourself": the text retold in a few sentences, checked by
+  Claude with words from the text it could have used and what it left out.
 - **A picture of the word, first on the meaning-to-word card** (21 November 2026, the owner, after a trial of drawn icons and two mocks; the Icon field, `src/core/noteIcon.ts`, `renderOmnilanguage` in `src/core/cards.ts`). A note for a thing that can be pictured may hold a picture in `Icon`: one emoji where an emoji shows exactly the thing, else a Tabler icon (MIT) whose own name is exactly the thing, kept as its SVG path data joined by `|` for a 24 by 24 box (24 November 2026, the owner: a drawing Claude made up is never a picture, since an approximate one such as a stadium for a running track teaches the wrong thing, so a thing with neither stays without one; `server/speech/franki_speech/icons.py`, the set built by `scripts/build_tabler_icons.py`, `note_queue.py`'s `icon_name` and the MCP's `tabler:` names). It shows in two places. With the meaning on the forward and listening cards' answer sides, where the learner meets the picture with what it stands for. And as the headline of the reverse card's front, with the English behind a Show meaning tap, so the word is recalled from the thing itself and not by translating. Never on a front that asks for the meaning. Beside the English on a prompt it would only be decoration (the owner's own question, and what studies of pictures added to a translation find). Of twelve icons drawn in the trial, four could be read as something else; the owner judged them clear enough once the meaning has been seen with them, which is why the answer side shows the picture too, and a reverse card waits for the forward card to settle anyway (`heldReverseCards`). Only path data is kept, never markup, so nothing needs sanitizing: the app (`parsePicture`), the note queue and the MCP's lint (`is_emoji`, `is_drawing`) each take one emoji or path data and nothing else.
 - **A card's answer side shows a line from the learner's reading** (21 November 2026, the owner, from a mock: under the note's sentence, not in place of it; `reading_lines.py`, `POST /api/reading-lines`, `src/reader/readingLines.ts`, `useReadingLines`). A card showed the one example sentence saved on its note, the same at every review, and a word is learned from meeting it in several contexts. Review asks once a session, one call a language, for lines from texts read to the end that use each card's word (up to 5 a word, one a text, the latest read first; a line uses a word when a token is its deck entry, `Checker.entry_of`). The answer side shows one in a box labeled "From your reading: <text's title>", right after the note's own example, and they take turns by the card's answer count, so each review shows the next. No translation is shown with it: the line is from a text written at the learner's level, and the word's meaning is on the card. It's read-only on the server and never a rating, kept only for the session, and absent when Read & Listen is signed out or out of reach.
 - **The home shows the week's time in each language** (21 November 2026, the owner, from a mock of two versions; `ReadInputTime.tsx`, `src/reader/inputTime.ts`, `GET /api/input-time`). With several languages on rotation, one can go a week or more with almost no input and nothing said so. The This week card has one bar a language for the last 7 days, split into reading and listening, most time first, and "Last read N days ago" under a language with none. Reading is the time logged on texts read; listening is the time on texts played with their words hidden plus the length of each lesson played to the end, plus each text heard again for as long as it played (`listens.seconds`, sent by the app with the listen; 28 November 2026, from #837). It reports only and sets no goal, as the progress card does, and nothing reads it to steer a text. Hidden with fewer than two languages read, and when the server can't be reached.
@@ -376,7 +370,7 @@ answers aren't kept.
 
 Decided 27 November 2026, the owner choosing from a mock (`journal.py`, `journal_store.py`,
 `routes/journal.py`; the app's `src/reader/journal.ts`, the Practice tab's Journal tool,
-`src/ui/journal/`). The checks above are each a sentence or a retelling; this is open-ended writing,
+`src/ui/journal/`). The checks above are each a sentence; this is open-ended writing,
 a paragraph or more on anything, kept over time.
 
 - **One call per check, on a tap** (`POST /api/journal/check`), `effort: medium` as the other checks,
@@ -2651,7 +2645,7 @@ in the current language, with when one was last read to the end. Nothing else le
   plays at normal speed everywhere and the player shows no speed control (`speedFor`, `hasSlow`).
   Choosing the other speed while a line plays starts the line again. A speed saved
   below 1 is Slow (`toRate`). Re-recording a text for new voices drops its slow lines too. Situations'
-  clips are covered under Situations' voices below. The other screens that play a line (Retell, the check, Write what you hear) ask for the slow
+  clips are covered under Situations' voices below. The other screens that play a line (the check, Write what you hear) ask for the slow
   recording too. "Play" runs the dialogue line by line; each line has its own
   replay button. Playback continues with the ringer on silent and the screen locked; the player
   keeps the audio session active between lines, or iOS could suspend the app in the gap. A line
@@ -2734,7 +2728,7 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   a batch row with nothing asked or kept, so no word or point counts as done and it is asked again
   (a drill's failed batch counts toward `BATCHES_PER_DAY`, which is what caps a point whose call
   keeps failing); a failed note-queue batch shared among its words' `cost_usd`, as a good batch's
-  is. Explanations, phrases and the naturalness check cache answers only, so a failed one goes in
+  is. Explanations and phrases cache answers only, so a failed one goes in
   `call_costs` and counts under `explanations`; memory hints, which nothing else keeps, go there
   too, failed or not, under `mnemonics`.
 - **Dropped:** the brief's randomized experiment (exposed versus held-back words, Anki outcome
@@ -3017,7 +3011,7 @@ in seconds when nothing answers, while a slow answer (a Claude explanation) is l
   and the lines saved so far play from the phone (`withOffline`'s `audioSource`) before the text is
   whole, so a tunnel mid-download doesn't stop it. A text played from Past texts or Listen again is
   kept the same way, marked `past`: the shelf plan leaves it alone and the shelf shown offline
-  leaves it out, and only the latest ten stay (`pastOverflow`). What needs Claude (Explain, Retell) can't be kept.
+  leaves it out, and only the latest ten stay (`pastOverflow`). What needs Claude (Explain) can't be kept.
 - **Every screen gets the server through `withOffline`** (`src/reader/offlineApi.ts`, in
   `useReader`): a kept text opens from the phone when the server can't be reached, its lines play
   from the files online too, and the shelf shown offline is the kept texts under the heading

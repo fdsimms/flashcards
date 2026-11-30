@@ -241,8 +241,7 @@ EXPLAIN_VERSIONS = {0: "full", 1: "plain", 2: "in the language", 3: "plain, in t
 
 def asked(conn: sqlite3.Connection, text_id: int) -> list[dict[str, Any]]:
     """Everything Claude answered about a text's lines on the owner's taps, by line: Explain
-    (`explain`, in the version asked for), Does this sound natural? (`natural`), a selected
-    phrase's explanation (`phrase`) and the questions asked about it (`phrase_chat`, kept only
+    (`explain`, in the version asked for), a selected phrase's explanation (`phrase`) and the questions asked about it (`phrase_chat`, kept only
     briefly: store.PHRASE_CHAT_TTL), and why a word has its form (`form`). Answers are as kept, the
     shapes the app shows; a line nobody asked about has nothing here."""
     found: list[tuple[int, str, str, dict[str, Any]]] = []
@@ -251,10 +250,6 @@ def asked(conn: sqlite3.Connection, text_id: int) -> list[dict[str, Any]]:
     ):
         version = EXPLAIN_VERSIONS.get(simple, str(simple))
         found.append((line, "explain", at, {"version": version, "points": json.loads(points)}))
-    for line, answer, at in conn.execute(
-        "SELECT line, answer, created_at FROM naturalness WHERE text_id = ?", (text_id,)
-    ):
-        found.append((line, "natural", at, {"answer": json.loads(answer)}))
     for line, phrase, simple, answer, at in conn.execute(
         "SELECT line, phrase, simple, answer, created_at FROM phrase_explanations"
         " WHERE text_id = ?",

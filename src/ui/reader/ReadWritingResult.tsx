@@ -12,8 +12,8 @@ import { PlayDot } from '../PlayCircle';
 /**
  * Claude's check of something the owner wrote (reader/production.ts): how it went, what they wrote
  * against the corrected version (only the mistakes picked out, typedCompare.ts), its English, and the
- * notes on what changed. Shared by Use today's words, Sentences' Check mine and Retell it. Nothing here
- * grades a card. `WritingFirstTry` is the same check before its correction is shown (`asksAnotherTry`).
+ * notes on what changed, for Sentences' Check mine. Nothing here grades a card. `WritingFirstTry` is
+ * the same check before its correction is shown (`asksAnotherTry`).
  */
 export function WritingResult({ check, attempt, lang, onPlay }: {
   check: WritingCheck;
@@ -25,8 +25,8 @@ export function WritingResult({ check, attempt, lang, onPlay }: {
 }) {
   const c = useTheme();
   const { playing, tap } = useSoundingButton();
-  const tone = check.used_word === false || check.verdict === 'almost' ? c.warning : check.verdict === 'right' ? c.countDue : c.danger;
-  const icon = check.verdict === 'right' && check.used_word !== false ? 'checkmark.circle.fill' : check.verdict === 'wrong' ? 'xmark.circle.fill' : 'exclamationmark.circle.fill';
+  const tone = check.verdict === 'almost' ? c.warning : check.verdict === 'right' ? c.countDue : c.danger;
+  const icon = check.verdict === 'right' ? 'checkmark.circle.fill' : check.verdict === 'wrong' ? 'xmark.circle.fill' : 'exclamationmark.circle.fill';
   const comparison = compareTyped(check.corrected, attempt);
   return (
     <View style={{ gap: space.m }}>
@@ -59,11 +59,11 @@ export function WritingResult({ check, attempt, lang, onPlay }: {
  */
 export function WritingFirstTry({ check, attempt, lang }: { check: WritingCheck; attempt: string; lang?: string }) {
   const c = useTheme();
-  const tone = check.verdict === 'wrong' && check.used_word !== false ? c.danger : c.warning;
+  const tone = check.verdict === 'wrong' ? c.danger : c.warning;
   return (
     <View style={{ gap: space.m }}>
       <View accessible accessibilityRole="text" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-        <Icon name={check.verdict === 'wrong' && check.used_word !== false ? 'xmark.circle.fill' : 'exclamationmark.circle.fill'} size={20} color={tone} />
+        <Icon name={check.verdict === 'wrong' ? 'xmark.circle.fill' : 'exclamationmark.circle.fill'} size={20} color={tone} />
         <Text style={{ ...type.headline, color: tone, flex: 1 }}>{verdictLine(check)}</Text>
       </View>
       <TypedDiff comparison={compareTyped(check.corrected, attempt)} showExpected={false} size="body" lang={lang} showLine={false} />

@@ -852,23 +852,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/texts/{text_id}/lines/{line}/natural": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check Line */
-        post: operations["check_line_api_texts__text_id__lines__line__natural_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -991,23 +974,6 @@ export interface paths {
          * @description Never writes to Anki or grades a card: it only answers.
          */
         post: operations["check_attempt_route_api_production_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/texts/{text_id}/retell": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Retell */
-        post: operations["retell_api_texts__text_id__retell_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2651,7 +2617,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "sentence" | "translate" | "frame";
+            kind: "translate" | "frame";
             /**
              * Language
              * @enum {string}
@@ -2659,11 +2625,6 @@ export interface components {
             language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
             /** Attempt */
             attempt: string;
-            /**
-             * Word
-             * @default
-             */
-            word: string;
             /**
              * Meaning
              * @default
@@ -3845,11 +3806,6 @@ export interface components {
         ReadingsIn: {
             /** Words */
             words: components["schemas"]["KanaReadingIn"][];
-        };
-        /** RetellIn */
-        RetellIn: {
-            /** Attempt */
-            attempt: string;
         };
         /** ReviewIn */
         ReviewIn: {
@@ -6296,42 +6252,6 @@ export interface operations {
             };
         };
     };
-    check_line_api_texts__text_id__lines__line__natural_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                text_id: number;
-                line: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     settings_api_settings_get: {
         parameters: {
             query?: never;
@@ -6591,45 +6511,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AttemptIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    retell_api_texts__text_id__retell_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                text_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RetellIn"];
             };
         };
         responses: {

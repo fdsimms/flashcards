@@ -1,7 +1,7 @@
-import type { NaturalVerdict, Register } from './api';
+import type { Register } from './api';
 
 // What the reader says about how a line is said: the register chip at the end of a line's
-// buttons, and the verdict when the owner asks "Does this sound natural?". Both only show text.
+// buttons. It only shows text.
 
 const REGISTER_LABELS: Record<Register, string> = {
   casual: 'Casual',
@@ -16,20 +16,4 @@ const REGISTER_LABELS: Record<Register, string> = {
  */
 export function registerLabel(register: string | undefined): string | null {
   return register !== undefined && Object.hasOwn(REGISTER_LABELS, register) ? REGISTER_LABELS[register as Register] : null;
-}
-
-const VERDICT_LABELS: Record<NaturalVerdict, string> = {
-  natural: 'Natural',
-  stiff: 'Stiff here',
-  unusual: 'Unusual',
-};
-
-/** The badge's label for a verdict. */
-export function verdictLabel(verdict: NaturalVerdict): string {
-  return VERDICT_LABELS[verdict];
-}
-
-/** Whether a verdict is a note that something is off, drawn in the warning color. */
-export function isOff(verdict: NaturalVerdict): boolean {
-  return verdict !== 'natural';
 }

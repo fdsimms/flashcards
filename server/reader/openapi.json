@@ -3204,74 +3204,6 @@
         }
       }
     },
-    "/api/texts/{text_id}/lines/{line}/natural": {
-      "post": {
-        "summary": "Check Line",
-        "operationId": "check_line_api_texts__text_id__lines__line__natural_post",
-        "parameters": [
-          {
-            "name": "text_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Text Id"
-            }
-          },
-          {
-            "name": "line",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Line"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Check Line Api Texts  Text Id  Lines  Line  Natural Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/settings": {
       "get": {
         "summary": "Settings",
@@ -3710,73 +3642,6 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Check Attempt Route Api Production Check Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/texts/{text_id}/retell": {
-      "post": {
-        "summary": "Retell",
-        "operationId": "retell_api_texts__text_id__retell_post",
-        "parameters": [
-          {
-            "name": "text_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Text Id"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RetellIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Retell Api Texts  Text Id  Retell Post"
                 }
               }
             }
@@ -9140,7 +9005,6 @@
           "kind": {
             "type": "string",
             "enum": [
-              "sentence",
               "translate",
               "frame"
             ],
@@ -9168,12 +9032,6 @@
             "maxLength": 1200,
             "minLength": 1,
             "title": "Attempt"
-          },
-          "word": {
-            "type": "string",
-            "maxLength": 200,
-            "title": "Word",
-            "default": ""
           },
           "meaning": {
             "type": "string",
@@ -12569,21 +12427,6 @@
           "words"
         ],
         "title": "ReadingsIn"
-      },
-      "RetellIn": {
-        "properties": {
-          "attempt": {
-            "type": "string",
-            "maxLength": 1200,
-            "minLength": 1,
-            "title": "Attempt"
-          }
-        },
-        "type": "object",
-        "required": [
-          "attempt"
-        ],
-        "title": "RetellIn"
       },
       "ReviewIn": {
         "properties": {

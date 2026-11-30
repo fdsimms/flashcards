@@ -82,7 +82,6 @@ import { useCrams } from './useCrams';
 import { useStudyDay } from './useStudyDay';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { practiceWords } from '../reader/practice';
-import { wordsToUse, type WordToUse } from '../reader/production';
 import { headword, type DrillRequest } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import { SkillBackButton, SkillDrillCard, SkillDrillFooter, useSkillDrill, type Drill } from './SkillDrill';
@@ -216,7 +215,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
    * Present when the deck is a Read & Listen language's (src/reader/practice.ts): once the session
    * ends, it offers a text that practices the words just studied.
    */
-  practice?: { languageDeck: string; onRead: (words: string[]) => Promise<void>; onUseWords?: (words: WordToUse[]) => void };
+  practice?: { languageDeck: string; onRead: (words: string[]) => Promise<void> };
   /** Today's extra for this deck's language (DailyExtras.tsx), shown above the next steps when the session ends. */
   extraCard?: React.ReactNode;
   /** Present while Read & Listen is signed in: asks its server for memory hints, when a leech's hint sheet asks for them. */
@@ -1365,16 +1364,6 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     const minutes = waitingFor ? Math.max(1, Math.ceil((waitingFor.getTime() - Date.now()) / 60000) - collection.learnAheadMinutes) : 0;
     const studiedWords = practice ? practiceWords(history.map((h) => ({ noteId: h.before.noteId, deck: h.deck })), notes, practice.languageDeck) : [];
     const reading = !!(studiedWords.length && practice);
-    // Use today's words (reader/production.ts): the language's notes answered while new, to write a sentence with.
-    const newWords = practice?.onUseWords ? wordsToUse(
-      history.map((h) => ({ noteId: h.before.noteId, wasNew: h.before.sched.state === 0 })),
-      (id) => {
-        const n = notes.get(id);
-        return n && isOmnilanguage(n) && isInDeck(n.deck, practice.languageDeck)
-          ? { word: headword(n), meaning: htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim() }
-          : undefined;
-      },
-    ) : [];
     const mixing = sessionMisses.practice.length;
     // What can be done with the session just finished: rows in the list, so the footer stays two buttons.
     const steps: NextStep[] = [
@@ -1393,10 +1382,6 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
           setOpeningText(true);
           practice!.onRead(studiedWords).catch(() => undefined).finally(() => { openingRef.current = false; setOpeningText(false); });
         },
-      }] : []),
-      ...(newWords.length ? [{
-        key: 'write', label: newWords.length === 1 ? 'Write a sentence with the new word' : `Write sentences with the ${newWords.length} new words`,
-        icon: { name: 'square.and.pencil' as const, color: c.orange }, onPress: () => practice?.onUseWords?.(newWords),
       }] : []),
       ...(newWordsStep ? [newWordsStep] : []),
       ...(onSkillCards && !paramsForDeck(deck, allParams)?.filtered ? (() => {

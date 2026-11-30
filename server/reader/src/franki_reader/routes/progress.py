@@ -180,7 +180,7 @@ def router(ctx: AppContext) -> APIRouter:
                 for code, r in by_language.items()
             ],
             "total": _spent(total),
-            # Explain's calls (lines and phrases) and the naturalness check, failed calls included,
+            # Explain's calls (lines and phrases), failed calls included,
             # apart from the texts above (they aren't in per_text_usd).
             "explanations": {
                 "asked": sum(n for n, _ in explained.values()),
@@ -338,8 +338,8 @@ def router(ctx: AppContext) -> APIRouter:
                     for code, (n, c) in formed.items()
                 ],
             },
-            # The owner's own writing checked (production.py): Use today's words, Check mine and
-            # Retell it, one call each, failed calls included.
+            # The owner's own writing checked (production.py): Sentences' Check mine, a cram line's
+            # Check and save and a frame's Check with Claude, one call each, failed calls included.
             "production": {
                 "asked": sum(n for n, _ in produced.values()),
                 "cost_usd": round(sum(c for _, c in produced.values()), 4),

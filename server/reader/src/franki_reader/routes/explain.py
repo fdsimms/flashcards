@@ -1,5 +1,4 @@
-"""A line explained by Claude: its grammar and vocabulary, a phrase in it, a word's form, and
-whether a native speaker would say it."""
+"""A line explained by Claude: its grammar and vocabulary, a phrase in it, and a word's form."""
 
 from typing import Any, Literal
 
@@ -14,7 +13,6 @@ from franki_reader import (
 from franki_reader.ask_card import Turn
 from franki_reader.coverage import parse_line
 from franki_reader.explain import (
-    CheckRequest,
     ExplainFailed,
     ExplainRequest,
     FormRequest,
@@ -119,7 +117,6 @@ def router(ctx: AppContext) -> APIRouter:
     explain_phrase = ctx.explain_phrase
     ask_about_phrase = ctx.ask_about_phrase
     explain_form = ctx.explain_form
-    check_natural = ctx.check_natural
     keep_failed_cost = ctx.keep_failed_cost
     # An explanation being written: a second request for it (a double tap) waits for that answer
     # rather than paying Claude for another.
@@ -347,42 +344,5 @@ def router(ctx: AppContext) -> APIRouter:
             return {"explanation": explanation}
 
         return await explaining.run(("form", text_id, line, word), ask)
-
-    @routes.post("/api/texts/{text_id}/lines/{line}/natural", dependencies=authed)
-    async def check_line(text_id: int, line: int) -> dict[str, str]:
-        text = store.get_text(engine.conn, text_id)
-        if text is None or not 0 <= line < len(text.lines):
-            raise HTTPException(404, "No such line.")
-        if (kept := store.get_naturalness(engine.conn, text_id, line)) is not None:
-            return kept
-        if check_natural is None:
-            raise HTTPException(
-                503,
-                "Claude isn't set up on the server, so it can't check lines"
-                " (ANTHROPIC_API_KEY in server/.env turns this on).",
-            )
-        spaced = LANGUAGES[text.language].spaced
-        plain = [parse_line(ln.text, spaced)[0] for ln in text.lines]
-        speaker = text.lines[line].speaker
-        role = text.roles.get(speaker, "")
-        try:
-            answer, used = await check_natural(
-                CheckRequest(
-                    text.language,
-                    plain[line],
-                    text.lines[line].english,
-                    f"{speaker} ({role})" if role else "",
-                    text.lines[line].register,
-                    whole_text_lines(text, plain),
-                    text.title,
-                    line,
-                )
-            )
-        except ExplainFailed as e:
-            keep_failed_cost("natural", text.language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
-            raise HTTPException(503, str(e)) from e
-        store.save_naturalness(engine.conn, text_id, line, answer, engine.clock(), used.cost_usd())
-        return answer
 
     return routes

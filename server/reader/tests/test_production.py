@@ -17,33 +17,30 @@ from franki_reader.generator import TextRequest, Usage
 from franki_reader.production import (
     AttemptRequest,
     ProductionFailed,
-    RetellRequest,
     attempt_message,
     claude_attempt,
-    claude_retell,
     clean_attempt,
-    clean_retell,
-    retell_message,
 )
 
 COST = Usage(1_000_000, 0, 0, 0, "claude-sonnet-5-5")  # $2
 
-SENTENCE = AttemptRequest("pl", "sentence", "Potrzebuję narzędzie.", "narzędzie", "tool")
+TRANSLATION = AttemptRequest(
+    "pl",
+    "translate",
+    "Potrzebuję narzędzie.",
+    english="I need a tool.",
+    reference="Potrzebuję narzędzia.",
+)
 JUDGED = {
     "verdict": "almost",
     "corrected": "Potrzebuję narzędzia.",
     "english": "I need a tool.",
     "notes": ["Potrzebować takes the genitive: narzędzia."],
     "hints": ["The noun after the verb is in the wrong case."],
-    "used_word": True,
 }
-LINES = (
-    ("ฉันอยากกินข้าวเหนียวมะม่วงครับ", "I want mango sticky rice."),
-    ("ข้าวเหนียวมะม่วงครับ", "Mango sticky rice!"),
-)
 
 
-def client(check_attempt: Any = None, check_retell: Any = None) -> tuple[TestClient, int]:
+def client(check_attempt: Any = None) -> tuple[TestClient, int]:
     conn = store.connect(":memory:")
     store.save_snapshot(conn, ENTRIES, NOW)
     generated = run(ScriptedModel(GOOD, GOOD, GOOD), TextRequest("food", (MANGO,)))
@@ -51,7 +48,7 @@ def client(check_attempt: Any = None, check_retell: Any = None) -> tuple[TestCli
     engine = Engine(
         conn, AppModel(IN_RANGE).ask_for, None, lambda: datetime(2026, 10, 19, 9), random.Random(1)
     )
-    app = create_app(engine, "open sesame", check_attempt=check_attempt, check_retell=check_retell)
+    app = create_app(engine, "open sesame", check_attempt=check_attempt)
     return started(app), text_id
 
 
@@ -59,19 +56,19 @@ def client(check_attempt: Any = None, check_retell: Any = None) -> tuple[TestCli
 
 
 def test_a_slip_is_corrected_with_its_notes() -> None:
-    assert clean_attempt(JUDGED, SENTENCE) == JUDGED
+    assert clean_attempt(JUDGED, TRANSLATION) == JUDGED
 
 
 def test_a_hint_that_gives_the_fix_away_is_dropped() -> None:
     hints = ["It should be narzędzia.", "The noun after Potrzebuję is in the wrong case.", " ", 5]
-    cleaned = clean_attempt({**JUDGED, "hints": hints}, SENTENCE)
+    cleaned = clean_attempt({**JUDGED, "hints": hints}, TRANSLATION)
     # The first names a word of the correction the learner didn't write; the second names only theirs.
     assert cleaned is not None
     assert cleaned["hints"] == ["The noun after Potrzebuję is in the wrong case."]
 
 
 def test_a_hint_in_plain_english_is_kept_though_the_fix_shares_its_little_words() -> None:
-    german = AttemptRequest("de", "sentence", "Ich gehe Schule.", "Schule", "school")
+    german = AttemptRequest("de", "translate", "Ich gehe Schule.", english="I go to school.")
     hints = [
         "A preposition is missing in this sentence.",  # "in" is the hint's English, not the fix
         'Use "in" before the school.',  # quoted: named
@@ -83,7 +80,7 @@ def test_a_hint_in_plain_english_is_kept_though_the_fix_shares_its_little_words(
     assert cleaned is not None and cleaned["hints"] == [
         "A preposition is missing in this sentence."
     ]
-    english = AttemptRequest("en", "sentence", "I school.", "school", "school")
+    english = AttemptRequest("en", "translate", "I school.", english="I went to school.")
     cleaned = clean_attempt(
         {
             **JUDGED,
@@ -96,7 +93,7 @@ def test_a_hint_in_plain_english_is_kept_though_the_fix_shares_its_little_words(
 
 
 def test_a_hint_that_gives_the_fix_away_is_dropped_in_thai_and_japanese_too() -> None:
-    thai = AttemptRequest("th", "sentence", "ฉันไปตลาดพรุ่งนี้", "ตลาด", "market")
+    thai = AttemptRequest("th", "translate", "ฉันไปตลาดพรุ่งนี้", english="I will go to the market.")
     hints = [
         "Something about the future is missing.",
         "Put จะ before the verb.",  # the fix, inside no spaces at all
@@ -108,37 +105,23 @@ def test_a_hint_that_gives_the_fix_away_is_dropped_in_thai_and_japanese_too() ->
         "Something about the future is missing.",
         "The word ไป is fine here.",
     ]
-    japanese = AttemptRequest("ja", "sentence", "私は本読みます", "本", "book")
+    japanese = AttemptRequest("ja", "translate", "私は本読みます", english="I read a book.")
     hints = ["A particle is missing after the book.", "Add を after 本."]
     cleaned = clean_attempt({**JUDGED, "corrected": "私は本を読みます", "hints": hints}, japanese)
     assert cleaned is not None and cleaned["hints"] == ["A particle is missing after the book."]
 
 
 def test_a_right_answer_has_no_hints_and_a_missing_list_is_none() -> None:
-    right = clean_attempt({**JUDGED, "verdict": "right"}, SENTENCE)
+    right = clean_attempt({**JUDGED, "verdict": "right"}, TRANSLATION)
     assert right is not None and right["hints"] == []
-    older = clean_attempt({k: v for k, v in JUDGED.items() if k != "hints"}, SENTENCE)
+    older = clean_attempt({k: v for k, v in JUDGED.items() if k != "hints"}, TRANSLATION)
     assert older is not None and older["hints"] == []
 
 
 def test_a_right_answer_keeps_the_learners_own_words() -> None:
     answer = {**JUDGED, "verdict": "right", "corrected": "Potrzebuję narzędzia!"}
-    cleaned = clean_attempt(answer, SENTENCE)
+    cleaned = clean_attempt(answer, TRANSLATION)
     assert cleaned is not None and cleaned["corrected"] == "Potrzebuję narzędzie."
-
-
-def test_a_sentence_without_the_word_isnt_right() -> None:
-    answer = {**JUDGED, "verdict": "right", "used_word": False}
-    cleaned = clean_attempt(answer, SENTENCE)
-    assert cleaned is not None and cleaned["verdict"] == "almost" and cleaned["used_word"] is False
-
-
-def test_a_translation_always_used_its_word() -> None:
-    request = AttemptRequest(
-        "de", "translate", "Wir warten.", english="We wait.", reference="Wir warten."
-    )
-    cleaned = clean_attempt({**JUDGED, "used_word": False}, request)
-    assert cleaned is not None and cleaned["used_word"] is True
 
 
 @pytest.mark.parametrize(
@@ -151,75 +134,44 @@ def test_a_translation_always_used_its_word() -> None:
     ],
 )
 def test_an_answer_that_cant_be_used_is_none(answer: dict[str, Any]) -> None:
-    assert clean_attempt(answer, SENTENCE) is None
+    assert clean_attempt(answer, TRANSLATION) is None
 
 
 def test_notes_are_trimmed_to_three() -> None:
     answer = {**JUDGED, "notes": ["a", " ", "b", "c", "d", 5]}
-    cleaned = clean_attempt(answer, SENTENCE)
+    cleaned = clean_attempt(answer, TRANSLATION)
     assert cleaned is not None and cleaned["notes"] == ["a", "b", "c"]
 
 
-def test_a_retellings_words_must_be_in_the_text_and_not_already_used() -> None:
-    request = RetellRequest("th", "ฉันอยากกิน", LINES)
-    answer = {
-        **JUDGED,
-        "words": [
-            {"word": "ข้าวเหนียวมะม่วง", "english": "mango sticky rice"},
-            {"word": "ข้าวเหนียวมะม่วง", "english": "again"},
-            {"word": "อยาก", "english": "want"},  # already in the retelling
-            {"word": "ทุเรียน", "english": "durian"},  # not in the text
-        ],
-        "left_out": " That it was for lunch. ",
-    }
-    cleaned = clean_retell(answer, request)
-    assert cleaned is not None
-    assert cleaned["words"] == [
-        {"word": "ข้าวเหนียวมะม่วง", "english": "mango sticky rice", "line": 0}
-    ]
-    assert cleaned["left_out"] == "That it was for lunch."
-
-
 def test_messages_carry_what_was_asked() -> None:
-    assert "The word: narzędzie (tool)" in attempt_message(SENTENCE)
-    translate = AttemptRequest(
-        "de", "translate", "Wir warten.", english="We wait.", reference="Wir warten."
-    )
-    assert "Asked to say: We wait." in attempt_message(translate)
-    assert "- ข้าวเหนียวมะม่วงครับ (Mango sticky rice!)" in retell_message(
-        RetellRequest("th", "x", LINES)
-    )
+    message = attempt_message(TRANSLATION)
+    assert "Asked to say: I need a tool." in message
+    assert "Written for the exercise: Potrzebuję narzędzia." in message
+    assert "The learner wrote: Potrzebuję narzędzie." in message
 
 
 # ==== Claude's calls ====
 
 
-def test_claude_checks_a_sentence() -> None:
+def test_claude_checks_a_translation() -> None:
     fake = FakeClient(response("end_turn", json.dumps(JUDGED)))
-    answer, used = finish(claude_attempt(fake)(SENTENCE))  # type: ignore[arg-type]
+    answer, used = finish(claude_attempt(fake)(TRANSLATION))  # type: ignore[arg-type]
     assert answer == JUDGED
     assert used.cost_usd() > 0
-    assert "used_word" in fake.calls[0]["system"]
+    assert "version written for the exercise" in fake.calls[0]["system"]
 
 
 def test_an_answer_cut_off_fails_with_its_cost() -> None:
     fake = FakeClient(response("max_tokens", "{"))
     with pytest.raises(ProductionFailed) as e:
-        finish(claude_attempt(fake)(SENTENCE))  # type: ignore[arg-type]
+        finish(claude_attempt(fake)(TRANSLATION))  # type: ignore[arg-type]
     assert e.value.usage.cost_usd() > 0
-
-
-def test_claude_checks_a_retelling() -> None:
-    answer = {**JUDGED, "words": [], "left_out": ""}
-    fake = FakeClient(response("end_turn", json.dumps(answer)))
-    checked, _ = finish(claude_retell(fake)(RetellRequest("th", "ฉันอยากกิน", LINES)))  # type: ignore[arg-type]
-    assert checked["verdict"] == "almost" and checked["words"] == []
 
 
 # ==== The API ====
 
 
-def test_checks_a_sentence_and_keeps_its_cost() -> None:
+def test_checks_a_translation_and_keeps_its_cost() -> None:
     seen: list[AttemptRequest] = []
 
     async def check(request: AttemptRequest) -> tuple[dict[str, Any], Usage]:
@@ -228,26 +180,29 @@ def test_checks_a_sentence_and_keeps_its_cost() -> None:
 
     app, _ = client(check)
     body = {
-        "kind": "sentence",
+        "kind": "translate",
         "language": "pl",
         "attempt": " Potrzebuję narzędzie. ",
-        "word": "narzędzie",
-        "meaning": "tool",
+        "english": " I need a tool. ",
+        "reference": "Potrzebuję narzędzia.",
     }
     got = app.post("/api/production/check", json=body, headers=AUTH)
     assert got.json() == JUDGED
-    assert seen == [SENTENCE]
+    assert seen == [TRANSLATION]
     costs = app.get("/api/costs", headers=AUTH).json()["production"]
     assert costs["asked"] == 1 and costs["cost_usd"] == 2.0
 
 
-def test_a_sentence_needs_its_word() -> None:
+def test_a_translation_needs_its_english_and_there_is_no_sentence_kind() -> None:
     async def check(request: AttemptRequest) -> tuple[dict[str, Any], Usage]:
         return JUDGED, COST
 
     app, _ = client(check)
-    body = {"kind": "sentence", "language": "pl", "attempt": "Tak."}
+    body = {"kind": "translate", "language": "pl", "attempt": "Tak."}
     assert app.post("/api/production/check", json=body, headers=AUTH).status_code == 422
+    # A sentence with a word (Use today's words) was removed; an older app's request is refused.
+    old = {"kind": "sentence", "language": "pl", "attempt": "Tak.", "english": "Yes."}
+    assert app.post("/api/production/check", json=old, headers=AUTH).status_code == 422
 
 
 def test_without_claude_it_says_so() -> None:
@@ -268,24 +223,9 @@ def test_a_failed_check_keeps_what_it_cost() -> None:
     assert app.get("/api/costs", headers=AUTH).json()["production"]["asked"] == 1
 
 
-def test_retells_a_text_with_its_lines() -> None:
-    seen: list[RetellRequest] = []
-
-    async def check(request: RetellRequest) -> tuple[dict[str, Any], Usage]:
-        seen.append(request)
-        return {**JUDGED, "words": [], "left_out": ""}, COST
-
-    app, text_id = client(check_retell=check)
-    got = app.post(f"/api/texts/{text_id}/retell", json={"attempt": "ฉันอยากกิน"}, headers=AUTH)
-    assert got.status_code == 200
-    assert seen[0].lines[0] == ("ผมอยากกินข้าวเหนียวมะม่วงครับ", "line 0")
-    assert app.post("/api/texts/999/retell", json={"attempt": "x"}, headers=AUTH).status_code == 404
-
-
 def test_needs_the_passphrase() -> None:
-    app, text_id = client()
+    app, _ = client()
     assert app.post("/api/production/check", json={}).status_code == 401
-    assert app.post(f"/api/texts/{text_id}/retell", json={"attempt": "x"}).status_code == 401
 
 
 # ==== A sentence pattern ====

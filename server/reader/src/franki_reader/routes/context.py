@@ -36,7 +36,7 @@ from franki_reader import (
 from franki_reader.ask_phrase import AskPhrase
 from franki_reader.cram_themes import WriteThemes
 from franki_reader.engine import Engine
-from franki_reader.explain import CheckNatural, Explain, ExplainForm, ExplainPhrase
+from franki_reader.explain import Explain, ExplainForm, ExplainPhrase
 from franki_reader.gateway import ReadDue, ReadReviews
 from franki_reader.generator import Usage
 from franki_reader.lesson_topics import WriteTopics
@@ -64,10 +64,8 @@ class AppContext:
     write_drills: drills.WriteDrills | None
     write_vocab: vocab_check.WriteVocab | None
     write_notes: note_queue.WriteNotes | None
-    check_natural: CheckNatural | None
     check_attempt: production.CheckAttempt | None
     check_journal: journal.CheckEntry | None
-    check_retell: production.CheckRetell | None
     write_sentences: sentences.WriteSentences | None
     play: situations.Play | None
     give_feedback: situations.GiveFeedback | None

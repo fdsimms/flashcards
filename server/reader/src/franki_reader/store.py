@@ -131,15 +131,6 @@ CREATE TABLE IF NOT EXISTS explanations (
     cost_usd REAL NOT NULL DEFAULT 0,
     PRIMARY KEY (text_id, line, simple)
 );
--- Claude's answer to "Does this sound natural?" on a line, asked once per line on the owner's tap.
-CREATE TABLE IF NOT EXISTS naturalness (
-    text_id INTEGER NOT NULL REFERENCES texts(id),
-    line INTEGER NOT NULL,
-    answer TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    cost_usd REAL NOT NULL DEFAULT 0,
-    PRIMARY KEY (text_id, line)
-);
 CREATE TABLE IF NOT EXISTS phrase_explanations (
     text_id INTEGER NOT NULL REFERENCES texts(id),
     line INTEGER NOT NULL,
@@ -324,7 +315,7 @@ CREATE TABLE IF NOT EXISTS stories (
     created_at TEXT NOT NULL,
     active INTEGER NOT NULL DEFAULT 1
 );
--- What a call cost when nothing else keeps it: an explanation, a phrase's or a naturalness check
+-- What a call cost when nothing else keeps it: an explanation or a phrase's
 -- that failed after Claude answered (their caches hold answers only, so the line can be asked
 -- again), memory hints (mnemonics.py; the app keeps the hints, in the note), questions for the check
 -- after reading (comprehension.py; every call, as the questions are kept on the text), and a card recorded by
@@ -1447,29 +1438,6 @@ def save_explanation(
         )
 
 
-def get_naturalness(conn: sqlite3.Connection, text_id: int, line: int) -> dict[str, str] | None:
-    row = conn.execute(
-        "SELECT answer FROM naturalness WHERE text_id = ? AND line = ?", (text_id, line)
-    ).fetchone()
-    return json.loads(row[0]) if row else None
-
-
-def save_naturalness(
-    conn: sqlite3.Connection,
-    text_id: int,
-    line: int,
-    answer: dict[str, str],
-    now: datetime,
-    cost_usd: float = 0.0,
-) -> None:
-    with conn:
-        conn.execute(
-            "INSERT OR REPLACE INTO naturalness (text_id, line, answer, created_at, cost_usd)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (text_id, line, json.dumps(answer, ensure_ascii=False), now.isoformat(), cost_usd),
-        )
-
-
 # ==== Shelf ====
 
 
@@ -2273,8 +2241,7 @@ def save_form_explanation(
 def explanation_spending(
     conn: sqlite3.Connection, since: datetime
 ) -> dict[Code, tuple[int, float]]:
-    """Each language with a line or a phrase explained, a question asked about a phrase, or a line
-    checked for sounding natural, since `since`: how many answers were asked for (a plainer version counts again, and so does a
+    """Each language with a line or a phrase explained, or a question asked about a phrase, since `since`: how many answers were asked for (a plainer version counts again, and so does a
     call that failed after Claude answered, from `call_costs`) and what they cost Claude."""
     return {
         language: (count, cost)
@@ -2284,23 +2251,21 @@ def explanation_spending(
                        SELECT text_id, created_at, cost_usd FROM explanations
                        UNION ALL SELECT text_id, created_at, cost_usd FROM phrase_explanations
                        UNION ALL SELECT text_id, created_at, cost_usd FROM form_explanations
-                       UNION ALL SELECT text_id, created_at, cost_usd FROM naturalness
                    ) e JOIN texts t ON t.id = e.text_id
                    UNION ALL SELECT language, created_at, cost_usd FROM call_costs
-                       WHERE feature IN ('explain', 'phrase', 'form_explain', 'natural', 'ask_phrase')
+                       WHERE feature IN ('explain', 'phrase', 'form_explain', 'ask_phrase')
                ) WHERE created_at >= ? GROUP BY language ORDER BY SUM(cost_usd) DESC""",
             (since.isoformat(),),
         )
     }
 
 
-# What a row of `call_costs` was for. A failed "explain", "phrase", "form_explain" or "natural" call counts with
+# What a row of `call_costs` was for. A failed "explain", "phrase" or "form_explain" call counts with
 # the answers kept for those (`explanation_spending`).
 CallFeature = Literal[
     "explain",
     "phrase",
     "form_explain",
-    "natural",
     "mnemonics",
     "recording",
     "note_queue",
@@ -2429,7 +2394,6 @@ REPORTED_FEATURES: frozenset[CallFeature] = frozenset(
         "explain",
         "phrase",
         "form_explain",
-        "natural",
         "ask_phrase",
         "mnemonics",
         "recording",
