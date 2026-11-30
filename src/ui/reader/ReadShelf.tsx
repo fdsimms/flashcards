@@ -114,7 +114,13 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
 
   // Bumped when the language changes, so a load started before it is dropped rather than shown.
   const loadSeq = useRef(0);
+  // Language switches sent to the server and not yet answered. The server answers every read for
+  // its language at the moment it's asked, so a load begun in that window (the tab regaining focus
+  // as a link opens it) gets the old language's shelf under the new loadSeq, and the later reads
+  // (past texts) the new one: half one language, half the other.
+  const switchesPending = useRef(0);
   const load = useCallback(async () => {
+    if (switchesPending.current > 0) return;
     const started = loadSeq.current;
     // The language this load's shelf is for, once it's known.
     let shelfLanguage: GlossLanguage | null = null;
@@ -169,6 +175,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
     setActionError(null);
     const update = switching.current.then(() => api.updateSettings({ language }));
     switching.current = update.catch(() => undefined);
+    switchesPending.current++;
     try {
       await update;
       if (mine === switchSeq.current) onLanguage();
@@ -176,6 +183,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
       // Not `error`: the reload below clears that once the shelf (still the old language's) loads.
       if (mine === switchSeq.current) setActionError(e instanceof ApiError ? e.message : "Couldn't switch the language. Try again.");
     }
+    switchesPending.current--;
     if (mine !== switchSeq.current) return;
     await load();
     setPicked(null);
