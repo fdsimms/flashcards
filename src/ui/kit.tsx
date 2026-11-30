@@ -172,8 +172,16 @@ export function Screen(props: {
   }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
   const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
   const options = useMemo(
-    () => ({ title: props.title ?? '', headerLargeTitleEnabled: largeTitle, gestureEnabled: !props.lockGesture, headerShown: !props.hideHeader }),
-    [props.title, largeTitle, props.lockGesture, props.hideHeader],
+    () => ({
+      title: props.title ?? '',
+      // A leading title is drawn at the left (below), so the centered one is blanked or the name shows twice.
+      // `title` stays set for the back button's label.
+      ...(props.leadingTitle && props.title ? { headerTitle: '' } : {}),
+      headerLargeTitleEnabled: largeTitle,
+      gestureEnabled: !props.lockGesture,
+      headerShown: !props.hideHeader,
+    }),
+    [props.title, props.leadingTitle, largeTitle, props.lockGesture, props.hideHeader],
   );
   const leading = useMemo(() => (props.leadingTitle && props.title ? (
     <Stack.Toolbar placement="left">
