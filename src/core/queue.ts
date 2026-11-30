@@ -64,6 +64,21 @@ export function dueCounts(queue: Pick<Queue, 'due'>): { learning: number; review
 }
 
 /**
+ * The header's counts for the moment after an answer, before the queue is rebuilt from it: the
+ * queue as it was, without the answered card and the siblings it buried, and with the card back in
+ * if it is now a learning step due within the learn-ahead window (what `treeQueue` gathers as
+ * learning). Rebuilding blocks JS on a big deck, so the numbers wait for it otherwise (a missed
+ * card's "again" ticked up a beat late). The rebuilt queue replaces this, so a case it can't know
+ * (a filtered deck's preview, a limit the answer used up) only shows for that beat.
+ */
+export function countsAfterAnswer(queue: Pick<Queue, 'due' | 'fresh'>, answered: Card, after: Card, buried: Card[], now: Date, learnAheadMinutes: number): Pick<Queue, 'due' | 'fresh'> {
+  const gone = new Set([answered.id, ...buried.map((c) => c.id)]);
+  const due = queue.due.filter((c) => !gone.has(c.id));
+  if (isLearning(after) && !after.suspended && !after.retired && dueMs(after) <= now.getTime() + learnAheadMinutes * 60000) due.push(after);
+  return { due, fresh: queue.fresh.filter((c) => !gone.has(c.id)) };
+}
+
+/**
  * Which of the review screen's three counts (due, again, new) a card is in: the same split as
  * `dueCounts` and `queue.fresh`, so the count underlined is the one the card was counted in.
  */

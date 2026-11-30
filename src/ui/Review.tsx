@@ -20,7 +20,7 @@ import { boostFor } from '../core/priority';
 import { answerParams, isSkillNote } from '../core/skillTag';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
 import { nextStudyDayStart, studyDayKey, studyDayStart } from '../core/day';
-import { answerCounts, countKind, introducedTodayCards, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
+import { answerCounts, countKind, countsAfterAnswer, introducedTodayCards, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
 import { ratingsShown, type AnswerButtons } from '../core/answerButtons';
 import { becameLeech, DEFAULT_LEARN_STEPS, DEFAULT_LEECH, DEFAULT_RELEARN_STEPS, paramsForDeck, previewIntervals, previewLog, review, type AnswerContext, type RatingValue } from '../core/scheduler';
 import { fuzzSeed } from '../core/ankiFuzz';
@@ -335,7 +335,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // as it was, and the queue and the lookalike hold are rebuilt from the answer once that card is on
   // screen (below), so they don't hold it up. Held for the answer it followed (`at`, the answers given),
   // so an undo meanwhile drops it. `preferId` keeps that card on screen once the queue is rebuilt.
-  const [settling, setSettling] = useState<{ at: number; next: Card; queue: Queue; cards: Card[]; now: Date } | null>(null);
+  const [settling, setSettling] = useState<{ at: number; next: Card; queue: Queue; cards: Card[]; now: Date; /** The header's counts with the answer in them (`countsAfterAnswer`), since `queue` is still from before it. */ counts: Pick<Queue, 'due' | 'fresh'> } | null>(null);
   const settle = settling && settling.at === history.length ? settling : null;
   useEffect(() => (settling ? afterPaint(() => setSettling(null)) : undefined), [settling]);
   // Answer timing, a diagnostic turned on in Settings, Decks and cards (useAnswerTiming.ts).
@@ -455,6 +455,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     return q;
   }, [cards, notes, allParams, studied, introduced, crams, deckSettings, collection, deck, now, queueHeld, vacation, settle]); // eslint-disable-line react-hooks/exhaustive-deps
   const queue = settle ? settle.queue : rebuilt;
+  // The counts in the header: from the answer at once while the queue is being rebuilt from it.
+  const headerCounts = settle ? settle.counts : queue;
   // Reviews a lookalike seen today holds until tomorrow, for the done screen (`heldDue`).
   const heldToday = useMemo(() => (cards ? heldDue(deck, groupByDeck(cards, deckOf), forms.held, now, H) : 0), [cards, deckOf, deck, forms.held, now, H]);
   // Reviews Quiet mode is holding, for the done screen.
@@ -979,7 +981,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, quiet.active)) : undefined;
       // A marked card whose return is due comes up before the queue's next card (the queue is rebuilt as usual).
       const comesBack = !redo && !preview ? cram.answered(cur.id, rating, !next, usableAfter(new Map([updated, ...buried].map((cd) => [cd.id, cd])), pool)) : undefined;
-      setSettling(next && !comesBack && queue && cards ? { at: history.length + 1, next, queue, cards, now } : null);
+      setSettling(next && !comesBack && queue && cards ? { at: history.length + 1, next, queue, cards, now, counts: countsAfterAnswer(queue, cur, updated, buried, when, collection.learnAheadMinutes) } : null);
       setPreferId(next?.id);
       setRevealedAt(undefined);
       setNow(when);
@@ -1977,9 +1979,9 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       {queue && (showRemaining || cardParams?.showTimer) ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
           {/* Hidden with Anki's "Show remaining card count" off; the progress bar below stays. */}
-          {showRemaining ? <Count value={dueCounts(queue).reviews} label="due" color={c.countDue} current={shownCount === 'due'} /> : null}
-          {showRemaining ? <Count value={dueCounts(queue).learning} label="again" color={c.countLearn} current={shownCount === 'again'} /> : null}
-          {showRemaining ? <Count value={queue.fresh.length} label="new" color={c.countNew} current={shownCount === 'new'} /> : null}
+          {showRemaining ? <Count value={dueCounts(headerCounts!).reviews} label="due" color={c.countDue} current={shownCount === 'due'} /> : null}
+          {showRemaining ? <Count value={dueCounts(headerCounts!).learning} label="again" color={c.countLearn} current={shownCount === 'again'} /> : null}
+          {showRemaining ? <Count value={headerCounts!.fresh.length} label="new" color={c.countNew} current={shownCount === 'new'} /> : null}
           {cardParams?.showTimer ? <AnswerTimer key={showing} revealed={revealed} params={cardParams} /> : null}
         </View>
       ) : null}
