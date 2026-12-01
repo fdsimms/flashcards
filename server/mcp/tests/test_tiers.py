@@ -194,6 +194,16 @@ async def test_optimizing_a_tiered_deck_reads_its_tiers_and_hands_the_result_bac
         await call(c, "set_fsrs_settings", deck=THAI, params=p6)
         got = await call(c, "get_fsrs_settings", deck=f"{THAI}::Tier 2")
         assert got["params"] == pytest.approx(p6) and got["desired_retention"] == 0.8
+        # A tier says whose parameters it uses; its parent lists the tiers, and so does an optimize.
+        assert got["params_follow_deck"] == THAI and "tier_decks_following_it" not in got
+        parent = await call(c, "get_fsrs_settings", deck=THAI)
+        assert parent["tier_decks_following_it"] == [f"{THAI}::Tier 1", f"{THAI}::Tier 2"] and "params_follow_deck" not in parent
+        assert (await call(c, "optimize_fsrs", deck=THAI))["tier_decks_following_it"] == parent["tier_decks_following_it"]
+        # The fit tools list a preset once, tiers apart, and read a tier under its parent's weights.
+        rows = (await c.call_tool("fsrs_overview", {})).structured_content["result"]
+        assert [r["preset"] for r in rows].count("Thai preset") == 1 and not any("· Tier" in r["preset"] for r in rows)
+        fit = await call(c, "fsrs_deck_fit", deck=f"{THAI}::Tier 1", optimize=True)
+        assert fit["deck"] == f"{THAI}::Tier 1" and fit["preset"] == "Thai preset" and "reviews" in fit
 
 
 async def test_files_every_language_that_can_be_and_says_why_it_skipped_the_others(cm, desktop):
