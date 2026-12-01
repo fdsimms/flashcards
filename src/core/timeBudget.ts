@@ -39,7 +39,7 @@ export const DEFAULT_BUDGET_MINUTES = 45;
 /** The total's own largest value: all of a day. */
 export const MAX_BUDGET_MINUTES = MAX_DAILY_MINUTES;
 /** A search never tries more values of lambda than this, so a budget that doesn't settle can't run on. */
-const MAX_TRIALS = 32;
+const MAX_TRIALS = 24;
 
 /** The nearest level to a stored weight, so a weight another version wrote still shows as something. */
 export function levelOf(weight: number): BudgetLevel {
@@ -166,19 +166,30 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
   };
 
   if (!(yield* fits(0))) return yield* finish(0, true);
-  // Past this lambda every deck is at its ceiling, so a larger one changes nothing.
-  const hi = Math.max(...members.map((m) => Math.ceil((m.ceiling * m.seconds.new) / m.weight)));
-  let good = 0;
-  let bad: number | undefined;
-  let trials = 0;
-  for (let stride = 1; good < hi && trials < MAX_TRIALS; stride *= 2, trials++) {
-    const x = Math.min(hi, good + stride);
-    if (yield* fits(x)) good = x;
-    else { bad = x; break; }
+  // The search only needs to look where the answer can be. The new cards alone, at a lambda, take
+  // `newSeconds(lambda)` a day; once that passes the total no larger lambda can fit, however few reviews there
+  // are. It is plain arithmetic, so it costs no forecasts, and it brings the search from thousands of values
+  // of lambda to a few hundred. Doubled, since a day's new cards can be fewer than the limit (a review limit
+  // reached) and so cost less than this says.
+  const newSeconds = (lambda: number) => members.reduce((n, m) => n + limitAt(m, lambda) * m.seconds.new, 0);
+  const ceilingLambda = Math.max(...members.map((m) => Math.ceil((m.ceiling * m.seconds.new) / m.weight)));
+  let lo = 0;
+  let top = ceilingLambda;
+  while (top - lo > 1) {
+    const mid = Math.floor((lo + top) / 2);
+    if (newSeconds(mid) > total * 60) top = mid;
+    else lo = mid;
   }
-  while (bad !== undefined && bad - good > 1 && trials < MAX_TRIALS) {
+  const hi = Math.min(ceilingLambda, 2 * top);
+  // Only when every deck at its ceiling could fit is there a chance the top of the range is the answer.
+  if (newSeconds(hi) <= total * 60 && (yield* fits(hi))) return yield* finish(hi, false);
+  let good = 0;
+  let bad = hi;
+  // Each forecast is a deck played forward a month, so the search stops as soon as no deck's limit can differ by
+  // more than a card within what is left (a finer lambda is a difference nobody could see), not at one second of lambda.
+  const settled = () => members.every((m) => limitAt(m, bad) - limitAt(m, good) <= 1);
+  for (let trials = 0; bad - good > 1 && !settled() && trials < MAX_TRIALS; trials++) {
     const mid = Math.floor((good + bad) / 2);
-    trials++;
     if (yield* fits(mid)) good = mid;
     else bad = mid;
   }

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import time
 
 import pytest
 
@@ -584,3 +585,37 @@ async def test_the_daily_time_budget_makes_its_decks_goal_decks(client, cm):
     out = await call(client, "get_progress_gates")
     assert out["time_budget"] is None
     assert [(g["deck"], g["goal"], g["unit"]) for g in out["daily_goals"]] == [(THAI, 120, "cards"), (TRIVIA, 40, "cards")]
+
+
+async def test_get_time_budget_prices_each_deck_and_borrows_where_it_has_little_timing(client, cm):
+    def budget(col):
+        ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
+        col.set_config("frankiTimeBudget", {"minutes": 45, "decks": {ids[THAI]: 4, ids[TRIVIA]: 2}})
+        # 60 timed reviews of one Thai card, 3 seconds each, in the last 30 days; an untimed one and a manual one are left out.
+        cid = col.find_cards(f'"deck:{THAI}"')[0]
+        now = int(time.time() * 1000)
+        rows = [(now - 60_000 - k, cid, -1, 3, 1, 1, 2500, 3000, 1) for k in range(60)]
+        rows += [(now - 5_000, cid, -1, 3, 1, 1, 2500, 0, 1), (now - 4_000, cid, -1, 0, 1, 1, 2500, 9000, 4)]
+        col.db.executemany("insert into revlog (id, cid, usn, ease, ivl, lastIvl, factor, time, type) values (?,?,?,?,?,?,?,?,?)", rows)
+        # What any learning answer already in the collection makes a new card cost, which no deck has enough of to use as its own.
+        month_ms = (col.sched.day_cutoff - 30 * 86400) * 1000
+        per_card = [t for (t,) in col.db.all("select sum(time) from revlog where id >= ? and type = 0 and ease > 0 and time > 0 group by cid", month_ms)]
+        return round(sum(per_card) / len(per_card) / 1000, 1) if per_card else 25.0
+
+    new_secs = await cm.write(budget)
+    out = (await call(client, "get_time_budget"))["time_budget"]
+    assert out["minutes"] == 45
+    by_deck = {d["deck"]: d for d in out["decks"]}
+    thai, trivia = by_deck[THAI], by_deck[TRIVIA]
+    assert (thai["weight"], thai["level"], trivia["level"]) == (4, "more", "normal")
+    # Thai has enough timed reviews of its own, but too few new cards, so those take the collection's average (or the default).
+    assert (thai["seconds_per_review"], thai["seconds_per_new_card"], thai["borrowed"]) == (3.0, new_secs, True)
+    # Trivia has none of its own timing, so it takes the collection's review average, which is Thai's reviews.
+    assert thai["reviews_due_today"] >= 0 and trivia["seconds_per_review"] == 3.0 and trivia["borrowed"] is True
+    for d in out["decks"]:
+        assert d["new_minutes"] == round(min(d["new_limit"], d["new_studied_today"] + d["new_left"]) * d["seconds_per_new_card"] / 60, 1)
+        assert d["review_minutes"] == round(d["reviews_due_today"] * d["seconds_per_review"] / 60, 1)
+    assert out["minutes_today"] == round(sum(d["new_minutes"] + d["review_minutes"] for d in out["decks"]), 1)
+    # No budget, no answer to give.
+    await cm.write(lambda col: col.remove_config("frankiTimeBudget"))
+    assert await call(client, "get_time_budget") == {"time_budget": None}

@@ -82,6 +82,13 @@ MAX_DAILY_MINUTES = 1440  # MAX_DAILY_MINUTES in src/core/dailyGoal.ts
 TIME_BUDGET_KEY = "frankiTimeBudget"
 MAX_BUDGET_MINUTES = 1440  # MAX_BUDGET_MINUTES in src/core/timeBudget.ts
 MAX_BUDGET_WEIGHT = 16  # MAX_BUDGET_WEIGHT in src/core/timeBudget.ts
+# What the app prices a day at where a deck has too little timing (`goalSeconds`, src/core/dailyGoal.ts): the
+# deck's own average needs this many timed answers of the kind, else the collection's, else the default.
+MIN_TIMED_REVIEWS = 50
+MIN_TIMED_NEW_CARDS = 10
+DEFAULT_REVIEW_SECONDS = 8
+DEFAULT_NEW_SECONDS = 25
+BUDGET_LEVELS = {1: "less", 2: "normal", 4: "more"}
 # The Azure voice each language's new notes are recorded with: a collection config value mapping a
 # language code ("th") to {voice, rate, locale}. The app writes it when an Azure voice is chosen in
 # Settings > Voices (`AUDIO_VOICES_KEY` in src/anki/audioVoices.ts), and `set_audio_voice` writes it too,
@@ -296,6 +303,35 @@ def _time_stats(db: Any, ids: str, since_ms: int) -> dict[str, Any] | None:
                       "answers_per_card": round(new_answers / len(new_ms), 1) if new_ms else None},
         "reviews": per_answer(review_secs), "relearning": per_answer(relearn_secs),
     }
+
+
+def _answer_times(db: Any, ids: str, since_ms: int) -> dict[str, Any]:
+    """How long answering the cards `ids` took since `since_ms`, as the app's `answerTimes` reads it: the mean
+    seconds of a review (a review, relearning or cram answer) and of a new card (all its learning answers added
+    up). An answer with no time isn't counted, so it can't pull a mean toward nothing."""
+    rows = db.all(f"select cid, type, time from revlog where id >= ? and cid in ({ids}) and ease > 0 and time > 0", since_ms)
+    new_ms: dict[int, int] = {}
+    review_ms = reviews = 0
+    for cid, kind, ms in rows:
+        if kind == 0:
+            new_ms[cid] = new_ms.get(cid, 0) + ms
+        elif kind in (1, 2, 3):
+            review_ms += ms
+            reviews += 1
+    return {
+        "reviews": reviews, "review_secs": review_ms / reviews / 1000 if reviews else None,
+        "new_cards": len(new_ms), "new_secs": sum(new_ms.values()) / len(new_ms) / 1000 if new_ms else None,
+    }
+
+
+def _budget_seconds(own: dict[str, Any], everything: dict[str, Any]) -> dict[str, Any]:
+    """The seconds the app prices a deck's day at (`goalSeconds`): its own average once it has enough timed
+    answers of each kind, else the whole collection's, else the default."""
+    def pick(mine: float | None, enough: bool, others: float | None, default: float) -> tuple[float, bool]:
+        return (mine, True) if mine is not None and enough else (others if others is not None else default, False)
+    review, own_review = pick(own["review_secs"], own["reviews"] >= MIN_TIMED_REVIEWS, everything["review_secs"], DEFAULT_REVIEW_SECONDS)
+    new, own_new = pick(own["new_secs"], own["new_cards"] >= MIN_TIMED_NEW_CARDS, everything["new_secs"], DEFAULT_NEW_SECONDS)
+    return {"seconds_per_review": round(review, 1), "seconds_per_new_card": round(new, 1), "borrowed": not (own_review and own_new)}
 
 
 def search_text(text: str) -> str:
@@ -1328,6 +1364,49 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     for i, goal in goals.items() if i in names
                 ), key=lambda g: g["deck"]),
             }
+
+        return await cm.read(run)
+
+    @server.tool(annotations=READ)
+    async def get_time_budget() -> dict[str, Any]:
+        """The daily time budget, if it is on: one total of minutes a day across several decks (set on Franki's
+        Settings, Decks and cards, Daily time budget). Each study day Franki sets every deck's new cards per day
+        so the decks together take about `minutes` a day over the next 30 days. Reviews come first and are never
+        held back; what is left goes to new cards, shared by weight: a deck's `level` (less, normal or more,
+        weights 1, 2 and 4) is its share of the new card time, so a deck whose cards take longer gets fewer of them.
+        Per deck: `new_limit`, `new_studied_today` and `new_left` (new cards per day as get_progress_gates reads
+        them), the seconds a review and a new card take (its own average over the last 30 days, or the collection's
+        or a default where it has too little timing, then `borrowed` is true), `reviews_due_today`, and the minutes
+        today should take (`new_minutes`, for the new cards that can come today, plus `review_minutes`, for what is due
+        now, not the month's peak the budget is kept to). `minutes_today` adds them up, to compare with `minutes`. An empty `decks` means the
+        budget is on and nothing is in it yet. Nothing here changes the budget: that is done in Franki."""
+
+        def run(col: Collection) -> dict[str, Any]:
+            budget = _time_budget(col)
+            if not budget:
+                return {"time_budget": None}
+            names = {str(n.id): n.name for n in col.decks.all_names_and_ids()}
+            db = col.db
+            month_ms = (col.sched.day_cutoff - 30 * 86400) * 1000
+            everything = _answer_times(db, ",".join(map(str, col.find_cards(""))) or "0", month_ms)
+            today = col.sched.today
+            decks = []
+            for i, weight in sorted(budget["decks"].items(), key=lambda kv: names.get(kv[0], "")):
+                if i not in names:
+                    continue
+                ids = ",".join(map(str, col.find_cards(f'"deck:{search_text(names[i])}"'))) or "0"
+                secs = _budget_seconds(_answer_times(db, ids, month_ms), everything)
+                new = _new_cards_today(col, int(i))
+                due = db.scalar(f"select count() from cards where id in ({ids}) and queue in (2, 3) and due <= ?", today)
+                decks.append({
+                    "deck": names[i], "weight": weight, "level": BUDGET_LEVELS.get(weight, f"weight {weight}"), **new, **secs,
+                    "reviews_due_today": due,
+                    # The new cards that can come today: the limit, or fewer where the deck has fewer left to start.
+                    "new_minutes": round(min(new["new_limit"], new["new_studied_today"] + new["new_left"]) * secs["seconds_per_new_card"] / 60, 1),
+                    "review_minutes": round(due * secs["seconds_per_review"] / 60, 1),
+                })
+            minutes_today = round(sum(d["new_minutes"] + d["review_minutes"] for d in decks), 1)
+            return {"time_budget": {"minutes": budget["minutes"], "minutes_today": minutes_today, "decks": decks}}
 
         return await cm.read(run)
 
