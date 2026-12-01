@@ -42,9 +42,18 @@ def test_of_the_languages_never_read_the_one_with_most_texts_waiting_goes_first(
     assert codes(plan(even, {}, 1, DAY, [])) == ["de"]
 
 
-def test_a_language_with_nothing_waiting_is_not_picked() -> None:
+def test_a_language_read_before_is_picked_with_nothing_waiting() -> None:
+    # No text has to be written yet: the task opens Read & Listen, where one is asked for.
     langs = [lang("pl", "Polish", waiting=0, days_ago=9), lang("de", "German", days_ago=1)]
+    assert codes(plan(langs, {}, 1, DAY, [])) == ["pl"]
+    assert [e.waiting for e in plan(langs, {}, 1, DAY, [])] == [0]
+
+
+def test_a_language_never_read_with_nothing_waiting_is_not_picked() -> None:
+    # Never read goes first, so one nobody has started would be picked on the first day.
+    langs = [lang("el", "Greek", waiting=0), lang("de", "German", days_ago=1)]
     assert codes(plan(langs, {}, 1, DAY, [])) == ["de"]
+    assert codes(plan([langs[0]], {}, 1, DAY, [])) == []
 
 
 def test_toki_pona_has_no_daily_task_until_one_is_chosen_for_it() -> None:
@@ -68,8 +77,11 @@ def test_every_day_languages_are_always_listed_and_do_not_use_up_the_rotation() 
     assert [e.mode for e in entries] == ["daily", "rotate"]
 
 
-def test_an_every_day_language_with_nothing_waiting_is_left_out_until_it_is_read() -> None:
-    assert plan([lang("th", "Thai", waiting=0, days_ago=1)], {"th": "daily"}, 1, DAY, []) == []
+def test_an_every_day_language_is_listed_with_nothing_waiting() -> None:
+    langs = [lang("th", "Thai", waiting=0, days_ago=1)]
+    assert [(e.language, e.done) for e in plan(langs, {"th": "daily"}, 1, DAY, [])] == [
+        ("th", False)
+    ]
     read_today = [lang("th", "Thai", waiting=0, days_ago=-0.1)]
     assert [(e.language, e.done) for e in plan(read_today, {"th": "daily"}, 1, DAY, [])] == [
         ("th", True)
