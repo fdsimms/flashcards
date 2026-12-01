@@ -25,6 +25,23 @@ function participleOf(verb: string): string {
   return `${v}ed`;
 }
 
+/**
+ * The simple past of the irregular verbs whose past is not their participle ("ate" beside "eaten"). Any other verb's
+ * past is its participle: "bought", "slept", "opened".
+ */
+const PAST_IRREGULAR: Readonly<Record<string, string>> = {
+  be: 'was', begin: 'began', choose: 'chose', come: 'came', do: 'did', draw: 'drew', drink: 'drank', drive: 'drove', eat: 'ate',
+  fall: 'fell', forget: 'forgot', give: 'gave', go: 'went', know: 'knew', ride: 'rode', run: 'ran', see: 'saw', speak: 'spoke',
+  swim: 'swam', take: 'took', throw: 'threw', wake: 'woke', wear: 'wore', write: 'wrote', break: 'broke', sing: 'sang',
+  steal: 'stole', rise: 'rose', show: 'showed', lie: 'lay',
+};
+
+/** "eat" is "ate", "wake up" is "woke up", "open it" is "opened it": only the first word changes. */
+export function simplePast(phrase: string): string {
+  const [first, ...rest] = phrase.trim().split(/\s+/);
+  return first ? [PAST_IRREGULAR[first.toLowerCase()] ?? participleOf(first), ...rest].join(' ') : phrase;
+}
+
 /** "eat" is "eaten", "wake up" is "woken up", "open it" is "opened it": only the first word changes. */
 export function pastParticiple(phrase: string): string {
   const [first, ...rest] = phrase.trim().split(/\s+/);
@@ -32,7 +49,7 @@ export function pastParticiple(phrase: string): string {
 }
 
 /** How a frame's English words the slot: as the note's meaning gives it, or put in another form to fit the sentence. */
-export const ENGLISH_FORMS = ['participle', 'gerund', 'comparative', 'superlative'] as const;
+export const ENGLISH_FORMS = ['participle', 'past', 'gerund', 'comparative', 'superlative'] as const;
 export type EnglishForm = (typeof ENGLISH_FORMS)[number];
 
 const GERUND_IRREGULAR: Readonly<Record<string, string>> = { be: 'being', die: 'dying', lie: 'lying', tie: 'tying', see: 'seeing', age: 'aging', begin: 'beginning', forget: 'forgetting', refer: 'referring', prefer: 'preferring', admit: 'admitting', permit: 'permitting' };
@@ -81,6 +98,7 @@ export function graded(phrase: string, superlative: boolean): string {
 export function inFormOf(phrase: string, form: EnglishForm | undefined): string {
   switch (form) {
     case 'participle': return pastParticiple(phrase);
+    case 'past': return simplePast(phrase);
     case 'gerund': return presentParticiple(phrase);
     case 'comparative': return graded(phrase, false);
     case 'superlative': return graded(phrase, true);

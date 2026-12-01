@@ -39,7 +39,7 @@ MAX_ID: int = CATALOG["limits"]["id"]
 MAX_ENGLISH: int = CATALOG["limits"]["english"]
 MAX_PATTERN: int = CATALOG["limits"]["pattern"]
 BUILTIN_IDS = {f["id"] for f in CATALOG["frames"]}
-ENGLISH_FORMS: tuple[str, ...] = tuple(CATALOG["englishForms"])  # how the English words the slot: participle, gerund, comparative, superlative
+ENGLISH_FORMS: tuple[str, ...] = tuple(CATALOG["englishForms"])  # how the English words the slot: participle, past, gerund, comparative, superlative
 FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["formLabels"].items()}  # the forms of a verb a pattern can ask for, by language, as its note's Forms field labels them
 POINTS: dict[str, dict[str, Any]] = CATALOG["points"]  # the grammar points a pattern can be practice for: language, name, level
 USER_FRAME_ID = re.compile(r"^u-[a-z0-9]+(-[a-z0-9]+)*$")
@@ -370,7 +370,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     async def add_frames(frames: list[dict[str, Any]] | None = None, patterns: dict[str, Any] | None = None) -> dict[str, Any]:
         """Saves frames the learner approved, in their collection (a sync carries them to Franki). `frames` are new ones: {english ("I want to
         see ___."), theme, slot (kinds of word), kind (question or statement), patterns: {language code: {text ("อยากเจอ___"), roman ("yàak
-        jəəi ___", for a language not in Latin letters), form (which form of the verb the pattern takes, a line of its Forms field, e.g. "te-form · plain" or "past · он"), point (the grammar point it is practice for, e.g. "ru.past") and later (true for a negative or past sentence of that point)}}, verb (the slot is a verb) and inflect (participle, gerund, comparative or superlative: how the English words the slot, "eaten", "eating", "bigger", "biggest") only when they apply}. The id is made from the English unless
+        jəəi ___", for a language not in Latin letters), form (which form of the verb the pattern takes, a line of its Forms field, e.g. "te-form · plain" or "past · он"), point (the grammar point it is practice for, e.g. "ru.past") and later (true for a negative or past sentence of that point)}}, verb (the slot is a verb) and inflect (participle, past, gerund, comparative or superlative: how the English words the slot, "eaten", "ate", "eating", "bigger", "biggest") only when they apply}. The id is made from the English unless
         you give one ("u-" then words); a frame with an id that is already saved replaces it. `patterns` adds or replaces how a language says
         one of the app's own frames: {frame id: {language code: {text, roman}}}. Everything is checked first and nothing is saved if any frame
         is wrong; the error says what to fix. list_frames shows the ids and kinds of word; suggest_frames has the rules and the phrase

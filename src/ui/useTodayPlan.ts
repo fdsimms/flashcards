@@ -1,3 +1,4 @@
+import { newLessons } from '../tools/grammarCards';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
@@ -133,6 +134,7 @@ export function useTodayPlan() {
     return {
       due: deck.due,
       fresh: deck.fresh,
+      lessons: newLessons(collection.notes, collection.cards, deck.deck),
       ...(read ? { read: { title: read.title, minutes: minutesFor(read.lines), coverage: read.coverage } } : {}),
       ...(watch ? { watch: { id: watch.id, title: watch.title, minutes: minutesFor(watch.lines), what: watch.podcast ? 'podcast' as const : 'video' as const } } : {}),
       ...(api && words.length >= 3 ? { listen: { words: words.length, minutes: listenMinutes(words) } } : {}),

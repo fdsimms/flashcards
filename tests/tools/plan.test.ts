@@ -110,3 +110,15 @@ describe("a cram's step", () => {
     expect(kinds).not.toHaveProperty('grammar');
   });
 });
+
+describe("a new grammar point's card in the day's time", () => {
+  it('takes two minutes of it, so fewer new cards fit', () => {
+    // 15 minutes and nothing else to do: 45 new words, or one lesson and 39 words, or two and 33.
+    const only = (lessons?: number) => planDay(prefs({ minutes: 15, kinds: { ...DEFAULT_PLAN_PREFS.kinds, read: false, watch: false, listen: false, drill: false, speak: false, write: false } }), { ...OFFER, due: 0, fresh: 60, ...(lessons === undefined ? {} : { lessons }) }, 0).find((i) => i.kind === 'new');
+    expect(only()).toMatchObject({ detail: '45 of 60 left today', minutes: 15 });
+    expect(only(1)).toMatchObject({ detail: '40 of 60 left today', minutes: 15 });
+    expect(only(2)).toMatchObject({ detail: '35 of 60 left today', minutes: 15 });
+    // More lessons than new cards counts only the new cards there are.
+    expect(planDay(prefs(), { ...OFFER, due: 0, fresh: 1, lessons: 3 }, 0).find((i) => i.kind === 'new')).toMatchObject({ detail: '1 word', minutes: 2 });
+  });
+});

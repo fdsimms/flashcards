@@ -37,6 +37,8 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
 
 /** About how long things take, for sizing the day: a new card's first answers take longer than a review. */
 export const SECONDS_PER_NEW = 20;
+/** A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's twenty seconds. */
+export const SECONDS_PER_LESSON = 120;
 export const DEFAULT_SECONDS_PER_REVIEW = 8;
 const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write', number> = { cram: 5, drill: 3, speak: 8, write: 8 };
 /** Less time left than this, and nothing more is added. */
@@ -58,6 +60,8 @@ export interface PlanOffer {
   /** The language's deck: due reviews and new cards left today. */
   due: number;
   fresh: number;
+  /** How many of `fresh` are a grammar point's card (`newLessons`), which take `SECONDS_PER_LESSON` each. They are counted first: the queue gathers skill cards with the rest, and the estimate should not come up short. */
+  lessons?: number;
   secondsPerReview?: number;
   read?: { title: string; minutes: number; coverage: number };
   watch?: { id: number; title: string; minutes: number; what: 'video' | 'podcast' };
@@ -130,9 +134,12 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
   }
   if (left <= 0) return items;
   if (offer.fresh > 0) {
-    const fits = Math.min(offer.fresh, Math.floor((left * 60) / SECONDS_PER_NEW));
+    const lessons = Math.min(offer.lessons ?? 0, offer.fresh);
+    const seconds = (n: number) => Math.min(n, lessons) * SECONDS_PER_LESSON + Math.max(0, n - lessons) * SECONDS_PER_NEW;
+    let fits = 0;
+    while (fits < offer.fresh && seconds(fits + 1) <= left * 60) fits++;
     if (fits > 0) {
-      const minutes = Math.max(1, Math.ceil((fits * SECONDS_PER_NEW) / 60));
+      const minutes = Math.max(1, Math.ceil(seconds(fits) / 60));
       items.push({ kind: 'new', title: 'New words', detail: fits < offer.fresh ? `${fits} of ${offer.fresh} left today` : plural(fits, 'word', 'words'), minutes });
       left -= minutes;
     }

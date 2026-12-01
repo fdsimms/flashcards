@@ -30,6 +30,7 @@ const NO_FORM = 'As in its note';
 const INFLECT_LABELS: { form: EnglishForm | undefined; label: string }[] = [
   { form: undefined, label: 'As it is' },
   { form: 'participle', label: 'Past participle (eaten)' },
+  { form: 'past', label: 'Past (ate)' },
   { form: 'gerund', label: 'Ending in -ing (eating)' },
   { form: 'comparative', label: 'Comparative (bigger)' },
   { form: 'superlative', label: 'Superlative (biggest)' },
