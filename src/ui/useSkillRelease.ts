@@ -7,7 +7,7 @@ import { setDueDates } from '../anki/rescheduleService';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
-import { coverable, drillOfTags, fillersIn, holdable, knownIn, missingByCard, releasable } from '../tools/skills';
+import { coverable, drillOfTags, fillersIn, holdable, knownIn, missingByCard, releasable, uncoverable } from '../tools/skills';
 
 /**
  * Releases a skill card's next drill step (src/tools/skills.ts) once the step before has settled:
@@ -15,7 +15,7 @@ import { coverable, drillOfTags, fillersIn, holdable, knownIn, missingByCard, re
  * deck knows the words the step needs (`stepNeeds`: the months for dates, a hundred for the hundreds),
  * each one's card settled the same way. A first step that waits only for words is released once they are
  * known, and a step that's live without them is held back again (`holdable`). A step a later one of its ladder asks everything
- * of is set aside once that one has settled (`coverable`): tagged `skill::covered` and suspended. A drill card due more than a week
+ * of is set aside once that one has settled (`coverable`): tagged `skill::covered` and suspended, and a frames card set aside for a grammar point that no longer asks its frame gets its tag taken off again (`uncoverable`). A drill card due more than a week
  * out is brought into the week with Set Due Date (`drillDueTooFar`), so the weekly cap holds for one scheduled before it. Nothing is released or held while the deck's skill
  * cards are paused. Run once when a review session's cards are first loaded, behind any answer being
  * written. Suspending and unsuspending go through `setCardStates`, as the review menu's do, so Anki and
@@ -43,14 +43,16 @@ export function useSkillRelease(
         if (!note || !drill || card.retired) return [];
         return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: skillsPausedIn(note.deck, settings), missing: missing.get(card.id), setAside: setAsideOf(note.tags) } }];
       });
-      const states = skill.map((s) => s.state);
+      // A frames card covered by a grammar point that no longer asks its frame goes back to being a frame of its own: the tag comes off, and it is released as if it had never been set aside.
+      const uncover = new Set(uncoverable(skill.map((s) => s.state)));
+      const states = skill.map((s) => (uncover.has(s.state.id) ? { ...s.state, setAside: undefined } : s.state));
       const release = new Set(releasable(states));
       const cover = new Set(coverable(states));
       const hold = new Set(holdable(states).filter((id) => !cover.has(id)));
       for (const id of cover) release.delete(id);
       // A drill card due more than a week out (scheduled before the weekly cap, or answered in Anki) is brought into the week, as Set Due Date does. A grammar point's card has no cap.
       const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && !isGrammarNote(notes.get(sk.card.noteId) ?? { tags: [] }) && drillDueTooFar(sk.card, new Date(), dayStartsAtHour)).map((sk) => sk.card);
-      if (!release.size && !hold.size && !cover.size && !far.length) return;
+      if (!release.size && !hold.size && !cover.size && !far.length && !uncover.size) return;
       const targets = (ids: Set<string>) => skill.filter((s) => ids.has(s.card.id)).map((s) => s.card);
       reviewWrites.add(async () => {
         const now = new Date();
@@ -65,6 +67,10 @@ export function useSkillRelease(
           for (const noteId of new Set(covering.map((cd) => cd.noteId))) {
             const n = notes.get(noteId);
             if (n && !n.tags.includes(SKILL_COVERED_TAG)) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: n.fields, tags: [...n.tags, SKILL_COVERED_TAG] }, now));
+          }
+          for (const noteId of new Set(targets(uncover).map((cd) => cd.noteId))) {
+            const n = notes.get(noteId);
+            if (n?.tags.includes(SKILL_COVERED_TAG)) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: n.fields, tags: n.tags.filter((t) => t !== SKILL_COVERED_TAG) }, now));
           }
           const toSuspend = new Set([...hold, ...covering.filter((cd) => !cd.suspended).map((cd) => cd.id)]);
           if (release.size) keep((await setCardStates(repo, targets(release), (s) => ({ ...s, suspended: false }), now, dayStartsAtHour)).cards);

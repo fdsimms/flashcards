@@ -281,7 +281,9 @@ export interface FramePattern {
   form?: string;
   /**
    * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), one of the catalog's in the pattern's own language. The point's
-   * card in Review asks it (grammarCards.ts), and it gets no frames card of its own. `later` marks a negative or past
+   * card in Review asks it (grammarCards.ts), and it gets no frames card of its own. Only a sentence that is the point and
+   * nothing more names one: a pattern that adds a word with a meaning of its own ("still", "can", "might") is a frame of
+   * its own, with its own card, though it uses the point's form (the owner's choice, 2 December 2026). `later` marks a negative or past
    * sentence of the point, which joins the card once the plain one has settled.
    */
   point?: string;

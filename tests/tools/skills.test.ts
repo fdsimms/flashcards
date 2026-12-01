@@ -127,7 +127,7 @@ describe('frame steps', () => {
 
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', 'grammar', ...FRAME_THEMES.filter((t) => t.id !== 'describe').map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'grammar', 'frames-grammar']);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
@@ -256,8 +256,7 @@ describe('skill progress', () => {
       info('skill::drill::frames-th-where-is', { suspended: true }),
       info('skill::drill::frames-th-get-to', { suspended: false, started: false }),
     ]);
-    // Describing's two Thai frames are a grammar point's (ไหม, แล้ว), so the theme has no frame of its own to list.
-    expect(sections.map((s) => s.title)).toEqual(FRAME_THEMES.filter((t) => t.id !== 'describe').map((t) => t.title));
+    expect(sections.map((s) => s.title)).toEqual(FRAME_THEMES.map((t) => t.title));
     const go = sections.find((s) => s.id === 'go')!;
     expect(go.group).toBe('frames-go');
     expect(go.rows).toHaveLength(FRAMES_STEPS.filter((s) => s.language === 'th' && s.theme === 'go').length);
@@ -904,8 +903,8 @@ describe('Sentence frames in every language', () => {
     expect(framesRowDetail('ru')).toBe(FRAMES_NONE);
     expect(framesRowDetail('el')).toBe(FRAMES_NONE);
     expect(framesRowDetail('en')).toBeUndefined();
-    expect(framesRowDetail('th')).toMatch(/^\d+ frames in 6 themes$/);
-    expect(framesRowDetail('pl')).toBe('1 frame in 1 theme');
+    expect(framesRowDetail('th')).toMatch(/^\d+ frames in 7 themes$/);
+    expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 1 theme$/);
   });
 
   it('turns a frame the learner writes in a language with none into its theme group and its card', () => {

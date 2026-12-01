@@ -211,13 +211,20 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    - **A card's sentences are kept as drill answers too** (`cardAnswers`, kind `card`, once a study
      day), so Read & Listen's rotation and the Know it suggestion go on counting how a point's
      practice goes. Never the rating.
-   - **28 of the catalog's 83 points have a card** (2 December 2026). Japanese 7 (ます, the past,
-     てください, たい, ている, the volitional, てしまう), Thai 8 (all but เพราะ and ถ้า, which
-     take two clauses), Spanish 5 (preterite, imperfect, future, conditional, present subjunctive,
-     each from the verb's Forms field: `form: 'preterite · yo'`), German 3 (modals, future,
-     subjunctive II), French 2 (near future, conditional), Polish 2 (the past, said of "he" so the
-     form doesn't turn on the speaker's gender, and modals), Norwegian 1 (future). A point gets a
-     card when a pattern names it; nothing else is needed.
+   - **A card asks only the point itself** (the owner's choice, 2 December 2026): its plain
+     sentence, and its own negative and past. A pattern that adds a word with a meaning of its
+     own stays a frame with its own card, though it uses the point's form: まだ…ています (still),
+     อาจจะ (might), ว่าจะ (planning to), Ich kann, Je voudrais. The first build put those in the
+     point's card, which made one card of several things to know; `uncoverable` gives such a
+     frame's old card back.
+   - **25 of the catalog's 83 points have a card.** Japanese 7 (ます, the past, てください, たい,
+     ている, the volitional, てしまう), Thai 8 (all but เพราะ and ถ้า, which take two clauses),
+     Spanish 5 (preterite, imperfect, future, conditional, present subjunctive, each from the
+     verb's Forms field: `form: 'preterite · yo'`), German 2 (future, subjunctive II with würde),
+     French 1 (near future), Polish 1 (the past, said of "he" so the form doesn't turn on the
+     speaker's gender), Norwegian 1 (future). A point gets a card when a pattern names it;
+     nothing else is needed. German and Polish modal verbs and the French conditional have none:
+     each of their sentences is a word of its own (can, must, would like).
    - **A frame the learner or Claude adds can name a point too** (`add_frames`, 2 December 2026),
      which is how a language with no patterns of the app's gets cards (Russian, Greek): the point
      must be one of the catalog's in the pattern's own language (`patternProblems`), and

@@ -5,7 +5,7 @@ import type { DeckParams } from '../../src/core/types';
 import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
-  coverable, drawRound, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
+  coverable, drawRound, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
 } from '../../src/tools/skills';
 import type { Note } from '../../src/core/types';
 
@@ -76,9 +76,9 @@ describe('every language with patterns of its own', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
     expect(points('th')).toEqual(['th.yes_no', 'th.ongoing', 'th.future', 'th.already', 'th.must', 'th.ever', 'th.comparison', 'th.superlative']);
     expect(points('es')).toEqual(['es.preterite', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive']);
-    expect(points('de')).toEqual(['de.modals', 'de.future', 'de.subjunctive']);
-    expect(points('fr')).toEqual(['fr.near_future', 'fr.conditional']);
-    expect(points('pl')).toEqual(['pl.past', 'pl.modals']);
+    expect(points('de')).toEqual(['de.future', 'de.subjunctive']);
+    expect(points('fr')).toEqual(['fr.near_future']);
+    expect(points('pl')).toEqual(['pl.past']);
     expect(points('nb')).toEqual(['nb.future']);
   });
 
@@ -90,6 +90,17 @@ describe('every language with patterns of its own', () => {
       if (!p.point) { expect(p.later, `${language} ${id}`).toBeUndefined(); continue; }
       expect(grammarPoint(p.point)?.language, `${language} ${id}`).toBe(language);
     }
+  });
+
+  it("asks only sentences that are the point itself: a pattern with a word of its own stays a frame", () => {
+    // "Still", "can", "might", "planning to" and "should" use a point's form, but each is its own thing to know, with its own card.
+    for (const [language, id] of [['ja', 'still'], ['ja', 'myself'], ['ja', 'done-yet'], ['th', 'might'], ['th', 'planning'], ['th', 'not-anymore'], ['de', 'can'], ['de', 'need-to'], ['de', 'should'], ['de', 'might'], ['fr', 'want-to'], ['fr', 'should'], ['pl', 'can'], ['es', 'should']] as const) {
+      expect(frameSaying(language, id)?.pattern.point, `${language} ${id}`).toBeUndefined();
+      expect(skillDrafts(language, 'x', skillGroups(language).map((g) => g.id)).some((d) => d.tags.includes(`skill::drill::frames-${language}-${id}`)), `${language} ${id}`).toBe(true);
+    }
+    expect(framesOfPoint('th', 'th.future', true)).toEqual(['going-to']);
+    expect(framesOfPoint('ja', 'ja.te_iru', true)).toEqual(['right-now', 'was-doing', 'not-right-now']);
+    expect(framesOfPoint('de', 'de.subjunctive', true)).toEqual(['would']);
   });
 
   it('reads as short sentences', () => {
@@ -127,13 +138,13 @@ describe("a grammar card's sentences", () => {
 
   it('go round the frames, not the same pattern twice running while there is another', () => {
     const random = seeded(11);
-    let previous = drawPointQuestion('ja', 'ja.te_iru', VERBS, false, undefined, random);
+    let previous = drawPointQuestion('ja', 'ja.te_shimau', VERBS, false, undefined, random);
     for (let i = 0; i < 30; i++) {
-      const next = drawPointQuestion('ja', 'ja.te_iru', VERBS, false, previous, random)!;
+      const next = drawPointQuestion('ja', 'ja.te_shimau', VERBS, false, previous, random)!;
       expect(next.frame).not.toBe(previous!.frame);
       previous = next;
     }
-    expect(framesOfPoint('ja', 'ja.te_iru', false)).toEqual(['right-now', 'still']);
+    expect(framesOfPoint('ja', 'ja.te_shimau', false)).toEqual(['finished-doing', 'by-mistake']);
   });
 
   it('read as short sentences in both languages', () => {
@@ -175,10 +186,10 @@ describe("a grammar card's sentences", () => {
 
 describe("a point's lesson", () => {
   it('shows up to three different sentences from the plain frames', () => {
-    const examples = lessonExamples('ja', 'ja.te_iru', VERBS, seeded());
+    const examples = lessonExamples('ja', 'ja.te_shimau', VERBS, seeded());
     expect(examples).toHaveLength(3);
     expect(new Set(examples.map((q) => `${q.frame}:${q.filler.id}`)).size).toBe(3);
-    expect(examples.every((q) => ['right-now', 'still'].includes(q.frame))).toBe(true);
+    expect(examples.every((q) => ['finished-doing', 'by-mistake'].includes(q.frame))).toBe(true);
     expect(new Set(examples.map((q) => q.frame)).size).toBe(2);
     // As many as the words allow, and none without words.
     expect(lessonExamples('ja', 'ja.tai', VERBS.slice(0, 2), seeded())).toHaveLength(2);
@@ -217,6 +228,14 @@ describe('when a grammar card starts and what it sets aside', () => {
     expect(coverable([frame, state('g', 'grammar-ja.tai', { suspended: false, setAside: 'stopped' })])).toEqual([]);
     expect(coverable([frame])).toEqual([]);
     expect(coverable([state('f', 'frames-ja-go-to', { suspended: false }), state('g', 'grammar-ja.tai', { suspended: false })])).toEqual([]);
+  });
+
+  it('gives a frame its own card back when no grammar point asks it any more', () => {
+    const covered = { suspended: true, setAside: 'covered' as const };
+    // "Still" was the ている card's and is a frame of its own again: its tag comes off. A frame a point still asks stays covered.
+    expect(uncoverable([state('f', 'frames-ja-still', covered), state('g', 'frames-ja-want-to', covered), state('h', 'grammar-ja.tai', { suspended: false })])).toEqual(['f']);
+    // Not a ladder's covered step, a stopped frame, or anything in a paused deck.
+    expect(uncoverable([state('a', 'time-hours', covered), state('b', 'frames-ja-still', { suspended: true, setAside: 'stopped' }), state('c', 'frames-ja-still', { ...covered, paused: true })])).toEqual([]);
   });
 
   it('counts a card\'s missing words from its language deck', () => {

@@ -121,7 +121,8 @@ clean weeks (`cleanWeeks`) Review and Skill cards offer Stop practicing (`skill:
 suspended through releasing, holding and a resume, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
 **A grammar point's card is the one drill card with no cap** (`isGrammarNote`; `src/tools/grammarCards.ts`, docs/grammar.md step 8):
 its sentences are a pattern each, so FSRS spaces it like a word. Its points start in the catalog's order, each once the ones
-before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside).
+before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside,
+`uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its

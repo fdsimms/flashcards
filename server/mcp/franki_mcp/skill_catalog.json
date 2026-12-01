@@ -243,12 +243,9 @@
   "grammar-es.conditional",
   "grammar-es.present_subjunctive",
   "grammar-fr.near_future",
-  "grammar-fr.conditional",
-  "grammar-de.modals",
   "grammar-de.future",
   "grammar-de.subjunctive",
   "grammar-pl.past",
-  "grammar-pl.modals",
   "grammar-nb.future"
  ],
  "setAsideTags": [

@@ -906,6 +906,19 @@ export function coverable(cards: readonly SkillCardState[]): string[] {
   return cards.filter((c) => !c.paused && !c.setAside && (coveringSteps(c.stepId).some((s) => settled.has(`${c.language}|${s.id}`)) || byPoint(c))).map((c) => c.id);
 }
 
+/**
+ * The cards set aside as covered that nothing covers any more: a frames card whose frame was a grammar point's and is
+ * a frame of its own again (the pattern no longer names the point, or the point lost its card). Its tag comes off and
+ * it is released like any frames card. A ladder's covered step stays covered for good, as `coverable` says.
+ */
+export function uncoverable(cards: readonly SkillCardState[]): string[] {
+  return cards.filter((c) => {
+    if (c.paused || c.setAside !== 'covered') return false;
+    const step = drillStep(c.stepId);
+    return step?.group === 'frames' && !frameStepPoint(step);
+  }).map((c) => c.id);
+}
+
 // ==== Clean weeks ====
 
 /** How many clean weeks in a row before Review and Skill cards suggest stopping a step. */
