@@ -858,6 +858,26 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: Progressive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Estoy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.progressive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>He ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.present_perfect",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Antes ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -893,6 +913,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-es.present_subjunctive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Había ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.pluperfect",
          "skill::lang::es"
         ],
         "suspended": true
@@ -1281,6 +1311,26 @@
         "tags": [
          "skill",
          "skill::drill::grammar-el.na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.perfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.pluperfect",
          "skill::lang::el"
         ],
         "suspended": true
@@ -3123,6 +3173,26 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: Progressive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Estoy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.progressive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>He ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.present_perfect",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Antes ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -3158,6 +3228,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-es.present_subjunctive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Había ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.pluperfect",
          "skill::lang::es"
         ],
         "suspended": true
@@ -3556,6 +3636,26 @@
         "tags": [
          "skill",
          "skill::drill::grammar-el.na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.perfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.pluperfect",
          "skill::lang::el"
         ],
         "suspended": true

@@ -73,7 +73,9 @@
    "present subjunctive · él",
    "present subjunctive · nosotros",
    "present subjunctive · vosotros",
-   "present subjunctive · ellos"
+   "present subjunctive · ellos",
+   "perfect · participle",
+   "progressive · gerund"
   ],
   "pl": [
    "present · ja",
@@ -152,7 +154,19 @@
    "subjunctive · αυτός",
    "subjunctive · εμείς",
    "subjunctive · εσείς",
-   "subjunctive · αυτοί"
+   "subjunctive · αυτοί",
+   "perfect · εγώ",
+   "perfect · εσύ",
+   "perfect · αυτός",
+   "perfect · εμείς",
+   "perfect · εσείς",
+   "perfect · αυτοί",
+   "pluperfect · εγώ",
+   "pluperfect · εσύ",
+   "pluperfect · αυτός",
+   "pluperfect · εμείς",
+   "pluperfect · εσείς",
+   "pluperfect · αυτοί"
   ],
   "fr": [
    "present · je",
@@ -1482,6 +1496,18 @@
    "verb": true
   },
   {
+   "id": "i-am-doing",
+   "theme": "grammar",
+   "english": "I'm {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
    "id": "by-mistake",
    "theme": "grammar",
    "english": "I've {} by mistake.",
@@ -2542,6 +2568,21 @@
     "text": "Quiero que _",
     "form": "present subjunctive · tú",
     "point": "es.present_subjunctive"
+   },
+   "i-have": {
+    "text": "He _",
+    "form": "perfect · participle",
+    "point": "es.present_perfect"
+   },
+   "i-had": {
+    "text": "Había _",
+    "form": "perfect · participle",
+    "point": "es.pluperfect"
+   },
+   "i-am-doing": {
+    "text": "Estoy _",
+    "form": "progressive · gerund",
+    "point": "es.progressive"
    }
   },
   "fr": {
@@ -2785,6 +2826,18 @@
     "roman": "_",
     "form": "future · εγώ",
     "point": "el.tha"
+   },
+   "i-have": {
+    "text": "_",
+    "roman": "_",
+    "form": "perfect · εγώ",
+    "point": "el.perfect"
+   },
+   "i-had": {
+    "text": "_",
+    "roman": "_",
+    "form": "pluperfect · εγώ",
+    "point": "el.pluperfect"
    },
    "want-to": {
     "text": "Θέλω _",

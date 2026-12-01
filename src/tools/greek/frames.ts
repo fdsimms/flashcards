@@ -11,6 +11,9 @@ export const GREEK_FRAMES: Readonly<Record<string, FramePattern>> = {
   // The aorist: one finished action.
   'i-did': { text: '_', roman: '_', form: 'past · εγώ', point: 'el.past' },
   'will-do': { text: '_', roman: '_', form: 'future · εγώ', point: 'el.tha' },
+  // The perfect and pluperfect come whole from the note, with their έχω and είχα.
+  'i-have': { text: '_', roman: '_', form: 'perfect · εγώ', point: 'el.perfect' },
+  'i-had': { text: '_', roman: '_', form: 'pluperfect · εγώ', point: 'el.pluperfect' },
   // θέλω να: the subjunctive after wanting, the first use of να a learner meets.
   'want-to': { text: 'Θέλω _', roman: 'Thélo _', form: 'subjunctive · εγώ', point: 'el.na' },
 };
