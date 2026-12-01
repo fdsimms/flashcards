@@ -469,6 +469,9 @@ function autoplaysMediaSound(html: string): boolean {
     /\sautoplay(\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?(?=[\s/>])/i.test(tag) && (kind.toLowerCase() === 'audio' || !/\smuted\b/i.test(tag)));
 }
 
+/** How far down a page starts under the language pill: the pill's top offset and height, with room to breathe. */
+const PILL_CLEARANCE_PX = 52;
+
 /**
  * A complete page for the WebView: the note type's CSS, Anki's body classes (`card cardN`, and
  * `nightMode night_mode` in dark mode, which many decks style), the sound player (its autoplay
@@ -493,6 +496,8 @@ export function cardDocument(
     thai?: { fontSize: number; lineHeight: number };
     /** The reader's Text size as a multiplier (`textScale`): the card's content is zoomed by it, whatever sizes the deck's CSS sets. */
     scale?: number;
+    /** The card sits under the language pill a mixed deck draws at its top edge (`CardSurface`): the page starts below it, as a native card does. */
+    underPill?: boolean;
   },
 ): string {
   const colors = opts.colors ?? (opts.dark
@@ -516,7 +521,7 @@ export function cardDocument(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html { height: 100%; }
-body { margin: 0; padding: 16px; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; font-family: -apple-system, system-ui, ${ja ? `"${JAPANESE_FONT}", ` : ''}sans-serif; font-size: 20px; text-align: center;
+body { margin: 0; padding: ${opts.underPill ? PILL_CLEARANCE_PX : 16}px 16px 16px; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; font-family: -apple-system, system-ui, ${ja ? `"${JAPANESE_FONT}", ` : ''}sans-serif; font-size: 20px; text-align: center;
   background: ${colors.background}; color: ${colors.text}; }
 img { max-width: 100%; height: auto; }
 #qa:has(#answer) .${SKILL_ASK_CLASS} { display: none !important; }

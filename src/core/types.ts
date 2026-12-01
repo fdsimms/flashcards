@@ -221,9 +221,9 @@ export interface RenderedSide {
      * under a reverse card's meaning that says which of the words with that meaning is asked for
      * (`wantedLine` in synonyms.ts), `counting` is a Thai noun counted with its counting word (`rows`: label the counting word, value the counted phrase), a `gloss` is a meaning shown under the word it translates,
      * smaller and quieter than that word (the audio card's back), and `reading` is a Japanese word's kana, which the
-     * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts), `pronunciation` is the word's IPA, which opens what its symbols mean when the language has a guide (ipaGuide.ts), `takes` is what the word takes (a case, a preposition: KeyForms' takes line), a pill under the word on an answer, and `falseFriend` the badge on a word that looks like an English one but means something else (falseFriend.ts). A block with no role is plain labeled text.
+     * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts), `pronunciation` is the word's IPA, which opens what its symbols mean when the language has a guide (ipaGuide.ts), `takes` is what the word takes (a case, a preposition: KeyForms' takes line), a pill under the word on an answer, and `falseFriend` the badge on a word that looks like an English one but means something else (falseFriend.ts). an `answerPill` is a skill card's answer as a headline pill (`color` tints it). A block with no role is plain labeled text.
      */
-    role?: 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend';
+    role?: 'answerPill' | 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend';
     /** A `picture` block's emoji or drawing (the note's Icon field, noteIcon.ts); its `text` is what a screen reader says for it. */
     picture?: Picture;
     /** The note field this block shows whole, when the card lets it be edited in place (Mnemonic, Notes; see `editField.ts`). */
@@ -283,6 +283,10 @@ export interface RenderedSide {
      * the note marks it in bold or else found by searching (`fieldSegments`).
      */
     segments?: Segment[];
+    /** An `answerPill` block's tint, a `#rrggbb`: the pill's fill is that color's quiet tint and its text the color itself. Display only. */
+    color?: string;
+    /** What the card asks (a skill card's "Which class?"): shown with the question and left off once the answer is. */
+    askOnly?: boolean;
     /** An SF Symbol drawn before the text (the screen draws it, so no emoji goes in `text`). */
     icon?: 'speaker.wave.2.fill';
   }[];
