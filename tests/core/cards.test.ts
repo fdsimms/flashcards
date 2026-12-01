@@ -192,7 +192,7 @@ describe('cards', () => {
     expect(verb.find((b) => b.role === 'chips')?.chips).toEqual(['verb', 'common', 'Isan']);
     expect(verb.find((b) => b.role === 'grammar')).toMatchObject({ pattern: 'strong', cells: [] });
     // A register that isn't neutral is still a chip.
-    expect(renderCard(omniNote({ Register: 'casual' }), 'forward').back.blocks.find((b) => b.role === 'chips')?.chips).toEqual(['casual']);
+    expect(renderCard(omniNote({ Register: 'casual' }), 'forward').back.blocks.find((b) => b.role === 'chips')).toMatchObject({ chips: ['casual'], register: 'casual' });
     expect(renderCard(omniNote({ Register: 'neutral' }), 'forward').back.blocks.some((b) => b.role === 'chips')).toBe(false);
   });
   it('shows a Thai noun counted with its counting word, not as a form', () => {
@@ -550,6 +550,49 @@ describe('cards', () => {
       expect(renderCard(omniNote({ Entry: 'ดอลลาร์', Transliteration: 'daawn-lâa' }), 'forward').front.blocks[0].classes).toBeUndefined();
       expect(renderCard(omniNote({ Transliteration: '' }), 'forward').front.blocks[0].classes).toBeUndefined();
       expect(renderCard(german(), 'forward').front.blocks[0].classes).toBeUndefined();
+    });
+
+    it("gives a noun's English prompt on the reverse card its gender, for the screen's optional underline", () => {
+      expect(renderCard(german({ GenerateReverse: 'y' }), 'reverse').front.blocks[0]).toMatchObject({ text: 'bleeding', genderCue: 'f' });
+      expect(renderCard(german({ GenerateReverse: 'y', Gender: '' }), 'reverse').front.blocks[0].genderCue).toBeUndefined();
+      // Never on the forward card, whose front is the word itself.
+      expect(renderCard(german(), 'forward').front.blocks[0].genderCue).toBeUndefined();
+    });
+
+    it('badges a false friend on the answer, with the English word it looks like', () => {
+      const gift = { ...omniNote({ Language: 'German', Entry: 'Gift', Meaning: 'poison', PartOfSpeech: 'noun', Transliteration: '' }), tags: ['false-friend::gift'] };
+      const back = renderCard(gift, 'forward').back.blocks;
+      expect(back.find((b) => b.role === 'falseFriend')?.text).toBe('False friend: not "gift"');
+      // First among the word's details, ahead of its chips.
+      expect(back.findIndex((b) => b.role === 'falseFriend')).toBeLessThan(back.findIndex((b) => b.role === 'chips'));
+      expect(renderCard(gift, 'forward').front.blocks.some((b) => b.role === 'falseFriend')).toBe(false);
+      expect(renderCard(omniNote(), 'forward').back.blocks.some((b) => b.role === 'falseFriend')).toBe(false);
+    });
+
+    it('shows what the word takes as a pill under the word on every answer, and not in the Grammar box', () => {
+      const verb = omniNote({ Language: 'Polish', Entry: 'dzwonić', Transliteration: '', GenerateReverse: 'y', KeyForms: 'I: dzwonię<br>takes: do + genitive (dzwonić do kogoś)' });
+      const takes = { role: 'takes', text: 'do + genitive', detail: 'dzwonić do kogoś' };
+      const forward = renderCard(verb, 'forward').back.blocks;
+      expect(forward[0]).toMatchObject(takes);
+      expect(forward.find((b) => b.role === 'grammar')?.cells?.map((c) => c.label)).toEqual(['I']);
+      expect(renderCard(verb, 'reverse').back.blocks[1]).toMatchObject(takes);
+      expect(renderCard(verb, 'reverse').front.blocks.some((b) => b.role === 'takes')).toBe(false);
+    });
+
+    it("colors Polish's ci before a plural of men as masculine, and leaves te dimmed", () => {
+      const polish = (Gender: string, Entry: string) => renderCard(omniNote({ Language: 'Polish', Entry, Gender, Transliteration: '' }), 'forward').front.blocks[0];
+      expect(polish('mpl', 'ludzie')).toMatchObject({ prefix: 'ci', prefixGender: 'm' });
+      expect(polish('pl', 'spodnie').prefixGender).toBeUndefined();
+    });
+
+    it('marks the stressed vowel where the word is shown with its stress mark', () => {
+      const word = omniNote({ Language: 'Russian', Entry: 'добиться', Stress: 'доби́ться', Transliteration: '', GenerateReverse: 'y' });
+      const stress = [{ text: 'доб', marked: false }, { text: 'и́', marked: true }, { text: 'ться', marked: false }];
+      // The forward card's answer has the stressed word on a line of its own; the reverse card's has it as the word.
+      expect(renderCard(word, 'forward').back.blocks.find((b) => b.text === 'доби́ться')?.stress).toEqual(stress);
+      expect(renderCard(word, 'reverse').back.blocks[0]).toMatchObject({ text: 'доби́ться', stress });
+      // Never on a front, where the word is written without it.
+      expect(renderCard(word, 'forward').front.blocks[0].stress).toBeUndefined();
     });
 
     it("marks a Russian or Polish verb's aspect as a chip, and its partner in the Grammar box with the other aspect", () => {

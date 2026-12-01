@@ -87,6 +87,9 @@ export interface Repo {
   /** Whether a card's front says how many meanings the answer has (`senseCountLabel`). On unless turned off; this phone's own. */
   showSenseCount(): Promise<boolean>;
   saveShowSenseCount(on: boolean): Promise<void>;
+  /** Whether a card asking for a noun underlines its English in the noun's gender color (`genderCue`, cards.ts). Off until turned on, since it gives part of the answer away; this phone's own. */
+  showGenderCue(): Promise<boolean>;
+  saveShowGenderCue(on: boolean): Promise<void>;
   /** Whether answers can be spoken (src/core/speaking.ts). Off until turned on: speech may go to Apple. */
   answerBySpeaking(): Promise<boolean>;
   saveAnswerBySpeaking(on: boolean): Promise<void>;
@@ -144,6 +147,7 @@ export class MemoryRepo implements Repo {
   showCardHintsSetting = false;
   askOwnHookSetting = true;
   showSenseCountSetting = true;
+  showGenderCueSetting = false;
   answerBySpeakingSetting = false;
   thaiTextSizeSetting: ThaiTextSize = DEFAULT_THAI_TEXT_SIZE;
   furiganaSetting: FuriganaMode = DEFAULT_FURIGANA_MODE;
@@ -294,6 +298,8 @@ export class MemoryRepo implements Repo {
   async saveAskOwnHook(on: boolean) { this.askOwnHookSetting = on; }
   async showSenseCount() { return this.showSenseCountSetting; }
   async saveShowSenseCount(on: boolean) { this.showSenseCountSetting = on; }
+  async showGenderCue() { return this.showGenderCueSetting; }
+  async saveShowGenderCue(on: boolean) { this.showGenderCueSetting = on; }
   async answerBySpeaking() { return this.answerBySpeakingSetting; }
   async saveAnswerBySpeaking(on: boolean) { this.answerBySpeakingSetting = on; }
   async thaiTextSize() { return this.thaiTextSizeSetting; }

@@ -41,7 +41,7 @@ describe('formSegments', () => {
 });
 
 describe('wordGrammar', () => {
-  it('builds the box from labeled key forms: the pattern, a cell per form, what it takes across the bottom', () => {
+  it('builds the box from labeled key forms: the pattern and a cell per form, leaving what it takes to the pill under the word', () => {
     const g = wordGrammar(note({
       Entry: 'dzwonić', KeyForms: 'pattern: Imperfective. Endings -ę, -isz.<br>I: dzwonię<br>perfective: zadzwonić (zadzwonię)<br>takes: do + genitive (dzwonić do kogoś)',
     }));
@@ -50,10 +50,9 @@ describe('wordGrammar', () => {
       cells: [
         { label: 'I', value: 'dzwonię', segments: [{ text: 'dzwoni', marked: false }, { text: 'ę', marked: true }] },
         { label: 'perfective', value: 'zadzwonić', detail: 'zadzwonię' },
-        { label: 'takes', value: 'do + genitive', detail: 'dzwonić do kogoś', wide: true },
       ],
     });
-    expect(grammarText(g!)).toBe('Imperfective. Endings -ę, -isz.\nI: dzwonię\nperfective: zadzwonić (zadzwonię)\ntakes: do + genitive (dzwonić do kogoś)');
+    expect(grammarText(g!)).toBe('Imperfective. Endings -ę, -isz.\nI: dzwonię\nperfective: zadzwonić (zadzwonię)');
   });
   it('says "none" for a field marked as having no form, and marks nothing in it', () => {
     const g = wordGrammar(note({ Entry: 'Ruhm', Plural: '-', Genitive: 'des Ruhmes' }));

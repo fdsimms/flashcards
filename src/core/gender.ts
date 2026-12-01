@@ -55,6 +55,17 @@ const SPOKEN_ARTICLE = new Set(['es', 'nb', 'de', 'fr', 'el', 'ru', 'pl']);
  */
 const PLURAL_PREFIXES: Record<string, Record<string, string>> = { pl: { pl: 'te', mpl: 'ci' } };
 
+/**
+ * The gender whose color a plural gender word takes, by the Gender field's value: Polish's ci, said before a plural
+ * of men (mpl: ci ludzie), takes the masculine's. te (pl) has none and stays dimmed like any other prefix.
+ */
+const PLURAL_GENDERS: Record<string, Record<string, Gender>> = { pl: { mpl: 'm' } };
+
+/** The gender a plural gender word (`pluralWord`) is colored with, or undefined. */
+export function pluralGender(lang: string, value: string): Gender | undefined {
+  return PLURAL_GENDERS[lang]?.[value.trim().toLowerCase()];
+}
+
 /** Whether an Entry already starts with one of the language's gender words (ten, te, ci, мой, el): it must not get a second. */
 function startsWithGenderWord(lang: string, entry: string): boolean {
   const words = [...Object.values(GENDER_PREFIXES[lang] ?? {}), ...Object.values(PLURAL_PREFIXES[lang] ?? {})];

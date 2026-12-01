@@ -221,15 +221,17 @@ export interface RenderedSide {
      * under a reverse card's meaning that says which of the words with that meaning is asked for
      * (`wantedLine` in synonyms.ts), `counting` is a Thai noun counted with its counting word (`rows`: label the counting word, value the counted phrase), a `gloss` is a meaning shown under the word it translates,
      * smaller and quieter than that word (the audio card's back), and `reading` is a Japanese word's kana, which the
-     * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts), and `pronunciation` is the word's IPA, which opens what its symbols mean when the language has a guide (ipaGuide.ts). A block with no role is plain labeled text.
+     * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts), `pronunciation` is the word's IPA, which opens what its symbols mean when the language has a guide (ipaGuide.ts), `takes` is what the word takes (a case, a preposition: KeyForms' takes line), a pill under the word on an answer, and `falseFriend` the badge on a word that looks like an English one but means something else (falseFriend.ts). A block with no role is plain labeled text.
      */
-    role?: 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation';
+    role?: 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend';
     /** A `picture` block's emoji or drawing (the note's Icon field, noteIcon.ts); its `text` is what a screen reader says for it. */
     picture?: Picture;
     /** The note field this block shows whole, when the card lets it be edited in place (Mnemonic, Notes; see `editField.ts`). */
     field?: 'Mnemonic' | 'Notes';
     /** The word's reading in kana (a Japanese Entry's KanaReading), for furigana over it once the answer shows (furigana.ts). */
     reading?: string;
+    /** A `reading` block's kana and its pitch accents from the accent dictionary (accentDictionary.ts), which the screen draws over the morae. */
+    pitch?: { reading: string; accents: number[] };
     chips?: string[];
     /** A `grammar` block's top line: what kind of word it is ("Strong verb. The prefix ab splits off."). */
     pattern?: string;
@@ -241,6 +243,8 @@ export interface RenderedSide {
     rows?: { label: string; value: string; /** A `counting` row's note on what its counting word counts: "hèng" and "places and institutions". */ counts?: { roman: string; what: string } }[];
     /** Shown dimmed before an emphasized word: этот / эта / это before a Russian noun, as Anki's template does. */
     prefix?: string;
+    /** The gender whose color `prefix` takes when the word has none of its own: Polish's ci before a plural of men, masculine's. */
+    prefixGender?: 'm' | 'f' | 'n';
     /**
      * The word's grammatical gender (m, f, n), when the Gender field says one: the screen colors the word's
      * article (or the Russian prefix) with it, and the dot on the gender chip. Display only.
@@ -251,8 +255,18 @@ export interface RenderedSide {
      * colors those letters once the answer shows. Set only where the word's tones could be read with certainty.
      */
     classes?: ClassSpan[];
+    /** A Norwegian word's tone, written after it once the answer shows ("²"; norwegianTones.ts, `toneMark`). */
+    toneMark?: string;
+    /** A word written with its stress mark (the Stress field), split around the stressed vowel for the screen to color (stress.ts). */
+    stress?: Segment[];
+    /** A reverse card's English prompt for a noun: its gender, which the screen underlines it in when the setting is on (`showGenderCue`). */
+    genderCue?: 'm' | 'f' | 'n';
+    /** A `chips` block's Register chip, as written: the screen tints it by kind (register.ts). */
+    register?: string;
     /** A `chips` block's verb aspect, from the note's tags (aspectTags.ts): its chip takes the aspect's color. Display only. */
     aspect?: Aspect;
+    /** A `takes` block's example of it in use, from the takes line's bracket (dzwonić do kogoś). */
+    detail?: string;
     /** An `exampleTranslation` block's word-for-word reading (ContextLiteral), shown under the natural translation. */
     literal?: string;
     /** An `example` block's tag, what that sentence shows ("skill", "event"), from ContextLabels. */

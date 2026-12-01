@@ -542,6 +542,13 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     async saveShowSenseCount(on) {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_sense_count', ?)", on ? '1' : '0');
     },
+    async showGenderCue() {
+      const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'show_gender_cue'");
+      return r?.value === '1';
+    },
+    async saveShowGenderCue(on) {
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_gender_cue', ?)", on ? '1' : '0');
+    },
     async answerBySpeaking() {
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'answer_by_speaking'");
       return r?.value === '1';

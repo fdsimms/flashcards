@@ -1,7 +1,7 @@
 import { maskWord } from './answerMask';
 import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
-import { genderArticle, genderOf, pluralWord, spokenEntry, verbMarker } from './gender';
+import { genderArticle, genderOf, pluralGender, pluralWord, spokenEntry, verbMarker } from './gender';
 import { fieldSegments } from './highlight';
 import { htmlToText, soundFiles } from './html';
 import { hasThai } from './script';
@@ -9,11 +9,13 @@ import { SENSE_CONTRAST_FIELD, contrastWords } from './senseContrast';
 import { numberedSenses } from './senseMarks';
 import { THAI_COUNTING_WORDS } from './thaiCounting';
 import { thaiClassSpans } from './thaiClass';
+import { stressSegments } from './stress';
+import { falseFriendOf, falseFriendText } from './falseFriend';
 import { ASPECT_LANGUAGES, aspectOfTags } from './aspectTags';
 import { newSchedState } from './scheduler';
 import { fieldIsEmpty, templateOrdinals } from './template';
 import type { Card, CardKind, Note, NoteType, RenderedCard, RenderedSide } from './types';
-import { grammarText, wordGrammar } from './wordGrammar';
+import { grammarText, parseKeyForms, wordGrammar } from './wordGrammar';
 
 /**
  * Language names, in English and as the language writes itself, with the BCP-47 tag a note in it
@@ -284,6 +286,8 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   // A noun's article from its Gender, or a Norwegian verb's å (gender.ts), unless the Entry already starts with one.
   const lang2 = speechLang?.slice(0, 2) ?? '';
   const prefix = genderArticle(lang2, genderOf(t(note, 'Gender')), entry) ?? pluralWord(lang2, t(note, 'Gender'), entry) ?? verbMarker(lang2, t(note, 'PartOfSpeech'), entry);
+  // Polish's ci before a plural of men is colored as masculine (gender.ts, `pluralGender`).
+  const prefixGender = prefix && prefix === pluralWord(lang2, t(note, 'Gender'), entry) ? pluralGender(lang2, t(note, 'Gender')) : undefined;
   const say = speechLang ? spokenEntry(lang2, t(note, 'Gender'), t(note, 'PartOfSpeech'), entry) : undefined;
   const translit = t(note, 'Transliteration');
   // A Thai romanization's tone marks are colored by tone (toneColors.ts).
@@ -295,6 +299,8 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   const pronunciation = t(note, 'Pronunciation');
   // A Russian word with its stress mark (the Stress field, filled by the MCP's fill_stress): on an answer only, since text is never written with it.
   const stressed = t(note, 'Stress');
+  // Its stressed vowel, which the screen colors as well as the mark shows it (stress.ts).
+  const stress = stressed ? stressSegments(stressed) : undefined;
   // A Japanese word's kana, shown on the back after the word as Anki's template does ({{hint:KanaReading}}).
   const kana = t(note, 'KanaReading');
   // The IPA (the note type may not have the field yet: then it's empty). A card that already keeps a
@@ -315,7 +321,11 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     const register = t(note, 'Register');
     const meta = [t(note, 'PartOfSpeech'), aspect ?? '', GENDER_WORDS[gender.toLowerCase()] ?? gender, register.toLowerCase() === 'neutral' ? '' : register, t(note, 'Dialect')]
       .filter(Boolean);
-    pushIf(b, meta.join(' · '), undefined, undefined, undefined, { role: 'chips', chips: meta, gender: genderOf(gender), ...(aspect ? { aspect } : {}) });
+    // A word that looks like an English one and means something else (falseFriend.ts): a badge, first among the word's details.
+    const looksLike = falseFriendOf(note.tags);
+    if (looksLike !== undefined) b.push({ text: falseFriendText(looksLike), role: 'falseFriend' });
+    const registerChip = register.toLowerCase() === 'neutral' ? '' : register;
+    pushIf(b, meta.join(' · '), undefined, undefined, undefined, { role: 'chips', chips: meta, gender: genderOf(gender), ...(aspect ? { aspect } : {}), ...(registerChip ? { register: registerChip } : {}) });
     // The line the word was met in (a game, a show), first after the chips: the strongest hook for the word. It is laid
     // out as an example is, its translation behind the same tap, under "From" and the title instead of "Example".
     const source = sourceOf(note);
@@ -350,13 +360,17 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   };
 
   // Anki's template puts the same word before the noun wherever it is shown (the Omnilanguage template).
-  const pushEntry = (blocks: Block[], shown = entry) => pushIf(blocks, shown, undefined, true, undefined, { ...(prefix ? { prefix } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}) });
+  const pushEntry = (blocks: Block[], shown = entry) => pushIf(blocks, shown, undefined, true, undefined, { ...(prefix ? { prefix } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
 
   // The note's picture (the Icon field: an emoji or a Tabler icon's path data, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.
   // Never on a front that asks for the meaning: it would give the answer.
   const picture = parsePicture(t(note, 'Icon'));
   const pushPicture = (blocks: Block[]) => { if (picture) blocks.push({ text: 'Picture of the word', role: 'picture', picture }); };
+
+  // What the word takes (a case, a preposition), from KeyForms' takes line: a pill under the word on an answer, seen at a glance.
+  const takes = parseKeyForms(note.fields.KeyForms).takes;
+  const pushTakes = (blocks: Block[]) => { if (takes) pushIf(blocks, takes.value, undefined, undefined, undefined, { role: 'takes', ...(takes.detail ? { detail: takes.detail } : {}) }); };
 
   // "Not this word" (senseContrast.ts): the words for the senses the Sense rules out. On an answer only,
   // never a front: on the reverse card it would stand beside the meaning that asks for the word.
@@ -368,13 +382,15 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   if (kind === 'forward') {
     pushEntry(front);
     pushIf(front, t(note, 'LeechHint'), undefined);
+    // The word is on the front, just above: what it takes leads the answer.
+    pushTakes(back);
     pushPicture(back);
     // The word is already on screen, so its meaning is set smaller than a headline to save room.
     pushIf(back, meaning, undefined, true, undefined, { role: 'meaning', ...sensed });
     pushIf(back, t(note, 'Sense'), undefined, undefined, undefined, { role: 'sense' });
     pushContrast(back);
     // The word is on the front unmarked, so its stress is a line of its own here.
-    pushIf(back, stressed, undefined);
+    pushIf(back, stressed, undefined, undefined, undefined, stress ? { stress } : {});
     pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });
     pushIf(back, pronunciation, undefined, undefined, pronunciationTap, { role: 'pronunciation' });
     pushIf(back, kana, undefined, undefined, 'Show reading', { role: 'reading' });
@@ -388,16 +404,20 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     // behind a tap for a picture that isn't clear.
     // The Meaning, Sense and hint may quote the word itself ("to sign up (melde seg på)"), which is the answer here.
     const asked = maskWord(meaning, entry);
+    // A noun's gender, for the screen to underline the English in when the learner turned that on (Settings, Decks and cards).
+    const cue = genderOf(t(note, 'Gender'));
+    const genderCue = cue ? { genderCue: cue } : {};
     if (picture) {
       pushPicture(front);
-      pushIf(front, asked, undefined, undefined, SHOW_MEANING);
-    } else pushIf(front, asked, undefined, true);
+      pushIf(front, asked, undefined, undefined, SHOW_MEANING, genderCue);
+    } else pushIf(front, asked, undefined, true, undefined, genderCue);
     pushIf(front, maskWord(t(note, 'Sense'), entry), undefined, undefined, undefined, { role: 'sense' });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.
     pushIf(front, wanted ?? '', undefined, undefined, undefined, { role: 'wanted' });
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one.
     pushEntry(back, stressed || entry);
+    pushTakes(back);
     pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });
     pushIf(back, pronunciation, undefined, undefined, pronunciationTap, { role: 'pronunciation' });
     pushIf(back, kana, undefined, undefined, 'Show reading', { role: 'reading' });
@@ -416,6 +436,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     });
   }
   pushEntry(back, stressed || entry);
+  pushTakes(back);
   pushPicture(back);
   // The word is the answer here, so the meaning under it is a gloss, not a second headline.
   pushIf(back, meaning, undefined, undefined, undefined, { role: 'gloss', ...sensed });
