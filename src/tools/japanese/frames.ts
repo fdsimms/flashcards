@@ -65,5 +65,10 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'not-want-to': { text: '_です', roman: '_です', form: 'desire · negative', point: 'ja.tai', later: true },
   'wanted-to': { text: '_です', roman: '_です', form: 'desire · past', point: 'ja.tai', later: true },
   'was-doing': { text: '_いました', roman: '_いました', form: 'te-form · plain', skip: RESULT_STATE_VERBS, point: 'ja.te_iru', later: true },
+  'lets': { text: '_', roman: '_', form: 'volitional · polite', point: 'ja.volitional' },
+  'shall-we': { text: '_か', roman: '_か', form: 'volitional · polite', point: 'ja.volitional' },
+  // てしまう says both that it's done completely and that it wasn't meant to happen, so one sentence answers two prompts.
+  'finished-doing': { text: '_しまいました', roman: '_しまいました', form: 'te-form · plain', point: 'ja.te_shimau' },
+  'by-mistake': { text: '_しまいました', roman: '_しまいました', form: 'te-form · plain', point: 'ja.te_shimau' },
   'not-right-now': { text: '今は_いません', roman: 'いまは_いません', form: 'te-form · plain', skip: RESULT_STATE_VERBS, point: 'ja.te_iru', later: true },
 };

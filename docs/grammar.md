@@ -134,7 +134,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      A drill takes half of each point's questions from lines read where it can, and the rest from
      the stock. A Thai gap question doesn't name its point, since the word is the answer.
    - **The phone keeps each answer** (`grammar_answers`, restored with a backup) and sends them to
-     Read & Listen's server, where rotation reads them. A drill is 10 questions.
+     Read & Listen's server, where rotation reads them, a grammar card's sentences among them
+     (step 8). A drill is 10 questions.
    - **The Know it suggestion counts drills too**, with Forms practice (`suggestKnowIt`).
 6. **Study pages** (built 15 November 2026; the owner chose from a mock). The Practice tab's Grammar
    row opens a list of a language's points in the order they're learned (`GrammarTool.tsx`), each
@@ -207,8 +208,12 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      so a Good says the pattern is known and FSRS spaces it like a word.
    - **A frame a point asks has no card of its own.** None is written for it, and one written
      before is set aside once the point's card is running (`coverable`, tagged `skill::covered`).
-   - **Japanese has five points so far** (ます, the past, てください, たい, ている), the ones that
-     had frames. A point gets a card when a pattern names it; nothing else is needed.
+   - **A card's sentences are kept as drill answers too** (`cardAnswers`, kind `card`, once a study
+     day), so Read & Listen's rotation and the Know it suggestion go on counting how a point's
+     practice goes. Never the rating.
+   - **Japanese has seven points so far** (ます, the past, てください, たい, ている, the volitional,
+     てしまう). A point gets a card when a pattern names it; nothing else is needed. Conditionals,
+     the causative and keigo have none: one slot doesn't make a sentence of them.
 
 ## Case and aspect
 

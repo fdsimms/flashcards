@@ -130,6 +130,10 @@
   "frames-ja-wanted-to",
   "frames-ja-was-doing",
   "frames-ja-not-right-now",
+  "frames-ja-lets",
+  "frames-ja-shall-we",
+  "frames-ja-finished-doing",
+  "frames-ja-by-mistake",
   "frames-es-just",
   "frames-es-going-to",
   "frames-es-planning",
@@ -164,7 +168,9 @@
   "grammar-ja.past",
   "grammar-ja.te_kudasai",
   "grammar-ja.tai",
-  "grammar-ja.te_iru"
+  "grammar-ja.te_iru",
+  "grammar-ja.volitional",
+  "grammar-ja.te_shimau"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -12985,6 +12991,26 @@
        "tags": [
         "skill",
         "skill::drill::grammar-ja.te_iru",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: Let's (volitional)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___</b> (___)</div><div><b>___か</b> (___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.volitional",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: てしまう</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___しまいました</b> (___しまいました)</div><div><b>___しまいました</b> (___しまいました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.te_shimau",
         "skill::lang::ja"
        ],
        "suspended": true

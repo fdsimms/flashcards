@@ -9,7 +9,8 @@ export interface GrammarAnswer {
   pointId: string;
   /** The drill it was given in: answers given together count together. */
   drillId: string;
-  kind: 'which' | 'gap';
+  /** `card`: a sentence of the point's card in Review (`cardAnswers`), marked Missed it or Got it. */
+  kind: 'which' | 'gap' | 'card';
   correct: boolean;
   /** ISO. */
   answeredAt: string;
@@ -57,6 +58,19 @@ export function formsPracticeDetail(forms: readonly string[]): string {
 export function hasDrill(pointId: string): boolean {
   const point = grammarPoint(pointId);
   return !!point && practiceKinds(point).some((k) => k !== 'forms');
+}
+
+/**
+ * A grammar card's sentences as answers, for Read & Listen's rotation and the Know it suggestion, which count how a
+ * point's practice goes: one per sentence marked, under a drill id of the card and its study day. None when the card
+ * already has answers for that day (it came back after Again, or its answer was undone and given again), so a day's
+ * first try is what counts. Practice's record only: the card's rating is the learner's tap, and nothing here reaches it.
+ */
+export function cardAnswers(pointId: string, cardId: string, day: string, results: readonly boolean[], at: Date, have: readonly GrammarAnswer[]): GrammarAnswer[] {
+  const drillId = `card-${cardId}-${day}`;
+  if (have.some((a) => a.drillId === drillId)) return [];
+  // A millisecond apart: the server keeps one answer per point, drill and time.
+  return results.map((correct, i) => ({ pointId, drillId, kind: 'card' as const, correct, answeredAt: new Date(at.getTime() + i).toISOString() }));
 }
 
 /** A point's drill answers since `since`, right and in all, for the Know it suggestion. */

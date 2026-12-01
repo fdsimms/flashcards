@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
-import { drillPrompts, drillResults, formsPracticeDetail, hasDrill, missingNote, namesAnswer, practiceKinds, type GrammarAnswer } from '../../src/core/grammarDrills';
+import { cardAnswers, drillPrompts, drillResults, formsPracticeDetail, hasDrill, missingNote, namesAnswer, practiceKinds, type GrammarAnswer } from '../../src/core/grammarDrills';
 
 const H = 4;
 const day = (d: number) => new Date(2026, 10, d, H);
@@ -14,6 +14,22 @@ describe("what a point's page says of its practice", () => {
   it("says what Forms practice asks on a point's forms", () => {
     expect(formsPracticeDetail(['past'])).toBe('Conjugate past verbs.');
     expect(formsPracticeDetail(['genitive'])).toBe('Put words in the genitive.');
+  });
+
+  it("keeps a grammar card's sentences as answers, once a study day", () => {
+    const when = new Date(2026, 10, 12, 9);
+    const got = cardAnswers('ja.tai', '77', '2026-11-12', [true, false, true, true], when, []);
+    expect(got.map((a) => [a.pointId, a.drillId, a.kind, a.correct])).toEqual([
+      ['ja.tai', 'card-77-2026-11-12', 'card', true], ['ja.tai', 'card-77-2026-11-12', 'card', false],
+      ['ja.tai', 'card-77-2026-11-12', 'card', true], ['ja.tai', 'card-77-2026-11-12', 'card', true],
+    ]);
+    // Each at its own instant: the server keeps one answer per point, drill and time.
+    expect(new Set(got.map((a) => a.answeredAt)).size).toBe(4);
+    expect(drillResults('ja.tai', got, day(1))).toEqual({ answers: 4, right: 3 });
+    // The card back the same day (after Again, or an undo) adds nothing; the next day does.
+    expect(cardAnswers('ja.tai', '77', '2026-11-12', [true], when, got)).toEqual([]);
+    expect(cardAnswers('ja.tai', '77', '2026-11-13', [true], when, got)).toHaveLength(1);
+    expect(cardAnswers('ja.tai', '78', '2026-11-12', [true], when, got)).toHaveLength(1);
   });
 
   it("counts a point's drill answers since a time", () => {

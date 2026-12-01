@@ -142,6 +142,10 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'wanted-to', theme: 'grammar', english: 'I wanted to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'was-doing', theme: 'grammar', english: 'I was {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
   { id: 'not-right-now', theme: 'grammar', english: "I'm not {} right now.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'lets', theme: 'grammar', english: "Let's {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'shall-we', theme: 'grammar', english: 'Shall we {}?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'finished-doing', theme: 'grammar', english: "I've finished {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
 ];
 
 /**
@@ -178,7 +182,7 @@ export const GAP = '_';
  * The forms of a word a pattern can ask for, by the label an Omnilanguage verb note's Forms field gives them
  * ("te-form · plain: 食べて / たべて"). Only Japanese verbs carry them; a word without the form is not offered to the pattern.
  */
-export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'desire · negative', 'desire · past'] as const;
+export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'desire · negative', 'desire · past'] as const;
 
 /**
  * Forms a note's Forms field doesn't list, made from one it does: たい changes like an い adjective, so 食べたい gives

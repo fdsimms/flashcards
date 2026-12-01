@@ -15,7 +15,7 @@ const seeded = (seed = 7) => { let state = seed; return () => { state = (state *
 const FORMS: Record<string, [string, string]> = {
   'te-form · plain': ['て', 'て'], 'past · plain': ['た', 'た'], 'desire · plain': ['たい', 'たい'], 'polite · present': ['ます', 'ます'],
   'polite · past': ['ました', 'ました'], 'polite · negative': ['ません', 'ません'], 'polite · past negative': ['ませんでした', 'ませんでした'],
-  'negative · plain': ['ない', 'ない'], 'negative · plain past': ['なかった', 'なかった'],
+  'negative · plain': ['ない', 'ない'], 'negative · plain past': ['なかった', 'なかった'], 'volitional · polite': ['ましょう', 'ましょう'],
 };
 /** An ichidan verb as a slot word, with every form a pattern asks for and the two たい forms made from it. */
 const verb = (id: string, stem: string, kana: string, meaning: string): FrameFiller => ({
@@ -31,7 +31,7 @@ const VERBS = [verb('1', '食べ', 'たべ', 'to eat'), verb('2', '見', 'み', 
 describe('the grammar points a language has cards for', () => {
   it('are the points its patterns name, in the order they are learned, each with a plain sentence to start on', () => {
     const points = pointFrames('ja');
-    expect(points.map((p) => p.point)).toEqual(['ja.masu', 'ja.past', 'ja.te_kudasai', 'ja.tai', 'ja.te_iru']);
+    expect(points.map((p) => p.point)).toEqual(['ja.masu', 'ja.past', 'ja.te_kudasai', 'ja.tai', 'ja.te_iru', 'ja.volitional', 'ja.te_shimau']);
     for (const p of points) {
       expect(grammarPoint(p.point)?.name, p.point).toBe(p.title);
       expect(p.base.length, p.point).toBeGreaterThan(0);
@@ -46,9 +46,9 @@ describe('the grammar points a language has cards for', () => {
 
   it('are a step each, with the point\'s name as the title and a card that waits', () => {
     const ja = GRAMMAR_STEPS.filter((s) => s.language === 'ja');
-    expect(ja.map((s) => s.id)).toEqual(['grammar-ja.masu', 'grammar-ja.past', 'grammar-ja.te_kudasai', 'grammar-ja.tai', 'grammar-ja.te_iru']);
+    expect(ja.map((s) => s.id)).toEqual(['grammar-ja.masu', 'grammar-ja.past', 'grammar-ja.te_kudasai', 'grammar-ja.tai', 'grammar-ja.te_iru', 'grammar-ja.volitional', 'grammar-ja.te_shimau']);
     expect(ja.every((s) => stepWaits(s, 'ja'))).toBe(true);
-    expect(skillGroups('ja').find((g) => g.id === 'grammar')).toMatchObject({ title: 'Grammar', count: 5 });
+    expect(skillGroups('ja').find((g) => g.id === 'grammar')).toMatchObject({ title: 'Grammar', count: 7 });
     expect(skillGroups('th').some((g) => g.id === 'grammar')).toBe(false);
     const drafts = skillDrafts('ja', 'Japanese', ['grammar']);
     expect(drafts.map((d) => d.tags[1])).toEqual(ja.map((s) => `skill::drill::${s.id}`));
@@ -104,6 +104,11 @@ describe("a grammar card's sentences", () => {
     expect(said('didnt-yesterday')).toEqual(["I didn't eat yesterday.", '昨日は食べなかった']);
     expect(said('was-doing')).toEqual(['I was eating.', '食べていました']);
     expect(said('not-right-now')).toEqual(["I'm not eating right now.", '今は食べていません']);
+    expect(said('lets')).toEqual(["Let's eat.", '食べましょう']);
+    expect(said('shall-we')).toEqual(['Shall we eat?', '食べましょうか']);
+    // てしまう is both meanings, so two prompts have the one sentence.
+    expect(said('finished-doing')).toEqual(["I've finished eating.", '食べてしまいました']);
+    expect(said('by-mistake')).toEqual(["I've eaten by mistake.", '食べてしまいました']);
   });
 
   it('wait for enough words, and say how many more', () => {

@@ -26,6 +26,7 @@
   "polite · negative",
   "polite · past negative",
   "negative · plain past",
+  "volitional · polite",
   "desire · negative",
   "desire · past"
  ],
@@ -654,6 +655,52 @@
    "kind": "statement",
    "verb": true,
    "inflect": "gerund"
+  },
+  {
+   "id": "lets",
+   "theme": "grammar",
+   "english": "Let's {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "shall-we",
+   "theme": "grammar",
+   "english": "Shall we {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "finished-doing",
+   "theme": "grammar",
+   "english": "I've finished {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "by-mistake",
+   "theme": "grammar",
+   "english": "I've {} by mistake.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
   }
  ],
  "patterns": {
@@ -1089,6 +1136,30 @@
     ],
     "point": "ja.te_iru",
     "later": true
+   },
+   "lets": {
+    "text": "_",
+    "roman": "_",
+    "form": "volitional · polite",
+    "point": "ja.volitional"
+   },
+   "shall-we": {
+    "text": "_か",
+    "roman": "_か",
+    "form": "volitional · polite",
+    "point": "ja.volitional"
+   },
+   "finished-doing": {
+    "text": "_しまいました",
+    "roman": "_しまいました",
+    "form": "te-form · plain",
+    "point": "ja.te_shimau"
+   },
+   "by-mistake": {
+    "text": "_しまいました",
+    "roman": "_しまいました",
+    "form": "te-form · plain",
+    "point": "ja.te_shimau"
    },
    "not-right-now": {
     "text": "今は_いません",
