@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, LayoutAnimation, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 import { leadingEmoji } from '../core/deckBadge';
+import { tapGuard } from '../core/tapGuard';
 import { totalsChips, totalsLine } from '../core/deckTotals';
 import { useDeckTint } from './useDeckTint';
 import { DISCLOSURE, ROW_PAD } from './deckLayout';
@@ -245,6 +246,7 @@ export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOp
   onStep?: (by: -1 | 1) => void;
 }) {
   const reduce = useReduceMotion();
+  const ok = useMemo(() => tapGuard(), []);
   return (
     <SwipeToReveal
       open={open}
@@ -260,6 +262,7 @@ export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOp
         onPress={(e) => {
           if (open) { e.preventDefault(); onOpenChange(false); }
           else if (onPick) { e.preventDefault(); onPick(); }
+          else if (!ok()) e.preventDefault();
         }}
       >
         <Link.Trigger>

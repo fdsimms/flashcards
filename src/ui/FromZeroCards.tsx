@@ -14,6 +14,7 @@ import { Card, Icon, Meter, Tappable, TextButton } from './kit';
 import { LESSONS_PATH } from './tabPaths';
 import { radius, space, type, useTheme } from './theme';
 import { useCollection } from './useCrams';
+import { useOpenOnce } from './useOpenOnce';
 
 /** The words of the deck a path is on, in the order they came, and whether each is studied. */
 export function usePathWords(path: FromZero | undefined): { words: DeckWord[]; loaded: boolean } {
@@ -40,6 +41,7 @@ export function FromZeroCards() {
 function FromZeroCard({ path }: { path: FromZero }) {
   const c = useTheme();
   const router = useRouter();
+  const study = useOpenOnce(() => router.push({ pathname: '/review', params: { deck: path.deck } }));
   const { reader } = useApp();
   const api = reader.api;
   const { words, loaded } = usePathWords(path);
@@ -71,7 +73,7 @@ function FromZeroCard({ path }: { path: FromZero }) {
   const tap = (step: PathStep): (() => void) | undefined => {
     if (step.id === 'sounds') return () => router.push({ pathname: '/sounds', params: { language: path.language } });
     if (step.id === 'words' && step.state !== 'done' && api) return () => openFirstWords(router, path.deck, path.language);
-    if (step.id === 'study' && step.state === 'now') return () => router.push({ pathname: '/review', params: { deck: path.deck } });
+    if (step.id === 'study' && step.state === 'now') return study;
     if (step.id === 'lesson' && step.state === 'now' && api) return () => void lesson();
     return undefined;
   };

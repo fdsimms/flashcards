@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ActionSheetIOS, Linking } from 'react-native';
 import type { WaniKaniProblem } from '../wanikani/api';
 import { offlineText } from '../wanikani/offline';
@@ -7,6 +7,7 @@ import { levelLine, stagesLabel } from '../wanikani/stats';
 import { DeckRowView } from './DeckRowView';
 import { Group, SwipeAction, SwipeToReveal } from './kit';
 import { StageBar } from './WaniKaniStageBar';
+import { useOpenOnce } from './useOpenOnce';
 import type { WaniKaniState } from './useWaniKani';
 
 /** The line under the name when the last read failed: short, since Options says the rest. */
@@ -18,23 +19,13 @@ const PROBLEM_LINE: Record<WaniKaniProblem, string> = {
   unavailable: "Couldn't reach WaniKani",
 };
 
-/** How long after opening the reviewer another tap on the row is ignored. */
-const OPEN_AGAIN_MS = 1000;
-
 /**
  * WaniKani in the deck list: one more deck, after the Anki ones, with its reviews as due and
  * today's lessons as new, a bar of its items by stage, and its stats from the menu. Swipe for Options, as on any deck; the menu also opens wanikani.com.
  */
 export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikani: WaniKaniState; onOpen: () => void; onOptions: () => void; onStats: () => void }) {
   const [open, setOpen] = useState(false);
-  // A second tap landing before the reviewer's screen is up would push it again, stacking two.
-  const openedAt = useRef(0);
-  const openOnce = () => {
-    const now = Date.now();
-    if (now - openedAt.current < OPEN_AGAIN_MS) return;
-    openedAt.current = now;
-    onOpen();
-  };
+  const openOnce = useOpenOnce(onOpen);
   const due = wanikani.counts?.reviews ?? 0;
   const fresh = wanikani.counts?.lessons ?? 0;
   const unsent = wanikani.unsent ? `, ${wanikani.unsent} ${wanikani.unsent === 1 ? "answer isn't" : "answers aren't"} sent yet` : '';
