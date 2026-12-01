@@ -48,6 +48,9 @@ export interface NoteDraft {
 /** A note that can't be saved, with the reason to show beside it. */
 export class NoteRefused extends Refusal {}
 
+/** A refusal because another note of the type already has this first field: this one note can be skipped, where other refusals (no deck, no cards) apply to every note. */
+export class DuplicateNote extends NoteRefused {}
+
 /** The refusal for anything that writes into the kept Anki collection when Franki doesn't have one. */
 export const NO_COLLECTION = "There's no Anki collection in Franki yet. Bring it in from Settings, Anki, then try again.";
 
@@ -82,7 +85,7 @@ export async function saveNote(store: NoteStore, draft: NoteDraft, now: Date = n
   if (firstField && !draft.allowDuplicate && checksDuplicate(existing, { deck: note.deck, model: note.model, fields: draft.fields }, firstField)) {
     const [all, cards] = await Promise.all([store.listNotes(), store.listCards()]);
     const other = duplicateOf(notesStillThere(all, cards), { id: existing?.id, deck: note.deck, model: note.model, fields: draft.fields }, firstField);
-    if (other) throw new NoteRefused(`${untiered(other.deck)} already has a note with this ${firstField}, so this one wasn't saved.`);
+    if (other) throw new DuplicateNote(`${untiered(other.deck)} already has a note with this ${firstField}, so this one wasn't saved.`);
   }
   const generated = cardsFor(note, noteTypes, now);
   if (!generated.length) {
