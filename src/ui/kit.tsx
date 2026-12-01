@@ -721,9 +721,11 @@ export function CloseButton({ label, onPress, disabled, busy, style }: { label: 
  * on what a tap does, then a close button when it can be dismissed or a chevron when it can't.
  * The caller wraps it in `Reveal` where it should fade in.
  */
-export function Banner({ icon, iconColor, title, hint, onPress, onDismiss, dismissLabel = 'Dismiss', accessibilityHint }: {
+export function Banner({ icon, iconColor, busy, title, hint, onPress, onDismiss, dismissLabel = 'Dismiss', accessibilityHint }: {
   icon: SFSymbol;
   iconColor: string;
+  /** Something is under way: the turning mark replaces the icon. */
+  busy?: boolean;
   title: string;
   hint: string;
   onPress: () => void;
@@ -747,7 +749,11 @@ export function Banner({ icon, iconColor, title, hint, onPress, onDismiss, dismi
         accessibilityHint={accessibilityHint}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 56, paddingVertical: space.m, paddingLeft: space.l, paddingRight: onDismiss ? 0 : space.l }}
       >
-        <Icon name={icon} size={22} color={iconColor} />
+        {busy ? (
+          <View style={{ width: 22, alignItems: 'center' }}><WorkingMark color={iconColor} /></View>
+        ) : (
+          <Icon name={icon} size={22} color={iconColor} />
+        )}
         <View style={{ flex: 1 }}>
           <Text numberOfLines={2} style={{ ...type.callout, color: c.text }}>{title}</Text>
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>

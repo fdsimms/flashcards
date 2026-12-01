@@ -25,11 +25,11 @@ export function useNoteQueueBanner() {
 export function NoteQueueCard({ banner }: { banner: NonNullable<ReturnType<typeof useNoteQueueBanner>> }) {
   const c = useTheme();
   const { tone, message, hint } = banner;
-  const icon = tone === 'ready' ? 'checkmark.circle.fill' : tone === 'waiting' ? 'clock' : 'exclamationmark.triangle.fill';
-  const color = tone === 'ready' ? c.good : tone === 'waiting' ? c.textSecondary : c.warning;
+  const icon = tone === 'ready' ? 'checkmark.circle.fill' : tone === 'waiting' || tone === 'working' ? 'clock' : 'exclamationmark.triangle.fill';
+  const color = tone === 'ready' ? c.good : tone === 'waiting' ? c.textSecondary : tone === 'working' ? c.accent : c.warning;
   return (
     <Reveal>
-      <Banner icon={icon} iconColor={color} title={message} hint={hint} onPress={banner.open} />
+      <Banner icon={icon} iconColor={color} busy={tone === 'working'} title={message} hint={hint} onPress={banner.open} />
     </Reveal>
   );
 }
