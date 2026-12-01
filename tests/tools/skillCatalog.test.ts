@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LANGUAGE_ORDER } from '../../src/reader/languages';
 import { languageOfDeck } from '../../src/tools/skills';
-import { frameCatalogGroups, skillCatalog } from '../../src/tools/skillCatalog';
+import { frameCatalogGroups, grammarCatalogGroups, skillCatalog } from '../../src/tools/skillCatalog';
 import { applyUserFrames, parseUserFrames } from '../../src/tools/userFrames';
 
 const FILE = join(__dirname, '..', '..', 'server', 'mcp', 'franki_mcp', 'skill_catalog.json');
@@ -30,6 +30,14 @@ const CASES: { name: string; frames: unknown }[] = [
         },
         { id: 'u-can-i-have-any', theme: 'order', english: 'Can I have any {}?', slot: ['food', 'thing'], kind: 'statement', patterns: { th: { text: 'ต้องการ_', roman: 'dtɔ̂ng gaan _' } } },
         { id: 'u-salt-and', theme: 'order', english: 'Salt & {} <please>.', slot: ['food'], kind: 'question', patterns: { pl: { text: 'Sól & _ <proszę>' }, en: { text: 'Salt & _, please.' } } },
+        // Practice for a grammar point: Russian has no point cards of the app's, so this one is the learner's alone, with a later sentence beside it.
+        { id: 'u-he-already', theme: 'grammar', english: 'He has already {}.', slot: ['action'], kind: 'statement', verb: true, inflect: 'participle', patterns: { ru: { text: 'Он уже _', roman: 'On uzhe _', form: 'past · он', point: 'ru.past' } } },
+        { id: 'u-she-didnt', theme: 'grammar', english: "She didn't {}.", slot: ['action'], kind: 'statement', verb: true, patterns: { ru: { text: 'Она не _', roman: 'Ona ne _', form: 'past · она', point: 'ru.past', later: true } } },
+        // A later sentence alone gives its point no card, so it stays a frame of its own; and one more plain sentence for a point the app has.
+        { id: 'u-would-you', theme: 'grammar', english: 'Would you {}?', slot: ['action'], kind: 'question', verb: true, patterns: { ru: { text: 'Ты бы _?', roman: 'Ty by _?', form: 'past · он', point: 'ru.conditional', later: true }, de: { text: 'Ich darf _', english: 'I may {}.', point: 'de.modals' } } },
+        // A point of another language, and a form the language's notes don't have: left out.
+        { id: 'u-wrong-point', theme: 'grammar', english: 'I will {}.', slot: ['action'], kind: 'statement', patterns: { ru: { text: 'Я буду _', roman: 'Ya budu _', point: 'pl.future' } } },
+        { id: 'u-wrong-form', theme: 'grammar', english: 'I did {}.', slot: ['action'], kind: 'statement', patterns: { de: { text: 'Ich _', form: 'past · ich' } } },
         { id: 'u-broken', theme: 'nope', english: 'Broken {}.', slot: ['thing'], kind: 'statement', patterns: { pl: { text: 'Zepsuty _' } } },
       ],
       patterns: {
@@ -43,7 +51,7 @@ const CASES: { name: string; frames: unknown }[] = [
 const vectors = () => {
   const out = CASES.map(({ name, frames }) => {
     applyUserFrames(parseUserFrames(frames).frames);
-    const groups = Object.fromEntries(LANGUAGE_ORDER.map((l) => [l, frameCatalogGroups(l)]).filter(([, g]) => g.length));
+    const groups = Object.fromEntries(LANGUAGE_ORDER.map((l) => [l, [...grammarCatalogGroups(l), ...frameCatalogGroups(l)]]).filter(([, g]) => g.length));
     applyUserFrames();
     return { name, frames, groups };
   });
@@ -91,5 +99,20 @@ describe("the skill catalog the MCP's daily job reads", () => {
     expect(fronts('pl')).toContain('Salt &amp; ___ &lt;please&gt;.');
     expect(fronts('pl')).not.toContain('Broken');
     expect(fronts('en')).toContain('Salt &amp; ___');
+    // A point the learner's frame names gets a card, with its plain pattern on the back and not its later one.
+    const grammar = (l: string) => learner[l].find((g: { id: string }) => g.id === 'grammar')?.notes ?? [];
+    expect(grammar('ru').map((n: { front: string }) => n.front)).toEqual([expect.stringContaining('Russian · Grammar: Past tense')]);
+    expect(grammar('ru')[0].back).toContain('Он уже ___');
+    expect(grammar('ru')[0].back).not.toContain('Она не');
+    expect(grammar('ru')[0].tags).toContain('skill::drill::grammar-ru.past');
+    // Its two frames have no card of their own; the later sentence of a point with no card does, and so the theme is there.
+    expect(fronts('ru')).not.toContain('He has already');
+    expect(fronts('ru')).not.toContain("She didn't");
+    expect(fronts('ru')).toContain('Would you ___?');
+    // A sentence added to a point the app has joins that point's card.
+    expect(grammar('de').find((n: { tags: string[] }) => n.tags.includes('skill::drill::grammar-de.modals')).back).toContain('Ich darf ___');
+    expect(fronts('de')).not.toContain('I may');
+    expect(JSON.stringify(learner)).not.toContain('Я буду');
+    expect(JSON.stringify(learner)).not.toContain('I did');
   });
 });

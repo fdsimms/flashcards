@@ -68,8 +68,11 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   holds them to the same rules as the app (`src/tools/userFrames.ts`) before it writes, and the app drops what fails them when it reads.
   A frame's `inflect` (participle, gerund, comparative, superlative) is how the English words the slot, and a pattern's `form` (Japanese only) is
   which form of a verb goes in it, read from the note's Forms field; both are in the catalog, so the server has no list of its own.
-  A grammar point's cards (`grammar`, src/tools/grammarCards.ts) are among the catalog's own groups, and a frame whose pattern names a
-  point (`point`) gets no frames card (`frame_groups` skips it, after counting its title as taken, as the app does).
+  A pattern can name a grammar point (`point`, with `later`), the app's or one the learner adds: the point's cards (`grammar`,
+  src/tools/grammarCards.ts) are built on the server from the frames in use with the catalog's `grammarCards` templates
+  (`grammar_groups`, held to `skillDrafts` by the same vectors), and a frame whose point has a card gets no frames card
+  (`frame_groups` skips it, after counting its title as taken, as the app does). The points and each language's `form` labels
+  are in frames_catalog.json (`points`, `formLabels`), and `test_frames.py` holds the labels to the forms tables.
   The frame tools never add a frame's card: Add now does, or `skills.py`'s hourly job for a deck with automatic adding on.
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
   to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it

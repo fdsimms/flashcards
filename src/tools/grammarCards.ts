@@ -20,8 +20,14 @@ export const LESSON_EXAMPLES = 3;
 /** A point's frames in a language, by frame id: the plain ones, and the ones that join later. */
 export interface PointFrames { point: string; title: string; base: string[]; later: string[] }
 
-/** The grammar point a language's pattern for `frameId` is practice for, if any. */
-export const framePoint = (language: Language, frameId: string): string | undefined => FRAME_PATTERNS[language]?.[frameId]?.point;
+/**
+ * The grammar point whose card asks a language's pattern for `frameId`, if any: the point the pattern names, when that
+ * point has a card (`pointFrames`). A pattern naming a point with no plain sentence yet is still a frame of its own.
+ */
+export function framePoint(language: Language, frameId: string): string | undefined {
+  const point = FRAME_PATTERNS[language]?.[frameId]?.point;
+  return point && pointFrames(language).some((p) => p.point === point) ? point : undefined;
+}
 
 /**
  * The points a language has cards for, in the order they're learned (the catalog's `level`): each point some pattern

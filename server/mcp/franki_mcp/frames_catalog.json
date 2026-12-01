@@ -16,20 +16,509 @@
   "comparative",
   "superlative"
  ],
- "formLabels": [
-  "te-form · plain",
-  "negative · plain",
-  "past · plain",
-  "desire · plain",
-  "polite · present",
-  "polite · past",
-  "polite · negative",
-  "polite · past negative",
-  "negative · plain past",
-  "volitional · polite",
-  "desire · negative",
-  "desire · past"
- ],
+ "formLabels": {
+  "ja": [
+   "te-form · plain",
+   "negative · plain",
+   "past · plain",
+   "desire · plain",
+   "polite · present",
+   "polite · past",
+   "polite · negative",
+   "polite · past negative",
+   "negative · plain past",
+   "volitional · polite",
+   "desire · negative",
+   "desire · past"
+  ],
+  "es": [
+   "present · yo",
+   "present · tú",
+   "present · él",
+   "present · nosotros",
+   "present · vosotros",
+   "present · ellos",
+   "preterite · yo",
+   "preterite · tú",
+   "preterite · él",
+   "preterite · nosotros",
+   "preterite · vosotros",
+   "preterite · ellos",
+   "imperfect · yo",
+   "imperfect · tú",
+   "imperfect · él",
+   "imperfect · nosotros",
+   "imperfect · vosotros",
+   "imperfect · ellos",
+   "future · yo",
+   "future · tú",
+   "future · él",
+   "future · nosotros",
+   "future · vosotros",
+   "future · ellos",
+   "conditional · yo",
+   "conditional · tú",
+   "conditional · él",
+   "conditional · nosotros",
+   "conditional · vosotros",
+   "conditional · ellos",
+   "present subjunctive · yo",
+   "present subjunctive · tú",
+   "present subjunctive · él",
+   "present subjunctive · nosotros",
+   "present subjunctive · vosotros",
+   "present subjunctive · ellos"
+  ],
+  "pl": [
+   "present · ja",
+   "present · ty",
+   "present · on",
+   "present · my",
+   "present · wy",
+   "present · oni",
+   "past · ja (m)",
+   "past · ja (f)",
+   "past · on",
+   "past · ona",
+   "past · oni",
+   "past · one"
+  ],
+  "ru": [
+   "present · я",
+   "present · ты",
+   "present · он",
+   "present · мы",
+   "present · вы",
+   "present · они",
+   "past · он",
+   "past · она",
+   "past · оно",
+   "past · они",
+   "future · я",
+   "future · ты",
+   "future · он",
+   "future · мы",
+   "future · вы",
+   "future · они"
+  ]
+ },
+ "points": {
+  "es.preterite": {
+   "language": "es",
+   "name": "Preterite",
+   "level": 1
+  },
+  "es.imperfect": {
+   "language": "es",
+   "name": "Imperfect",
+   "level": 4
+  },
+  "es.present_perfect": {
+   "language": "es",
+   "name": "Present perfect",
+   "level": 3
+  },
+  "es.pluperfect": {
+   "language": "es",
+   "name": "Pluperfect",
+   "level": 8
+  },
+  "es.future": {
+   "language": "es",
+   "name": "Future",
+   "level": 5
+  },
+  "es.conditional": {
+   "language": "es",
+   "name": "Conditional",
+   "level": 6
+  },
+  "es.progressive": {
+   "language": "es",
+   "name": "Progressive",
+   "level": 2
+  },
+  "es.present_subjunctive": {
+   "language": "es",
+   "name": "Present subjunctive",
+   "level": 7
+  },
+  "es.imperfect_subjunctive": {
+   "language": "es",
+   "name": "Imperfect subjunctive",
+   "level": 9
+  },
+  "th.ever": {
+   "language": "th",
+   "name": "เคย (have ever)",
+   "level": 6
+  },
+  "th.ongoing": {
+   "language": "th",
+   "name": "กำลัง (in the middle of)",
+   "level": 2
+  },
+  "th.future": {
+   "language": "th",
+   "name": "จะ (will)",
+   "level": 3
+  },
+  "th.already": {
+   "language": "th",
+   "name": "แล้ว (already, now)",
+   "level": 4
+  },
+  "th.must": {
+   "language": "th",
+   "name": "ต้อง (must, have to)",
+   "level": 5
+  },
+  "th.comparison": {
+   "language": "th",
+   "name": "กว่า (more than)",
+   "level": 9
+  },
+  "th.superlative": {
+   "language": "th",
+   "name": "ที่สุด (the most)",
+   "level": 10
+  },
+  "th.if": {
+   "language": "th",
+   "name": "ถ้า (if)",
+   "level": 8
+  },
+  "th.because": {
+   "language": "th",
+   "name": "เพราะ (because)",
+   "level": 7
+  },
+  "th.yes_no": {
+   "language": "th",
+   "name": "ไหม, หรือเปล่า (yes or no questions)",
+   "level": 1
+  },
+  "de.perfect": {
+   "language": "de",
+   "name": "Perfect",
+   "level": 2
+  },
+  "de.past": {
+   "language": "de",
+   "name": "Simple past",
+   "level": 3
+  },
+  "de.pluperfect": {
+   "language": "de",
+   "name": "Pluperfect",
+   "level": 7
+  },
+  "de.future": {
+   "language": "de",
+   "name": "Future",
+   "level": 5
+  },
+  "de.subjunctive": {
+   "language": "de",
+   "name": "Subjunctive II",
+   "level": 8
+  },
+  "de.passive": {
+   "language": "de",
+   "name": "Passive",
+   "level": 6
+  },
+  "de.modals": {
+   "language": "de",
+   "name": "Modal verbs",
+   "level": 1
+  },
+  "de.subordinate": {
+   "language": "de",
+   "name": "Verb last after weil, dass, obwohl",
+   "level": 4
+  },
+  "de.accusative": {
+   "language": "de",
+   "name": "Accusative",
+   "level": 9
+  },
+  "de.dative": {
+   "language": "de",
+   "name": "Dative",
+   "level": 10
+  },
+  "de.genitive": {
+   "language": "de",
+   "name": "Genitive",
+   "level": 11
+  },
+  "fr.passe_compose": {
+   "language": "fr",
+   "name": "Passé composé",
+   "level": 2
+  },
+  "fr.imperfect": {
+   "language": "fr",
+   "name": "Imperfect",
+   "level": 3
+  },
+  "fr.future": {
+   "language": "fr",
+   "name": "Future",
+   "level": 4
+  },
+  "fr.near_future": {
+   "language": "fr",
+   "name": "Near future",
+   "level": 1
+  },
+  "fr.conditional": {
+   "language": "fr",
+   "name": "Conditional",
+   "level": 5
+  },
+  "fr.subjunctive": {
+   "language": "fr",
+   "name": "Subjunctive",
+   "level": 6
+  },
+  "ru.past": {
+   "language": "ru",
+   "name": "Past tense",
+   "level": 1
+  },
+  "ru.future": {
+   "language": "ru",
+   "name": "Future with буду",
+   "level": 2
+  },
+  "ru.conditional": {
+   "language": "ru",
+   "name": "Conditional (бы)",
+   "level": 5
+  },
+  "ru.imperative": {
+   "language": "ru",
+   "name": "Imperative",
+   "level": 4
+  },
+  "ru.gerund": {
+   "language": "ru",
+   "name": "Verbal adverbs",
+   "level": 6
+  },
+  "ru.comparative": {
+   "language": "ru",
+   "name": "Comparatives",
+   "level": 3
+  },
+  "ru.accusative": {
+   "language": "ru",
+   "name": "Accusative",
+   "level": 7
+  },
+  "ru.prepositional": {
+   "language": "ru",
+   "name": "Prepositional",
+   "level": 8
+  },
+  "ru.genitive": {
+   "language": "ru",
+   "name": "Genitive",
+   "level": 9
+  },
+  "ru.perfective": {
+   "language": "ru",
+   "name": "Perfective verbs",
+   "level": 10
+  },
+  "ru.imperfective": {
+   "language": "ru",
+   "name": "Imperfective verbs",
+   "level": 11
+  },
+  "ru.dative": {
+   "language": "ru",
+   "name": "Dative",
+   "level": 12
+  },
+  "ru.instrumental": {
+   "language": "ru",
+   "name": "Instrumental",
+   "level": 13
+  },
+  "el.tha": {
+   "language": "el",
+   "name": "θα (will, would)",
+   "level": 2
+  },
+  "el.na": {
+   "language": "el",
+   "name": "να (to, so that)",
+   "level": 3
+  },
+  "el.past": {
+   "language": "el",
+   "name": "Past tense",
+   "level": 1
+  },
+  "el.perfect": {
+   "language": "el",
+   "name": "Perfect",
+   "level": 4
+  },
+  "el.pluperfect": {
+   "language": "el",
+   "name": "Pluperfect",
+   "level": 5
+  },
+  "el.accusative": {
+   "language": "el",
+   "name": "Accusative",
+   "level": 6
+  },
+  "el.genitive": {
+   "language": "el",
+   "name": "Genitive",
+   "level": 7
+  },
+  "pl.past": {
+   "language": "pl",
+   "name": "Past tense",
+   "level": 1
+  },
+  "pl.future": {
+   "language": "pl",
+   "name": "Future with będę",
+   "level": 4
+  },
+  "pl.conditional": {
+   "language": "pl",
+   "name": "Conditional (by)",
+   "level": 5
+  },
+  "pl.czy": {
+   "language": "pl",
+   "name": "Questions with czy",
+   "level": 3
+  },
+  "pl.modals": {
+   "language": "pl",
+   "name": "Want, must, can + infinitive",
+   "level": 2
+  },
+  "pl.accusative": {
+   "language": "pl",
+   "name": "Accusative",
+   "level": 6
+  },
+  "pl.locative": {
+   "language": "pl",
+   "name": "Locative",
+   "level": 7
+  },
+  "pl.genitive": {
+   "language": "pl",
+   "name": "Genitive",
+   "level": 8
+  },
+  "pl.perfective": {
+   "language": "pl",
+   "name": "Perfective verbs",
+   "level": 9
+  },
+  "pl.imperfective": {
+   "language": "pl",
+   "name": "Imperfective verbs",
+   "level": 10
+  },
+  "pl.dative": {
+   "language": "pl",
+   "name": "Dative",
+   "level": 11
+  },
+  "pl.instrumental": {
+   "language": "pl",
+   "name": "Instrumental",
+   "level": 12
+  },
+  "nb.past": {
+   "language": "nb",
+   "name": "Past tense",
+   "level": 1
+  },
+  "nb.perfect": {
+   "language": "nb",
+   "name": "Present perfect",
+   "level": 2
+  },
+  "nb.pluperfect": {
+   "language": "nb",
+   "name": "Past perfect",
+   "level": 4
+  },
+  "nb.future": {
+   "language": "nb",
+   "name": "Future",
+   "level": 3
+  },
+  "nb.passive": {
+   "language": "nb",
+   "name": "Passive",
+   "level": 5
+  },
+  "ja.masu": {
+   "language": "ja",
+   "name": "Polite ます form",
+   "level": 1
+  },
+  "ja.past": {
+   "language": "ja",
+   "name": "Past tense",
+   "level": 2
+  },
+  "ja.te_iru": {
+   "language": "ja",
+   "name": "ている",
+   "level": 5
+  },
+  "ja.tai": {
+   "language": "ja",
+   "name": "Want to (たい)",
+   "level": 4
+  },
+  "ja.te_kudasai": {
+   "language": "ja",
+   "name": "てください",
+   "level": 3
+  },
+  "ja.volitional": {
+   "language": "ja",
+   "name": "Let's (volitional)",
+   "level": 6
+  },
+  "ja.conditional": {
+   "language": "ja",
+   "name": "Conditionals (たら, ば)",
+   "level": 7
+  },
+  "ja.causative": {
+   "language": "ja",
+   "name": "Causative",
+   "level": 9
+  },
+  "ja.te_shimau": {
+   "language": "ja",
+   "name": "てしまう",
+   "level": 8
+  },
+  "ja.keigo": {
+   "language": "ja",
+   "name": "Respectful and humble verbs",
+   "level": 10
+  }
+ },
  "themes": [
   {
    "id": "order",

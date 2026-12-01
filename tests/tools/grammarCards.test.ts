@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
 import { answerParams, isGrammarNote } from '../../src/core/skillTag';
 import type { DeckParams } from '../../src/core/types';
-import { FRAME_PATTERNS, builtinFormLabels, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
+import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
   coverable, drawRound, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
@@ -83,15 +83,8 @@ describe('every language with patterns of its own', () => {
   });
 
   it('names only points of its own language, and asks only for forms its notes have', () => {
-    // The lines a verb note's Forms field has in each language that conjugates here (server/mcp forms.py's tables; its tests hold the patterns to them too).
-    const LINES: Record<string, string[]> = {
-      es: ['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'].flatMap((g) => ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos'].map((p) => `${g} · ${p}`)),
-      pl: [...['ja', 'ty', 'on', 'my', 'wy', 'oni'].map((p) => `present · ${p}`), ...['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one'].map((p) => `past · ${p}`)],
-    };
     for (const [language, labels] of Object.entries(builtinFormLabels())) {
-      if (language === 'ja') continue;
-      expect(Object.keys(LINES), language).toContain(language);
-      for (const label of labels) expect(LINES[language], `${language} ${label}`).toContain(label);
+      for (const label of labels) expect(FORM_LABELS[language as keyof typeof FORM_LABELS] ?? [], `${language} ${label}`).toContain(label);
     }
     for (const [language, patterns] of Object.entries(FRAME_PATTERNS)) for (const [id, p] of Object.entries(patterns ?? {})) {
       if (!p.point) { expect(p.later, `${language} ${id}`).toBeUndefined(); continue; }

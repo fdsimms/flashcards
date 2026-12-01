@@ -189,7 +189,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    Bunpro: lessons and spaced practice, but whole short sentences to say and no gap to fill).
    `src/tools/grammarCards.ts`, with the skill card machinery in `src/tools/skills.ts`.
    - **A point's sentences are frames.** A language's pattern for a sentence frame names the point
-     it is practice for (`FramePattern.point`, in the app's own patterns only: `ja.tai` on
+     it is practice for (`FramePattern.point`: `ja.tai` on
      `_です` with the たい form). The point's card asks `GRAMMAR_QUESTIONS` (4) of them each time,
      the English as the prompt and the learner's own settled words in the slot, going round the
      point's frames. One slot and one known word keeps every sentence short. Missed it and Got it
@@ -218,12 +218,20 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      subjunctive II), French 2 (near future, conditional), Polish 2 (the past, said of "he" so the
      form doesn't turn on the speaker's gender, and modals), Norwegian 1 (future). A point gets a
      card when a pattern names it; nothing else is needed.
+   - **A frame the learner or Claude adds can name a point too** (`add_frames`, 2 December 2026),
+     which is how a language with no patterns of the app's gets cards (Russian, Greek): the point
+     must be one of the catalog's in the pattern's own language (`patternProblems`), and
+     `suggest_frames` lists them. A pattern can ask for a form of the verb in any language whose
+     notes have forms (`FORM_LABELS`: Japanese, Spanish, Polish, Russian). The server builds the
+     point's card from the frames in use, as it does a frames card (`grammar_groups`), and both
+     suites run the same vectors. A point with only a `later` sentence has no card, so that frame
+     keeps its own (`framePoint`).
    - **What has none, and why.** A point that needs two clauses or two words (conditionals, the
      causative, เพราะ, German verb-last). A compound tense or a participle the Forms field doesn't
      list (Spanish and German perfects, the progressive, every French and Norwegian tense). A
      choice no slot shows (Polish and Russian aspect, and their future with będę or буду, which
      takes only an imperfective verb). The cases, which Which case's own skill cards drill.
-     Russian and Greek, which have no patterns of the app's at all.
+     Russian and Greek, which have no patterns of the app's, until frames are added for them.
 
 ## Case and aspect
 

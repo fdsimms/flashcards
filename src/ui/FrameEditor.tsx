@@ -70,13 +70,14 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
 
   const taken = useMemo(() => new Set([...FRAMES.map((f) => f.id), ...(all?.frames ?? []).map((f) => f.id)].filter((x) => x !== id)), [all, id]);
   const needsRoman = !!found && (ROMAN_LANGUAGES as string[]).includes(found.language);
-  // A form of the word the pattern asks for (a Japanese verb's te-form) is set through the MCP; editing keeps it.
-  const ownForm = found ? all?.frames.find((f) => f.id === id)?.patterns[found.language]?.form : undefined;
+  // A form of the word the pattern asks for (a Japanese verb's te-form) and the grammar point it is practice for are set through the MCP; editing keeps them.
+  const own = found ? all?.frames.find((f) => f.id === id)?.patterns[found.language] : undefined;
+  const ownForm = own?.form;
   const candidate: UserFrame | undefined = found ? {
     id: id ?? makeUserFrameId(english, taken),
     theme, english: fromTyped(english, '{}'), slot, kind,
     ...(verb ? { verb: true } : {}), ...(inflect ? { inflect } : {}),
-    patterns: { ...(all?.frames.find((f) => f.id === id)?.patterns ?? {}), [found.language]: { text: fromTyped(pattern, '_'), ...(needsRoman || roman ? { roman: fromTyped(roman, '_') } : {}), ...(ownForm ? { form: ownForm } : {}) } },
+    patterns: { ...(all?.frames.find((f) => f.id === id)?.patterns ?? {}), [found.language]: { text: fromTyped(pattern, '_'), ...(needsRoman || roman ? { roman: fromTyped(roman, '_') } : {}), ...(ownForm ? { form: ownForm } : {}), ...(own?.point ? { point: own.point, ...(own.later ? { later: true } : {}) } : {}) } },
   } : undefined;
   const problems = candidate ? userFrameProblems(candidate, taken) : [];
 
