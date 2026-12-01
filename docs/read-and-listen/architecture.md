@@ -2699,8 +2699,11 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   documents folder (`audio-queue.json`) and drives the player through `attachQueue`
   (`useReaderPlayer.tsx`), which tells it when a screen hands something over, when an item plays to
   its end, and where playing stopped short.
-- **Adding**: touch and hold a shelf text (beside its Remove), a Reread text or a ready lesson for
-  Play Now, Play Next or Play Later. Play Now puts what was playing back at the top of Up Next with
+- **Adding**: touch and hold a shelf text (beside its Remove), a Reread text, a ready lesson, an
+  episode on a story's page (one read before, or the one waiting, `episodeItem`) or a Hear again
+  cover (beside its Not now) for Play Now, Play Next or Play Later (issue #487, which this queue
+  answers: it sits beside Play all, is kept on the phone, and logs as below). The story banner's
+  own episode is queued from that story's page, the banner having only buttons. Play Now puts what was playing back at the top of Up Next with
   its place kept, as a podcast app does. Closing the reader on Play all, or leaving a lesson that's
   playing, makes that the one playing. What's added is downloaded under the shelf's download
   setting (Download for offline): a lesson, and a Reread text, kept as a past text (`SavedText.past`,

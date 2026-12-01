@@ -323,7 +323,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
 
             <ReadBooksRow api={api} language={shelf.language} onBook={onBook} onAdd={onAddBook} />
 
-            <ReadListenAgain api={api} onPlay={onListenAgain} />
+            <ReadListenAgain api={api} language={shelf.language} onPlay={onListenAgain} />
 
             {readBeforeTexts.length > 0 ? (
               <CoverRow title="Reread" action={{ label: 'See all', accessibilityLabel: 'See all texts read before', onPress: onPast }}>
