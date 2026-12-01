@@ -8,7 +8,8 @@
   "person",
   "quality",
   "time",
-  "task"
+  "task",
+  "feeling"
  ],
  "englishForms": [
   "participle",
@@ -547,6 +548,290 @@
     "food"
    ],
    "kind": "statement"
+  },
+  {
+   "id": "proud-of",
+   "theme": "people",
+   "english": "I'm proud of {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "angry-at",
+   "theme": "people",
+   "english": "I'm angry at {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "jealous-of",
+   "theme": "people",
+   "english": "I'm jealous of {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "trust",
+   "theme": "people",
+   "english": "I trust {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "sorry-for",
+   "theme": "people",
+   "english": "I feel sorry for {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "annoyed-by",
+   "theme": "people",
+   "english": "I'm annoyed by {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "afraid-of",
+   "theme": "people",
+   "english": "I'm afraid of {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "hate",
+   "theme": "people",
+   "english": "I hate {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "dont-like",
+   "theme": "people",
+   "english": "I don't like {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "sick-of",
+   "theme": "people",
+   "english": "I'm sick of {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "interested-in",
+   "theme": "people",
+   "english": "I'm interested in {}.",
+   "slot": [
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "hooked-on",
+   "theme": "people",
+   "english": "I'm hooked on {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "used-to",
+   "theme": "people",
+   "english": "I'm used to the {}.",
+   "slot": [
+    "food",
+    "place",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "craving",
+   "theme": "people",
+   "english": "I'm craving {}.",
+   "slot": [
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "afraid-to",
+   "theme": "people",
+   "english": "I'm afraid to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "afraid-ill",
+   "theme": "people",
+   "english": "I'm afraid I'll {}.",
+   "slot": [
+    "task",
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "too-lazy",
+   "theme": "people",
+   "english": "I'm too lazy to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "glad-to",
+   "theme": "people",
+   "english": "I'm glad I got to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "thanks-for",
+   "theme": "people",
+   "english": "Thank you for {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "feel",
+   "theme": "people",
+   "english": "I feel {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "very",
+   "theme": "people",
+   "english": "I'm very {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "a-little",
+   "theme": "people",
+   "english": "I'm a little {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "not-feeling",
+   "theme": "people",
+   "english": "I'm not {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "no-longer",
+   "theme": "people",
+   "english": "I'm not {} anymore.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "starting-to",
+   "theme": "people",
+   "english": "I'm starting to feel {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "you-look",
+   "theme": "people",
+   "english": "You look {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "are-you",
+   "theme": "people",
+   "english": "Are you {}?",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "still-feeling",
+   "theme": "people",
+   "english": "Are you still {}?",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "why-are-you",
+   "theme": "people",
+   "english": "Why are you {}?",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "question"
   }
  ],
  "patterns": {
@@ -742,6 +1027,122 @@
    "add-too": {
     "text": "ขอ_ด้วย",
     "roman": "khǎaw _ dûai"
+   },
+   "proud-of": {
+    "text": "ภูมิใจใน_",
+    "roman": "phuum-jai nai _"
+   },
+   "angry-at": {
+    "text": "โกรธ_",
+    "roman": "gròot _"
+   },
+   "jealous-of": {
+    "text": "อิจฉา_",
+    "roman": "ìt-chǎa _"
+   },
+   "trust": {
+    "text": "ไว้ใจ_",
+    "roman": "wái-jai _"
+   },
+   "sorry-for": {
+    "text": "สงสาร_",
+    "roman": "sǒng-sǎan _"
+   },
+   "annoyed-by": {
+    "text": "รำคาญ_",
+    "roman": "ram-khaan _"
+   },
+   "afraid-of": {
+    "text": "กลัว_",
+    "roman": "glua _"
+   },
+   "hate": {
+    "text": "เกลียด_",
+    "roman": "glìat _"
+   },
+   "dont-like": {
+    "text": "ไม่ชอบ_",
+    "roman": "mâi châawp _"
+   },
+   "sick-of": {
+    "text": "เบื่อ_",
+    "roman": "bùea _"
+   },
+   "interested-in": {
+    "text": "สนใจ_",
+    "roman": "sǒn-jai _"
+   },
+   "hooked-on": {
+    "text": "ติด_",
+    "roman": "dtìt _"
+   },
+   "used-to": {
+    "text": "ชินกับ_",
+    "roman": "chin gàp _"
+   },
+   "craving": {
+    "text": "อยากกิน_",
+    "roman": "yàak gin _"
+   },
+   "afraid-to": {
+    "text": "ไม่กล้า_",
+    "roman": "mâi glâa _"
+   },
+   "afraid-ill": {
+    "text": "กลัวจะ_",
+    "roman": "glua jà _"
+   },
+   "too-lazy": {
+    "text": "ขี้เกียจ_",
+    "roman": "khîi-gìat _"
+   },
+   "glad-to": {
+    "text": "ดีใจที่ได้_",
+    "roman": "dii-jai thîi dâai _"
+   },
+   "thanks-for": {
+    "text": "ขอบคุณที่_",
+    "roman": "khàawp-khun thîi _"
+   },
+   "feel": {
+    "text": "รู้สึก_",
+    "roman": "rúu-sùek _"
+   },
+   "very": {
+    "text": "_มาก",
+    "roman": "_ mâak"
+   },
+   "a-little": {
+    "text": "_นิดหน่อย",
+    "roman": "_ nít-nàwi"
+   },
+   "not-feeling": {
+    "text": "ไม่_",
+    "roman": "mâi _"
+   },
+   "no-longer": {
+    "text": "ไม่_แล้ว",
+    "roman": "mâi _ láaeo"
+   },
+   "starting-to": {
+    "text": "เริ่ม_แล้ว",
+    "roman": "rə̂əm _ láaeo"
+   },
+   "you-look": {
+    "text": "ดู_",
+    "roman": "duu _"
+   },
+   "are-you": {
+    "text": "_ไหม",
+    "roman": "_ mǎi"
+   },
+   "still-feeling": {
+    "text": "ยัง_อยู่ไหม",
+    "roman": "yang _ yùu mǎi"
+   },
+   "why-are-you": {
+    "text": "ทำไม_",
+    "roman": "tham-mai _"
    }
   },
   "ja": {
@@ -910,6 +1311,75 @@
    "might": {
     "text": "_かもしれません",
     "roman": "_かもしれません"
+   },
+   "proud-of": {
+    "text": "_を誇りに思います",
+    "roman": "_をほこりにおもいます"
+   },
+   "angry-at": {
+    "text": "_に怒っています",
+    "roman": "_におこっています"
+   },
+   "jealous-of": {
+    "text": "_がうらやましいです",
+    "roman": "_がうらやましいです"
+   },
+   "trust": {
+    "text": "_を信頼しています",
+    "roman": "_をしんらいしています"
+   },
+   "sorry-for": {
+    "text": "_がかわいそうです",
+    "roman": "_がかわいそうです"
+   },
+   "afraid-of": {
+    "text": "_が怖いです",
+    "roman": "_がこわいです"
+   },
+   "hate": {
+    "text": "_が大嫌いです",
+    "roman": "_がだいきらいです"
+   },
+   "dont-like": {
+    "text": "_が好きではありません",
+    "roman": "_がすきではありません"
+   },
+   "sick-of": {
+    "text": "_に飽きました",
+    "roman": "_にあきました"
+   },
+   "interested-in": {
+    "text": "_に興味があります",
+    "roman": "_にきょうみがあります"
+   },
+   "hooked-on": {
+    "text": "_にはまっています",
+    "roman": "_にはまっています"
+   },
+   "used-to": {
+    "text": "_に慣れています",
+    "roman": "_になれています"
+   },
+   "thanks-for": {
+    "text": "_くれてありがとうございます",
+    "roman": "_くれてありがとうございます",
+    "form": "te-form · plain"
+   },
+   "very": {
+    "text": "とても_です",
+    "roman": "とても_です"
+   },
+   "a-little": {
+    "text": "少し_です",
+    "roman": "すこし_です"
+   },
+   "are-you": {
+    "text": "_ですか",
+    "roman": "_ですか"
+   },
+   "still-feeling": {
+    "text": "まだ_ですか",
+    "roman": "まだ_ですか"
    }
   },
   "es": {

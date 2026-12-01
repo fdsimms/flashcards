@@ -55,4 +55,25 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'can': { text: '_ことができます', roman: '_ことができます' },
   'need-to': { text: '_必要があります', roman: '_ひつようがあります' },
   'might': { text: '_かもしれません', roman: '_かもしれません' },
+  // Feelings about someone or something: a noun with its particle. The ones that would need the word changed
+  // ("I'm not ___", "You look ___", "Why are you ___?") and "craving", which is 食べたい or 飲みたい by the word, are not here.
+  'proud-of': { text: '_を誇りに思います', roman: '_をほこりにおもいます' },
+  'angry-at': { text: '_に怒っています', roman: '_におこっています' },
+  // うらやましい is envy of what someone has, the everyday word.
+  'jealous-of': { text: '_がうらやましいです', roman: '_がうらやましいです' },
+  'trust': { text: '_を信頼しています', roman: '_をしんらいしています' },
+  'sorry-for': { text: '_がかわいそうです', roman: '_がかわいそうです' },
+  'afraid-of': { text: '_が怖いです', roman: '_がこわいです' },
+  'hate': { text: '_が大嫌いです', roman: '_がだいきらいです' },
+  'dont-like': { text: '_が好きではありません', roman: '_がすきではありません' },
+  'sick-of': { text: '_に飽きました', roman: '_にあきました' },
+  'interested-in': { text: '_に興味があります', roman: '_にきょうみがあります' },
+  'hooked-on': { text: '_にはまっています', roman: '_にはまっています' },
+  'used-to': { text: '_に慣れています', roman: '_になれています' },
+  'thanks-for': { text: '_くれてありがとうございます', roman: '_くれてありがとうございます', form: 'te-form · plain' },
+  // A feeling that is an adjective takes です as it is written: 嬉しいです, 不安です.
+  'very': { text: 'とても_です', roman: 'とても_です' },
+  'a-little': { text: '少し_です', roman: 'すこし_です' },
+  'are-you': { text: '_ですか', roman: '_ですか' },
+  'still-feeling': { text: 'まだ_ですか', roman: 'まだ_ですか' },
 };

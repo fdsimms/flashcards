@@ -177,6 +177,18 @@ describe('the frames added from the deck\'s own phrases', () => {
     expect(slots('is-it')).toEqual(['quality']);
     expect(slots('could-you')).toEqual(['action']);
   });
+  it('asks how someone feels with a feeling word only, never a quality', () => {
+    const tired = { id: 't', text: 'เหนื่อย', roman: 'nùeai', meaning: 'tired', categories: ['feeling' as const] };
+    expect(categoriesOf(['cat::feeling'])).toEqual(['feeling']);
+    expect(fillersFor([HOT, tired], frameSaying('th', 'feel')!)).toEqual([tired]);
+    expect(fillersFor([HOT, tired], frameSaying('th', 'is-it')!)).toEqual([HOT]);
+    expect(frameView('th', { frame: 'no-longer', filler: tired })).toMatchObject({ english: "I'm not tired anymore.", text: 'ไม่เหนื่อยแล้วครับ' });
+    expect(frameView('th', { frame: 'are-you', filler: tired }, 'kha')?.text).toBe('เหนื่อยไหมคะ');
+  });
+  it('thanks someone for a verb in its -ing form', () => {
+    const wait = word('w3', 'รอ', 'raaw', 'to wait for', 'action');
+    expect(frameView('th', { frame: 'thanks-for', filler: wait })).toMatchObject({ english: 'Thank you for waiting.', text: 'ขอบคุณที่รอครับ' });
+  });
 });
 
 describe('the time, done-yet and call-in-thai frames', () => {
