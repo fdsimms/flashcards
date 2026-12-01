@@ -15,7 +15,7 @@ import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
-import { GlossPopover, type Tapped } from './Reader';
+import { GlossPopover, type Tapped } from './GlossPopover';
 import { WordView, type ReadTextStyle } from './ReadWord';
 import { useReadingFont } from './useReadingFont';
 import { useHeaderInset } from '../useHeaderInset';

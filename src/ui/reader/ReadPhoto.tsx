@@ -15,7 +15,7 @@ import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Select } from '.
 import { hairline, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { pickImage, shrunk } from '../TopicImagePicker';
 import { useKeyboardScroll } from '../useKeyboardScroll';
-import { GlossPopover, type Tapped } from './Reader';
+import { GlossPopover, type Tapped } from './GlossPopover';
 import { WordView, type ReadTextStyle } from './ReadWord';
 import { useReadingFont } from './useReadingFont';
 

@@ -4,7 +4,8 @@ import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-
 import { deckListTotals, todayDeckRows, type DeckRow } from '../core/deckTree';
 import { todayProgress } from '../core/todaySummary';
 import { EmptyDeckCard } from './EmptyDeckCard';
-import { DeckRowLink, groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
+import { groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
+import { DeckRowLink } from './DeckRowView';
 import { Group, Icon, Loading, Screen } from './kit';
 import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
 import type { StudiedToday } from './useTodaySummary';

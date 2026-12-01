@@ -18,7 +18,7 @@ export const supportedLocales = () => {
 let owner = 0;
 let nextId = 1;
 
-/** The audio session the app keeps when it isn't listening (AppContext's): recording off, playing in silent mode. */
+/** The audio session the app keeps when it isn't listening (useSilentSwitchAudio's): recording off, playing in silent mode. */
 const PLAYBACK = { playsInSilentMode: true, allowsRecording: false } as const;
 
 /**
