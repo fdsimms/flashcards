@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
 import { skillsPausedIn } from '../anki/skillSettings';
 import { isSettled } from '../core/progress';
-import { DRILL_MAX_INTERVAL_DAYS, drillDueTooFar, setAsideOf, SKILL_COVERED_TAG } from '../core/skillTag';
+import { DRILL_MAX_INTERVAL_DAYS, drillDueTooFar, isGrammarNote, setAsideOf, SKILL_COVERED_TAG } from '../core/skillTag';
 import { setDueDates } from '../anki/rescheduleService';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
@@ -48,8 +48,8 @@ export function useSkillRelease(
       const cover = new Set(coverable(states));
       const hold = new Set(holdable(states).filter((id) => !cover.has(id)));
       for (const id of cover) release.delete(id);
-      // A drill card due more than a week out (scheduled before the weekly cap, or answered in Anki) is brought into the week, as Set Due Date does.
-      const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && drillDueTooFar(sk.card, new Date(), dayStartsAtHour)).map((sk) => sk.card);
+      // A drill card due more than a week out (scheduled before the weekly cap, or answered in Anki) is brought into the week, as Set Due Date does. A grammar point's card has no cap.
+      const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && !isGrammarNote(notes.get(sk.card.noteId) ?? { tags: [] }) && drillDueTooFar(sk.card, new Date(), dayStartsAtHour)).map((sk) => sk.card);
       if (!release.size && !hold.size && !cover.size && !far.length) return;
       const targets = (ids: Set<string>) => skill.filter((s) => ids.has(s.card.id)).map((s) => s.card);
       reviewWrites.add(async () => {

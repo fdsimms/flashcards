@@ -3,11 +3,13 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep,
+  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, type GrammarStep,
 } from '../tools/skills';
 import { loadParticle } from '../reader/lessonStorage';
 import type { Particle } from '../reader/lessons';
-import { frameView, type FrameFiller } from '../tools/frames';
+import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
+import { lessonExamples } from '../tools/grammarCards';
+import { explanationParagraphs, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk } from '../tools/drillRound';
 import { drillCarryOf, drillRoundFor, keepDrillCarry, keepDrillRound, loadDrillRounds } from '../tools/drillRoundStorage';
@@ -15,7 +17,7 @@ import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
-import { Button, Icon, Tag, Tappable } from './kit';
+import { Button, Icon, SectionTitle, Tag, Tappable, TextButton } from './kit';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
@@ -34,7 +36,7 @@ import { RoundScore } from './RoundScore';
  */
 
 /** A drill's step and language, and for dates the months (1 to 12) and days of the month whose words the deck knows: only those are asked about. */
-export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[] }
+export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card not yet answered: it opens with the point's lesson. */ lesson?: boolean }
 
 /**
  * The polite ending Thai lessons use (Settings, Lessons), which Sentence frames follow. Read from the phone once when a
@@ -44,7 +46,7 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right'> = { time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed'> = { grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
 
 /**
  * What each card's carried misses were before its latest answers, newest last, so an undo puts them
@@ -90,13 +92,17 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     const day = studyDayKey(new Date(), dayStartsAtHour);
     const kept = cardId ? drillRoundFor(cardId, day, drill.step.id) : undefined;
     if (kept) return { questions: questionsToAsk(kept), at: Date.now() };
-    const questions = drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers);
+    const questions = drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
     if (cardId) keepDrillRound(cardId, day, drill.step.id, questions);
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
     return { questions, at: Date.now() };
   }, [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<DrillState | null>(null);
+  // A grammar point's lesson: `intro` before a new card's first question, `again` when it's opened from the results.
+  const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
+  const lesson = !drill || !showing || drill.step.group !== 'grammar' ? 'off' : lessonState?.key === showing ? lessonState.mode : drill.lesson ? 'intro' : 'off';
+  const examples = useMemo((): FrameQuestion[] => (drill && showing && drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
   const done = !!live && live.results.length >= live.total;
   const reveal = (heard?: string) => {
@@ -108,6 +114,19 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   };
   return {
     drill,
+    /** A grammar point's lesson, while it's on the card (`intro` before the first question, `again` from the results), and its examples. */
+    lesson: lesson === 'off' ? undefined : lesson,
+    examples,
+    /** The lesson is read: the first question comes up, timed from now. */
+    startPractice: () => {
+      if (!showing || !live) return;
+      setLesson({ key: showing, mode: 'off' });
+      setState({ ...live, askedAt: Date.now() });
+    },
+    openLesson: () => { if (showing) setLesson({ key: showing, mode: 'again' }); },
+    closeLesson: () => { if (showing) setLesson({ key: showing, mode: 'off' }); },
+    /** Each question marked so far with how it went, oldest first. */
+    asked: live ? live.trail.map((t, i) => ({ question: t.question, right: live.results[i] })) : [],
     question: live?.question,
     /** How many questions this showing asks. */
     total: live?.total ?? 0,
@@ -120,7 +139,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
     suggested: drill && done ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken) : undefined,
-    show: () => reveal(),
+    show: () => { if (lesson === 'off') reveal(); },
     /** Which word fits: the word picked, by its index in the set. */
     picked: live?.picked,
     /** The questions missed in this showing, oldest first. */
@@ -198,21 +217,27 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'contrast'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || !!skill.lesson || question.kind === 'contrast'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.l, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
-      <View style={{ alignSelf: 'center' }}>
-        <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
-      </View>
-      {revealed && skill.done ? (
+      {skill.lesson ? null : (
+        <View style={{ alignSelf: 'center' }}>
+          {drill.step.group === 'grammar'
+            ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+            : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
+        </View>
+      )}
+      {skill.lesson ? <GrammarLesson skill={skill} say={say} /> : revealed && skill.done ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <RoundScore heading={drill.step.title} right={right} asked={skill.total} what="right" />
           <Dots results={skill.results} total={skill.total} />
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
             {right === skill.total
-              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each). Hard is outlined.` : 'All correct. Good is outlined.'
-              : `${skill.total - right === 1 ? 'One miss.' : 'More than one miss.'} ${skill.suggested === 2 ? 'Hard' : 'Again'} is outlined.`}
+              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : 'All correct.'
+              : skill.total - right === 1 ? 'One miss.' : 'More than one miss.'}
             {'\n'}Tap the rating that fits.
           </Text>
+          {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
+          {drill.step.group === 'grammar' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
         </Reveal>
       ) : (
@@ -239,6 +264,92 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
       )}
     </ScrollView>
     </Pressable>
+  );
+}
+
+/** A frame's sentence with the slot's word shaded, as the answer shows it. */
+function FrameLine({ view, speech, size }: { view: NonNullable<ReturnType<typeof frameView>>; speech: string; size: 'body' | 'headline' }) {
+  const c = useTheme();
+  return (
+    <Text selectable accessibilityLanguage={speech} style={{ ...type[size], color: c.text }}>
+      {view.before}<Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{view.slot}</Text>{view.after}
+    </Text>
+  );
+}
+
+/**
+ * A grammar point's lesson on its card: what the point is for and how it's formed (the catalog's explanation, which is
+ * in the app, so it reads offline), then a few sentences made from the point's own frames and the deck's words, each
+ * with its sound and its English behind a tap.
+ */
+function GrammarLesson({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
+  const c = useTheme();
+  const [translated, setTranslated] = useState<readonly number[]>([]);
+  const { drill } = skill;
+  if (!drill || drill.step.group !== 'grammar') return null;
+  const point = grammarPoint((drill.step as GrammarStep).point);
+  const speech = LANGUAGES[drill.language].speech;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.m }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        {skill.lesson === 'intro' ? <Tag text="New grammar" color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} /> : null}
+        {point?.jlpt ? <Tag text={`N${point.jlpt}`} color={c.textSecondary} fill={c.fill} /> : null}
+      </View>
+      <Text accessibilityRole="header" style={{ ...type.title, color: c.text }}>{drill.step.title}</Text>
+      {point ? (
+        <>
+          <SectionTitle>About it</SectionTitle>
+          {explanationParagraphs(point.explanation).map((runs, i) => (
+            <Text key={i} selectable style={{ ...type.callout, color: c.textBody }}>
+              {runs.map((run, j) => (run.language ? <Text key={j} accessibilityLanguage={speech} style={{ color: c.text, fontWeight: '600' }}>{run.text}</Text> : run.text))}
+            </Text>
+          ))}
+        </>
+      ) : null}
+      {skill.examples.length ? <SectionTitle>Examples</SectionTitle> : null}
+      {skill.examples.map((q, i) => {
+        const view = frameView(drill.language, q, endingOf(drill.language));
+        if (!view) return null;
+        const shown = translated.includes(i);
+        return (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+            <Tappable onPress={() => { haptic.select(); say(view.text, speech); }} accessibilityRole="button" accessibilityLabel={`Play ${view.text}`} scaleTo={0.95} style={{ width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentFill }}>
+              <Icon name="speaker.wave.2.fill" size={16} color={c.accentInk} />
+            </Tappable>
+            <View style={{ flex: 1, gap: 2 }}>
+              <FrameLine view={view} speech={speech} size="headline" />
+              {view.roman ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
+              {shown
+                ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{view.english}</Text>
+                : <TextButton label="Show translation" onPress={() => setTranslated([...translated, i])} style={{ alignSelf: 'flex-start' }} />}
+            </View>
+          </View>
+        );
+      })}
+      {skill.lesson === 'again' ? <Button label="Back to your answers" onPress={skill.closeLesson} /> : null}
+    </View>
+  );
+}
+
+/** A grammar card's sentences once they're all marked, each with how it went. */
+function AskedSentences({ skill }: { skill: SkillDrillState }) {
+  const c = useTheme();
+  const { drill } = skill;
+  if (!drill) return null;
+  const speech = LANGUAGES[drill.language].speech;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.s }}>
+      {skill.asked.map(({ question, right }, i) => {
+        const view = question.kind === 'frame' ? frameView(drill.language, question, endingOf(drill.language)) : undefined;
+        if (!view) return null;
+        return (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
+            <View style={{ flex: 1 }}><FrameLine view={view} speech={speech} size="body" /></View>
+            <Text style={{ ...type.footnote, fontWeight: '600', color: right ? c.goodInk : c.danger }}>{right ? 'Got it' : 'Missed it'}</Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -328,6 +439,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   // The card can be tapped to show the answer, which ends any listening the mic button started.
   useEffect(() => { if (skill.shown) spoken.cancel(); }, [skill.shown]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!drill || !question) return null;
+  if (skill.lesson) return <Button label={`Practice ${skill.total} ${skill.total === 1 ? 'sentence' : 'sentences'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
   if (question.kind === 'contrast') {
     const found = contrastSet(question.setId);
     if (!found) return null;

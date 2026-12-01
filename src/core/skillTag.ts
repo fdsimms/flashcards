@@ -36,6 +36,16 @@ export const SKILL_DRILL_TAG = `${SKILL_TAG}::drill::`;
 /** A drill card: a skill card whose drill asks fresh questions each time (src/tools/skills.ts), not one fixed fact like a consonant's class. */
 export const isDrillNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note) && note.tags.some((t) => t.startsWith(SKILL_DRILL_TAG));
 
+/** What a grammar point's step id starts with (`grammar-ja.tai`, src/tools/grammarCards.ts). */
+export const GRAMMAR_STEP_PREFIX = 'grammar-';
+
+/**
+ * A grammar point's card: a drill card that is spaced as far as FSRS takes it, with no weekly cap. Its sentences are one
+ * pattern each, so a Good says the pattern is known, the way it does for a word; a clock or a date drill samples a skill
+ * with no end to its questions, which is what the cap is for.
+ */
+export const isGrammarNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note) && note.tags.some((t) => t.startsWith(`${SKILL_DRILL_TAG}${GRAMMAR_STEP_PREFIX}`));
+
 /**
  * The longest a drill card is put off, in days. A drill asks a few questions drawn from many (any date,
  * any time), so a Good says less about the whole skill than it does about one word, and the words the
@@ -53,7 +63,7 @@ export const DRILL_MAX_INTERVAL_DAYS = GURU_INTERVAL_DAYS;
  * next answer in Franki brings it back under the week.
  */
 export function answerParams(params: DeckParams | undefined, note: Pick<Note, 'tags'> | undefined): DeckParams | undefined {
-  if (!note || !isDrillNote(note)) return params;
+  if (!note || !isDrillNote(note) || isGrammarNote(note)) return params;
   const base = params ?? { weights: [], desiredRetention: 0.9, maxInterval: DRILL_MAX_INTERVAL_DAYS };
   return base.maxInterval <= DRILL_MAX_INTERVAL_DAYS ? base : { ...base, maxInterval: DRILL_MAX_INTERVAL_DAYS };
 }
