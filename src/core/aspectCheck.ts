@@ -1,6 +1,7 @@
 import { isOmnilanguage, speechLangFor } from './cards';
 import { inheritedSetting } from './deckTree';
 import type { Card, DeckSettings, Note } from './types';
+import { ASPECT_LANGUAGES, aspectOfTags, type Aspect } from './aspectTags';
 
 /**
  * The aspect check on a Russian or Polish verb's front: "Imperfective or perfective?", answered
@@ -9,9 +10,7 @@ import type { Card, DeckSettings, Note } from './types';
  * answer button, as for a skill card's drill).
  */
 
-export type Aspect = 'perfective' | 'imperfective';
-
-export const ASPECT_LANGUAGES = ['ru', 'pl'];
+export type { Aspect };
 
 /** The rating outlined after a wrong pick: Hard (2). */
 export const ASPECT_MISS_RATING = 2;
@@ -23,9 +22,7 @@ export const ASPECT_MISS_RATING = 2;
  */
 export function aspectToCheck(note: Note, card: Pick<Card, 'kind'>): Aspect | undefined {
   if (card.kind !== 'forward' || !hasAspectLanguage(note)) return undefined;
-  const tags = new Set(note.tags.map((t) => t.toLowerCase()));
-  const found = (['perfective', 'imperfective'] as const).filter((a) => tags.has(a));
-  return found.length === 1 ? found[0] : undefined;
+  return aspectOfTags(note.tags);
 }
 
 /** Whether a note is in a language whose verbs have an aspect to ask about (`ASPECT_LANGUAGES`). */

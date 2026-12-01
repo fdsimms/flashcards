@@ -72,6 +72,8 @@ describe('wordGrammar', () => {
     expect(wordGrammar(note({ KeyForms: 'perfect: hat abgeworfen', Auxiliary: 'haben' }))?.cells.map((c) => c.label)).toEqual(['perfect']);
     expect(wordGrammar(note({ KeyForms: 'past: warf ab', Auxiliary: 'haben' }))?.cells.map((c) => c.label)).toEqual(['past', 'auxiliary']);
     expect(wordGrammar(note({ AspectPartner: 'добиться' }))?.cells).toEqual([{ label: 'aspect pair', value: 'добиться' }]);
+    // A verb tagged with its aspect gives its partner the other one.
+    expect(wordGrammar({ ...note({ AspectPartner: 'jeść' }), tags: ['perfective'] })?.cells[0].aspect).toBe('imperfective');
   });
   it('takes the verb class as the pattern when no line gives one, and shows an unlabeled line whole', () => {
     expect(wordGrammar(note({ VerbClass: 'strong', KeyForms: 'warf ab' }))).toEqual({ pattern: 'strong', cells: [{ label: 'key forms', value: 'warf ab', wide: true }] });

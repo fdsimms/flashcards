@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isOmnilanguage } from '../core/cards';
-import { partnerIndex, partnerSummary, type ConfusedPair } from '../core/confusedPairs';
+import { differingSegments, partnerIndex, partnerSummary, type ConfusedPair } from '../core/confusedPairs';
 import { failureText } from '../core/failure';
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
@@ -213,7 +213,12 @@ export function ConfusedRow({ note, partners, notes, onPress }: {
       <View style={{ flex: 1 }}>
         <Text style={{ ...type.caption, color: c.textSecondary }}>Often mixed up with</Text>
         <Text style={{ ...type.callout, color: c.text }}>
-          <Text style={{ fontWeight: '600' }}>{name}</Text>
+          <Text style={{ fontWeight: '600' }}>
+            {/* What differs from the card's own word (espera|nza), underlined in the accent so color isn't the only signal. */}
+            {(differingSegments(headword(note), name) ?? [{ text: name, marked: false }]).map((s, k) => (s.marked
+              ? <Text key={k} style={{ color: c.accentInk, textDecorationLine: 'underline' }}>{s.text}</Text>
+              : <React.Fragment key={k}>{s.text}</React.Fragment>))}
+          </Text>
           {meaning ? ` · ${meaning}` : ''}
           {more}
         </Text>

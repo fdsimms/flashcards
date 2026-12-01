@@ -160,6 +160,9 @@ const light = {
   toneFalling: '#b5473f',
   toneHigh: '#b0601e',
   toneRising: '#3d7a52',
+  /** A Russian or Polish verb's aspect, as its chip and its partner's form on the answer: perfective, imperfective. Neither is a gender's or a count's color. */
+  aspectPerfective: '#6b43a3',
+  aspectImperfective: '#b0601e',
   /** A soft drop shadow under a raised surface (the review card). Near-invisible on dark, so it's heavier there. */
   shadow: '#2a2113',
   shadowOpacity: 0.08,
@@ -256,6 +259,8 @@ const dark: typeof light = {
   toneFalling: '#e0766c',
   toneHigh: '#f0984f',
   toneRising: '#6cc08a',
+  aspectPerfective: '#c4a6f0',
+  aspectImperfective: '#f0984f',
   shadow: '#000000',
   shadowOpacity: 0.45,
   flags: ['', '#ee6b63', '#f0984f', '#62bd7b', '#6ba2ec', '#e486cb', '#4cc4c4', '#a989e6'],

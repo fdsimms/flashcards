@@ -541,5 +541,25 @@ describe('cards', () => {
       const polish = renderCard(omniNote({ Language: 'Polish', Entry: 'kot', Transliteration: 'kót' }), 'forward').back.blocks;
       expect(polish.find((b) => b.tapLabel === 'Show transliteration')?.tones).toBeFalsy();
     });
+
+    it("marks a Thai word with its consonants' classes wherever it's shown, when its letters give its romanization's tones", () => {
+      const classes = [{ text: 'หน', cls: 'high' }, { text: 'ั' + 'ง' }, { text: 'ส', cls: 'high' }, { text: 'ื' + 'อ' }];
+      expect(renderCard(omniNote(), 'forward').front.blocks[0].classes).toEqual(classes);
+      expect(renderCard(omniNote({ GenerateReverse: 'y' }), 'reverse').back.blocks[0].classes).toEqual(classes);
+      // A loanword said against its spelling, and a word with no romanization, stay plain.
+      expect(renderCard(omniNote({ Entry: 'ดอลลาร์', Transliteration: 'daawn-lâa' }), 'forward').front.blocks[0].classes).toBeUndefined();
+      expect(renderCard(omniNote({ Transliteration: '' }), 'forward').front.blocks[0].classes).toBeUndefined();
+      expect(renderCard(german(), 'forward').front.blocks[0].classes).toBeUndefined();
+    });
+
+    it("marks a Russian or Polish verb's aspect as a chip, and its partner in the Grammar box with the other aspect", () => {
+      const verb = { ...omniNote({ Language: 'Russian', Entry: 'добиться', PartOfSpeech: 'verb', AspectPartner: 'добиваться', Transliteration: '' }), tags: ['perfective'] };
+      const back = renderCard(verb, 'forward').back.blocks;
+      expect(back.find((b) => b.role === 'chips')).toMatchObject({ chips: ['verb', 'perfective'], aspect: 'perfective' });
+      expect(back.find((b) => b.role === 'grammar')?.cells?.find((c) => c.label === 'aspect pair')?.aspect).toBe('imperfective');
+      // A verb tagged with no aspect, or in a language without aspect pairs, has no aspect chip.
+      expect(renderCard({ ...verb, tags: [] }, 'forward').back.blocks.find((b) => b.role === 'chips')?.chips).toEqual(['verb']);
+      expect(renderCard({ ...verb, fields: { ...verb.fields, Language: 'German' } }, 'forward').back.blocks.find((b) => b.role === 'chips')?.aspect).toBeUndefined();
+    });
   });
 });
