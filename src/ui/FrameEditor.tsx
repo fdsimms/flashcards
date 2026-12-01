@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text } from 'react-native';
 import { failureText } from '../core/failure';
-import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
+import { GRAMMAR_POINTS } from '../core/grammar';
+import { CATEGORY_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
 import type { EnglishForm } from '../tools/englishVerbs';
 import { languageOfDeck } from '../tools/skills';
 import type { WritingCheck } from '../reader/api';
@@ -16,11 +17,16 @@ const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * A frame of the owner's own (src/tools/userFrames.ts), for the deck's language: what it says in English, how the language
- * says it, the kinds of word its slot takes, its theme, and whether it asks a question. Put ___ where the word goes, in
+ * says it, the kinds of word its slot takes, its theme, whether it asks a question, and the grammar point it is practice for
+ * (with the form of the verb it takes, and whether it starts later: src/tools/grammarCards.ts). Put ___ where the word goes, in
  * both. Saved in the Anki collection with the others (`setAnkiUserFrames`), so the MCP reads it and a sync carries it; the
  * card is added with the rest of the skill cards. With an `id` it edits that frame, or removes it. The rules it checks are
  * `userFrameProblems`, the same the saved value is read with.
  */
+/** What the two Grammar pickers show when nothing is chosen. */
+const NO_POINT = 'None';
+const NO_FORM = 'As in its note';
+
 const INFLECT_LABELS: { form: EnglishForm | undefined; label: string }[] = [
   { form: undefined, label: 'As it is' },
   { form: 'participle', label: 'Past participle (eaten)' },
@@ -42,6 +48,9 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
   const [slot, setSlot] = useState<FrameCategory[]>([]);
   const [verb, setVerb] = useState(false);
   const [inflect, setInflect] = useState<EnglishForm | undefined>();
+  const [point, setPoint] = useState<string | undefined>();
+  const [form, setForm] = useState<string | undefined>();
+  const [later, setLater] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   // Claude's check of the pattern, asked on a tap. It belongs to the words it was asked about, so an edit hides it.
@@ -63,6 +72,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
         const p = mine.patterns[found.language];
         setEnglish(toTyped(mine.english)); setPattern(p ? toTyped(p.text) : ''); setRoman(p?.roman ? toTyped(p.roman) : '');
         setTheme(mine.theme); setKind(mine.kind); setSlot(mine.slot); setVerb(!!mine.verb); setInflect(mine.inflect);
+        setPoint(p?.point); setForm(p?.form); setLater(!!p?.later);
       }
     }).catch(() => { if (live) setAll(NO_USER_FRAMES); });
     return () => { live = false; };
@@ -70,14 +80,14 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
 
   const taken = useMemo(() => new Set([...FRAMES.map((f) => f.id), ...(all?.frames ?? []).map((f) => f.id)].filter((x) => x !== id)), [all, id]);
   const needsRoman = !!found && (ROMAN_LANGUAGES as string[]).includes(found.language);
-  // A form of the word the pattern asks for (a Japanese verb's te-form) and the grammar point it is practice for are set through the MCP; editing keeps them.
-  const own = found ? all?.frames.find((f) => f.id === id)?.patterns[found.language] : undefined;
-  const ownForm = own?.form;
+  // The language's grammar points, in the order they're learned, and the forms of a verb its notes have (none for most languages).
+  const points = useMemo(() => (found ? GRAMMAR_POINTS.filter((g) => g.language === found.language).sort((a, b) => (a.level ?? 0) - (b.level ?? 0)) : []), [found]);
+  const forms = found ? FORM_LABELS[found.language] ?? [] : [];
   const candidate: UserFrame | undefined = found ? {
     id: id ?? makeUserFrameId(english, taken),
     theme, english: fromTyped(english, '{}'), slot, kind,
     ...(verb ? { verb: true } : {}), ...(inflect ? { inflect } : {}),
-    patterns: { ...(all?.frames.find((f) => f.id === id)?.patterns ?? {}), [found.language]: { text: fromTyped(pattern, '_'), ...(needsRoman || roman ? { roman: fromTyped(roman, '_') } : {}), ...(ownForm ? { form: ownForm } : {}), ...(own?.point ? { point: own.point, ...(own.later ? { later: true } : {}) } : {}) } },
+    patterns: { ...(all?.frames.find((f) => f.id === id)?.patterns ?? {}), [found.language]: { text: fromTyped(pattern, '_'), ...(needsRoman || roman ? { roman: fromTyped(roman, '_') } : {}), ...(form ? { form } : {}), ...(point ? { point, ...(later ? { later: true } : {}) } : {}) } },
   } : undefined;
   const problems = candidate ? userFrameProblems(candidate, taken) : [];
 
@@ -202,6 +212,20 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
             <Section footer={<Help>How the English says the word where it goes, when the sentence needs more than the word as it is: "Have you eaten yet?" from "to eat", "I'm eating" or "It's bigger".</Help>}>
               <Select label="English says it as" options={INFLECT_LABELS.map((l) => l.label)} value={INFLECT_LABELS.find((l) => l.form === inflect)!.label} onChange={(label) => setInflect(INFLECT_LABELS.find((l) => l.label === label)!.form)} />
             </Section>
+            {points.length || forms.length ? (
+              <Section
+                title="Grammar"
+                footer={<Help>{point
+                  ? `Turn on Starts later for a negative or past sentence. It joins the card once you know the plain sentences well.${form ? ' With a verb form chosen, only verbs whose note has that form are asked.' : ''}`
+                  : points.length
+                    ? 'Choose a grammar point when this sentence is practice for it. The point gets a card in your reviews that asks its sentences, and this frame has no card of its own.'
+                    : 'With a verb form chosen, only verbs whose note has that form are asked.'}</Help>}
+              >
+                {points.length ? <Select label="Practice for" options={[NO_POINT, ...points.map((g) => g.name)]} value={points.find((g) => g.id === point)?.name ?? NO_POINT} onChange={(name) => { const chosen = points.find((g) => g.name === name)?.id; setPoint(chosen); if (!chosen) setLater(false); }} /> : null}
+                {forms.length ? <Select label="Verb form" options={[NO_FORM, ...forms]} value={form ?? NO_FORM} onChange={(label) => setForm(label === NO_FORM ? undefined : label)} /> : null}
+                {point ? <Group><SwitchRow first label="Starts later" value={later} onValueChange={setLater} /></Group> : null}
+              </Section>
+            ) : null}
             {tried && problems.length ? <ErrorNote message={`This frame can't be saved yet. ${problems.join(' ')}`} /> : null}
             {id ? <Button label="Remove frame…" variant="destructive" onPress={remove} /> : null}
           </>
