@@ -152,7 +152,7 @@ def front_key(front: str) -> str:
 
 
 # The groups whose cards have been restyled since they were first written: existing ones take the current text (the app's `UPGRADED_GROUPS`).
-UPGRADED_GROUPS = ("consonants", "vowels", "classifiers")
+UPGRADED_GROUPS = ("consonants", "vowels", "classifiers", "cases")
 
 
 def stale_notes(col: Collection, deck_name: str, language: str) -> list[tuple[Any, dict[str, Any]]]:

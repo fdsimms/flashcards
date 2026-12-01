@@ -8,6 +8,7 @@ import { Button, Group, NavRow } from './kit';
 import { SidePanel } from './SidePanel';
 import { type, useTheme } from './theme';
 import { useDeckOverview } from './useDeckOverview';
+import { useOpenOnce } from './useOpenOnce';
 
 /**
  * The deck picked on the Decks tab, beside the list on a wide screen (SidePanel.tsx): what's due
@@ -26,12 +27,13 @@ export function DeckPanel({ row, onOptions }: { /** The deck picked; none, and t
 function PickedDeck({ row, onOptions }: { row: DeckRow; onOptions: (deck: string) => void }) {
   const c = useTheme();
   const router = useRouter();
+  const study = useOpenOnce(() => router.push({ pathname: '/review', params: { deck: row.deck } }));
   const overview = useDeckOverview(row.deck, row.name);
   return (
     <SidePanel
       label="Deck"
       empty=""
-      footer={<Button label="Study" accessibilityLabel={`Study ${row.name}`} onPress={() => router.push({ pathname: '/review', params: { deck: row.deck } })} />}
+      footer={<Button label="Study" accessibilityLabel={`Study ${row.name}`} onPress={study} />}
     >
       <Text selectable style={{ ...type.cardBack, color: c.text }}>{row.name}</Text>
       <DeckFigures row={row} />

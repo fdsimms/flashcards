@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useApp } from '../../../ui/AppContext';
 import { ReadShelf } from '../../../ui/reader/ReadShelf';
+import { useOpenOnce } from '../../../ui/useOpenOnce';
 import { useWordAudio } from '../../../ui/useWordAudio';
 
 /**
@@ -10,6 +11,7 @@ import { useWordAudio } from '../../../ui/useWordAudio';
  */
 export default function ReadRoute() {
   const router = useRouter();
+  const review = useOpenOnce((deck: string) => router.push({ pathname: '/review', params: { deck } }));
   const { reader, repo } = useApp();
   const playWord = useWordAudio(repo);
   const { language: linkLanguage } = useLocalSearchParams<{ language?: string }>();
@@ -37,7 +39,7 @@ export default function ReadRoute() {
       onStories={() => router.push('/read-stories')}
       onWords={() => router.push('/read-words')}
       onLanguage={() => { api.settings().then(reader.setSettings, () => undefined); }}
-      onReview={(deck) => router.push({ pathname: '/review', params: { deck } })}
+      onReview={review}
       onListenAgain={([first, ...rest]) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: first, listen: rest }) } })}
     />
   );

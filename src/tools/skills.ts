@@ -740,10 +740,12 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
       const cases = CASE_LANGUAGES[language];
       if (!cases) continue;
       for (const g of cases.governors) {
+        // The rule is "przez takes the accusative." and then, where there are any, "So do na, za.": the second is a quiet line.
+        const [head, ...also] = caseRule(cases, g).split(/(?<=\.) /);
         drafts.push({
           fields: {
-            Front: `<div style="font-size:40px"><b>${esc(governorId(g))}</b></div><div>${esc(g.meaning)}</div><div>Which case comes after it?</div>`,
-            Back: `<div><b>${esc(caseName(g.case))}</b></div><div>${esc(caseRule(cases, g))}</div>`,
+            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div><div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(g.meaning)}</div>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
+            Back: `${pill(caseName(g.case))}<div style="margin-top:10px">${esc(head)}</div>${also.length ? quiet(esc(also.join(' ')), 'font-size:1em;') : ''}`,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::cases`, lang],
           suspended: false,
@@ -771,7 +773,7 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
  * rewritten to the current text (`skillUpgrades`), found by `skillFrontKey`, which is why restyling a front
  * doesn't add the card a second time.
  */
-export const UPGRADED_GROUPS: SkillGroup[] = ['consonants', 'vowels', 'classifiers'];
+export const UPGRADED_GROUPS: SkillGroup[] = ['consonants', 'vowels', 'classifiers', 'cases'];
 
 /**
  * The skill notes in `notes` of an upgraded group whose text is out of date, each with the fields it

@@ -73,6 +73,42 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'have-done': { text: '_แล้ว', roman: '_ láaeo', point: 'th.already' },
   'ever': { text: 'เคย_ไหม', roman: 'khəəi _ mǎi', point: 'th.ever', later: true },
   'or-not': { text: '_หรือเปล่า', roman: '_ rǔue-plàao', point: 'th.yes_no' },
+  // Feelings. Each is the feeling word with its object straight after it, as in the deck's own เป็นห่วง and คิดถึง;
+  // ภูมิใจ takes ใน and ชิน takes กับ. Hand-written from standard usage and not checked against a live source.
+  'proud-of': { text: 'ภูมิใจใน_', roman: 'phuum-jai nai _' },
+  'angry-at': { text: 'โกรธ_', roman: 'gròot _' },
+  'jealous-of': { text: 'อิจฉา_', roman: 'ìt-chǎa _' },
+  'trust': { text: 'ไว้ใจ_', roman: 'wái-jai _' },
+  'sorry-for': { text: 'สงสาร_', roman: 'sǒng-sǎan _' },
+  'annoyed-by': { text: 'รำคาญ_', roman: 'ram-khaan _' },
+  'afraid-of': { text: 'กลัว_', roman: 'glua _' },
+  'hate': { text: 'เกลียด_', roman: 'glìat _' },
+  'dont-like': { text: 'ไม่ชอบ_', roman: 'mâi châawp _' },
+  'sick-of': { text: 'เบื่อ_', roman: 'bùea _' },
+  'interested-in': { text: 'สนใจ_', roman: 'sǒn-jai _' },
+  // ติดกาแฟ, ติดเกม: "stuck on" it.
+  'hooked-on': { text: 'ติด_', roman: 'dtìt _' },
+  'accustomed-to': { text: 'ชินกับ_', roman: 'chin gàp _' },
+  // กิน is said of a drink as well in everyday speech (กินน้ำ).
+  'craving': { text: 'อยากกิน_', roman: 'yàak gin _' },
+  // "Don't dare to": the everyday way to say fear holds you back.
+  'afraid-to': { text: 'ไม่กล้า_', roman: 'mâi glâa _' },
+  'afraid-ill': { text: 'กลัวจะ_', roman: 'glua jà _' },
+  'too-lazy': { text: 'ขี้เกียจ_', roman: 'khîi-gìat _' },
+  // As in the deck's ยินดีที่ได้รู้จัก: ที่ได้ before the verb is "that I got to".
+  'glad-to': { text: 'ดีใจที่ได้_', roman: 'dii-jai thîi dâai _' },
+  'thanks-for': { text: 'ขอบคุณที่_', roman: 'khàawp-khun thîi _' },
+  // A feeling word is said bare, with no "to be": เหนื่อยมาก, ไม่หิวแล้ว, and เผ็ดนิดหน่อย in the deck for "a little".
+  'feel': { text: 'รู้สึก_', roman: 'rúu-sùek _' },
+  'very': { text: '_มาก', roman: '_ mâak' },
+  'a-little': { text: '_นิดหน่อย', roman: '_ nít-nàwi' },
+  'not-feeling': { text: 'ไม่_', roman: 'mâi _' },
+  'no-longer': { text: 'ไม่_แล้ว', roman: 'mâi _ láaeo' },
+  'starting-to': { text: 'เริ่ม_แล้ว', roman: 'rə̂əm _ láaeo' },
+  'you-look': { text: 'ดู_', roman: 'duu _' },
+  'are-you': { text: '_ไหม', roman: '_ mǎi' },
+  'still-feeling': { text: 'ยัง_อยู่ไหม', roman: 'yang _ yùu mǎi' },
+  'why-are-you': { text: 'ทำไม_', roman: 'tham-mai _' },
 };
 
 /** The endings of the Thai polite-ending setting (Settings, Lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */

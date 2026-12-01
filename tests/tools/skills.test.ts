@@ -423,6 +423,7 @@ describe('dates and money drills', () => {
     expect(cases.length).toBeGreaterThan(10);
     expect(new Set(cases.map((d) => d.fields.Front)).size).toBe(cases.length);
     expect(cases[0].fields.Back).toContain('takes the');
+    expect(cases[0].fields.Front).toContain('Which case does it take?');
     expect(skillDrafts('th', 'Thai', ['cases'])).toEqual([]);
   });
 

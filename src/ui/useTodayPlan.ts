@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
+import { OPEN_AGAIN_MS } from '../core/tapGuard';
 import { activeFocus, focusDrill, studyWeekStart, weekKey } from '../core/week';
 import { listenMinutes } from '../core/listenWords';
 import { ApiError, type Language, type Shelf } from '../reader/api';
@@ -26,7 +27,7 @@ import { useStudyDay } from './useStudyDay';
 import { useWeekState } from './weekStorage';
 
 /** How long after one tap on an item another one is taken as the same tap. */
-const OPEN_GAP_MS = 1000;
+const OPEN_GAP_MS = OPEN_AGAIN_MS;
 
 /**
  * Today's plan (src/tools/plan.ts) for the Today tab and the end of a review: the language to plan in,
