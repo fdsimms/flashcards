@@ -160,6 +160,12 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'i-did', theme: 'grammar', english: 'I {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'past' },
   { id: 'i-have', theme: 'grammar', english: 'I have {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   { id: 'i-had', theme: 'grammar', english: 'I had {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  // A point that needs two clauses keeps one slot: the other clause is fixed, so the sentence stays short and only the point's own half changes.
+  { id: 'if-tell', theme: 'grammar', english: "If I {}, I'll tell you.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'if-understand', theme: 'grammar', english: "If you {}, you'll understand.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'make-him', theme: 'grammar', english: "I'll make him {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'because-its', theme: 'grammar', english: "Because it's {}.", slot: ['quality'], kind: 'statement' },
+  { id: 'because-must', theme: 'grammar', english: "I'm staying because I have to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
@@ -233,7 +239,7 @@ export const GAP = '_';
  * The forms of a word a pattern can ask for, by the label an Omnilanguage verb note's Forms field gives them
  * ("te-form · plain: 食べて / たべて"). Only Japanese verbs carry them; a word without the form is not offered to the pattern.
  */
-export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'desire · negative', 'desire · past'] as const;
+export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'conditional · たら', 'conditional · ば', 'causative · plain', 'desire · negative', 'desire · past', 'causative · polite'] as const;
 
 /** A verb's past participle, the form its perfect is made with (j'ai parlé, jeg har spist, ich habe gesagt). */
 const PERFECT_FORM = 'perfect · participle';
@@ -263,6 +269,8 @@ export const FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
 export const DERIVED_FORMS: Readonly<Record<string, { from: string; drop: string; add: string }>> = {
   'desire · negative': { from: 'desire · plain', drop: 'い', add: 'くない' },
   'desire · past': { from: 'desire · plain', drop: 'い', add: 'かった' },
+  // Every causative is a る verb (食べさせる, 行かせる), so its polite form is made the same way for all.
+  'causative · polite': { from: 'causative · plain', drop: 'る', add: 'ます' },
 };
 
 /** `forms` with each derived form `wanted` asks for added, where the form it is made from is there and ends as expected. */
