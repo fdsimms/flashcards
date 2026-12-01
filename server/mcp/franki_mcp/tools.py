@@ -1174,12 +1174,18 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         decide how soon a new card, a released reverse card included, comes up. `new_weights_ready` is
         what the monthly check found and Franki is waiting to be told about (the user applies them or
         keeps the current ones in Franki, or here with set_fsrs_settings), and `last_weights_change`
-        the weights before and after the latest change, with when (seconds since 1970)."""
+        the weights before and after the latest change, with when (seconds since 1970). A frequency
+        tier (Tier 1, 2, 3) has a preset of its own for retention and limits but takes its FSRS
+        parameters from its parent deck: `params_follow_deck` names that deck, so optimize and set
+        the parameters there. On a parent, `tier_decks_following_it` lists the tiers that take
+        its parameters."""
 
         def run(col: Collection) -> dict[str, Any]:
             conf, sharing = _preset(col, deck)
             auto = fsrs.read_auto(col).get(str(conf["id"]), {})
+            parent = fsrs.tier_parent(col, deck)
             return {
+                **({"params_follow_deck": parent} if parent else {"tier_decks_following_it": fsrs.tier_decks(col, conf)}),
                 "new_weights_ready": auto.get("ready"), "last_weights_change": auto.get("last"),
                 "new_per_day_set_by_daily_goal": _goal_set_limits(col, sharing),
                 "preset": conf["name"], "decks_sharing_it": sharing, "fsrs_enabled": bool(col.get_config("fsrs", False)),
@@ -1452,7 +1458,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         (log loss and RMSE, lower is better); saves them only with apply=true, as Anki's deck options
         do: every card's memory state is worked out again, and with reschedule each review card gets
         a new due date (ask the user first). Needs a few hundred reviews to be worth it; Anki keeps
-        the current ones when it can't do better."""
+        the current ones when it can't do better. Give the parent deck, not a Tier 1/2/3 subdeck: the
+        history it reads includes its tiers' reviews, and `tier_decks_following_it` lists the tiers
+        that take the parameters when they are applied. To compare presets or decks without
+        changing anything, see fsrs_overview and fsrs_deck_fit."""
 
         def run(col: Collection) -> dict[str, Any]:
             try:
@@ -1467,6 +1476,30 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return out
 
         return await cm.write(run) if apply else await cm.read(run)
+
+    @server.tool(annotations=READ)
+    async def fsrs_overview(optimize: bool = False) -> list[dict[str, Any]]:
+        """Every FSRS preset a deck uses, worst fit first: the decks on it (its frequency tiers
+        follow it, listed apart), how many reviews its history has (`enough_reviews` is Anki's
+        suggested 1,000; a fit on fewer is noise), desired retention and how well its weights fit
+        that history (log loss and RMSE in percent, lower is better). With optimize=true each row
+        also has `new_fit`, what Anki's optimizer would reach, which is slower. Saves nothing; to
+        apply new weights use optimize_fsrs on the parent deck. To see which deck on a preset fits
+        worse than the rest, use fsrs_deck_fit."""
+        return await cm.read(lambda col: fsrs.overview(col, optimize))
+
+    @server.tool(annotations=READ)
+    async def fsrs_deck_fit(deck: str, optimize: bool = False) -> dict[str, Any]:
+        """How well a deck's preset weights fit this deck's own reviews (its subdecks included),
+        beside how they fit the whole preset: a deck whose `deck_fit` is clearly worse than
+        `preset_fit` is the one pulling the shared weights off. With optimize=true also `own_fit`,
+        the fit of weights worked out from this deck's reviews alone, which is what a preset of its
+        own would reach (it flatters a deck with few reviews, since the weights are scored on the
+        reviews they were fitted to). Saves nothing and moves no deck."""
+        try:
+            return await cm.read(lambda col: fsrs.deck_fit(col, deck, optimize))
+        except fsrs.FsrsRefused as e:
+            raise ToolError(str(e)) from e
 
     # ---- media and sync ----
 
