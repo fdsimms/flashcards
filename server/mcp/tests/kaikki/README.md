@@ -16,3 +16,4 @@ More verb pages, for the languages added later and for reflexives: desplomar (Sp
 pronoun joined on), обожать and добиться (Russian, one of each aspect, with stress marks and dated spellings), se souvenir
 (whose forms come with their pronoun), habituer (for s'habituer, which has no page), falloir (dashes for the persons it lacks),
 erholen and zusammenreimen (German reflexives, the second dative), skynde (Norwegian) and είμαι (its past is tagged informal).
+mieć, iść and wypić are Polish verbs UniMorph lacks, without their conditional: the page tags only the third person, and wypić is perfective.

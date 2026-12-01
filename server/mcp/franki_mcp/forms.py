@@ -38,10 +38,12 @@ kaikki).
 A verb UniMorph lacks has the same fallback in French, German, Greek and Norwegian (`Language.kaikki_verbs`):
 UniMorph's French has no manger, lire or prendre, and its Greek about a thousand verbs. Each
 language's reader turns the page's conjugation table into the forms UniMorph would have had, so the
-lines come out the same either way. Greek's future, subjunctive, perfect and pluperfect are written
+lines come out the same either way. Polish's tables on kaikki leave out the first and second person
+(mam and masz are both "present, singular"), so `_kaikki_polish` reads them by their order, which is
+always first person then second, and gives a verb up when its table isn't in that shape. Greek's future, subjunctive, perfect and pluperfect are written
 out as UniMorph writes them (θα γράψω, να γράψω, έχω γράψει, είχα γράψει) from the two forms the page
-gives them by; a Greek verb the page lists in the passive (ντύνομαι) is read from its active verb's page. Not Polish, whose verb tables on kaikki leave out the person (czekam and czekasz are
-both "present, singular"). Spanish and Russian have it too (Russian's stress marks taken off).
+gives them by; a Greek verb the page lists in the passive (ντύνομαι) is read from its active verb's page. Spanish, Russian
+(its stress marks taken off) and Polish have it too.
 
 A reflexive verb is looked up as its base verb with the pronoun put back: Spanish (me vengo), Polish
 (czeszę się), French (me souviens, m'habitue, m'en tire), German (erinnere mich, stelle mir vor for the
@@ -234,6 +236,46 @@ def _kaikki_spanish(forms: list[tuple[str, set[str]]]) -> Forms:
         if tense:
             out.append((form, frozenset({"V", *tense, *person})))
     return out
+
+
+POLISH_PAST = {"masculine": ("SG", "MASC"), "feminine": ("SG", "FEM"), "virile": ("PL", "MASC", "HUM"), "nonvirile": ("PL",)}
+# What each first and second person form ends in, as a check that the table was in the order it is read in.
+POLISH_ENDINGS = {("PRS", "2", "SG"): ("sz", "ś"), ("PRS", "1", "PL"): ("my",), ("PRS", "2", "PL"): ("cie",),
+                  ("PST", "1", "SG"): ("em", "am"), ("PST", "2", "SG"): ("eś", "aś"), ("PST", "1", "PL"): ("śmy",), ("PST", "2", "PL"): ("ście",)}
+
+
+def _kaikki_polish(forms: list[tuple[str, set[str]]]) -> Forms:
+    """
+    A Polish verb's kaikki table as UniMorph's forms: the present, and the past by gender. The table tags only the
+    third person, so the others are read by their order: of the two forms a cell has left, the first is the first
+    person and the second the second (mam, masz; miałem, miałeś). A table where a cell has some other number of
+    them, or where a form doesn't end as its person does, gives nothing: better an empty field than a wrong person.
+    A perfective verb's wypiję is its future, which the Forms field has no line for, as with UniMorph's.
+    """
+    out: Forms = []
+    seen: dict[tuple[str, ...], int] = {}
+    for form, tags in forms:
+        if tags & {"impersonal", "conditional", "imperative", "future", "infinitive", "participle", "neuter"} or form.startswith("-"):
+            continue
+        if "present" in tags:
+            cell: tuple[str, ...] = ("PRS", "SG" if "singular" in tags else "PL")
+        elif "past" in tags:
+            gender = [v for k, v in POLISH_PAST.items() if k in tags]
+            if len(gender) != 1:
+                continue
+            cell = ("PST", *gender[0])
+        else:
+            continue
+        if "third-person" in tags:
+            person = "3"
+        else:
+            seen[cell] = seen.get(cell, 0) + 1
+            person = str(seen[cell])
+            endings = POLISH_ENDINGS.get((cell[0], person, cell[1]))
+            if seen[cell] > 2 or (endings and not form.split(" ")[0].endswith(endings)):
+                return []
+        out.append((form, frozenset({"V", person, *cell})))
+    return out if all(n == 2 for n in seen.values()) else []
 
 
 RUSSIAN_GENDERS = {"masculine": "MASC", "feminine": "FEM", "neuter": "NEUT"}
@@ -472,7 +514,8 @@ TABLES: dict[str, Language] = {
             Row.of("oni", "V;PST;3;PL;MASC;HUM"), Row.of("one", "V;PST;3;PL"),
         )),
     ), noun_tables=_cases(POLISH_CASES),
-        determiners=frozenset({"ten", "ta", "to", "te", "ci"}), plural_determiners=frozenset({"te", "ci"}), kaikki="Polish"),
+        determiners=frozenset({"ten", "ta", "to", "te", "ci"}), plural_determiners=frozenset({"te", "ci"}), kaikki="Polish",
+        kaikki_verbs=("Polish", _kaikki_polish)),
     "russian": Language("rus", tables=(
         _persons("present", "PRS", SLAVIC_PERSONS_RU),
         Table("past", (
@@ -1094,7 +1137,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         written: show the user the lines first. A line already in a field is never changed. A verb filled before its
         language's table gained a tense (Spanish's participle and gerund, Greek's perfect) gets that tense's lines added
         after the ones it has (`added`), as long as the field still holds most of its table.
-        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are verbs, except Polish ones. Words neither has come back in not_found and are left empty. Fill those only if
+        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are verbs. Words neither has come back in not_found and are left empty. Fill those only if
         the user asks: write the Forms field with update_notes in exactly the same lines (the same
         tenses and labels as the filled ones, `table` gives them), and add the tag forms-unverified."""
         if not 1 <= limit <= MAX_PER_CALL:

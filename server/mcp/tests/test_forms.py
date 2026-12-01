@@ -389,6 +389,29 @@ def test_a_norwegian_reflexive_gets_seg_after_each_form(tmp_path):
     assert planned_lines(tmp_path, "skynde seg", "norwegian") == ["present · jeg: skynder seg", "past · jeg: skyndet seg", "perfect · participle: skyndet seg"]
 
 
+def test_a_polish_verb_from_kaikki_gets_its_persons_from_the_tables_order(tmp_path):
+    # The page tags only the third person: mam and masz are both "present, singular", first person first.
+    assert planned_lines(tmp_path, "mieć", "polish") == [
+        "present · ja: mam", "present · ty: masz", "present · on: ma", "present · my: mamy", "present · wy: macie", "present · oni: mają",
+        "past · ja (m): miałem", "past · ja (f): miałam", "past · on: miał", "past · ona: miała", "past · oni: mieli", "past · one: miały"]
+    lines = planned_lines(tmp_path, "iść", "polish")
+    assert "present · ty: idziesz" in lines and "past · ja (m): szedłem" in lines and "past · ja (f): szłam" in lines and "past · oni: szli" in lines
+    # A perfective verb's wypiję is its future, which has no line: the past only, as UniMorph's perfective verbs have.
+    assert planned_lines(tmp_path, "wypić", "polish") == [
+        "past · ja (m): wypiłem", "past · ja (f): wypiłam", "past · on: wypił", "past · ona: wypiła", "past · oni: wypili", "past · one: wypiły"]
+
+
+def test_a_polish_table_in_another_shape_gives_nothing():
+    cell = lambda form, *tags: (form, set(tags))  # noqa: E731
+    table = [cell("mam", "present", "singular"), cell("masz", "present", "singular"), cell("ma", "present", "singular", "third-person"),
+             cell("mamy", "present", "plural"), cell("macie", "present", "plural"), cell("mają", "present", "plural", "third-person")]
+    assert len(forms._kaikki_polish(table)) == 6
+    # A cell with a third form, or with its two the other way round, can't be told apart by order.
+    assert forms._kaikki_polish([*table, cell("mamż", "present", "singular")]) == []
+    assert forms._kaikki_polish([table[1], table[0], *table[2:]]) == []
+    assert forms._kaikki_polish(table[1:]) == []
+
+
 def test_a_norwegian_verb_from_kaikki_takes_the_et_past():
     assert kaikki_verb_lines("norwegian", "å vente", "vente") == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet"]
 
@@ -397,12 +420,11 @@ def test_the_plan_reads_a_verb_unimorph_lacks_from_kaikki_and_leaves_the_rest_no
     files = Files()
     u = forms.UniMorph(tmp_path, fetch=files)
     candidates = [forms.Candidate(1, "manger", "french"), forms.Candidate(2, "inventer de", "french"),
-                  # Polish has no fallback for verbs: nothing is asked for.
                   forms.Candidate(3, "inventować", "polish")]
     planned = forms.plan(forms.Survey(candidates, {}), u, None)
     assert [(p.word, len(p.lines)) for p in planned.filled] == [("manger", 31)]
     assert planned.not_found == ["inventer de", "inventować"]
-    assert sorted(urllib.parse.unquote(url.rsplit("/", 1)[1]) for url in files.fetched if "kaikki.org" in url) == ["inventer.jsonl", "manger.jsonl"]
+    assert sorted(urllib.parse.unquote(url.rsplit("/", 1)[1]) for url in files.fetched if "kaikki.org" in url) == ["inventer.jsonl", "inventować.jsonl", "manger.jsonl"]
 
 
 def test_a_filled_verb_gains_a_group_from_kaikki_when_unimorph_lacks_the_verb(tmp_path):
