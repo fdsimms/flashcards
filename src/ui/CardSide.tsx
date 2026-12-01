@@ -160,24 +160,27 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
   // The hidden lines that follow one another outside an example (transliteration, pronunciation, reading) share
   // one row of icon buttons, which comes ahead of the run; `bars` holds those groups. Each line keeps its own group
   // after it, drawn only while it is open.
+  // Furigana over the word already shows the reading, so the reading line with its pitch accent drawn needs no tap.
+  const furiganaShown = !!furigana && !!wordRuns;
+  const behindTap = (b: Block) => !!b.tapLabel && !(b.role === 'reading' && furiganaShown);
   const { groups, bars } = useMemo(() => {
     const out: Item[][] = [];
     const bars = new Set<Item[]>();
     let bar: Item[] | null = null;
     side.blocks.forEach((b, i) => {
-      // Furigana over the word says what the reading line would.
-      if (b.role === 'reading' && furigana && wordRuns) return;
+      // Furigana over the word says what the reading line would, unless the line shows the pitch accent too.
+      if (b.role === 'reading' && furiganaShown && !b.pitch) return;
       const last = out[out.length - 1];
       // A note's second example starts its own box.
       if (isExample(b) && last && isExample(last[0].b) && !(b.role === 'example' && last.some((it) => it.b.role === 'example'))) { last.push({ b, i }); return; }
-      if (b.tapLabel && !isExample(b) && !showHints) {
+      if (behindTap(b) && !isExample(b) && !showHints) {
         if (!bar) { bar = []; bars.add(bar); out.push(bar); }
         bar.push({ b, i });
       } else bar = null;
       out.push([{ b, i }]);
     });
     return { groups: out, bars };
-  }, [side.blocks, furigana, wordRuns, showHints]);
+  }, [side.blocks, furiganaShown, showHints]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A block that shows a whole note field, with its edit icon when the card lets it be edited.
   const editable = (b: Block, node: React.ReactElement) => (b.field && onEditField
@@ -243,7 +246,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
     <View style={{ gap: space.l }}>
       {groups.map((group) => {
         const first = group[0];
-        const hidden = (it: Item) => !!it.b.tapLabel && !showHints && !shownHints.has(it.i);
+        const hidden = (it: Item) => behindTap(it.b) && !showHints && !shownHints.has(it.i);
 
         if (isExample(first.b)) {
           const sentenceBlock = group.find((it) => it.b.role === 'example')?.b;
