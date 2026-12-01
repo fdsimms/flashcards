@@ -8,6 +8,10 @@ here rather than a neighbor's IPA. Russian, Polish and Thai have entries for nea
 the other languages mostly have the lemmas, so a form there is found only when it has its own
 entry.
 
+English's table is General American where an entry says which accent a pronunciation is, else
+one with no accent named, else British (scripts/build_ipa.py, `pick_english`); a word Wiktionary
+gives only in another accent has none here.
+
 Where a word has more than one entry (a homograph) the table keeps the first that has IPA. Only
 this looks a word up: the popup shows what it finds, and where it came from (`SOURCE_WIKTIONARY`,
 or Japanese's `SOURCE_RULES`), so the app can say so. Nothing here grades or writes anything.
@@ -53,7 +57,7 @@ ATTRIBUTION = "Pronunciations from Wiktionary, under CC BY-SA 4.0."
 
 @cache
 def table(code: str) -> dict[str, str]:
-    """A language's words and their IPA, or none for a language with no table (Japanese, English)."""
+    """A language's words and their IPA, or none for a language with no table (Japanese, Toki Pona)."""
     path = _DATA / f"{code}.tsv.gz"
     if not path.exists():
         return {}

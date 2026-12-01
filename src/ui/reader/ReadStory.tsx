@@ -8,7 +8,7 @@ import { saidAs } from '../../reader/wordAudio';
 import type { EpisodeOrder } from '../../reader/prefs';
 import { MakingSteps } from '../MakingCard';
 import { textSteps } from '../../reader/making';
-import { episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyPlace, type EpisodeRow } from '../../reader/stories';
+import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyPlace, type EpisodeRow } from '../../reader/stories';
 import { loadSeasonChoices, prefs, savePrefs, saveSeasonChoices } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { Button, Divider, ErrorNote, Group, Icon, Screen, SectionTitle } from '../kit';
@@ -22,6 +22,7 @@ import { StorySoFar } from './ReadStorySoFar';
 import { ReadStoryCharacters } from './ReadStoryCharacters';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { HoverPressable } from '../hover';
+import { useQueueMenu } from '../useQueueMenu';
 
 // While its next episode is being written, check back this often.
 const POLL_MS = 10_000;
@@ -48,6 +49,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
   const [refreshing, setRefreshing] = useState(false);
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const tint = useCoverTint(`story:${storyId}`);
+  const queueMenu = useQueueMenu();
   const [order, setOrder] = useState<EpisodeOrder>(() => prefs().episodeOrder);
   // The seasons the reader opened or closed; the rest follow the default (the latest is open).
   const [chosen, setChosen] = useState<Record<number, boolean>>({});
@@ -163,6 +165,11 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
 
             {(() => {
               const sections = episodeSections(story, read);
+              // An episode's touch and hold: Up Next's Play Now, Play Next and Play Later (useQueueMenu).
+              const queueFor = (row: EpisodeRow) => {
+                const item = episodeItem(row, story, language);
+                return item ? () => queueMenu(item) : undefined;
+              };
               const fold = seasonsFold(sections);
               return orderSections(sections, order).map((section) => {
                 const title = section.season > 0 ? `Season ${section.season}` : 'Episodes';
@@ -177,7 +184,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
                     {fold ? <ReadSeasonHeader title={title} summary={seasonSummary(section)} open={open} onToggle={toggle} /> : <SectionTitle>{title}</SectionTitle>}
                     {open ? (
                       <Group>
-                        {section.rows.map((row, i) => <EpisodeLine key={row.episode} row={row} first={i === 0} onOpen={onOpen} onReadAgain={onReadAgain} />)}
+                        {section.rows.map((row, i) => <EpisodeLine key={row.episode} row={row} first={i === 0} onOpen={onOpen} onReadAgain={onReadAgain} onQueue={queueFor(row)} />)}
                       </Group>
                     ) : null}
                   </View>
@@ -206,7 +213,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
   );
 }
 
-function EpisodeLine({ row, first, onOpen, onReadAgain }: { row: EpisodeRow; first: boolean; onOpen: (textId: number) => void; onReadAgain: (text: PastText) => void }) {
+function EpisodeLine({ row, first, onOpen, onReadAgain, onQueue }: { row: EpisodeRow; first: boolean; onOpen: (textId: number) => void; onReadAgain: (text: PastText) => void; onQueue?: () => void }) {
   const c = useTheme();
   const ready = row.kind === 'next' && row.ready;
   const tappable = row.kind === 'read' || row.textId !== null;
@@ -220,6 +227,7 @@ function EpisodeLine({ row, first, onOpen, onReadAgain }: { row: EpisodeRow; fir
         if (row.kind === 'read') onReadAgain(row.text);
         else if (row.textId !== null) onOpen(row.textId);
       }}
+      onLongPress={onQueue}
       accessibilityRole="button"
       accessibilityState={{ disabled: !tappable }}
       accessibilityLabel={`Episode ${row.episode}. ${row.title}. ${detail}`}

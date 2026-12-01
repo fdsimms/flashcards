@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PastText, ShelfText, StoryListItem } from '../../src/reader/api';
-import { episodeSections, storyWriting, orderSections, parseSeasonChoices, seasonOpen, seasonsFold, seasonSummary, storyNext, storyPlace } from '../../src/reader/stories';
+import { episodeItem, episodeSections, storyWriting, orderSections, parseSeasonChoices, seasonOpen, seasonsFold, seasonSummary, storyNext, storyPlace } from '../../src/reader/stories';
 
 const episode = (n: number): ShelfText => ({
   id: 10 + n, title: 'Le zoo', topic: 'Night at the Zoo', topic_id: 1, form: 'story', lines: 12,
@@ -47,6 +47,16 @@ describe("a story's page", () => {
     expect(only.rows[1]).toMatchObject({ kind: 'next', title: 'Episode 2', textId: null, status: 'Writing episode 2', ready: false, stage: null });
     expect(episodeSections(story({ read: 1, writing: true, stage: 'recording' }), [past(1)])[0].rows[1]).toMatchObject({ stage: 'recording' });
     expect(episodeSections(story({ running: false, read: 1 }), [past(1)])[0].rows.map((r) => r.kind)).toEqual(['read']);
+  });
+
+  it('gives Up Next an episode read before as a past text, and the one waiting as a shelf text', () => {
+    const running = story({ read: 1, next: episode(2) });
+    const [read, next] = episodeSections(running, [past(1)])[0].rows;
+    expect(episodeItem(read, running, 'fr')).toEqual({ kind: 'text', textId: 101, title: 'Titre 1', language: 'fr', form: 'story', from: 'past', past: past(1) });
+    expect(episodeItem(next, running, 'fr')).toEqual({ kind: 'text', textId: 12, title: 'Le zoo', language: 'fr', form: 'story', lines: 12, from: 'shelf' });
+    // Not written yet: nothing to play.
+    const writing = story({ read: 1, writing: true });
+    expect(episodeItem(episodeSections(writing, [past(1)])[0].rows[1], writing, 'fr')).toBeNull();
   });
 
   it('keeps every episode in one list from a server older than seasons', () => {
