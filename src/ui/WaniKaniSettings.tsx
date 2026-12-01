@@ -10,12 +10,12 @@ import { useKeyboardScroll } from './useKeyboardScroll';
 
 /**
  * Turning WaniKani on (its API token) or off, and its options: how answers are given, lessons a
- * day, and production cards. Like Read & Listen it's off until set up here, since it uses the
+ * day, and the hand-off at Guru. Like Read & Listen it's off until set up here, since it uses the
  * network (CLAUDE.md, Data flow).
  */
 export function WaniKaniSettings({ wanikani, decks }: {
   wanikani: WaniKaniState;
-  /** The Anki decks production cards can go in. */
+  /** The Anki decks handed-off words can go in. */
   decks: string[];
 }) {
   const c = useTheme();
@@ -69,7 +69,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
       : '';
     Alert.alert(
       'Turn off WaniKani?',
-      `Franki forgets your API token on this iPhone. Production cards already made stay in your deck.${unsentLine}`,
+      `Franki forgets your API token on this iPhone. Notes for words already handed off stay in your deck.${unsentLine}`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Turn off', style: 'destructive', onPress: wanikani.signOut },
@@ -79,7 +79,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
 
   const chooseDeck = () => {
     const options = [...decks, 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Deck for production cards', options, cancelButtonIndex: decks.length }, (i) => {
+    ActionSheetIOS.showActionSheetWithOptions({ title: 'Deck for handed-off words', options, cancelButtonIndex: decks.length }, (i) => {
       if (i < decks.length) setPrefs({ productionDeck: decks[i] });
     });
   };
@@ -226,17 +226,14 @@ export function WaniKaniSettings({ wanikani, decks }: {
         ) : null}
 
         <Section
-          title="Production cards"
+          title="Hand off to Franki"
           footer={(
             <>
               {prefs.production && !wanikani.productionDeck ? (
-                <Help>Choose the deck production cards go in. They're Omnilanguage notes with only the Reverse card.</Help>
+                <Help>Choose the deck handed-off words go in.</Help>
               ) : null}
-              {prefs.production && wanikani.production.skipped?.length ? (
-                <Help>{`No card was made for ${wanikani.production.skipped.join(', ')}, because a note with the same Entry is already in that deck.`}</Help>
-              ) : null}
-              {prefs.production && wanikani.production.waiting ? (
-                <Help>{`${wanikani.production.waiting} more ${wanikani.production.waiting === 1 ? 'word is' : 'words are'} waiting. Franki makes ${PRODUCTION_BATCH} at a time, each time it checks WaniKani.`}</Help>
+              {prefs.production && wanikani.production.waiting && !wanikani.production.refused ? (
+                <Help>{`${wanikani.production.waiting} more ${wanikani.production.waiting === 1 ? 'word is' : 'words are'} waiting. Franki sends up to ${PRODUCTION_BATCH} to the note queue at a time, and more once you've saved those.`}</Help>
               ) : null}
             </>
           )}
@@ -244,8 +241,8 @@ export function WaniKaniSettings({ wanikani, decks }: {
           <Group>
             <SwitchRow
               first
-              label="Make production cards"
-              hint="When a word reaches Guru, it gets an English to Japanese card in your Anki deck, with WaniKani's recording. They're scheduled like your other cards, not by WaniKani."
+              label="Hand off words at Guru"
+              hint="When a word reaches Guru, Claude fills in a note for it in the note queue, with WaniKani's reading and recording. Once you save the note and study its first card, Franki schedules the word and it stops coming up in WaniKani reviews. Answering it in Franki also answers its WaniKani review. Radicals stop coming up once they reach Guru."
               value={prefs.production}
               onValueChange={(production) => setPrefs({ production })}
             />
@@ -253,7 +250,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
               <NavRow label="Deck" detail={wanikani.productionDeck ?? 'Choose a deck'} onPress={chooseDeck} />
             ) : null}
           </Group>
-          {prefs.production && wanikani.production.refused ? <ErrorNote message={`Couldn't make production cards. ${wanikani.production.refused}`} /> : null}
+          {prefs.production && wanikani.production.refused ? <ErrorNote message={`Couldn't hand off words at Guru. ${wanikani.production.refused}`} /> : null}
         </Section>
       </ScrollView>
     </Screen>

@@ -26,10 +26,34 @@ class HeardIn(BaseModel):
     tag: str = Field(default="", max_length=200, pattern=r"^\S*$")
 
 
+# The fields a WaniKani word can bring with it (production.ts's `productionFields`): what WaniKani
+# already says about the word, kept over Claude's. Anything else (which cards to make) is Claude's.
+WANIKANI_GIVEN = frozenset(
+    {
+        "Meaning",
+        "KanaReading",
+        "Context",
+        "ContextTranslation",
+        "ContextLabels",
+        "PartOfSpeech",
+        "VerbClass",
+        "Audio",
+    }
+)
+
+
+class WaniKaniIn(BaseModel):
+    """A word handed off from WaniKani at Guru (store.QueuedWaniKani)."""
+
+    subject_id: int = Field(ge=1)
+    given: dict[str, str] = Field(default_factory=dict, max_length=len(WANIKANI_GIVEN))
+
+
 class QueuedEntry(BaseModel):
     entry: str = Field(min_length=1, max_length=200)
     meaning: str = Field(default="", max_length=300)
     heard: HeardIn | None = None
+    wanikani: WaniKaniIn | None = None
 
 
 class NoteQueueIn(BaseModel):
@@ -112,6 +136,9 @@ def router(ctx: AppContext) -> APIRouter:
                     }
                     if n.heard
                     else None,
+                    "wanikani_id": n.wanikani.subject_id if n.wanikani else None,
+                    "keep": n.keep,
+                    "keep_reason": n.keep_reason,
                 }
                 for n in store.queued_notes(engine.conn)
             ],
@@ -133,7 +160,10 @@ def router(ctx: AppContext) -> APIRouter:
         seen: set[str] = set()
         entries: list[tuple[str, str]] = []
         heard: list[store.QueuedHeard | None] = []
+        wanikani: list[store.QueuedWaniKani | None] = []
         for e in body.entries:
+            if e.wanikani is not None and (bad := sorted(set(e.wanikani.given) - WANIKANI_GIVEN)):
+                raise HTTPException(422, f"A WaniKani word can't bring {', '.join(bad)}.")
             entry = " ".join(e.entry.split())
             if entry and entry not in seen:
                 seen.add(entry)
@@ -147,6 +177,8 @@ def router(ctx: AppContext) -> APIRouter:
                     if h
                     else None
                 )
+                w = e.wanikani
+                wanikani.append(store.QueuedWaniKani(w.subject_id, dict(w.given)) if w else None)
         if not entries:
             raise HTTPException(422, "Type at least one word.")
         store.add_queued(
@@ -157,6 +189,7 @@ def router(ctx: AppContext) -> APIRouter:
             engine.clock(),
             "female" if body.language == "th" and body.particle == "kha" else "male",
             heard,
+            wanikani,
         )
         start_filling(background)
         return queue_view()

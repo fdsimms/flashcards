@@ -10,7 +10,7 @@ import { problemText, WaniKaniError, type WaniKaniApi, type WaniKaniUser } from 
 import { withPending } from '../wanikani/synonyms';
 import { toKana } from '../core/kana';
 import { offlineText } from '../wanikani/offline';
-import { canSkip, withoutSkipped } from '../wanikani/skipped';
+import { canSkip } from '../wanikani/skipped';
 import { droppedText, lessonsToday } from '../wanikani/prefs';
 import { audioFileName, audioFor } from '../wanikani/production';
 import {
@@ -185,9 +185,9 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       try {
         const src = await source(api, wanikani);
         const { user, started, apprentice } = src;
-        // Skipped words are left out of both, so a skipped word's lesson isn't offered either.
-        const reviews = withoutSkipped(src.reviews, wanikani.skipped);
-        const lessons = withoutSkipped(src.lessons, wanikani.skipped);
+        // Skipped and handed-off words are left out of both (`shown`), so a skipped word's lesson isn't offered either.
+        const reviews = wanikani.shown(src.reviews);
+        const lessons = wanikani.shown(src.lessons);
         // Reviews first; lessons only when none are up or they were asked for.
         const lessonKind = lessonsOnly || reviews.length === 0;
         const offered = lessonsToday(lessons.length, prefs.newPerDay, started);
@@ -277,7 +277,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       await wanikani.refresh(true);
       try {
         const src = await source(api, wanikani);
-        const lessons = withoutSkipped(src.lessons, wanikani.skipped);
+        const lessons = wanikani.shown(src.lessons);
         const offered = lessonsToday(lessons.length, prefs.newPerDay, src.started);
         const count = lessonsToday(lessons.length, prefs.newPerDay, src.started, src.apprentice, prefs.maxApprentice);
         if (!mounted.current) return;

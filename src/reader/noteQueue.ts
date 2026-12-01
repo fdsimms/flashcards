@@ -6,6 +6,8 @@ import { duplicateOf, editTextToField } from '../core/noteEditing';
 import type { WordChoice } from '../core/quickAdd';
 import type { Note, NoteType } from '../core/types';
 import { categoryTagOf } from '../tools/frames';
+import { adoption, type Adoption } from '../wanikani/handoff';
+import { productionTags } from '../wanikani/production';
 import { aspectTagOf } from './mining';
 import type { Language, NoteQueue, QueuedNote } from './api';
 
@@ -59,7 +61,7 @@ export function counts(items: QueuedNote[]): { ready: number; waiting: number; f
   };
 }
 
-export const firstReady = (items: QueuedNote[]): QueuedNote | undefined => items.find((n) => n.state === 'ready');
+export const firstReady = (items: QueuedNote[]): QueuedNote | undefined => items.find((n) => n.state === 'ready' && !notWorthKeeping(n));
 
 /**
  * The queued note for a word asked for (a cram's request), by the text that was sent, its spaces
@@ -86,7 +88,8 @@ export function reviewTarget(note: QueuedNote): { deck: string; model: string; f
   // fields the server kept, and its source:: tag goes with it. The kind of word a sentence frame can take
   // (`categoryTagOf`), when Claude said, comes too. The part of speech is not a tag: PartOfSpeech holds it,
   // and the MCP's lint (`pos-in-tags`) takes a repeat of it out of the tags.
-  const tags = [note.heard?.tag, categoryTagOf(note.category), aspectTagOf(note.aspect)].filter((t): t is string => !!t);
+  // A word handed off from WaniKani is tagged with its subject, which is how WaniKani's side finds its note (handoff.ts).
+  const tags = [note.heard?.tag, categoryTagOf(note.category), aspectTagOf(note.aspect), ...(note.wanikani_id ? productionTags(note.wanikani_id) : [])].filter((t): t is string => !!t);
   const target = { deck: note.deck, model: QUEUED_MODEL, fields, ...(tags.length ? { tags } : {}) };
   if (needsChoice(note)) {
     const words = [{ entry: word, meaning: note.fields.Meaning ?? note.meaning }, ...(note.alternatives ?? []).map((a) => ({ entry: a.spelling, meaning: a.meaning }))];
@@ -142,13 +145,37 @@ export function alreadyInDeck(
   noteTypes: ReadonlyMap<string, Pick<NoteType, 'fields'>>,
 ): { note: QueuedNote; deck: string }[] {
   return items.flatMap((note) => {
-    if (note.state !== 'ready' || needsChoice(note)) return [];
-    const names = queuedFieldNames(note, noteTypes);
-    if (!names.length) return [];
-    const draft = approvalDraft(note, names, []);
-    const other = duplicateOf(notes, draft, names[0]);
+    const other = existingFor(note, notes, noteTypes);
     return other ? [{ note, deck: other.deck }] : [];
   });
+}
+
+/** The note the deck already has for a ready queued word (the one `saveNote` would refuse it as a duplicate of), else undefined. */
+export function existingFor(note: QueuedNote, notes: Note[], noteTypes: ReadonlyMap<string, Pick<NoteType, 'fields'>>): Note | undefined {
+  if (note.state !== 'ready' || needsChoice(note)) return undefined;
+  const names = queuedFieldNames(note, noteTypes);
+  if (!names.length) return undefined;
+  return duplicateOf(notes, approvalDraft(note, names, []), names[0]);
+}
+
+/**
+ * A word handed off from WaniKani that the collection already has a note for (四日 among the skill
+ * cards' words, say): instead of a duplicate, saving it brings that note into line with WaniKani
+ * (`adoption`, handoff.ts). Undefined for any other word, or one with no note yet.
+ */
+export function adoptionFor(
+  note: QueuedNote,
+  notes: Note[],
+  noteTypes: ReadonlyMap<string, Pick<NoteType, 'fields'>>,
+): { existing: Note; adoption: Adoption } | undefined {
+  if (!note.wanikani_id) return undefined;
+  const existing = existingFor(note, notes, noteTypes);
+  return existing ? { existing, adoption: adoption(existing, note.fields, note.wanikani_id) } : undefined;
+}
+
+/** Whether a ready word from WaniKani was judged not worth a card: listed apart, for the owner to stop reviewing or keep (Approve all and Review leave it). */
+export function notWorthKeeping(note: QueuedNote): boolean {
+  return note.state === 'ready' && note.keep === 'no';
 }
 
 /** The words a list names, as a person would say them: "a", "a and b", "a, b and c". */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QueuedNote } from '../../src/reader/api';
-import { alreadyInDeck, approvalDraft, wordInDeck, bannerOf, droppedNotice, counts, firstReady, isRetrying, isWorking, needsChoice, queuedFieldNames, queuedFor, quickAddDecks, reviewTarget } from '../../src/reader/noteQueue';
+import { adoptionFor, alreadyInDeck, approvalDraft, wordInDeck, bannerOf, droppedNotice, counts, firstReady, isRetrying, isWorking, needsChoice, notWorthKeeping, queuedFieldNames, queuedFor, quickAddDecks, reviewTarget } from '../../src/reader/noteQueue';
 import { createNoteQueueStore } from '../../src/reader/noteQueueStore';
 import type { Note } from '../../src/core/types';
 
@@ -280,5 +280,36 @@ describe('droppedNotice', () => {
       'kot was already in Polski, so it was taken off the queue.',
     ]);
     expect(droppedNotice([])).toEqual([]);
+  });
+});
+
+
+describe('a word handed off from WaniKani', () => {
+  const wk = (over: Partial<QueuedNote> = {}) => note({
+    language: 'ja', deck: '日本語', entry: '四日', wanikani_id: 1, keep: 'word',
+    fields: { Meaning: 'fourth of the month', KanaReading: 'よっか', Pronunciation: '/jokka/', Audio: '[sound:wanikani-1-1.mp3]' },
+    ...over,
+  });
+  const types = new Map([['Omnilanguage', { fields: ['Entry', 'Meaning', 'KanaReading', 'Pronunciation', 'Audio'] }]]);
+
+  it('is saved tagged with its subject, so WaniKani finds its note', () => {
+    expect(reviewTarget(wk()).tags).toEqual(['wanikani', 'wanikani::1']);
+    expect(reviewTarget(note()).tags).toBeUndefined();
+  });
+
+  it('is left out of Review and Approve all when Claude judged it not worth keeping', () => {
+    const unwanted = wk({ id: 7, keep: 'no' });
+    expect(notWorthKeeping(unwanted)).toBe(true);
+    expect(notWorthKeeping(wk({ keep: 'kanji' }))).toBe(false);
+    expect(firstReady([unwanted, wk({ id: 8 })])?.id).toBe(8);
+  });
+
+  it("adopts the note the collection already has for it, and nothing for another word or one with no note", () => {
+    const mine: Note = { id: 'n1', deck: '日本語::Skills', model: 'Omnilanguage', tags: ['skill::words'], fields: { Entry: '四日', Meaning: 'fourth', KanaReading: '', Pronunciation: '/jonɲitɕi/', Audio: '' } };
+    const found = adoptionFor(wk(), [mine], types);
+    expect(found?.existing.id).toBe('n1');
+    expect(found?.adoption.changes).toEqual({ reading: 'よっか', ipa: '/jokka/', recording: true });
+    expect(adoptionFor(wk(), [], types)).toBeUndefined();
+    expect(adoptionFor(note({ language: 'ja', entry: '四日' }), [mine], types)).toBeUndefined();
   });
 });

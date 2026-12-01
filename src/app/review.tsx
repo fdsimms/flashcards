@@ -21,7 +21,7 @@ import { useReadWithWords } from '../ui/useReadWithWords';
 /** Studies the deck named by the `deck` parameter, and its subdecks. */
 export default function ReviewRoute() {
   const router = useRouter();
-  const { repo, sync, syncSettings, decks, collapse, openNoteEditor, undo, reader: { settings: readerSettings, api: readerApi } } = useApp();
+  const { repo, sync, syncSettings, decks, collapse, openNoteEditor, undo, wanikani, reader: { settings: readerSettings, api: readerApi } } = useApp();
   const { deck } = useLocalSearchParams<{ deck: string }>();
   // The Home Screen's "Study" quick action opens the deck studied last (useHomeShortcuts).
   useEffect(() => { if (deck) lastStudiedDeck.save(deck); }, [deck]);
@@ -81,7 +81,7 @@ export default function ReviewRoute() {
   }
   return (
     <Review
-      repo={repo} deck={deck} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={<PlanNextCard plan={plan} />} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
+      repo={repo} deck={deck} onAnswered={wanikani.credit} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={<PlanNextCard plan={plan} />} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
       nextDeck={nextDeck?.split('::').pop()}
       onNextDeck={nextDeck ? () => router.replace({ pathname: '/review', params: { deck: nextDeck } }) : undefined}
       earlierDeck={earlierDeck?.split('::').pop()}

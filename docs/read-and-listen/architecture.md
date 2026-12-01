@@ -1317,6 +1317,22 @@ rather than `Transliteration` (`Language.translit_field`).
   A word with one sense, an answer that fails the check, Read & Listen off, or the server out of reach
   all give the note one line of glosses as before; it isn't asked about again. The cards are English
   to Japanese only, so a mixed line never asks for two meanings: this is the house style, not a fix.
+  (Since 1 December 2026 the senses go to the note queue with the word: the hand-off, below.)
+- **The hand-off at Guru** (1 December 2026, the owner's choice; `note_queue.py`, src/wanikani/
+  handoff.ts). A word at Guru goes to the note queue, not straight into the deck: WaniKani's meaning,
+  reading, sentences and recording go with it (`QueuedWaniKani.given`, kept over Claude's), Claude
+  fills in the rest and the cards it gets, and is asked whether it's worth a card at all: "word",
+  "kanji" (rarely met, but one of the clearest words for a kanji: its front card alone) or "no", which
+  the queue lists apart for the owner to stop reviewing or keep. Only WaniKani's words are asked, since
+  the owner didn't choose them. The IPA is written by rule from WaniKani's main reading
+  (`wanikani_ipa`), put first in KanaReading: Sudachi's guess for a counter-day (四日 as よんにち, not
+  よっか) gave a note an IPA that didn't match its recording. Saving is the approval, as for any queued
+  word. A word the collection already has a note for is adopted rather than duplicated: that note is
+  tagged for WaniKani and takes WaniKani's reading, IPA and recording where its own disagree. WaniKani
+  stops asking a word once its note's front card has been studied in Franki, and a radical once it has
+  passed Guru; kanji stay with WaniKani. An answer of Hard or better on any of the word's cards sends
+  WaniKani a correct review while one is up, so its stages and review count keep up; Again sends
+  nothing, since a miss would drop the word toward Apprentice and hold back lessons.
 - **Splitting a line** (`japanese.py`): Japanese has no spaces, so the server splits each line
   itself with SudachiPy (core dictionary, mode C), never by the model's `|`. A word is what's
   tapped: a verb or adjective with what conjugates it (行きました, 食べさせられた, 待って), a prefix
