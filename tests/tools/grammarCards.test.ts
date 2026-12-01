@@ -73,12 +73,12 @@ describe('every language with patterns of its own', () => {
   it('has its points in the order they are learned', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
     expect(points('th')).toEqual(['th.yes_no', 'th.ongoing', 'th.future', 'th.already', 'th.must', 'th.ever', 'th.because', 'th.if', 'th.comparison', 'th.superlative']);
-    expect(points('es')).toEqual(['es.preterite', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive']);
+    expect(points('es')).toEqual(['es.preterite', 'es.progressive', 'es.present_perfect', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive', 'es.pluperfect']);
     expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     expect(points('pl')).toEqual(['pl.past']);
     expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
-    expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na']);
+    expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.perfect', 'el.pluperfect']);
   });
 
   it('names only points of its own language, and asks only for forms its notes have', () => {
@@ -130,6 +130,13 @@ describe('every language with patterns of its own', () => {
     expect(said('es', 'wont', comer)).toEqual(["I won't eat.", 'No comeré']);
     expect(said('es', 'would', comer)).toEqual(['I would eat.', 'Comería']);
     expect(said('es', 'want-you-to', comer)).toEqual(['I want you to eat.', 'Quiero que comas']);
+    const perfect = word('comer', 'to eat', 'action', { 'perfect · participle': { text: 'comido' }, 'progressive · gerund': { text: 'comiendo' } });
+    expect(said('es', 'i-have', perfect)).toEqual(['I have eaten.', 'He comido']);
+    expect(said('es', 'i-had', perfect)).toEqual(['I had eaten.', 'Había comido']);
+    expect(said('es', 'i-am-doing', perfect)).toEqual(["I'm eating.", 'Estoy comiendo']);
+    const fao = word('τρώω', 'to eat', 'action', { 'perfect · εγώ': { text: 'έχω φάει' }, 'pluperfect · εγώ': { text: 'είχα φάει' } });
+    expect(said('el', 'i-have', fao)).toEqual(['I have eaten.', 'Έχω φάει']);
+    expect(said('el', 'i-had', fao)).toEqual(['I had eaten.', 'Είχα φάει']);
     expect(said('de', 'would', word('kommen', 'to come', 'action'))).toEqual(['I would come.', 'Ich würde kommen']);
     const manger = word('manger', 'to eat', 'action', { 'perfect · participle': { text: 'mangé' }, 'imperfect · il': { text: 'mangeait' }, 'future · il': { text: 'mangera' }, 'conditional · il': { text: 'mangerait' }, 'subjunctive · il': { text: 'mange' } });
     expect(said('fr', 'he-did', manger)).toEqual(['He ate.', 'Il a mangé']);

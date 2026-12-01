@@ -33,6 +33,9 @@ export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'wont': { text: 'No _', form: 'future · yo', point: 'es.future', later: true },
   'would': { text: '_', form: 'conditional · yo', point: 'es.conditional' },
   'want-you-to': { text: 'Quiero que _', form: 'present subjunctive · tú', point: 'es.present_subjunctive' },
+  'i-have': { text: 'He _', form: 'perfect · participle', point: 'es.present_perfect' },
+  'i-had': { text: 'Había _', form: 'perfect · participle', point: 'es.pluperfect' },
+  'i-am-doing': { text: 'Estoy _', form: 'progressive · gerund', point: 'es.progressive' },
 };
 
 export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {

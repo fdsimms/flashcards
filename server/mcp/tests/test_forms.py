@@ -58,7 +58,9 @@ def spanish() -> forms.Language:
 
 def test_lines_follow_the_table_and_take_the_first_form_for_each_person():
     lines = forms.form_lines(spanish(), rows("spa", "esperar"))
-    assert len(lines) == forms.rows_in(spanish()) == 36
+    assert len(lines) == forms.rows_in(spanish()) == 38
+    # The participle as haber takes it, not its feminine or plural, and the gerund without a pronoun on it.
+    assert lines[-2:] == ["perfect · participle: esperado", "progressive · gerund: esperando"]
     # tú is esperas, not the voseo esperás that UniMorph lists with the same features after it.
     assert lines[:3] == ["present · yo: espero", "present · tú: esperas", "present · él: espera"]
     assert "preterite · yo: esperé" in lines and "present subjunctive · ellos: esperen" in lines
@@ -161,7 +163,7 @@ def test_german_greek_french_and_norwegian_verbs_have_tables():
     assert forms.LANGUAGE_NAMES["français"] == "french" and forms.LANGUAGE_NAMES["norsk"] == "norwegian"
     groups = {name: [t.group for t in forms.TABLES[name].tables] for name in ("german", "greek", "french", "norwegian")}
     assert groups == {
-        "german": ["present", "past", "subjunctive II", "perfect"], "greek": ["present", "past", "future", "subjunctive"],
+        "german": ["present", "past", "subjunctive II", "perfect"], "greek": ["present", "past", "future", "subjunctive", "perfect", "pluperfect"],
         "french": ["present", "imperfect", "future", "conditional", "subjunctive", "perfect"], "norwegian": ["present", "past", "perfect"],
     }
 
@@ -192,7 +194,7 @@ def test_a_german_verb_keeps_its_parts_apart_and_a_greek_one_its_particles():
     el = forms.TABLES["greek"]
     lines = forms.form_lines(el, _forms("πλένω V;1;SG;IPFV;PRS", "έπλενα V;1;SG;IPFV;PST", "θα πλένω V;1;SG;IPFV;FUT", "να πλένω V;1;SG;IPFV;SBJV",
                                         "έπλυνα V;1;SG;PFV;PST", "θα πλύνω V;1;SG;PFV;FUT", "να πλύνω V;1;SG;PFV;SBJV", "έχω πλύνει V;1;SG;PRF;PRS"))
-    assert lines == ["present · εγώ: πλένω", "past · εγώ: έπλυνα", "future · εγώ: θα πλύνω", "subjunctive · εγώ: να πλύνω"]
+    assert lines == ["present · εγώ: πλένω", "past · εγώ: έπλυνα", "future · εγώ: θα πλύνω", "subjunctive · εγώ: να πλύνω", "perfect · εγώ: έχω πλύνει"]
 
 
 def test_plurals_and_nouns_are_read_from_the_file(tmp_path):
@@ -302,6 +304,39 @@ def test_a_note_deleted_while_its_forms_are_looked_up_is_passed_over(tmp_path):
         plan = forms.FillPlan([forms.Planned(1, "gone", ["x"]), forms.Planned(note.id, "esperar", ["present · yo: espero"])], [], [], 0)
         assert forms.apply(col, plan) == 1
         assert col.get_note(note.id)[forms.FIELD] == "present · yo: espero"
+    finally:
+        col.close()
+
+
+def test_a_filled_verb_gets_the_lines_of_a_group_its_table_gained_and_nothing_else_changes(tmp_path):
+    es = forms.TABLES["spanish"]
+    old = "<br>".join(f"{t.group} · {r.label}: x" for t in es.tables for r in t.rows if t.group not in ("perfect", "progressive"))
+    have = forms.lacks_groups(es, old)
+    assert have == frozenset({"present", "preterite", "imperfect", "future", "conditional", "present subjunctive"})
+    comer = _forms("comiendo V;V.CVB;PRS", "comiéndolo V;V.CVB;PRS;ACC;PRO;3;SG", "comido V;V.PTCP;PST;MASC;SG", "comida V;V.PTCP;PST;FEM;SG", "como V;IND;PRS;1;SG")
+    assert forms.added_lines(es, "comer", {"comer": comer}, have) == ["perfect · participle: comido", "progressive · gerund: comiendo"]
+    # A reflexive's participle and gerund are its base verb's, with no pronoun put in front.
+    assert forms.added_lines(es, "comerse", {"comer": comer}, have) == ["perfect · participle: comido", "progressive · gerund: comiendo"]
+    # A field with everything, an empty one, one in a shape of its own, and one cut down to a line of the learner's own are left alone.
+    full = "<br>".join(f"{t.group} · {r.label}: x" for t in es.tables for r in t.rows)
+    assert forms.lacks_groups(es, full) is None
+    assert forms.lacks_groups(es, "") is None
+    assert forms.lacks_groups(es, "yo como, tú comes") is None
+    assert forms.lacks_groups(es, "present · yo: espero (mine)") is None
+
+    col = Collection(str(tmp_path / "c.anki2"))
+    try:
+        nt = col.models.by_name("Basic")
+        col.models.add_field(nt, col.models.new_field(forms.FIELD))
+        col.models.update_dict(nt)
+        note = col.new_note(col.models.by_name("Basic"))
+        note["Front"], note[forms.FIELD] = "comer", old
+        col.add_note(note, col.decks.id("D"))
+        added = forms.Planned(note.id, "comer", ["perfect · participle: comido", "progressive · gerund: comiendo"], added=True)
+        assert forms.apply(col, forms.FillPlan([added], [], {}, 0)) == 1
+        assert col.get_note(note.id)[forms.FIELD] == old + "<br>perfect · participle: comido<br>progressive · gerund: comiendo"
+        # Run again, nothing is added twice.
+        assert forms.apply(col, forms.FillPlan([added], [], {}, 0)) == 0
     finally:
         col.close()
 

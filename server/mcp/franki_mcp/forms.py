@@ -146,7 +146,8 @@ def _spanish_lookups(word: str) -> list[tuple[str, Transform]]:
     """esperar as it is; a reflexive (vengarse) also as its base verb, with the pronoun put back."""
     out: list[tuple[str, Transform]] = [(word, _same)]
     if word.endswith("se") and len(word) > 4:
-        out.append((word[:-2], lambda label, form: f"{SPANISH_PRONOUNS[label]} {form}"))
+        # A line with no person (the participle, the gerund) is the base verb's as it is.
+        out.append((word[:-2], lambda label, form: f"{SPANISH_PRONOUNS[label]} {form}" if label in SPANISH_PRONOUNS else form))
     return out
 
 
@@ -208,6 +209,9 @@ TABLES: dict[str, Language] = {
         _persons("future", "IND;FUT", SPANISH_PERSONS),
         _persons("conditional", "COND", SPANISH_PERSONS),
         _persons("present subjunctive", "SBJV;PRS", SPANISH_PERSONS),
+        # The participle as haber takes it (he comido), and the gerund estar takes (estoy comiendo).
+        Table("perfect", (Row.of("participle", "V.PTCP;PST;MASC;SG"),)),
+        Table("progressive", (Row.of("gerund", "V.CVB;PRS"),)),
     )),
     "polish": Language("pol", lookups=_polish_lookups, tables=(
         _persons("present", "PRS", SLAVIC_PERSONS_PL),
@@ -242,6 +246,9 @@ TABLES: dict[str, Language] = {
         _persons("past", "PFV;PST", GREEK_PERSONS),
         _persons("future", "PFV;FUT", GREEK_PERSONS),
         _persons("subjunctive", "PFV;SBJV", GREEK_PERSONS),
+        # With their έχω and είχα, as UniMorph has them (έχω γράψει, είχα γράψει).
+        _persons("perfect", "PRF;PRS", GREEK_PERSONS),
+        _persons("pluperfect", "PRF;PST", GREEK_PERSONS),
     ), noun_tables=_cases(GREEK_CASES), determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
                       plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek"),
     # A reflexive (se laver, s'appeler) isn't looked up without its se: je m'appelle elides, which a pronoun put in front can't do.
@@ -492,6 +499,9 @@ class Candidate:
     language: str  # a TABLES key, or JAPANESE
     pos: str = VERB  # VERB or NOUN
     reading: str = ""  # a Japanese verb's KanaReading
+    # The groups a verb's Forms field already has ("present", "preterite"), for one filled before its language's
+    # table gained a group: only the groups it lacks are added (`groups_in`, `survey`). Empty for an empty field.
+    have: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -510,8 +520,36 @@ def _pos_of(note: Any) -> str:
     return VERB if note.has_tag(VERB) else NOUN
 
 
+_LINE_BREAK = re.compile(r"<br\s*/?>|\n")
+
+
+def groups_in(field: str) -> dict[str, int]:
+    """The groups a Forms field's lines are under ("present · yo: espero" is under "present"), each with how many lines it has."""
+    out: dict[str, int] = {}
+    for line in _LINE_BREAK.split(field):
+        group, dot, _rest = _plain(line).partition(" · ")
+        if dot and group:
+            out[group] = out.get(group, 0) + 1
+    return out
+
+
+def lacks_groups(language: Language, field: str) -> frozenset[str] | None:
+    """
+    The groups a filled verb's Forms field has, when its language's table has a group it lacks and the field holds
+    at least half of the table's other lines: a table filled before the language gained a tense. None otherwise, so a
+    field the learner cut down to a few lines of their own, or wrote in a shape of their own, is left as it is.
+    """
+    have = groups_in(field)
+    missing = [t for t in language.tables if t.group not in have]
+    if not missing or len(missing) == len(language.tables):
+        return None
+    others = sum(len(t.rows) for t in language.tables if t.group in have)
+    return frozenset(have) if sum(have[t.group] for t in language.tables if t.group in have) * 2 >= others else None
+
+
 def survey(col: Collection, query: str = "") -> Survey:
-    """Omnilanguage verbs and nouns with an empty Forms field, matching `query` (Anki's search syntax)."""
+    """Omnilanguage verbs and nouns with an empty Forms field, matching `query` (Anki's search syntax), and the verbs
+    whose filled field lacks a group its language's table has since gained (`lacks_groups`)."""
     nt = col.models.by_name(NOTE_TYPE)
     if nt is None or FIELD not in col.models.field_names(nt):
         raise MissingField()
@@ -536,6 +574,18 @@ def survey(col: Collection, query: str = "") -> Survey:
             name = (_plain(note["Language"]).lower() if "Language" in note else "") or "(no language)"
             key = name if pos == VERB else f"{name} nouns"
             unsupported[key] = unsupported.get(key, 0) + 1
+    filled = f'"note:{NOTE_TYPE}" -"{FIELD}:" (PartOfSpeech:verb OR tag:verb)'
+    if query.strip():
+        filled += f" ({query})"
+    for nid in col.find_notes(filled):
+        note = col.get_note(nid)
+        lang = LANGUAGE_NAMES.get(_plain(note["Language"]).lower(), "") if "Language" in note else ""
+        word = _plain(note["Entry"]) if "Entry" in note else ""
+        if not word or lang not in TABLES or not TABLES[lang].tables or _pos_of(note) != VERB:
+            continue
+        have = lacks_groups(TABLES[lang], note[FIELD])
+        if have is not None:
+            candidates.append(Candidate(nid, word, lang, VERB, have=have))
     return Survey(candidates, unsupported)
 
 
@@ -554,6 +604,17 @@ class Planned:
     note_id: int
     word: str
     lines: list[str]
+    # Lines to add after the ones a filled field already has (a group its table gained), never in their place.
+    added: bool = False
+
+
+def added_lines(language: Language, entry: str, found: dict[str, list[tuple[str, frozenset[str]]]], have: frozenset[str]) -> list[str]:
+    """The lines of the groups a filled verb lacks, from the first lookup UniMorph has; none when it has none of them."""
+    tables = tuple(t for t in language.tables if t.group not in have)
+    for lemma, transform in language.lookups(language.lemma(entry)):
+        if found.get(lemma):
+            return form_lines(language, found[lemma], transform, tables)
+    return []
 
 
 @dataclass
@@ -583,7 +644,8 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         found = unimorph.forms_of(language.code, (lemma for c in verbs for lemma in lemmas_for(language, c.word))) if verbs else {}
         plurals = unimorph.plurals_of(language.code, (w for w, plural in nouns if plural)) if any(p for _, p in nouns) else {}
         found_nouns = unimorph.forms_of(language.code, {w for w, _ in nouns} | set(plurals.values()), pos="N") if nouns else {}
-        lines = {c.note_id: lines_for(language, c.word, found) if c.pos == VERB else noun_lines_for(language, c.word, found_nouns, plurals)
+        lines = {c.note_id: (added_lines(language, c.word, found, c.have) if c.have else lines_for(language, c.word, found)) if c.pos == VERB
+                 else noun_lines_for(language, c.word, found_nouns, plurals)
                  for c in cs}
         # Nouns UniMorph lacks, from kaikki.org: a plural Entry as the word itself (drzwi's page is its plural).
         missing = [c for c in cs if c.pos == NOUN and not lines[c.note_id]]
@@ -593,8 +655,9 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
                 lines[c.note_id] = noun_lines_for(language, c.word, pages, {})
         for c in cs:
             if lines[c.note_id]:
-                filled.append(Planned(c.note_id, c.word, lines[c.note_id]))
-            else:
+                filled.append(Planned(c.note_id, c.word, lines[c.note_id], added=bool(c.have)))
+            elif not c.have:
+                # A filled verb UniMorph has nothing more for is not "not found": it has its forms.
                 not_found.append(c.word)
     return cut(FillPlan(filled, not_found, survey_.unsupported, 0), limit)
 
@@ -609,14 +672,25 @@ def cut(fill_: FillPlan, limit: int | None) -> FillPlan:
 
 
 def apply(col: Collection, fill: FillPlan) -> int:
-    """Writes the planned lines, as Anki writes a field (lines joined by <br>), into fields still empty."""
+    """Writes the planned lines, as Anki writes a field (lines joined by <br>), into fields still empty, and a gained group's lines after the ones a filled field has."""
     notes = []
     for p in fill.filled:
         try:
             note = col.get_note(p.note_id)
         except NotFoundError:
             continue  # deleted while its forms were looked up: the rest are still written
-        if FIELD not in note or _plain(note[FIELD]):
+        if FIELD not in note:
+            continue
+        if p.added:
+            # Only the groups still missing, after the lines already there: one added meanwhile is not added twice.
+            have = groups_in(note[FIELD])
+            more = [line for line in p.lines if line.partition(" · ")[0] not in have]
+            if not have or not more:
+                continue
+            note[FIELD] = "<br>".join([note[FIELD], *more])
+            notes.append(note)
+            continue
+        if _plain(note[FIELD]):
             continue  # filled meanwhile, here or on another device
         note[FIELD] = "<br>".join(p.lines)
         notes.append(note)
@@ -705,7 +779,9 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         with its reading ("past · plain: 帰った / かえった"); without Read & Listen they're left empty
         and japanese_skipped says so. `query` narrows the notes (Anki's search syntax, e.g.
         "deck:Español"); `limit` is how many notes, up to 100. With dry_run (the default) nothing is
-        written: show the user the lines first. A field that has anything in it is never changed.
+        written: show the user the lines first. A line already in a field is never changed. A verb filled before its
+        language's table gained a tense (Spanish's participle and gerund, Greek's perfect) gets that tense's lines added
+        after the ones it has (`added`), as long as the field still holds most of its table.
         Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org. Words neither has come back in not_found and are left empty. Fill those only if
         the user asks: write the Forms field with update_notes in exactly the same lines (the same
         tenses and labels as the filled ones, `table` gives them), and add the tag forms-unverified."""
@@ -724,7 +800,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         p = result.plan
         auto = await cm.read(lambda col: bool(col.get_config(AUTO_FILL_KEY, False)))
         return {
-            "would_fill" if dry_run else "filled": [{"note_id": x.note_id, "word": x.word, "lines": x.lines} for x in p.filled],
+            "would_fill" if dry_run else "filled": [{"note_id": x.note_id, "word": x.word, "lines": x.lines, **({"added": True} if x.added else {})} for x in p.filled],
             "written": result.written,
             "not_found": p.not_found,
             "other_languages": p.unsupported,

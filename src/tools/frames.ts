@@ -166,6 +166,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'make-him', theme: 'grammar', english: "I'll make him {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'because-its', theme: 'grammar', english: "Because it's {}.", slot: ['quality'], kind: 'statement' },
   { id: 'because-must', theme: 'grammar', english: "I'm staying because I have to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'i-am-doing', theme: 'grammar', english: "I'm {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
   { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
@@ -253,11 +254,11 @@ const persons = (groups: readonly string[], who: readonly string[]): string[] =>
  */
 export const FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
   ja: JAPANESE_FORM_LABELS,
-  es: persons(['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'], ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos']),
+  es: [...persons(['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'], ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos']), PERFECT_FORM, 'progressive · gerund'],
   pl: [...persons(['present'], ['ja', 'ty', 'on', 'my', 'wy', 'oni']), ...persons(['past'], ['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one'])],
   ru: [...persons(['present'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), ...persons(['past'], ['он', 'она', 'оно', 'они']), ...persons(['future'], ['я', 'ты', 'он', 'мы', 'вы', 'они'])],
   de: [...persons(['present', 'past', 'subjunctive II'], ['ich', 'du', 'er', 'wir', 'ihr', 'sie']), PERFECT_FORM],
-  el: persons(['present', 'past', 'future', 'subjunctive'], ['εγώ', 'εσύ', 'αυτός', 'εμείς', 'εσείς', 'αυτοί']),
+  el: persons(['present', 'past', 'future', 'subjunctive', 'perfect', 'pluperfect'], ['εγώ', 'εσύ', 'αυτός', 'εμείς', 'εσείς', 'αυτοί']),
   fr: [...persons(['present', 'imperfect', 'future', 'conditional', 'subjunctive'], ['je', 'tu', 'il', 'nous', 'vous', 'ils']), PERFECT_FORM],
   nb: ['present · jeg', 'past · jeg', PERFECT_FORM],
 };

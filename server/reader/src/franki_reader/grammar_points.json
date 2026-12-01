@@ -40,6 +40,9 @@
       "level": 3,
       "note": "Has done",
       "example": "he hablado, ha comido",
+      "forms": [
+        "perfect"
+      ],
       "explanation": "The present perfect is **haber** in the present plus a past participle: **he hablado**, \"I have spoken\"; **ha comido**, \"she has eaten\". The forms of haber are **he, has, ha, hemos, habéis, han**.\n\nIt's for the past seen from now: something in a period that isn't over (**esta semana he trabajado mucho**, \"I've worked a lot this week\") or an experience up to now (**¿has estado en México?**, \"have you been to Mexico?\").\n\nIn most of Spain it's also used for things that happened earlier today, where Latin America mostly uses the preterite: **hoy he visto a Ana** or **hoy vi a Ana**, \"I saw Ana today\".\n\nParticiples end in **-ado** or **-ido**, with some irregulars: **hecho, dicho, visto, escrito, puesto, vuelto, abierto, roto**. Nothing comes between haber and the participle: **lo he visto**, \"I've seen it\".",
       "related": [
         "es.preterite",
@@ -97,6 +100,9 @@
       "level": 2,
       "note": "Be doing",
       "example": "estoy hablando, estaba comiendo",
+      "forms": [
+        "progressive"
+      ],
       "explanation": "**Estar** plus a gerund says something is in progress: **estoy hablando**, \"I'm speaking\"; **estaba comiendo**, \"I was eating\".\n\nThe gerund ends in **-ando** for -ar verbs and **-iendo** for -er and -ir verbs (hablando, comiendo, viviendo). After a vowel -iendo becomes **-yendo** (leyendo, oyendo), and some -ir verbs change their stem (**durmiendo, pidiendo, diciendo**).\n\nSpanish uses it less than English: the simple present often does the job (**¿qué haces?** can mean \"what are you doing?\"). It isn't used for plans: **mañana salgo**, not estoy saliendo, for \"I'm leaving tomorrow\".\n\nObject pronouns go before estar or join the end of the gerund: **lo estoy leyendo** or **estoy leyéndolo**.",
       "related": [
         "es.imperfect"
@@ -743,6 +749,9 @@
       "level": 4,
       "note": "Have done",
       "example": "έχω γράψει, έχει πάει",
+      "forms": [
+        "perfect"
+      ],
       "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the same as the perfective future's third person without θα (θα γράψει): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
       "related": [
         "el.past",
@@ -756,6 +765,9 @@
       "level": 5,
       "note": "Had done",
       "example": "είχα γράψει, είχαν φύγει",
+      "forms": [
+        "pluperfect"
+      ],
       "explanation": "The pluperfect is **είχα** plus the same fixed form as the perfect: **είχα γράψει**, \"I had written\"; **είχαν φύγει**, \"they had left\". The forms are **είχα, είχες, είχε, είχαμε, είχατε, είχαν**.\n\nIt puts one past event before another: **όταν έφτασα, είχαν φύγει**, \"when I arrived, they had left\".\n\nWith θα it means \"would have\": **θα είχα έρθει**, \"I would have come\".",
       "related": [
         "el.perfect"
