@@ -3,10 +3,11 @@ import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES
 import {
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
-  formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail,
+  formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
 } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
+import type { Language } from '../../src/reader/api';
 import { CLASS_COLORS } from '../../src/tools/thai/letters';
 import { stepNeeds } from '../../src/tools/skillWords';
 import { countEnding } from '../../src/tools/counting';
@@ -938,5 +939,42 @@ describe('formsOf', () => {
   it('has none when no form is asked for, or the note lacks it', () => {
     expect(formsOf(forms, new Set())).toBeUndefined();
     expect(formsOf('', new Set(['te-form · plain']))).toBeUndefined();
+  });
+});
+
+describe('skill cards drawn natively', () => {
+  const noteOf = (language: Language, group: SkillGroup, index: number, fields?: Partial<{ Front: string; Back: string }>) => {
+    const d = skillDrafts(language, LANGUAGES[language].name, [group])[index];
+    return { id: 'n', deck: 'Thai::Skills', model: 'Basic', fields: { ...d.fields, ...fields }, tags: d.tags };
+  };
+
+  it('draws a consonant as its letter, with the class as the answer in the class color', () => {
+    const card = skillCardOf(noteOf('th', 'consonants', 1))!;
+    expect(card.front.blocks.map((b) => b.role ?? 'text')).toEqual(['chips', 'text', 'sense']);
+    expect(card.front.blocks[2]).toMatchObject({ text: 'Which class?', askOnly: true });
+    expect(card.back.blocks[0].role).toBe('answerPill');
+    expect(Object.values(CLASS_COLORS)).toContain(card.back.blocks[0].color);
+    expect(card.speechLang).toBe(LANGUAGES.th.speech);
+  });
+
+  it('speaks what the page would: the letter on the front, the example on a vowel card back', () => {
+    expect(skillCardOf(noteOf('th', 'consonants', 0))!.front.speak).toBeTruthy();
+    const vowel = skillCardOf(noteOf('th', 'vowels', 0))!;
+    expect(vowel.front.speak).toBeUndefined();
+    expect(vowel.back.speak).toBeTruthy();
+  });
+
+  it('keeps the page for a card whose Front was rewritten, or a drill card', () => {
+    expect(skillCardOf(noteOf('th', 'consonants', 0, { Front: '<div>my own</div>' }))).toBeUndefined();
+    const drill = skillDrafts('th', 'Thai', ['time'])[0];
+    expect(skillCardOf({ id: 'd', deck: 'Thai::Skills', model: 'Basic', fields: drill.fields, tags: drill.tags })).toBeUndefined();
+  });
+
+  it('has a native face for every card of the four fixed groups', () => {
+    for (const language of LANGUAGE_ORDER) {
+      for (const group of ['consonants', 'vowels', 'classifiers', 'cases'] as const) {
+        skillDrafts(language, LANGUAGES[language].name, [group]).forEach((d, i) => expect(d.face, `${language} ${group} ${i}`).toBeDefined());
+      }
+    }
   });
 });
