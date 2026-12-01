@@ -110,7 +110,8 @@ describe('what a point can be practiced with', () => {
 
   it('gives the others questions, and Forms practice when they have forms', () => {
     expect(kinds('es.preterite')).toEqual(['questions', 'forms']);
-    expect(kinds('de.perfect')).toEqual(['questions']);
+    expect(kinds('de.perfect')).toEqual(['questions', 'forms']);
+    expect(kinds('de.passive')).toEqual(['questions']);
   });
 
   it('has no drill for a point with nothing to practice', () => {

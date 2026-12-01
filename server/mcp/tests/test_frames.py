@@ -33,7 +33,7 @@ def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
     is a line the forms tables write, or no word would ever fit the pattern and its card would wait for good."""
     from franki_mcp import forms
 
-    names = {"es": "spanish", "pl": "polish", "ru": "russian", "de": "german", "el": "greek"}
+    names = {"es": "spanish", "pl": "polish", "ru": "russian", "de": "german", "el": "greek", "fr": "french", "nb": "norwegian"}
     # The forms a pattern may ask for in each language are the lines its verb tables write, whole.
     for language, labels in frames.FORM_LABELS.items():
         if language != "ja":
@@ -206,5 +206,6 @@ def test_a_pattern_can_be_practice_for_a_grammar_point_of_its_own_language():
     assert frames.pattern_problems("ru", {"text": "Он _", "roman": "On _", "later": True}) == ["later is yes or no, and only with a point."]
     # A form is a line of that language's own verb notes, and a language with none takes no form.
     assert any(m.startswith("form is one of: present · я") for m in frames.pattern_problems("ru", {**ok, "form": "preterite · yo"}))
-    assert any(m.startswith("form is only for") for m in frames.pattern_problems("de", {"text": "Ich _", "form": "past · ich"}))
+    assert frames.pattern_problems("de", {"text": "Ich _", "form": "past · ich"}) == []
+    assert any(m.startswith("form is only for") for m in frames.pattern_problems("th", {"text": "x_", "roman": "x _", "form": "past · ich"}))
     assert frames.pattern_problems("es", {"text": "Ya _", "form": "preterite · yo", "point": "es.preterite"}) == []

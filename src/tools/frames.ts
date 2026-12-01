@@ -1,6 +1,7 @@
 import type { Language } from '../reader/api';
 import { inFormOf, type EnglishForm } from './englishVerbs';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
+import { GREEK_FRAMES } from './greek/frames';
 import { pickOther } from './random';
 import type { Particle } from '../reader/lessons';
 import { JAPANESE_FRAMES } from './japanese/frames';
@@ -151,6 +152,14 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'he-has', theme: 'grammar', english: 'He has already {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   { id: 'ever', theme: 'grammar', english: 'Have you ever {}?', slot: ['action', 'task'], kind: 'question', verb: true, inflect: 'participle' },
   { id: 'or-not', theme: 'grammar', english: 'Is it {} or not?', slot: ['quality'], kind: 'question' },
+  { id: 'he-used-to', theme: 'grammar', english: 'He used to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'he-will', theme: 'grammar', english: "He'll {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'he-would-do', theme: 'grammar', english: 'He would {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'he-did', theme: 'grammar', english: 'He {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'past' },
+  { id: 'want-him-to', theme: 'grammar', english: 'I want him to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'i-did', theme: 'grammar', english: 'I {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'past' },
+  { id: 'i-have', theme: 'grammar', english: 'I have {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'i-had', theme: 'grammar', english: 'I had {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
@@ -226,6 +235,9 @@ export const GAP = '_';
  */
 export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'desire · negative', 'desire · past'] as const;
 
+/** A verb's past participle, the form its perfect is made with (j'ai parlé, jeg har spist, ich habe gesagt). */
+const PERFECT_FORM = 'perfect · participle';
+
 const persons = (groups: readonly string[], who: readonly string[]): string[] => groups.flatMap((g) => who.map((p) => `${g} · ${p}`));
 
 /**
@@ -238,6 +250,10 @@ export const FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
   es: persons(['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'], ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos']),
   pl: [...persons(['present'], ['ja', 'ty', 'on', 'my', 'wy', 'oni']), ...persons(['past'], ['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one'])],
   ru: [...persons(['present'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), ...persons(['past'], ['он', 'она', 'оно', 'они']), ...persons(['future'], ['я', 'ты', 'он', 'мы', 'вы', 'они'])],
+  de: [...persons(['present', 'past', 'subjunctive II'], ['ich', 'du', 'er', 'wir', 'ihr', 'sie']), PERFECT_FORM],
+  el: persons(['present', 'past', 'future', 'subjunctive'], ['εγώ', 'εσύ', 'αυτός', 'εμείς', 'εσείς', 'αυτοί']),
+  fr: [...persons(['present', 'imperfect', 'future', 'conditional', 'subjunctive'], ['je', 'tu', 'il', 'nous', 'vous', 'ils']), PERFECT_FORM],
+  nb: ['present · jeg', 'past · jeg', PERFECT_FORM],
 };
 
 /**
@@ -293,7 +309,7 @@ export interface FramePattern {
 }
 
 /** The patterns the app ships, by language and frame. */
-export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES, es: SPANISH_FRAMES, fr: FRENCH_FRAMES, de: GERMAN_FRAMES, pl: POLISH_FRAMES, nb: NORWEGIAN_FRAMES };
+export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES, es: SPANISH_FRAMES, fr: FRENCH_FRAMES, de: GERMAN_FRAMES, pl: POLISH_FRAMES, nb: NORWEGIAN_FRAMES, el: GREEK_FRAMES };
 
 const livePatterns: Partial<Record<Language, Record<string, FramePattern>>> = Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, p]) => [l, { ...p }]));
 export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = livePatterns;
@@ -445,15 +461,21 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const [before, after] = cut(saying.pattern.text);
   const full = `${after}${ending?.text ?? ''}`;
   // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
-  const word = (saying.form && q.filler.forms?.[saying.form]) || q.filler;
-  const roman = saying.pattern.roman === undefined ? undefined : (() => {
+  const form = (saying.form && q.filler.forms?.[saying.form]) || undefined;
+  const word = form ?? q.filler;
+  // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
+  const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
+  // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no
+  // romanized line: the headword's would be the wrong word, and the form as written is not a romanization.
+  const roman = saying.pattern.roman === undefined || (form && !form.roman) ? undefined : (() => {
     const [rb, ra] = cut(saying.pattern.roman);
     // A word with no transliteration shows as written, so the line is not left with a hole in it.
     return { before: rb, slot: word.roman ?? word.text, after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
+  const slot = lead(word.text);
   return {
     english: englishFor(saying.english, q.filler, saying),
-    before, slot: word.text, after: full, roman,
-    text: `${before}${word.text}${full}`,
+    before, slot, after: full, roman,
+    text: `${before}${slot}${full}`,
   };
 }

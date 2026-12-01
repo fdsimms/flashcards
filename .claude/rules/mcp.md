@@ -73,6 +73,7 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   (`grammar_groups`, held to `skillDrafts` by the same vectors), and a frame whose point has a card gets no frames card
   (`frame_groups` skips it, after counting its title as taken, as the app does). The points and each language's `form` labels
   are in frames_catalog.json (`points`, `formLabels`), and `test_frames.py` holds the labels to the forms tables.
+  A language given verb tables in `forms.py` (`TABLES`) gets its lines in the app's `FORM_LABELS` too, or a pattern can't ask for them.
   The frame tools never add a frame's card: Add now does, or `skills.py`'s hourly job for a deck with automatic adding on.
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
   to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it

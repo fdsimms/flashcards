@@ -972,6 +972,56 @@
          "skill::lang::fr"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Passé composé</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il a ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.passe_compose",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.imperfect",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.future",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.conditional",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je veux qu'il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.subjunctive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -1060,11 +1110,41 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>German · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich habe ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.perfect",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.past",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.future",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich hatte ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.pluperfect",
          "skill::lang::de"
         ],
         "suspended": true
@@ -1133,6 +1213,45 @@
          "skill",
          "skill::drill::frames-de-should",
          "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     }
+    ],
+    "el": [
+     {
+      "id": "grammar",
+      "title": "Grammar",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.past",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: θα (will, would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.tha",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: να (to, so that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.na",
+         "skill::lang::el"
         ],
         "suspended": true
        }
@@ -1737,11 +1856,41 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Norwegian · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.past",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg har ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.perfect",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Jeg skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-nb.future",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Past perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg hadde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.pluperfect",
          "skill::lang::nb"
         ],
         "suspended": true
@@ -2008,8 +2157,9 @@
       ],
       "kind": "statement",
       "patterns": {
-       "de": {
-        "text": "Ich _",
+       "th": {
+        "text": "ทำ_",
+        "roman": "tham _",
         "form": "past · ich"
        }
       }
@@ -3037,6 +3187,56 @@
          "skill::lang::fr"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Passé composé</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il a ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.passe_compose",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.imperfect",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.future",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.conditional",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je veux qu'il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.subjunctive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -3135,11 +3335,41 @@
         "suspended": true
        },
        {
+        "front": "<div><b>German · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich habe ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.perfect",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.past",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.future",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich hatte ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.pluperfect",
          "skill::lang::de"
         ],
         "suspended": true
@@ -3208,6 +3438,45 @@
          "skill",
          "skill::drill::frames-de-should",
          "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     }
+    ],
+    "el": [
+     {
+      "id": "grammar",
+      "title": "Grammar",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.past",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: θα (will, would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.tha",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: να (to, so that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.na",
+         "skill::lang::el"
         ],
         "suspended": true
        }
@@ -3831,11 +4100,41 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Norwegian · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.past",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg har ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.perfect",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Jeg skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-nb.future",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Norwegian · Grammar: Past perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeg hadde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-nb.pluperfect",
          "skill::lang::nb"
         ],
         "suspended": true

@@ -11,6 +11,12 @@ import type { FramePattern } from '../frames';
  * Everyday speech in the first person. Hand-written from standard textbook patterns and not checked against a live
  * source: a native speaker's look is worth more than the tests here.
  */
+/** French verbs whose passé composé takes être (il est allé), so "Il a ___" doesn't fit them. */
+const ETRE_VERBS = ['aller', 'venir', 'arriver', 'partir', 'entrer', 'sortir', 'monter', 'descendre', 'naître', 'mourir', 'rester', 'tomber', 'retourner', 'rentrer', 'revenir', 'devenir', 'passer'];
+
+/** German verbs whose perfect takes sein (ich bin gegangen), so "Ich habe ___" doesn't fit them. */
+const SEIN_VERBS = ['gehen', 'kommen', 'fahren', 'fliegen', 'laufen', 'rennen', 'reisen', 'bleiben', 'sein', 'werden', 'fallen', 'sterben', 'wachsen', 'passieren', 'geschehen', 'landen', 'aufstehen', 'einschlafen', 'aufwachen', 'ankommen', 'umziehen', 'verschwinden', 'steigen', 'springen', 'schwimmen', 'folgen', 'begegnen', 'gelingen', 'verblassen'];
+
 export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'going-to': { text: 'Voy a _' },
   'planning': { text: 'Pienso _' },
@@ -38,6 +44,12 @@ export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'just': { text: 'Je viens de _' },
   'want-to': { text: 'Je voudrais _' },
   'should': { text: 'Tu devrais _' },
+  // Said of "il", so no form starts with a vowel after je (j'aimais).
+  'he-did': { text: 'Il a _', form: 'perfect · participle', skip: ETRE_VERBS, point: 'fr.passe_compose' },
+  'he-used-to': { text: 'Il _', form: 'imperfect · il', point: 'fr.imperfect' },
+  'he-will': { text: 'Il _', form: 'future · il', point: 'fr.future' },
+  'he-would-do': { text: 'Il _', form: 'conditional · il', point: 'fr.conditional' },
+  'want-him-to': { text: "Je veux qu'il _", form: 'subjunctive · il', point: 'fr.subjunctive' },
 };
 
 // The verb ends the clause, as in Ich kann morgen kommen.
@@ -49,6 +61,9 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'want-to': { text: 'Ich möchte _' },
   'should': { text: 'Du solltest _' },
   'would': { text: 'Ich würde _', point: 'de.subjunctive' },
+  'i-did': { text: 'Ich _', form: 'past · ich', point: 'de.past' },
+  'i-have': { text: 'Ich habe _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.perfect' },
+  'i-had': { text: 'Ich hatte _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.pluperfect' },
 };
 
 // "You should" is left out: Polish says it with a form that changes for the listener's gender.
@@ -68,4 +83,7 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'need-to': { text: 'Jeg må _' },
   'want-to': { text: 'Jeg vil _' },
   'should': { text: 'Du bør _' },
+  'i-did': { text: 'Jeg _', form: 'past · jeg', point: 'nb.past' },
+  'i-have': { text: 'Jeg har _', form: 'perfect · participle', point: 'nb.perfect' },
+  'i-had': { text: 'Jeg hadde _', form: 'perfect · participle', point: 'nb.pluperfect' },
 };

@@ -217,14 +217,21 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      อาจจะ (might), ว่าจะ (planning to), Ich kann, Je voudrais. The first build put those in the
      point's card, which made one card of several things to know; `uncoverable` gives such a
      frame's old card back.
-   - **25 of the catalog's 83 points have a card.** Japanese 7 (ます, the past, てください, たい,
-     ている, the volitional, てしまう), Thai 8 (all but เพราะ and ถ้า, which take two clauses),
-     Spanish 5 (preterite, imperfect, future, conditional, present subjunctive, each from the
-     verb's Forms field: `form: 'preterite · yo'`), German 2 (future, subjunctive II with würde),
-     French 1 (near future), Polish 1 (the past, said of "he" so the form doesn't turn on the
-     speaker's gender), Norwegian 1 (future). A point gets a card when a pattern names it;
-     nothing else is needed. German and Polish modal verbs and the French conditional have none:
-     each of their sentences is a word of its own (can, must, would like).
+   - **39 of the catalog's 83 points have a card** (3 December 2026). Japanese 7 (ます, the past,
+     てください, たい, ている, the volitional, てしまう), Thai 8 (all but เพราะ and ถ้า, which take
+     two clauses), French 6 (near future, passé composé, imperfect, future, conditional,
+     subjunctive), Spanish 5 (preterite, imperfect, future, conditional, present subjunctive),
+     German 5 (perfect, past, future, pluperfect, subjunctive II with würde), Norwegian 4 (past,
+     perfect, future, pluperfect), Greek 3 (the past, θα, να), Polish 1 (the past, said of "he" so
+     the form doesn't turn on the speaker's gender). A point gets a card when a pattern names it;
+     nothing else is needed. German and Polish modal verbs have none: each of their sentences is
+     a word of its own (can, must, would like).
+   - **Most of those take a form from the verb's Forms field** (`form: 'preterite · yo'`,
+     `'perfect · participle'`), which the MCP fills for Spanish, Polish, Russian, French, German,
+     Greek and Norwegian (`FORM_LABELS`, held to the server's tables by `test_frames.py`). French
+     is said of "il", so no form meets je's elision (j'aimais). A perfect with haben or avoir
+     leaves out the verbs that take sein or être (`skip`). Greek's forms carry their particle (θα
+     γράψω, να γράψω), and a verb's form has no romanized line.
    - **A frame the learner or Claude adds can name a point too** (`add_frames`, 2 December 2026),
      which is how a language with no patterns of the app's gets cards (Russian, Greek): the point
      must be one of the catalog's in the pattern's own language (`patternProblems`), and
@@ -234,11 +241,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      suites run the same vectors. A point with only a `later` sentence has no card, so that frame
      keeps its own (`framePoint`).
    - **What has none, and why.** A point that needs two clauses or two words (conditionals, the
-     causative, เพราะ, German verb-last). A compound tense or a participle the Forms field doesn't
-     list (Spanish and German perfects, the progressive, every French and Norwegian tense). A
+     causative, เพราะ, German verb-last). A tense with no line in the Forms field (the Spanish
+     perfects and progressive, the German passive, Russian's imperative and comparatives). A
      choice no slot shows (Polish and Russian aspect, and their future with będę or буду, which
      takes only an imperfective verb). The cases, which Which case's own skill cards drill.
-     Russian and Greek, which have no patterns of the app's, until frames are added for them.
+     Russian, which has no patterns of the app's: its cards come from frames added for it.
 
 ## Case and aspect
 
