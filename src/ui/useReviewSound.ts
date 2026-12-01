@@ -117,6 +117,18 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     },
     [rendered, phoneSpeech, self.stopTake, wake, quiet.active],
   );
+  // A skill drill's spoken answer (SkillDrill.tsx): the phone's voice for `speech`, never over a recording. The card before may have
+  // left its clip playing on `player`, which `phoneSpeech.sayWord` alone doesn't touch, so the two sounded at once.
+  const sayPhrase = useCallback(async (text: string, speech: string | undefined) => {
+    if (quiet.active) return;
+    const mine = ++speakSeq.current;
+    self.stopTake();
+    player.current?.pause();
+    await stopSpeechIfRunning();
+    await setAudioModeAsync(idleMode()).catch(() => undefined);
+    if (mine !== speakSeq.current) return;
+    phoneSpeech.sayWord(text, speech);
+  }, [phoneSpeech, self.stopTake, quiet.active]);
   // Turning Quiet mode on stops what's playing.
   useEffect(() => {
     if (!quiet.active) return;
@@ -149,5 +161,5 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   const readAloud = useCallback((tags: TtsTag[]) => {
     if (!quiet.active) phoneSpeech.readTags(tags);
   }, [phoneSpeech, quiet.active]);
-  return { player, phoneSpeech, recordingUri, self, speak, speechLang, speakSentence, readAloud };
+  return { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud };
 }

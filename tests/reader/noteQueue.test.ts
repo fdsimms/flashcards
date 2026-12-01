@@ -23,7 +23,7 @@ describe('the queue', () => {
     expect(isRetrying(note({ state: 'failed' }))).toBe(false);
     expect(isWorking(again) && isWorking(note({ state: 'waiting' })) && !isWorking(note({ state: 'failed' }))).toBe(true);
     expect(counts([again, ...items])).toEqual({ ready: 2, waiting: 2, failed: 1 });
-    expect(bannerOf({ available: true, items: [again] })).toMatchObject({ tone: 'waiting', message: 'Filling in 1 note' });
+    expect(bannerOf({ available: true, items: [again] })).toMatchObject({ tone: 'working', message: 'Filling in 1 note' });
   });
 
   it("starts a note from the entry and what Claude wrote, in the word's own deck", () => {
@@ -130,7 +130,7 @@ describe('bannerOf', () => {
   });
 
   it('says it is filling in while nothing is ready yet', () => {
-    expect(bannerOf(queue(note({ state: 'waiting' }), note({ id: 2, state: 'failed' })))).toMatchObject({ tone: 'waiting', message: 'Filling in 1 note' });
+    expect(bannerOf(queue(note({ state: 'waiting' }), note({ id: 2, state: 'failed' })))).toMatchObject({ tone: 'working', message: 'Filling in 1 note' });
   });
 
   it('says what failed when that is all there is', () => {
