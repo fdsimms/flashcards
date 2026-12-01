@@ -120,7 +120,7 @@ export function CasesTool({ tool, repo }: ToolScreenProps) {
         <Text style={{ ...type.overline, color: c.textSecondary }}>{g.kind === 'verb' ? 'Verb' : g.kind === 'phrase' ? 'Phrase' : 'Preposition'}</Text>
         <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardFront, fontSize: 44, color: c.text, textAlign: 'center' }}>{g.word}</Text>
         <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{g.sense ? `${g.meaning} (${g.sense})` : g.meaning}</Text>
-        {step === 'case' ? <Text style={{ ...type.body, color: c.text, marginTop: space.s }}>Which case comes after it?</Text> : null}
+        {step === 'case' ? <Text style={{ ...type.body, color: c.text, marginTop: space.s }}>Which case does it take?</Text> : null}
       </View>
     );
     back = step === 'case' ? undefined : (
