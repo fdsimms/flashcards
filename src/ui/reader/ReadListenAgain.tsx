@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { ActionSheetIOS } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import type { Api, PastText } from '../../reader/api';
+import type { Api, GlossLanguage, PastText } from '../../reader/api';
+import { pastItem } from '../../reader/audioQueue';
 import { pastMeta } from '../../reader/browse';
 import { prefs } from '../../reader/storage';
 import { listenAgainPlay } from '../../reader/relisten';
 import { useApp } from '../AppContext';
 import { Reveal } from '../motion';
+import { useQueueMenu } from '../useQueueMenu';
 import { Cover, CoverRow, useCoverTint } from './Cover';
 
 /**
@@ -14,11 +15,14 @@ import { Cover, CoverRow, useCoverTint } from './Cover';
  * three, offered once 3 study days after each was read, or three times at 1, 4 and 10 days, or not
  * at all (Settings, Read & Listen, Hear texts again). A cover plays that text with the words
  * hidden; Play plays them all one after another, the first listen of each counted when it's heard
- * through. Pressing and holding a cover offers Not now, which hides the row until the screen is opened again. Nothing
- * here grades a card or counts as a reading.
+ * through. Pressing and holding a cover offers Up Next's Play Now, Play Next and Play Later (useQueueMenu; a
+ * text played to its end there counts as heard again, as from Past texts) and Not now, which hides the row
+ * until the screen is opened again. `language` is the shelf's, which is the one the server lists these for.
+ * Nothing here grades a card or counts as a reading.
  */
-export function ReadListenAgain({ api, onPlay }: { api: Api; onPlay: (texts: PastText[]) => void }) {
+export function ReadListenAgain({ api, language, onPlay }: { api: Api; language: GlossLanguage; onPlay: (texts: PastText[]) => void }) {
   const { reader } = useApp();
+  const queueMenu = useQueueMenu();
   const [texts, setTexts] = useState<PastText[]>([]);
   const [hidden, setHidden] = useState(false);
 
@@ -39,16 +43,13 @@ export function ReadListenAgain({ api, onPlay }: { api: Api; onPlay: (texts: Pas
   return (
     <Reveal>
       <CoverRow title="Hear again" action={{ label: listenAgainPlay(texts.length), accessibilityLabel: `${listenAgainPlay(texts.length)}, with the words hidden`, onPress: () => onPlay(texts) }}>
-        {texts.map((t) => <HearAgainCover key={t.id} text={t} meta={pastMeta({ read_at: t.read_at, rating: null }, now, reader.dayStartsAtHour)} onPlay={() => onPlay([t])} onHide={() => ActionSheetIOS.showActionSheetWithOptions(
-          { title: 'Hear again', message: 'Not now hides these until you come back to this screen.', options: ['Not now', 'Cancel'], cancelButtonIndex: 1 },
-          (i) => { if (i === 0) setHidden(true); },
-        )} />)}
+        {texts.map((t) => <HearAgainCover key={t.id} text={t} meta={pastMeta({ read_at: t.read_at, rating: null }, now, reader.dayStartsAtHour)} onPlay={() => onPlay([t])} onHold={() => queueMenu(pastItem(t, language), [{ label: 'Not now', onPress: () => setHidden(true) }], 'Not now hides Hear again until you come back to this screen.')} />)}
       </CoverRow>
     </Reveal>
   );
 }
 
-function HearAgainCover({ text, meta, onPlay, onHide }: { text: PastText; meta: string; onPlay: () => void; onHide: () => void }) {
+function HearAgainCover({ text, meta, onPlay, onHold }: { text: PastText; meta: string; onPlay: () => void; onHold: () => void }) {
   return (
     <Cover
       tint={useCoverTint(text.id)}
@@ -56,8 +57,8 @@ function HearAgainCover({ text, meta, onPlay, onHide }: { text: PastText; meta: 
       title={text.title}
       meta={meta}
       onPress={onPlay}
-      onLongPress={onHide}
-      accessibilityLabel={`${text.title}. ${meta}. Plays with the words hidden. Touch and hold for Not now.`}
+      onLongPress={onHold}
+      accessibilityLabel={`${text.title}. ${meta}. Plays with the words hidden. Touch and hold for more.`}
     />
   );
 }

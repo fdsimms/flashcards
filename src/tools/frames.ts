@@ -145,6 +145,12 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'lets', theme: 'grammar', english: "Let's {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'shall-we', theme: 'grammar', english: 'Shall we {}?', slot: ['action', 'task'], kind: 'question', verb: true },
   { id: 'finished-doing', theme: 'grammar', english: "I've finished {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'used-to', theme: 'grammar', english: 'I used to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'would', theme: 'grammar', english: 'I would {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'want-you-to', theme: 'grammar', english: 'I want you to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'he-has', theme: 'grammar', english: 'He has already {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'ever', theme: 'grammar', english: 'Have you ever {}?', slot: ['action', 'task'], kind: 'question', verb: true, inflect: 'participle' },
+  { id: 'or-not', theme: 'grammar', english: 'Is it {} or not?', slot: ['quality'], kind: 'question' },
   { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
@@ -159,7 +165,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'sick-of', theme: 'people', english: "I'm sick of {}.", slot: ['food', 'thing', 'activity'], kind: 'statement' },
   { id: 'interested-in', theme: 'people', english: "I'm interested in {}.", slot: ['thing', 'activity'], kind: 'statement' },
   { id: 'hooked-on', theme: 'people', english: "I'm hooked on {}.", slot: ['food', 'thing', 'activity'], kind: 'statement' },
-  { id: 'used-to', theme: 'people', english: "I'm used to the {}.", slot: ['food', 'place', 'thing'], kind: 'statement' },
+  { id: 'accustomed-to', theme: 'people', english: "I'm used to the {}.", slot: ['food', 'place', 'thing'], kind: 'statement' },
   { id: 'craving', theme: 'people', english: "I'm craving {}.", slot: ['food'], kind: 'statement' },
   // Feelings about doing something: the slot is a verb.
   { id: 'afraid-to', theme: 'people', english: "I'm afraid to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
@@ -187,6 +193,10 @@ const BUILTIN_FRAMES: readonly Frame[] = [
 const liveFrames: Frame[] = [...BUILTIN_FRAMES];
 export const FRAMES: readonly Frame[] = liveFrames;
 export const builtinFrameIds = (): string[] => BUILTIN_FRAMES.map((f) => f.id);
+
+/** Every form of a word the app's own patterns ask for, by language (`FramePattern.form`): each is a line of that language's Forms field. */
+export const builtinFormLabels = (): Partial<Record<Language, string[]>> =>
+  Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, patterns]) => [l, [...new Set(Object.values(patterns).flatMap((p) => (p.form ? [p.form] : [])))]]).filter(([, labels]) => labels.length));
 
 /** The frames written only for a grammar point's card: each language that says one names a point for it (`FramePattern.point`), so no language has it as a frame of its own. */
 export const pointOnlyFrameIds = (): string[] => FRAMES.filter((f) => {
@@ -253,7 +263,7 @@ export interface FramePattern {
   kind?: SentenceKind;
   verb?: boolean;
   inflect?: EnglishForm;
-  /** Under it, for a language whose words change with the sentence (Japanese verbs): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`). A word without that form does not fit. */
+  /** Under it, for a language whose words change with the sentence (a Japanese or a Spanish verb): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`, `preterite · yo`). A word without that form does not fit. A frame the learner adds can ask for one in Japanese only. */
   form?: string;
   /**
    * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), in the app's own patterns only. The point's

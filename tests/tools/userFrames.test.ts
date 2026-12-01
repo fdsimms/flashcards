@@ -121,7 +121,7 @@ describe('applyUserFrames', () => {
   it('replaces an app pattern in a language it has', () => {
     applyUserFrames({ frames: [], patterns: { 'go-to': { th: { text: 'ขอไป_', roman: 'khǎaw bpai _' } } } });
     expect(frameView('th', { frame: 'go-to', filler: { id: '1', text: 'ตลาด', roman: 'dtà-làat', meaning: 'market', categories: ['place'] } })?.text).toBe('ขอไปตลาดครับ');
-    expect(framesIn('th').length).toBe(FRAMES.length - pointOnlyFrameIds().length);
+    expect(framesIn('th').length).toBe(FRAMES.length - pointOnlyFrameIds().filter((id) => !frameSaying('th', id)).length);
   });
   it('merges without changing what it was given', () => {
     const merged = mergeUserFrames({ frames: [SEE], patterns: {} });

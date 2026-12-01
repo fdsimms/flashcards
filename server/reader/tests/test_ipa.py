@@ -29,7 +29,7 @@ def test_the_word_is_matched_in_one_unicode_form() -> None:
     assert ipa.ipa_of(decomposed, "ru") == ipa.ipa_of("подобный", "ru") is not None
 
 
-@pytest.mark.parametrize("code", ["ru", "pl", "de", "es", "fr", "el", "nb", "th"])
+@pytest.mark.parametrize("code", ["ru", "pl", "de", "es", "fr", "el", "nb", "th", "en"])
 def test_every_table_is_words_and_ipa(code: str) -> None:
     words = ipa.table(code)
     assert len(words) > 5000
@@ -37,8 +37,18 @@ def test_every_table_is_words_and_ipa(code: str) -> None:
 
 
 def test_a_language_with_no_table_has_none() -> None:
-    assert ipa.table("en") == {} and ipa.table("ja") == {}
-    assert ipa.ipa_of("house", "en") is None
+    assert ipa.table("tok") == {} and ipa.table("ja") == {}
+    assert ipa.ipa_of("tomo", "tok") is None
+
+
+def test_english_is_general_american() -> None:
+    # Wiktionary lists a pronunciation per accent; the table keeps General American's (build_ipa.py).
+    assert ipa.ipa_of("tomato", "en") == "/təˈmeɪ.toʊ/"
+    assert ipa.ipa_of("can't", "en") == "/kænt/"
+    # The word, not the letter's name or a weak form, and found from a sentence's capital.
+    assert ipa.ipa_of("I", "en") == "/aɪ/"
+    assert ipa.ipa_of("You", "en") == "/ju/"
+    assert ipa.ipa_for("house", SpacedLexicon("en", [])) == ("/haʊ̯s/", ipa.SOURCE_WIKTIONARY)
 
 
 def test_a_token_shows_its_ipa_and_where_it_is_from() -> None:
@@ -74,7 +84,7 @@ def test_a_deck_entry_gets_the_ipa_its_token_in_a_text_would() -> None:
 def test_a_deck_entry_with_no_ipa_to_show_gets_none() -> None:
     assert ipa.ipa_of_entry("дом и сад", "ru") is None  # a phrase
     assert ipa.ipa_of_entry("zzzzzz", "ru") is None  # not in the table
-    assert ipa.ipa_of_entry("hello", "en") is None  # a language with no table
+    assert ipa.ipa_of_entry("tomo", "tok") is None  # a language with no table
 
 
 def test_a_deck_entry_falls_back_to_the_ipa_claude_wrote() -> None:

@@ -10,6 +10,7 @@ import { DEFAULT_THAI_TEXT_SIZE, hasCyrillic, hasThai,japaneseFont, thaiTextStyl
 import { toneSpans, type Tone } from '../core/toneColors';
 import type { ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
+import { registerLook } from '../core/register';
 import type { RenderedSide } from '../core/types';
 import { haptic } from './haptics';
 import { Icon, Tappable } from './kit';
@@ -19,6 +20,7 @@ import { Ruby } from './Ruby';
 import type { FuriganaSetting, Run } from '../core/furigana';
 import { CardSentence } from './CardSentence';
 import { IpaPill } from './IpaPill';
+import { PitchReading } from './PitchReading';
 import { ipaLanguageFor } from '../tools/ipaGuide';
 import { TranslationRow } from './TranslationRow';
 import { EDIT_ICON_ROOM, EditableField } from './EditableField';
@@ -64,11 +66,30 @@ function ToneSpans({ text, c }: { text: string; c: Colors }) {
  * A word with its leading article (der, la, ο) in its gender's color, when the note names a gender and the word has one;
  * a Thai word with each syllable's first consonant in its class's color (Reading the script's), given `classes`.
  */
-function EntryText({ text, gender, classes, c }: { text: string; gender?: Gender; classes?: ClassSpan[]; c: Colors }) {
+function EntryText({ text, gender, classes, stress, c }: { text: string; gender?: Gender; classes?: ClassSpan[]; stress?: Segment[]; c: Colors }) {
   if (classes) return <>{classes.map((s, k) => (s.cls ? <Text key={k} style={{ color: CLASS_COLORS[s.cls] }}>{s.text}</Text> : s.text))}</>;
+  if (stress) return <StressText segments={stress} c={c} />;
   const split = gender ? leadingArticle(text) : null;
   if (!gender || !split) return <>{text}</>;
   return <><Text style={{ color: genderColor(c, gender) }}>{split.article}</Text>{split.rest}</>;
+}
+
+/**
+ * A chip's colors: the aspect chip in its aspect's, and the Register chip by kind (register.ts): a warning for a
+ * word that can offend, a dashed outline for a dated or bookish one, the accent for a casual one.
+ */
+function chipLook(c: Colors, b: Block, chip: string): { fill: string; ink: string; edge?: string } {
+  if (b.aspect && chip === b.aspect) return { fill: c.fill, ink: aspectColor(c, b.aspect) };
+  const look = b.register && chip === b.register ? registerLook(chip) : undefined;
+  if (look === 'warning') return { fill: c.warningFill, ink: c.warningInk };
+  if (look === 'muted') return { fill: 'transparent', ink: c.textSecondary, edge: c.controlEdge };
+  if (look === 'casual') return { fill: c.accentFill, ink: c.accentInk };
+  return { fill: c.fill, ink: c.textSecondary };
+}
+
+/** A word with its stressed vowel in the accent; the acute mark stays on it, so color isn't the only signal. */
+function StressText({ segments, c }: { segments: Segment[]; c: Colors }) {
+  return <>{segments.map((s, k) => (s.marked ? <Text key={k} style={{ color: c.accentInk }}>{s.text}</Text> : s.text))}</>;
 }
 
 /** The gloss that splits a card's headword into the words it is made of, if the server has answered for it. */
@@ -101,10 +122,12 @@ function MarkedText({ text, segments, style, c, tones }: { text: string; segment
  * its kanji, and the sentence's words with theirs; the "Show reading" line goes, as it says the same.
  * With `contrast`, the "not this word" box under the Sense has its Add, remove and open (SenseContrastBox).
  */
-export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking }: {
+export function Side({ side, which, revealed, genderCue, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking }: {
   side: RenderedSide; which: 'front' | 'back';
   /** Whether the answer is showing, given on the front: its word then takes the colors kept for the answer (a Thai word's consonant classes). */
   revealed?: boolean;
+  /** The setting that underlines a noun's English prompt in its gender's color (`genderCue` on the block; Settings, Decks and cards). */
+  genderCue?: boolean;
   showHints: boolean; thaiSize?: ThaiTextSize; gloss?: SentenceGloss[] | null;
   /** `fromSource`: the "From" box's line, which plays its clip where the note has one (`RenderedCard.sourceAudioFile`). */
   speakSentence?: (text: string, fromSource?: boolean) => void;
@@ -137,24 +160,27 @@ export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI
   // The hidden lines that follow one another outside an example (transliteration, pronunciation, reading) share
   // one row of icon buttons, which comes ahead of the run; `bars` holds those groups. Each line keeps its own group
   // after it, drawn only while it is open.
+  // Furigana over the word already shows the reading, so the reading line with its pitch accent drawn needs no tap.
+  const furiganaShown = !!furigana && !!wordRuns;
+  const behindTap = (b: Block) => !!b.tapLabel && !(b.role === 'reading' && furiganaShown);
   const { groups, bars } = useMemo(() => {
     const out: Item[][] = [];
     const bars = new Set<Item[]>();
     let bar: Item[] | null = null;
     side.blocks.forEach((b, i) => {
-      // Furigana over the word says what the reading line would.
-      if (b.role === 'reading' && furigana && wordRuns) return;
+      // Furigana over the word says what the reading line would, unless the line shows the pitch accent too.
+      if (b.role === 'reading' && furiganaShown && !b.pitch) return;
       const last = out[out.length - 1];
       // A note's second example starts its own box.
       if (isExample(b) && last && isExample(last[0].b) && !(b.role === 'example' && last.some((it) => it.b.role === 'example'))) { last.push({ b, i }); return; }
-      if (b.tapLabel && !isExample(b) && !showHints) {
+      if (behindTap(b) && !isExample(b) && !showHints) {
         if (!bar) { bar = []; bars.add(bar); out.push(bar); }
         bar.push({ b, i });
       } else bar = null;
       out.push([{ b, i }]);
     });
     return { groups: out, bars };
-  }, [side.blocks, furigana, wordRuns, showHints]);
+  }, [side.blocks, furiganaShown, showHints]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A block that shows a whole note field, with its edit icon when the card lets it be edited.
   const editable = (b: Block, node: React.ReactElement) => (b.field && onEditField
@@ -220,7 +246,7 @@ export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI
     <View style={{ gap: space.l }}>
       {groups.map((group) => {
         const first = group[0];
-        const hidden = (it: Item) => !!it.b.tapLabel && !showHints && !shownHints.has(it.i);
+        const hidden = (it: Item) => behindTap(it.b) && !showHints && !shownHints.has(it.i);
 
         if (isExample(first.b)) {
           const sentenceBlock = group.find((it) => it.b.role === 'example')?.b;
@@ -268,17 +294,24 @@ export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI
         if (hidden(first)) return null;
 
         const { b, i } = first;
+        // A noun's English prompt underlined in its gender's color, when the learner turned that on.
+        const cue = genderCue && b.genderCue ? { textDecorationLine: 'underline' as const, textDecorationColor: genderColor(c, b.genderCue) } : null;
         if (b.role === 'pronunciation' && ipaLanguage && !b.text.includes('\n')) return <IpaPill key={i} ipa={b.text} language={ipaLanguage} />;
+        if (b.role === 'reading' && b.pitch) return <PitchReading key={i} pitch={b.pitch} label={b.text} style={ja(b.pitch.reading)} />;
         if (b.role === 'chips') {
           return (
             <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs + 2 }}>
-              {(b.chips ?? []).map((chip) => (
-                <View key={chip} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
-                  {b.gender && chip === GENDER_WORDS[b.gender] ? <GenderMark gender={b.gender} c={c} /> : null}
-                  {b.aspect && chip === b.aspect ? <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: aspectColor(c, b.aspect) }} /> : null}
-                  <Text style={{ ...type.footnote, color: b.aspect && chip === b.aspect ? aspectColor(c, b.aspect) : c.textSecondary }}>{chip}</Text>
-                </View>
-              ))}
+              {(b.chips ?? []).map((chip) => {
+                const look = chipLook(c, b, chip);
+                return (
+                  // Every chip has the same hairline edge, clear unless it marks something, so none is a different size.
+                  <View key={chip} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: look.fill, borderWidth: hairline, borderColor: look.edge ?? 'transparent', borderStyle: look.edge ? 'dashed' : 'solid', borderRadius: radius.pill, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
+                    {b.gender && chip === GENDER_WORDS[b.gender] ? <GenderMark gender={b.gender} c={c} /> : null}
+                    {b.aspect && chip === b.aspect ? <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: aspectColor(c, b.aspect) }} /> : null}
+                    <Text style={{ ...type.footnote, color: look.ink }}>{chip}</Text>
+                  </View>
+                );
+              })}
             </View>
           );
         }
@@ -357,6 +390,24 @@ export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI
             </View>
           );
         }
+        if (b.role === 'falseFriend') {
+          return (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.xs + 2, backgroundColor: c.warningFill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}>
+              <Icon name="exclamationmark.triangle.fill" size={12} color={c.warningInk} />
+              <Text style={{ ...type.footnote, lineHeight: 18, fontWeight: '600', color: c.warningInk }}>{b.text}</Text>
+            </View>
+          );
+        }
+        if (b.role === 'takes') {
+          // What the word takes, at a glance under the word: a pill like the wanted line's, "Takes" set apart from what it names.
+          return (
+            <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', alignSelf: 'center', justifyContent: 'center', columnGap: space.s - 2, backgroundColor: c.accentFill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}>
+              <Text style={{ ...type.overline, fontSize: 11, color: c.accentInk }}>Takes</Text>
+              <Text style={{ ...type.footnote, lineHeight: 18, fontWeight: '600', color: c.accentInk }}>{b.text}</Text>
+              {b.detail ? <Text style={{ ...type.footnote, lineHeight: 18, ...ja(b.detail), color: c.textSecondary }}>{b.detail}</Text> : null}
+            </View>
+          );
+        }
         if (b.role === 'sense') {
           return (
             <Text key={i} style={{ ...type.subhead, lineHeight: 21, color: c.textSecondary, textAlign: 'center', marginTop: -space.s }}>
@@ -391,9 +442,10 @@ export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI
                 // A compound's parts, each tapped for its meaning as an example sentence's words are (CardSentence).
                 <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} center classes={b.classes} />
               ) : b.emphasis ? (
-                <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : type.cardFront, b.text), ...ja(b.text), color: c.text, textAlign: 'center' }}>
-                  {b.prefix ? <Text style={{ color: b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: b.gender ? '600' : '400' }}>{b.prefix}{withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
-                  <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} c={c} />
+                <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : type.cardFront, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
+                  {b.prefix ? <Text style={{ color: b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
+                  <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} stress={b.stress} c={c} />
+                  {b.toneMark && (which === 'back' || revealed) ? <Text style={{ color: c.accentInk }}>{b.toneMark}</Text> : null}
                 </Text>
               ) : (
                 // A field can hold Thai and its romanization on separate lines; the Thai lines get the
@@ -404,7 +456,7 @@ export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI
                   {b.text.split('\n').map((ln, k) => (hasThai(ln)
                     ? <Text key={k} style={{ ...thai, color: boxed ? c.textBody : c.text, textAlign: b.label ? undefined : 'center' }}>{ln}</Text>
                     // The word's transliteration is set larger and in the text color, apart from an example's small italic romanization.
-                    : <Text key={k} style={{ ...(boxed ? { ...type.subhead, lineHeight: 21 } : b.role === 'transliteration' ? { ...type.title, fontWeight: '500', lineHeight: 28 } : { ...type.body, lineHeight: 24 }), ...ja(ln), ...(TONE_LETTERS.test(ln) ? { fontFamily: undefined } : null), color: boxed ? c.textBody : b.role === 'transliteration' ? c.text : c.textSecondary, textAlign: b.label ? undefined : 'center' }}>{b.tones ? <ToneSpans text={ln} c={c} /> : ln}</Text>))}
+                    : <Text key={k} style={{ ...(boxed ? { ...type.subhead, lineHeight: 21 } : b.role === 'transliteration' ? { ...type.title, fontWeight: '500', lineHeight: 28 } : { ...type.body, lineHeight: 24 }), ...ja(ln), ...(TONE_LETTERS.test(ln) ? { fontFamily: undefined } : null), color: boxed ? c.textBody : b.role === 'transliteration' ? c.text : c.textSecondary, textAlign: b.label ? undefined : 'center', ...cue }}>{b.tones ? <ToneSpans text={ln} c={c} /> : b.stress ? <StressText segments={b.stress} c={c} /> : ln}</Text>))}
                 </View>
               )}
             </View>

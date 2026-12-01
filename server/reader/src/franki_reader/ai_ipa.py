@@ -1,8 +1,8 @@
 """IPA written by Claude for the words of a text that Wiktionary's tables have none for
 (docs/read-and-listen/architecture.md, IPA).
 
-Wiktionary has most lemmas, and most forms in Russian, Polish and Thai, but an inflected German,
-Spanish, French, Greek or Norwegian form often has no entry (ipa.py). After a text is written, the
+Wiktionary has most lemmas, and most forms in Russian, Polish, Thai and English, but an inflected
+German, Spanish, French, Greek or Norwegian form often has no entry (ipa.py). After a text is written, the
 words in it with no table IPA are sent to Claude in one call, each with the line it's in (so a
 homograph and its stress can be told apart), and the answers are kept for the language
 (`word_ipa`). A tap never makes a call. Nothing checks the answer against anything, so the app always
@@ -54,6 +54,7 @@ _STYLE = {
     "el": "standard Modern Greek, in slashes, like /puθeˈna/",
     "nb": "East Norwegian (Bokmål), in slashes, like /kɾɔpː/",
     "th": "in slashes, with tone marks as Wiktionary's Thai entries have, like /tʰɔːn˧/",
+    "en": "General American, in slashes, with stress marked, like /təˈmeɪ.toʊ/",
 }
 
 _REQUEST = """\
@@ -115,7 +116,7 @@ class Wanted:
 
 def has_table(language: Code) -> bool:
     """Whether the language has Wiktionary tables, which is what makes a missing word worth asking
-    about: Japanese is read from its kana by rule, and English has no IPA here at all."""
+    about: Japanese is read from its kana by rule, and Toki Pona has no IPA here at all."""
     return bool(table(language))
 
 

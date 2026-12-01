@@ -40,6 +40,20 @@ describe('reading subjects', () => {
     expect(asksReading(s)).toBe(false);
   });
 
+  it('picks the largest PNG, else an SVG that carries its own styles', () => {
+    const img = (url: string, content_type: string, metadata: object) => ({ url, content_type, metadata });
+    const withImages = (character_images: object[]) => parseSubject({ ...radicalResource, data: { ...radicalResource.data, character_images } })!;
+    expect(withImages([
+      img('small.png', 'image/png', { dimensions: '32x32' }),
+      img('big.png', 'image/png', { dimensions: '1024x1024' }),
+      img('a.svg', 'image/svg+xml', { inline_styles: true }),
+    ]).image).toEqual({ url: 'big.png', svg: false });
+    expect(withImages([
+      img('plain.svg', 'image/svg+xml', { inline_styles: false }),
+      img('styled.svg', 'image/svg+xml', { inline_styles: true }),
+    ]).image).toEqual({ url: 'styled.svg', svg: true });
+  });
+
   it('asks a kana-only word its meaning only', () => {
     const s = parseSubject(kanaVocabResource)!;
     expect(s.type).toBe('kana_vocabulary');

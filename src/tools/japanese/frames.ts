@@ -85,7 +85,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'sick-of': { text: '_に飽きました', roman: '_にあきました' },
   'interested-in': { text: '_に興味があります', roman: '_にきょうみがあります' },
   'hooked-on': { text: '_にはまっています', roman: '_にはまっています' },
-  'used-to': { text: '_に慣れています', roman: '_になれています' },
+  'accustomed-to': { text: '_に慣れています', roman: '_になれています' },
   'thanks-for': { text: '_くれてありがとうございます', roman: '_くれてありがとうございます', form: 'te-form · plain' },
   // A feeling that is an adjective takes です as it is written: 嬉しいです, 不安です.
   'very': { text: 'とても_です', roman: 'とても_です' },

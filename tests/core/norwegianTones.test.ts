@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseNorwegianTones, toneChip, tonesOf, withToneChip } from '../../src/core/norwegianTones';
+import { parseNorwegianTones, toneChip, toneMark, tonesOf, withToneChip, withToneMark } from '../../src/core/norwegianTones';
 
 /** A file as make-nb-tones.py writes one: a comment, then the words sorted, front-coded (a block starts every `block` lines). */
 function encode(words: Record<string, string>, block = 2): string {
@@ -50,5 +50,19 @@ describe('the Norwegian tone dictionary', () => {
     expect(tonesOf(d, 'sommeren')).toEqual([2]);
     expect(tonesOf(d, 'Øyeblikket')).not.toEqual([]);
     expect(tonesOf(d, 'hus')).toEqual([]);
+  });
+});
+
+describe('toneMark', () => {
+  it('writes the tone after the word as a superscript figure, both for a homograph', () => {
+    expect(toneMark([2])).toBe('²');
+    expect(toneMark([2, 1])).toBe('¹/²');
+    expect(toneMark([])).toBe('');
+  });
+
+  it('puts it on the word itself, not on a meaning shown as large', () => {
+    const blocks = [{ text: 'bønner', emphasis: true }, { text: 'beans', emphasis: true, role: 'meaning' }];
+    expect(withToneMark(blocks, 'bønner', '²')).toEqual([{ text: 'bønner', emphasis: true, toneMark: '²' }, blocks[1]]);
+    expect(withToneMark(blocks, 'bønner', '')).toEqual(blocks);
   });
 });

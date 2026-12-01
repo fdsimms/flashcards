@@ -8,7 +8,7 @@
 // shown, so a word recalled is never counted as one that was looked up (server recognition.py reads
 // that log); a wrong quiz answer or "I don't know" logs the lookup, a right one doesn't. Every quiz
 // answer is also kept by word on the reading (`answerQuiz`), as a record only.
-// Pure, so it's tested; Reader.tsx's GlossPopover shows it.
+// Pure, so it's tested; GlossPopover.tsx shows it.
 import type { ReaderText, Word } from './api';
 import { CHOICES, choiceText, shuffled, withAnswer, type Random } from './check';
 

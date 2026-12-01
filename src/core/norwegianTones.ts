@@ -93,3 +93,15 @@ export function withToneChip<B extends { role?: string; text: string; chips?: st
   if (at < 0) return [...blocks, { text: chip, role: 'chips', chips: [chip] } as B];
   return blocks.map((b, i) => (i === at ? { ...b, text: `${b.text} · ${chip}`, chips: [...(b.chips ?? []), chip] } : b));
 }
+
+/** The superscript figures a tone is written with after a word, as Norwegian dictionaries do: bønner². */
+const SUPERSCRIPT: Record<WordTone, string> = { 1: '¹', 2: '²' };
+
+/** How a word's tones are written after it: "²", or "¹/²" for both. Empty with none. */
+export const toneMark = (tones: readonly WordTone[]): string => [...tones].sort().map((t) => SUPERSCRIPT[t]).join('/');
+
+/** A card side's blocks with the tone written after the word itself (an emphasized block showing `word`), where there is one. */
+export function withToneMark<B extends { text: string; emphasis?: boolean }>(blocks: readonly B[], word: string, mark: string): B[] {
+  if (!mark) return [...blocks];
+  return blocks.map((b) => (b.emphasis && b.text === word ? { ...b, toneMark: mark } : b));
+}

@@ -1,26 +1,19 @@
-import { Stack, usePreventRemove, useRouter } from 'expo-router';
+import { Stack, usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ipaGuideFor } from '../../tools/ipaGuide';
-import type { SFSymbol } from 'expo-symbols';
-import { ActivityIndicator, Alert, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Language, type Length, type PastText, type ReaderText, type Settings, type StoryCharacter, type TextGrammar, type TextStage, type Word } from '../../reader/api';
-import { heardIn, type Heard } from '../../reader/heardLine';
+import { ActivityIndicator, Alert, AppState, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Length, type PastText, type ReaderText, type Settings, type TextStage, type Word } from '../../reader/api';
+import { heardIn } from '../../reader/heardLine';
 import { countOutsideDeck, isName, isOutsideDeck, underFloor } from '../../reader/deckWords';
 import { marksIn, withMark, type HideableMark, type Mark } from '../../reader/marks';
 import { lineSide, scrollTarget, type Box } from '../../reader/follow';
 import { saidAs } from '../../reader/wordAudio';
-import { helperNote } from '../../reader/formPrimer';
 import { readFont, scaledFontSize, type TextSize } from '../../reader/fonts';
 import { useTextFont, textRows } from '../textMenu';
 import { useReadingFont } from './useReadingFont';
 import type { AppFont } from '../../core/fonts';
-import { COMMON_WORD_STATUS, inDeck, needsMeaning, wordStatus, glossInfo, spokenLanguage } from '../../reader/languages';
-import { wordFrequency } from '../../reader/frequency';
-import { LineScrubber } from './LineScrubber';
-import { firstLine, LOOP_BREAK_NOTE, paragraphs, playableNear, rangeOf, repeatBadge } from '../../reader/playback';
-import { isSlow, RATES } from '../../reader/playbackRate';
+import { glossInfo, spokenLanguage } from '../../reader/languages';
+import { firstLine, paragraphs, playableNear, rangeOf } from '../../reader/playback';
 import { nextInOrder, playOrder, stepLength, upNextOrder, type LengthStep } from '../../reader/shelf';
 import { shelfCards } from '../../reader/downloads';
 import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
@@ -28,18 +21,15 @@ import { answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, sta
 import { phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
 import { choicesView, holdsPlayAll } from '../../reader/choices';
 import { buildCheck, loggedScore, type CheckPicks, type CheckQuestion } from '../../reader/check';
-import { tapMode, type TapMode } from '../../reader/guess';
+import { tapMode } from '../../reader/guess';
 import { allHeard, listensFirst, listensNeeded } from '../../reader/listenFirst';
 import { prefs, savePrefs } from '../../reader/storage';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { ReadRecap } from './ReadRecap';
-import { Pop, Reveal } from '../motion';
+import { Reveal } from '../motion';
 import { LineExplanation } from './ReaderExplain';
 import { RegisterChip } from './RegisterChip';
-import { ReadWordTitle } from './ReadWordTitle';
-import { ReadGlossLine } from './ReadWordTips';
-import { LoopTextIcon, RepeatLineIcon, StartOverIcon } from './PlayerIcons';
 import { ReaderJumpToLine } from './ReaderJumpToLine';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
@@ -51,42 +41,29 @@ import type { LineDrillKind } from '../../reader/lineDrill';
 import { usePhraseDrag } from './usePhraseDrag';
 import { ReadGrammarDial } from './ReadGrammarDial';
 import { ReadNewWordsDial } from './ReadNewWordsDial';
-import { ReadGrammarNote } from './ReadGrammarNote';
-import { ReadFormChip, ReadFormSheet } from './ReadFormSheet';
 import { ReaderFormQuiz } from './ReaderFormQuiz';
 import { useFormQuiz } from './useFormQuiz';
-import { ReadFrequency } from './ReadFrequency';
-import { ReadKanji } from './ReadKanji';
-import { GuessPrompt, QuizChoices, rightAnswer } from './ReadWordGuess';
 import { PracticeWordPill, TintPill } from './PracticeWordPill';
 import { WordView } from './ReadWord';
 import { ReaderKey } from './ReaderKey';
-import { ReaderWordPanel } from './ReaderWordPanel';
 import { ReaderXray } from './ReaderXray';
 import { WelcomeBack } from './ReadStorySoFar';
 import { welcomeBackDue } from '../../reader/welcomeBack';
-import { characterOfWord, firstSeen } from '../../reader/xray';
-import { WordActionGroup, WordActionRow, WordPlayButton } from './ReadWordActions';
 import { Speaker, speakerSize } from './ReadSpeaker';
 import { useKeepPlaying } from './useKeepPlaying';
 import { useLinePlayback } from './useLinePlayback';
 import { LinePitchLine } from './LinePitchLine';
-import { useAccentDictionary } from '../accentDictionaryFile';
-import { accentsOf, readingWithAccents } from '../../core/accentDictionary';
-import { isNorwegian, toneChip, tonesOf } from '../../core/norwegianTones';
-import { wordToneShape } from '../../core/wordTone';
-import { useNorwegianTones } from '../norwegianTonesFile';
 import { useConnectionProblem } from '../connection';
-import { idleRecording, RecordIconButton, RecordYourself } from '../RecordYourself';
-import type { SelfRecording } from '../useSelfRecording';
 import { recordExtraRead } from '../../tools/extrasStorage';
 import type { ReaderPlayerHost } from '../useReaderPlayer';
-import { Button, Card, ErrorNote, HeaderAction, Help, Icon, Screen, Segments, Tappable, TextButton } from '../kit';
+import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, TextButton } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { textSteps } from '../../reader/making';
-import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
-import { PlayCircle } from '../PlayCircle';
-import { Figure } from '../Figure';
+import { hairline, lift, radius, smooth, space, type, useTheme, readable } from '../theme';
+import { GlossPopover, type Tapped } from './GlossPopover';
+import { PlayerBar } from './PlayerBar';
+import { ChipRow, RoundButton, Stat, ToggleRow } from './ReaderParts';
+import { glossFor, grammarOf, phraseHeard, practicedGrammar } from '../../reader/textParts';
 
 /**
  * The reader: a text split into words by the server, a gloss on tap, audio line by line, and a
@@ -132,13 +109,6 @@ import { Figure } from '../Figure';
  * Loading: `/next` answers 202 while the server writes a text, so `load` asks again every few
  * seconds. `loadId` and `mounted` make a load that's been superseded (Next, then Back) drop its result.
  */
-
-/** A tapped word and where, with how its meaning is held back (`guess`, reader/guess.ts), none to show it at once. */
-export type Tapped = {
-  word: Word; x: number; y: number; guess?: TapMode;
-  /** The word's quiz was already answered on this reading (`Session.quizAnswers`): its record is shown in place of asking again. */
-  answered?: { picked: number | null };
-};
 
 const POLL_MS = 3_000;
 // Three attempts and the audio rarely take more than two minutes; past this, something is wrong.
@@ -1162,402 +1132,10 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   );
 }
 
-/** The line a selected phrase was read in, with the phrase in bold; null when it runs across lines. */
-function phraseHeard(text: ReaderText, pick: PhrasePick): Heard | null {
-  const { from, to } = phraseRange(pick);
-  return from.line === to.line ? heardIn(text, from.line, [from.index, to.index]) : null;
-}
-
 /** The reading size for a text's language. */
 function readStyle(text: ReaderText, font: AppFont, textSize: TextSize) {
   const language = text.language ?? 'th';
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, textSize);
   return { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, font) };
-}
-
-function practicedGrammar(text: ReaderText): TextGrammar[] {
-  return (text.grammar ?? []).filter((g) => g.role === 'practice');
-}
-
-function grammarOf(text: ReaderText, word: Word): TextGrammar | null {
-  return word.grammar ? ((text.grammar ?? []).find((g) => g.id === word.grammar) ?? null) : null;
-}
-
-function glossFor(text: ReaderText, word: string): string | null {
-  for (const line of text.lines) for (const w of line.words) if (w.text === word && w.gloss) return w.gloss;
-  return null;
-}
-
-function ChipRow({ label, children }: { label: string; children: React.ReactNode }) {
-  const c = useTheme();
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{label}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>{children}</View>
-    </View>
-  );
-}
-
-function ToggleRow({ label, children }: { label: string; children: React.ReactNode }) {
-  const c = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.m, minHeight: MIN_TAP }}>
-      <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
-/** A line's replay and explain buttons: a full tap target, filled when on. */
-function RoundButton({ icon, accessibilityLabel, on, expanded, onPress }: {
-  icon: SFSymbol;
-  accessibilityLabel: string;
-  on: boolean;
-  /** For a button that shows something under the line (an explanation): whether it's showing. */
-  expanded?: boolean;
-  onPress: () => void;
-}) {
-  const c = useTheme();
-  const fg = on ? c.accentInk : c.textSecondary;
-  return (
-    <Tappable
-      onPress={() => { haptic.tap(); onPress(); }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={expanded === undefined ? undefined : { expanded }}
-      scaleTo={0.92}
-      style={{
-        minWidth: MIN_TAP, minHeight: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: on ? c.accentFill : c.fill,
-      }}
-    >
-      <Icon name={icon} size={16} color={fg} weight="semibold" />
-    </Tappable>
-  );
-}
-
-const POPOVER_WIDTH = 290;
-// Space between the tap and the popover's edge, enough to clear the tapped word.
-const POPOVER_GAP = 28;
-
-export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onReveal, onQuizAnswer, onPlay, onAddToDeck, onClose }: {
-  tapped: Tapped | null;
-  /**
-   * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
-   * (ReaderWordPanel.tsx) instead of opening over the text: there with no word tapped too, so the text never shifts.
-   */
-  docked?: boolean;
-  /** The series' characters as of this episode (X-Ray): a name word that is one shows who they are in place of "A name". */
-  characters?: StoryCharacter[];
-  /** Opens the X-Ray sheet, offered on a character's name. */
-  onXray?: () => void;
-  /** The language the word is in, for its form's explanation; none, and no form chip is shown (a card's sentence has no forms). */
-  language?: Language;
-  /**
-   * Looks up the meaning of a word that has none (`needsMeaning`), asked when the popover opens on one and shown in
-   * its place ("Looking up the meaning" until it answers). Left out where the screen doesn't know the line's English.
-   */
-  meaningLookup?: (word: Word) => Promise<string | null>;
-  grammar: TextGrammar | null;
-  api: Api;
-  grammarChosen: Record<string, GrammarChoice>;
-  onGrammarChosen: (id: string, state: GrammarChoice) => void;
-  flagged: boolean;
-  onPlay: () => void;
-  /** null when marking isn't recorded (reading a past text). */
-  onToggleFlag: (() => void) | null;
-  /** The meaning of a word that was held back (`tapped.guess`) has just been shown: a lookup. */
-  onReveal?: () => void;
-  /** The quiz on a known word was answered: right, or wrong (a wrong pick or "I don't know"). A record, not a lookup. */
-  onQuizAnswer?: (right: boolean, picked: number | null) => void;
-  /** Opens the note editor on this word; null when the word is in the deck or isn't in the language being read. */
-  onAddToDeck: (() => void) | null;
-  /** How many more words can be added to the deck today. */
-  onClose: () => void;
-}) {
-  const c = useTheme();
-  const router = useRouter();
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  // Measured on first layout (drawn invisible until then), since a long gloss wraps.
-  const [popHeight, setPopHeight] = useState(0);
-  // Which side of the word the popover opened on, decided once per tap from its first measured height. Answering the quiz
-  // shrinks the popover, and re-deciding then would flip a popover that opened below the word to above it.
-  const [side, setSide] = useState<'above' | 'below' | null>(null);
-  // The form chip's explanation replaces the popover while it's open.
-  const [showForm, setShowForm] = useState(false);
-  // A word whose meaning is held back (`tapped.guess`): whether it has been shown, and the quiz
-  // choice picked (null for "I don't know").
-  const [revealed, setRevealed] = useState(false);
-  const [picked, setPicked] = useState<number | null>(null);
-  // The meaning looked up for the tapped word: null while it's being asked for, '' when there is none to show.
-  const [looked, setLooked] = useState<string | null>('');
-  useEffect(() => { setPopHeight(0); setShowForm(false); setRevealed(false); setPicked(null); setSide(null); }, [tapped]);
-  // A Japanese word's reading with its accent, once the accent dictionary is downloaded (Settings, Speaking).
-  const accentDictionary = useAccentDictionary();
-  // A Norwegian word's tone, from the tone dictionary shipped in the app (src/core/norwegianTones.ts).
-  const norwegianTones = useNorwegianTones(isNorwegian(language ?? undefined));
-  const tones = tapped && norwegianTones ? tonesOf(norwegianTones, tapped.word.text) : [];
-  useEffect(() => {
-    if (!tapped || side || popHeight <= 0) return;
-    setSide(tapped.y - POPOVER_GAP - popHeight >= insets.top + space.s ? 'above' : 'below');
-  }, [tapped, side, popHeight, insets.top]);
-  useEffect(() => {
-    setLooked('');
-    if (!tapped || !meaningLookup || tapped.guess || !needsMeaning(tapped.word)) return;
-    // The tap that opened another word, or closed this one, drops the answer.
-    let current = true;
-    setLooked(null);
-    meaningLookup(tapped.word).then((meaning) => { if (current) setLooked(meaning ?? ''); }, () => { if (current) setLooked(''); });
-    return () => { current = false; };
-  }, [tapped]); // eslint-disable-line react-hooks/exhaustive-deps -- a new lookup function each render is the same lookup; the tap is what changes it
-  if (!tapped) return docked ? <ReaderWordPanel /> : null;
-  const character = characterOfWord(tapped.word, characters);
-  // The form chip's explanation: in place of the popover, and over the panel, which stays and shows the word again once it's closed.
-  const formSheet = showForm && language && tapped.word.form ? <ReadFormSheet api={api} language={language} word={tapped.word} onClose={docked ? () => setShowForm(false) : onClose} /> : null;
-  if (formSheet && !docked) return formSheet;
-  const popWidth = Math.min(POPOVER_WIDTH, width - 2 * space.l);
-  const left = Math.min(Math.max(tapped.x - 40, space.l), width - popWidth - space.l);
-  // Above the word when it clears the status bar, so the finger and the word both stay visible;
-  // otherwise below it, and never past the bottom edge. `side` keeps the choice made at first measure.
-  const top = Math.min(side === 'below' ? tapped.y + POPOVER_GAP : tapped.y - POPOVER_GAP - popHeight, height - popHeight - insets.bottom - space.s);
-  // The IPA's and the deck icon's tooltips open above the popover's text, and below it when the popover is too near the top of the screen.
-  const tipBelow = docked || top < insets.top + 40;
-  const mode = tapped.guess ?? null;
-  // Meaning held back until asked for.
-  const answered = tapped.answered ?? null;
-  const trying = !!mode && !revealed && !answered;
-  const shownPick = answered ? answered.picked : picked;
-  const reveal = () => { setRevealed(true); onReveal?.(); };
-  const actions: Parameters<typeof WordActionRow>[0][] = [];
-  if (trying) {
-    if (!mode.quiz) actions.push({ icon: 'eye', label: 'Show meaning', accessibilityLabel: `Show the meaning of ${tapped.word.text}`, onPress: reveal, chevron: false });
-    // Marking a word unknown says its meaning wasn't known, so it's shown too.
-    if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: () => { reveal(); onToggleFlag(); }, chevron: false });
-  } else {
-    if (character && onXray) actions.push({ icon: 'person.2', label: 'See all characters', onPress: onXray });
-    if (onAddToDeck) actions.push({ icon: 'plus.circle', label: 'Add to deck', accessibilityLabel: `Add ${tapped.word.text} to your deck`, onPress: onAddToDeck });
-    if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: onToggleFlag, chevron: false });
-    // What the IPA's symbols mean (IpaSheet.tsx). The popup closes first: iOS won't open a sheet over it. The IPA's own tap keeps saying where it's from.
-    const ipaLanguage = language && tapped.word.ipa ? ipaGuideFor(language) : undefined;
-    if (ipaLanguage) actions.push({ icon: 'waveform', label: "How it's said", accessibilityLabel: `How ${tapped.word.text} is said, sound by sound`, onPress: () => { onClose(); router.push({ pathname: '/ipa', params: { ipa: tapped.word.ipa!, language: ipaLanguage } }); } });
-  }
-  const content = (
-    <>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
-          <View style={{ flex: 1, gap: space.xs }}>
-            <ReadWordTitle text={tapped.word.text} pronunciation={tapped.word} ipaTip={{ below: tipBelow }} />
-            {trying ? (
-              <GuessPrompt
-                mode={mode}
-                onPick={(i) => {
-                  setPicked(i);
-                  if (i === mode.quiz?.answer) {
-                    // Stays open so the meaning is seen; not a lookup, since it was recalled.
-                    rightAnswer();
-                    setRevealed(true);
-                    onQuizAnswer?.(true, i);
-                    return;
-                  }
-                  onQuizAnswer?.(false, i);
-                  reveal();
-                }}
-                onGiveUp={() => { onQuizAnswer?.(false, null); reveal(); }}
-              />
-            ) : (
-              <>
-                {tapped.word.lemma ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Dictionary form: {tapped.word.lemma}</Text> : null}
-                <ReadGlossLine
-                  word={tapped.word}
-                  below={tipBelow}
-                  meaning={mode?.quiz && (revealed || answered) ? <QuizChoices choices={mode.quiz.choices} answer={mode.quiz.answer} picked={shownPick} settled={!!answered} /> : looked === null ? <Text style={{ ...type.body, color: c.textSecondary, flexShrink: 1 }}>Looking up the meaning</Text> : looked ? <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{looked}</Text> : character ? <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{character.description}</Text> : undefined}
-                />
-                {(tapped.word.form && helperNote(tapped.word.form)) || tapped.word.contraction ? (
-                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{(tapped.word.form && helperNote(tapped.word.form)) || tapped.word.contraction}</Text>
-                ) : null}
-                {tapped.word.form && language ? <ReadFormChip name={tapped.word.form.name} onPress={() => setShowForm(true)} /> : null}
-                {tapped.word.translit ? <Text style={{ ...type.body, color: c.textSecondary }} selectable>{(language === 'ja' && accentDictionary && readingWithAccents(tapped.word.translit, accentsOf(accentDictionary, tapped.word.text, tapped.word.translit))) || tapped.word.translit}</Text> : null}
-                {tones.length ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{tones.length === 1 ? `${toneChip(tones)} · ${wordToneShape(tones[0])}` : toneChip(tones)}</Text> : null}
-                {tapped.word.kanji?.length ? <ReadKanji kanji={tapped.word.kanji} /> : null}
-                <ReadFrequency word={tapped.word} />
-                {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(tapped.word) || (wordStatus(tapped.word) === COMMON_WORD_STATUS && wordFrequency(tapped.word)) ? null : (
-                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{wordStatus(tapped.word)}</Text>
-                )}
-              </>
-            )}
-          </View>
-          <WordPlayButton onPress={onPlay} />
-        </View>
-        {grammar && !trying ? <ReadGrammarNote grammar={grammar} api={api} chosen={grammarChosen[grammar.id]} onChosen={onGrammarChosen} /> : null}
-        {actions.length > 0 ? (
-          <WordActionGroup>
-            {actions.map((a, i) => <WordActionRow key={a.label} first={i === 0} {...a} />)}
-          </WordActionGroup>
-        ) : null}
-    </>
-  );
-  const card = { backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.l, ...smooth, padding: space.l, gap: space.xs };
-  if (docked) return <><ReaderWordPanel><View style={card}>{content}</View></ReaderWordPanel>{formSheet}</>;
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-      <View
-        onLayout={(e) => setPopHeight(e.nativeEvent.layout.height)}
-        onAccessibilityEscape={onClose}
-        style={{ position: 'absolute', top, left, width: popWidth, opacity: popHeight > 0 && side ? 1 : 0 }}
-      >
-      {/* Springs up from the word once measured; the box that measures is the one around it. */}
-      <Pop ready={popHeight > 0 && !!side} style={{ ...card, ...lift(c, 'high') }}>
-        {content}
-      </Pop>
-      </View>
-    </Modal>
-  );
-}
-
-function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rate, slowOffered, repeat, played, loopText, breaking, silentLine, onToggle, onRate, onRepeat, onLoop, onStartOver, rec, pitch }: {
-  playing: boolean;
-  current: number | null;
-  total: number;
-  /** Previous and next line buttons, for a story with no play button on each line. */
-  skippable: boolean;
-  onSkip: (step: -1 | 1) => void;
-  /** The scrubber lifted on this line (0-based): play from the nearest line with audio. */
-  onSeekLine: (line: number) => void;
-  rate: number;
-  /** Whether the language offers Slow: the speed control is left out when it doesn't. */
-  slowOffered: boolean;
-  /** Plays per line: 1 is off, Infinity is until turned off. */
-  repeat: number;
-  /** How many times the current line has played in this round. */
-  played: number;
-  /** Loop text: Play all goes back to the first line after the last. */
-  loopText: boolean;
-  /** The pause between the last line and the first, while Loop text goes round. */
-  breaking: boolean;
-  silentLine: number | null;
-  onToggle: () => void;
-  onRate: (rate: number) => void;
-  onRepeat: () => void;
-  onLoop: () => void;
-  /** Play from the first line. */
-  onStartOver: () => void;
-  /** Record yourself, once a line has played. */
-  rec: SelfRecording | null;
-  /** Its pitch line, under the take (LinePitchLine). */
-  pitch?: React.ReactNode;
-}) {
-  const c = useTheme();
-  // The line under a finger on the scrubber, shown in the label until it lifts.
-  const [scrubbing, setScrubbing] = useState<number | null>(null);
-  const repeating = repeat > 1;
-  const play = (
-    <PlayCircle size="bar" playing={playing} onPress={() => { haptic.tap(); onToggle(); }} accessibilityLabel={playing ? 'Pause' : 'Play'} />
-  );
-  const repeatNote = repeat === Infinity ? 'Repeating this line' : `Repeating this line (${Math.min(played, repeat)} of ${repeat})`;
-  const loopNote = repeating ? `${repeatNote}. Looping the whole text.` : 'Looping the whole text';
-  const note = breaking ? LOOP_BREAK_NOTE : silentLine !== null ? `Line ${silentLine + 1} has no audio.` : loopText ? loopNote : repeating ? repeatNote : skippable ? null : "Tap a line's play button to replay it";
-  const shown = scrubbing ?? current;
-  const label = shown === null && !note ? null : (
-    <View style={{ alignItems: 'center' }}>
-      {shown === null ? null : <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] }}>{`Line ${shown + 1} of ${total}`}</Text>}
-      {note ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{note}</Text> : null}
-    </View>
-  );
-  // One tap steps Off, 2×, 3×, 5×, ∞ (playback.ts), so the choices share one button: unfilled when off,
-  // filled with the count in a badge when on.
-  const badge = repeatBadge(repeat);
-  const chip = (
-    <Tappable
-      onPress={() => { haptic.select(); onRepeat(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Repeat line"
-      accessibilityValue={{ text: repeating ? (repeat === Infinity ? 'Until turned off' : `${repeat} times`) : 'Off' }}
-      scaleTo={0.92}
-      style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: repeating ? c.accent : c.fill }}
-    >
-      <RepeatLineIcon color={repeating ? c.onAccent : c.textSecondary} />
-      {badge ? (
-        <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, minHeight: 18, paddingHorizontal: 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text, borderWidth: 2, borderColor: c.surface }}>
-          <Text style={{ ...type.caption, fontWeight: '700', color: c.bg }}>{badge}</Text>
-        </View>
-      ) : null}
-    </Tappable>
-  );
-  // Loop text sits beside Repeat line: the same loop around a block of lines, filled while on.
-  const loop = (
-    <Tappable
-      onPress={() => { haptic.select(); onLoop(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Loop text"
-      accessibilityValue={{ text: loopText ? 'On' : 'Off' }}
-      scaleTo={0.92}
-      style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: loopText ? c.accent : c.fill }}
-    >
-      <LoopTextIcon color={loopText ? c.onAccent : c.textSecondary} />
-    </Tappable>
-  );
-  const startOver = (
-    <Tappable
-      onPress={() => { haptic.tap(); onStartOver(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Start over"
-      scaleTo={0.92}
-      style={{ minWidth: MIN_TAP, minHeight: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}
-    >
-      <StartOverIcon color={c.textSecondary} />
-    </Tappable>
-  );
-  return (
-    <View style={{ gap: space.m }}>
-      {label}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.m }}>
-        {startOver}
-        {skippable ? <SkipButton icon="backward.end.fill" label="Previous line" onPress={() => onSkip(-1)} /> : null}
-        {play}
-        {skippable ? <SkipButton icon="forward.end.fill" label="Next line" onPress={() => onSkip(1)} /> : null}
-        {/* Start over's width on the other side keeps Play in the middle. */}
-        <View style={{ width: MIN_TAP }} />
-      </View>
-      {total > 1 ? <LineScrubber current={current} total={total} onDrag={setScrubbing} onSeek={onSeekLine} /> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-        {slowOffered ? <Segments style={{ flex: 1 }} options={RATES.map((r) => ({ value: r, label: isSlow(r) ? 'Slow' : 'Normal', accessibilityLabel: isSlow(r) ? 'Slow speed' : 'Normal speed' }))} value={rate} onChange={onRate} /> : <View style={{ flex: 1 }} />}
-        {chip}
-        {loop}
-        {rec && current !== null && idleRecording(rec) ? <RecordIconButton rec={rec} label={`Record line ${current + 1}`} /> : null}
-      </View>
-      {rec && current !== null && !idleRecording(rec) ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
-          <RecordYourself rec={rec} label={`Record line ${current + 1}`} size="player" />
-        </View>
-      ) : null}
-      {rec && current !== null && !idleRecording(rec) ? pitch : null}
-    </View>
-  );
-}
-
-/** Previous or next line in the player bar. */
-function SkipButton({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
-  const c = useTheme();
-  return (
-    <Tappable
-      onPress={() => { haptic.tap(); onPress(); }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      scaleTo={0.92}
-      style={{ minWidth: MIN_TAP, minHeight: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}
-    >
-      <Icon name={icon} size={16} color={c.textSecondary} weight="semibold" />
-    </Tappable>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  const c = useTheme();
-  return (
-    <View style={{ flex: 1, backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.m, ...smooth, padding: space.m }}>
-      <Figure value={value} label={label} />
-    </View>
-  );
 }

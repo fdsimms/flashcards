@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { articleIsSpoken, bareNoun, bareVerb, elidesBefore, genderArticle, genderOf, leadingArticle, pluralWord, spokenEntry, verbMarker, withArticle } from '../../src/core/gender';
+import { articleIsSpoken, bareNoun, bareVerb, elidesBefore, genderArticle, genderOf, leadingArticle, pluralGender, pluralWord, spokenEntry, verbMarker, withArticle } from '../../src/core/gender';
 
 describe('gender for coloring', () => {
   it('reads m, f and n from the Gender field, however it is cased or spaced', () => {
@@ -139,5 +139,13 @@ describe("Polish's plural gender words", () => {
     }
     expect(genderArticle('pl', 'm', 'mężczyzna')).toBe('ten');
     expect(genderArticle('ru', 'f', 'эта кошка')).toBeUndefined();
+  });
+});
+
+describe('pluralGender', () => {
+  it("colors Polish's ci as masculine, and no other plural word", () => {
+    expect(pluralGender('pl', ' MPL ')).toBe('m');
+    expect(pluralGender('pl', 'pl')).toBeUndefined();
+    expect(pluralGender('de', 'mpl')).toBeUndefined();
   });
 });

@@ -1026,7 +1026,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   word for it, and a word it gave none for shows none rather than a guess. Texts written before
   this have none for their off-list words. Only Thai's prompt asks for it.
 - **IPA** (15 November 2026, by the owner's decision): the word popover shows a word's IPA beside the word, and tapping it opens a tooltip
-  with where it's from ("IPA from Wiktionary"; 18 November 2026, it was a status line), in every language but English (issue #296). It's there by default;
+  with where it's from ("IPA from Wiktionary"; 18 November 2026, it was a status line), in every language that has voices (English since 1 December 2026, issue #296). It's there by default;
   there is no setting. A token carries `ipa` and `ipa_source`, one of four:
   - **`wiktionary`**: the tables are Wiktionary's, built from kaikki.org's extracts by `scripts/build_ipa.py`
     into `data/ipa/<code>.tsv.gz` (`ipa.py`), under CC BY-SA 4.0, which Settings, Read & Listen says.
@@ -1036,6 +1036,14 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
     others mostly have lemmas. A homograph takes the first entry that has IPA. Measured on the owner's
     decks (30 to 60 notes a language), single words had IPA for 100% of Russian, Polish and French, 95% of
     German, 93% of Spanish, 81% of Greek and 24% of Norwegian.
+    **English is General American** (the app is written in American English): its Wiktionary entries
+    list a pronunciation per accent, so the build takes the one tagged General American, else US, else
+    one with no accent named, else one whose note names the US, and only then Received Pronunciation
+    or UK (`pick_english` in `build_ipa.py`, which also passes over a letter's name, a for /eɪ/, and a
+    weak form where there's a full one). A word given only in some other accent has none in the table
+    (to, said in India) and goes to `ai`. The table has 92,772 words, most forms among them; a
+    paragraph of ordinary prose had IPA for 95 of its 96 words. English has no sound guide, so its
+    popover has no How it's said. The MCP's fill_pronunciation still leaves English notes alone.
   - **`rules`** (Japanese): the kana reading (the deck's KanaReading, else Sudachi's) turned into IPA by
     rule (`kana_ipa.py`), in Wiktionary's phonemic style. Approximate: no pitch accent, no devoicing.
   - **`parts`** (Thai, 30 November 2026, by the owner's decision): Thai's table has single words but few
@@ -2698,8 +2706,11 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   documents folder (`audio-queue.json`) and drives the player through `attachQueue`
   (`useReaderPlayer.tsx`), which tells it when a screen hands something over, when an item plays to
   its end, and where playing stopped short.
-- **Adding**: touch and hold a shelf text (beside its Remove), a Reread text or a ready lesson for
-  Play Now, Play Next or Play Later. Play Now puts what was playing back at the top of Up Next with
+- **Adding**: touch and hold a shelf text (beside its Remove), a Reread text, a ready lesson, an
+  episode on a story's page (one read before, or the one waiting, `episodeItem`) or a Hear again
+  cover (beside its Not now) for Play Now, Play Next or Play Later (issue #487, which this queue
+  answers: it sits beside Play all, is kept on the phone, and logs as below). The story banner's
+  own episode is queued from that story's page, the banner having only buttons. Play Now puts what was playing back at the top of Up Next with
   its place kept, as a podcast app does. Closing the reader on Play all, or leaving a lesson that's
   playing, makes that the one playing. What's added is downloaded under the shelf's download
   setting (Download for offline): a lesson, and a Reread text, kept as a past text (`SavedText.past`,
