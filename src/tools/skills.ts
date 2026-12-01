@@ -195,9 +195,19 @@ export function hasDrills(group: DrillGroup, language: Language): boolean {
   return !!MONEY_SAYERS[language] && !!CURRENCY_OF[language];
 }
 
-/** How many questions a drill asks before the card is rated: a grammar point's card asks one more (`GRAMMAR_QUESTIONS`), since its sentences go round several patterns. */
+/**
+ * How many questions a drill asks before the card is rated. A grammar point's card asks one more (`GRAMMAR_QUESTIONS`),
+ * since its sentences go round several patterns. A frame whose slot takes the word as it is written asks one: the words
+ * are ones the learner knows, so a second sentence is the first again with another word, and the card is answered like
+ * any flashcard (the owner's choice, 2 December 2026). A frame that asks for a form of the word (`form`: a Japanese
+ * te-form, a Spanish preterite) keeps three, since each verb forms it by its own rule.
+ */
 export const DRILL_QUESTIONS = 3;
-export const drillQuestions = (step: DrillStep): number => (step.group === 'grammar' ? GRAMMAR_QUESTIONS : DRILL_QUESTIONS);
+export function drillQuestions(step: DrillStep): number {
+  if (step.group === 'grammar') return GRAMMAR_QUESTIONS;
+  if (step.group === 'frames') return frameSaying((step as FramesStep).language, (step as FramesStep).frame)?.form ? DRILL_QUESTIONS : 1;
+  return DRILL_QUESTIONS;
+}
 
 export type DrillQuestion =
   | { kind: 'time'; time: ClockTime }
@@ -207,6 +217,16 @@ export type DrillQuestion =
   | { kind: 'count'; question: CountQuestion }
   | ({ kind: 'contrast' } & ContrastQuestion)
   | ({ kind: 'frame' } & FrameQuestion);
+
+/**
+ * Whether a drill card keeps the weekly cap (`DRILL_MAX_INTERVAL_DAYS`): one that asks a few questions drawn from many,
+ * so a Good says less than it does of a word (a time, a date, a frame that conjugates its word). A grammar point's card
+ * and a frame of one sentence are one thing to know, and are spaced like a word. A drill tag this version doesn't know keeps it.
+ */
+export function drillCapped(tags: readonly string[]): boolean {
+  const step = drillOfTags(tags)?.step;
+  return !step || !(step.group === 'grammar' || (step.group === 'frames' && drillQuestions(step) === 1));
+}
 
 /** A question's key, so the same one isn't asked twice in a row. */
 export function questionKey(q: DrillQuestion): string {
@@ -904,6 +924,19 @@ export function coverable(cards: readonly SkillCardState[]): string[] {
   const running = new Set(cards.filter((c) => !c.suspended && !c.setAside).map((c) => `${c.language}|${c.stepId}`));
   const byPoint = (c: SkillCardState) => { const step = drillStep(c.stepId); const point = step && frameStepPoint(step); return !!point && running.has(`${c.language}|${GRAMMAR_STEP_PREFIX}${point}`); };
   return cards.filter((c) => !c.paused && !c.setAside && (coveringSteps(c.stepId).some((s) => settled.has(`${c.language}|${s.id}`)) || byPoint(c))).map((c) => c.id);
+}
+
+/**
+ * The cards set aside as covered that nothing covers any more: a frames card whose frame was a grammar point's and is
+ * a frame of its own again (the pattern no longer names the point, or the point lost its card). Its tag comes off and
+ * it is released like any frames card. A ladder's covered step stays covered for good, as `coverable` says.
+ */
+export function uncoverable(cards: readonly SkillCardState[]): string[] {
+  return cards.filter((c) => {
+    if (c.paused || c.setAside !== 'covered') return false;
+    const step = drillStep(c.stepId);
+    return step?.group === 'frames' && !frameStepPoint(step);
+  }).map((c) => c.id);
 }
 
 // ==== Clean weeks ====

@@ -1636,9 +1636,7 @@
    },
    "not-anymore": {
     "text": "ไม่_แล้ว",
-    "roman": "mâi _ láaeo",
-    "point": "th.already",
-    "later": true
+    "roman": "mâi _ láaeo"
    },
    "visit": {
     "text": "ไปหา_",
@@ -1683,9 +1681,7 @@
    },
    "planning": {
     "text": "ว่าจะ_",
-    "roman": "wâa jà _",
-    "point": "th.future",
-    "later": true
+    "roman": "wâa jà _"
    },
    "can": {
     "text": "_ได้",
@@ -1698,9 +1694,7 @@
    },
    "might": {
     "text": "อาจจะ_",
-    "roman": "àat jà _",
-    "point": "th.future",
-    "later": true
+    "roman": "àat jà _"
    },
    "also": {
     "text": "_เหมือนกัน",
@@ -1988,8 +1982,7 @@
      "落ちる",
      "生まれる",
      "汚れる"
-    ],
-    "point": "ja.te_iru"
+    ]
    },
    "just": {
     "text": "_ばかりです",
@@ -2033,15 +2026,12 @@
    "done-yet": {
     "text": "もう_か",
     "roman": "もう_か",
-    "form": "polite · past",
-    "point": "ja.masu",
-    "later": true
+    "form": "polite · past"
    },
    "myself": {
     "text": "自分で_",
     "roman": "じぶんで_",
-    "form": "polite · present",
-    "point": "ja.masu"
+    "form": "polite · present"
    },
    "planning": {
     "text": "_つもりです",
@@ -2252,8 +2242,7 @@
     "text": "Quiero _"
    },
    "should": {
-    "text": "Deberías _",
-    "point": "es.conditional"
+    "text": "Deberías _"
    },
    "have-done": {
     "text": "Ya _",
@@ -2313,12 +2302,10 @@
     "text": "Je viens de _"
    },
    "want-to": {
-    "text": "Je voudrais _",
-    "point": "fr.conditional"
+    "text": "Je voudrais _"
    },
    "should": {
-    "text": "Tu devrais _",
-    "point": "fr.conditional"
+    "text": "Tu devrais _"
    }
   },
   "de": {
@@ -2327,24 +2314,19 @@
     "point": "de.future"
    },
    "can": {
-    "text": "Ich kann _",
-    "point": "de.modals"
+    "text": "Ich kann _"
    },
    "need-to": {
-    "text": "Ich muss _",
-    "point": "de.modals"
+    "text": "Ich muss _"
    },
    "might": {
-    "text": "Ich könnte _",
-    "point": "de.subjunctive"
+    "text": "Ich könnte _"
    },
    "want-to": {
-    "text": "Ich möchte _",
-    "point": "de.modals"
+    "text": "Ich möchte _"
    },
    "should": {
-    "text": "Du solltest _",
-    "point": "de.modals"
+    "text": "Du solltest _"
    },
    "would": {
     "text": "Ich würde _",
@@ -2356,16 +2338,13 @@
     "text": "Zamierzam _"
    },
    "can": {
-    "text": "Mogę _",
-    "point": "pl.modals"
+    "text": "Mogę _"
    },
    "need-to": {
-    "text": "Muszę _",
-    "point": "pl.modals"
+    "text": "Muszę _"
    },
    "want-to": {
-    "text": "Chcę _",
-    "point": "pl.modals"
+    "text": "Chcę _"
    },
    "he-has": {
     "text": "On już _",

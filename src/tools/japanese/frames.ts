@@ -41,7 +41,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Grammar words. A pattern that needs another form of the verb says which (`form`); the rest take the dictionary form as it is (つもり, こと, 必要, かもしれない).
   // `form` is which form of the verb goes in the slot, as the verb note's Forms field has it.
   'right-now': { text: '_います', roman: '_います', form: 'te-form · plain', skip: RESULT_STATE_VERBS, point: 'ja.te_iru' },
-  'still': { text: 'まだ_います', roman: 'まだ_います', form: 'te-form · plain', skip: RESULT_STATE_VERBS, point: 'ja.te_iru' },
+  'still': { text: 'まだ_います', roman: 'まだ_います', form: 'te-form · plain', skip: RESULT_STATE_VERBS },
   'just': { text: '_ばかりです', roman: '_ばかりです', form: 'past · plain' },
   'dont': { text: '_でください', roman: '_でください', form: 'negative · plain', point: 'ja.te_kudasai', later: true },
   'before': { text: '_ことがあります', roman: '_ことがあります', form: 'past · plain' },
@@ -49,8 +49,8 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'should': { text: '_ほうがいいです', roman: '_ほうがいいです', form: 'past · plain' },
   'please-do': { text: '_ください', roman: '_ください', form: 'te-form · plain', point: 'ja.te_kudasai' },
   'could-you': { text: '_もらえますか', roman: '_もらえますか', form: 'te-form · plain' },
-  'done-yet': { text: 'もう_か', roman: 'もう_か', form: 'polite · past', point: 'ja.masu', later: true },
-  'myself': { text: '自分で_', roman: 'じぶんで_', form: 'polite · present', point: 'ja.masu' },
+  'done-yet': { text: 'もう_か', roman: 'もう_か', form: 'polite · past' },
+  'myself': { text: '自分で_', roman: 'じぶんで_', form: 'polite · present' },
   'planning': { text: '_つもりです', roman: '_つもりです' },
   'can': { text: '_ことができます', roman: '_ことができます' },
   'need-to': { text: '_必要があります', roman: '_ひつようがあります' },

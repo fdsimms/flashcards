@@ -119,9 +119,11 @@ loads (`drillDueTooFar`): one scheduled before the cap, or answered in Anki. A s
 (`coversEarlier`) is set aside once that one settles (`coverable`, tagged `skill::covered`); after `STOP_SUGGESTED_AFTER`
 clean weeks (`cleanWeeks`) Review and Skill cards offer Stop practicing (`skill::stopped`). A step set aside stays
 suspended through releasing, holding and a resume, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
-**A grammar point's card is the one drill card with no cap** (`isGrammarNote`; `src/tools/grammarCards.ts`, docs/grammar.md step 8):
-its sentences are a pattern each, so FSRS spaces it like a word. Its points start in the catalog's order, each once the ones
-before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside).
+**A drill that is one thing to know has no cap** (`drillCapped`, `src/tools/skills.ts`): a grammar point's card (`src/tools/grammarCards.ts`,
+docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a word, and which are never offered Stop practicing. **A frame that takes
+its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Its points start in the catalog's order, each once the ones
+before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside,
+`uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its

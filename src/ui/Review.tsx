@@ -91,7 +91,7 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillOfTags, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillCapped, drillOfTags, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
 import { pointSentences } from '../tools/grammarCards';
 import { isSettled } from '../core/progress';
 import { cardAnswers } from '../core/grammarDrills';
@@ -501,6 +501,9 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
+  // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
+  const revealSkill = useRef<() => void>(() => undefined);
+  useEffect(() => { if (skill.single && skill.shown && !revealed) revealSkill.current(); }, [skill.single, skill.shown, revealed]);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
   useSkillRelease(repo, cards, notes, H, useCallback((saved: Card[], savedNotes: Note[]) => {
     if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
@@ -538,8 +541,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     return { emoji, name: rest, wash: tintOf(sub) };
   }, [current, note, deck, subdecks, tintOf]);
   // The card's own deck decides its FSRS settings, not the deck being studied.
-  // A drill card's maximum interval is a week (`answerParams`), whatever its preset says.
-  const cardParams = note && current ? answerParams(paramsForDeck(cardHomeDeck(current, note.deck), allParams), note) : undefined;
+  // A drill card's maximum interval is a week (`answerParams`), whatever its preset says, unless it is one thing to know (`drillCapped`).
+  const cardParams = note && current ? answerParams(paramsForDeck(cardHomeDeck(current, note.deck), allParams), note, !drillCapped(note.tags)) : undefined;
   // A shaky review card says so on its answer (display only: nothing here reads into the rating or the queue).
   const fragile = revealed && current ? fragilePercent(current, new Date(), cardParams?.weights ?? []) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
@@ -795,7 +798,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     if (!redo && returned && current === returned) { answerReturn(returned, rating > 1); return; }
     const cur = redo ? redo.card : current;
     const nt = redo ? redo.note : note;
-    const params = redo ? answerParams(paramsForDeck(cardHomeDeck(redo.card, redo.note.deck), allParams), redo.note) : cardParams;
+    const params = redo ? answerParams(paramsForDeck(cardHomeDeck(redo.card, redo.note.deck), allParams), redo.note, !drillCapped(redo.note.tags)) : cardParams;
     const pool = redo ? redo.cards : cards ?? [];
     if (!cur || !nt) return;
     if (!redo && (busy.current || cur === lastAnswered.current)) return;
@@ -1441,6 +1444,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     // The answer's own side: held if the volume is too loud now, whatever the question's side did.
     if (rendered) speak(autoplayFor(rendered, true, presetAutoplay && !holdSound));
   };
+  revealSkill.current = reveal;
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;
   // The footer's one microphone: Answer by speaking where the card asks for a typed word and iOS can hear the language

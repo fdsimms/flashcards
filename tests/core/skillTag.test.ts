@@ -12,22 +12,24 @@ const PRESET: DeckParams = { weights: [], desiredRetention: 0.9, maxInterval: 36
 
 describe('a drill card is answered with a week as its longest interval', () => {
   it('caps a drill card only, and keeps the rest of its preset', () => {
-    expect(answerParams(PRESET, DRILL)).toEqual({ ...PRESET, maxInterval: DRILL_MAX_INTERVAL_DAYS });
+    expect(answerParams(PRESET, DRILL, false)).toEqual({ ...PRESET, maxInterval: DRILL_MAX_INTERVAL_DAYS });
     // One fixed fact (a consonant's class) is scheduled as any card; so is a word, and a card with no note yet.
-    expect(answerParams(PRESET, CONSONANT)).toBe(PRESET);
-    expect(answerParams(PRESET, { tags: ['skill::words'] })).toBe(PRESET);
-    expect(answerParams(PRESET, undefined)).toBe(PRESET);
+    expect(answerParams(PRESET, CONSONANT, false)).toBe(PRESET);
+    expect(answerParams(PRESET, { tags: ['skill::words'] }, false)).toBe(PRESET);
+    expect(answerParams(PRESET, undefined, false)).toBe(PRESET);
+    // A drill that is one thing to know (a grammar point's card, a frame of one sentence) is told apart by its step, which the caller knows.
+    expect(answerParams(PRESET, DRILL, true)).toBe(PRESET);
     // A shorter maximum of the preset's own stays, and a deck with no preset still gets the cap.
     const short = { ...PRESET, maxInterval: 3 };
-    expect(answerParams(short, DRILL)).toBe(short);
-    expect(answerParams(undefined, DRILL)?.maxInterval).toBe(DRILL_MAX_INTERVAL_DAYS);
+    expect(answerParams(short, DRILL, false)).toBe(short);
+    expect(answerParams(undefined, DRILL, false)?.maxInterval).toBe(DRILL_MAX_INTERVAL_DAYS);
   });
 
   it("brings a mature drill card back within the week, and that still counts as settled for the ladder", () => {
     const [card] = makeCards(omniNote(), NOW);
     const sched = { ...card.sched, state: 2, stability: 200, difficulty: 5, reps: 8, scheduledDays: 120, lastReview: new Date(2026, 6, 14, 12).toISOString() };
     expect(review(sched, 3, NOW, PRESET).sched.scheduledDays).toBeGreaterThan(30);
-    const capped = review(sched, 4, NOW, answerParams(PRESET, DRILL)).sched;
+    const capped = review(sched, 4, NOW, answerParams(PRESET, DRILL, false)).sched;
     expect(capped.scheduledDays).toBe(DRILL_MAX_INTERVAL_DAYS);
     // The next step opens once this one is settled (a week or more out): a cap any shorter would stop the ladder.
     expect(isSettled({ sched: capped })).toBe(true);

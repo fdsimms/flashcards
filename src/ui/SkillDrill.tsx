@@ -30,7 +30,8 @@ import { RoundScore } from './RoundScore';
 /**
  * A skill card's drill in Review (src/tools/skills.ts): a few questions from its step, each shown,
  * then marked Missed it or Got it, and once the last is marked the card is revealed and the rating
- * buttons come up with one outlined. Those marks are only the drill's: the rating the learner taps
+ * buttons come up with one outlined. A drill of one question (a frame that takes its word as written)
+ * has no marks: Show answer brings up the rating buttons, as on any card, with none outlined. Those marks are only the drill's: the rating the learner taps
  * is what Review answers the card with, as for any card. Review places the pieces; this file holds
  * the drill's state, the card's face and the footer while the drill runs.
  */
@@ -104,7 +105,9 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   const lesson = !drill || !showing || drill.step.group !== 'grammar' ? 'off' : lessonState?.key === showing ? lessonState.mode : drill.lesson ? 'intro' : 'off';
   const examples = useMemo((): FrameQuestion[] => (drill && showing && drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
-  const done = !!live && live.results.length >= live.total;
+  // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
+  const single = !!live && live.total === 1;
+  const done = !!live && (live.results.length >= live.total || (single && live.shown));
   const reveal = (heard?: string) => {
     if (!live || live.shown || !drill) return;
     setState({
@@ -128,6 +131,8 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     /** Each question marked so far with how it went, oldest first. */
     asked: live ? live.trail.map((t, i) => ({ question: t.question, right: live.results[i] })) : [],
     question: live?.question,
+    /** A drill of one question: no Missed it or Got it, no score, and no rating outlined. */
+    single,
     /** How many questions this showing asks. */
     total: live?.total ?? 0,
     shown: !!live?.shown,
@@ -135,10 +140,10 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     results: live?.results ?? [],
     done,
     /** Right throughout but slow (`SLOW_MS`): the reason Hard is outlined. */
-    slow: !!drill && done && isSlow(live!.times, drill.step.group, live!.spoken),
+    slow: !!drill && done && !single && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken) : undefined,
+    suggested: drill && done && !single ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken) : undefined,
     show: () => { if (lesson === 'off') reveal(); },
     /** Which word fits: the word picked, by its index in the set. */
     picked: live?.picked,
@@ -226,7 +231,7 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
             : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
         </View>
       )}
-      {skill.lesson ? <GrammarLesson skill={skill} say={say} /> : revealed && skill.done ? (
+      {skill.lesson ? <GrammarLesson skill={skill} say={say} /> : revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <RoundScore heading={drill.step.title} right={right} asked={skill.total} what="right" />
           <Dots results={skill.results} total={skill.total} />
@@ -242,7 +247,7 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
         </Reveal>
       ) : (
         <Reveal key={`${skill.results.length}`} rise={6} duration={140} style={{ alignItems: 'center', gap: space.l }}>
-          <Dots results={skill.results} total={skill.total} at={skill.results.length} />
+          {skill.single ? null : <Dots results={skill.results} total={skill.total} at={skill.results.length} />}
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
