@@ -68,6 +68,8 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   holds them to the same rules as the app (`src/tools/userFrames.ts`) before it writes, and the app drops what fails them when it reads.
   A frame's `inflect` (participle, gerund, comparative, superlative) is how the English words the slot, and a pattern's `form` (Japanese only) is
   which form of a verb goes in it, read from the note's Forms field; both are in the catalog, so the server has no list of its own.
+  A grammar point's cards (`grammar`, src/tools/grammarCards.ts) are among the catalog's own groups, and a frame whose pattern names a
+  point (`point`) gets no frames card (`frame_groups` skips it, after counting its title as taken, as the app does).
   The frame tools never add a frame's card: Add now does, or `skills.py`'s hourly job for a deck with automatic adding on.
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
   to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it
@@ -102,6 +104,11 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   `update_config`, which writes the parameters alone and leaves the cards on states from the old ones; a deck's
   frequency tiers take them the same way. The app's Optimize asks `POST /franki/fsrs` (the only route the app
   calls), accepted with the app's sync key, the SHA-1 of `ANKI_USER:ANKI_PASSWORD`, so no other secret is kept.
+- **The monthly FSRS check never changes a preset** (`fsrs.py`, `auto_optimize`, looked for daily by `auto_optimize_loop`): a
+  preset with Anki's suggested 1,000 reviews is optimized once a month, and weights that fit better (a lower log loss) wait
+  in one config value (`frankiFsrsOptimize`, `src/anki/fsrsAuto.ts`) until the learner applies them in the app or keeps the
+  current ones. `save_params` keeps the weights it replaced there as the preset's last change, which `revert` goes back to.
+  Only the server writes that value (a sync replaces a config value whole), so the app asks the route to `dismiss` and `revert`.
 - **`INSTRUCTIONS` stays short** (a client may cut long server instructions off mid-sentence, and
   did): what applies to every tool goes there, and a tool's own rules go in its description.
 - **Its packages are pinned with hashes**: `requirements.in` names the direct ones, and

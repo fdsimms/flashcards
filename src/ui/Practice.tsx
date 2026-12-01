@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { ScrollView } from 'react-native';
-import type { Repo } from '../db/repo';
 import type { Api, Language } from '../reader/api';
 import { LANGUAGES, flaggedName } from '../reader/languages';
 import { needsSound } from '../core/quietMode';
@@ -13,18 +12,16 @@ import { Group, NavRow, Screen, SECTION_GAP } from './kit';
 import { Reveal } from './motion';
 import { space, useTheme, readable } from './theme';
 import { TOOL_SCREENS } from './tools';
-import { useGrammarDue } from './useGrammarDue';
 import { useAppLanguage } from './useAppLanguage';
 
 /** The Practice tab: small drills outside the decks (src/tools/tools.ts), one row each. */
-export function Practice({ onOpen, onCram, onSettings, readerApi, repo, studied }: {
-  onOpen: (tool: ToolInfo) => void; onCram: () => void; onSettings: () => void; readerApi: Api | null; repo: Repo;
+export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
+  onOpen: (tool: ToolInfo) => void; onCram: () => void; onSettings: () => void; readerApi: Api | null;
   /** The languages the decks are in, most cards first (`studiedLanguages`): listed first, and the first visit's. */
   studied: Language[];
 }) {
   const c = useTheme();
   const quiet = useQuiet();
-  const grammarDue = useGrammarDue(readerApi, repo);
   const problem = useConnectionProblem();
   const [saved, setLanguage] = useAppLanguage();
   const language = listLanguage(saved, studied);
@@ -33,8 +30,6 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, repo, studied 
   useEffect(() => { if (!saved && first) setLanguage(language); }, [saved, first]); // eslint-disable-line react-hooks/exhaustive-deps -- the decks' first language is what decides
   const menu = [...studied, ...TOOL_LANGUAGES.filter((l) => !studied.includes(l))];
   const name = LANGUAGES[language].name;
-  // The list is in one language, so its Grammar row counts that language's due points only.
-  const grammarDueHere = grammarDue?.languages.find((d) => d.language === language)?.count ?? 0;
   return (
     <Screen
       title="Practice"
@@ -72,7 +67,7 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, repo, studied 
                 first={i === 0}
                 icon={{ name: TOOL_SCREENS[tool.id].icon, color: TOOL_SCREENS[tool.id].color(c) }}
                 label={tool.title}
-                detail={quiet.active && needsSound(tool.id) ? 'Needs sound. Off while Quiet mode is on.' : !off ?(tool.id === 'grammar' && grammarDueHere ? `${grammarDueHere} due today. ${tool.summary}` : tool.summary) : !readerApi ? 'Uses Read & Listen. Turn it on in Settings, Read & Listen.' : problem === 'offline' ? "Available when you're back online." : 'Available when your server answers.'}
+                detail={quiet.active && needsSound(tool.id) ? 'Needs sound. Off while Quiet mode is on.' : !off ? tool.summary : !readerApi ? 'Uses Read & Listen. Turn it on in Settings, Read & Listen.' : problem === 'offline' ? "Available when you're back online." : 'Available when your server answers.'}
                 disabled={off}
                 onPress={() => onOpen(tool)}
               />

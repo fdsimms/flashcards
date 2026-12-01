@@ -22,7 +22,13 @@
   "past · plain",
   "desire · plain",
   "polite · present",
-  "polite · past"
+  "polite · past",
+  "polite · negative",
+  "polite · past negative",
+  "negative · plain past",
+  "volitional · polite",
+  "desire · negative",
+  "desire · past"
  ],
  "themes": [
   {
@@ -547,6 +553,154 @@
     "food"
    ],
    "kind": "statement"
+  },
+  {
+   "id": "will-do",
+   "theme": "grammar",
+   "english": "I'll {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "wont",
+   "theme": "grammar",
+   "english": "I won't {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "did-not",
+   "theme": "grammar",
+   "english": "I didn't {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "have-done",
+   "theme": "grammar",
+   "english": "I've already {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "didnt-yesterday",
+   "theme": "grammar",
+   "english": "I didn't {} yesterday.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "not-want-to",
+   "theme": "grammar",
+   "english": "I don't want to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "wanted-to",
+   "theme": "grammar",
+   "english": "I wanted to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "was-doing",
+   "theme": "grammar",
+   "english": "I was {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "not-right-now",
+   "theme": "grammar",
+   "english": "I'm not {} right now.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "lets",
+   "theme": "grammar",
+   "english": "Let's {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "shall-we",
+   "theme": "grammar",
+   "english": "Shall we {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "finished-doing",
+   "theme": "grammar",
+   "english": "I've finished {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "by-mistake",
+   "theme": "grammar",
+   "english": "I've {} by mistake.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
   }
  ],
  "patterns": {
@@ -834,7 +988,8 @@
      "落ちる",
      "生まれる",
      "汚れる"
-    ]
+    ],
+    "point": "ja.te_iru"
    },
    "still": {
     "text": "まだ_います",
@@ -848,7 +1003,8 @@
      "落ちる",
      "生まれる",
      "汚れる"
-    ]
+    ],
+    "point": "ja.te_iru"
    },
    "just": {
     "text": "_ばかりです",
@@ -858,7 +1014,9 @@
    "dont": {
     "text": "_でください",
     "roman": "_でください",
-    "form": "negative · plain"
+    "form": "negative · plain",
+    "point": "ja.te_kudasai",
+    "later": true
    },
    "before": {
     "text": "_ことがあります",
@@ -868,7 +1026,8 @@
    "want-to": {
     "text": "_です",
     "roman": "_です",
-    "form": "desire · plain"
+    "form": "desire · plain",
+    "point": "ja.tai"
    },
    "should": {
     "text": "_ほうがいいです",
@@ -878,7 +1037,8 @@
    "please-do": {
     "text": "_ください",
     "roman": "_ください",
-    "form": "te-form · plain"
+    "form": "te-form · plain",
+    "point": "ja.te_kudasai"
    },
    "could-you": {
     "text": "_もらえますか",
@@ -888,12 +1048,15 @@
    "done-yet": {
     "text": "もう_か",
     "roman": "もう_か",
-    "form": "polite · past"
+    "form": "polite · past",
+    "point": "ja.masu",
+    "later": true
    },
    "myself": {
     "text": "自分で_",
     "roman": "じぶんで_",
-    "form": "polite · present"
+    "form": "polite · present",
+    "point": "ja.masu"
    },
    "planning": {
     "text": "_つもりです",
@@ -910,6 +1073,109 @@
    "might": {
     "text": "_かもしれません",
     "roman": "_かもしれません"
+   },
+   "will-do": {
+    "text": "_",
+    "roman": "_",
+    "form": "polite · present",
+    "point": "ja.masu"
+   },
+   "wont": {
+    "text": "_",
+    "roman": "_",
+    "form": "polite · negative",
+    "point": "ja.masu",
+    "later": true
+   },
+   "did-not": {
+    "text": "_",
+    "roman": "_",
+    "form": "polite · past negative",
+    "point": "ja.masu",
+    "later": true
+   },
+   "have-done": {
+    "text": "もう_",
+    "roman": "もう_",
+    "form": "past · plain",
+    "point": "ja.past"
+   },
+   "didnt-yesterday": {
+    "text": "昨日は_",
+    "roman": "きのうは_",
+    "form": "negative · plain past",
+    "point": "ja.past",
+    "later": true
+   },
+   "not-want-to": {
+    "text": "_です",
+    "roman": "_です",
+    "form": "desire · negative",
+    "point": "ja.tai",
+    "later": true
+   },
+   "wanted-to": {
+    "text": "_です",
+    "roman": "_です",
+    "form": "desire · past",
+    "point": "ja.tai",
+    "later": true
+   },
+   "was-doing": {
+    "text": "_いました",
+    "roman": "_いました",
+    "form": "te-form · plain",
+    "skip": [
+     "行く",
+     "来る",
+     "入る",
+     "出る",
+     "落ちる",
+     "生まれる",
+     "汚れる"
+    ],
+    "point": "ja.te_iru",
+    "later": true
+   },
+   "lets": {
+    "text": "_",
+    "roman": "_",
+    "form": "volitional · polite",
+    "point": "ja.volitional"
+   },
+   "shall-we": {
+    "text": "_か",
+    "roman": "_か",
+    "form": "volitional · polite",
+    "point": "ja.volitional"
+   },
+   "finished-doing": {
+    "text": "_しまいました",
+    "roman": "_しまいました",
+    "form": "te-form · plain",
+    "point": "ja.te_shimau"
+   },
+   "by-mistake": {
+    "text": "_しまいました",
+    "roman": "_しまいました",
+    "form": "te-form · plain",
+    "point": "ja.te_shimau"
+   },
+   "not-right-now": {
+    "text": "今は_いません",
+    "roman": "いまは_いません",
+    "form": "te-form · plain",
+    "skip": [
+     "行く",
+     "来る",
+     "入る",
+     "出る",
+     "落ちる",
+     "生まれる",
+     "汚れる"
+    ],
+    "point": "ja.te_iru",
+    "later": true
    }
   },
   "es": {

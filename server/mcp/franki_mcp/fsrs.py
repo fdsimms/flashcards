@@ -8,6 +8,14 @@ The MCP's `optimize_fsrs` uses this, and so does the app's Optimize (Deck option
 Scheduling) through `/franki/fsrs`: the app sends the sync key it already holds (Anki's host key, the
 SHA-1 of `user:password`), which this server can work out from the same `ANKI_USER` and `ANKI_PASSWORD`
 it syncs with, so no other secret is kept.
+
+The monthly check (`auto_optimize`, run by `auto_optimize_loop` beside the server) optimizes each preset
+by itself and saves nothing to the preset: weights that fit the history better than the current ones wait
+in one collection config value (`AUTO_KEY`), which a sync carries to the app. The app shows them and
+applies them only when the learner says so, through the same route. That value also keeps each preset's
+last change (the weights before and after, and when), which is what "revert" goes back to. Only this
+server writes it: a sync replaces a config value whole with the side changed last, so the app asks here
+(`dismiss`, `revert`) rather than write it too.
 """
 
 from __future__ import annotations
@@ -15,8 +23,13 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
+import time
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
+
+import anyio
 
 from anki.collection import Collection  # first: the anki package's modules import each other
 from anki import deck_config_pb2
@@ -31,6 +44,19 @@ from .presets import TIER_PRESET_KEY, tier_presets_for
 
 # Anki suggests about this many reviews before optimizing; with fewer it often keeps the defaults.
 SUGGESTED_REVIEWS = 1000
+
+# The monthly check's findings and each preset's last change: a JSON object from a preset's id to
+# `{"checked_at", "reviews", "ready", "last"}` (FSRS_AUTO_KEY in src/anki/fsrsAuto.ts, which reads it).
+# `ready` is what `optimize` returns plus `found_at`; `last` is `{"previous", "params", "at"}`. Times are
+# seconds since 1970, so each side shows them in its own time zone.
+AUTO_KEY = "frankiFsrsOptimize"
+# Anki's own advice is that once every month or so is enough.
+CHECK_EVERY = 30 * 24 * 60 * 60
+FIRST_RUN_DELAY = 10 * 60
+# How often the loop looks for a preset whose month is up: a look is one read, and most find nothing.
+EVERY = 24 * 60 * 60
+
+log = logging.getLogger(__name__)
 
 
 class FsrsRefused(Exception):
@@ -87,17 +113,30 @@ def evaluate(col: Collection, conf: dict[str, Any], params: list[float]) -> dict
     return {"log_loss": round(r.log_loss, 4), "rmse": round(r.rmse_bins * 100, 2)}
 
 
+def _rounded(params: list[float]) -> list[float]:
+    return [round(float(p), 4) for p in params]
+
+
+def same_params(a: list[float], b: list[float]) -> bool:
+    """Whether two sets are the same weights: Anki keeps them as 32-bit floats, so 0.4 reads back as 0.4000000059."""
+    return _rounded(a) == _rounded(b)
+
+
 def optimize(col: Collection, deck: str) -> dict[str, Any]:
     """Anki's optimizer on the preset's review history: the parameters it finds, each set's fit, and the decks it reaches. Saves nothing."""
-    conf, sharing = preset_of(col, deck)
+    return optimize_preset(col, *preset_of(col, deck))
+
+
+def optimize_preset(col: Collection, conf: dict[str, Any], sharing: list[str]) -> dict[str, Any]:
+    """`optimize` for a preset already found."""
     current = current_params(conf)
     search, ignore_ms = _search(col, conf)
     resp = col._backend.compute_fsrs_params(
         search=search, current_params=current, ignore_revlogs_before_ms=ignore_ms,
         num_of_relearning_steps=len(conf["lapse"]["delays"]), health_check=False,
     )
-    new = [round(p, 4) for p in resp.params]
-    changed = bool(new) and new != [round(p, 4) for p in current]
+    new = _rounded(list(resp.params))
+    changed = bool(new) and new != _rounded(current)
     return {
         "preset": conf["name"], "preset_id": conf["id"], "decks_sharing_it": sharing, "reviews_used": resp.fsrs_items,
         "current_params": current, "new_params": new if changed else current, "changed": changed,
@@ -111,11 +150,14 @@ def save_params(col: Collection, conf: dict[str, Any], params: list[float], resc
     Saves a preset's FSRS parameters as Anki's deck options do (`update_deck_configs`, the FSRS-6 field
     whatever their count, as Anki keeps them): every card on it has its memory state worked out again for
     them, and with `reschedule` every review card on it gets a new due date. Its frequency tiers' presets
-    (presets.py) take the same parameters the same way. How many cards were rescheduled.
+    (presets.py) take the same parameters the same way. How many cards were rescheduled. The weights it
+    replaced are kept as the preset's last change (`record_change`), for `revert`.
     """
+    previous = current_params(conf)
     before = col.db.scalar("select count() from revlog where type = 5")
     _save_one(col, conf, params, reschedule)
     save_tier_params(col, conf, params, reschedule)
+    record_change(col, conf["id"], previous, params)
     return col.db.scalar("select count() from revlog where type = 5") - before
 
 
@@ -150,16 +192,156 @@ def _save_one(col: Collection, target: dict[str, Any], params: list[float], resc
     ))
 
 
+# ---- the monthly check, and each preset's last change ----
+
+
+def read_auto(col: Collection) -> dict[str, dict[str, Any]]:
+    """What `AUTO_KEY` holds, by preset id (as text); anything that isn't an entry is dropped."""
+    raw = col.get_config(AUTO_KEY, {}) or {}
+    return {k: dict(v) for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
+
+
+def _write_auto(col: Collection, state: dict[str, dict[str, Any]]) -> None:
+    col.set_config(AUTO_KEY, {k: v for k, v in sorted(state.items()) if v})
+
+
+def record_change(col: Collection, preset_id: int, previous: list[float], params: list[float], now: float | None = None) -> None:
+    """Keeps the weights a preset had before a change and the ones it has now, with when, and drops new
+    weights that were waiting for it: they were worked out against the ones just replaced."""
+    if same_params(previous, params):
+        return
+    state = read_auto(col)
+    entry = state.setdefault(str(preset_id), {})
+    entry["last"] = {"previous": _rounded(previous), "params": _rounded(params), "at": int(now if now is not None else time.time())}
+    entry.pop("ready", None)
+    _write_auto(col, state)
+
+
+def dismiss(col: Collection, deck: str, preset_id: Any) -> dict[str, Any]:
+    """Drops the new weights waiting for a deck's preset (the app's Keep current). The next check is a month after the one that found them."""
+    conf, sharing = preset_of(col, deck)
+    state = read_auto(col)
+    if conf["id"] == preset_id and state.get(str(conf["id"]), {}).pop("ready", None) is not None:
+        _write_auto(col, state)
+    return {"preset": conf["name"], "decks_sharing_it": sharing}
+
+
+def revert(col: Collection, deck: str, reschedule: bool) -> dict[str, Any]:
+    """Gives a deck's preset the weights it had before its last change, saved as `save_params` saves them
+    (so going back is itself the last change, and can be undone the same way). Refused when the preset's
+    weights aren't the ones that change left, e.g. after an Optimize in Anki."""
+    conf, sharing = preset_of(col, deck)
+    last = read_auto(col).get(str(conf["id"]), {}).get("last")
+    if not isinstance(last, dict) or not same_params(current_params(conf), last.get("params") or []):
+        raise FsrsRefused(f'The weights of "{conf["name"]}" changed since then, e.g. in Anki, so there are no earlier ones to go back to.')
+    previous = [float(p) for p in last.get("previous") or []]
+    return {"preset": conf["name"], "decks_sharing_it": sharing, "cards_rescheduled": save_params(col, conf, previous, reschedule)}
+
+
+def _checked_presets(col: Collection) -> list[dict[str, Any]]:
+    """The presets the monthly check reads: every one a deck uses, but a frequency tier's, which follows its parent's."""
+    return [c for c in col.decks.all_config() if TIER_PRESET_KEY not in c and col.decks.decks_using_config(c)]
+
+
+def _tidy(col: Collection, state: dict[str, dict[str, Any]]) -> bool:
+    """Drops what no longer applies: a deleted preset's entry, and new weights worked out against weights
+    the preset no longer has (it was optimized in Anki since). Whether anything was dropped."""
+    presets = {str(c["id"]): c for c in col.decks.all_config()}
+    changed = False
+    for key in list(state):
+        conf = presets.get(key)
+        if conf is None:
+            del state[key]
+            changed = True
+            continue
+        ready = state[key].get("ready")
+        if ready is not None and not (isinstance(ready, dict) and same_params(current_params(conf), ready.get("current_params") or [])):
+            del state[key]["ready"]
+            changed = True
+    return changed
+
+
+def _due(col: Collection, state: dict[str, dict[str, Any]], now: float, min_reviews: int) -> list[tuple[dict[str, Any], int]]:
+    """The presets to optimize now, each with its count of reviews: a month since its last check, enough
+    history for Anki's optimizer (it suggests about 1,000 reviews), and reviews since that check."""
+    out = []
+    for conf in _checked_presets(col):
+        entry = state.get(str(conf["id"]), {})
+        checked = entry.get("checked_at")
+        if isinstance(checked, (int, float)) and now - checked < CHECK_EVERY:
+            continue
+        reviews = review_count(col, conf)
+        if reviews >= min_reviews and reviews != entry.get("reviews"):
+            out.append((conf, reviews))
+    return out
+
+
+def auto_pending(col: Collection, now: float, min_reviews: int = SUGGESTED_REVIEWS) -> bool:
+    """Whether `auto_optimize` has anything to do, which a read can tell without marking the collection changed."""
+    if not col.get_config("fsrs", False):
+        return False
+    state = read_auto(col)
+    return _tidy(col, state) or bool(_due(col, state, now, min_reviews))
+
+
+def auto_optimize(
+    col: Collection, now: float, min_reviews: int = SUGGESTED_REVIEWS,
+    optimizer: Callable[[Collection, dict[str, Any], list[str]], dict[str, Any]] = optimize_preset,
+) -> list[str]:
+    """
+    The monthly check: optimizes each preset that's due and keeps what it found under `ready` only when
+    the new weights fit the history better than the current ones (a lower log loss, as Anki's Evaluate
+    reports it). The preset itself is never changed here: the app shows what's ready and the learner
+    applies it or keeps the current ones. The names of the presets with new weights ready from this run.
+    """
+    if not col.get_config("fsrs", False):
+        return []
+    state = read_auto(col)
+    changed = _tidy(col, state)
+    found = []
+    for conf, reviews in _due(col, state, now, min_reviews):
+        sharing = sorted(col.decks.name(d) for d in col.decks.decks_using_config(conf))
+        out = optimizer(col, conf, sharing)
+        entry = state.setdefault(str(conf["id"]), {})
+        entry["checked_at"], entry["reviews"] = int(now), reviews
+        current_fit, new_fit = out.get("current_fit"), out.get("new_fit")
+        if out.get("changed") and current_fit and new_fit and new_fit["log_loss"] < current_fit["log_loss"]:
+            entry["ready"] = {**out, "found_at": int(now)}
+            found.append(conf["name"])
+        else:
+            entry.pop("ready", None)
+        changed = True
+    if changed:
+        _write_auto(col, state)
+    return found
+
+
+async def auto_optimize_loop(cm: CollectionManager, first_delay: float = FIRST_RUN_DELAY, every: float = EVERY) -> None:
+    """Once a day, looks for presets whose monthly check is due and runs it. A day with nothing due is one read."""
+    await anyio.sleep(first_delay)
+    while True:
+        try:
+            now = time.time()
+            if await cm.read(lambda col: auto_pending(col, now)):
+                if found := await cm.write(lambda col: auto_optimize(col, now)):
+                    log.info("new FSRS weights ready for: %s", ", ".join(found))
+        except Exception:  # noqa: BLE001 - a failed run waits for the next one
+            log.exception("the monthly FSRS check failed")
+        await anyio.sleep(every)
+
+
 def _refused(message: str, status: int = 400) -> Response:
     return JSONResponse({"error": message}, status_code=status)
 
 
 def route(cm: CollectionManager, user: str, password: str):
     """
-    `POST /franki/fsrs`, for the app's Optimize. The body is JSON: `action` ("evaluate", "optimize" or
-    "apply") and `deck`; "apply" also takes `preset_id` and `params` (the ones "optimize" returned, so a
-    preset changed since is refused) and `reschedule`. The app syncs first, so this server's copy has
-    its latest reviews, and again after "apply", to receive what it wrote.
+    `POST /franki/fsrs`, for the app's Optimize. The body is JSON: `action` ("evaluate", "optimize",
+    "apply", "dismiss" or "revert") and `deck`; "apply" also takes `preset_id` and `params` (the ones
+    "optimize" or the monthly check returned, so a preset changed since is refused) and `reschedule`;
+    "dismiss" takes `preset_id` and drops the monthly check's new weights; "revert" takes `reschedule` and
+    goes back to the weights before the last change. The app syncs first, so this server's copy has its
+    latest reviews, and again after a change, to receive what it wrote.
     """
     expected = host_key(user, password)
 
@@ -171,7 +353,7 @@ def route(cm: CollectionManager, user: str, password: str):
         try:
             body = json.loads(await request.body())
             action, deck = body["action"], body["deck"]
-            if action not in ("evaluate", "optimize", "apply") or not isinstance(deck, str):
+            if action not in ("evaluate", "optimize", "apply", "dismiss", "revert") or not isinstance(deck, str):
                 raise ValueError
         except (ValueError, KeyError, TypeError):
             return _refused("That request isn't one this server knows. Update Franki, then try again.")
@@ -185,6 +367,10 @@ def route(cm: CollectionManager, user: str, password: str):
                     "params": current_params(conf), "fit": evaluate(col, conf, current_params(conf)) if reviews else None}
 
         def write(col: Collection) -> dict[str, Any]:
+            if action == "dismiss":
+                return dismiss(col, deck, body.get("preset_id"))
+            if action == "revert":
+                return revert(col, deck, bool(body.get("reschedule")))
             conf, sharing = preset_of(col, deck)
             if conf["id"] != body.get("preset_id"):
                 raise FsrsRefused("This deck's options changed since you optimized them, e.g. in a sync. Optimize again.")
@@ -194,7 +380,7 @@ def route(cm: CollectionManager, user: str, password: str):
             return {"preset": conf["name"], "decks_sharing_it": sharing, "cards_rescheduled": save_params(col, conf, [float(p) for p in params], bool(body.get("reschedule")))}
 
         try:
-            out = await (cm.write(write) if action == "apply" else cm.read(read))
+            out = await (cm.read(read) if action in ("evaluate", "optimize") else cm.write(write))
         except (FsrsRefused, ToolError) as e:  # ToolError: deck_id's own refusal, worded for a person too
             return _refused(str(e), 409)
         return JSONResponse(out)

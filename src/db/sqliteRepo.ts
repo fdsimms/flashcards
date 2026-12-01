@@ -436,7 +436,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       const rows = await db.getAllAsync<{ point_id: string; drill_id: string; kind: string; correct: number; answered_at: string }>(
         'SELECT point_id, drill_id, kind, correct, answered_at FROM grammar_answers ORDER BY answered_at',
       );
-      return rows.map((r) => ({ pointId: r.point_id, drillId: r.drill_id, kind: r.kind === 'which' ? 'which' : 'gap', correct: !!r.correct, answeredAt: r.answered_at }));
+      return rows.map((r) => ({ pointId: r.point_id, drillId: r.drill_id, kind: r.kind === 'which' ? 'which' : r.kind === 'card' ? 'card' : 'gap', correct: !!r.correct, answeredAt: r.answered_at }));
     },
     async listConfusedPairs() {
       const rows = await db.getAllAsync<{ note_a: string; note_b: string; linked_at: string }>('SELECT note_a, note_b, linked_at FROM confused_pairs ORDER BY linked_at');

@@ -124,6 +124,8 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
 - **FSRS Optimize and Evaluate run on the sync server's MCP** (`src/anki/fsrsOptimize.ts`, `POST /franki/fsrs`,
   server/mcp/franki_mcp/fsrs.py), asked only when tapped (Anki options, Scheduling), with the sync key, after a
   sync; Anki's own optimizer runs there, and Apply saves the weights as Anki's deck options do, then the phone
-  syncs. It counts as sync for what leaves the phone: the deck's name goes to the user's own server.
+  syncs. It counts as sync for what leaves the phone: the deck's name goes to the user's own server. What the
+  server's monthly check found arrives by sync in a config value the phone only reads (`src/anki/fsrsAuto.ts`); Keep
+  current and going back to earlier weights are asked of the same route, never written here.
 - **The server's sign-in key lives in the Keychain** (`expo-secure-store`); the password is never
   stored. Settings are this phone's own and stay out of a backup.

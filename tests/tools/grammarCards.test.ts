@@ -1,0 +1,217 @@
+import { describe, expect, it } from 'vitest';
+import { grammarPoint } from '../../src/core/grammar';
+import { answerParams, isGrammarNote } from '../../src/core/skillTag';
+import type { DeckParams } from '../../src/core/types';
+import { frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
+import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
+import {
+  coverable, drawRound, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
+} from '../../src/tools/skills';
+import type { Note } from '../../src/core/types';
+
+/** A seeded random, so a draw is the same every run. */
+const seeded = (seed = 7) => { let state = seed; return () => { state = (state * 16807) % 2147483647; return state / 2147483647; }; };
+
+const FORMS: Record<string, [string, string]> = {
+  'te-form · plain': ['て', 'て'], 'past · plain': ['た', 'た'], 'desire · plain': ['たい', 'たい'], 'polite · present': ['ます', 'ます'],
+  'polite · past': ['ました', 'ました'], 'polite · negative': ['ません', 'ません'], 'polite · past negative': ['ませんでした', 'ませんでした'],
+  'negative · plain': ['ない', 'ない'], 'negative · plain past': ['なかった', 'なかった'], 'volitional · polite': ['ましょう', 'ましょう'],
+};
+/** An ichidan verb as a slot word, with every form a pattern asks for and the two たい forms made from it. */
+const verb = (id: string, stem: string, kana: string, meaning: string): FrameFiller => ({
+  id, text: `${stem}る`, roman: `${kana}る`, meaning, categories: ['action'],
+  forms: {
+    ...Object.fromEntries(Object.entries(FORMS).map(([label, [w, r]]) => [label, { text: `${stem}${w}`, roman: `${kana}${r}` }])),
+    'desire · negative': { text: `${stem}たくない`, roman: `${kana}たくない` },
+    'desire · past': { text: `${stem}たかった`, roman: `${kana}たかった` },
+  },
+});
+const VERBS = [verb('1', '食べ', 'たべ', 'to eat'), verb('2', '見', 'み', 'to see'), verb('3', '寝', 'ね', 'to sleep'), verb('4', '開け', 'あけ', 'to open'), verb('5', '教え', 'おしえ', 'to teach')];
+
+describe('the grammar points a language has cards for', () => {
+  it('are the points its patterns name, in the order they are learned, each with a plain sentence to start on', () => {
+    const points = pointFrames('ja');
+    expect(points.map((p) => p.point)).toEqual(['ja.masu', 'ja.past', 'ja.te_kudasai', 'ja.tai', 'ja.te_iru', 'ja.volitional', 'ja.te_shimau']);
+    for (const p of points) {
+      expect(grammarPoint(p.point)?.name, p.point).toBe(p.title);
+      expect(p.base.length, p.point).toBeGreaterThan(0);
+      for (const id of [...p.base, ...p.later]) expect(frameSaying('ja', id)?.pattern.point, id).toBe(p.point);
+    }
+    expect(points.find((p) => p.point === 'ja.tai')).toMatchObject({ base: ['want-to'], later: ['not-want-to', 'wanted-to'] });
+    // A language whose patterns name no point has none.
+    expect(pointFrames('th')).toEqual([]);
+    expect(framePoint('ja', 'want-to')).toBe('ja.tai');
+    expect(framePoint('ja', 'go-to')).toBeUndefined();
+  });
+
+  it('are a step each, with the point\'s name as the title and a card that waits', () => {
+    const ja = GRAMMAR_STEPS.filter((s) => s.language === 'ja');
+    expect(ja.map((s) => s.id)).toEqual(['grammar-ja.masu', 'grammar-ja.past', 'grammar-ja.te_kudasai', 'grammar-ja.tai', 'grammar-ja.te_iru', 'grammar-ja.volitional', 'grammar-ja.te_shimau']);
+    expect(ja.every((s) => stepWaits(s, 'ja'))).toBe(true);
+    expect(skillGroups('ja').find((g) => g.id === 'grammar')).toMatchObject({ title: 'Grammar', count: 7 });
+    expect(skillGroups('th').some((g) => g.id === 'grammar')).toBe(false);
+    const drafts = skillDrafts('ja', 'Japanese', ['grammar']);
+    expect(drafts.map((d) => d.tags[1])).toEqual(ja.map((s) => `skill::drill::${s.id}`));
+    expect(drafts.every((d) => d.suspended)).toBe(true);
+    expect(drafts[3].fields.Front).toContain('Japanese · Grammar: Want to (たい)');
+    expect(drafts[3].fields.Back).toContain('___です');
+    expect(drillOfTags(drafts[3].tags)).toMatchObject({ language: 'ja', step: { group: 'grammar', point: 'ja.tai' } });
+  });
+
+  it('take their frames out of Sentence frames: no card of its own is written for one', () => {
+    const written = skillDrafts('ja', 'Japanese', skillGroups('ja').map((g) => g.id)).flatMap((d) => d.tags);
+    expect(written).not.toContain('skill::drill::frames-ja-want-to');
+    expect(written).not.toContain('skill::drill::frames-ja-not-want-to');
+    expect(written).toContain('skill::drill::frames-ja-go-to');
+    // The step is still there, so a card written before is still read as that frame's.
+    expect(FRAMES_STEPS.some((s) => s.id === 'frames-ja-want-to')).toBe(true);
+  });
+});
+
+describe("a grammar card's sentences", () => {
+  it('are four, from the plain frames only until the card has settled', () => {
+    const step = GRAMMAR_STEPS.find((s) => s.id === 'grammar-ja.tai')!;
+    expect(drillQuestions(step)).toBe(GRAMMAR_QUESTIONS);
+    const plain = drawRound(step, seeded(), 'ja', undefined, [], [], VERBS, false);
+    expect(plain).toHaveLength(4);
+    expect(new Set(plain.map((q) => (q.kind === 'frame' ? q.frame : '')))).toEqual(new Set(['want-to']));
+    // No sentence twice in a round.
+    expect(new Set(plain.map((q) => (q.kind === 'frame' ? `${q.frame}:${q.filler.id}` : ''))).size).toBe(4);
+    const all = new Set<string>();
+    const random = seeded(3);
+    for (let i = 0; i < 10; i++) for (const q of drawRound(step, random, 'ja', undefined, [], [], VERBS, true)) if (q.kind === 'frame') all.add(q.frame);
+    expect(all).toEqual(new Set(['want-to', 'not-want-to', 'wanted-to']));
+  });
+
+  it('go round the frames, not the same pattern twice running while there is another', () => {
+    const random = seeded(11);
+    let previous = drawPointQuestion('ja', 'ja.te_iru', VERBS, false, undefined, random);
+    for (let i = 0; i < 30; i++) {
+      const next = drawPointQuestion('ja', 'ja.te_iru', VERBS, false, previous, random)!;
+      expect(next.frame).not.toBe(previous!.frame);
+      previous = next;
+    }
+    expect(framesOfPoint('ja', 'ja.te_iru', false)).toEqual(['right-now', 'still']);
+  });
+
+  it('read as short sentences in both languages', () => {
+    const eat = VERBS[0];
+    const said = (frame: string) => { const v = frameView('ja', { frame, filler: eat })!; return [v.english, v.text]; };
+    expect(said('will-do')).toEqual(["I'll eat.", '食べます']);
+    expect(said('wont')).toEqual(["I won't eat.", '食べません']);
+    expect(said('did-not')).toEqual(["I didn't eat.", '食べませんでした']);
+    expect(said('have-done')).toEqual(["I've already eaten.", 'もう食べた']);
+    expect(said('didnt-yesterday')).toEqual(["I didn't eat yesterday.", '昨日は食べなかった']);
+    expect(said('was-doing')).toEqual(['I was eating.', '食べていました']);
+    expect(said('not-right-now')).toEqual(["I'm not eating right now.", '今は食べていません']);
+    expect(said('lets')).toEqual(["Let's eat.", '食べましょう']);
+    expect(said('shall-we')).toEqual(['Shall we eat?', '食べましょうか']);
+    // てしまう is both meanings, so two prompts have the one sentence.
+    expect(said('finished-doing')).toEqual(["I've finished eating.", '食べてしまいました']);
+    expect(said('by-mistake')).toEqual(["I've eaten by mistake.", '食べてしまいました']);
+  });
+
+  it('wait for enough words, and say how many more', () => {
+    expect(pointSentences('ja', 'ja.tai', VERBS)).toEqual({ have: 5, words: 'action or task words' });
+    expect(pointMissing('ja', 'ja.tai', VERBS, false)).toBeUndefined();
+    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), false)).toBe('2 more action or task words');
+    // A running card keeps going with three.
+    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), true)).toBeUndefined();
+    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 2), true)).toBe('3 more action or task words');
+    // A verb with no Forms field fits none of its patterns.
+    expect(pointSentences('ja', 'ja.tai', [{ id: '9', text: '行く', meaning: 'to go', categories: ['action'] }]).have).toBe(0);
+    expect(drawPointQuestion('ja', 'ja.tai', [], false)).toBeUndefined();
+  });
+
+  it('reads a verb note\'s forms, with the two たい forms the field does not list', () => {
+    const note = { id: 'n', deck: 'Japanese', model: 'Omnilanguage', tags: ['cat::action'], fields: { Entry: '食べる', Meaning: 'to eat', KanaReading: 'たべる', Forms: 'desire · plain: 食べたい / たべたい\nte-form · plain: 食べて / たべて' } } as unknown as Note;
+    const filler = fillerOf(note, 'ja')!;
+    expect(filler.forms?.['desire · negative']).toEqual({ text: '食べたくない', roman: 'たべたくない' });
+    expect(filler.forms?.['desire · past']).toEqual({ text: '食べたかった', roman: 'たべたかった' });
+  });
+});
+
+describe("a point's lesson", () => {
+  it('shows up to three different sentences from the plain frames', () => {
+    const examples = lessonExamples('ja', 'ja.te_iru', VERBS, seeded());
+    expect(examples).toHaveLength(3);
+    expect(new Set(examples.map((q) => `${q.frame}:${q.filler.id}`)).size).toBe(3);
+    expect(examples.every((q) => ['right-now', 'still'].includes(q.frame))).toBe(true);
+    expect(new Set(examples.map((q) => q.frame)).size).toBe(2);
+    // As many as the words allow, and none without words.
+    expect(lessonExamples('ja', 'ja.tai', VERBS.slice(0, 2), seeded())).toHaveLength(2);
+    expect(lessonExamples('ja', 'ja.tai', [], seeded())).toEqual([]);
+  });
+});
+
+describe('when a grammar card starts and what it sets aside', () => {
+  const state = (id: string, stepId: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ id, stepId, language: 'ja' as const, suspended: true, settled: false, ...over });
+
+  it('starts the first point at once, and each next one once those before it have settled', () => {
+    expect(releasable([state('a', 'grammar-ja.masu'), state('b', 'grammar-ja.past')])).toEqual(['a']);
+    expect(releasable([state('a', 'grammar-ja.masu', { suspended: false }), state('b', 'grammar-ja.past')])).toEqual([]);
+    expect(releasable([state('a', 'grammar-ja.masu', { suspended: false, settled: true }), state('b', 'grammar-ja.past'), state('c', 'grammar-ja.te_kudasai')])).toEqual(['b']);
+  });
+
+  it('passes over a point that waits for words, and never releases one that does', () => {
+    const waiting = { missing: ['5 more action or task words'] };
+    expect(releasable([state('a', 'grammar-ja.masu', waiting), state('b', 'grammar-ja.past')])).toEqual(['b']);
+    expect(releasable([state('a', 'grammar-ja.masu', { suspended: false, settled: true }), state('b', 'grammar-ja.past', waiting)])).toEqual([]);
+    // A paused deck, and a point the learner stopped, stay as they are; a stopped one doesn't hold the next.
+    expect(releasable([state('a', 'grammar-ja.masu', { paused: true })])).toEqual([]);
+    expect(releasable([state('a', 'grammar-ja.masu', { setAside: 'stopped' }), state('b', 'grammar-ja.past')])).toEqual(['b']);
+  });
+
+  it('holds a running card back when its words drop too low', () => {
+    expect(holdable([state('a', 'grammar-ja.tai', { suspended: false, missing: ['3 more action or task words'] })])).toEqual(['a']);
+    expect(holdable([state('a', 'grammar-ja.tai', { suspended: false })])).toEqual([]);
+  });
+
+  it("sets a frame's own card aside once its point's card is running", () => {
+    const frame = state('f', 'frames-ja-want-to', { suspended: false, settled: true });
+    expect(coverable([frame, state('g', 'grammar-ja.tai', { suspended: false })])).toEqual(['f']);
+    // Not while the point's card still waits, is stopped, or isn't in the deck; and not a frame no point asks.
+    expect(coverable([frame, state('g', 'grammar-ja.tai')])).toEqual([]);
+    expect(coverable([frame, state('g', 'grammar-ja.tai', { suspended: false, setAside: 'stopped' })])).toEqual([]);
+    expect(coverable([frame])).toEqual([]);
+    expect(coverable([state('f', 'frames-ja-go-to', { suspended: false }), state('g', 'grammar-ja.tai', { suspended: false })])).toEqual([]);
+  });
+
+  it('counts a card\'s missing words from its language deck', () => {
+    const drillNote = (id: string, step: string): Note => ({ id, deck: 'Japanese::Skills', model: 'Basic', fields: {}, tags: ['skill', `skill::drill::${step}`, 'skill::lang::ja'] } as unknown as Note);
+    const notes = new Map([['n1', drillNote('n1', 'grammar-ja.tai')]]);
+    const cards = [{ id: 'c1', noteId: 'n1', suspended: true }];
+    expect(missingByCard(cards, notes, () => [], () => VERBS.slice(0, 1)).get('c1')).toEqual(['4 more action or task words']);
+    expect(missingByCard(cards, notes, () => [], () => VERBS).has('c1')).toBe(false);
+  });
+});
+
+describe('where grammar cards show on Skill cards', () => {
+  const info = (step: string, over: Partial<SkillCardInfo> = {}): SkillCardInfo => ({ tags: ['skill', `skill::drill::${step}`, 'skill::lang::ja'], suspended: false, started: true, settled: false, dueInDays: 3, percent: 90, ...over });
+
+  it('lists each point under Grammar, and says what a waiting one waits for', () => {
+    const rows = skillSections([info('grammar-ja.masu'), info('grammar-ja.past', { suspended: true, started: false })]).find((s) => s.title === 'Grammar')?.rows;
+    expect(rows).toEqual([
+      { title: 'Polite ます form', detail: 'Next in 3 days', meter: 90, locked: false },
+      { title: 'Past tense', detail: 'Starts once you know the grammar before it well', locked: true },
+    ]);
+  });
+
+  it("shows a frame's old card as practiced in its point, and leaves out a point's frames that never had one", () => {
+    const rows = frameSections('ja', [info('frames-ja-want-to', { tags: ['skill', 'skill::drill::frames-ja-want-to', 'skill::lang::ja', 'skill::covered'], suspended: true })]).find((s) => s.id === 'grammar')?.rows ?? [];
+    expect(rows.find((r) => r.title === 'I want to ___.')).toEqual({ title: 'I want to ___.', detail: 'Practiced in “Want to (たい)”', locked: false, covered: true });
+    expect(rows.some((r) => r.title === "I don't want to ___.")).toBe(false);
+    expect(rows.some((r) => r.title === 'I can ___.')).toBe(true);
+  });
+});
+
+describe("a grammar card's schedule", () => {
+  const PRESET: DeckParams = { weights: [], desiredRetention: 0.9, maxInterval: 36500 };
+  it('has no weekly cap, unlike the other drill cards', () => {
+    const grammar = { tags: ['skill', 'skill::drill::grammar-ja.tai', 'skill::lang::ja'] };
+    expect(isGrammarNote(grammar)).toBe(true);
+    expect(answerParams(PRESET, grammar)).toBe(PRESET);
+    expect(isGrammarNote({ tags: ['skill', 'skill::drill::frames-ja-go-to', 'skill::lang::ja'] })).toBe(false);
+    expect(isGrammarNote({ tags: ['skill::drill::grammar-ja.tai'] })).toBe(false);
+  });
+});
