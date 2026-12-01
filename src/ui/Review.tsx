@@ -181,7 +181,7 @@ const confusedSheetFor = (noteId: string): ReviewSheet => ({ key: `confused:${no
  * every deck's daily limits apply (`treeQueue`). Omnilanguage cards render natively with TTS;
  * other note types render their Anki templates in a WebView.
  */
-export function Review({ repo, deck, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
+export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
   repo: Repo & AnkiLink;
   deck: string;
   /** Whether a card can be flagged for Claude to check: only with sync on, which is how the MCP reaches the collection. */
@@ -207,6 +207,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   reloadKey?: number;
   /** Leaves the screen: the deck is done. */
   onDone: () => void;
+  /** After each answer that schedules (not a preview): a handed-off WaniKani word's answer is passed on to WaniKani (handoff.ts, `creditFor`). */
+  onAnswered?: (note: Note, rating: number) => void;
   /** Opens the note editor over this screen, calling `onClose` with what happened. */
   onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void;
   /** Takes back a note saved or deleted from the note editor, on the app's Undo (useUndo.ts). True when it was. */
@@ -875,6 +877,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       if (rating === 1 && miss === CONFUSED_REASON && canLinkConfused(nt)) sheets.request(confusedSheetFor(nt.id));
       // Reads the hook typed for this card, so it's called before the next card clears it.
       if (!redo) void ownHook.answered(nt);
+      if (!redo && !preview) onAnswered?.(nt, rating);
       forms.answered({ cardId: cur.id, ...res.log });
       // Functional update: `cards` from this render's closure is stale once the awaits return.
       const changed = new Map([updated, ...buried].map((c) => [c.id, c]));

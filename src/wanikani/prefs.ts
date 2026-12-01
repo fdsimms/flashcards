@@ -20,7 +20,7 @@ export interface WaniKaniPrefs {
   autoplay: boolean;
   /** Animate the popup when an answer moves an item to another stage group; off, it only fades. Separate from the system's Reduce Motion, which turns it off as well. */
   stageAnimation: boolean;
-  /** Make production cards (production.ts) for words at Guru. */
+  /** Hand words off to Franki at Guru, through the note queue (production.ts, handoff.ts). */
   production: boolean;
   /** The Anki deck they go in; unset until chosen or suggested. */
   productionDeck?: string;

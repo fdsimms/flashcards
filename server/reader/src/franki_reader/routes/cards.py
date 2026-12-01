@@ -123,7 +123,7 @@ class SenseWordIn(BaseModel):
     # WaniKani's subject id.
     id: int
     characters: str = Field(min_length=1, max_length=40)
-    # The glosses as the production note's Meaning would list them.
+    # The glosses as a handed-off word's Meaning would list them.
     glosses: list[str] = Field(min_length=2, max_length=wanikani_senses.MAX_GLOSSES)
     sentences: list[SenseSentenceIn] = Field(max_length=wanikani_senses.MAX_SENTENCES)
 

@@ -1,4 +1,4 @@
-"""Which of a WaniKani word's English glosses are different senses, for its production note.
+"""Which of a WaniKani word's English glosses are different senses, for its note when it's handed off at Guru.
 
 The app makes an Anki note for each WaniKani word that reaches Guru (src/wanikani/production.ts),
 with WaniKani's first three glosses as its Meaning. The house style (note_guide) puts glosses that
@@ -28,7 +28,7 @@ from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 
 log = logging.getLogger(__name__)
 
-MAX_WORDS = 50  # the app's batch of production notes (PRODUCTION_BATCH)
+MAX_WORDS = 50  # the app's batch of words handed off at once (PRODUCTION_BATCH)
 MAX_GLOSSES = 3  # the Meaning keeps WaniKani's first three
 MAX_SENTENCES = 3
 MAX_SENSES = 3

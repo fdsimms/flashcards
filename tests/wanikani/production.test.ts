@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardKindsFor } from '../../src/core/cards';
-import { audioFileName, audioFor, lowerGloss, partOfSpeech, productionFields, productionNeeded, productionTags, sensesAsked, subjectOfNote, suggestedDeck } from '../../src/wanikani/production';
+import { audioFileName, audioFor, givenFields, lowerGloss, partOfSpeech, productionNeeded, productionTags, queuedMeaning, sensesAsked, subjectOfNote, suggestedDeck } from '../../src/wanikani/production';
 import { parseAssignment, parseSubject } from '../../src/wanikani/subjects';
 import { assignmentResource, kanaVocabResource, vocabResource } from './fixtures';
 
@@ -47,25 +46,34 @@ describe('which words need a production card', () => {
   });
 });
 
-describe('the note', () => {
-  it('asks by meaning, answers with the word, its reading, a sentence and the recording', () => {
+describe("what WaniKani gives a handed-off word", () => {
+  it('gives its meanings, reading, a sentence, its part of speech and the recording, and nothing for Claude to decide', () => {
     const audio = audioFor(vocab)!;
     expect(audio.url).toBe('https://files.wanikani.com/a.mp3');
     const file = audioFileName(vocab.id, audio);
     expect(file).toBe('wanikani-2467-1.mp3');
-    expect(productionFields(vocab, file)).toEqual({
-      Entry: '大人',
+    expect(givenFields(vocab, file)).toEqual({
       Meaning: 'adult; grown up',
       KanaReading: 'おとな',
       Context: '早く<b>大人</b>になりたい。',
       ContextTranslation: 'I want to be an adult soon.',
       PartOfSpeech: 'noun',
-      Register: 'neutral',
       Audio: '[sound:wanikani-2467-1.mp3]',
-      Language: 'Japanese',
-      SuppressFrontCard: 'y',
-      GenerateReverse: 'y',
     });
+    expect(queuedMeaning(vocab)).toBe('adult; grown up');
+  });
+
+  it("puts the reading WaniKani asks for first, so the IPA is written from it", () => {
+    const four = {
+      ...vocab,
+      characters: '四日',
+      readings: [
+        { reading: 'よんにち', primary: false, accepted: true },
+        { reading: 'よっか', primary: true, accepted: true },
+        { reading: 'しにち', primary: false, accepted: false },
+      ],
+    };
+    expect(givenFields(four).KanaReading).toBe('よっか、よんにち');
   });
 
   it('lowercases WaniKani\'s Title Case glosses but keeps proper nouns', () => {
@@ -79,15 +87,9 @@ describe('the note', () => {
     expect(lowerGloss('Brit')).toBe('Brit');
   });
 
-  it('makes only the Reverse card', () => {
-    const note = { id: 'n', deck: 'd', model: 'Omnilanguage', tags: [], fields: { ...productionFields(vocab), Entry: '大人' } };
-    expect(cardKindsFor(note)).toEqual(['reverse']);
-  });
-
   it('leaves out the reading of a kana-only word', () => {
-    const fields = productionFields(parseSubject(kanaVocabResource)!);
+    const fields = givenFields(parseSubject(kanaVocabResource)!);
     expect(fields.KanaReading).toBeUndefined();
-    expect(fields.Entry).toBe('ジュース');
   });
 });
 
@@ -108,7 +110,7 @@ describe('a word with different senses', () => {
   });
 
   it('numbers the senses, one to a line, each with its own sentence and label', () => {
-    const fields = productionFields(moon, undefined, senses);
+    const fields = givenFields(moon, undefined, senses);
     expect(fields.Meaning).toBe('1. moon<br>2. month');
     expect(fields.Context).toBe('<b>月</b>がきれいだ。<br>来<b>月</b>&lt;行く&gt;。');
     expect(fields.ContextTranslation).toBe('The moon is pretty.<br>I go next month &amp; more.');
@@ -117,7 +119,7 @@ describe('a word with different senses', () => {
 
   it('keeps glosses of one sense on its line, in the order sorted', () => {
     const three = { ...moon, meanings: [...moon.meanings, { meaning: 'Lunar Month', primary: false, accepted: true }] };
-    expect(productionFields(three, undefined, { glosses: [[1, 2], [0]], sentences: [1, 0], labels: ['month', 'moon'] }).Meaning)
+    expect(givenFields(three, undefined, { glosses: [[1, 2], [0]], sentences: [1, 0], labels: ['month', 'moon'] }).Meaning)
       .toBe('1. month; lunar month<br>2. moon');
   });
 
@@ -130,7 +132,7 @@ describe('a word with different senses', () => {
       { ...senses, sentences: [0, 5] },
       { ...senses, labels: ['moon', ' '] },
     ]) {
-      const fields = productionFields(moon, undefined, bad);
+      const fields = givenFields(moon, undefined, bad);
       expect(fields.Meaning).toBe('moon; month');
       expect(fields.Context).toBe('<b>月</b>がきれいだ。');
       expect(fields.ContextLabels).toBeUndefined();
@@ -153,8 +155,8 @@ describe('the house style', () => {
   });
 
   it("bolds the word only where the sentence writes it as the word is", () => {
-    expect(productionFields({ ...moon, characters: '〜月' }).Context).toBe('<b>月</b>がきれいだ。');
+    expect(givenFields({ ...moon, characters: '〜月' }).Context).toBe('<b>月</b>がきれいだ。');
     const verb = { ...vocab, characters: '食べる', contextSentences: [{ ja: 'パンを食べた。', en: 'I ate bread.' }] };
-    expect(productionFields(verb).Context).toBe('パンを食べた。');
+    expect(givenFields(verb).Context).toBe('パンを食べた。');
   });
 });
