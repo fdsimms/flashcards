@@ -168,7 +168,7 @@ import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Figure } from './Figure';
 export { CardSurface };
 
-/** The audio mode Review plays in (AppContext's), put back after Record yourself records. */
+/** The audio mode Review plays in (useSilentSwitchAudio's), put back after Record yourself records. */
 const AUDIO_MODE = { playsInSilentMode: true };
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;

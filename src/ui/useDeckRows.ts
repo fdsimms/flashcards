@@ -1,0 +1,70 @@
+import { useCallback, useState } from 'react';
+import { DAY_STARTS_AT_HOUR } from '../core/config';
+import { studyDayStart } from '../core/day';
+import { listedDecks } from '../core/deckNames';
+import { deckRows, queueInput, type DeckRow } from '../core/deckTree';
+import { introducedTodayCards, studiedToday } from '../core/queue';
+import { quietActive } from '../core/quietMode';
+import { reviewWrites } from '../core/writeQueue';
+import { backupStatus, oldestAdded } from '../db/backup';
+import { boostFor } from '../core/priority';
+import { applyPriorityStamps } from '../db/priorityStamps';
+import { cramNewCards, noteAddedAt } from '../core/cram';
+import { ankiToday } from '../core/order';
+import type { AppRepo } from './AppContext';
+import { loadHeld } from './lookalikeHold';
+import { loadQuiet } from './quietPrefs';
+import { loadCrams } from './useCrams';
+import type { CollapsedDecks } from './useCollapsedDecks';
+import { useDeckSnapshot } from './useDeckSnapshot';
+import type { useLoadProblem } from './useLoadProblem';
+import { loadVacation } from './vacationPrefs';
+
+/**
+ * The deck list's rows and what is read with them: the backup reminder's line, the answers not yet
+ * in Anki, and the collection's "Next day starts at". `refresh` loads them all again; a failure is
+ * kept in `load` (useLoadProblem), not thrown. The rows are shown from the last snapshot until the
+ * first real load lands (useDeckSnapshot).
+ */
+export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load: ReturnType<typeof useLoadProblem>) {
+  const [decks, setDecks] = useState<DeckRow[]>([]);
+  const [backup, setBackup] = useState<{ text: string; overdue: boolean }>();
+  const [ankiUnsent, setAnkiUnsent] = useState(0);
+  const snapshot = useDeckSnapshot(repo, setDecks, collapse);
+  // The collection's "Next day starts at", for counting marked words added per study day.
+  const [dayStartsAtHour, setDayStartsAtHour] = useState(DAY_STARTS_AT_HOUR);
+
+  const refresh = useCallback(() => load.guard(async () => {
+    if (!repo) return;
+    // Review shows the next card before its answer is written; counting before the writes land
+    // would show a deck with counts its review screen won't open with.
+    await reviewWrites.idle();
+    const now = new Date();
+    const collection = await repo.collectionSettings();
+    setDayStartsAtHour(collection.dayStartsAtHour);
+    const dayStart = studyDayStart(now, collection.dayStartsAtHour);
+    const [notes, cards, allParams, reviews, revlog, lastBackup, savedSettings, ankiDecks] = await Promise.all([
+      repo.listNotes(), repo.listCards(), repo.listDeckParams(), repo.listReviews(dayStart), repo.ankiReviewLog(dayStart),
+      repo.lastBackupAt(), repo.listDeckSettings(), repo.ankiDecks(),
+    ]);
+    // Every answer given today, here or in Anki on another device (synced), counts toward the limits.
+    // Anki's own counts of what each deck has studied today, which know where an answer was given (`studiedToday`).
+    const ankiDay = ankiToday(now, collection.dayStartsAtHour, collection.collectionCreated, collection.creationOffset);
+    const ankiCounters = ankiDay === undefined ? undefined : await repo.ankiDeckStudied(ankiDay);
+    const studied = studiedToday({ notes, cards, reviews, revlog, now, dayStartsAtHour: collection.dayStartsAtHour, ankiCounters: ankiCounters?.length ? ankiCounters : undefined });
+    const settings = await applyPriorityStamps(repo, notes, savedSettings, now);
+    const quiet = quietActive(await loadQuiet(), now);
+    const held = await loadHeld(repo, { notes, cards, settings, now, dayStartsAtHour: collection.dayStartsAtHour, quiet });
+    const vacation = await loadVacation();
+    // A running cram's new words are counted as the review screen offers them (`cramNewCards`).
+    const cramNew = cramNewCards({ crams: await loadCrams(repo), notes, cards, introducedToday: introducedTodayCards({ cards, reviews, revlog, now, dayStartsAtHour: collection.dayStartsAtHour }), now, dayStartsAtHour: collection.dayStartsAtHour });
+    const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), collection, now, held, quiet, vacation, boostFor: boostFor({ notes, settings, now }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
+    setDecks(rows);
+    snapshot.save(rows, now, collection.dayStartsAtHour);
+    setBackup(backupStatus(lastBackup, now, cards.length ? oldestAdded(notes.map(noteAddedAt)) : null, collection.dayStartsAtHour));
+    setAnkiUnsent((await repo.ankiStatus()).unsent);
+    collapse.load();
+  }), [repo, collapse.load, snapshot.save, load.guard]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { decks, backup, ankiUnsent, dayStartsAtHour, refresh };
+}
