@@ -74,7 +74,25 @@ export function readingWithAccents(reading: string, accents: readonly number[]):
   return [...new Set(accents)].map((a) => markedReading(reading, a)).join(' or ');
 }
 
-/** A card side's blocks with the reading (the KanaReading block) written with its accents, where there are any. */
-export function withAccentOnReading<B extends { role?: string; text: string }>(blocks: readonly B[], marked: string): B[] {
-  return blocks.map((b) => (b.role === 'reading' && marked ? { ...b, text: marked } : b));
+/**
+ * How an accent is drawn over a reading's morae: which are high, and the mora after which the pitch drops
+ * (null for none inside the word). The first mora is low unless the accent is on it (1); the morae from the
+ * second up to the accent are high, every one to the end for a flat word (0), whose first mora is still low.
+ */
+export function pitchShape(count: number, accent: number): { high: boolean[]; dropAfter: number | null } {
+  const drop = dropOfAccent(accent, count);
+  const high = Array.from({ length: count }, (_, i) => (accent === 1 ? i === 0 : i > 0 && (drop === null || i <= drop)));
+  return { high, dropAfter: drop };
+}
+
+/**
+ * A card side's blocks with the reading (the KanaReading block) written with its accents, where there are
+ * any: its text as `readingWithAccents` writes it (what VoiceOver and a search read), and `pitch`, which the
+ * screen draws as a line over the high morae with a tick down where the pitch drops.
+ */
+export function withAccentOnReading<B extends { role?: string; text: string }>(blocks: readonly B[], reading: string, accents: readonly number[]): B[] {
+  const marked = readingWithAccents(reading, accents);
+  if (!marked) return [...blocks];
+  const pitch = { reading, accents: [...new Set(accents)] };
+  return blocks.map((b) => (b.role === 'reading' ? { ...b, text: marked, pitch } : b));
 }

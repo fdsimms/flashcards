@@ -86,6 +86,8 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'swipe', page: 'decks', label: 'Taps and swipes', keywords: ['swipe to answer', 'gesture', 'drag', 'tap areas', 'tap zones', 'good', 'again'], route: '/gestures' },
   { id: 'hints', page: 'decks', label: 'Show romanization and translation', keywords: ['romaji', 'hint', 'answer'] },
   { id: 'hook', page: 'decks', label: 'Ask for your own mnemonic', keywords: ['hook', 'memory hint'] },
+  { id: 'senseCount', page: 'decks', label: 'Show number of meanings', keywords: ['senses', 'how many meanings'] },
+  { id: 'genderCue', page: 'decks', label: "Show a noun's gender on the English side", keywords: ['gender color', 'article', 'masculine', 'feminine', 'neuter', 'reverse card'] },
   { id: 'showIntervals', page: 'decks', label: 'Show intervals on answer buttons', keywords: ['next review time', 'estimate', 'hide'] },
   { id: 'showRemaining', page: 'decks', label: 'Show remaining card count', keywords: ['due count', 'counts', 'hide', 'numbers'] },
   { id: 'answerTiming', page: 'decks', label: 'Show answer timing', keywords: ['diagnostic', 'speed', 'slow', 'lag', 'milliseconds'] },

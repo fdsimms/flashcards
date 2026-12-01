@@ -16,7 +16,8 @@ import type { Note } from './types';
  *     plural: poniedziałki
  *     takes: do + genitive (dzwonić do kogoś)
  *
- * `pattern` is the line across the top and `takes` the row across the bottom; a bracket at a line's
+ * `pattern` is the line across the top; `takes` isn't in the box but a pill under the word (cards.ts), where
+ * it's seen at a glance. A bracket at a line's
  * end is a quieter second line under the form. The fields that hold one form each (Plural, Genitive,
  * a counting word, Auxiliary, AspectPartner) join them as cells, and VerbClass is the pattern when no
  * line gives one. A KeyForms line with no label, as the older notes have, is shown whole under
@@ -126,7 +127,6 @@ export function wordGrammar(note: Note, countedApart = false): WordGrammar | und
     const partnerAspect = field === 'AspectPartner' ? aspectOfTags(note.tags) : undefined;
     cells.push(isNoForm(value) ? { label, value: 'none' } : { ...cell(label, value), ...(partnerAspect ? { aspect: otherAspect(partnerAspect) } : {}) });
   }
-  if (parsed.takes) cells.push({ label: 'takes', value: parsed.takes.value, ...(parsed.takes.detail ? { detail: parsed.takes.detail } : {}), wide: true });
   const pattern = parsed.pattern ?? (text('VerbClass') || undefined);
   return pattern || cells.length ? { ...(pattern ? { pattern } : {}), cells } : undefined;
 }

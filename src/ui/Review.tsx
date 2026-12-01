@@ -7,8 +7,8 @@ import { runBulkActionRecorded } from '../anki/browseActionService';
 import { repositionProblem } from '../core/browseActions';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
-import { accentsOf, readingWithAccents, withAccentOnReading } from '../core/accentDictionary';
-import { isNorwegian, toneChip, tonesOf, withToneChip } from '../core/norwegianTones';
+import { accentsOf, withAccentOnReading } from '../core/accentDictionary';
+import { isNorwegian, toneChip, toneMark, tonesOf, withToneChip, withToneMark } from '../core/norwegianTones';
 import { autoplayFor, canRecordYourself, isOmnilanguage, playbackFor, renderCard, speechLangFor } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
@@ -269,6 +269,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const [gestures, setGestures] = useState<GestureSettings>(DEFAULT_GESTURES);
   const [showHints, setShowHints] = useState(false);
   const [senseCountOn, setSenseCountOn] = useState(true);
+  // Whether a noun's English prompt is underlined in its gender's color (Settings, Decks and cards).
+  const [genderCueOn, setGenderCueOn] = useState(false);
   const [thaiSize, setThaiSize] = useState<ThaiTextSize>(DEFAULT_THAI_TEXT_SIZE);
   const furigana = useFurigana(repo, collection.dayStartsAtHour);
   // Bumped after the note editor saves or deletes, to load the cards and notes again.
@@ -347,10 +349,10 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       const now = new Date();
       const cs = await repo.collectionSettings();
       const dayStart = studyDayStart(now, cs.dayStartsAtHour);
-      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson] = await Promise.all([
+      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson, cueOn] = await Promise.all([
         // Every card, not only this deck's: a gate on a deck above this one counts its whole subtree.
         repo.listCards(), repo.listNotes(), repo.listReviews(dayStart), repo.ankiReviewLog(dayStart),
-        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(),
+        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(), repo.showGenderCue(),
       ]);
       if (stale) return;
       if (writes.current !== seen) { setReloads((k) => k + 1); return; }
@@ -368,6 +370,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       setGestures(gesturesFrom(gestureJson));
       setShowHints(hints);
       setSenseCountOn(senseCount);
+      setGenderCueOn(cueOn);
       setThaiSize(thai);
       setDeckSettings(settings);
       setAllParams(params);
@@ -610,10 +613,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     const drawn = current && note && !page ? renderCard(note, current.kind, wanted.get(note.id)) : undefined;
     if (!drawn) return undefined;
     const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? htmlToText(note!.fields.KanaReading ?? '').trim() : '';
-    const marked = kana ? readingWithAccents(kana, accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana)) : '';
-    const tone = norwegianTones && isNorwegian(drawn.speechLang) ? toneChip(tonesOf(norwegianTones, htmlToText(note!.fields.Entry ?? ''))) : '';
-    const back = withToneChip(withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), marked), tone);
-    return { ...drawn, back: { ...drawn.back, blocks: back } };
+    const accents = kana ? accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana) : [];
+    const entry = htmlToText(note!.fields.Entry ?? '');
+    const tones = norwegianTones && isNorwegian(drawn.speechLang) ? tonesOf(norwegianTones, entry) : [];
+    // The tone as a chip on the answer, and written after the word itself (shown on the front once the answer is).
+    const back = withToneMark(withToneChip(withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), kana, accents), toneChip(tones)), entry, toneMark(tones));
+    return { ...drawn, front: { ...drawn.front, blocks: withToneMark(drawn.front.blocks, entry, toneMark(tones)) }, back: { ...drawn.back, blocks: back } };
   }, [current, note, page, wanted, readingLineFor, accentDictionary, norwegianTones]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
   const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined);
@@ -1910,7 +1915,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
-              <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" revealed={revealed} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
+              <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
               <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}

@@ -27,6 +27,8 @@ describe('settings pages', () => {
     expect(searchSettings('css').map((e) => e.id)).toEqual(['noteTypes']);
     expect(searchSettings('learn ahead').map((e) => e.id)).toEqual(['scheduling']);
     expect(searchSettings('perfective').map((e) => e.id)).toEqual(['deckAspect']);
+    expect(searchSettings('how many meanings').map((e) => e.id)).toEqual(['senseCount']);
+    expect(searchSettings('neuter').map((e) => e.id)).toEqual(['genderCue']);
     expect(searchSettings('reviews a day').map((e) => e.id)).toEqual(['deckDailyLimits']);
     // Listening settings live on their own screen, not the one that turns Read & Listen on.
     expect(searchSettings('autoplay')[0].route).toBe('/read-listening');

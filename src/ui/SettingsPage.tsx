@@ -104,6 +104,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
   const [hints, setHints] = useState<boolean>();
   const [hook, setHook] = useState<boolean>();
   const [senseCount, setSenseCount] = useState<boolean>();
+  const [genderCue, setGenderCue] = useState<boolean>();
   const [thaiSize, setThaiSize] = useState<ThaiTextSize>();
   const [timing, setTiming] = useState(answerTimingOn);
   const [furigana, setFurigana] = useState<FuriganaMode>();
@@ -113,7 +114,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
     repo.thaiTextSize().then(setThaiSize).catch(() => undefined);
     repo.furiganaMode().then(setFurigana).catch(() => undefined);
   }, [repo]));
-  useEffect(() => { repo.showCardHints().then(setHints); repo.askOwnHook().then(setHook); repo.showSenseCount().then(setSenseCount); }, [repo]);
+  useEffect(() => { repo.showCardHints().then(setHints); repo.askOwnHook().then(setHook); repo.showSenseCount().then(setSenseCount); repo.showGenderCue().then(setGenderCue); }, [repo]);
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
   const save = async (write: () => Promise<void>, show: () => void) => {
@@ -151,6 +152,12 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
             hint="On the front of a card, show how many meanings the answer has (e.g. 2 meanings)."
             value={!!senseCount}
             onValueChange={(on) => save(() => repo.saveShowSenseCount(on), () => setSenseCount(on))}
+          />
+          <SwitchRow
+            label="Show a noun's gender on the English side"
+            hint="On a card that shows the English and asks for the word, underline the English in the noun's gender color. This gives away part of the answer."
+            value={!!genderCue}
+            onValueChange={(on) => save(() => repo.saveShowGenderCue(on), () => setGenderCue(on))}
           />
           <NavRow label="Thai text size" loading={thaiSize === undefined} detail={THAI_TEXT_CHOICES.find((x) => x.value === thaiSize)?.label} onPress={() => onOpen('/thai-text-size')} />
           <NavRow label="Furigana" loading={furigana === undefined} detail={furigana === 'off' ? 'Off' : furigana === 'all' ? 'Every kanji' : furigana ? 'Not learned' : undefined} onPress={() => onOpen('/furigana')} />
