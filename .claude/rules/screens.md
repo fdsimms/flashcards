@@ -56,7 +56,7 @@ Moved out of `CLAUDE.md`, verbatim.
 
 **Audio plays with the silent switch on** (`idleMode()` in `src/ui/listeningAudio.ts`, set by
 `src/ui/AppContext.tsx` and Review): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
-play button look broken. Settings, Voices, Mute in Silent Mode (`src/ui/silentModePrefs.ts`, off by default) lets iOS
+play button look broken. Settings, Voices, Mute in Silent Mode (`src/ui/soundPrefs.ts`, off by default) lets iOS
 mute it after all, so every session that isn't listening comes from `idleMode()`, read at each call, never a
 `{ playsInSilentMode: true }` written out; Read & Listen's `LISTENING_MODE` ignores it. A mode that records sets
 `playsInSilentMode: true` itself, since expo-audio refuses to record in a session that follows the switch. `expo-audio`'s config plugin asks for the microphone only for Record

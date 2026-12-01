@@ -19,7 +19,7 @@ import type { Repo } from '../db/repo';
 import type { BackupStore } from '../db/sqliteRepo';
 import { useTheme } from './theme';
 import { idleMode } from './listeningAudio';
-import { loadMuteInSilentMode } from './silentModePrefs';
+import { loadSoundPrefs } from './soundPrefs';
 import { boostFor } from '../core/priority';
 import { applyPriorityStamps } from '../db/priorityStamps';
 import { loadHeld } from './lookalikeHold';
@@ -129,7 +129,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // open: src/ui/Reader.tsx). iOS mutes an app's audio in silent mode unless it asks for this,
   // which silenced recordings, text-to-speech and the play buttons on template cards alike. Settings,
   // Voices, Mute in Silent Mode asks iOS to mute it after all (`idleMode`), so it's read first.
-  useEffect(() => { void loadMuteInSilentMode().then(() => setAudioModeAsync(idleMode())).catch(() => undefined); }, []);
+  useEffect(() => { void loadSoundPrefs().then(() => setAudioModeAsync(idleMode())).catch(() => undefined); }, []);
 
   const refresh = useCallback(() => load.guard(async () => {
     if (!repo) return;
