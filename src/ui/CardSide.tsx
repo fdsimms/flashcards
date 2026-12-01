@@ -44,7 +44,10 @@ function hintButton(b: Block): { label: string; icon: SFSymbol } {
   // A meaning waiting behind its picture, on a reverse card's front (the Icon field, cards.ts).
   if (b.tapLabel === SHOW_MEANING) return { label: 'Meaning', icon: 'globe' };
   const word = (b.tapLabel ?? '').replace(/^Show /, '');
-  return { label: word.charAt(0).toUpperCase() + word.slice(1), icon: b.role === 'transliteration' || b.role === 'reading' ? 'textformat' : 'waveform' };
+  const label = word.charAt(0).toUpperCase() + word.slice(1);
+  // A Japanese reading is kana, so its button shows a kana character; a Latin transliteration keeps "Aa".
+  if (b.role === 'reading') return { label, icon: 'character.ja' };
+  return { label, icon: b.role === 'transliteration' ? 'textformat' : 'waveform' };
 }
 
 const genderColor =(c: Colors, g: Gender) => (g === 'm' ? c.genderM : g === 'f' ? c.genderF : c.genderN);
