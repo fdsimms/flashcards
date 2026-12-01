@@ -331,3 +331,13 @@ def test_the_apps_optimize_signs_in_with_the_sync_key(served, desktop):
     # Saved as Anki's deck options save them: the card's memory state was worked out again for the new
     # parameters (its first answer was Again, so its stability is w[0]), and the other device has it.
     assert stability() == pytest.approx(round(params[0], 4), abs=1e-3) and stability() != before
+    # Keep current (of the monthly check's new weights) and going back to the weights before a change
+    # are asked here too: the earlier weights reach the cards the way the new ones did.
+    with httpx.Client(base_url=served, timeout=60) as http:
+        post = lambda body: http.post("/franki/fsrs", json=body, headers={"Authorization": f"Bearer {key}"})  # noqa: E731
+        assert post({"action": "dismiss", "deck": thai, "preset_id": opt["preset_id"]}).json() == {"preset": "Thai preset", "decks_sharing_it": [thai]}
+        assert post({"action": "revert", "deck": thai, "reschedule": False}).json() == applied
+        after = post({"action": "evaluate", "deck": thai}).json()
+        assert after["params"] == pytest.approx(opt["current_params"], abs=1e-4)
+    desktop.run("sync")
+    assert stability() == pytest.approx(before, abs=1e-3)

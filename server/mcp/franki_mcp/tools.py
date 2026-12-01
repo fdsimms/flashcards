@@ -1052,11 +1052,16 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         new_per_day here doesn't reach. It also names the preset's display order: how new cards are
         gathered across decks (`new_card_gather_order`), how the gathered ones are sorted
         (`new_card_sort_order`), and whether new cards and day-long learning mix with reviews, which
-        decide how soon a new card, a released reverse card included, comes up."""
+        decide how soon a new card, a released reverse card included, comes up. `new_weights_ready` is
+        what the monthly check found and Franki is waiting to be told about (the user applies them or
+        keeps the current ones in Franki, or here with set_fsrs_settings), and `last_weights_change`
+        the weights before and after the latest change, with when (seconds since 1970)."""
 
         def run(col: Collection) -> dict[str, Any]:
             conf, sharing = _preset(col, deck)
+            auto = fsrs.read_auto(col).get(str(conf["id"]), {})
             return {
+                "new_weights_ready": auto.get("ready"), "last_weights_change": auto.get("last"),
                 "new_per_day_set_by_daily_goal": _goal_set_limits(col, sharing),
                 "preset": conf["name"], "decks_sharing_it": sharing, "fsrs_enabled": bool(col.get_config("fsrs", False)),
                 "params": conf.get("fsrsParams6") or conf.get("fsrsParams5") or conf.get("fsrsWeights") or [],
@@ -1137,6 +1142,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             # saved the same way, so their cards' memory states follow them too.
             if params is not None:
                 fsrs.save_tier_params(col, col.decks.get_config(conf["id"]), list(params), reschedule)
+                fsrs.record_change(col, conf["id"], fsrs.current_params(conf), list(params))
             out: dict[str, Any] = {"preset": conf["name"], "decks_affected": sharing}
             if gather is not None:
                 tiers = tier_presets_for(col, col.decks.get_config(conf["id"]))
