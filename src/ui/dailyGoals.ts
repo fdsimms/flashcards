@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { deckNewLimitOf, saveDeckNewLimit } from '../anki/presetService';
 import { addCalendarDays, studyDayStart } from '../core/day';
-import { goalTarget, goalTurnedOff, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
+import { goalTarget, goalTurnedOff, goalUnitOf, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
 import { PASS_RATE_DAYS } from '../core/forecast';
@@ -48,7 +48,7 @@ async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
-  const steps = tuneSteps({ ...base, deck, goal, answers: answersFrom({ revlog, reviews, cards }) });
+  const steps = tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), answers: answersFrom({ revlog, reviews, cards }) });
   let step = steps.next();
   while (!step.done) { await breathe(); step = steps.next(); }
   return applyTuning(repo, deck, step.value);
@@ -70,7 +70,7 @@ async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalResult): 
   const [all, params] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams()]);
   const settings = all.get(deck) ?? {};
   const target = goalTarget(deck, settings, params);
-  if (settings.dailyGoal !== r.goal || !target) return undefined;
+  if (settings.dailyGoal !== r.goal || goalUnitOf(settings) !== (r.unit ?? 'cards') || !target) return undefined;
   // What's there before the first tuning is kept, to put back when the goal is turned off (`goalTurnedOff`).
   // Already kept (an earlier tuning here, or on another device): `withTuning` keeps it, so the collection isn't read again.
   const replaced = settings.goalReplaced !== undefined ? settings.goalReplaced : target === 'anki' ? await deckNewLimitOf(repo, deck) : settings.newPerDay ?? null;

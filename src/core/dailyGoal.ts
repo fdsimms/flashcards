@@ -1,6 +1,6 @@
-import { studyDayKey } from './day';
 import { cardHomeDeck, isInDeck } from './deckTree';
-import { forecastSteps, passRate, type ForecastInput } from './forecast';
+import { forecastSteps, passRate, PASS_RATE_DAYS, type ForecastInput } from './forecast';
+import { addCalendarDays, studyDayKey, studyDayStart } from './day';
 import { studiable } from './queue';
 import type { Answer } from './stats';
 import { paramsForDeck } from './scheduler';
@@ -22,6 +22,13 @@ import type { DeckParams, DeckSettings } from './types';
  * (`passRate`). The search tries values from the least upward, doubling, then halves the gap
  * (`tuneSteps`), on the reading that more new cards never mean fewer cards a day.
  *
+ * The goal is either cards a day or minutes a day (`GoalUnit`, `DeckSettings.goalUnit`). A minutes goal
+ * prices each forecast day by how long this deck's answers take (`goalSeconds`): the new cards started
+ * that day at the seconds a new card takes, everything else at the seconds a review takes, both read from
+ * the last 30 days of the deck's own review log. A deck with too few timed answers borrows the whole
+ * collection's average, then a default, and says so (`GoalSeconds.borrowed`), since a guess shown as a
+ * measurement is the one answer a setting can't give.
+ *
  * Only the deck's own cards are played forward, for speed: what's left out is other decks' cards on
  * the same preset for the load balancer, and the room other decks use under a parent's limit when
  * the collection applies all parent limits. Neither changes how many cards the deck itself shows
@@ -32,11 +39,29 @@ import type { DeckParams, DeckSettings } from './types';
 export const GOAL_DAYS = 30;
 /** The largest goal (Anki's largest daily limit, `LIMIT_MAX`). */
 export const MAX_DAILY_GOAL = 9999;
+/** What a goal counts: cards a day, or minutes of study a day. */
+export type GoalUnit = 'cards' | 'minutes';
+/** The most minutes a day a goal can name: all of it. */
+export const MAX_DAILY_MINUTES = 1440;
+/** Timed review answers a deck needs in the window before its own average is used; fewer borrow the collection's. */
+export const MIN_TIMED_REVIEWS = 50;
+/** Timed new cards a deck needs, likewise. */
+export const MIN_TIMED_NEW_CARDS = 10;
+/** Seconds a review and a new card take where nothing in the collection has been timed yet. */
+export const DEFAULT_REVIEW_SECONDS = 8;
+export const DEFAULT_NEW_SECONDS = 25;
+
+/** The unit a deck's goal counts in: cards unless its settings say minutes. */
+export const goalUnitOf = (settings: DeckSettings | undefined): GoalUnit => settings?.goalUnit ?? 'cards';
 /** A search never plays more candidates forward than this, so a deck whose load doesn't settle can't run on. */
 const MAX_RUNS = 24;
 
 /** One day's tuning, kept on the phone for Deck options to show (`DeckSettings.goalTuned`). */
 export interface GoalResult {
+  /** What the goal and the loads count. Absent in a tuning saved before minutes goals: cards. */
+  unit?: GoalUnit;
+  /** The seconds a minutes goal priced the days at, and whether they were this deck's own. Only for minutes. */
+  seconds?: GoalSeconds;
   /** The study day it was worked out on (`studyDayKey`); a new day tunes again. */
   day: string;
   /** The goal it was worked out for, so a changed goal tunes again at once. */
@@ -45,24 +70,92 @@ export interface GoalResult {
   value: number;
   /** New cards today at that value, as the forecast plays today. */
   newToday: number;
-  /** Cards expected each day, reviews and new together, today first. */
+  /** Cards (or, for a minutes goal, minutes) expected each day, reviews and new together, today first. */
   loads: number[];
   /** Even with no new cards, some day goes over the goal: new cards are off. */
   over: boolean;
 }
 
+/** The most a goal can name in a unit. */
+export const maxGoal = (unit: GoalUnit): number => (unit === 'minutes' ? MAX_DAILY_MINUTES : MAX_DAILY_GOAL);
+
 /** The goal typed on Deck options, or why it can't be used. Refused inline, never quietly changed into another number. */
-export function parseDailyGoal(text: string): { goal: number } | { error: string } {
+export function parseDailyGoal(text: string, unit: GoalUnit): { goal: number } | { error: string } {
   const t = text.trim();
   const goal = Number(t);
-  if (!/^\d+$/.test(t) || goal < 1 || goal > MAX_DAILY_GOAL) return { error: `Enter a whole number from 1 to ${MAX_DAILY_GOAL}.` };
+  if (!/^\d+$/.test(t) || goal < 1 || goal > maxGoal(unit)) {
+    return { error: unit === 'minutes' ? `Enter a whole number of minutes from 1 to ${MAX_DAILY_MINUTES}.` : `Enter a whole number from 1 to ${MAX_DAILY_GOAL}.` };
+  }
   return { goal };
 }
 
-/** Whether a deck's tuning is still current: worked out today, for the goal it has now. */
+/** Whether a deck's tuning is still current: worked out today, for the goal and the unit it has now. */
 export function tunedToday(settings: DeckSettings | undefined, now: Date, dayStartsAtHour: number): boolean {
   const t = settings?.goalTuned;
-  return !!t && settings?.dailyGoal === t.goal && t.day === studyDayKey(now, dayStartsAtHour);
+  return !!t && settings?.dailyGoal === t.goal && (t.unit ?? 'cards') === goalUnitOf(settings) && t.day === studyDayKey(now, dayStartsAtHour);
+}
+
+/** What the last `PASS_RATE_DAYS` days of answers say about how long studying takes. */
+export interface AnswerTimes {
+  /** Mean seconds of a review or relearning answer, over the timed ones; undefined with none. */
+  reviewSecs?: number;
+  /** How many timed review answers that is. */
+  reviews: number;
+  /** Mean seconds a new card took in all (its learning answers added up); undefined with none. */
+  newSecs?: number;
+  /** How many new cards that is. */
+  newCards: number;
+}
+
+/**
+ * How long answers took: the mean seconds of a review, and of a new card across all its learning answers
+ * (the cost of starting it, not of one tap). An answer with no time (Franki's own row for a card Anki's log
+ * lacks, `takenMs` 0) is left out, since counting it would pull the mean toward zero. Each time is already
+ * capped at the preset's "Maximum answer seconds" (`answerTimeMs`), so a phone put down mid-card isn't in it.
+ */
+export function answerTimes(answers: Answer[], now: Date, dayStartsAtHour: number): AnswerTimes {
+  const since = addCalendarDays(studyDayStart(now, dayStartsAtHour), -(PASS_RATE_DAYS - 1)).getTime();
+  let reviewMs = 0;
+  let reviews = 0;
+  const newMs = new Map<string, number>();
+  for (const a of answers) {
+    if (a.at.getTime() < since || a.takenMs <= 0) continue;
+    if (a.kind === 'learn') newMs.set(a.cardId, (newMs.get(a.cardId) ?? 0) + a.takenMs);
+    else { reviewMs += a.takenMs; reviews++; }
+  }
+  const newTotal = [...newMs.values()].reduce((n, v) => n + v, 0);
+  return {
+    reviews, newCards: newMs.size,
+    ...(reviews ? { reviewSecs: reviewMs / reviews / 1000 } : {}),
+    ...(newMs.size ? { newSecs: newTotal / newMs.size / 1000 } : {}),
+  };
+}
+
+/** The seconds a minutes goal prices a day at, and where they came from. */
+export interface GoalSeconds {
+  /** Seconds a review takes. */
+  review: number;
+  /** Seconds a new card takes in all. */
+  new: number;
+  /** Either one is not this deck's own average: borrowed from the whole collection, or the default. */
+  borrowed: boolean;
+  /** Either one is the default, because nothing in the collection has been timed: a guess, not an average. */
+  guessed: boolean;
+  /** Timed review answers the deck has in the window, for saying how little it is when borrowed. */
+  answers: number;
+}
+
+/**
+ * The seconds for a deck: its own average where it has enough timed answers (`MIN_TIMED_REVIEWS`,
+ * `MIN_TIMED_NEW_CARDS`), else the whole collection's, else the default. Each of the two is chosen on its
+ * own, since a deck can have plenty of reviews and no new cards yet.
+ */
+export function goalSeconds(own: AnswerTimes, all: AnswerTimes): GoalSeconds {
+  const pick = (mine: number | undefined, enough: boolean, others: number | undefined, fallback: number) =>
+    mine !== undefined && enough ? { secs: mine, own: true, guess: false } : { secs: others ?? fallback, own: false, guess: others === undefined };
+  const review = pick(own.reviewSecs, own.reviews >= MIN_TIMED_REVIEWS, all.reviewSecs, DEFAULT_REVIEW_SECONDS);
+  const fresh = pick(own.newSecs, own.newCards >= MIN_TIMED_NEW_CARDS, all.newSecs, DEFAULT_NEW_SECONDS);
+  return { review: review.secs, new: fresh.secs, borrowed: !review.own || !fresh.own, guessed: review.guess || fresh.guess, answers: own.reviews };
 }
 
 /** What the forecast needs about the whole collection; the deck's own share is cut from it here. */
@@ -71,6 +164,8 @@ export type GoalBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'colle
 export interface GoalInput extends GoalBase {
   deck: string;
   goal: number;
+  /** What `goal` counts. Required, so a caller has to say whether it is playing cards or minutes. */
+  unit: GoalUnit;
   /** Every answer on record from at least `PASS_RATE_DAYS` back; only the deck's own set its pass rate. */
   answers: Answer[];
 }
@@ -92,14 +187,17 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
     return noteDeck !== undefined && isInDeck(cardHomeDeck(c, noteDeck), deck);
   });
   const own = new Set(cards.map((c) => c.id));
-  const rate = passRate(input.answers.filter((a) => own.has(a.cardId)), now, h);
+  const deckAnswers = input.answers.filter((a) => own.has(a.cardId));
+  const rate = passRate(deckAnswers, now, h);
+  const seconds = input.unit === 'minutes' ? goalSeconds(answerTimes(deckAnswers, now, h), answerTimes(input.answers, now, h)) : undefined;
   const base: GoalBase = { ...input, notes, cards };
 
   // No new cards is the least the limit allows, and past what the deck has left to start or the goal
   // itself a larger value can change nothing in the window.
   const unstarted = studiable(cards).filter((c) => c.sched.state === 0).length;
+  // For minutes, a day that starts more new cards than the goal has minutes for can't fit, whatever the reviews.
   const lo = 0;
-  const hi = Math.min(goal, unstarted);
+  const hi = Math.min(seconds ? Math.floor((goal * 60) / seconds.new) + 1 : goal, unstarted);
 
   const runs = new Map<number, { loads: number[]; newToday: number }>();
   function* run(value: number): Generator<void, { loads: number[]; newToday: number }> {
@@ -109,15 +207,20 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
     const steps = forecastSteps(trial);
     let step = steps.next();
     while (!step.done) { yield; step = steps.next(); }
-    const r = { loads: step.value.days.map((d) => d.scheduled + d.expected), newToday: step.value.days[0]?.introduced ?? 0 };
+    // `introduced` is part of `expected`, so the reviews of a day are the rest of it.
+    const load = (d: { scheduled: number; expected: number; introduced: number }) =>
+      seconds ? (d.introduced * seconds.new + (d.scheduled + d.expected - d.introduced) * seconds.review) / 60 : d.scheduled + d.expected;
+    const r = { loads: step.value.days.map(load), newToday: step.value.days[0]?.introduced ?? 0 };
     runs.set(value, r);
     return r;
   }
   const fits = function* (value: number): Generator<void, boolean> {
     return peak((yield* run(value)).loads) <= goal;
   };
+  // Minutes are shown to a tenth, which is as fine as the seconds they come from.
+  const shown = (loads: number[]) => (seconds ? loads.map((v) => Math.round(v * 10) / 10) : loads);
   const result = (value: number, r: { loads: number[]; newToday: number }, over: boolean): GoalResult =>
-    ({ day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: r.loads, over });
+    ({ unit: input.unit, ...(seconds ? { seconds } : {}), day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: shown(r.loads), over });
 
   if (!(yield* fits(lo))) {
     // Nothing fits, so no new cards.
@@ -191,7 +294,7 @@ export function withTuning(settings: DeckSettings, r: GoalResult, target: GoalTa
  */
 export function goalTurnedOff(settings: DeckSettings, target: GoalTarget | undefined): { settings: DeckSettings; ankiLimit?: number | null } {
   const { goalReplaced, ...rest } = settings;
-  const off: DeckSettings = { ...rest, dailyGoal: undefined, goalTuned: undefined };
+  const off: DeckSettings = { ...rest, dailyGoal: undefined, goalUnit: undefined, goalTuned: undefined };
   if (goalReplaced === undefined || !target) return { settings: off };
   if (target === 'own') return { settings: { ...off, newPerDay: goalReplaced ?? undefined } };
   return { settings: off, ankiLimit: goalReplaced };

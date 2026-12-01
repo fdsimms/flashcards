@@ -342,6 +342,13 @@ export interface DeckSettings {
    * (`src/anki/dailyGoals.ts`).
    */
   dailyGoal?: number;
+  /**
+   * What `dailyGoal` counts: absent for cards a day, `'minutes'` for minutes of study a day, priced by how
+   * long this deck's answers take (`goalSeconds`). Kept in the collection beside the goal, under its own
+   * config value for minutes, so an older app that doesn't know minutes never reads one as cards
+   * (src/anki/dailyGoals.ts).
+   */
+  goalUnit?: 'minutes';
   /** The latest day's tuning for `dailyGoal`, this phone's own, for Deck options to show. */
   goalTuned?: GoalResult;
   /**

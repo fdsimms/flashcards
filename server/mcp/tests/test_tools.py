@@ -276,14 +276,17 @@ async def test_progress_gates_are_kept_in_the_collection(client, desktop):
 async def test_daily_goals_set_new_cards_per_day_and_refuse_a_gate(client, cm):
     def keep_to_goals(col):
         ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
-        col.set_config("frankiDailyGoals", {ids[THAI]: 120, ids[TRIVIA]: 40, "999": 5})
+        # Thai is kept to minutes (its own config value), Trivia to cards; a value that isn't a goal is left out.
+        col.set_config("frankiDailyGoals", {ids[TRIVIA]: 40, ids[THAI]: 120, "999": 5})
+        col.set_config("frankiDailyGoalMinutes", {ids[THAI]: 20, "998": 5, ids[TRIVIA]: 5000})
 
     await cm.write(keep_to_goals)
     out = await call(client, "get_progress_gates")
     listed = {d["deck"]: d for d in (await call(client, "list_decks"))["decks"]}
-    assert [(g["deck"], g["goal"], g["sets"]) for g in out["daily_goals"]] == [
-        (THAI, 120, "new cards per day"),
-        (TRIVIA, 40, "new cards per day"),
+    # A deck in both kinds reads as minutes, as Franki does; 5000 minutes is no goal, so Trivia stays at cards.
+    assert [(g["deck"], g["goal"], g["unit"], g["sets"]) for g in out["daily_goals"]] == [
+        (THAI, 20, "minutes", "new cards per day"),
+        (TRIVIA, 40, "cards", "new cards per day"),
     ]
     # Today's room is read the way Anki's queue reads it: the preset's limit until the deck has its own
     # (what a goal sets), then a limit for today only; new cards started on an earlier day aren't counted.

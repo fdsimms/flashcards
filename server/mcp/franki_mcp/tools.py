@@ -70,10 +70,13 @@ MATURE_DAYS = 21
 # value mapping a deck's id to its cap, which Anki keeps and syncs though it doesn't know it.
 PROGRESS_GATES_KEY = "frankiProgressGates"
 MAX_GATE_CAP = 5000  # MAX_GATE_CAP in src/core/progress.ts
-# Franki's daily goals (`DeckSettings.dailyGoal`, src/anki/dailyGoals.ts): deck id to cards a day. Each
-# study day Franki sets a goal deck's own new cards per day to keep to it. A deck has a goal or a gate, never both.
+# Franki's daily goals (`DeckSettings.dailyGoal`, src/anki/dailyGoals.ts): deck id to cards a day, or, in
+# `frankiDailyGoalMinutes`, to minutes a day (its own value so an older reader never takes minutes for cards).
+# Each study day Franki sets a goal deck's own new cards per day to keep to it. A deck has a goal or a gate, never both.
 DAILY_GOALS_KEY = "frankiDailyGoals"
+DAILY_GOAL_MINUTES_KEY = "frankiDailyGoalMinutes"
 MAX_DAILY_GOAL = 9999  # MAX_DAILY_GOAL in src/core/dailyGoal.ts
+MAX_DAILY_MINUTES = 1440  # MAX_DAILY_MINUTES in src/core/dailyGoal.ts
 # The Azure voice each language's new notes are recorded with: a collection config value mapping a
 # language code ("th") to {voice, rate, locale}. The app writes it when an Azure voice is chosen in
 # Settings > Voices (`AUDIO_VOICES_KEY` in src/anki/audioVoices.ts), and `set_audio_voice` writes it too,
@@ -1052,10 +1055,15 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
     # ---- FSRS and limits ----
 
-    def _daily_goals(col: Collection) -> dict[str, int]:
-        """Each deck's daily goal by deck id, as Franki reads them (a value that isn't a goal is left out)."""
-        raw = col.get_config(DAILY_GOALS_KEY, {}) or {}
-        return {i: g for i, g in raw.items() if isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= MAX_DAILY_GOAL}
+    def _daily_goals(col: Collection) -> dict[str, dict[str, Any]]:
+        """Each deck's daily goal by deck id, as Franki reads them: `goal` and its `unit` ("cards" or "minutes").
+        A value that isn't a goal is left out, and a deck in both kinds (two devices changing the unit at once)
+        reads as minutes, as Franki does."""
+        def valid(raw: Any, top: int) -> dict[str, int]:
+            return {i: g for i, g in (raw or {}).items() if isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= top}
+        out = {i: {"goal": g, "unit": "cards"} for i, g in valid(col.get_config(DAILY_GOALS_KEY, {}), MAX_DAILY_GOAL).items()}
+        out.update({i: {"goal": g, "unit": "minutes"} for i, g in valid(col.get_config(DAILY_GOAL_MINUTES_KEY, {}), MAX_DAILY_MINUTES).items()})
+        return out
 
     def _new_cards_today(col: Collection, deck_id: int) -> dict[str, int]:
         """A deck's new cards today as Anki's queue reads them: the limit in force (a limit for today only,
@@ -1270,8 +1278,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     async def get_progress_gates() -> dict[str, Any]:
         """The decks with a Franki progress gate: new cards come in only while fewer than `cap` cards
         in the deck and its subdecks are in progress (started, and not yet scheduled a week or more out).
-        `daily_goals` lists the decks kept to a daily goal (cards a day, reviews and new together),
-        set on Franki's Deck options: each study day Franki sets such a deck's own new cards per day to
+        `daily_goals` lists the decks kept to a daily goal, set on Franki's Deck options and counted in
+        `unit`: "cards" a day (reviews and new together) or "minutes" of study a day, priced by how long the
+        deck's own answers take. Each study day Franki sets such a deck's own new cards per day to
         the most that keeps the next 30 days at or under the goal. A deck has a goal or a gate, never both.
         For each goal deck, `new_limit` is its new cards per day today (what the goal set), `new_studied_today`
         how many new cards it has started today, and `new_left` how many Anki would still offer. So
@@ -1286,7 +1295,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return {
                 "gates": sorted(({"deck": names[i], "cap": cap} for i, cap in gates.items() if i in names), key=lambda g: g["deck"]),
                 "daily_goals": sorted((
-                    {"deck": names[i], "goal": goal, "sets": "new cards per day", **_new_cards_today(col, int(i))}
+                    {"deck": names[i], **goal, "sets": "new cards per day", **_new_cards_today(col, int(i))}
                     for i, goal in goals.items() if i in names
                 ), key=lambda g: g["deck"]),
             }

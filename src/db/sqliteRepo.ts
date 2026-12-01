@@ -624,7 +624,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         const { settings, unmoved } = withCollectionGates(local, await anki.ankiProgressGates(), names);
         if (unmoved.size && !movingGates) { movingGates = true; moveLocalGates(unmoved).finally(() => { movingGates = false; }); }
         // Daily goals are kept there the same way (src/anki/dailyGoals.ts).
-        return withCollectionGoals(settings, await anki.ankiDailyGoals(), await anki.ankiGoalReplaced(), names);
+        return withCollectionGoals(settings, await anki.ankiDailyGoals(), await anki.ankiDailyGoalMinutes(), await anki.ankiGoalReplaced(), names);
       } catch { return local; }
     },
     async saveDeckSettings(deck, settings) {
@@ -632,11 +632,15 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       // screen says so and reads back what's stored.
       // So does its daily goal (src/anki/dailyGoals.ts).
       // And what the goal replaced, so whichever device turns it off puts that back.
-      const { gateCap, dailyGoal, goalReplaced, ...rest } = settings;
+      const { gateCap, dailyGoal, goalUnit, goalReplaced, ...rest } = settings;
       let keep = settings;
       if ((await anki.ankiDecks()).some((d) => d.name === deck)) {
         if ((await anki.ankiProgressGates()).get(deck) !== gateCap) await anki.setAnkiProgressGate(deck, gateCap);
-        if ((await anki.ankiDailyGoals()).get(deck) !== dailyGoal) await anki.setAnkiDailyGoal(deck, dailyGoal);
+        const inCards = (await anki.ankiDailyGoals()).get(deck);
+        const inMinutes = (await anki.ankiDailyGoalMinutes()).get(deck);
+        const unit = goalUnit ?? 'cards';
+        // The goal is in the value for its unit and in no other.
+        if ((unit === 'cards' ? inCards : inMinutes) !== dailyGoal || (unit === 'cards' ? inMinutes : inCards) !== undefined) await anki.setAnkiDailyGoal(deck, dailyGoal, unit);
         if ((await anki.ankiGoalReplaced()).get(deck) !== goalReplaced) await anki.setAnkiGoalReplaced(deck, goalReplaced);
         keep = rest;
       }

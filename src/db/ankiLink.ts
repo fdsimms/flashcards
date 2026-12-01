@@ -3,7 +3,8 @@ import { inSchema, keptSql, stripUnicaseIn } from '../anki/attachedSql';
 import { deckAndParents, studiedDelta, studiedOn, withStudied, type DeckStatsRow } from '../anki/deckStats';
 import type { AnkiDeckStudied } from '../core/queue';
 import { queryCollectionRows, type CollectionRows } from '../anki/collection';
-import { dailyGoalsByName, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalReplaced } from '../anki/dailyGoals';
+import type { GoalUnit } from '../core/dailyGoal';
+import { dailyGoalMinutesByName, dailyGoalsByName, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalReplaced } from '../anki/dailyGoals';
 import { gatesByName, setAnkiProgressGate } from '../anki/progressGates';
 import { audioVoicesFromConfig, setAnkiAudioVoice, type AudioVoice } from '../anki/audioVoices';
 import { setAnkiUserFrames, userFramesFromConfig } from '../anki/userFrames';
@@ -118,8 +119,10 @@ export interface AnkiLink {
   setAnkiProgressGate(deck: string, cap: number | undefined, now?: Date): Promise<boolean>;
   /** Each deck's daily goal kept in the collection (`src/anki/dailyGoals.ts`), by deck name; none without one. Read without the lock. */
   ankiDailyGoals(): Promise<Map<string, number>>;
-  /** Sets or, with none, removes a deck's daily goal in the collection, which a sync carries. False when Anki has no such deck. Waits for the lock. */
-  setAnkiDailyGoal(deck: string, goal: number | undefined, now?: Date): Promise<boolean>;
+  /** Each deck's daily goal in minutes kept in the collection (`src/anki/dailyGoals.ts`), by deck name; none without one. Read without the lock. */
+  ankiDailyGoalMinutes(): Promise<Map<string, number>>;
+  /** Sets or, with none, removes a deck's daily goal in the collection, in the value for its unit, which a sync carries. False when Anki has no such deck. Waits for the lock. */
+  setAnkiDailyGoal(deck: string, goal: number | undefined, unit: GoalUnit, now?: Date): Promise<boolean>;
   /** What each deck's goal replaced, kept in the collection (`src/anki/dailyGoals.ts`), by deck name (null: none of its own). Read without the lock. */
   ankiGoalReplaced(): Promise<Map<string, number | null>>;
   /** Sets or, with undefined, removes what a deck's goal replaced, which a sync carries. False when Anki has no such deck. Waits for the lock. */
@@ -473,7 +476,15 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       return dailyGoalsByName(decks, row?.val);
     },
 
-    setAnkiDailyGoal: (deck, goal, now = new Date()) => lockAnki(() => link.withSyncConnection((c) => setAnkiDailyGoal(c, deck, goal, now))),
+    async ankiDailyGoalMinutes() {
+      await attach();
+      if (!attached) return new Map();
+      const decks = (await db.getAllAsync<{ id: number; name: string }>(SQL.decks)).map((r) => ({ id: Number(r.id), name: r.name.split('\x1f').join('::') }));
+      const row = await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.dailyGoalMinutes);
+      return dailyGoalMinutesByName(decks, row?.val);
+    },
+
+    setAnkiDailyGoal: (deck, goal, unit, now = new Date()) => lockAnki(() => link.withSyncConnection((c) => setAnkiDailyGoal(c, deck, goal, unit, now))),
 
     async ankiGoalReplaced() {
       await attach();
