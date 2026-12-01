@@ -100,17 +100,31 @@ def review_count(col: Collection, conf: dict[str, Any]) -> int:
     return col.db.scalar(f"select count() from revlog where ease between 1 and 4 and id > ? and cid in ({','.join(map(str, cids))})", ignore_ms) or 0
 
 
-def evaluate(col: Collection, conf: dict[str, Any], params: list[float]) -> dict[str, float] | None:
+def evaluate(col: Collection, conf: dict[str, Any], params: list[float], search: str | None = None) -> dict[str, float] | None:
     """
     How well `params` predict the preset's review history, as Anki's Evaluate reports it: log loss, and
     RMSE in percent. None when the history is too short for Anki to say ("Insufficient review history").
+    `search` narrows it to some of those cards (one deck's), under the preset's "Ignore reviews before".
     """
-    search, ignore_ms = _search(col, conf)
+    preset_search, ignore_ms = _search(col, conf)
+    search = search or preset_search
     try:
         r = col._backend.evaluate_params_legacy(params=params, search=search, ignore_revlogs_before_ms=ignore_ms)
     except InvalidInput:
         return None
     return {"log_loss": round(r.log_loss, 4), "rmse": round(r.rmse_bins * 100, 2)}
+
+
+def tier_parent(col: Collection, deck: str) -> str | None:
+    """The deck a frequency tier takes its FSRS parameters from, or None when `deck` isn't a tier."""
+    conf = col.decks.config_dict_for_deck_id(deck_id(col, deck, missing="Sync, then try again."))
+    marker = conf.get(TIER_PRESET_KEY)
+    return col.decks.name(int(marker["deck"])) if marker else None
+
+
+def tier_decks(col: Collection, conf: dict[str, Any]) -> list[str]:
+    """The frequency-tier decks that take their parameters from the preset `conf` (`save_params` writes them too)."""
+    return sorted(col.decks.name(d) for t in tier_presets_for(col, conf) for d in col.decks.decks_using_config(t))
 
 
 def _rounded(params: list[float]) -> list[float]:
@@ -142,7 +156,65 @@ def optimize_preset(col: Collection, conf: dict[str, Any], sharing: list[str]) -
         "current_params": current, "new_params": new if changed else current, "changed": changed,
         "current_fit": evaluate(col, conf, current) if resp.fsrs_items else None,
         "new_fit": evaluate(col, conf, new) if changed else None,
+        "tier_decks_following_it": tier_decks(col, conf),
     }
+
+
+def overview(col: Collection, optimize: bool = False) -> list[dict[str, Any]]:
+    """
+    Every preset a deck uses (a frequency tier's follows its parent's, so it isn't listed), with the decks
+    on it, how many reviews its history has (its tiers' included), how well its weights fit that history
+    and, with `optimize`, what Anki's optimizer would reach. Saves nothing. Worst fit first.
+    """
+    out = []
+    for conf in _checked_presets(col):
+        sharing = sorted(col.decks.name(d) for d in col.decks.decks_using_config(conf))
+        current = current_params(conf)
+        reviews = review_count(col, conf)
+        row: dict[str, Any] = {
+            "preset": conf["name"], "decks_sharing_it": sharing, "tier_decks_following_it": tier_decks(col, conf),
+            "reviews": reviews, "enough_reviews": reviews >= SUGGESTED_REVIEWS, "desired_retention": conf.get("desiredRetention"),
+            "current_fit": evaluate(col, conf, current) if reviews and current else None,
+        }
+        if optimize and reviews:
+            found = optimize_preset(col, conf, sharing)
+            row["new_fit"], row["new_params_differ"] = found["new_fit"], found["changed"]
+        out.append(row)
+    return sorted(out, key=lambda r: -(r["current_fit"] or {"log_loss": -1})["log_loss"])
+
+
+def deck_fit(col: Collection, deck: str, optimize: bool = False) -> dict[str, Any]:
+    """
+    How well a deck's preset weights fit the reviews of this deck alone (its subdecks included), next to
+    how they fit the whole preset, so a deck that fits worse than its siblings shows. With `optimize`, also
+    the fit of weights worked out from this deck's reviews alone, which is what a preset of its own would
+    reach (on few reviews that overstates it: the weights are fitted to the very reviews they are scored on).
+    Saves nothing. A frequency tier is read under its parent's weights, as it uses them.
+    """
+    did = deck_id(col, deck, missing="Sync, then try again.")
+    parent = tier_parent(col, deck)
+    conf, sharing = preset_of(col, parent or deck)
+    current = current_params(conf)
+    name = col.decks.name(did)
+    search = f'deck:"{name}" -is:suspended'
+    ignore = conf.get("ignoreRevlogsBeforeDate") or ""
+    ignore_ms = int(datetime.fromisoformat(ignore).timestamp() * 1000) if ignore else 0
+    cids = col.find_cards(search)
+    reviews = (col.db.scalar(f"select count() from revlog where ease between 1 and 4 and id > ? and cid in ({','.join(map(str, cids))})", ignore_ms) or 0) if cids else 0
+    out: dict[str, Any] = {
+        "deck": name, "preset": conf["name"], "decks_sharing_it": sharing, "reviews": reviews,
+        "preset_reviews": review_count(col, conf), "preset_fit": evaluate(col, conf, current) if current else None,
+        "deck_fit": evaluate(col, conf, current, search) if reviews and current else None,
+    }
+    if optimize and reviews:
+        resp = col._backend.compute_fsrs_params(
+            search=search, current_params=current, ignore_revlogs_before_ms=ignore_ms,
+            num_of_relearning_steps=len(conf["lapse"]["delays"]), health_check=False,
+        )
+        own = _rounded(list(resp.params))
+        out["own_params"] = own or None
+        out["own_fit"] = evaluate(col, conf, own, search) if own else None
+    return out
 
 
 def save_params(col: Collection, conf: dict[str, Any], params: list[float], reschedule: bool) -> int:
