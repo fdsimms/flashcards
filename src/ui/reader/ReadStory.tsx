@@ -20,7 +20,7 @@ import { ReadSeasonHeader } from './ReadSeasonHeader';
 import { ReadRecap } from './ReadRecap';
 import { StorySoFar } from './ReadStorySoFar';
 import { ReadStoryCharacters } from './ReadStoryCharacters';
-import { GlossPopover, type Tapped } from './Reader';
+import { GlossPopover, type Tapped } from './GlossPopover';
 import { HoverPressable } from '../hover';
 
 // While its next episode is being written, check back this often.

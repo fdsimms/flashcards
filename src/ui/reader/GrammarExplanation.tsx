@@ -6,7 +6,7 @@ import type { Pronunciation } from '../../reader/mining';
 import { saidAs } from '../../reader/wordAudio';
 import { explanationGlosses, explanationRequest } from '../../reader/grammarGlosses';
 import { haptic } from '../haptics';
-import { GlossPopover, type Tapped } from './Reader';
+import { GlossPopover, type Tapped } from './GlossPopover';
 import { type, useTheme } from '../theme';
 
 /** What a tapped word's popover needs: Read & Listen's server, and what its buttons do (as on a card's sentence, useCardGlosses). */

@@ -6,7 +6,7 @@ import { classSpansBetween, type ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
 import { dotOffsets, sentencePieces, UNDERLINE_DOT, UNDERLINE_SPACE, wordBreaks } from '../reader/cardGlosses';
 import { saidAs } from '../reader/wordAudio';
-import { GlossPopover, type Tapped } from './reader/Reader';
+import { GlossPopover, type Tapped } from './reader/GlossPopover';
 import { Ruby } from './Ruby';
 import { radius, useTheme, smooth } from './theme';
 import type { SentenceGloss } from './useCardGlosses';
