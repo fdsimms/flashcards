@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
 import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
-import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
+import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
   coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
 } from '../../src/tools/skills';
@@ -261,6 +261,18 @@ describe('where grammar cards show on Skill cards', () => {
     expect(rows.find((r) => r.title === 'I want to ___.')).toEqual({ title: 'I want to ___.', detail: 'Practiced in “Want to (たい)”', locked: false, covered: true });
     expect(rows.some((r) => r.title === "I don't want to ___.")).toBe(false);
     expect(rows.some((r) => r.title === 'I can ___.')).toBe(true);
+  });
+});
+
+describe("new grammar cards, for sizing the day", () => {
+  it('counts the ones released and never answered, in the deck', () => {
+    const note = (id: string, deck: string, step: string) => ({ id, deck, tags: ['skill', `skill::drill::${step}`, 'skill::lang::ja'] });
+    const notes = [note('a', 'Japanese::Skills', 'grammar-ja.tai'), note('b', 'Japanese::Skills', 'grammar-ja.past'), note('c', 'Japanese::Skills', 'frames-ja-go-to'), note('d', 'Thai::Skills', 'grammar-th.future'), note('e', 'Japanese::Skills', 'grammar-ja.masu')];
+    const card = (noteId: string, state: number, over: { suspended?: boolean; retired?: boolean } = {}) => ({ noteId, sched: { state }, ...over });
+    const cards = [card('a', 0), card('b', 0, { suspended: true }), card('c', 0), card('d', 0), card('e', 2)];
+    expect(newLessons(notes, cards, 'Japanese')).toBe(1);
+    expect(newLessons(notes, cards, 'Thai')).toBe(1);
+    expect(newLessons(notes, cards, 'Polski')).toBe(0);
   });
 });
 

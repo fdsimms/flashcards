@@ -1,5 +1,8 @@
 import type { Language } from '../reader/api';
+import { isInDeck } from '../core/deckTree';
 import { GRAMMAR_POINTS, grammarPoint } from '../core/grammar';
+import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
+import type { Note } from '../core/types';
 import { CATEGORY_LABELS, FRAME_PATTERNS, KEEP_FILLERS, MIN_FILLERS, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, framesIn, type FrameFiller, type FrameQuestion } from './frames';
 import { pickOther } from './random';
 
@@ -10,6 +13,18 @@ import { pickOther } from './random';
  * made here from the same frames). The plain sentences come first; the negative and past ones (`later`) join once
  * the card has settled. Like every drill, nothing here rates or schedules: the learner's tap on the card is the rating.
  */
+
+/**
+ * How many new grammar cards a deck has waiting to be started (released, never answered), for sizing the day: each opens
+ * with its lesson. A count for Today's plan only; which cards come up is the queue's to say.
+ */
+export function newLessons(notes: Iterable<Pick<Note, 'id' | 'deck' | 'tags'>>, cards: Iterable<{ noteId: string; suspended?: boolean; retired?: boolean; sched: { state: number } }>, deck: string): number {
+  const grammar = new Set<string>();
+  for (const n of notes) if (isInDeck(n.deck, deck) && n.tags.includes(SKILL_TAG) && n.tags.some((t) => t.startsWith(`${SKILL_DRILL_TAG}${GRAMMAR_STEP_PREFIX}`))) grammar.add(n.id);
+  let count = 0;
+  for (const c of cards) if (grammar.has(c.noteId) && c.sched.state === 0 && !c.suspended && !c.retired) count++;
+  return count;
+}
 
 /** How many sentences a grammar card asks each time it comes up. */
 export const GRAMMAR_QUESTIONS = 4;

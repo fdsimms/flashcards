@@ -74,7 +74,7 @@ export interface Frame {
   kind: SentenceKind;
   /** The slot takes a bare verb ("Could you open it?"): its "to" and a preposition left hanging are left off the English. */
   verb?: boolean;
-  /** How the English puts the slot's word: a past participle ("Have you eaten yet?"), an -ing form, or a comparative or superlative ("It's bigger."). From `inFormOf`, or the note's own `eng::` phrase put in the same form. */
+  /** How the English puts the slot's word: a past participle ("Have you eaten yet?"), a simple past ("He ate."), an -ing form, or a comparative or superlative ("It's bigger."). From `inFormOf`, or the note's own `eng::` phrase put in the same form. */
   inflect?: EnglishForm;
 }
 

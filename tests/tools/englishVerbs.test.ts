@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { graded, inFormOf, presentParticiple, pastParticiple } from '../../src/tools/englishVerbs';
+import { graded, inFormOf, presentParticiple, pastParticiple, simplePast } from '../../src/tools/englishVerbs';
 
 describe('pastParticiple', () => {
   it('knows the irregular verbs a learner meets', () => {
@@ -53,8 +53,21 @@ describe('inFormOf', () => {
   it('leaves a phrase as it is when no form is asked', () => {
     expect(inFormOf('eat', undefined)).toBe('eat');
     expect(inFormOf('eat', 'participle')).toBe('eaten');
+    expect(inFormOf('eat', 'past')).toBe('ate');
     expect(inFormOf('eat', 'gerund')).toBe('eating');
     expect(inFormOf('big', 'comparative')).toBe('bigger');
     expect(inFormOf('big', 'superlative')).toBe('biggest');
+  });
+});
+
+describe('the simple past', () => {
+  it('differs from the participle only for the verbs that have both', () => {
+    for (const [verb, past] of [['eat', 'ate'], ['drink', 'drank'], ['go', 'went'], ['do', 'did'], ['take', 'took'], ['write', 'wrote'], ['see', 'saw'], ['give', 'gave']]) expect(simplePast(verb), verb).toBe(past);
+    for (const [verb, past] of [['buy', 'bought'], ['sleep', 'slept'], ['pay', 'paid'], ['read', 'read'], ['open', 'opened'], ['stop', 'stopped'], ['study', 'studied']]) expect(simplePast(verb), verb).toBe(past);
+  });
+  it('changes only the first word', () => {
+    expect(simplePast('wake up')).toBe('woke up');
+    expect(simplePast('open it')).toBe('opened it');
+    expect(simplePast('')).toBe('');
   });
 });
