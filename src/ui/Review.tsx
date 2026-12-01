@@ -91,7 +91,7 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillCapped, drillOfTags, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
 import { pointSentences } from '../tools/grammarCards';
 import { isSettled } from '../core/progress';
 import { cardAnswers } from '../core/grammarDrills';
@@ -594,7 +594,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
    */
   const templatePage = (card: Card | undefined, typedIn: string) => {
     const n = card && notes.get(card.noteId);
-    const model = n && card.kind.startsWith('t') && !isOmnilanguage(n) ? noteTypes.get(n.model) : undefined;
+    const model = n && card.kind.startsWith('t') && !isOmnilanguage(n) && !skillCardOf(n) ? noteTypes.get(n.model) : undefined;
     if (!card || !n || !model) return undefined;
     const ord = Number(card.kind.slice(1));
     const { front, back, typeAnswer } = renderTemplateCard(n, model, ord, typedIn, card);
@@ -631,7 +631,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The Norwegian tone dictionary, shipped in the app: a Norwegian card's back shows its word's tone as a chip.
   const norwegianTones = useNorwegianTones(!!note && isNorwegian(speechLangFor(note)));
   const rendered = useMemo(() => {
-    const drawn = current && note && !page ? renderCard(note, current.kind, wanted.get(note.id)) : undefined;
+    const drawn = current && note && !page ? (skillCardOf(note) ?? renderCard(note, current.kind, wanted.get(note.id))) : undefined;
     if (!drawn) return undefined;
     const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? htmlToText(note!.fields.KanaReading ?? '').trim() : '';
     const accents = kana ? accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana) : [];

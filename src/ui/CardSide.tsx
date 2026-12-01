@@ -173,6 +173,8 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
     side.blocks.forEach((b, i) => {
       // Furigana over the word says what the reading line would, unless the line shows the pitch accent too.
       if (b.role === 'reading' && furiganaShown && !b.pitch) return;
+      // The question's own line is not repeated above the answer.
+      if (b.askOnly && revealed) return;
       const last = out[out.length - 1];
       // A note's second example starts its own box.
       if (isExample(b) && last && isExample(last[0].b) && !(b.role === 'example' && last.some((it) => it.b.role === 'example'))) { last.push({ b, i }); return; }
@@ -183,7 +185,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
       out.push([{ b, i }]);
     });
     return { groups: out, bars };
-  }, [side.blocks, furiganaShown, showHints]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [side.blocks, furiganaShown, showHints, revealed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A block that shows a whole note field, with its edit icon when the card lets it be edited.
   const editable = (b: Block, node: React.ReactElement) => (b.field && onEditField
@@ -398,6 +400,15 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.xs + 2, backgroundColor: c.warningFill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}>
               <Icon name="exclamationmark.triangle.fill" size={12} color={c.warningInk} />
               <Text style={{ ...type.footnote, lineHeight: 18, fontWeight: '600', color: c.warningInk }}>{b.text}</Text>
+            </View>
+          );
+        }
+        if (b.role === 'answerPill') {
+          // A skill card's answer, large: the tint is the color's own (a Thai consonant's class), else the accent's.
+          const tint = b.color && /^#[0-9a-f]{6}$/i.test(b.color) ? `rgba(${[1, 3, 5].map((k) => parseInt(b.color!.slice(k, k + 2), 16)).join(',')},0.18)` : undefined;
+          return (
+            <View key={i} style={{ alignSelf: 'center', backgroundColor: tint ?? c.accentFill, borderRadius: radius.pill, paddingHorizontal: space.xl - space.xs, paddingVertical: space.s - 1 }}>
+              <Text accessibilityRole="header" style={{ ...type.title, fontWeight: '700', color: tint ? b.color : c.accentInk }}>{b.text}</Text>
             </View>
           );
         }

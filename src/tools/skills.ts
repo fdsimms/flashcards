@@ -7,7 +7,7 @@ import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
 import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
 import { isSettled } from '../core/progress';
-import type { Card, Note } from '../core/types';
+import type { Card, Note, RenderedCard, RenderedSide } from '../core/types';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import type { NumberQuestion, NumberSaying } from './number';
 import type { Phrase } from './phrase';
@@ -612,8 +612,13 @@ export function framesRowDetail(language: Language): string | undefined {
   return `${n} ${n === 1 ? 'frame' : 'frames'} in ${themes.length} ${themes.length === 1 ? 'theme' : 'themes'}`;
 }
 
+/** A skill card's two sides as Review draws them natively (`skillCardOf`): the same facts as the note's Front and Back, as the blocks every card is drawn from. */
+export interface SkillFace { front: RenderedSide['blocks']; back: RenderedSide['blocks']; frontSpeak?: string; backSpeak?: string }
+
 export interface SkillDraft {
   fields: { Front: string; Back: string };
+  /** The card as drawn natively. A note whose Front isn't found among these (one the learner rewrote) is drawn from its HTML instead. */
+  face?: SkillFace;
   tags: string[];
   /** Added suspended: a drill step whose step before hasn't settled yet. */
   suspended: boolean;
@@ -697,6 +702,35 @@ export const drillBack = (rules: string): string => `${rules}<div>Rate how it we
 /** A drill card's tags: what it is, which step, and which language. */
 export const drillTags = (stepId: string, language: string): string[] => [SKILL_TAG, `${SKILL_DRILL_TAG}${stepId}`, `${SKILL_TAG}::lang::${language}`];
 
+/** The small tag over a native skill card's question: `Skill · ` and its group, as a drill card's chip reads. */
+const groupChip = (title: string): RenderedSide['blocks'][number] => ({ role: 'chips', text: `Skill · ${title}`, chips: [`Skill · ${title}`] });
+/** What a native skill card asks, set under the question and left off the answer (`askOnly`, as the page's `skill-ask` class is). */
+const ask = (text: string): RenderedSide['blocks'][number] => ({ role: 'sense', text, askOnly: true });
+
+const FACE_GROUPS = ['consonants', 'vowels', 'classifiers', 'cases'] as const;
+const faceCache = new Map<string, Map<string, SkillFace>>();
+
+/**
+ * A skill card drawn natively, as a word card is (Review), or undefined for a note it doesn't know: a drill card, which has its own
+ * face, or a card whose Front was rewritten, which keeps its page. Found the way `skillUpgrades` finds a card's current text,
+ * by the Front's key among the drafts its language and group write, so the page and the native card say the same thing.
+ */
+export function skillCardOf(note: Note): RenderedCard | undefined {
+  if (!note.tags.includes(SKILL_TAG)) return undefined;
+  const group = FACE_GROUPS.find((g) => note.tags.includes(`${SKILL_TAG}::${g}`));
+  const language = LANGUAGE_ORDER.find((l) => note.tags.includes(`${SKILL_TAG}::lang::${l}`));
+  if (!group || !language) return undefined;
+  const cacheKey = `${language}:${group}`;
+  let faces = faceCache.get(cacheKey);
+  if (!faces) {
+    faces = new Map(skillDrafts(language, LANGUAGES[language].name, [group]).flatMap((d): [string, SkillFace][] => (d.face ? [[skillFrontKey(d.fields.Front), d.face]] : [])));
+    faceCache.set(cacheKey, faces);
+  }
+  const face = faces.get(skillFrontKey(note.fields.Front ?? ''));
+  if (!face || /\[sound:/.test(`${note.fields.Front}${note.fields.Back}`)) return undefined;
+  return { front: { blocks: face.front, speak: face.frontSpeak }, back: { blocks: face.back, speak: face.backSpeak }, speechLang: LANGUAGES[language].speech };
+}
+
 /** The notes adding `groups` in `language` writes, in order. */
 export function skillDrafts(language: Language, languageName: string, groups: SkillGroup[]): SkillDraft[] {
   const lang = `${SKILL_TAG}::lang::${language}`;
@@ -709,6 +743,10 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
           fields: {
             Front: `${tile(c.letter, 64)}${thaiSpeech(c.say)}${quiet('Which class?', 'font-size:1em;', SKILL_ASK_CLASS)}`,
             Back: `${pill(`● ${CLASS_NAMES[c.cls]} class`, CLASS_COLORS[c.cls])}<div style="margin-top:10px"><b>${esc(c.name)}</b> · ${esc(c.word)}</div>${quiet(esc(c.meaning))}`,
+          },
+          face: {
+            front: [groupChip(`Consonant classes`), { text: c.letter, emphasis: true }, ask('Which class?')], frontSpeak: c.say,
+            back: [{ role: 'answerPill', text: `● ${CLASS_NAMES[c.cls]} class`, color: CLASS_COLORS[c.cls] }, { role: 'transliteration', text: `${c.name} · ${c.word}`, tones: true }, { text: c.meaning }],
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::consonants`, lang],
           suspended: false,
@@ -724,6 +762,10 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
           fields: {
             Front: `${tile(v.shown, 64)}${quiet('Short or long?', 'font-size:1em;margin-top:8px;', SKILL_ASK_CLASS)}`,
             Back: `${pill(v.long ? 'Long' : 'Short')}<div style="margin-top:10px">${esc(vowelSyllable(v))} · ${esc(sound)}</div>${thaiSpeech(v.example.text)}${why.length ? `<div>${esc(why.join(' '))}</div>` : ''}`,
+          },
+          face: {
+            front: [groupChip('Vowel length'), { text: v.shown, emphasis: true }, ask('Short or long?')],
+            back: [{ role: 'answerPill', text: v.long ? 'Long' : 'Short' }, { role: 'transliteration', text: `${vowelSyllable(v)} · ${sound}`, tones: true }, ...(why.length ? [{ text: why.join(' ') }] : [])], backSpeak: v.example.text,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::vowels`, lang],
           suspended: false,
@@ -750,6 +792,12 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
             Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${speaks ? thaiSpeech(noun.cue.text) : ''}${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', 'How do you say 3 of these?')}</div>`,
             Back: `<div style="font-size:1.5em;font-weight:700">${esc(said.text)}</div>${speaks ? thaiSpeech(said.text) : ''}${said.roman ? quiet(esc(said.roman), 'font-size:1em;') : ''}${ruleHtml}`,
           },
+          face: {
+            front: [groupChip(cls.title), { text: noun.cue.text, emphasis: true }, ...(noun.cue.roman ? [{ role: 'transliteration' as const, text: noun.cue.roman, tones: speaks }] : []), { role: 'chips', text: noun.meaning, chips: [noun.meaning] }, ask('How do you say 3 of these?')],
+            frontSpeak: speaks ? noun.cue.text : undefined,
+            back: [{ text: said.text, emphasis: true }, ...(said.roman ? [{ role: 'transliteration' as const, text: said.roman, tones: speaks }] : []), ...(what ? [{ role: 'note' as const, text: [what, ...order].join(' ') }] : [])],
+            backSpeak: speaks ? said.text : undefined,
+          },
           tags: [SKILL_TAG, `${SKILL_TAG}::classifiers`, lang],
           suspended: false,
         });
@@ -766,6 +814,10 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
           fields: {
             Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div><div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(g.meaning)}</div>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
             Back: `${pill(caseName(g.case))}<div style="margin-top:10px">${esc(head)}</div>${also.length ? quiet(esc(also.join(' ')), 'font-size:1em;') : ''}`,
+          },
+          face: {
+            front: [groupChip('Which case'), { text: governorId(g), emphasis: true }, { role: 'chips', text: g.meaning, chips: [g.meaning] }, ask('Which case does it take?')],
+            back: [{ role: 'answerPill', text: caseName(g.case) }, { text: head }, ...(also.length ? [{ text: also.join(' ') }] : [])],
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::cases`, lang],
           suspended: false,
