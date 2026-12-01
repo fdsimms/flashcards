@@ -300,6 +300,23 @@ def test_a_greek_verb_with_no_active_voice_takes_its_passive_forms():
     assert "future · εγώ: θα κοιμηθώ" in lines and "perfect · αυτός: έχει κοιμηθεί" in lines
 
 
+def test_a_greek_verb_with_no_perfective_says_its_past_with_the_imperfect():
+    lines = kaikki_verb_lines("greek", "περιμένω", "περιμένω")
+    assert len(lines) == 24 and not any(line.startswith(("perfect", "pluperfect")) for line in lines)
+    assert "past · εγώ: περίμενα" in lines and "past · αυτοί: περίμεναν" in lines
+    assert "future · εμείς: θα περιμένουμε" in lines and "subjunctive · εσύ: να περιμένεις" in lines
+
+
+def test_a_greek_verb_listed_in_the_passive_is_read_from_its_active_verbs_page(tmp_path):
+    files = Files()
+    planned = forms.plan(forms.Survey([forms.Candidate(1, "ντύνομαι", "greek")], {}), forms.UniMorph(tmp_path, fetch=files), None)
+    lines = planned.filled[0].lines
+    assert len(lines) == 36 and lines[0] == "present · εγώ: ντύνομαι"
+    assert "past · εγώ: ντύθηκα" in lines and "future · αυτοί: θα ντυθούν" in lines and "perfect · εγώ: έχω ντυθεί" in lines
+    assert not any(line.endswith(": ντύνω") for line in lines)
+    assert [urllib.parse.unquote(u.rsplit("/", 1)[1]) for u in files.fetched if "kaikki.org" in u] == ["ντύνομαι.jsonl", "ντύνω.jsonl"]
+
+
 def test_a_norwegian_verb_from_kaikki_takes_the_et_past():
     assert kaikki_verb_lines("norwegian", "å vente", "vente") == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet"]
 

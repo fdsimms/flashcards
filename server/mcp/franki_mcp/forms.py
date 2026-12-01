@@ -40,7 +40,7 @@ UniMorph's French has no manger, lire or prendre, and its Greek about a thousand
 language's reader turns the page's conjugation table into the forms UniMorph would have had, so the
 lines come out the same either way. Greek's future, subjunctive, perfect and pluperfect are written
 out as UniMorph writes them (θα γράψω, να γράψω, έχω γράψει, είχα γράψει) from the two forms the page
-gives them by. Not Polish, whose verb tables on kaikki leave out the person (czekam and czekasz are
+gives them by; a Greek verb the page lists in the passive (ντύνομαι) is read from its active verb's page. Not Polish, whose verb tables on kaikki leave out the person (czekam and czekasz are
 both "present, singular"), nor Spanish and Russian, which nothing has asked for yet.
 """
 
@@ -206,16 +206,20 @@ GREEK_HAVE = {"1SG": ("έχω", "είχα"), "2SG": ("έχεις", "είχες")
               "1PL": ("έχουμε", "είχαμε"), "2PL": ("έχετε", "είχατε"), "3PL": ("έχουν", "είχαν")}
 
 
-def _kaikki_greek(forms: list[tuple[str, set[str]]]) -> Forms:
+def _kaikki_greek(forms: list[tuple[str, set[str]]], voice: str = "") -> Forms:
     """
     A Greek verb's kaikki table as UniMorph's forms. The active voice, or the passive for a verb with no active
     (κοιμάμαι, έρχομαι), as UniMorph lists those. The future and subjunctive are θα and να before the dependent
     form, and the perfect and pluperfect έχω and είχα before the aorist infinitive, which is how UniMorph writes
-    them. A cell with two spellings ("κοιμάμαι - κοιμούμαι") gives its first.
+    them. A cell with two spellings ("κοιμάμαι - κοιμούμαι") gives its first. A verb with no perfective
+    (περιμένω) says its past with the imperfect (περίμενα) and its future and subjunctive with the present
+    (θα περιμένω, να περιμένω), and has no perfect. `voice` reads one voice whatever the page has
+    (`_kaikki_greek_passive`).
     """
-    voice = "active" if any("active" in tags for _, tags in forms) else "passive"
+    voice = voice or ("active" if any("active" in tags for _, tags in forms) else "passive")
     spoken = [(form.split(" - ")[0].strip(), tags) for form, tags in forms
               if voice in tags and not tags & {"rare", "informal", "imperative", "participle"} and form != "-"]
+    whole = any("perfective" in tags for _, tags in spoken)
     out: Forms = []
     for form, tags in spoken:
         person = _kaikki_person(tags)
@@ -223,6 +227,11 @@ def _kaikki_greek(forms: list[tuple[str, set[str]]]) -> Forms:
             continue
         if {"imperfective", "present"} <= tags:
             out.append((form, frozenset({"V", "IPFV", "PRS", *person})))
+            if not whole:
+                out.append((f"θα {form}", frozenset({"V", "PFV", "FUT", *person})))
+                out.append((f"να {form}", frozenset({"V", "PFV", "SBJV", *person})))
+        elif not whole and {"imperfective", "imperfect"} <= tags:
+            out.append((form, frozenset({"V", "PFV", "PST", *person})))
         elif {"perfective", "past"} <= tags:
             out.append((form, frozenset({"V", "PFV", "PST", *person})))
         elif {"perfective", "dependent"} <= tags:
@@ -235,6 +244,11 @@ def _kaikki_greek(forms: list[tuple[str, set[str]]]) -> Forms:
             out.append((f"{have} {infinitive}", frozenset({"V", "PRF", "PRS", *person})))
             out.append((f"{had} {infinitive}", frozenset({"V", "PRF", "PST", *person})))
     return out
+
+
+def _kaikki_greek_passive(forms: list[tuple[str, set[str]]]) -> Forms:
+    """The passive voice of a Greek verb's table: the forms of a verb the deck has in the passive (ντύνομαι, on ντύνω's page)."""
+    return _kaikki_greek(forms, "passive")
 
 
 Transform = Callable[[str, str], str]  # (label, form) -> the form as the line shows it
@@ -296,6 +310,9 @@ class Language:
     kaikki_unstress: bool = False
     # The language as kaikki.org names it and the reader of its verb tables, for verbs UniMorph lacks; none for no fallback.
     kaikki_verbs: tuple[str, Callable[[list[tuple[str, set[str]]]], Forms]] | None = None
+    # The reader of an active verb's table for its passive forms: a verb kaikki lists in the passive (ντύνομαι) has
+    # no table of its own, and its page names the active verb (ντύνω) whose table holds them. None where that isn't so.
+    kaikki_passive: Callable[[list[tuple[str, set[str]]]], Forms] | None = None
     # Which of several forms that fit a row equally is written, in file order: the first, unless the language says otherwise.
     prefer: Callable[[list[str]], str] = _first
 
@@ -358,7 +375,8 @@ TABLES: dict[str, Language] = {
         _persons("perfect", "PRF;PRS", GREEK_PERSONS),
         _persons("pluperfect", "PRF;PST", GREEK_PERSONS),
     ), noun_tables=_cases(GREEK_CASES), determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
-                      plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek", kaikki_verbs=("Greek", _kaikki_greek)),
+                      plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek", kaikki_verbs=("Greek", _kaikki_greek),
+                      kaikki_passive=_kaikki_greek_passive),
     # A reflexive (se laver, s'appeler) isn't looked up without its se: je m'appelle elides, which a pronoun put in front can't do.
     "french": Language("fra", prepositions=frozenset({"à", "de", "en", "sur", "avec", "pour", "contre", "par"}), tables=(
         _persons("present", "IND;PRS", FRENCH_PERSONS),
@@ -523,7 +541,11 @@ class UniMorph:
             return out
         name, read = language.kaikki_verbs
         for word in words:
-            found = kaikki_verb_forms(self._kaikki_page(name, word), read)
+            page = self._kaikki_page(name, word)
+            found = kaikki_verb_forms(page, read)
+            active = kaikki_active_of(page) if not found and language.kaikki_passive else ""
+            if active and language.kaikki_passive:
+                found = kaikki_verb_forms(self._kaikki_page(name, active), language.kaikki_passive)
             if found:
                 out[word] = found
         return out
@@ -612,6 +634,21 @@ def kaikki_verb_forms(page: str, read: Callable[[list[tuple[str, set[str]]]], Fo
         if len({f for _, f in out}) > len({f for _, f in best}):
             best = out
     return best
+
+
+def kaikki_active_of(page: str) -> str:
+    """The active verb a kaikki.org page for a passive one names (ντύνομαι's page names ντύνω), or nothing."""
+    for line in page.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or entry.get("pos") != "verb":
+            continue
+        for f in entry.get("forms", []):
+            if isinstance(f, dict) and f.get("tags") == ["active"] and str(f.get("form", "")).strip():
+                return str(f["form"]).strip()
+    return ""
 
 
 def _download(url: str, dest: Path) -> None:

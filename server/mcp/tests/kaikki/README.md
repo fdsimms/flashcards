@@ -10,3 +10,4 @@ way. The Russian ones keep what the real pages hold that the code has to skip: s
 The verb pages (manger, nachfragen, διαβάζω, κοιμάμαι, vente) are for verbs UniMorph lacks, cut down the same way. They keep
 what the code has to skip or choose between: French's pronunciations among the forms and its compound tenses, German's
 subordinate-clause order, Greek's rare spellings, passive voice and two-spelling cells, Norwegian's two pasts.
+περιμένω has no perfective, and ντύνομαι's page holds no table, only the name of its active verb, ντύνω, whose page has the forms.
