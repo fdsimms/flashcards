@@ -9,6 +9,8 @@
  * src/tools/mixups.ts). Pure: the screen gathers the inputs.
  */
 
+import type { Segment } from './highlight';
+
 /** The Again reason that offers to link the word (src/core/misses.ts). Kept on review rows, so never renamed. */
 export const CONFUSED_REASON = 'confused';
 
@@ -59,4 +61,32 @@ export function partnerIndex(pairs: readonly ConfusedPair[]): Map<string, string
 export function partnerSummary(partners: readonly string[], known: (noteId: string) => boolean): { first: string; more: number } | undefined {
   const shown = partners.filter(known);
   return shown.length ? { first: shown[0], more: shown.length - 1 } : undefined;
+}
+
+const MARK = /\p{M}/u;
+
+/**
+ * A linked word split where it differs from the card's own word (espera|nza against esperar), so the
+ * answer side can pick out what was mixed up: what the two share at the start and at the end is left
+ * plain. Undefined when they share neither, or when the linked word has nothing of its own (it is the
+ * card's word with letters taken away). A combining mark (Thai's vowels and tone marks) stays with its letter.
+ */
+export function differingSegments(word: string, other: string): Segment[] | undefined {
+  const shown = [...other];
+  const lower = (s: string) => [...s.toLocaleLowerCase()];
+  // Lowercasing can change a word's length (İ); compare as written then.
+  const [a, b] = lower(word).length === [...word].length && lower(other).length === shown.length ? [lower(word), lower(other)] : [[...word], shown];
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let tail = 0;
+  while (tail < a.length - start && tail < b.length - start && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  let end = b.length - tail;
+  if ((start === 0 && tail === 0) || start >= end) return undefined;
+  while (start > 0 && MARK.test(shown[start])) start--;
+  while (end < shown.length && MARK.test(shown[end])) end++;
+  return [
+    { text: shown.slice(0, start).join(''), marked: false },
+    { text: shown.slice(start, end).join(''), marked: true },
+    { text: shown.slice(end).join(''), marked: false },
+  ].filter((s) => s.text);
 }

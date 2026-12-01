@@ -1,5 +1,6 @@
 import { StyleSheet, useColorScheme } from 'react-native';
 import { READABLE_WIDTH } from '../core/wide';
+import type { Aspect } from '../core/aspectTags';
 
 /**
  * The design tokens. Screens take every color, gap, corner and text size from here, never a
@@ -160,6 +161,9 @@ const light = {
   toneFalling: '#b5473f',
   toneHigh: '#b0601e',
   toneRising: '#3d7a52',
+  /** A Russian or Polish verb's aspect, as its chip and its partner's form on the answer: perfective, imperfective. Neither is a gender's or a count's color. */
+  aspectPerfective: '#6b43a3',
+  aspectImperfective: '#b0601e',
   /** A soft drop shadow under a raised surface (the review card). Near-invisible on dark, so it's heavier there. */
   shadow: '#2a2113',
   shadowOpacity: 0.08,
@@ -256,6 +260,8 @@ const dark: typeof light = {
   toneFalling: '#e0766c',
   toneHigh: '#f0984f',
   toneRising: '#6cc08a',
+  aspectPerfective: '#c4a6f0',
+  aspectImperfective: '#f0984f',
   shadow: '#000000',
   shadowOpacity: 0.45,
   flags: ['', '#ee6b63', '#f0984f', '#62bd7b', '#6ba2ec', '#e486cb', '#4cc4c4', '#a989e6'],
@@ -282,6 +288,9 @@ export const smooth = { borderCurve: 'continuous' } as const;
 export const hairline = StyleSheet.hairlineWidth;
 
 /** A raised surface's shadow, from the theme's two shadow tokens. */
+/** A verb aspect's color: its chip and its partner on a card's answer, and the right choice once the aspect check is answered. */
+export const aspectColor = (c: Colors, aspect: Aspect): string => (aspect === 'perfective' ? c.aspectPerfective : c.aspectImperfective);
+
 export function lift(c: Colors, depth: 'low' | 'high' = 'low') {
   return {
     shadowColor: c.shadow,
