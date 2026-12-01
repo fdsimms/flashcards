@@ -1,4 +1,3 @@
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Stack } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -10,7 +9,7 @@ import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } fro
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
 import { accentsOf, readingWithAccents, withAccentOnReading } from '../core/accentDictionary';
 import { isNorwegian, toneChip, tonesOf, withToneChip } from '../core/norwegianTones';
-import { autoplayFor, canRecordYourself, isOmnilanguage, playbackFor, renderCard, speechLangFor, type Playback } from '../core/cards';
+import { autoplayFor, canRecordYourself, isOmnilanguage, playbackFor, renderCard, speechLangFor } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
 import { availableFont, availableFonts } from '../core/fontDownloads';
@@ -31,13 +30,11 @@ import { saveLeechHint, saveNote, type NoteStore } from '../anki/noteService';
 import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleService';
 import { dueDateLabel, parseDueDate } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
-import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, sessionSummary, upNext, type AnswerRecord, type CardAction } from '../core/session';
+import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, upNext, type AnswerRecord, type CardAction } from '../core/session';
 import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
 import { DEFAULT_QUIET_CHOICE, isListeningCard, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
 import { vacationPlan } from '../core/vacation';
-import { durationText } from '../core/stats';
-import { secondsPerCard } from '../core/todaySummary';
 import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
 import { useAutoAdvance } from './useAutoAdvance';
@@ -45,7 +42,6 @@ import { AutoAdvanceChip } from './AutoAdvanceChip';
 import { Whiteboard } from './Whiteboard';
 import { DEFAULT_GESTURES, GESTURE_ACTION_LABELS, gestureRating, gesturesFrom, tapThird, type GestureAction, type GestureSettings } from '../core/gestures';
 import type { Stroke } from '../tools/ink';
-import type { TtsTag } from '../core/tts';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -55,7 +51,7 @@ import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
 import { useAccentDictionary } from './accentDictionaryFile';
 import { useNorwegianTones } from './norwegianTonesFile';
-import { mediaBaseUri, mediaFileUri } from '../media/mediaFiles';
+import { mediaBaseUri } from '../media/mediaFiles';
 import { mathjaxUri } from '../media/mathjax';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardFontScope, useFontSettings } from './AppFont';
@@ -98,7 +94,6 @@ import { haptic } from './haptics';
 import { idleRecording, RecordMicButton, RecordYourself } from './RecordYourself';
 import { ReviewPitchLine } from './PitchLine';
 import { usePageLookUp } from './PageLookUp';
-import { useSelfRecording } from './useSelfRecording';
 import { htmlToText } from '../core/html';
 import { isMarked, notePreview } from '../core/noteEditing';
 import { AgentFlagSheet } from './AgentFlagSheet';
@@ -110,9 +105,6 @@ import { cardForClaude, withNotesAnswer, type AskTurn, type CardForClaude } from
 import { addPendingHint, removePendingHint, removePendingHintForCard, type PendingHint } from '../core/pendingHints';
 import { asksEarlyHint, canAddMnemonic, hasMnemonic, mnemonicQuestion, type MnemonicQuestion } from '../core/leechHint';
 import { PLAY_BUTTON_CLEARANCE, PlayButton, playButtonScrollInsets } from './PlayButton';
-import { useOutputWake } from './useOutputWake';
-import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
-import { trackPlayer } from './useSoundingButton';
 import { missReasonsFor, missReminder } from '../core/misses';
 import { AgainSplit, MissReminder } from './MissMarks';
 import { useMissMarks } from './useMissMarks';
@@ -152,7 +144,7 @@ import { MissMnemonicCover, useMissMnemonic } from './MissMnemonic';
 import { missMnemonic } from '../core/missMnemonic';
 import { AnswerTimer } from './AnswerTimer';
 import { useTimebox } from './useTimebox';
-import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
+import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 
 import { leadingEmoji, studiedSubdecks, subdeckOf } from '../core/deckBadge';
@@ -165,15 +157,10 @@ import { useAnswerTiming } from './useAnswerTiming';
 import { MissingKeyboardNote } from './useMissingKeyboard';
 import { READABLE_WIDTH } from '../core/wide';
 import { steadyBuild, type SteadyCache } from '../core/steady';
-import { Figure } from './Figure';
+import { SessionSummary } from './ReviewSessionSummary';
+import { useReviewSound } from './useReviewSound';
 export { CardSurface };
 
-/** The audio mode Review plays in (useSilentSwitchAudio's), put back after Record yourself records. */
-const AUDIO_MODE = { playsInSilentMode: true };
-// How long a recording may take to report playing before Review starts it again on a fresh player.
-const RECORDING_START_WAIT_MS = 900;
-
-/** What this session did, shown when the queue is empty: cards answered, time, and how many were Again. */
 /** A sheet Review can raise (src/ui/useSheetQueue.ts); the key makes asking twice for the same one a single sheet. */
 type ReviewSheet =
   | { key: string; kind: 'leech'; noteId: string; misses?: number; suspendedCardId?: string; step?: { n: number; of: number } }
@@ -181,30 +168,6 @@ type ReviewSheet =
   | { key: string; kind: 'ask'; card: CardForClaude }
   | { key: string; kind: 'agentFlag'; noteId: string; cardId: string };
 const confusedSheetFor = (noteId: string): ReviewSheet => ({ key: `confused:${noteId}`, kind: 'confused', noteId });
-
-function SessionSummary({ history, delay = 0 }: { history: AnswerRecord[]; delay?: number }) {
-  const c = useTheme();
-  const { answered, again, takenMs } = sessionSummary(history);
-  const pace = secondsPerCard(answered, takenMs);
-  // The counts roll up from 0 once the summary has appeared (the end of a session is a small payoff).
-  const [counting, setCounting] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setCounting(true), delay + 80); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const tile = (value: string | number, label: string) => (
-    <Figure centered value={typeof value === 'number' && !counting ? 0 : value} label={label} style={{ flex: 1 }} />
-  );
-  return (
-    <View
-      accessible
-      accessibilityLabel={`This session: ${answered} ${answered === 1 ? 'card' : 'cards'}, ${durationText(takenMs)}${pace ? `, ${pace} seconds per card` : ''}, ${again} answered Again`}
-      style={{ flexDirection: 'row', alignSelf: 'stretch', marginTop: space.xl, paddingVertical: space.l, borderRadius: radius.l, ...smooth, backgroundColor: c.surface, borderWidth: hairline, borderColor: c.border }}
-    >
-      {tile(answered, answered === 1 ? 'card' : 'cards')}
-      {tile(durationText(takenMs), 'studying')}
-      {pace ? tile(`${pace} s`, 'per card') : null}
-      {tile(again, 'Again')}
-    </View>
-  );
-}
 
 /**
  * Studies `deck` and its subdecks. Each card is scheduled with its own deck's FSRS settings, and
@@ -681,116 +644,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     [current, currentBase, revealed, now, cardParams, soonerApplies, forms.countFrom],
   );
 
-  // One player for the session's recorded audio, released when the screen closes.
-  const player = useRef<AudioPlayer | null>(null);
-  const phoneSpeech = usePhoneSpeech(repo);
-  const wake = useOutputWake();
-  const untrackPlayer = useRef<(() => void) | null>(null);
-  useEffect(() => () => { untrackPlayer.current?.(); untrackPlayer.current = null; player.current?.remove(); player.current = null; Speech.stop(); }, []);
-
-  /**
-   * Plays what `playbackFor` / `autoplayFor` chose: the note's recording when it's allowed and the
-   * file is here, as Anki plays it, else the phone's text-to-speech voice.
-   */
-  // Stopping speech that isn't running can pull the audio session out from under the recording that
-  // starts right after, so ask the voice whether it is speaking rather than keep a flag nothing clears.
-  // Record yourself: a take of your own voice for this card, played back next to its recording.
-  // Compare plays the card's recording before the take, so it's offered only with that file here.
-  const recordingUri = useMemo(() => (rendered?.audioFile ? mediaFileUri(rendered.audioFile) : undefined), [rendered?.audioFile]);
-  const self = useSelfRecording(current?.id ?? null, AUDIO_MODE, {
-    onBeforeAudio: () => {
-      void stopSpeechIfRunning();
-      player.current?.pause();
-    },
-    original: recordingUri ? () => ({ source: { uri: recordingUri } }) : null,
-  });
-  // Coming back to the app after an interruption (a notification's sound, a call) starts the audio session again.
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') setAudioModeAsync(AUDIO_MODE).catch(() => undefined); });
-    return () => sub.remove();
-  }, []);
-  // Only the latest request plays: one that was waiting on the voice to stop must not speak over, or after, a newer one.
-  const speakSeq = useRef(0);
-  const speak = useCallback(
-    async (what: Playback | undefined) => {
-      const mine = ++speakSeq.current;
-      if (!what || !rendered || quiet.active) return;
-      self.stopTake();
-      await stopSpeechIfRunning();
-      // A notification, call or alarm can end the app's audio session, and nothing starts it again: set the mode
-      // each time so the voice and the player are never left on a dead one.
-      await setAudioModeAsync(AUDIO_MODE).catch(() => undefined);
-      if (mine !== speakSeq.current) return;
-      phoneSpeech.cancelPending();
-      player.current?.pause();
-      const uri = what.file ? mediaFileUri(what.file) : undefined;
-      if (uri) {
-        // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word (useOutputWake).
-        await wake();
-        if (mine !== speakSeq.current) return;
-        // Keep the session active between clips: reactivating it for each one sometimes stalled the next.
-        // A recording iOS took and never played (random, not tied to a file) is started again on a fresh
-        // player and a fresh audio session, up to twice. It counts as started when the player reports
-        // playing, so a clip that already ended isn't repeated.
-        const start = (retries: number) => {
-          if (!player.current) {
-            player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
-            untrackPlayer.current = trackPlayer(player.current);
-          }
-          const p = player.current;
-          let started = false;
-          const sub = p.addListener('playbackStatusUpdate', (st) => { if (st.playing) started = true; });
-          p.replace({ uri });
-          p.play();
-          setTimeout(() => {
-            sub.remove();
-            if (started || retries <= 0 || mine !== speakSeq.current || player.current !== p) return;
-            untrackPlayer.current?.(); untrackPlayer.current = null;
-            try { p.remove(); } catch { /* released */ }
-            player.current = null;
-            setAudioModeAsync(AUDIO_MODE).catch(() => undefined).then(() => { if (mine === speakSeq.current) start(retries - 1); });
-          }, RECORDING_START_WAIT_MS);
-        };
-        start(2);
-        return;
-      }
-      if (!what.text) return;
-      phoneSpeech.sayWord(what.text, rendered.speechLang);
-    },
-    [rendered, phoneSpeech, self.stopTake, wake, quiet.active],
-  );
-  // Turning Quiet mode on stops what's playing.
-  useEffect(() => {
-    if (!quiet.active) return;
-    speakSeq.current++;
-    phoneSpeech.cancelPending();
-    player.current?.pause();
-    void stopSpeechIfRunning();
-  }, [quiet.active]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The Example sentence's speaker button: the phone's voice for the note's language, at the speed chosen
-  // for it (Settings, Voices). Never the note's recording, which is of the word and not the sentence. The
-  // "From" box's line plays its own clip instead, where the note keeps one (SourceAudio) and it's on the phone.
-  const speechLang = rendered?.speechLang;
-  const sourceAudio = rendered?.sourceAudioFile;
-  const speakSentence = useCallback((text: string, fromSource?: boolean) => {
-    if (quiet.active) return;
-    if (fromSource && sourceAudio && mediaFileUri(sourceAudio)) {
-      void speak({ file: sourceAudio });
-      return;
-    }
-    if (!speechLang) return;
-    self.stopTake();
-    player.current?.pause();
-    phoneSpeech.sayLine(text, speechLang, false);
-  }, [speechLang, sourceAudio, speak, phoneSpeech, self.stopTake, quiet.active]);
-
-  // Anki's {{tts:}} tags, read with the phone's voices: on their own when a side without a
-  // recording is shown and the preset autoplays (a recording plays instead, in the page), and
-  // from each play button.
-  const readAloud = useCallback((tags: TtsTag[]) => {
-    if (!quiet.active) phoneSpeech.readTags(tags);
-  }, [phoneSpeech, quiet.active]);
+  // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
+  const { player, phoneSpeech, recordingUri, self, speak, speechLang, speakSentence, readAloud } = useReviewSound({ repo, rendered, current, quiet });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (!pageAudio) return;
