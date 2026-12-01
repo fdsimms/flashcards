@@ -4,9 +4,10 @@ import type { WaniKaniProblem } from '../wanikani/api';
 import { offlineText } from '../wanikani/offline';
 import { droppedLine } from '../wanikani/prefs';
 import { levelLine, stagesLabel } from '../wanikani/stats';
-import { DeckRowView } from './DeckList';
+import { DeckRowView } from './DeckRowView';
 import { Group, SwipeAction, SwipeToReveal } from './kit';
 import { StageBar } from './WaniKaniStageBar';
+import { useOpenOnce } from './useOpenOnce';
 import type { WaniKaniState } from './useWaniKani';
 
 /** The line under the name when the last read failed: short, since Options says the rest. */
@@ -24,6 +25,7 @@ const PROBLEM_LINE: Record<WaniKaniProblem, string> = {
  */
 export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikani: WaniKaniState; onOpen: () => void; onOptions: () => void; onStats: () => void }) {
   const [open, setOpen] = useState(false);
+  const openOnce = useOpenOnce(onOpen);
   const due = wanikani.counts?.reviews ?? 0;
   const fresh = wanikani.counts?.lessons ?? 0;
   const unsent = wanikani.unsent ? `, ${wanikani.unsent} ${wanikani.unsent === 1 ? "answer isn't" : "answers aren't"} sent yet` : '';
@@ -60,7 +62,7 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
           menuHint="Stats, options, or open wanikani.com"
           below={wanikani.stats ? <StageBar stages={wanikani.stats.stages} /> : undefined}
           belowLabel={wanikani.stats ? stagesLabel(wanikani.stats.stages) : undefined}
-          onOpen={() => (open ? setOpen(false) : onOpen())}
+          onOpen={() => (open ? setOpen(false) : openOnce())}
           onMenu={menu}
         />
       </SwipeToReveal>

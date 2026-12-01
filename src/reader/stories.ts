@@ -1,6 +1,7 @@
 // Stories in words (docs/read-and-listen/architecture.md, Stories): the Stories list and a story's
 // page. Several stories run at once, one pinned to the top of Read & Listen. Pure, so it's tested.
-import type { PastText, StoryListItem, TextStage } from './api';
+import type { GlossLanguage, PastText, StoryListItem, TextStage } from './api';
+import { pastItem, shelfItem, type QueuedText } from './audioQueue';
 import type { EpisodeOrder } from './prefs';
 import { currentStep, textSteps } from './making';
 import { episodeLabel } from './shelf';
@@ -65,6 +66,16 @@ export function episodeSections(story: StoryListItem, read: PastText[]): Episode
     else sections.push({ season, rows: [row] });
   }
   return sections;
+}
+
+/**
+ * An episode's row as an Up Next item (audioQueue.ts), for its touch and hold: an episode read
+ * before is heard again, and the one waiting is logged as a shelf text is (read by listening, unless
+ * it ends on a choice, which only the reader can make). Null for one that isn't written yet.
+ */
+export function episodeItem(row: EpisodeRow, story: StoryListItem, language: GlossLanguage): QueuedText | null {
+  if (row.kind === 'read') return pastItem(row.text, language);
+  return story.next && row.textId === story.next.id ? shelfItem(story.next, language) : null;
 }
 
 /** The sections in the order chosen: `episodeSections` gives first to last, and newest first turns the seasons and the episodes in each around. */

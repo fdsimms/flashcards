@@ -8,6 +8,7 @@ import { HoldStrip } from './HoldUndo';
 import { Button, Card, EmptyState, Group, NavRow, Screen, TextButton } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { useDeckOverview } from './useDeckOverview';
+import { useOpenOnce } from './useOpenOnce';
 
 /** What's due and new today in a deck, as two figures: its row's own counts, so the overview and the list agree. */
 export function DeckFigures({ row }: { row: DeckRow }) {
@@ -59,6 +60,7 @@ export function DeckOverviewParts({ overview }: { overview: ReturnType<typeof us
  */
 export function DeckOverview({ deck }: { deck: string }) {
   const router = useRouter();
+  const study = useOpenOnce(() => router.push({ pathname: '/review', params: { deck } }));
   const { decks, undo } = useApp();
   const row = decks.find((r) => r.deck === deck);
   const overview = useDeckOverview(deck, row?.name ?? deck);
@@ -69,7 +71,7 @@ export function DeckOverview({ deck }: { deck: string }) {
       title={row.name}
       toolbar={<Stack.Toolbar placement="right"><Stack.Toolbar.Button icon="gearshape" accessibilityLabel={`Options for ${row.name}`} onPress={options} /></Stack.Toolbar>}
       floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
-      footer={<Button label="Study" accessibilityLabel={`Study ${row.name}`} onPress={() => router.push({ pathname: '/review', params: { deck } })} />}
+      footer={<Button label="Study" accessibilityLabel={`Study ${row.name}`} onPress={study} />}
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { gap: space.l, padding: space.l }]}>
         <DeckFigures row={row} />

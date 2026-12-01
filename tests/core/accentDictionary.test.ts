@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accentsOf, dropOfAccent, markedReading, parseAccents, readingWithAccents, withAccentOnReading } from '../../src/core/accentDictionary';
+import { accentsOf, dropOfAccent, markedReading, parseAccents, pitchShape, readingWithAccents, withAccentOnReading } from '../../src/core/accentDictionary';
 
 // Lines as Kanjium's accents.txt has them.
 const KANJIUM = ['卵\tたまご\t2,0', '卵\tらん\t1', '橋\tはし\t2', '箸\tはし\t1', '雨\tあめ\t1', 'たまご\tたまご\t2,0', 'bad line', '桜\tさくら\t0', ''].join('\n');
@@ -40,9 +40,22 @@ describe('the accent dictionary', () => {
     expect(dropOfAccent(5, 3)).toBeNull();
   });
 
-  it("puts the accents on the card's reading", () => {
+  it("puts the accents on the card's reading, as text and for drawing", () => {
     const blocks = [{ text: '卵' }, { role: 'reading', text: 'たまご' }];
-    expect(withAccentOnReading(blocks, 'たまꜜご')[1].text).toBe('たまꜜご');
-    expect(withAccentOnReading(blocks, '')).toEqual(blocks);
+    expect(withAccentOnReading(blocks, 'たまご', [2, 0, 2])[1]).toEqual({ role: 'reading', text: 'たまꜜご or たまご (flat)', pitch: { reading: 'たまご', accents: [2, 0] } });
+    expect(withAccentOnReading(blocks, 'たまご', [])).toEqual(blocks);
+  });
+
+  it('draws the high morae and the drop of each kind of accent', () => {
+    // Flat (heiban): low, then high to the end, no drop.
+    expect(pitchShape(3, 0)).toEqual({ high: [false, true, true], dropAfter: null });
+    // On the first mora (atamadaka): 箸, はꜜし.
+    expect(pitchShape(2, 1)).toEqual({ high: [true, false], dropAfter: 0 });
+    // Inside the word (nakadaka): たまꜜご.
+    expect(pitchShape(3, 2)).toEqual({ high: [false, true, false], dropAfter: 1 });
+    // After the last mora (odaka): 橋, はしꜜ, high to the end and the drop at its end.
+    expect(pitchShape(2, 2)).toEqual({ high: [false, true], dropAfter: 1 });
+    // A flat word of one mora has nothing high inside the word.
+    expect(pitchShape(1, 0)).toEqual({ high: [false], dropAfter: null });
   });
 });

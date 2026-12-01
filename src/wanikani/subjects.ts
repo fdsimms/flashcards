@@ -110,11 +110,15 @@ export function parseSubject(resource: unknown): Subject | null {
     const o = obj(x);
     const url = str(o?.url);
     const ct = str(o?.content_type);
-    return url && ct ? [{ url, contentType: ct }] : [];
+    const meta = obj(o?.metadata);
+    const px = /^(\d+)x(\d+)$/.exec(str(meta?.dimensions) ?? '');
+    return url && ct ? [{ url, contentType: ct, pixels: px ? Number(px[1]) * Number(px[2]) : 0, inlineStyles: meta?.inline_styles === true }] : [];
   });
-  // A PNG draws in an Image; an SVG needs a WebView. Prefer the PNG when there is one.
-  const png = images.find((i) => i.contentType === 'image/png');
-  const svg = images.find((i) => i.contentType === 'image/svg+xml');
+  // A PNG draws in an Image; an SVG needs a WebView. Prefer the largest PNG, else an SVG that carries its own styles
+  // (one without them has no fill of its own to draw with).
+  const png = images.filter((i) => i.contentType === 'image/png').sort((x, y) => y.pixels - x.pixels)[0];
+  const svgs = images.filter((i) => i.contentType === 'image/svg+xml');
+  const svg = svgs.find((i) => i.inlineStyles) ?? svgs[0];
   const image = png ? { url: png.url, svg: false } : svg ? { url: svg.url, svg: true } : undefined;
   return {
     id,

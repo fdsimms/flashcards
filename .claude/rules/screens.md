@@ -54,8 +54,8 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 
 Moved out of `CLAUDE.md`, verbatim.
 
-**Audio plays with the silent switch on** (`idleMode()` in `src/ui/listeningAudio.ts`, set by
-`src/ui/AppContext.tsx` and Review): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
+**Audio plays with the silent switch on** (`idleMode()` in `src/ui/listeningAudio.ts`, set at launch by
+`src/ui/useSilentSwitchAudio.ts` and by Review's `useReviewSound`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
 play button look broken. Settings, Voices, Mute in Silent Mode (`src/ui/soundPrefs.ts`, off by default) lets iOS
 mute it after all, so every session that isn't listening comes from `idleMode()`, read at each call, never a
 `{ playsInSilentMode: true }` written out; Read & Listen's `LISTENING_MODE` ignores it. A mode that records sets

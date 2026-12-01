@@ -145,7 +145,7 @@ LANGUAGE_NAMES = {
 }  # fmt: skip
 
 # The tags a sentence frame's slot is found by (src/tools/frames.ts FRAME_CATEGORIES, and cat::none for a word no frame takes).
-CATEGORY_TAGS = ("cat::place", "cat::thing", "cat::food", "cat::activity", "cat::action", "cat::person", "cat::quality", "cat::time", "cat::task", "cat::none")
+CATEGORY_TAGS = ("cat::place", "cat::thing", "cat::food", "cat::activity", "cat::action", "cat::person", "cat::quality", "cat::time", "cat::task", "cat::feeling", "cat::none")
 
 # What a rule is about, for lint's report and the guide. A rule with a fix says so in `fixable`.
 RULES: dict[str, str] = {
@@ -1020,10 +1020,14 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   with (wait, open, check), cat::person for someone you can miss or visit (a mother, a friend, a doctor), or
   cat::quality for an adjective that can describe a thing (hot, expensive, red; an adjective needs no tag
   unless it fits), cat::time for a unit of time (year, week, hour, "time" as in last time), or cat::task for a
-  verb for something you do and finish (eat, pay, order, arrive) ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
+  verb for something you do and finish (eat, pay, order, arrive), or cat::feeling for an adjective for how a
+  person feels (tired, happy, hungry, nervous), which takes that tag and not cat::quality ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
   a rare verb) gets cat::none, so lint_notes can tell it from one that was never looked at. When Meaning with "the" or "any" in front reads wrong in
   the English prompt ("I need the water"), an eng:: tag gives the whole phrase, underscores for spaces
-  (eng::some_water, eng::open_it). No em dashes in what is written about a word (Meaning,
+  (eng::some_water, eng::open_it). A false friend of English, a word that looks like an English word but means
+  something else (German Gift, poison; Spanish embarazada, pregnant), gets a false-friend:: tag with the
+  English word it looks like, underscores for spaces (false-friend::gift, false-friend::embarrassed): Franki
+  badges it on the answer, False friend: not "gift". No em dashes in what is written about a word (Meaning,
   Notes, Etymology, Mnemonic); an example sentence keeps its language's own punctuation.
 A grammar field of a word that has no such form holds "-": Plural of a noun with no plural in normal
   use, Classifier of a noun that is never counted, AspectPartner of a verb with no partner. The card

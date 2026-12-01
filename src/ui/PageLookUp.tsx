@@ -6,7 +6,7 @@ import { canAdd, contextAround, wordIn } from '../reader/lookUp';
 import { saidAs } from '../reader/wordAudio';
 import type { PageWord } from './CardWebView';
 import { glossText } from './lookUpCache';
-import { GlossPopover, type Tapped } from './reader/Reader';
+import { GlossPopover, type Tapped } from './reader/GlossPopover';
 import type { CardGlossing } from './useCardGlosses';
 
 /**

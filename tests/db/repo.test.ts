@@ -32,6 +32,13 @@ describe('repo', () => {
     expect(await repo.showSenseCount()).toBe(false);
   });
 
+  it("leaves a noun's gender off the English side until the setting is turned on", async () => {
+    const repo = new MemoryRepo();
+    expect(await repo.showGenderCue()).toBe(false);
+    await repo.saveShowGenderCue(true);
+    expect(await repo.showGenderCue()).toBe(true);
+  });
+
   it('draws Thai at Large until another size is chosen', async () => {
     const repo = new MemoryRepo();
     expect(await repo.thaiTextSize()).toBe('large');

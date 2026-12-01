@@ -87,6 +87,38 @@
   "frames-th-should",
   "frames-th-please-do",
   "frames-th-add-too",
+  "frames-th-have-done",
+  "frames-th-ever",
+  "frames-th-or-not",
+  "frames-th-proud-of",
+  "frames-th-angry-at",
+  "frames-th-jealous-of",
+  "frames-th-trust",
+  "frames-th-sorry-for",
+  "frames-th-annoyed-by",
+  "frames-th-afraid-of",
+  "frames-th-hate",
+  "frames-th-dont-like",
+  "frames-th-sick-of",
+  "frames-th-interested-in",
+  "frames-th-hooked-on",
+  "frames-th-accustomed-to",
+  "frames-th-craving",
+  "frames-th-afraid-to",
+  "frames-th-afraid-ill",
+  "frames-th-too-lazy",
+  "frames-th-glad-to",
+  "frames-th-thanks-for",
+  "frames-th-feel",
+  "frames-th-very",
+  "frames-th-a-little",
+  "frames-th-not-feeling",
+  "frames-th-no-longer",
+  "frames-th-starting-to",
+  "frames-th-you-look",
+  "frames-th-are-you",
+  "frames-th-still-feeling",
+  "frames-th-why-are-you",
   "frames-ja-go-to",
   "frames-ja-where-is",
   "frames-ja-do-you-have",
@@ -134,6 +166,23 @@
   "frames-ja-shall-we",
   "frames-ja-finished-doing",
   "frames-ja-by-mistake",
+  "frames-ja-proud-of",
+  "frames-ja-angry-at",
+  "frames-ja-jealous-of",
+  "frames-ja-trust",
+  "frames-ja-sorry-for",
+  "frames-ja-afraid-of",
+  "frames-ja-hate",
+  "frames-ja-dont-like",
+  "frames-ja-sick-of",
+  "frames-ja-interested-in",
+  "frames-ja-hooked-on",
+  "frames-ja-accustomed-to",
+  "frames-ja-thanks-for",
+  "frames-ja-very",
+  "frames-ja-a-little",
+  "frames-ja-are-you",
+  "frames-ja-still-feeling",
   "frames-es-just",
   "frames-es-going-to",
   "frames-es-planning",
@@ -141,6 +190,13 @@
   "frames-es-need-to",
   "frames-es-want-to",
   "frames-es-should",
+  "frames-es-will-do",
+  "frames-es-wont",
+  "frames-es-have-done",
+  "frames-es-didnt-yesterday",
+  "frames-es-used-to",
+  "frames-es-would",
+  "frames-es-want-you-to",
   "frames-fr-just",
   "frames-fr-going-to",
   "frames-fr-planning",
@@ -155,22 +211,45 @@
   "frames-de-might",
   "frames-de-want-to",
   "frames-de-should",
+  "frames-de-would",
   "frames-pl-planning",
   "frames-pl-can",
   "frames-pl-need-to",
   "frames-pl-want-to",
+  "frames-pl-he-has",
   "frames-nb-going-to",
   "frames-nb-can",
   "frames-nb-need-to",
   "frames-nb-want-to",
   "frames-nb-should",
+  "grammar-th.yes_no",
+  "grammar-th.ongoing",
+  "grammar-th.future",
+  "grammar-th.already",
+  "grammar-th.must",
+  "grammar-th.ever",
+  "grammar-th.comparison",
+  "grammar-th.superlative",
   "grammar-ja.masu",
   "grammar-ja.past",
   "grammar-ja.te_kudasai",
   "grammar-ja.tai",
   "grammar-ja.te_iru",
   "grammar-ja.volitional",
-  "grammar-ja.te_shimau"
+  "grammar-ja.te_shimau",
+  "grammar-es.preterite",
+  "grammar-es.imperfect",
+  "grammar-es.future",
+  "grammar-es.conditional",
+  "grammar-es.present_subjunctive",
+  "grammar-fr.near_future",
+  "grammar-fr.conditional",
+  "grammar-de.modals",
+  "grammar-de.future",
+  "grammar-de.subjunctive",
+  "grammar-pl.past",
+  "grammar-pl.modals",
+  "grammar-nb.future"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -600,7 +679,8 @@
    "person": "person",
    "quality": "quality",
    "time": "time",
-   "task": "task"
+   "task": "task",
+   "feeling": "feeling"
   },
   "front": "<div><b>{language} · Sentence frames: {title}</b></div><div>Say it aloud with three different {category} words from your deck.</div>",
   "back": "<div><b>{pattern}</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -2771,6 +2851,93 @@
        "tags": [
         "skill",
         "skill::drill::contrast-th-and",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Thai · Grammar: ไหม, หรือเปล่า (yes or no questions)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___ไหม</b> (___ mǎi)</div><div><b>___หรือเปล่า</b> (___ rǔue-plàao)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.yes_no",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: กำลัง (in the middle of)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>กำลัง___อยู่</b> (gam-lang ___ yùu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.ongoing",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: จะ (will)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>จะ___</b> (jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.future",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: แล้ว (already, now)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___แล้ว</b> (___ láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.already",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: ต้อง (must, have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>ต้อง___</b> (dtâwng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.must",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: เคย (have ever)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>เคย___</b> (khəəi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.ever",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: กว่า (more than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___กว่า</b> (___ gwàa)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.comparison",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: ที่สุด (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___ที่สุด</b> (___ thîi-sùt)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.superlative",
         "skill::lang::th"
        ],
        "suspended": true
@@ -5294,6 +5461,63 @@
        ]
       }
      ]
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Grammar: Preterite</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ya ___</b></div><div><b>Ayer no ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.preterite",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Antes ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.imperfect",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.future",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Deberías ___</b></div><div><b>___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.conditional",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Present subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Quiero que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.present_subjunctive",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -6970,6 +7194,33 @@
        "tags": [
         "skill",
         "skill::drill::contrast-fr-bring",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>French · Grammar: Near future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Je vais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-fr.near_future",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Je voudrais ___</b></div><div><b>Tu devrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-fr.conditional",
         "skill::lang::fr"
        ],
        "suspended": true
@@ -9043,8 +9294,8 @@
      "title": "Which case",
      "notes": [
       {
-       "front": "<div style=\"font-size:40px\"><b>durch</b></div><div>through</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>durch takes the accusative. So do für, gegen, ohne, um.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>durch</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">through</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">durch takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do für, gegen, ohne, um.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9053,8 +9304,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>für</b></div><div>for</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>für takes the accusative. So do durch, gegen, ohne, um.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>für</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">for</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">für takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do durch, gegen, ohne, um.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9063,8 +9314,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>gegen</b></div><div>against</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>gegen takes the accusative. So do durch, für, ohne, um.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>gegen</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">against</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">gegen takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do durch, für, ohne, um.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9073,8 +9324,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>ohne</b></div><div>without</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>ohne takes the accusative. So do durch, für, gegen, um.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>ohne</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">without</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">ohne takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do durch, für, gegen, um.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9083,8 +9334,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>um</b></div><div>around</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>um takes the accusative. So do durch, für, gegen, ohne.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>um</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">around</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">um takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do durch, für, gegen, ohne.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9093,8 +9344,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>in (motion)</b></div><div>into</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>in takes the accusative for motion. So do durch, für, gegen, ohne.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>in (motion)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">into</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">in takes the accusative for motion.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do durch, für, gegen, ohne.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9103,8 +9354,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>auf (motion)</b></div><div>onto</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>auf takes the accusative for motion. So do durch, für, gegen, ohne.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>auf (motion)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">onto</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">auf takes the accusative for motion.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do durch, für, gegen, ohne.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9113,8 +9364,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>an (motion)</b></div><div>to (the side of)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>an takes the accusative for motion. So do durch, für, gegen, ohne.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>an (motion)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to (the side of)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">an takes the accusative for motion.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do durch, für, gegen, ohne.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9123,8 +9374,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>aus</b></div><div>out of, from</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>aus takes the dative. So do bei, mit, nach, seit.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>aus</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">out of, from</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">aus takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bei, mit, nach, seit.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9133,8 +9384,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>bei</b></div><div>at, near</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>bei takes the dative. So do aus, mit, nach, seit.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>bei</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">at, near</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">bei takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, mit, nach, seit.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9143,8 +9394,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>mit</b></div><div>with</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>mit takes the dative. So do aus, bei, nach, seit.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>mit</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">with</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">mit takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, nach, seit.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9153,8 +9404,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>nach</b></div><div>after, to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>nach takes the dative. So do aus, bei, mit, seit.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>nach</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">after, to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">nach takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, mit, seit.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9163,8 +9414,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>seit</b></div><div>since, for (time)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>seit takes the dative. So do aus, bei, mit, nach.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>seit</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">since, for (time)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">seit takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, mit, nach.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9173,8 +9424,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>von</b></div><div>from, of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>von takes the dative. So do aus, bei, mit, nach.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>von</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">from, of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">von takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, mit, nach.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9183,8 +9434,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>zu</b></div><div>to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>zu takes the dative. So do aus, bei, mit, nach.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>zu</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">zu takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, mit, nach.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9193,8 +9444,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>in (location)</b></div><div>in</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>in takes the dative for location. So do aus, bei, mit, nach.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>in (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">in takes the dative for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, mit, nach.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9203,8 +9454,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>auf (location)</b></div><div>on</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>auf takes the dative for location. So do aus, bei, mit, nach.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>auf (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">on</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">auf takes the dative for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, mit, nach.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9213,8 +9464,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>an (location)</b></div><div>at, on (the side of)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>an takes the dative for location. So do aus, bei, mit, nach.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>an (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">at, on (the side of)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">an takes the dative for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do aus, bei, mit, nach.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9223,8 +9474,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>helfen</b></div><div>to help</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>helfen takes the dative. So do danken, gefallen, gehören, antworten.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>helfen</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to help</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">helfen takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do danken, gefallen, gehören, antworten.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9233,8 +9484,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>danken</b></div><div>to thank</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>danken takes the dative. So do helfen, gefallen, gehören, antworten.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>danken</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to thank</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">danken takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do helfen, gefallen, gehören, antworten.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9243,8 +9494,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>gefallen</b></div><div>to be liked by</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>gefallen takes the dative. So do helfen, danken, gehören, antworten.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>gefallen</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be liked by</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">gefallen takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do helfen, danken, gehören, antworten.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9253,8 +9504,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>gehören</b></div><div>to belong to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>gehören takes the dative. So do helfen, danken, gefallen, antworten.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>gehören</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to belong to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">gehören takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do helfen, danken, gefallen, antworten.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9263,8 +9514,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>antworten</b></div><div>to answer (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>antworten takes the dative. So do helfen, danken, gefallen, gehören.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>antworten</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to answer (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">antworten takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do helfen, danken, gefallen, gehören.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9273,8 +9524,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>wegen</b></div><div>because of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>wegen takes the genitive. So do während, trotz, statt.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>wegen</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">because of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">wegen takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do während, trotz, statt.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9283,8 +9534,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>während</b></div><div>during</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>während takes the genitive. So do wegen, trotz, statt.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>während</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">during</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">während takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do wegen, trotz, statt.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9293,8 +9544,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>trotz</b></div><div>despite</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>trotz takes the genitive. So do wegen, während, statt.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>trotz</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">despite</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">trotz takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do wegen, während, statt.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9303,8 +9554,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>statt</b></div><div>instead of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>statt takes the genitive. So do wegen, während, trotz.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>statt</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">instead of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">statt takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do wegen, während, trotz.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -9345,6 +9596,43 @@
        "tags": [
         "skill",
         "skill::drill::contrast-de-since",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>German · Grammar: Modal verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ich kann ___</b></div><div><b>Ich muss ___</b></div><div><b>Ich möchte ___</b></div><div><b>Du solltest ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-de.modals",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-de.future",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Grammar: Subjunctive II</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ich könnte ___</b></div><div><b>Ich würde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-de.subjunctive",
         "skill::lang::de"
        ],
        "suspended": true
@@ -11442,8 +11730,8 @@
      "title": "Which case",
      "notes": [
       {
-       "front": "<div style=\"font-size:40px\"><b>σε</b></div><div>in, to, at</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>σε takes the accusative. So do με, από, για, χωρίς.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>σε</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in, to, at</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">σε takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do με, από, για, χωρίς.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11452,8 +11740,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>με</b></div><div>with</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>με takes the accusative. So do σε, από, για, χωρίς.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>με</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">with</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">με takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do σε, από, για, χωρίς.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11462,8 +11750,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>από</b></div><div>from</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>από takes the accusative. So do σε, με, για, χωρίς.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>από</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">from</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">από takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do σε, με, για, χωρίς.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11472,8 +11760,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>για</b></div><div>for, about</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>για takes the accusative. So do σε, με, από, χωρίς.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>για</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">for, about</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">για takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do σε, με, από, χωρίς.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11482,8 +11770,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>χωρίς</b></div><div>without</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>χωρίς takes the accusative. So do σε, με, από, για.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>χωρίς</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">without</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">χωρίς takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do σε, με, από, για.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11492,8 +11780,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>προς</b></div><div>towards</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>προς takes the accusative. So do σε, με, από, για.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>προς</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">towards</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">προς takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do σε, με, από, για.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11502,8 +11790,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>ως</b></div><div>until, as far as</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>ως takes the accusative. So do σε, με, από, για.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>ως</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">until, as far as</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">ως takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do σε, με, από, για.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11512,8 +11800,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>κατά</b></div><div>during, around</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>κατά takes the accusative. So do σε, με, από, για.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>κατά</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">during, around</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">κατά takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do σε, με, από, για.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11522,8 +11810,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>λόγω</b></div><div>because of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>λόγω takes the genitive. So do μεταξύ, εναντίον, υπέρ.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>λόγω</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">because of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">λόγω takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do μεταξύ, εναντίον, υπέρ.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11532,8 +11820,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>μεταξύ</b></div><div>between</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>μεταξύ takes the genitive. So do λόγω, εναντίον, υπέρ.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>μεταξύ</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">between</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">μεταξύ takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do λόγω, εναντίον, υπέρ.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11542,8 +11830,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>εναντίον</b></div><div>against</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>εναντίον takes the genitive. So do λόγω, μεταξύ, υπέρ.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>εναντίον</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">against</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">εναντίον takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do λόγω, μεταξύ, υπέρ.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -11552,8 +11840,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>υπέρ</b></div><div>in favor of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>υπέρ takes the genitive. So do λόγω, μεταξύ, εναντίον.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>υπέρ</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in favor of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">υπέρ takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do λόγω, μεταξύ, εναντίον.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -15066,6 +15354,23 @@
        ]
       }
      ]
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Jeg skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-nb.future",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -17721,8 +18026,8 @@
      "title": "Which case",
      "notes": [
       {
-       "front": "<div style=\"font-size:40px\"><b>bez</b></div><div>without</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>bez takes the genitive. So do dla, od, do, u.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>bez</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">without</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">bez takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do dla, od, do, u.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17731,8 +18036,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>dla</b></div><div>for</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>dla takes the genitive. So do bez, od, do, u.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>dla</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">for</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">dla takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bez, od, do, u.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17741,8 +18046,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>od</b></div><div>from</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>od takes the genitive. So do bez, dla, do, u.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>od</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">from</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">od takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bez, dla, do, u.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17751,8 +18056,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>do</b></div><div>to, until</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>do takes the genitive. So do bez, dla, od, u.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>do</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to, until</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">do takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bez, dla, od, u.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17761,8 +18066,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>u</b></div><div>at (someone's place)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>u takes the genitive. So do bez, dla, od, do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>u</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">at (someone's place)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">u takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bez, dla, od, do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17771,8 +18076,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>obok</b></div><div>next to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>obok takes the genitive. So do bez, dla, od, do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>obok</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">next to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">obok takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bez, dla, od, do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17781,8 +18086,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>podczas</b></div><div>during</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>podczas takes the genitive. So do bez, dla, od, do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>podczas</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">during</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">podczas takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bez, dla, od, do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17791,8 +18096,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>według</b></div><div>according to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>według takes the genitive. So do bez, dla, od, do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>według</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">according to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">według takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do bez, dla, od, do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17801,8 +18106,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>nie ma</b></div><div>there isn't</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>nie ma takes the genitive.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>nie ma</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">there isn't</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">nie ma takes the genitive.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17811,8 +18116,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>potrzebować</b></div><div>to need</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>potrzebować takes the genitive. So do słuchać, szukać, bać się, dzwonić do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>potrzebować</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to need</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">potrzebować takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do słuchać, szukać, bać się, dzwonić do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17821,8 +18126,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>słuchać</b></div><div>to listen to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>słuchać takes the genitive. So do potrzebować, szukać, bać się, dzwonić do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>słuchać</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to listen to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">słuchać takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do potrzebować, szukać, bać się, dzwonić do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17831,8 +18136,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>szukać</b></div><div>to look for</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>szukać takes the genitive. So do potrzebować, słuchać, bać się, dzwonić do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>szukać</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to look for</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">szukać takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do potrzebować, słuchać, bać się, dzwonić do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17841,8 +18146,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>bać się</b></div><div>to be afraid of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>bać się takes the genitive. So do potrzebować, słuchać, szukać, dzwonić do.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>bać się</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be afraid of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">bać się takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do potrzebować, słuchać, szukać, dzwonić do.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17851,8 +18156,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>dzwonić do</b></div><div>to call (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>dzwonić do takes the genitive. So do potrzebować, słuchać, szukać, bać się.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>dzwonić do</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to call (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">dzwonić do takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do potrzebować, słuchać, szukać, bać się.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17861,8 +18166,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>dzięki</b></div><div>thanks to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>dzięki takes the dative. So do przeciwko.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>dzięki</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">thanks to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">dzięki takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do przeciwko.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17871,8 +18176,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>przeciwko</b></div><div>against</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>przeciwko takes the dative. So do dzięki.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>przeciwko</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">against</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">przeciwko takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do dzięki.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17881,8 +18186,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>pomagać</b></div><div>to help</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>pomagać takes the dative. So do dziękować, wierzyć, podobać się, pożyczać.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>pomagać</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to help</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">pomagać takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do dziękować, wierzyć, podobać się, pożyczać.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17891,8 +18196,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>dziękować</b></div><div>to thank</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>dziękować takes the dative. So do pomagać, wierzyć, podobać się, pożyczać.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>dziękować</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to thank</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">dziękować takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do pomagać, wierzyć, podobać się, pożyczać.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17901,8 +18206,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>wierzyć</b></div><div>to believe (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>wierzyć takes the dative. So do pomagać, dziękować, podobać się, pożyczać.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>wierzyć</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to believe (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">wierzyć takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do pomagać, dziękować, podobać się, pożyczać.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17911,8 +18216,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>podobać się</b></div><div>to be liked by</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>podobać się takes the dative. So do pomagać, dziękować, wierzyć, pożyczać.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>podobać się</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be liked by</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">podobać się takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do pomagać, dziękować, wierzyć, pożyczać.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17921,8 +18226,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>pożyczać</b></div><div>to lend (to someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>pożyczać takes the dative. So do pomagać, dziękować, wierzyć, podobać się.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>pożyczać</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to lend (to someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">pożyczać takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do pomagać, dziękować, wierzyć, podobać się.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17931,8 +18236,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>przez</b></div><div>through, because of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>przez takes the accusative. So do na, za.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>przez</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">through, because of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">przez takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do na, za.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17941,8 +18246,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>na (motion)</b></div><div>onto</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>na takes the accusative for motion. So do przez, za.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>na (motion)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">onto</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">na takes the accusative for motion.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do przez, za.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17951,8 +18256,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>za (in exchange)</b></div><div>for (in exchange)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>za takes the accusative for in exchange. So do przez, na.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>za (in exchange)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">for (in exchange)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">za takes the accusative for in exchange.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do przez, na.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17961,8 +18266,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>mieć</b></div><div>to have</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>mieć takes the accusative. So do kochać.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>mieć</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to have</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">mieć takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do kochać.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17971,8 +18276,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>kochać</b></div><div>to love</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>kochać takes the accusative. So do mieć.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>kochać</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to love</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">kochać takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do mieć.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17981,8 +18286,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>z</b></div><div>with</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>z takes the instrumental. So do nad, pod, przed, za.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>z</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">with</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">z takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do nad, pod, przed, za.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -17991,8 +18296,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>nad</b></div><div>above, by (a river, the sea)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>nad takes the instrumental. So do z, pod, przed, za.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>nad</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">above, by (a river, the sea)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">nad takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do z, pod, przed, za.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18001,8 +18306,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>pod (location)</b></div><div>under</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>pod takes the instrumental for location. So do z, nad, przed, za.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>pod (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">under</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">pod takes the instrumental for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do z, nad, przed, za.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18011,8 +18316,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>przed</b></div><div>in front of, before</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>przed takes the instrumental. So do z, nad, pod, za.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>przed</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in front of, before</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">przed takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do z, nad, pod, za.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18021,8 +18326,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>za (location)</b></div><div>behind</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>za takes the instrumental for location. So do z, nad, pod, przed.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>za (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">behind</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">za takes the instrumental for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do z, nad, pod, przed.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18031,8 +18336,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>między</b></div><div>between</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>między takes the instrumental. So do z, nad, pod, przed.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>między</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">between</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">między takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do z, nad, pod, przed.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18041,8 +18346,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>być</b></div><div>to be (a role)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>być takes the instrumental. So do zostać, interesować się.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>być</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be (a role)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">być takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do zostać, interesować się.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18051,8 +18356,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>zostać</b></div><div>to become</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>zostać takes the instrumental. So do być, interesować się.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>zostać</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to become</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">zostać takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do być, interesować się.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18061,8 +18366,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>interesować się</b></div><div>to be interested in</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>interesować się takes the instrumental. So do być, zostać.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>interesować się</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be interested in</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">interesować się takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do być, zostać.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18071,8 +18376,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>o</b></div><div>about</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Locative</b></div><div>o takes the locative. So do w, na, przy, po.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>o</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">about</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Locative</span></div><div style=\"margin-top:10px\">o takes the locative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do w, na, przy, po.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18081,8 +18386,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>w (location)</b></div><div>in</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Locative</b></div><div>w takes the locative for location. So do o, na, przy, po.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>w (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Locative</span></div><div style=\"margin-top:10px\">w takes the locative for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do o, na, przy, po.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18091,8 +18396,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>na (location)</b></div><div>on, at</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Locative</b></div><div>na takes the locative for location. So do o, w, przy, po.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>na (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">on, at</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Locative</span></div><div style=\"margin-top:10px\">na takes the locative for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do o, w, przy, po.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18101,8 +18406,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>przy</b></div><div>by, near</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Locative</b></div><div>przy takes the locative. So do o, w, na, po.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>przy</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">by, near</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Locative</span></div><div style=\"margin-top:10px\">przy takes the locative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do o, w, na, po.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18111,8 +18416,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>po</b></div><div>after</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Locative</b></div><div>po takes the locative. So do o, w, na, przy.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>po</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">after</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Locative</span></div><div style=\"margin-top:10px\">po takes the locative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do o, w, na, przy.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -18153,6 +18458,33 @@
        "tags": [
         "skill",
         "skill::drill::contrast-pl-because",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>On już ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-pl.past",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Grammar: Want, must, can + infinitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Mogę ___</b></div><div><b>Muszę ___</b></div><div><b>Chcę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-pl.modals",
         "skill::lang::pl"
        ],
        "suspended": true
@@ -20886,8 +21218,8 @@
      "title": "Which case",
      "notes": [
       {
-       "front": "<div style=\"font-size:40px\"><b>без</b></div><div>without</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>без takes the genitive. So do для, от, до, из.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>без</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">without</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">без takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do для, от, до, из.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20896,8 +21228,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>для</b></div><div>for</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>для takes the genitive. So do без, от, до, из.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>для</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">for</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">для takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do без, от, до, из.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20906,8 +21238,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>от</b></div><div>from (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>от takes the genitive. So do без, для, до, из.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>от</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">from (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">от takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do без, для, до, из.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20916,8 +21248,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>до</b></div><div>until, up to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>до takes the genitive. So do без, для, от, из.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>до</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">until, up to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">до takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do без, для, от, из.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20926,8 +21258,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>из</b></div><div>out of, from</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>из takes the genitive. So do без, для, от, до.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>из</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">out of, from</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">из takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do без, для, от, до.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20936,8 +21268,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>у</b></div><div>at, by (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>у takes the genitive. So do без, для, от, до.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>у</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">at, by (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">у takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do без, для, от, до.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20946,8 +21278,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>после</b></div><div>after</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>после takes the genitive. So do без, для, от, до.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>после</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">after</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">после takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do без, для, от, до.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20956,8 +21288,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>около</b></div><div>near</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>около takes the genitive. So do без, для, от, до.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>около</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">near</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">около takes the genitive.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do без, для, от, до.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20966,8 +21298,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>нет</b></div><div>there isn't</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>нет takes the genitive.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>нет</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">there isn't</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">нет takes the genitive.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20976,8 +21308,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>бояться</b></div><div>to be afraid of</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Genitive</b></div><div>бояться takes the genitive.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>бояться</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be afraid of</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Genitive</span></div><div style=\"margin-top:10px\">бояться takes the genitive.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20986,8 +21318,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>к</b></div><div>towards, to (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>к takes the dative. So do по.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>к</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">towards, to (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">к takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do по.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -20996,8 +21328,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>по</b></div><div>along, around</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>по takes the dative. So do к.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>по</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">along, around</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">по takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do к.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21006,8 +21338,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>помогать</b></div><div>to help</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>помогать takes the dative. So do звонить, верить, нравиться.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>помогать</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to help</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">помогать takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do звонить, верить, нравиться.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21016,8 +21348,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>звонить</b></div><div>to call (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>звонить takes the dative. So do помогать, верить, нравиться.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>звонить</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to call (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">звонить takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do помогать, верить, нравиться.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21026,8 +21358,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>верить</b></div><div>to believe (someone)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>верить takes the dative. So do помогать, звонить, нравиться.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>верить</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to believe (someone)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">верить takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do помогать, звонить, нравиться.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21036,8 +21368,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>нравиться</b></div><div>to be liked by</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Dative</b></div><div>нравиться takes the dative. So do помогать, звонить, верить.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>нравиться</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be liked by</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Dative</span></div><div style=\"margin-top:10px\">нравиться takes the dative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do помогать, звонить, верить.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21046,8 +21378,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>через</b></div><div>through, across, in (time)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>через takes the accusative. So do про, в, на.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>через</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">through, across, in (time)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">через takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do про, в, на.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21056,8 +21388,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>про</b></div><div>about</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>про takes the accusative. So do через, в, на.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>про</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">about</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">про takes the accusative.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do через, в, на.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21066,8 +21398,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>в (motion)</b></div><div>into, to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>в takes the accusative for motion. So do через, про, на.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>в (motion)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">into, to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">в takes the accusative for motion.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do через, про, на.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21076,8 +21408,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>на (motion)</b></div><div>onto, to</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>на takes the accusative for motion. So do через, про, в.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>на (motion)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">onto, to</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">на takes the accusative for motion.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do через, про, в.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21086,8 +21418,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>любить</b></div><div>to love</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Accusative</b></div><div>любить takes the accusative.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>любить</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to love</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Accusative</span></div><div style=\"margin-top:10px\">любить takes the accusative.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21096,8 +21428,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>с</b></div><div>with</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>с takes the instrumental. So do над, под, перед, за.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>с</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">with</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">с takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do над, под, перед, за.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21106,8 +21438,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>над</b></div><div>above</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>над takes the instrumental. So do с, под, перед, за.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>над</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">above</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">над takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do с, под, перед, за.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21116,8 +21448,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>под (location)</b></div><div>under</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>под takes the instrumental for location. So do с, над, перед, за.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>под (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">under</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">под takes the instrumental for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do с, над, перед, за.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21126,8 +21458,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>перед</b></div><div>in front of, before</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>перед takes the instrumental. So do с, над, под, за.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>перед</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in front of, before</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">перед takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do с, над, под, за.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21136,8 +21468,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>за (location)</b></div><div>behind</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>за takes the instrumental for location. So do с, над, под, перед.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>за (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">behind</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">за takes the instrumental for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do с, над, под, перед.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21146,8 +21478,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>между</b></div><div>between</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>между takes the instrumental. So do с, над, под, перед.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>между</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">between</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">между takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do с, над, под, перед.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21156,8 +21488,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>стать</b></div><div>to become</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>стать takes the instrumental. So do интересоваться, заниматься.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>стать</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to become</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">стать takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do интересоваться, заниматься.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21166,8 +21498,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>интересоваться</b></div><div>to be interested in</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>интересоваться takes the instrumental. So do стать, заниматься.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>интересоваться</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to be interested in</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">интересоваться takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do стать, заниматься.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21176,8 +21508,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>заниматься</b></div><div>to do, to study (a pursuit)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Instrumental</b></div><div>заниматься takes the instrumental. So do стать, интересоваться.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>заниматься</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">to do, to study (a pursuit)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Instrumental</span></div><div style=\"margin-top:10px\">заниматься takes the instrumental.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do стать, интересоваться.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21186,8 +21518,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>о</b></div><div>about</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Prepositional</b></div><div>о takes the prepositional. So do в, на, при.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>о</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">about</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Prepositional</span></div><div style=\"margin-top:10px\">о takes the prepositional.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do в, на, при.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21196,8 +21528,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>в (location)</b></div><div>in</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Prepositional</b></div><div>в takes the prepositional for location. So do о, на, при.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>в (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Prepositional</span></div><div style=\"margin-top:10px\">в takes the prepositional for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do о, на, при.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21206,8 +21538,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>на (location)</b></div><div>on, at</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Prepositional</b></div><div>на takes the prepositional for location. So do о, в, при.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>на (location)</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">on, at</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Prepositional</span></div><div style=\"margin-top:10px\">на takes the prepositional for location.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do о, в, при.</div>",
        "tags": [
         "skill",
         "skill::cases",
@@ -21216,8 +21548,8 @@
        "suspended": false
       },
       {
-       "front": "<div style=\"font-size:40px\"><b>при</b></div><div>in the presence of, under (a ruler)</div><div>Which case comes after it?</div>",
-       "back": "<div><b>Prepositional</b></div><div>при takes the prepositional. So do о, в, на.</div>",
+       "front": "<div style=\"font-size:48px;line-height:1.2\"><b>при</b></div><div style=\"display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:rgba(128,128,128,.16)\">in the presence of, under (a ruler)</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:14px;\">Which case does it take?</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Prepositional</span></div><div style=\"margin-top:10px\">при takes the prepositional.</div><div style=\"opacity:.65;font-size:.85em;font-size:1em;\">So do о, в, на.</div>",
        "tags": [
         "skill",
         "skill::cases",

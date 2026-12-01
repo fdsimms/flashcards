@@ -13,7 +13,7 @@ import { loadVacation } from './vacationPrefs';
 /**
  * What the forecast needs besides the cards Stats already has: the collection's settings, each
  * deck's own limits and gates, what was studied so far today (so today's limit has only what is
- * left), and vacation mode. Read the way the deck list reads them (AppContext's `refresh`), so the
+ * left), and vacation mode. Read the way the deck list reads them (useDeckRows' `refresh`), so the
  * forecast's limits are the ones the deck list opens with.
  */
 export type ForecastBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'held' | 'now'>;

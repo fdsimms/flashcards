@@ -2,13 +2,13 @@ import { Stack, useNavigation, useRouter } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, Easing, LayoutAnimation, Pressable, Switch, Text, TextInput, useColorScheme, View,
+  ActivityIndicator, Animated, LayoutAnimation, Pressable, Switch, Text, TextInput, useColorScheme, View,
   type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { accessibilityLabel, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useConnectionProblem } from './connection';
@@ -1123,11 +1123,14 @@ function DrawnSegments<T extends string | number>({ options, value, onChange, st
 export function ProgressBar({ value, label = 'Progress through this session', style }: { value: number; label?: string; style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
   const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(value)).current;
+  // On the UI thread: a JS-driven width was reapplied at its old value by a React commit landing mid-animation
+  // (an answer sets several states in a row), so the bar jumped back for a frame and then went on.
+  const v = useSharedValue(Math.min(1, Math.max(0, value)));
   useEffect(() => {
-    // Width can't use the native driver; the bar is one view, so the JS-driven animation is cheap.
-    Animated.timing(v, { toValue: value, duration: reduce ? 0 : 320, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    const to = Math.min(1, Math.max(0, value));
+    v.value = reduce ? to : withTiming(to, { duration: 320, easing: Easing.out(Easing.cubic) });
   }, [value, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fill = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }));
   return (
     <View
       accessibilityRole="progressbar"
@@ -1135,7 +1138,7 @@ export function ProgressBar({ value, label = 'Progress through this session', st
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
       style={[{ height: 4, borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }, style]}
     >
-      <Animated.View style={{ height: '100%', borderRadius: radius.pill, backgroundColor: c.accent, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' }) }} />
+      <Reanimated.View style={[{ height: '100%', borderRadius: radius.pill, backgroundColor: c.accent }, fill]} />
     </View>
   );
 }

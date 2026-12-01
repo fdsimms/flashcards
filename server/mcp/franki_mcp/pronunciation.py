@@ -41,7 +41,8 @@ EVERY = 24 * 60 * 60
 log = logging.getLogger(__name__)
 
 # Read & Listen's language codes, by the names the Language field uses (`LANG_TAGS` in src/core/cards.ts).
-# A language with no pronunciation table there (English) is left out and counted under `other_languages`.
+# A language left out here is counted under `other_languages`: English has a table there, for the
+# reader's word popup, but its notes' fields aren't filled.
 LANGUAGE_CODES = {
     "thai": "th", "ภาษาไทย": "th",
     "spanish": "es", "español": "es", "espanol": "es",

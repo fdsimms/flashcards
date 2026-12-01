@@ -8,7 +8,8 @@
   "person",
   "quality",
   "time",
-  "task"
+  "task",
+  "feeling"
  ],
  "englishForms": [
   "participle",
@@ -691,6 +692,72 @@
    "inflect": "gerund"
   },
   {
+   "id": "used-to",
+   "theme": "grammar",
+   "english": "I used to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "would",
+   "theme": "grammar",
+   "english": "I would {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "want-you-to",
+   "theme": "grammar",
+   "english": "I want you to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "he-has",
+   "theme": "grammar",
+   "english": "He has already {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "ever",
+   "theme": "grammar",
+   "english": "Have you ever {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "or-not",
+   "theme": "grammar",
+   "english": "Is it {} or not?",
+   "slot": [
+    "quality"
+   ],
+   "kind": "question"
+  },
+  {
    "id": "by-mistake",
    "theme": "grammar",
    "english": "I've {} by mistake.",
@@ -701,6 +768,290 @@
    "kind": "statement",
    "verb": true,
    "inflect": "participle"
+  },
+  {
+   "id": "proud-of",
+   "theme": "people",
+   "english": "I'm proud of {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "angry-at",
+   "theme": "people",
+   "english": "I'm angry at {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "jealous-of",
+   "theme": "people",
+   "english": "I'm jealous of {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "trust",
+   "theme": "people",
+   "english": "I trust {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "sorry-for",
+   "theme": "people",
+   "english": "I feel sorry for {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "annoyed-by",
+   "theme": "people",
+   "english": "I'm annoyed by {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "afraid-of",
+   "theme": "people",
+   "english": "I'm afraid of {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "hate",
+   "theme": "people",
+   "english": "I hate {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "dont-like",
+   "theme": "people",
+   "english": "I don't like {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "sick-of",
+   "theme": "people",
+   "english": "I'm sick of {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "interested-in",
+   "theme": "people",
+   "english": "I'm interested in {}.",
+   "slot": [
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "hooked-on",
+   "theme": "people",
+   "english": "I'm hooked on {}.",
+   "slot": [
+    "food",
+    "thing",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "accustomed-to",
+   "theme": "people",
+   "english": "I'm used to the {}.",
+   "slot": [
+    "food",
+    "place",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "craving",
+   "theme": "people",
+   "english": "I'm craving {}.",
+   "slot": [
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "afraid-to",
+   "theme": "people",
+   "english": "I'm afraid to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "afraid-ill",
+   "theme": "people",
+   "english": "I'm afraid I'll {}.",
+   "slot": [
+    "task",
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "too-lazy",
+   "theme": "people",
+   "english": "I'm too lazy to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "glad-to",
+   "theme": "people",
+   "english": "I'm glad I got to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "thanks-for",
+   "theme": "people",
+   "english": "Thank you for {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "feel",
+   "theme": "people",
+   "english": "I feel {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "very",
+   "theme": "people",
+   "english": "I'm very {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "a-little",
+   "theme": "people",
+   "english": "I'm a little {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "not-feeling",
+   "theme": "people",
+   "english": "I'm not {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "no-longer",
+   "theme": "people",
+   "english": "I'm not {} anymore.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "starting-to",
+   "theme": "people",
+   "english": "I'm starting to feel {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "you-look",
+   "theme": "people",
+   "english": "You look {}.",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "are-you",
+   "theme": "people",
+   "english": "Are you {}?",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "still-feeling",
+   "theme": "people",
+   "english": "Are you still {}?",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "why-are-you",
+   "theme": "people",
+   "english": "Why are you {}?",
+   "slot": [
+    "feeling"
+   ],
+   "kind": "question"
   }
  ],
  "patterns": {
@@ -791,11 +1142,14 @@
    },
    "is-it": {
     "text": "_ไหม",
-    "roman": "_ mǎi"
+    "roman": "_ mǎi",
+    "point": "th.yes_no"
    },
    "not-anymore": {
     "text": "ไม่_แล้ว",
-    "roman": "mâi _ láaeo"
+    "roman": "mâi _ láaeo",
+    "point": "th.already",
+    "later": true
    },
    "visit": {
     "text": "ไปหา_",
@@ -835,11 +1189,14 @@
    },
    "going-to": {
     "text": "จะ_",
-    "roman": "jà _"
+    "roman": "jà _",
+    "point": "th.future"
    },
    "planning": {
     "text": "ว่าจะ_",
-    "roman": "wâa jà _"
+    "roman": "wâa jà _",
+    "point": "th.future",
+    "later": true
    },
    "can": {
     "text": "_ได้",
@@ -847,11 +1204,14 @@
    },
    "need-to": {
     "text": "ต้อง_",
-    "roman": "dtâwng _"
+    "roman": "dtâwng _",
+    "point": "th.must"
    },
    "might": {
     "text": "อาจจะ_",
-    "roman": "àat jà _"
+    "roman": "àat jà _",
+    "point": "th.future",
+    "later": true
    },
    "also": {
     "text": "_เหมือนกัน",
@@ -863,7 +1223,8 @@
    },
    "right-now": {
     "text": "กำลัง_อยู่",
-    "roman": "gam-lang _ yùu"
+    "roman": "gam-lang _ yùu",
+    "point": "th.ongoing"
    },
    "still": {
     "text": "ยัง_อยู่",
@@ -871,15 +1232,18 @@
    },
    "more": {
     "text": "_กว่า",
-    "roman": "_ gwàa"
+    "roman": "_ gwàa",
+    "point": "th.comparison"
    },
    "most": {
     "text": "_ที่สุด",
-    "roman": "_ thîi-sùt"
+    "roman": "_ thîi-sùt",
+    "point": "th.superlative"
    },
    "before": {
     "text": "เคย_",
-    "roman": "khəəi _"
+    "roman": "khəəi _",
+    "point": "th.ever"
    },
    "want-to": {
     "text": "อยาก_",
@@ -896,6 +1260,138 @@
    "add-too": {
     "text": "ขอ_ด้วย",
     "roman": "khǎaw _ dûai"
+   },
+   "have-done": {
+    "text": "_แล้ว",
+    "roman": "_ láaeo",
+    "point": "th.already"
+   },
+   "ever": {
+    "text": "เคย_ไหม",
+    "roman": "khəəi _ mǎi",
+    "point": "th.ever",
+    "later": true
+   },
+   "or-not": {
+    "text": "_หรือเปล่า",
+    "roman": "_ rǔue-plàao",
+    "point": "th.yes_no"
+   },
+   "proud-of": {
+    "text": "ภูมิใจใน_",
+    "roman": "phuum-jai nai _"
+   },
+   "angry-at": {
+    "text": "โกรธ_",
+    "roman": "gròot _"
+   },
+   "jealous-of": {
+    "text": "อิจฉา_",
+    "roman": "ìt-chǎa _"
+   },
+   "trust": {
+    "text": "ไว้ใจ_",
+    "roman": "wái-jai _"
+   },
+   "sorry-for": {
+    "text": "สงสาร_",
+    "roman": "sǒng-sǎan _"
+   },
+   "annoyed-by": {
+    "text": "รำคาญ_",
+    "roman": "ram-khaan _"
+   },
+   "afraid-of": {
+    "text": "กลัว_",
+    "roman": "glua _"
+   },
+   "hate": {
+    "text": "เกลียด_",
+    "roman": "glìat _"
+   },
+   "dont-like": {
+    "text": "ไม่ชอบ_",
+    "roman": "mâi châawp _"
+   },
+   "sick-of": {
+    "text": "เบื่อ_",
+    "roman": "bùea _"
+   },
+   "interested-in": {
+    "text": "สนใจ_",
+    "roman": "sǒn-jai _"
+   },
+   "hooked-on": {
+    "text": "ติด_",
+    "roman": "dtìt _"
+   },
+   "accustomed-to": {
+    "text": "ชินกับ_",
+    "roman": "chin gàp _"
+   },
+   "craving": {
+    "text": "อยากกิน_",
+    "roman": "yàak gin _"
+   },
+   "afraid-to": {
+    "text": "ไม่กล้า_",
+    "roman": "mâi glâa _"
+   },
+   "afraid-ill": {
+    "text": "กลัวจะ_",
+    "roman": "glua jà _"
+   },
+   "too-lazy": {
+    "text": "ขี้เกียจ_",
+    "roman": "khîi-gìat _"
+   },
+   "glad-to": {
+    "text": "ดีใจที่ได้_",
+    "roman": "dii-jai thîi dâai _"
+   },
+   "thanks-for": {
+    "text": "ขอบคุณที่_",
+    "roman": "khàawp-khun thîi _"
+   },
+   "feel": {
+    "text": "รู้สึก_",
+    "roman": "rúu-sùek _"
+   },
+   "very": {
+    "text": "_มาก",
+    "roman": "_ mâak"
+   },
+   "a-little": {
+    "text": "_นิดหน่อย",
+    "roman": "_ nít-nàwi"
+   },
+   "not-feeling": {
+    "text": "ไม่_",
+    "roman": "mâi _"
+   },
+   "no-longer": {
+    "text": "ไม่_แล้ว",
+    "roman": "mâi _ láaeo"
+   },
+   "starting-to": {
+    "text": "เริ่ม_แล้ว",
+    "roman": "rə̂əm _ láaeo"
+   },
+   "you-look": {
+    "text": "ดู_",
+    "roman": "duu _"
+   },
+   "are-you": {
+    "text": "_ไหม",
+    "roman": "_ mǎi"
+   },
+   "still-feeling": {
+    "text": "ยัง_อยู่ไหม",
+    "roman": "yang _ yùu mǎi"
+   },
+   "why-are-you": {
+    "text": "ทำไม_",
+    "roman": "tham-mai _"
    }
   },
   "ja": {
@@ -1176,6 +1672,75 @@
     ],
     "point": "ja.te_iru",
     "later": true
+   },
+   "proud-of": {
+    "text": "_を誇りに思います",
+    "roman": "_をほこりにおもいます"
+   },
+   "angry-at": {
+    "text": "_に怒っています",
+    "roman": "_におこっています"
+   },
+   "jealous-of": {
+    "text": "_がうらやましいです",
+    "roman": "_がうらやましいです"
+   },
+   "trust": {
+    "text": "_を信頼しています",
+    "roman": "_をしんらいしています"
+   },
+   "sorry-for": {
+    "text": "_がかわいそうです",
+    "roman": "_がかわいそうです"
+   },
+   "afraid-of": {
+    "text": "_が怖いです",
+    "roman": "_がこわいです"
+   },
+   "hate": {
+    "text": "_が大嫌いです",
+    "roman": "_がだいきらいです"
+   },
+   "dont-like": {
+    "text": "_が好きではありません",
+    "roman": "_がすきではありません"
+   },
+   "sick-of": {
+    "text": "_に飽きました",
+    "roman": "_にあきました"
+   },
+   "interested-in": {
+    "text": "_に興味があります",
+    "roman": "_にきょうみがあります"
+   },
+   "hooked-on": {
+    "text": "_にはまっています",
+    "roman": "_にはまっています"
+   },
+   "accustomed-to": {
+    "text": "_に慣れています",
+    "roman": "_になれています"
+   },
+   "thanks-for": {
+    "text": "_くれてありがとうございます",
+    "roman": "_くれてありがとうございます",
+    "form": "te-form · plain"
+   },
+   "very": {
+    "text": "とても_です",
+    "roman": "とても_です"
+   },
+   "a-little": {
+    "text": "少し_です",
+    "roman": "すこし_です"
+   },
+   "are-you": {
+    "text": "_ですか",
+    "roman": "_ですか"
+   },
+   "still-feeling": {
+    "text": "まだ_ですか",
+    "roman": "まだ_ですか"
    }
   },
   "es": {
@@ -1198,12 +1763,50 @@
     "text": "Quiero _"
    },
    "should": {
-    "text": "Deberías _"
+    "text": "Deberías _",
+    "point": "es.conditional"
+   },
+   "have-done": {
+    "text": "Ya _",
+    "form": "preterite · yo",
+    "point": "es.preterite"
+   },
+   "didnt-yesterday": {
+    "text": "Ayer no _",
+    "form": "preterite · yo",
+    "point": "es.preterite"
+   },
+   "used-to": {
+    "text": "Antes _",
+    "form": "imperfect · yo",
+    "point": "es.imperfect"
+   },
+   "will-do": {
+    "text": "_",
+    "form": "future · yo",
+    "point": "es.future"
+   },
+   "wont": {
+    "text": "No _",
+    "form": "future · yo",
+    "point": "es.future",
+    "later": true
+   },
+   "would": {
+    "text": "_",
+    "form": "conditional · yo",
+    "point": "es.conditional"
+   },
+   "want-you-to": {
+    "text": "Quiero que _",
+    "form": "present subjunctive · tú",
+    "point": "es.present_subjunctive"
    }
   },
   "fr": {
    "going-to": {
-    "text": "Je vais _"
+    "text": "Je vais _",
+    "point": "fr.near_future"
    },
    "planning": {
     "text": "Je compte _"
@@ -1221,30 +1824,42 @@
     "text": "Je viens de _"
    },
    "want-to": {
-    "text": "Je voudrais _"
+    "text": "Je voudrais _",
+    "point": "fr.conditional"
    },
    "should": {
-    "text": "Tu devrais _"
+    "text": "Tu devrais _",
+    "point": "fr.conditional"
    }
   },
   "de": {
    "going-to": {
-    "text": "Ich werde _"
+    "text": "Ich werde _",
+    "point": "de.future"
    },
    "can": {
-    "text": "Ich kann _"
+    "text": "Ich kann _",
+    "point": "de.modals"
    },
    "need-to": {
-    "text": "Ich muss _"
+    "text": "Ich muss _",
+    "point": "de.modals"
    },
    "might": {
-    "text": "Ich könnte _"
+    "text": "Ich könnte _",
+    "point": "de.subjunctive"
    },
    "want-to": {
-    "text": "Ich möchte _"
+    "text": "Ich möchte _",
+    "point": "de.modals"
    },
    "should": {
-    "text": "Du solltest _"
+    "text": "Du solltest _",
+    "point": "de.modals"
+   },
+   "would": {
+    "text": "Ich würde _",
+    "point": "de.subjunctive"
    }
   },
   "pl": {
@@ -1252,18 +1867,27 @@
     "text": "Zamierzam _"
    },
    "can": {
-    "text": "Mogę _"
+    "text": "Mogę _",
+    "point": "pl.modals"
    },
    "need-to": {
-    "text": "Muszę _"
+    "text": "Muszę _",
+    "point": "pl.modals"
    },
    "want-to": {
-    "text": "Chcę _"
+    "text": "Chcę _",
+    "point": "pl.modals"
+   },
+   "he-has": {
+    "text": "On już _",
+    "form": "past · on",
+    "point": "pl.past"
    }
   },
   "nb": {
    "going-to": {
-    "text": "Jeg skal _"
+    "text": "Jeg skal _",
+    "point": "nb.future"
    },
    "can": {
     "text": "Jeg kan _"

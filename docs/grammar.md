@@ -211,9 +211,19 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    - **A card's sentences are kept as drill answers too** (`cardAnswers`, kind `card`, once a study
      day), so Read & Listen's rotation and the Know it suggestion go on counting how a point's
      practice goes. Never the rating.
-   - **Japanese has seven points so far** (ます, the past, てください, たい, ている, the volitional,
-     てしまう). A point gets a card when a pattern names it; nothing else is needed. Conditionals,
-     the causative and keigo have none: one slot doesn't make a sentence of them.
+   - **28 of the catalog's 83 points have a card** (2 December 2026). Japanese 7 (ます, the past,
+     てください, たい, ている, the volitional, てしまう), Thai 8 (all but เพราะ and ถ้า, which
+     take two clauses), Spanish 5 (preterite, imperfect, future, conditional, present subjunctive,
+     each from the verb's Forms field: `form: 'preterite · yo'`), German 3 (modals, future,
+     subjunctive II), French 2 (near future, conditional), Polish 2 (the past, said of "he" so the
+     form doesn't turn on the speaker's gender, and modals), Norwegian 1 (future). A point gets a
+     card when a pattern names it; nothing else is needed.
+   - **What has none, and why.** A point that needs two clauses or two words (conditionals, the
+     causative, เพราะ, German verb-last). A compound tense or a participle the Forms field doesn't
+     list (Spanish and German perfects, the progressive, every French and Norwegian tense). A
+     choice no slot shows (Polish and Russian aspect, and their future with będę or буду, which
+     takes only an imperfective verb). The cases, which Which case's own skill cards drill.
+     Russian and Greek, which have no patterns of the app's at all.
 
 ## Case and aspect
 

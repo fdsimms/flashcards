@@ -84,9 +84,13 @@ CATEGORIES = (
     "quality",
     "time",
     "task",
+    "feeling",
     "none",
 )
 
+
+# What an adjective can be: the two kinds a frame takes an adjective for, or none.
+ADJECTIVE_CATEGORIES = ("quality", "feeling", "none")
 
 _NO = "an empty string"
 
@@ -361,7 +365,8 @@ classifier, numeral, interjection, phrase
 verb a request can start with: wait, open, check), "person" (someone you can miss, visit or worry \
 about: a mother, a friend, a doctor), "quality" (an adjective that can describe a thing: hot, \
 expensive, red), "time" (a unit of time: a year, a week, an hour, a time as in "last time"), \
-"task" (a verb for something you do and finish: eat, pay, order, arrive, check in). "none" when no \
+"task" (a verb for something you do and finish: eat, pay, order, arrive, check in), "feeling" (an \
+adjective for how a person feels: tired, happy, hungry, nervous). "none" when no \
 sentence of that kind takes it (an abstract noun, a rare verb, a \
 name) and for every other part of speech
 - notes: one short line of what helps remember or use the entry: how it differs from a near word, a \
@@ -663,9 +668,9 @@ def category_of(raw: dict[str, Any]) -> str:
     if value not in CATEGORIES:
         return ""
     if part == "adjective":
-        return value if value in ("quality", "none") else ""
+        return value if value in ADJECTIVE_CATEGORIES else ""
     if part in ("noun", "verb"):
-        return "" if value == "quality" else value
+        return "" if value in ("quality", "feeling") else value
     return ""
 
 
