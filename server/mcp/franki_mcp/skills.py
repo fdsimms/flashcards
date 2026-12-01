@@ -205,7 +205,8 @@ def frame_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]
     """A language's Sentence frames groups, a theme each, with the cards the app's `skillDrafts` writes for them: one per frame the
     language says, titled as `framesSteps` titles it (the slot and its article as ___, or only the slot where an earlier frame has
     that title), and suspended, since a frame's card waits for five words of its kind (Franki's Review releases it). The learner's
-    frames are `learner` (frames.saved_frames)."""
+    frames are `learner` (frames.saved_frames). A grammar point's cards are not built here: they are among the catalog's own groups
+    (`grammar`), since only the app's patterns name a point."""
     name = CATALOG["languages"][language]["name"]
     taken: set[str] = set()
     notes: dict[str, list[dict[str, Any]]] = {}
@@ -214,6 +215,10 @@ def frame_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]
         bare = _ENGLISH_SLOT.sub(lambda _: SLOT_MARK, english, count=1)
         title = english.replace("{}", SLOT_MARK, 1) if bare in taken else bare
         taken.add(title)
+        # A frame a grammar point's card asks (the app's `frameStepPoint`) gets no card of its own. Its title still counts as
+        # taken, as it does in the app, so the frames after it are titled the same in both.
+        if p.get("point"):
+            continue
         roman = p.get("roman")
         values = {
             "language": _esc(name),
@@ -473,8 +478,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     async def skill_cards(deck: str = "") -> dict[str, Any]:
         """Franki's skill cards for a language deck: drills for telling the time, numbers, dates and money
         (a ladder of steps, each a card that Franki's Review turns into a short drill), a card each for
-        Thai's consonant classes and vowel length, classifiers or counters, and which case follows a
-        preposition. Says for each deck its three settings (`on`: the master switch, off means every skill
+        Thai's consonant classes and vowel length, classifiers or counters, which case follows a
+        preposition, and a card per grammar point where the language has them (Japanese: a lesson the first time, then four short
+        sentences to say with the deck's own words, spaced by FSRS like a word). Says for each deck its three settings (`on`: the master switch, off means every skill
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),
         and how many cards each skill still `missing`, and how many `words_missing` (the words the drills
         are said in, such as months, weekdays and Norwegian's day ordinals: the server adds them to the deck too, tagged skill::words, and Franki

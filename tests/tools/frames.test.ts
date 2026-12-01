@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_THEMES } from '../../src/tools/frames';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
-import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, type FrameFiller } from '../../src/tools/frames';
+import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
 const BANK = filler('1', 'ธนาคาร', 'thá-naa-khaan', 'bank', 'place');
@@ -45,8 +45,11 @@ describe('every language', () => {
       }
     });
   }
-  it('Thai says every shared frame', () => {
-    expect(framesIn('th').map((s) => s.frame.id)).toEqual(FRAMES.map((f) => f.id));
+  it('Thai says every shared frame (the ones written only for a grammar point\'s card aside)', () => {
+    const pointOnly = pointOnlyFrameIds();
+    expect(pointOnly).toContain('not-want-to');
+    expect(pointOnly).not.toContain('want-to');
+    expect(framesIn('th').map((s) => s.frame.id)).toEqual(FRAMES.map((f) => f.id).filter((id) => !pointOnly.includes(id)));
   });
 });
 
@@ -299,6 +302,18 @@ describe('the Grammar words frames', () => {
     expect(frameView('ja', { frame: 'planning', filler: eat })?.text).toBe('食べるつもりです');
   });
 
+  it('makes the negative and past of たい from the form the note has', () => {
+    const wanted = new Set(['desire · negative', 'desire · past']);
+    const forms = withDerivedForms({ 'desire · plain': { text: '食べたい', roman: 'たべたい' } }, wanted);
+    expect(forms?.['desire · negative']).toEqual({ text: '食べたくない', roman: 'たべたくない' });
+    expect(forms?.['desire · past']).toEqual({ text: '食べたかった', roman: 'たべたかった' });
+    const eat = word('1', '食べる', 'to eat', 'action', forms);
+    expect(frameView('ja', { frame: 'not-want-to', filler: eat })).toMatchObject({ english: "I don't want to eat.", text: '食べたくないです' });
+    expect(frameView('ja', { frame: 'wanted-to', filler: eat })).toMatchObject({ english: 'I wanted to eat.', text: '食べたかったです' });
+    // Nothing is made up for a word without the form, or one a caller didn't ask for.
+    expect(withDerivedForms({ 'te-form · plain': { text: '食べて' } }, wanted)).toEqual({ 'te-form · plain': { text: '食べて' } });
+    expect(withDerivedForms({ 'desire · plain': { text: '食べたい' } }, new Set())).toEqual({ 'desire · plain': { text: '食べたい' } });
+  });
   it('offers a pattern only the words that have the form it asks for', () => {
     const plain = word('1', '食べる', 'to eat', 'action');
     const withTe = word('2', '見る', 'to see', 'action', { 'te-form · plain': { text: '見て', roman: 'みて' } });

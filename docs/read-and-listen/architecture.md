@@ -511,11 +511,12 @@ top of Today (`TodayPlanCard.tsx`, `useTodayPlan.ts`; the planning in `src/tools
 things for the day, in one language, sized to the time set (Settings, Today's plan: 15, 30, 45 or 60
 minutes, 30 by default). **Since 30 November 2026 it is Today's one list** (the owner's choice from a
 mock, after an audit found four places on Today each saying what to do): Daily extras, the cram's own
-card and the grammar strip were folded into it, below.
+card and the grammar strip were folded into it, below. (Grammar left the plan on 1 December 2026: a
+point is a card in Review now, docs/grammar.md, step 8.)
 
-- **Reviews first, then a cram's step, new words, one thing to take in, one to produce, and grammar due.**
-  When reviews would fill the time, new words and the rest wait, but a cram's step and the grammar points
-  due are kept, since they're due like reviews. Taking in is a shelf text nearest 95% known, a video or
+- **Reviews first, then a cram's step, new words, one thing to take in, and one to produce.**
+  When reviews would fill the time, new words and the rest wait, but a cram's step is kept, since it's
+  due like reviews. Taking in is a shelf text nearest 95% known, a video or
   podcast on the Your texts row, or a Your words lesson; producing is the drill missed most in the
   language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
@@ -527,8 +528,6 @@ card and the grammar strip were folded into it, below.
   That cram has no card of its own on Today (`CramCards`' `exceptId`); a cram in another language, or
   any cram with the plan off, keeps its card. A cram started during the day makes the plan again
   (`SavedPlan.cram`).
-- **Grammar due is an item**: the points due today in the language (`useGrammarDueState`), opening
-  Practice, Grammar, done once none are left. Other languages' points are in Practice, Grammar.
 - **One language a day:** the one with the most due, then new, among the decks Read & Listen knows the
   language of, or always one chosen. Without Read & Listen's deck settings there's no plan.
 - **Kept for the day once made** (`SavedPlan`), so done items stay listed, and made again for a new

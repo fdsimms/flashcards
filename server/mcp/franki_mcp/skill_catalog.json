@@ -150,6 +150,19 @@
   "frames-ja-want-to",
   "frames-ja-should",
   "frames-ja-please-do",
+  "frames-ja-will-do",
+  "frames-ja-wont",
+  "frames-ja-did-not",
+  "frames-ja-have-done",
+  "frames-ja-didnt-yesterday",
+  "frames-ja-not-want-to",
+  "frames-ja-wanted-to",
+  "frames-ja-was-doing",
+  "frames-ja-not-right-now",
+  "frames-ja-lets",
+  "frames-ja-shall-we",
+  "frames-ja-finished-doing",
+  "frames-ja-by-mistake",
   "frames-ja-proud-of",
   "frames-ja-angry-at",
   "frames-ja-jealous-of",
@@ -196,7 +209,14 @@
   "frames-nb-can",
   "frames-nb-need-to",
   "frames-nb-want-to",
-  "frames-nb-should"
+  "frames-nb-should",
+  "grammar-ja.masu",
+  "grammar-ja.past",
+  "grammar-ja.te_kudasai",
+  "grammar-ja.tai",
+  "grammar-ja.te_iru",
+  "grammar-ja.volitional",
+  "grammar-ja.te_shimau"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -12964,6 +12984,83 @@
         "skill::lang::ja"
        ],
        "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Grammar: Polite ます form</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>自分で___</b> (じぶんで___)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.masu",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>もう___</b> (もう___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.past",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: てください</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.te_kudasai",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: Want to (たい)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___です</b> (___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.tai",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: ている</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___います</b> (___います)</div><div><b>まだ___います</b> (まだ___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.te_iru",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: Let's (volitional)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___</b> (___)</div><div><b>___か</b> (___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.volitional",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Grammar: てしまう</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___しまいました</b> (___しまいました)</div><div><b>___しまいました</b> (___しまいました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-ja.te_shimau",
+        "skill::lang::ja"
+       ],
+       "suspended": true
       }
      ],
      "words": []

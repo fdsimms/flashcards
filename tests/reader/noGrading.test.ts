@@ -34,9 +34,9 @@ const EXEMPT: Record<string, string[]> = {
   // (useHearingAudio: the phone's voice settings, when a word has no recording).
   // The tools' own logic is held to the rule by tests/tools/noGrading.test.ts.
   'Practice, voices and speaking, which import only the Repo type': [
-    'src/ui/FormsDrill.tsx', 'src/ui/FormsPractice.tsx', 'src/ui/Practice.tsx', 'src/ui/SpeakingSettings.tsx',
+    'src/ui/FormsDrill.tsx', 'src/ui/FormsPractice.tsx', 'src/ui/SpeakingSettings.tsx',
     'src/ui/Voices.tsx', 'src/ui/tools/GrammarDrill.tsx', 'src/ui/tools/ToolScreen.tsx', 'src/ui/tools/index.tsx',
-    'src/ui/useGrammarDue.ts', 'src/ui/usePhoneSpeech.ts', 'src/ui/useWordAudio.ts', 'src/ui/tools/useHearingAudio.ts',
+    'src/ui/usePhoneSpeech.ts', 'src/ui/useWordAudio.ts', 'src/ui/tools/useHearingAudio.ts',
   ],
   // A cram's Listen row and its Add (src/core/cram.ts) use Read & Listen for an audio lesson from the
   // cram's words and to find a word to make a card for (CramMakeCards for every word jotted down in

@@ -14,7 +14,6 @@ const KIND_LABELS: Record<ChoiceKind, string> = {
   drill: 'A drill from what you missed',
   speak: 'A Situations scene',
   write: 'A journal entry',
-  grammar: 'Grammar points due',
 };
 
 /**

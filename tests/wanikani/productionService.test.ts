@@ -79,6 +79,14 @@ describe('making production notes', () => {
     expect(await makeProductionNotes(deps, { deck: DECK, maxLevel: 60, made: new Set(), now: NOW })).toEqual({ made: [12345], waiting: 0 });
   });
 
+  it('skips a word whose Entry another note has, remembers it, and still makes the rest', async () => {
+    const { deps, store } = setup();
+    await store.upsertNotesAndCards([{ id: 'own-1', deck: DECK, model: 'Omnilanguage', fields: { Entry: '大人', Meaning: 'adult' }, tags: [] }], []);
+    const result = await makeProductionNotes(deps, { deck: DECK, maxLevel: 60, made: new Set(), now: NOW });
+    expect(result).toEqual({ made: [2467, 9001], waiting: 0, skipped: ['大人'] });
+    expect((await store.listNotes()).map((n) => n.fields.Entry).sort()).toEqual(['ジュース', '大人']);
+  });
+
   it('works in batches', async () => {
     const ids = Array.from({ length: PRODUCTION_BATCH + 3 }, (_, i) => 100000 + i);
     const { deps } = setup({ passed: ids });

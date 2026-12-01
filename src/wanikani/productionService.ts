@@ -1,4 +1,4 @@
-import { NoteRefused, saveNote, type NoteStore } from '../anki/noteService';
+import { DuplicateNote, NoteRefused, saveNote, type NoteStore } from '../anki/noteService';
 import { sha1Hex } from '../anki/sha1';
 import type { WaniKaniApi } from './api';
 import { audioFileName, audioFor, NOTE_TYPE, productionFields, productionNeeded, productionTags, sensesAsked, type Senses } from './production';
@@ -36,6 +36,8 @@ export interface ProductionResult {
   waiting: number;
   /** Why notes couldn't be made at all (the deck isn't there), to show in WaniKani's settings. */
   refused?: string;
+  /** Words left without a note because another note already has the same Entry, to say so in settings. */
+  skipped?: string[];
 }
 
 export async function makeProductionNotes(
@@ -50,6 +52,7 @@ export async function makeProductionNotes(
   const subjects = new Map((await deps.api.subjects(batch.map((a) => a.subjectId))).map((s) => [s.id, s]));
   const senses = await sortSenses(deps, [...subjects.values()].filter((s) => !s.hidden));
   const made: number[] = [];
+  const skipped: string[] = [];
   for (const a of batch) {
     const subject = subjects.get(a.subjectId);
     // Hidden by WaniKani, or with nothing to write: remembered, so it isn't asked for again.
@@ -77,13 +80,20 @@ export async function makeProductionNotes(
     try {
       await saveNote(deps.store, { deck: opts.deck, model: NOTE_TYPE, fields: productionFields(subject, audioFile, senses.get(subject.id)), tags: productionTags(subject.id) }, opts.now);
     } catch (e) {
-      if (e instanceof NoteRefused) return { made, waiting: all.length - made.length, refused: e.message };
+      // A word whose Entry another note already has is skipped and remembered, so one such word
+      // doesn't stop every word behind it (and isn't asked for again at each run).
+      if (e instanceof DuplicateNote) {
+        made.push(subject.id);
+        skipped.push(subject.characters);
+        continue;
+      }
+      if (e instanceof NoteRefused) return { made, waiting: all.length - made.length, refused: e.message, ...(skipped.length ? { skipped } : {}) };
       throw e;
     }
     if (audioFile && sha1 && (await deps.media.recorded(audioFile)) !== sha1) await deps.media.setPending(audioFile, sha1);
     made.push(subject.id);
   }
-  return { made, waiting: all.length - made.length };
+  return { made, waiting: all.length - made.length, ...(skipped.length ? { skipped } : {}) };
 }
 
 /** The senses of the words that have more than one, or none at all when the server can't say. */

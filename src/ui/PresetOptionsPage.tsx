@@ -118,7 +118,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
             )}
           </Card>
           <Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own (This deck only) keeps them.' : ''}</Help>
-          {group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
+          {group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} presetId={preset.presetId} presetName={preset.presetName} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
         </ScrollView>
       )}
     </Screen>

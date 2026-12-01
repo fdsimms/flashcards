@@ -66,7 +66,7 @@ export interface WaniKaniState {
   /** The deck production cards go in: the one chosen, or the Japanese deck. */
   productionDeck?: string;
   /** Production notes: how many words still wait for one, and why none could be made. */
-  production: { waiting: number; refused?: string };
+  production: { waiting: number; refused?: string; skipped?: string[] };
   /** WaniKani couldn't be reached and the offline copy is standing in for it. */
   offline: boolean;
   /** The offline copy as it stands now (answers since removed), or null when none has been made. */
@@ -105,7 +105,7 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
   const [problem, setProblem] = useState<WaniKaniProblem | null>(null);
   const [srs, setSrs] = useState<Map<number, SrsSystem>>(DEFAULT_SRS);
   const [unsent, setUnsent] = useState(0);
-  const [production, setProduction] = useState<{ waiting: number; refused?: string }>({ waiting: 0 });
+  const [production, setProduction] = useState<{ waiting: number; refused?: string; skipped?: string[] }>({ waiting: 0 });
   const [decks, setDecks] = useState<string[]>([]);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [offline, setOffline] = useState(false);
@@ -242,7 +242,7 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
       }, { deck, maxLevel, made: stored.current.made });
       for (const id of result.made) stored.current.made.add(id);
       if (result.made.length) persist();
-      setProduction({ waiting: result.waiting, refused: result.refused });
+      setProduction({ waiting: result.waiting, refused: result.refused, skipped: result.skipped?.length ? result.skipped : undefined });
       // More words than one batch: the next refresh makes the next lot, from the same list.
       if (result.waiting && !result.refused) lastProduction.current = 0;
       else backlog.current = null;

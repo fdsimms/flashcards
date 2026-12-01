@@ -1210,26 +1210,6 @@
          "skill::lang::ja"
         ],
         "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: Have you ___ yet?</b></div><div>Say it aloud with three different task words from your deck.</div>",
-        "back": "<div><b>もう___か</b> (もう___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-done-yet",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: Please ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-please-do",
-         "skill::lang::ja"
-        ],
-        "suspended": true
        }
       ],
       "words": []
@@ -1483,16 +1463,6 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Don't ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___でください</b> (___でください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-dont",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>___つもりです</b> (___つもりです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -1533,51 +1503,11 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: I'll ___ it myself.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>自分で___</b> (じぶんで___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-myself",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I'm ___ right now.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___います</b> (___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-right-now",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I'm still ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>まだ___います</b> (まだ___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-still",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: I've ___ before.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>___ことがあります</b> (___ことがあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-ja-before",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___です</b> (___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-want-to",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -3042,26 +2972,6 @@
          "skill::lang::ja"
         ],
         "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: Have you ___ yet?</b></div><div>Say it aloud with three different task words from your deck.</div>",
-        "back": "<div><b>もう___か</b> (もう___か)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-done-yet",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: Please ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___ください</b> (___ください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-please-do",
-         "skill::lang::ja"
-        ],
-        "suspended": true
        }
       ],
       "words": []
@@ -3315,16 +3225,6 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: Don't ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___でください</b> (___でください)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-dont",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>___つもりです</b> (___つもりです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -3365,51 +3265,11 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Japanese · Sentence frames: I'll ___ it myself.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>自分で___</b> (じぶんで___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-myself",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I'm ___ right now.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___います</b> (___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-right-now",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I'm still ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>まだ___います</b> (まだ___います)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-still",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
         "front": "<div><b>Japanese · Sentence frames: I've ___ before.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>___ことがあります</b> (___ことがあります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-ja-before",
-         "skill::lang::ja"
-        ],
-        "suspended": true
-       },
-       {
-        "front": "<div><b>Japanese · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>___です</b> (___です)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::frames-ja-want-to",
          "skill::lang::ja"
         ],
         "suspended": true
