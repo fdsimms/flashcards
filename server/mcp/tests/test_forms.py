@@ -257,6 +257,73 @@ def test_greek_nouns_from_kaikki_have_a_vocative_and_keep_their_accents():
     assert "accusative · plural: δρόμους" in kaikki_lines("greek", "ο δρόμος", "δρόμος")
 
 
+def kaikki_verb_lines(language: str, entry: str, word: str) -> list[str]:
+    lang = forms.TABLES[language]
+    assert lang.kaikki_verbs is not None
+    page = (KAIKKI / f"{word}.jsonl").read_text(encoding="utf-8")
+    return forms.lines_for(lang, entry, {word: forms.kaikki_verb_forms(page, lang.kaikki_verbs[1])})
+
+
+def test_a_french_verb_unimorph_lacks_gets_the_same_lines_from_kaikki():
+    lines = kaikki_verb_lines("french", "manger", "manger")
+    assert len(lines) == forms.rows_in(forms.TABLES["french"]) == 31
+    # The spelling, not the pronunciation the table lists after it, and never the past historic or a compound tense.
+    assert lines[0] == "present · je: mange" and "present · nous: mangeons" in lines
+    assert "imperfect · je: mangeais" in lines and "future · il: mangera" in lines and "conditional · ils: mangeraient" in lines
+    assert "subjunctive · nous: mangions" in lines and lines[-1] == "perfect · participle: mangé"
+    assert not any("mangeai" == line.rsplit(": ", 1)[1] or "avoir" in line for line in lines)
+
+
+def test_a_german_verb_from_kaikki_is_in_main_clause_order():
+    lines = kaikki_verb_lines("german", "nachfragen", "nachfragen")
+    assert len(lines) == 19
+    assert "present · ich: frage nach" in lines and "past · er: fragte nach" in lines
+    # Weak verbs' subjunctive II is tagged rare on the page; it is still the line's form.
+    assert "subjunctive II · wir: fragten nach" in lines and lines[-1] == "perfect · participle: nachgefragt"
+
+
+def test_a_greek_verb_from_kaikki_has_its_particles_and_its_perfect_written_out():
+    lines = kaikki_verb_lines("greek", "διαβάζω", "διαβάζω")
+    assert len(lines) == 36
+    # The usual form, not the rare one listed beside it (διαβάζομε), and the active voice only.
+    assert "present · εμείς: διαβάζουμε" in lines and "past · εγώ: διάβασα" in lines
+    assert "future · εσύ: θα διαβάσεις" in lines and "subjunctive · αυτοί: να διαβάσουν" in lines
+    assert "perfect · εγώ: έχω διαβάσει" in lines and "pluperfect · εμείς: είχαμε διαβάσει" in lines
+    assert not any("διαβάζομαι" in line or "διαβαστ" in line for line in lines)
+
+
+def test_a_greek_verb_with_no_active_voice_takes_its_passive_forms():
+    lines = kaikki_verb_lines("greek", "κοιμάμαι", "κοιμάμαι")
+    assert len(lines) == 36
+    # A cell with two spellings gives the first.
+    assert lines[0] == "present · εγώ: κοιμάμαι" and "past · εγώ: κοιμήθηκα" in lines
+    assert "future · εγώ: θα κοιμηθώ" in lines and "perfect · αυτός: έχει κοιμηθεί" in lines
+
+
+def test_a_norwegian_verb_from_kaikki_takes_the_et_past():
+    assert kaikki_verb_lines("norwegian", "å vente", "vente") == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet"]
+
+
+def test_the_plan_reads_a_verb_unimorph_lacks_from_kaikki_and_leaves_the_rest_not_found(tmp_path):
+    files = Files()
+    u = forms.UniMorph(tmp_path, fetch=files)
+    candidates = [forms.Candidate(1, "manger", "french"), forms.Candidate(2, "inventer de", "french"),
+                  # Spanish has no fallback: nothing is asked for.
+                  forms.Candidate(3, "inventadear", "spanish")]
+    planned = forms.plan(forms.Survey(candidates, {}), u, None)
+    assert [(p.word, len(p.lines)) for p in planned.filled] == [("manger", 31)]
+    assert planned.not_found == ["inventer de", "inventadear"]
+    assert sorted(urllib.parse.unquote(url.rsplit("/", 1)[1]) for url in files.fetched if "kaikki.org" in url) == ["inventer.jsonl", "manger.jsonl"]
+
+
+def test_a_filled_verb_gains_a_group_from_kaikki_when_unimorph_lacks_the_verb(tmp_path):
+    u = forms.UniMorph(tmp_path, fetch=Files())
+    have = frozenset({"present", "past", "future", "subjunctive"})
+    planned = forms.plan(forms.Survey([forms.Candidate(1, "κοιμάμαι", "greek", have=have)], {}), u, None)
+    assert [p.added for p in planned.filled] == [True]
+    assert planned.filled[0].lines[0] == "perfect · εγώ: έχω κοιμηθεί" and len(planned.filled[0].lines) == 12
+
+
 def test_a_table_unimorph_filled_is_not_completed_from_kaikki(tmp_path):
     files = Files()
     survey = forms.Survey([forms.Candidate(1, "собака", "russian", forms.NOUN), forms.Candidate(2, "воздух", "russian", forms.NOUN)], {})

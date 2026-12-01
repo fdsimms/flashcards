@@ -33,8 +33,15 @@ UniMorph is an extract of Wiktionary made years ago, and misses pages Wiktionary
 (Wiktextract, also CC BY-SA), one page per word, kept for `KAIKKI_FRESH` so the daily fill doesn't
 ask again each day. Russian, German and Greek nouns have the same fallback (Russian's stress marks are
 taken off; a table UniMorph filled by half or more is left as UniMorph has it, never completed from
-kaikki). Only nouns: kaikki's Polish verb tables leave out the person (czekam and czekasz
-are both "present, singular"), so a verb's table can't be read from them.
+kaikki).
+
+A verb UniMorph lacks has the same fallback in French, German, Greek and Norwegian (`KAIKKI_VERBS`):
+UniMorph's French has no manger, lire or prendre, and its Greek about a thousand verbs. Each
+language's reader turns the page's conjugation table into the forms UniMorph would have had, so the
+lines come out the same either way. Greek's future, subjunctive, perfect and pluperfect are written
+out as UniMorph writes them (θα γράψω, να γράψω, έχω γράψει, είχα γράψει) from the two forms the page
+gives them by. Not Polish, whose verb tables on kaikki leave out the person (czekam and czekasz are
+both "present, singular"), nor Spanish and Russian, which nothing has asked for yet.
 """
 
 from __future__ import annotations
@@ -132,6 +139,104 @@ GREEK_PERSONS = [("εγώ", "1;SG"), ("εσύ", "2;SG"), ("αυτός", "3;SG"),
 PERFECT = Table("perfect", (Row.of("participle", "V.PTCP;PST"),))
 
 
+Forms = list[tuple[str, frozenset[str]]]  # a word's forms as UniMorph has them: (form, features)
+KAIKKI_PERSONS = {"first-person": "1", "second-person": "2", "third-person": "3"}
+KAIKKI_NUMBERS = {"singular": "SG", "plural": "PL"}
+
+
+def _kaikki_person(tags: set[str]) -> set[str] | None:
+    """A form's person and number as UniMorph's features, when it has one of each."""
+    persons = [v for k, v in KAIKKI_PERSONS.items() if k in tags]
+    numbers = [v for k, v in KAIKKI_NUMBERS.items() if k in tags]
+    return {persons[0], numbers[0]} if len(persons) == 1 and len(numbers) == 1 else None
+
+
+def _kaikki_french(forms: list[tuple[str, set[str]]]) -> Forms:
+    """A French verb's kaikki table as UniMorph's forms: the five tenses the table has, and the past participle."""
+    out: Forms = []
+    for form, tags in forms:
+        if "multiword-construction" in tags or "historic" in tags or "imperative" in tags:
+            continue
+        if tags == {"participle", "past"}:
+            out.append((form, frozenset({"V.PTCP", "PST"})))
+            continue
+        person = _kaikki_person(tags)
+        if person is None:
+            continue
+        if "conditional" in tags:
+            tense = {"COND"}
+        elif "subjunctive" in tags:
+            tense = {"SBJV", "PRS"} if "present" in tags else set()
+        elif "indicative" in tags:
+            tense = {"IND", "PRS"} if "present" in tags else {"IND", "PST", "IPFV"} if "imperfect" in tags else {"IND", "FUT"} if "future" in tags else set()
+        else:
+            tense = set()
+        if tense:
+            out.append((form, frozenset({"V", *tense, *person})))
+    return out
+
+
+def _kaikki_german(forms: list[tuple[str, set[str]]]) -> Forms:
+    """A German verb's kaikki table as UniMorph's forms, in main-clause order (frage nach, not nachfrage)."""
+    out: Forms = []
+    for form, tags in forms:
+        if "multiword-construction" in tags or "subordinate-clause" in tags or "imperative" in tags:
+            continue
+        if tags == {"participle", "past"}:
+            out.append((form, frozenset({"V.PTCP", "PST"})))
+            continue
+        person = _kaikki_person(tags)
+        if person is None:
+            continue
+        tense = ({"IND", "PRS"} if {"indicative", "present"} <= tags else {"IND", "PST"} if {"indicative", "preterite"} <= tags
+                 else {"SBJV", "PST"} if "subjunctive-ii" in tags else set())
+        if tense:
+            out.append((form, frozenset({"V", *tense, *person})))
+    return out
+
+
+def _kaikki_norwegian(forms: list[tuple[str, set[str]]]) -> Forms:
+    """A Norwegian verb's kaikki forms as UniMorph's: one present, its pasts and its past participles."""
+    features = {frozenset({"present"}): frozenset({"V", "IND", "PRS"}), frozenset({"past"}): frozenset({"V", "IND", "PST"}),
+                frozenset({"participle", "past"}): frozenset({"V.PTCP", "PST"})}
+    return [(form, features[frozenset(tags)]) for form, tags in forms if frozenset(tags) in features]
+
+
+GREEK_HAVE = {"1SG": ("έχω", "είχα"), "2SG": ("έχεις", "είχες"), "3SG": ("έχει", "είχε"),
+              "1PL": ("έχουμε", "είχαμε"), "2PL": ("έχετε", "είχατε"), "3PL": ("έχουν", "είχαν")}
+
+
+def _kaikki_greek(forms: list[tuple[str, set[str]]]) -> Forms:
+    """
+    A Greek verb's kaikki table as UniMorph's forms. The active voice, or the passive for a verb with no active
+    (κοιμάμαι, έρχομαι), as UniMorph lists those. The future and subjunctive are θα and να before the dependent
+    form, and the perfect and pluperfect έχω and είχα before the aorist infinitive, which is how UniMorph writes
+    them. A cell with two spellings ("κοιμάμαι - κοιμούμαι") gives its first.
+    """
+    voice = "active" if any("active" in tags for _, tags in forms) else "passive"
+    spoken = [(form.split(" - ")[0].strip(), tags) for form, tags in forms
+              if voice in tags and not tags & {"rare", "informal", "imperative", "participle"} and form != "-"]
+    out: Forms = []
+    for form, tags in spoken:
+        person = _kaikki_person(tags)
+        if person is None or "indicative" not in tags:
+            continue
+        if {"imperfective", "present"} <= tags:
+            out.append((form, frozenset({"V", "IPFV", "PRS", *person})))
+        elif {"perfective", "past"} <= tags:
+            out.append((form, frozenset({"V", "PFV", "PST", *person})))
+        elif {"perfective", "dependent"} <= tags:
+            out.append((f"θα {form}", frozenset({"V", "PFV", "FUT", *person})))
+            out.append((f"να {form}", frozenset({"V", "PFV", "SBJV", *person})))
+    infinitive = next((form for form, tags in spoken if "infinitive-aorist" in tags), "")
+    if infinitive:
+        for key, (have, had) in GREEK_HAVE.items():
+            person = {key[0], key[1:]}
+            out.append((f"{have} {infinitive}", frozenset({"V", "PRF", "PRS", *person})))
+            out.append((f"{had} {infinitive}", frozenset({"V", "PRF", "PST", *person})))
+    return out
+
+
 Transform = Callable[[str, str], str]  # (label, form) -> the form as the line shows it
 
 
@@ -189,6 +294,8 @@ class Language:
     kaikki: str = ""
     # Whether kaikki's forms for it carry stress marks to take off (Russian; Greek's accents are letters).
     kaikki_unstress: bool = False
+    # The language as kaikki.org names it and the reader of its verb tables, for verbs UniMorph lacks; none for no fallback.
+    kaikki_verbs: tuple[str, Callable[[list[tuple[str, set[str]]]], Forms]] | None = None
     # Which of several forms that fit a row equally is written, in file order: the first, unless the language says otherwise.
     prefer: Callable[[list[str]], str] = _first
 
@@ -238,7 +345,8 @@ TABLES: dict[str, Language] = {
         _persons("past", "IND;PST", GERMAN_PERSONS),
         _persons("subjunctive II", "SBJV;PST", GERMAN_PERSONS),
         PERFECT,
-    ), noun_tables=_cases(GERMAN_CASES), determiners=frozenset({"der", "die", "das"}), kaikki="German"),
+    ), noun_tables=_cases(GERMAN_CASES), determiners=frozenset({"der", "die", "das"}), kaikki="German",
+        kaikki_verbs=("German", _kaikki_german)),
     # The past is the aorist (έγραψα), and the future and subjunctive are the ones made from its stem (θα γράψω, να γράψω),
     # written with their θα and να as UniMorph has them. UniMorph has about a thousand Greek verbs.
     "greek": Language("ell", tables=(
@@ -250,7 +358,7 @@ TABLES: dict[str, Language] = {
         _persons("perfect", "PRF;PRS", GREEK_PERSONS),
         _persons("pluperfect", "PRF;PST", GREEK_PERSONS),
     ), noun_tables=_cases(GREEK_CASES), determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
-                      plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek"),
+                      plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek", kaikki_verbs=("Greek", _kaikki_greek)),
     # A reflexive (se laver, s'appeler) isn't looked up without its se: je m'appelle elides, which a pronoun put in front can't do.
     "french": Language("fra", prepositions=frozenset({"à", "de", "en", "sur", "avec", "pour", "contre", "par"}), tables=(
         _persons("present", "IND;PRS", FRENCH_PERSONS),
@@ -259,13 +367,13 @@ TABLES: dict[str, Language] = {
         _persons("conditional", "COND", FRENCH_PERSONS),
         _persons("subjunctive", "SBJV;PRS", FRENCH_PERSONS),
         PERFECT,
-    )),
+    ), kaikki_verbs=("French", _kaikki_french)),
     # A Norwegian verb has one form for every person, so each tense is one line, under jeg.
     "norwegian": Language("nob", lookups=_norwegian_lookups, prefer=_norwegian_prefer, tables=(
         Table("present", (Row.of("jeg", "V;IND;PRS"),)),
         Table("past", (Row.of("jeg", "V;IND;PST"),)),
         PERFECT,
-    )),
+    ), kaikki_verbs=("Norwegian Bokmål", _kaikki_norwegian)),
 }
 # Japanese verbs are conjugated by Read & Listen's server, not read from UniMorph (`japanese_lines`).
 JAPANESE = "japanese"
@@ -408,6 +516,18 @@ class UniMorph:
                 out[word] = found
         return out
 
+    def kaikki_verbs(self, language: Language, words: Iterable[str]) -> dict[str, Forms]:
+        """Each verb's forms from kaikki.org as UniMorph would have them, for the words it has a table for."""
+        out: dict[str, Forms] = {}
+        if language.kaikki_verbs is None:
+            return out
+        name, read = language.kaikki_verbs
+        for word in words:
+            found = kaikki_verb_forms(self._kaikki_page(name, word), read)
+            if found:
+                out[word] = found
+        return out
+
     def _kaikki_page(self, language: str, word: str) -> str:
         """A word's kaikki.org page, from the cache while it's fresh; empty when there's none, or it couldn't be fetched."""
         q = lambda part: urllib.parse.quote(part, safe="")  # noqa: E731
@@ -467,6 +587,28 @@ def kaikki_noun_forms(page: str, unstress: bool = False) -> list[tuple[str, froz
             features = {KAIKKI_FEATURES[t] for t in tags if t in KAIKKI_FEATURES}
             if len(features & KAIKKI_CASES) == 1 and len(features - KAIKKI_CASES) == 1:
                 out.append((form, frozenset({"N", *features})))
+        if len({f for _, f in out}) > len({f for _, f in best}):
+            best = out
+    return best
+
+
+def kaikki_verb_forms(page: str, read: Callable[[list[tuple[str, set[str]]]], Forms]) -> Forms:
+    """
+    The verb on a kaikki.org page with the fullest table, as `read` (a language's reader) turns its forms into
+    UniMorph's, in the table's order. The fullest, as a page can hold several verbs spelled alike (the first of
+    them, when they tie). A pronunciation listed among the forms (French's mɑ̃ʒ beside mange) follows the
+    spelling it belongs to, so the first form of a row is the one written.
+    """
+    best: Forms = []
+    for line in page.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or entry.get("pos") != "verb":
+            continue
+        forms = [(str(f.get("form", "")).strip(), set(f.get("tags") or [])) for f in entry.get("forms", []) if isinstance(f, dict)]
+        out = read([(form, tags) for form, tags in forms if form])
         if len({f for _, f in out}) > len({f for _, f in best}):
             best = out
     return best
@@ -647,6 +789,12 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         lines = {c.note_id: (added_lines(language, c.word, found, c.have) if c.have else lines_for(language, c.word, found)) if c.pos == VERB
                  else noun_lines_for(language, c.word, found_nouns, plurals)
                  for c in cs}
+        # Verbs UniMorph lacks, from kaikki.org, read into the same forms so the lines come out the same.
+        lacking = [c for c in verbs if not lines[c.note_id]]
+        if lacking and language.kaikki_verbs:
+            pages = unimorph.kaikki_verbs(language, {lemma for c in lacking for lemma in lemmas_for(language, c.word)})
+            for c in lacking:
+                lines[c.note_id] = added_lines(language, c.word, pages, c.have) if c.have else lines_for(language, c.word, pages)
         # Nouns UniMorph lacks, from kaikki.org: a plural Entry as the word itself (drzwi's page is its plural).
         missing = [c for c in cs if c.pos == NOUN and not lines[c.note_id]]
         if missing and language.kaikki:
@@ -782,7 +930,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         written: show the user the lines first. A line already in a field is never changed. A verb filled before its
         language's table gained a tense (Spanish's participle and gerund, Greek's perfect) gets that tense's lines added
         after the ones it has (`added`), as long as the field still holds most of its table.
-        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org. Words neither has come back in not_found and are left empty. Fill those only if
+        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are French, German, Greek and Norwegian verbs. Words neither has come back in not_found and are left empty. Fill those only if
         the user asks: write the Forms field with update_notes in exactly the same lines (the same
         tenses and labels as the filled ones, `table` gives them), and add the tag forms-unverified."""
         if not 1 <= limit <= MAX_PER_CALL:

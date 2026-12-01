@@ -6,3 +6,7 @@ does. Wiktionary's text is under CC BY-SA (https://creativecommons.org/licenses/
 Russian, German and Greek pages (тьма, воздух, Haus, χώρα, παιδί, δρόμος) come from the same extracts, cut down the same
 way. The Russian ones keep what the real pages hold that the code has to skip: stress marks, a romanized twin of each form
 (marked with a diamond), a block of dated spellings, and a partitive.
+
+The verb pages (manger, nachfragen, διαβάζω, κοιμάμαι, vente) are for verbs UniMorph lacks, cut down the same way. They keep
+what the code has to skip or choose between: French's pronunciations among the forms and its compound tenses, German's
+subordinate-clause order, Greek's rare spellings, passive voice and two-spelling cells, Norwegian's two pasts.
