@@ -35,7 +35,7 @@ ask again each day. Russian, German and Greek nouns have the same fallback (Russ
 taken off; a table UniMorph filled by half or more is left as UniMorph has it, never completed from
 kaikki).
 
-A verb UniMorph lacks has the same fallback in French, German, Greek and Norwegian (`KAIKKI_VERBS`):
+A verb UniMorph lacks has the same fallback in French, German, Greek and Norwegian (`Language.kaikki_verbs`):
 UniMorph's French has no manger, lire or prendre, and its Greek about a thousand verbs. Each
 language's reader turns the page's conjugation table into the forms UniMorph would have had, so the
 lines come out the same either way. Greek's future, subjunctive, perfect and pluperfect are written
