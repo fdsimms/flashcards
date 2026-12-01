@@ -10,7 +10,7 @@ import { hasSlow } from '../../reader/prefs';
 import { withTimes } from '../../reader/spoken';
 import { prefs, savePrefs } from '../../reader/storage';
 import { beginListening, NO_CONTROLS, setListeningLoop, type ListeningControls } from '../listeningActivity';
-import { IDLE_MODE, LISTENING_MODE } from '../listeningAudio';
+import { idleMode, LISTENING_MODE } from '../listeningAudio';
 import { LOOP_BREAK_SOURCE } from '../loopBreak';
 import { useSelfRecording } from '../useSelfRecording';
 import { useOutputWake } from '../useOutputWake';
@@ -104,7 +104,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
         return;
       }
       playerHost.release();
-      setAudioModeAsync(IDLE_MODE).catch(() => undefined);
+      setAudioModeAsync(idleMode()).catch(() => undefined);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- reads the latest values from `carryOn` as it closes
 

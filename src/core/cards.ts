@@ -240,9 +240,12 @@ export function canRecordYourself(card: RenderedCard): boolean {
  * What plays by itself when a card comes up (`revealed` false) or its answer is shown (true).
  * Showing the answer plays the word: the recording, else the phone's voice. A card that shows the
  * word on its front (`frontShowsWord`) is quiet until then; any other card with no recording
- * speaks its front text with the phone's voice, as before.
+ * speaks its front text with the phone's voice, as before. Nothing plays by itself when the card's
+ * preset has "Play audio on its own" off (`presetAutoplay`, Anki's `disable_autoplay` inverted):
+ * the play button still plays `playbackFor`, as a template card's play buttons do.
  */
-export function autoplayFor(card: RenderedCard, revealed: boolean): Playback | undefined {
+export function autoplayFor(card: RenderedCard, revealed: boolean, presetAutoplay: boolean): Playback | undefined {
+  if (!presetAutoplay) return undefined;
   if (!revealed) {
     if (card.frontShowsWord) return undefined;
     // A card with a recording that belongs to its back stays quiet until the answer, as in Anki.

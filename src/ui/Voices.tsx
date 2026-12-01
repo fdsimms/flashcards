@@ -8,6 +8,7 @@ import {
   type DeckLanguage, type PhoneVoice, type VoiceChoice, type VoiceSettings,
 } from '../core/voices';
 import { failureText } from '../core/failure';
+import { WARN_ABOVE_CHOICES } from '../core/volumeWarning';
 import { RECORDING_RATE } from '../core/recording';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -15,13 +16,17 @@ import type { Api } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { searchVoices } from '../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from './AzureVoices';
-import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments } from './kit';
+import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from './kit';
 import { NativeRecordingsSetting } from './NativeRecordingsSetting';
+import { saveSoundPrefs, useSoundPrefs } from './soundPrefs';
 import { space, readable } from './theme';
 import { stopSpeechIfRunning } from './usePhoneSpeech';
 
 /** The speed choice with no `rate` saved: the language's own, else every language's, else the card's default. */
 const AUTO_SPEED = 0;
+/** Segments takes numbers, so the warning's Off (null) is 0 here; no level is 0. */
+const WARN_OFF = 0;
+const WARN_OPTIONS = WARN_ABOVE_CHOICES.map((c) => ({ ...c, value: c.value ?? WARN_OFF }));
 const SPEED_OPTIONS = [{ value: AUTO_SPEED, label: 'Auto', accessibilityLabel: 'Automatic speed' }, ...VOICE_RATES.map((r) => ({ value: r, label: `${r.toFixed(1)}×`, accessibilityLabel: `Speed ${r}` }))];
 
 const DOWNLOAD_HELP =
@@ -109,9 +114,25 @@ function summary(lang: DeckLanguage, voices: PhoneVoice[], settings: VoiceSettin
 /** Settings > Voices: each language the decks are read aloud in, with its voice and speed. */
 export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (key: string) => void }) {
   const { languages, voices, settings, choose, error, retry } = useVoiceChoices(repo);
+  const sound = useSoundPrefs();
   return (
     <Screen title="Voices">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        <Section
+          footer={<Help>When your iPhone is in Silent Mode, cards and play buttons make no sound, including the iPhone voice. Read & Listen still plays. To set listening cards aside too, turn on Quiet mode in Review.</Help>}
+        >
+          <Group>
+            <SwitchRow first label="Mute in Silent Mode" value={sound.muteInSilentMode} onValueChange={(on) => saveSoundPrefs({ muteInSilentMode: on })} />
+          </Group>
+        </Section>
+        <Section
+          title="Warn when the volume is above"
+          footer={<Help>When a card is about to play through the iPhone's speaker louder than this, Review says so and waits to play it until you turn the volume down or close the warning. Not with headphones.</Help>}
+        >
+          <Group>
+            <Segments<number> options={WARN_OPTIONS} value={sound.warnAbove ?? WARN_OFF} onChange={(v) => saveSoundPrefs({ warnAbove: v === WARN_OFF ? null : v })} />
+          </Group>
+        </Section>
         {languages?.length ? (
           <Section
             title="Speed"

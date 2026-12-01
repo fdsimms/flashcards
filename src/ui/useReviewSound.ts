@@ -7,13 +7,13 @@ import type { TtsTag } from '../core/tts';
 import type { Card, RenderedCard } from '../core/types';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
+import { idleMode } from './listeningAudio';
+import { useSoundPrefs } from './soundPrefs';
 import { useSelfRecording } from './useSelfRecording';
 import { useOutputWake } from './useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
 import { trackPlayer } from './useSoundingButton';
 
-/** The audio mode Review plays in (useSilentSwitchAudio's), put back after Record yourself records. */
-const AUDIO_MODE = { playsInSilentMode: true };
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;
 
@@ -46,7 +46,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   // Record yourself: a take of your own voice for this card, played back next to its recording.
   // Compare plays the card's recording before the take, so it's offered only with that file here.
   const recordingUri = useMemo(() => (rendered?.audioFile ? mediaFileUri(rendered.audioFile) : undefined), [rendered?.audioFile]);
-  const self = useSelfRecording(current?.id ?? null, AUDIO_MODE, {
+  const self = useSelfRecording(current?.id ?? null, idleMode(), {
     onBeforeAudio: () => {
       void stopSpeechIfRunning();
       player.current?.pause();
@@ -55,9 +55,18 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   });
   // Coming back to the app after an interruption (a notification's sound, a call) starts the audio session again.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') setAudioModeAsync(AUDIO_MODE).catch(() => undefined); });
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') setAudioModeAsync(idleMode()).catch(() => undefined); });
     return () => sub.remove();
   }, []);
+  // Review plays in the app's idle session (`idleMode`), set again when Mute in Silent Mode is turned on or off,
+  // and as Review opens while it's on: a card page's sounds play in whatever session was set last (the reader's
+  // plays in Silent Mode), since only the native player and the iPhone voice set it before each sound.
+  const muteInSilent = useSoundPrefs().muteInSilentMode;
+  const muteSeen = useRef(false);
+  useEffect(() => {
+    if (muteInSilent || muteSeen.current) setAudioModeAsync(idleMode()).catch(() => undefined);
+    muteSeen.current = true;
+  }, [muteInSilent]);
   // Only the latest request plays: one that was waiting on the voice to stop must not speak over, or after, a newer one.
   const speakSeq = useRef(0);
   const speak = useCallback(
@@ -68,7 +77,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       await stopSpeechIfRunning();
       // A notification, call or alarm can end the app's audio session, and nothing starts it again: set the mode
       // each time so the voice and the player are never left on a dead one.
-      await setAudioModeAsync(AUDIO_MODE).catch(() => undefined);
+      await setAudioModeAsync(idleMode()).catch(() => undefined);
       if (mine !== speakSeq.current) return;
       phoneSpeech.cancelPending();
       player.current?.pause();
@@ -97,7 +106,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
             untrackPlayer.current?.(); untrackPlayer.current = null;
             try { p.remove(); } catch { /* released */ }
             player.current = null;
-            setAudioModeAsync(AUDIO_MODE).catch(() => undefined).then(() => { if (mine === speakSeq.current) start(retries - 1); });
+            setAudioModeAsync(idleMode()).catch(() => undefined).then(() => { if (mine === speakSeq.current) start(retries - 1); });
           }, RECORDING_START_WAIT_MS);
         };
         start(2);
