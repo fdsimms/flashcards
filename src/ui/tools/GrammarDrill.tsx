@@ -124,7 +124,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
               </Text>
             ))}
           </Card>
-          <Help>Grammar points you got mostly right come back later than last time. The rest come back tomorrow. These answers don't change your cards.</Help>
+          <Help>These answers don't change your cards.</Help>
           {note ? <Help>{note}</Help> : null}
         </ScrollView>
       </Screen>

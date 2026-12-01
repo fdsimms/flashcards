@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { useDeckDrag } from './DeckDrag';
+import { FsrsReadyBanners } from './FsrsReadyBanner';
 import { haptic } from './haptics';
 import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
@@ -193,6 +194,7 @@ export function DeckList(props: {
           {props.loadProblem ? (
             <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
           ) : null}
+          {editing ? null : <FsrsReadyBanners />}
           {props.extra?.node}
           {groups.length === 0 ? (props.loaded === false ? <Loading /> : (
             <NoDecksCard onImport={props.onImport} />

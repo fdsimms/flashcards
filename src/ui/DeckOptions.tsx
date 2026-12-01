@@ -205,7 +205,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
             {hasPreset ? <NavRow first label="Anki options" detail="Daily limits, learning steps, maximum interval and desired retention" onPress={onAnkiOptions} /> : null}
             <NavRow first={!hasPreset} label="Custom study" detail="Study more today, or pick cards to study now" onPress={onCustomStudy} />
             {/* Only a deck named after a language with skill cards (not Toki Pona's, which has no voices, or a trivia deck): the screen has nothing to offer the others. */}
-            {languageOfDeck(deck) ? <NavRow label="Skill cards" detail="Times, numbers, dates, prices, letters and cases as cards in your reviews" onPress={onSkillCards} /> : null}
+            {languageOfDeck(deck) ? <NavRow label="Skill cards" detail="Times, numbers, dates, prices, letters, cases and grammar as cards in your reviews" onPress={onSkillCards} /> : null}
             <NavRow label="Browse cards" detail="Search, filter and edit the notes in this deck" onPress={onBrowse} />
             {onNativeRecordings && nativeApplies ? <NavRow label="Native recordings" detail="Native speakers' recordings of this deck's words, from Wikimedia Commons" onPress={onNativeRecordings} /> : null}
           </Group>

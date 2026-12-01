@@ -5,7 +5,7 @@ import { studyDayStart } from '../core/day';
 import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
-import { setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
+import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
 import { isSettled } from '../core/progress';
 import type { Card, Note } from '../core/types';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
@@ -21,8 +21,9 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
+import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointFrames, pointMissing } from './grammarCards';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -30,10 +31,10 @@ import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSe
  * each of which becomes one card in the collection. When the card comes up, its drill asks a few
  * questions drawn from the step (here), and the rating the learner taps for the card schedules the
  * skill. Nothing here rates, schedules or writes a card: `suggestedRating` only says which button to
- * outline (src/ui/tools/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
+ * outline (src/ui/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
  */
 
-export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames';
+export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar';
 
 export interface DrillStep {
   /** Stable across versions: it's written into the card (`SkillId`) and read back to find the drill. */
@@ -62,6 +63,12 @@ interface CountStep extends DrillStep { group: 'counting'; ending: 'one' | 'few'
 export interface ContrastStep extends DrillStep { group: 'contrast'; language: Language; set: string }
 /** One frame (frames.ts) in one language, and a card of its own: its slot takes the learner's words of the frame's categories. */
 export interface FramesStep extends DrillStep { group: 'frames'; language: Language; frame: string; theme: FrameThemeId }
+
+/**
+ * One grammar point (grammarCards.ts) in one language, and a card of its own: it asks the point's frames, and its first
+ * showing is the point's lesson. Points start in the order they're learned, each once the ones before it have settled.
+ */
+export interface GrammarStep extends DrillStep { group: 'grammar'; language: Language; point: string }
 
 export const TIME_STEPS: TimeStep[] = [
   { id: 'time-hours', group: 'time', title: "O'clock and half past", minutes: 'hours', selfCheck: 'Say three times aloud: one on the hour, one at half past, one in the evening.' },
@@ -135,22 +142,38 @@ const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language
 });
 export const FRAMES_STEPS: FramesStep[] = framesSteps();
 
+/** Grammar points: a step per point a language's patterns name, in the order the points are learned. The title is the point's name, which is its card's front. */
+const grammarSteps = (): GrammarStep[] => (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => pointFrames(language).map((p): GrammarStep => ({
+  id: `${GRAMMAR_STEP_PREFIX}${p.point}`,
+  group: 'grammar',
+  language,
+  point: p.point,
+  title: p.title,
+  selfCheck: 'Say three short sentences aloud with it, each with a different word from your deck.',
+})));
+export const GRAMMAR_STEPS: GrammarStep[] = grammarSteps();
+
 const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS];
-export const DRILL_STEPS: DrillStep[] = [...OTHER_STEPS, ...FRAMES_STEPS];
+export const DRILL_STEPS: DrillStep[] = [...OTHER_STEPS, ...FRAMES_STEPS, ...GRAMMAR_STEPS];
+
+/** Whether a frames step's frame is a grammar point's in its language: the point's card asks it, so it gets no card of its own. */
+export const frameStepPoint = (step: DrillStep): string | undefined => (step.group === 'frames' ? framePoint((step as FramesStep).language, (step as FramesStep).frame) : undefined);
 
 // The owner's frames (userFrames.ts) are read once the collection is, and replace the frames in use: the steps follow, in
 // place, so every module holding these lists sees the change.
 onFramesChanged(() => {
   FRAMES_STEPS.length = 0;
   FRAMES_STEPS.push(...framesSteps());
+  GRAMMAR_STEPS.length = 0;
+  GRAMMAR_STEPS.push(...grammarSteps());
   DRILL_STEPS.length = 0;
-  DRILL_STEPS.push(...OTHER_STEPS, ...FRAMES_STEPS);
+  DRILL_STEPS.push(...OTHER_STEPS, ...FRAMES_STEPS, ...GRAMMAR_STEPS);
 });
 
 /** Whether `step` is asked in `language`: every step is, but a Which word fits set only in its own. */
-export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames') || (step as ContrastStep | FramesStep).language === language;
+export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar') || (step as ContrastStep | FramesStep | GrammarStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -165,11 +188,13 @@ export function hasDrills(group: DrillGroup, language: Language): boolean {
   if (group === 'counting') return COUNT_LADDER_LANGUAGES.includes(language) && !!COUNTING[language];
   if (group === 'contrast') return !!CONTRAST_SETS[language]?.length;
   if (group === 'frames') return framesIn(language).length > 0;
+  if (group === 'grammar') return GRAMMAR_STEPS.some((s) => s.language === language);
   return !!MONEY_SAYERS[language] && !!CURRENCY_OF[language];
 }
 
-/** How many questions a drill asks before the card is rated. */
+/** How many questions a drill asks before the card is rated: a grammar point's card asks one more (`GRAMMAR_QUESTIONS`), since its sentences go round several patterns. */
 export const DRILL_QUESTIONS = 3;
+export const drillQuestions = (step: DrillStep): number => (step.group === 'grammar' ? GRAMMAR_QUESTIONS : DRILL_QUESTIONS);
 
 export type DrillQuestion =
   | { kind: 'time'; time: ClockTime }
@@ -214,11 +239,17 @@ function drawCount(step: CountStep, previous: CountQuestion | undefined, random:
  * A question for `step` in `language`, never `previous` again, and one not in `recent` (the keys the step
  * asked lately, drillSeen.ts) while the step has others. `only` limits a date to the months and days the learner knows.
  */
-export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: () => number = Math.random, language?: Language, only?: DateScope, recent?: readonly string[], fillers?: readonly FrameFiller[]): DrillQuestion {
-  return drawUnseen(() => drawOnce(step, previous, random, language, only, fillers), questionKey, recent);
+export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: () => number = Math.random, language?: Language, only?: DateScope, recent?: readonly string[], fillers?: readonly FrameFiller[], later = false): DrillQuestion {
+  return drawUnseen(() => drawOnce(step, previous, random, language, only, fillers, later), questionKey, recent);
 }
 
-function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined): DrillQuestion {
+function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined, later: boolean): DrillQuestion {
+  if (step.group === 'grammar') {
+    const s = step as GrammarStep;
+    const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random);
+    if (!drawn) throw new Error(`No words to draw ${s.point} from: a grammar card is released only once the deck has some (missingByCard).`);
+    return { kind: 'frame', ...drawn };
+  }
   if (step.group === 'frames') {
     const s = step as FramesStep;
     const drawn = drawFrameQuestion(s.language, s.frame, fillers ?? [], previous?.kind === 'frame' ? previous : undefined, random);
@@ -266,19 +297,21 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
 }
 
 /**
- * A card's round for one study day: `DRILL_QUESTIONS` questions from `step`, none the one before it and
+ * A card's round for one study day: `drillQuestions` questions from `step`, none the one before it and
  * none that `recent` (what the step asked lately, drillSeen.ts) holds while the step has others. The
  * round is drawn once and kept (drillRound.ts), so it is the same every time the card comes up that day.
  * A dates round picks each question's month first (`nextMonth`), from `missedMonths` among others.
+ * `later` lets a grammar point's card ask its negative and past sentences too (the card has settled).
  */
-export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[]): DrillQuestion[] {
+export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[], later = false): DrillQuestion[] {
   const round: DrillQuestion[] = [];
-  for (let i = 0; i < DRILL_QUESTIONS; i++) {
+  const count = drillQuestions(step);
+  for (let i = 0; i < count; i++) {
     // The round's own questions count as asked, so a small step doesn't repeat one within the round.
     const asked = [...recent, ...round.map(questionKey)];
     const months = only?.months?.length ? only.months : ALL_MONTHS;
     const scope = step.group === 'dates' ? { ...only, months: [nextMonth(months, asked, missedMonths.filter((m) => !round.some((q) => q.kind === 'date' && q.date.month === m)), random)] } : only;
-    round.push(drawQuestion(step, round[i - 1], random, language, scope, asked, fillers));
+    round.push(drawQuestion(step, round[i - 1], random, language, scope, asked, fillers, later));
   }
   return round;
 }
@@ -399,7 +432,7 @@ export function suggestedRating(results: readonly boolean[], thinkMs: readonly n
  * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
  * (the owner's choice, 28 November 2026, #684).
  */
-export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000 };
+export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000 };
 export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
@@ -461,8 +494,8 @@ export function heardRight(q: DrillQuestion, heard: string, language: Language, 
 
 // ==== Waiting for vocabulary ====
 
-/** Whether a step is added suspended and released later: it comes after another step, or waits for words. */
-export const stepWaits = (step: DrillStep, language: Language): boolean => !!step.after || stepNeeds(step.id, language).length > 0;
+/** Whether a step is added suspended and released later: it comes after another step, or waits for words. A grammar point's always is: it waits for its turn and for words. */
+export const stepWaits = (step: DrillStep, language: Language): boolean => !!step.after || step.group === 'grammar' || stepNeeds(step.id, language).length > 0;
 
 // ==== Skill cards in the collection ====
 
@@ -486,7 +519,7 @@ export const frameGroupTheme = (group: SkillGroup): FrameThemeId | undefined => 
 export type SkillGroup = DrillGroup | FrameGroup | 'consonants' | 'vowels' | 'cases' | 'classifiers';
 
 /** Every skill group, for reading a saved list of them back (src/anki/skillSettings.ts) without trusting it. */
-export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
+export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
 
 /** The languages that count with a classifier or counter, and what it's called. */
 const CLASSIFIER_NAMES: Partial<Record<Language, { one: string; title: string }>> = { th: { one: 'classifier', title: 'Classifiers' }, ja: { one: 'counter', title: 'Counters' } };
@@ -527,8 +560,11 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   if (cases) out.push({ id: 'cases', title: 'Which case', detail: `${cases.governors.length} cards, one per preposition or verb`, count: cases.governors.length });
   const contrasts = CONTRAST_STEPS.filter((s) => s.language === language);
   if (contrasts.length) out.push({ id: 'contrast', title: GROUP_TITLES.contrast, detail: `${contrasts.length} cards, one per set of words easily mixed up`, count: contrasts.length });
+  const points = GRAMMAR_STEPS.filter((s) => s.language === language);
+  if (points.length) out.push({ id: 'grammar', title: GROUP_TITLES.grammar, detail: `${points.length} ${points.length === 1 ? 'card' : 'cards'}, one per grammar point: a lesson, then short sentences said with words from your deck`, count: points.length });
   for (const theme of FRAME_THEMES) {
-    const frames = FRAMES_STEPS.filter((s) => s.language === language && s.theme === theme.id);
+    // A frame a grammar point's card asks gets no card of its own.
+    const frames = FRAMES_STEPS.filter((s) => s.language === language && s.theme === theme.id && !frameStepPoint(s));
     if (frames.length) out.push({ id: frameGroupId(theme.id), title: `${GROUP_TITLES.frames}: ${theme.title}`, detail: `${frames.length} ${frames.length === 1 ? 'card' : 'cards'}, one per sentence pattern, each said with words from your deck`, count: frames.length });
   }
   return out;
@@ -615,6 +651,13 @@ function frameRules(step: DrillStep): string {
   const s = step as FramesStep;
   const saying = frameSaying(s.language, s.frame);
   return saying ? patternRules(saying.pattern.text, saying.pattern.roman) : '';
+}
+
+/** A grammar card's back on Anki on the computer: its plain patterns, to check a sentence against. Nothing for another step. */
+function grammarRules(step: DrillStep): string {
+  if (step.group !== 'grammar') return '';
+  const s = step as GrammarStep;
+  return framesOfPoint(s.language, s.point, false).flatMap((id) => frameSaying(s.language, id) ?? []).map((saying) => patternRules(saying.pattern.text, saying.pattern.roman)).join('');
 }
 
 /** A pattern and its romanization, the gap shown as ___, for a frames card's back. */
@@ -709,9 +752,9 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
     const theme = frameGroupTheme(group);
     const drillGroup = (theme ? 'frames' : group) as DrillGroup;
     if (!hasDrills(drillGroup, language)) continue;
-    for (const step of DRILL_STEPS.filter((s) => s.group === drillGroup && stepIn(s, language) && (!theme || (s as FramesStep).theme === theme))) {
+    for (const step of DRILL_STEPS.filter((s) => s.group === drillGroup && stepIn(s, language) && (!theme || (s as FramesStep).theme === theme) && !frameStepPoint(s))) {
       drafts.push({
-        fields: { Front: drillFront(languageName, GROUP_TITLES[drillGroup], step.title, step.selfCheck), Back: drillBack(`${contrastRules(step)}${frameRules(step)}`) },
+        fields: { Front: drillFront(languageName, GROUP_TITLES[drillGroup], step.title, step.selfCheck), Back: drillBack(`${contrastRules(step)}${frameRules(step)}${grammarRules(step)}`) },
         tags: drillTags(step.id, language),
         suspended: stepWaits(step, language),
       });
@@ -802,6 +845,12 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
     const step = drillStep(c.stepId);
     if (!step) return false;
     if (step.after) return settled.has(`${c.language}|${step.after}`);
+    // A grammar point starts once every point before it in the language has settled, or can't start yet for want of words (so one stuck point doesn't hold the rest).
+    if (step.group === 'grammar') {
+      const order = GRAMMAR_STEPS.filter((s) => s.language === c.language).map((s) => s.id);
+      const before = new Set(order.slice(0, Math.max(0, order.indexOf(step.id))));
+      return cards.every((o) => o.language !== c.language || !before.has(o.stepId) || o.settled || !!o.setAside || (o.suspended && !!o.missing?.length));
+    }
     return stepNeeds(step.id, c.language).length > 0;
   });
   // Frames come a few at a time, in the order of `FRAMES`, after the ones already released and not yet started.
@@ -826,7 +875,7 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
  * for words comes back then too: the pause switch is the way to stop a deck's skill cards.
  */
 export function holdable(cards: readonly SkillCardState[]): string[] {
-  return cards.filter((c) => !c.suspended && !c.paused && !c.setAside && !!c.missing?.length && stepNeeds(c.stepId, c.language).length > 0).map((c) => c.id);
+  return cards.filter((c) => !c.suspended && !c.paused && !c.setAside && !!c.missing?.length && (stepNeeds(c.stepId, c.language).length > 0 || c.stepId.startsWith(GRAMMAR_STEP_PREFIX))).map((c) => c.id);
 }
 
 /** The later steps of `stepId`'s ladder that ask everything it does (`coversEarlier`), nearest first. */
@@ -842,10 +891,14 @@ export function coveringSteps(stepId: string): DrillStep[] {
  * in the same language. Set aside for good (`SKILL_COVERED_TAG`), not while the later step stays settled:
  * with drills reviewed weekly (`DRILL_MAX_INTERVAL_DAYS`) a Hard puts it back under the week, and the
  * earlier step would come and go with it. Nothing changes while the deck's skill cards are paused.
+ * A frames card whose frame a grammar point's card asks is covered too, once that card is running (released,
+ * not set aside): the point's card is where the pattern is practiced from then on.
  */
 export function coverable(cards: readonly SkillCardState[]): string[] {
   const settled = new Set(cards.filter((c) => c.settled).map((c) => `${c.language}|${c.stepId}`));
-  return cards.filter((c) => !c.paused && !c.setAside && coveringSteps(c.stepId).some((s) => settled.has(`${c.language}|${s.id}`))).map((c) => c.id);
+  const running = new Set(cards.filter((c) => !c.suspended && !c.setAside).map((c) => `${c.language}|${c.stepId}`));
+  const byPoint = (c: SkillCardState) => { const step = drillStep(c.stepId); const point = step && frameStepPoint(step); return !!point && running.has(`${c.language}|${GRAMMAR_STEP_PREFIX}${point}`); };
+  return cards.filter((c) => !c.paused && !c.setAside && (coveringSteps(c.stepId).some((s) => settled.has(`${c.language}|${s.id}`)) || byPoint(c))).map((c) => c.id);
 }
 
 // ==== Clean weeks ====
@@ -926,6 +979,8 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   if (!card) return undefined;
   const before = step.after ? drillStep(step.after)?.title : undefined;
   const aside = setAsideOf(card.tags);
+  const point = frameStepPoint(step);
+  if (aside === 'covered' && point) return { title: step.title, detail: `Practiced in “${drillStep(`${GRAMMAR_STEP_PREFIX}${point}`)?.title ?? 'its grammar point'}”`, locked: false, covered: true };
   if (aside === 'covered') {
     const by = coveringSteps(step.id).find((s) => cards.some((c) => c.settled && c.tags.includes(`${SKILL_DRILL_TAG}${s.id}`))) ?? coveringSteps(step.id)[0];
     return { title: step.title, detail: by ? `Covered by “${by.title}”` : 'Covered by a later step', locked: false, covered: true };
@@ -934,6 +989,7 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   if (card.suspended && card.missing?.length) return { title: step.title, detail: `Starts once you know ${card.missing.join(', ')} well`, locked: true };
   // A frames card with enough words waits only for its turn: a couple start at a time (`FRAMES_AT_ONCE`).
   if (card.suspended && step.group === 'frames') return { title: step.title, detail: 'Starts once you have reviewed the frames before it', locked: true };
+  if (card.suspended && step.group === 'grammar') return { title: step.title, detail: 'Starts once you know the grammar before it well', locked: true };
   if (card.suspended) return { title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true };
   if (!card.started) return { title: step.title, detail: 'Not started yet', locked: false };
   if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return { title: step.title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } };
@@ -954,7 +1010,8 @@ export interface FrameThemeSection {
 
 export function frameSections(language: Language, cards: readonly SkillCardInfo[]): FrameThemeSection[] {
   return FRAME_THEMES.flatMap((theme): FrameThemeSection[] => {
-    const steps = FRAMES_STEPS.filter((s) => s.language === language && s.theme === theme.id);
+    // A frame a grammar point's card asks is listed only while it still has a card of its own from before.
+    const steps = FRAMES_STEPS.filter((s) => s.language === language && s.theme === theme.id && (!frameStepPoint(s) || cards.some((c) => c.tags.includes(`${SKILL_DRILL_TAG}${s.id}`))));
     if (!steps.length) return [];
     const rows = steps.map((step) => stepRow(step, cards) ?? { title: step.title, detail: 'Not added yet', locked: false });
     const have = steps.flatMap((step) => cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${step.id}`)) ?? []);
@@ -966,7 +1023,7 @@ export function frameSections(language: Language, cards: readonly SkillCardInfo[
 export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
   const sections: SkillSection[] = [];
   // Sentence frames have a screen of their own (`frameSections`).
-  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast'] as DrillGroup[]) {
+  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast', 'grammar'] as DrillGroup[]) {
     const rows = DRILL_STEPS.filter((s) => s.group === group).flatMap((step) => stepRow(step, cards) ?? []);
     if (rows.length) sections.push({ title: GROUP_TITLES[group], rows });
   }
@@ -1072,8 +1129,9 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   const roman = htmlToText(n.fields[language === 'ja' ? 'KanaReading' : 'Transliteration'] ?? '').replace(/\s+/g, ' ').trim();
   const english = englishOverride(n.tags);
   // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
-  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form] : [])) : []);
-  const forms = formsOf(htmlToText(n.fields.Forms ?? ''), wanted);
+  // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
+  const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form, ...(DERIVED_FORMS[p.form] ? [DERIVED_FORMS[p.form].from] : [])] : [])) : []);
+  const forms = withDerivedForms(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), wanted);
   return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}) };
 }
 
@@ -1139,6 +1197,12 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
     const n = notes.get(c.noteId);
     const drill = n && drillOfTags(n.tags);
     if (!drill) continue;
+    if (drill.step.group === 'grammar') {
+      // A grammar point's card waits for words its plain frames can take, counted as the sentences they make.
+      const missing = pointMissing(drill.language, (drill.step as GrammarStep).point, fillers(skillLanguageDeck(n.deck)), c.suspended === false);
+      if (missing) out.set(c.id, [missing]);
+      continue;
+    }
     if (drill.step.group === 'frames') {
       // A frames card waits for words of its slot's categories (cat:: tags), not for named words.
       const saying = frameSaying(drill.language, (drill.step as FramesStep).frame);
