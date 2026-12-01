@@ -75,6 +75,10 @@ import { capDays, cramNewCards } from '../core/cram';
 import { QuietChip } from './QuietChip';
 import { chooseQuietLength } from './quietSheet';
 import { saveQuiet, useQuiet } from './quietPrefs';
+import { idleMode } from './listeningAudio';
+import { useSoundPrefs } from './soundPrefs';
+import { useLoudVolume } from './useLoudVolume';
+import { VolumeStrip } from './VolumeStrip';
 import { useVacationPrefs } from './vacationPrefs';
 import { useCrams } from './useCrams';
 import { useStudyDay } from './useStudyDay';
@@ -552,9 +556,23 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The own-hook box on the back is a Mnemonic box too, so it takes the same layout (`typingInCard` below).
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
-  // The card's preset says whether a template card's sounds and {{tts:}} play on their own (Anki's autoplay).
+  // The card's preset says whether its sounds play on their own (Anki's autoplay): a template card's sounds
+  // and {{tts:}}, and an Omnilanguage card's recording or phone voice (`autoplayFor`).
   // Quiet mode plays nothing, whatever the preset says.
-  const autoplay = (cardParams?.autoplay ?? true) && !quiet.active;
+  const presetAutoplay = (cardParams?.autoplay ?? true) && !quiet.active;
+  // The volume warning (src/core/volumeWarning.ts): a side that comes up while the speaker's volume is too loud
+  // holds its sound, and VolumeStrip says so, until the volume comes down or the strip is closed for the session.
+  // Latched per side, so turning the volume up after a card has played doesn't stop or replay it.
+  const soundPrefs = useSoundPrefs();
+  const [volumeClosed, setVolumeClosed] = useState(false);
+  const loudVolume = useLoudVolume(quiet.active ? null : soundPrefs.warnAbove, volumeClosed);
+  const holdSound = loudVolume !== null;
+  const sideKey = showing ? `${showing}:${revealed ? 'back' : 'front'}` : '';
+  const latch = useRef({ key: '', held: false });
+  if (latch.current.key !== sideKey) latch.current = { key: sideKey, held: holdSound };
+  else if (!holdSound) latch.current.held = false;
+  const sideHeld = latch.current.held;
+  const autoplay = presetAutoplay && !sideHeld;
   // The font this card is set in: its deck's cycle, else the font chosen for its language (the Text menu), else the app's font when cards use it, else the system font (`cardFontFor`).
   const fontOf = (card: Card, n: Note) => {
     const pool = availableFonts(deckCardFonts(cardHomeDeck(card, n.deck), deckSettings), appFont.installed);
@@ -579,7 +597,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     const { front, back, typeAnswer } = renderTemplateCard(n, model, ord, typedIn, card);
     const font = fontOf(card, n);
     const opts = {
-      css: model.css, ord, dark, autoplay: (paramsForDeck(cardHomeDeck(card, n.deck), allParams)?.autoplay ?? true) && !quiet.active,
+      css: model.css, ord, dark, autoplay: (paramsForDeck(cardHomeDeck(card, n.deck), allParams)?.autoplay ?? true) && !quiet.active && (card === current ? !sideHeld : !holdSound),
       mediaBase: mediaBaseUri(), mathjax: mathjaxUri(),
       colors: { background: c.surface, text: c.text, cloze: c.countNew },
       font: font === 'system' ? undefined : { id: font, base: isBundled(font) ? cardFontsBase() : downloadedFontsBase() },
@@ -599,7 +617,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const ahead = upcomingNote && !drillOfTags(upcomingNote.tags) ? upcoming : undefined;
   const aheadPage = useMemo(
     () => templatePage(ahead, ''),
-    [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize, textSize], // eslint-disable-line react-hooks/exhaustive-deps
+    [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize, textSize, holdSound], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Which word a reverse card wants when other notes share its meaning (synonyms.ts), from every note loaded.
   const wanted = useMemo(() => wantedLines(notes.values()), [notes]);
@@ -665,7 +683,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     if (!pageAudio) return;
     if (pageAudio.hasSound || !pageAudio.tts.length || !autoplay) Speech.stop();
     else readAloud(pageAudio.tts);
-  }, [current?.id, revealed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [current?.id, revealed, autoplay]); // eslint-disable-line react-hooks/exhaustive-deps
   // A template card's sounds, as its page reports them (`pageAudioMessage`), for Auto Advance's "Wait for audio".
   const pageSound = useRef({ playing: false, endedAt: 0 });
   useEffect(() => { pageSound.current = { playing: false, endedAt: 0 }; }, [showing, revealed]);
@@ -736,8 +754,21 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
 
   // Auto-speak the front when a card with audio appears.
   useEffect(() => {
-    if (rendered) speak(autoplayFor(rendered, false));
+    if (rendered) speak(autoplayFor(rendered, false, autoplay));
   }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A side whose sound the volume warning held plays once the volume comes down or the strip is closed. A
+  // template page does this itself, rebuilt with autoplay on (`page`).
+  const heldBefore = useRef({ key: '', held: false });
+  useEffect(() => {
+    const before = heldBefore.current;
+    heldBefore.current = { key: sideKey, held: sideHeld };
+    if (before.key === sideKey && before.held && !sideHeld && rendered) speak(autoplayFor(rendered, revealed, presetAutoplay));
+  }, [sideKey, sideHeld]); // eslint-disable-line react-hooks/exhaustive-deps
+  // VolumeStrip shows only while a side's sound is actually held: one with nothing to play needs no warning.
+  const sideWouldPlay = rendered
+    ? !!autoplayFor(rendered, revealed, presetAutoplay)
+    : !!pageAudio && presetAutoplay && (pageAudio.hasSound || pageAudio.mediaSound || pageAudio.tts.length > 0);
+  const volumeWarning = sideHeld && sideWouldPlay ? loudVolume : null;
 
   /** Whether a mini cram return may show this card: it's still there and not held back, as `changed` left it. */
   const usableAfter = (changed: Map<string, Card>, pool: Card[]) => (id: string) => {
@@ -1407,7 +1438,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     // Typed and spoken answers take their own time, so they aren't measured.
     setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
-    if (rendered) speak(autoplayFor(rendered, true));
+    // The answer's own side: held if the volume is too loud now, whatever the question's side did.
+    if (rendered) speak(autoplayFor(rendered, true, presetAutoplay && !holdSound));
   };
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;
@@ -1863,7 +1895,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
         </Stack.Toolbar>
       ))}
       footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} /> : null}{footer}</ReviewFooter>}
-      floating={holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
+      floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
       {queue && (showRemaining || cardParams?.showTimer) ? (

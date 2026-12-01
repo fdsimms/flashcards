@@ -110,7 +110,7 @@ describe('reading aloud', () => {
 
   it('gives each side a play button per tag, and the back reads only its own', () => {
     const { front, back } = renderTemplateCard(peru, spoken, 0);
-    expect(sideAudio(front)).toEqual({ tts: [{ text: 'Lima', lang: 'es_ES', voices: [], speed: 1 }], hasSound: false });
+    expect(sideAudio(front)).toEqual({ tts: [{ text: 'Lima', lang: 'es_ES', voices: [], speed: 1 }], hasSound: false, mediaSound: false });
     expect(sideAudio(back).tts.map((t) => t.text)).toEqual(['Peru']);
     expect(cardDocument(front, { css: '', ord: 0, dark: false, autoplay: true })).toContain('onclick="speakTts(0);return false;"');
   });
@@ -263,10 +263,10 @@ describe('autoplay', () => {
     expect(holdMediaAutoplay('<div autoplay>autoplay</div>')).toBe('<div autoplay>autoplay</div>');
   });
 
-  it('plays the held media once the page is shown, even with the preset not autoplaying', () => {
-    const page = cardDocument('<audio src="a.mp3" autoplay></audio>', { css: '', ord: 0, dark: false, autoplay: false });
+  it('plays the held media once the page is shown, with the preset autoplaying', () => {
+    const page = cardDocument('<audio src="a.mp3" autoplay></audio>', { css: '', ord: 0, dark: false, autoplay: true });
     let plays = 0;
-    const media = { play: () => { plays++; return Promise.resolve(); } };
+    const media = { muted: false, play: () => { plays++; return Promise.resolve(); } };
     const document = { getElementById: () => null, querySelectorAll: (sel: string) => (sel === '[data-autoplay]' ? [media] : []) };
     const window: { startAutoplay?: () => void; addEventListener?: () => void } = { addEventListener: () => {} };
     const script = page.match(/<script>\nvar player[\s\S]*?<\/script>/)![0].replace(/<\/?script>/g, '');
@@ -275,6 +275,29 @@ describe('autoplay', () => {
     new Function('window', START_AUTOPLAY)(window);
     new Function('window', START_AUTOPLAY)(window);
     expect(plays).toBe(1);
+  });
+
+  it("holds media that makes a sound when the page doesn't autoplay (the preset, Quiet mode, the volume warning), and plays a muted video", () => {
+    const page = cardDocument('<audio src="a.mp3" autoplay></audio><video src="v.mp4" autoplay muted></video>', { css: '', ord: 0, dark: false, autoplay: false });
+    const played: string[] = [];
+    const media = [
+      { name: 'audio', muted: false, play: () => { played.push('audio'); return Promise.resolve(); } },
+      { name: 'video', muted: true, play: () => { played.push('video'); return Promise.resolve(); } },
+    ];
+    const document = { getElementById: () => null, querySelectorAll: (sel: string) => (sel === '[data-autoplay]' ? media : []) };
+    const window: { startAutoplay?: () => void; addEventListener?: () => void } = { addEventListener: () => {} };
+    const script = page.match(/<script>\nvar player[\s\S]*?<\/script>/)![0].replace(/<\/?script>/g, '');
+    new Function('document', 'Audio', 'window', script)(document, undefined, window);
+    new Function('window', START_AUTOPLAY)(window);
+    expect(played).toEqual(['video']);
+  });
+
+  it("says when a side's own media will make a sound as it's shown", () => {
+    expect(sideAudio('<audio src="a.mp3" autoplay></audio>').mediaSound).toBe(true);
+    expect(sideAudio('<VIDEO autoplay="autoplay" src=v.mp4>').mediaSound).toBe(true);
+    expect(sideAudio('<video autoplay muted src=v.mp4>').mediaSound).toBe(false);
+    expect(sideAudio('<audio src="a.mp3" controls></audio>').mediaSound).toBe(false);
+    expect(sideAudio('<audio data-autoplayer="x" src="autoplay.mp3"></audio>').mediaSound).toBe(false);
   });
 
   /** Runs a page's player script with a stand-in Audio, and says which files played, in order. `shown` runs START_AUTOPLAY, as the app does once the page is on screen. */

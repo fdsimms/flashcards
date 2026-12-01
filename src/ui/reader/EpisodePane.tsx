@@ -5,7 +5,7 @@ import type { PodcastRef } from '../../reader/api';
 import { videoLength } from '../../reader/video';
 import { haptic } from '../haptics';
 import { Icon, Meter, Tappable } from '../kit';
-import { IDLE_MODE, LISTENING_MODE } from '../listeningAudio';
+import { idleMode, LISTENING_MODE } from '../listeningAudio';
 import { radius, space, type, useTheme } from '../theme';
 import { useOutputWake } from '../useOutputWake';
 import type { Media } from './VideoPane';
@@ -51,7 +51,7 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying }: {
     return () => {
       player.pause();
       player.clearLockScreenControls();
-      setAudioModeAsync(IDLE_MODE).catch(() => undefined);
+      setAudioModeAsync(idleMode()).catch(() => undefined);
     };
   }, [player]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -165,7 +165,8 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
       player.pause();
       setPlayingNow(null);
       try {
-        await setAudioModeAsync({ ...modeRef.current, allowsRecording: true });
+        // A session that follows the silent switch can't record (idleMode, Mute in Silent Mode), so the take always plays in it.
+        await setAudioModeAsync({ ...modeRef.current, playsInSilentMode: true, allowsRecording: true });
         await recorder.prepareToRecordAsync();
         if (forKey !== keyRef.current || !mounted.current) throw new Error('moved on');
         recorder.record();

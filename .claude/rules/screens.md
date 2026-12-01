@@ -54,9 +54,12 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 
 Moved out of `CLAUDE.md`, verbatim.
 
-**Audio plays with the silent switch on** (`setAudioModeAsync({ playsInSilentMode: true })` in
-`src/ui/useSilentSwitchAudio.ts`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
-play button look broken. `expo-audio`'s config plugin asks for the microphone only for Record
+**Audio plays with the silent switch on** (`idleMode()` in `src/ui/listeningAudio.ts`, set at launch by
+`src/ui/useSilentSwitchAudio.ts` and by Review's `useReviewSound`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
+play button look broken. Settings, Voices, Mute in Silent Mode (`src/ui/soundPrefs.ts`, off by default) lets iOS
+mute it after all, so every session that isn't listening comes from `idleMode()`, read at each call, never a
+`{ playsInSilentMode: true }` written out; Read & Listen's `LISTENING_MODE` ignores it. A mode that records sets
+`playsInSilentMode: true` itself, since expo-audio refuses to record in a session that follows the switch. `expo-audio`'s config plugin asks for the microphone only for Record
 yourself (`useSelfRecording`) and an audio lesson's turns (`useLessonTurns`): a take of your own
 voice to play next to a card's, a line's or a lesson's recording, kept in the caches folder until
 you move on and never saved or synced, and never sent anywhere (a scoring feature was tried and

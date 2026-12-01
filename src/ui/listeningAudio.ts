@@ -1,4 +1,5 @@
 import type { AudioMode } from 'expo-audio';
+import { mutesInSilentMode } from './soundPrefs';
 
 /**
  * The audio session while Read & Listen or an audio lesson is open. 'doNotMix' pauses whatever else is
@@ -11,9 +12,17 @@ export const LISTENING_MODE: Partial<AudioMode> = {
   interruptionMode: 'doNotMix',
 };
 
-/** The audio session once listening ends: card audio and the like mix with other apps again. */
-export const IDLE_MODE: Partial<AudioMode> = {
-  playsInSilentMode: true,
-  shouldPlayInBackground: false,
-  interruptionMode: 'mixWithOthers',
-};
+/**
+ * The audio session when nothing is listening (card audio, play buttons, the iPhone voice): it mixes with
+ * other apps, and plays in Silent Mode unless Settings, Voices, Mute in Silent Mode is on
+ * (src/ui/soundPrefs.ts). A function rather than a constant so each call reads the setting as it is.
+ * A recording can't be made in a session that follows the silent switch (expo-audio refuses it), so a mode
+ * that records sets `playsInSilentMode` itself (`useSelfRecording`).
+ */
+export function idleMode(): Partial<AudioMode> {
+  return {
+    playsInSilentMode: !mutesInSilentMode(),
+    shouldPlayInBackground: false,
+    interruptionMode: 'mixWithOthers',
+  };
+}

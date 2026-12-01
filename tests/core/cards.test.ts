@@ -363,13 +363,13 @@ describe('cards', () => {
         const r = renderCard(note, kind);
         expect(r.speechLang).toBeUndefined();
         for (const revealed of [false, true]) {
-          expect(autoplayFor(r, revealed), `${kind} ${revealed}`).toBeUndefined();
+          expect(autoplayFor(r, revealed, true), `${kind} ${revealed}`).toBeUndefined();
           expect(playbackFor(r, revealed), `${kind} ${revealed}`).toBeUndefined();
         }
       }
       const recorded = { ...note, fields: { ...note.fields, Audio: '[sound:q.mp3]' } };
-      expect(autoplayFor(renderCard(recorded, 'audio'), false)).toEqual({ text: undefined, file: 'q.mp3' });
-      expect(autoplayFor(renderCard(recorded, 'reverse'), true)).toEqual({ text: undefined, file: 'q.mp3' });
+      expect(autoplayFor(renderCard(recorded, 'audio'), false, true)).toEqual({ text: undefined, file: 'q.mp3' });
+      expect(autoplayFor(renderCard(recorded, 'reverse'), true, true)).toEqual({ text: undefined, file: 'q.mp3' });
       expect(playbackFor(renderCard(recorded, 'forward'), true)).toEqual({ text: undefined, file: 'q.mp3' });
     });
     it("says so on an audio card's front when there is nothing to play", () => {
@@ -477,13 +477,13 @@ describe('cards', () => {
     it('plays nothing by itself on the front of a forward or reverse card, and the recording when the answer is shown', () => {
       for (const kind of ['forward', 'reverse'] as const) {
         const r = renderCard(note, kind);
-        expect(autoplayFor(r, false)).toBeUndefined();
-        expect(autoplayFor(r, true)?.file).toBe(FILE);
+        expect(autoplayFor(r, false, true)).toBeUndefined();
+        expect(autoplayFor(r, true, true)?.file).toBe(FILE);
       }
     });
 
     it('plays the recording on the front of the audio card', () => {
-      expect(autoplayFor(renderCard(note, 'audio'), false)?.file).toBe(FILE);
+      expect(autoplayFor(renderCard(note, 'audio'), false, true)?.file).toBe(FILE);
     });
 
     it('offers Record yourself on every side of a card with a recording, and not on one without', () => {
@@ -508,17 +508,29 @@ describe('cards', () => {
 
     it('speaks nothing by itself on the front of a forward card, and the word when its answer is shown', () => {
       const plain = omniNote({ Entry: 'kot', GenerateReverse: 'y' });
-      expect(autoplayFor(renderCard(plain, 'forward'), false)).toBeUndefined();
-      expect(autoplayFor(renderCard(plain, 'forward'), true)?.text).toBe('kot');
+      expect(autoplayFor(renderCard(plain, 'forward'), false, true)).toBeUndefined();
+      expect(autoplayFor(renderCard(plain, 'forward'), true, true)?.text).toBe('kot');
       expect(playbackFor(renderCard(plain, 'forward'), false)).toBeUndefined();
       expect(playbackFor(renderCard(plain, 'forward'), true)).toEqual({ text: 'kot', file: undefined });
     });
 
     it('speaks the reverse word when its answer is shown, and the audio card its word as it comes up', () => {
       const plain = omniNote({ Entry: 'kot', GenerateReverse: 'y', GenerateAudioCard: 'y' });
-      expect(autoplayFor(renderCard(plain, 'reverse'), false)).toBeUndefined();
-      expect(autoplayFor(renderCard(plain, 'reverse'), true)?.text).toBe('kot');
-      expect(autoplayFor(renderCard(plain, 'audio'), false)?.text).toBe('kot');
+      expect(autoplayFor(renderCard(plain, 'reverse'), false, true)).toBeUndefined();
+      expect(autoplayFor(renderCard(plain, 'reverse'), true, true)?.text).toBe('kot');
+      expect(autoplayFor(renderCard(plain, 'audio'), false, true)?.text).toBe('kot');
+    });
+
+    it("plays nothing by itself when the preset's Play audio on its own is off, and Play still plays", () => {
+      const plain = omniNote({ Entry: 'kot', GenerateReverse: 'y', GenerateAudioCard: 'y' });
+      for (const kind of ['forward', 'reverse', 'audio'] as const) {
+        for (const revealed of [false, true]) {
+          expect(autoplayFor(renderCard(plain, kind), revealed, false), `${kind} ${revealed}`).toBeUndefined();
+          expect(autoplayFor(renderCard(note, kind), revealed, false), `${kind} ${revealed}`).toBeUndefined();
+        }
+      }
+      expect(playbackFor(renderCard(note, 'audio'), false)?.file).toBe(FILE);
+      expect(playbackFor(renderCard(plain, 'forward'), true)?.text).toBe('kot');
     });
   });
   describe('what the screen colors', () => {
