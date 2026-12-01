@@ -438,7 +438,9 @@ export const START_AUTOPLAY = 'window.startAutoplay && window.startAutoplay(); t
 /**
  * A deck's own `<audio autoplay>` or `<video autoplay>` would start the moment the page loads, and
  * the next card's page loads out of sight. Marked instead, and started with the side's other sounds
- * (`startAutoplay`), whatever the preset's autoplay says, as the tag itself asked.
+ * (`startAutoplay`). One that makes a sound waits for the page's autoplay, like a [sound:] does, so
+ * "Play audio on its own", Quiet mode and the volume warning hold it too (the owner's choice, 1 December
+ * 2026, where Anki plays it whatever its setting says); a muted video plays regardless.
  */
 export function holdMediaAutoplay(html: string): string {
   return html.replace(/<(audio|video)\b[^>]*>/gi, (tag) =>
@@ -457,8 +459,14 @@ function ttsButtons(html: string): string {
  * and whether it has a recording. A recording wins: a side with one plays it on its own when shown
  * and reads nothing aloud until a play button is tapped, the rule Omnilanguage follows.
  */
-export function sideAudio(html: string): { tts: TtsTag[]; hasSound: boolean } {
-  return { tts: ttsTags(html, () => '').tags, hasSound: /\[sound:[^\]]+\]/.test(html) };
+export function sideAudio(html: string): { tts: TtsTag[]; hasSound: boolean; mediaSound: boolean } {
+  return { tts: ttsTags(html, () => '').tags, hasSound: /\[sound:[^\]]+\]/.test(html), mediaSound: autoplaysMediaSound(html) };
+}
+
+/** Whether a side has its own `<audio autoplay>`, or an unmuted `<video autoplay>`, to play when shown (`holdMediaAutoplay`). */
+function autoplaysMediaSound(html: string): boolean {
+  return [...html.matchAll(/<(audio|video)\b[^>]*>/gi)].some(([tag, kind]) =>
+    /\sautoplay(\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?(?=[\s/>])/i.test(tag) && (kind.toLowerCase() === 'audio' || !/\smuted\b/i.test(tag)));
 }
 
 /**
@@ -571,7 +579,7 @@ window.addEventListener('load', showAnswer);
 window.startAutoplay = function () {
   if (autoplayed) return;
   autoplayed = true;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-autoplay]'), function (m) { var p = m.play(); if (p && p.catch) p.catch(function () {}); });${opts.autoplay ? '\n  playFrom(0);' : ''}
+  Array.prototype.forEach.call(document.querySelectorAll('[data-autoplay]'), function (m) {${opts.autoplay ? '' : ' if (!m.muted) return;'} var p = m.play(); if (p && p.catch) p.catch(function () {}); });${opts.autoplay ? '\n  playFrom(0);' : ''}
 };
 </script>${math ? mathjaxScripts(math) : ''}</body></html>`;
 }

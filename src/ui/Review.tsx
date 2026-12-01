@@ -767,7 +767,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // VolumeStrip shows only while a side's sound is actually held: one with nothing to play needs no warning.
   const sideWouldPlay = rendered
     ? !!autoplayFor(rendered, revealed, presetAutoplay)
-    : !!pageAudio && presetAutoplay && (pageAudio.hasSound || pageAudio.tts.length > 0);
+    : !!pageAudio && presetAutoplay && (pageAudio.hasSound || pageAudio.mediaSound || pageAudio.tts.length > 0);
   const volumeWarning = sideHeld && sideWouldPlay ? loudVolume : null;
 
   /** Whether a mini cram return may show this card: it's still there and not held back, as `changed` left it. */
