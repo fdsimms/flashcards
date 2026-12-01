@@ -71,6 +71,60 @@ export function nothingToApply(r: OptimizeResult): string | undefined {
     : `Anki kept the current weights: with ${n} reviews it couldn't find better ones.`;
 }
 
+/** What the result sheet leads with: whether the new weights are worth applying, in a sentence, before the numbers. */
+export interface FitVerdict { recommend: boolean; tag: string; headline: string; detail: string }
+
+/**
+ * The verdict on an Optimize result. Anki optimizes log loss, so the weights are better when it is lower
+ * and RMSE didn't get worse; with either fit missing there is nothing to compare, and the sheet recommends
+ * neither way.
+ */
+export function fitVerdict(r: Pick<OptimizeResult, 'preset' | 'current_fit' | 'new_fit'>): FitVerdict {
+  const { current_fit: was, new_fit: now } = r;
+  if (!was || !now) {
+    return { recommend: false, tag: 'No comparison', headline: 'Anki found new weights.', detail: "There isn't enough history to compare them with the current ones." };
+  }
+  if (now.log_loss < was.log_loss && now.rmse <= was.rmse) {
+    return {
+      recommend: true,
+      tag: 'Recommended: apply',
+      headline: 'These weights fit your reviews better.',
+      detail: rmse(now) !== rmse(was)
+        ? `For "${r.preset}", the app's guess at whether you'll remember a card is off by ${rmse(now)} instead of ${rmse(was)}.`
+        : `For "${r.preset}", they predict your reviews a little better (log loss ${logLoss(now)} instead of ${logLoss(was)}).`,
+    };
+  }
+  return { recommend: false, tag: 'Your call', headline: "These weights aren't clearly better.", detail: "They don't predict your reviews better on both measures. Keeping the current weights is fine." };
+}
+
+/**
+ * The due-date choice on the Apply and Go back sheets, for the `count` review cards the change reaches
+ * (Anki's "Reschedule cards on change", asked on the sheet instead of in an alert). `weights` is which
+ * ones the cards are moving to. Keep due dates is the recommended answer: a change of weights never changes
+ * retention, and every card's memory state is worked out again whichever is picked.
+ */
+export function rescheduleChoice(count: number, preset: string, weights: 'new' | 'earlier') {
+  const one = count === 1;
+  return {
+    heading: `Due dates for ${count} ${one ? 'card' : 'cards'}`,
+    keep: {
+      label: 'Keep due dates (recommended)',
+      hint: `${one ? 'This card keeps its date and uses' : 'Each card keeps its date and uses'} the ${weights} weights from its next review. Your queue today doesn't change.`,
+    },
+    move: {
+      label: `Reschedule ${count} ${one ? 'card' : 'cards'}`,
+      hint: `Moves ${one ? 'its due date' : 'their due dates'} now to match the ${weights} weights, as Anki's "Reschedule cards on change" does. This can't be undone.`,
+    },
+    footer: `Either way, every card on "${preset}" gets its memory state worked out again for the ${weights} weights.`,
+  };
+}
+
+/** The sheet's main button, which follows the choice: "Apply, keep due dates", or `none` when there are no cards to move. */
+export function chosenLabel(verb: string, none: string, count: number, reschedule: boolean): string {
+  if (count === 0) return none;
+  return reschedule ? `${verb} and reschedule ${count} ${count === 1 ? 'card' : 'cards'}` : `${verb}, keep due dates`;
+}
+
 const isWeights = (v: unknown): v is number[] => Array.isArray(v) && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 const isFit = (v: unknown): v is Fit => v !== null && typeof v === 'object' && Number.isFinite((v as Fit).log_loss) && Number.isFinite((v as Fit).rmse);
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);

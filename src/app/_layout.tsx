@@ -47,7 +47,7 @@ function RootStack() {
       <Stack.Screen name="cram-edit" options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }} />
       <Stack.Screen name="deck-new" options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }} />
       <Stack.Screen name="find-replace" options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }} />
-      <Stack.Screen name="fsrs-result" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
+      <Stack.Screen name="fsrs-result" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
       {/* The header's Offline button opens what's waiting for the connection as a short sheet. */}
       <Stack.Screen name="offline" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.5, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
       <Stack.Screen name="ipa" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
