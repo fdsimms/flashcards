@@ -13,6 +13,7 @@ import base64
 import html
 import os
 import re
+import statistics
 import time
 import urllib.parse
 from datetime import date, datetime, timedelta
@@ -249,6 +250,44 @@ def _note_dict(col: Collection, note: Note, full: bool = True, fields: list[str]
     else:
         out["preview"] = _text(col, note.fields[nt["sortf"]] if nt else note.fields[0])
     return out
+
+
+def _time_stats(db: Any, ids: str, since_ms: int) -> dict[str, Any] | None:
+    """What studying the cards `ids` (a comma-separated id list) cost since `since_ms`, from the review log's
+    `time` (ms, capped at the preset's "Maximum answer seconds" when answered). A new card is every card with a
+    learning answer (type 0), so its time is all its learning steps in the window; a review is a review or a
+    cram answer (types 1 and 3), a relearning answer is type 2. Manual rows (ease 0) aren't answers. None when
+    nothing was answered."""
+    rows = db.all(f"select cid, type, time, id from revlog where id >= ? and cid in ({ids}) and ease > 0", since_ms)
+    if not rows:
+        return None
+    new_ms: dict[int, int] = {}
+    new_answers = 0
+    review_secs: list[float] = []
+    relearn_secs: list[float] = []
+    days = set()
+    total_ms = 0
+    for cid, kind, ms, rid in rows:
+        total_ms += ms
+        days.add((rid - since_ms) // 86_400_000)
+        if kind == 0:
+            new_ms[cid] = new_ms.get(cid, 0) + ms
+            new_answers += 1
+        elif kind == 2:
+            relearn_secs.append(ms / 1000)
+        else:
+            review_secs.append(ms / 1000)
+
+    def per_answer(secs: list[float]) -> dict[str, Any]:
+        return {"answers": len(secs), "seconds_per_answer": round(sum(secs) / len(secs), 1) if secs else None,
+                "median_seconds": round(statistics.median(secs), 1) if secs else None}
+
+    return {
+        "days_studied": len(days), "minutes_per_day_studied": round(total_ms / 60000 / len(days), 1),
+        "new_cards": {"cards": len(new_ms), "seconds_per_card": round(sum(new_ms.values()) / 1000 / len(new_ms), 1) if new_ms else None,
+                      "answers_per_card": round(new_answers / len(new_ms), 1) if new_ms else None},
+        "reviews": per_answer(review_secs), "relearning": per_answer(relearn_secs),
+    }
 
 
 def search_text(text: str) -> str:
@@ -953,7 +992,11 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     async def get_stats(deck: str | None = None) -> dict[str, Any]:
         """Study statistics for a deck (with its subdecks) or the whole collection: cards by stage,
         today's answers and time, how many come due over the next week, and the share of reviews
-        remembered (not Again) over the last 30 days, mature cards (interval 21+ days) apart."""
+        remembered (not Again) over the last 30 days, mature cards (interval 21+ days) apart. It also
+        gives the last 30 days' study time, for tuning daily limits: minutes per day studied, seconds
+        per new card (all its learning answers), and seconds per review answer (mean and median), for
+        the deck and for each deck directly under it (`time_by_subdeck`; the top-level decks when no
+        deck is given). Times are capped per answer at the preset's "Maximum answer seconds"."""
 
         def run(col: Collection) -> dict[str, Any]:
             # The deck's full name, so a name given without its emoji or parents searches the deck it found.
@@ -987,11 +1030,22 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     f"select count(), coalesce(sum(ease > 1), 0) from revlog where id >= ? and cid in ({ids}) and type = 1 {extra}", month_ms)
                 return {"reviews": total, "remembered_percent": round(100 * passed / total) if total else None}
 
+            # The decks directly under this one (the top-level decks for the whole collection), each timed alike.
+            level = name.count("::") + 1 if name else 0
+            prefix = f"{name}::" if name else ""
+            parts = [d.name for d in col.decks.all_names_and_ids(include_filtered=False)
+                     if d.name.startswith(prefix) and d.name.count("::") == level and d.name != "Default"]
+            by_deck = {}
+            for part in sorted(parts):
+                part_ids = ",".join(map(str, col.find_cards(f'"deck:{search_text(part)}"'))) or "0"
+                if (part_time := _time_stats(db, part_ids, month_ms)):
+                    by_deck[part] = part_time
             return {
                 "deck": name or "all decks", "cards": stage,
                 "today": {"answers": answered, "minutes": round(ms / 60000)},
                 "due": {"overdue": overdue, "next_7_days": due_week},
-                "last_30_days": {"all_reviews": rate(False), "mature_reviews": rate(True)},
+                "last_30_days": {"all_reviews": rate(False), "mature_reviews": rate(True), "time": _time_stats(db, ids, month_ms),
+                                 "time_by_subdeck": by_deck},
             }
 
         return await cm.read(run)

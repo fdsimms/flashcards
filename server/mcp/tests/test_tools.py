@@ -152,6 +152,29 @@ async def test_studies_in_anki_order_and_the_answer_reaches_another_device(clien
     assert any(r[1] == card["card_id"] and r[7] >= 250 for r in desktop.run("dump")["dump"]["revlog"])
 
 
+async def test_stats_gives_study_time_per_deck(client):
+    def answers(t):
+        if t is None:
+            return 0
+        learning = round((t["new_cards"]["cards"] or 0) * (t["new_cards"]["answers_per_card"] or 0))
+        return learning + t["reviews"]["answers"] + t["relearning"]["answers"]
+
+    before = (await call(client, "get_stats", deck=TRIVIA))["last_30_days"]["time"]
+    # Answer one card (thinking it over for a moment), then read the time back.
+    card = (await call(client, "study_next", deck=TRIVIA))["card"]
+    await call(client, "present_card", card_id=card["card_id"], show_answer=True)
+    await asyncio.sleep(0.3)
+    await call(client, "rate_card", card_id=card["card_id"], rating=3)
+    after = (await call(client, "get_stats", deck=TRIVIA))["last_30_days"]["time"]
+    assert answers(after) == answers(before) + 1 and after["days_studied"] >= 1 and after["minutes_per_day_studied"] >= 0
+    # The whole collection lists the top-level decks that have answers, the one just studied included.
+    everything = (await call(client, "get_stats"))["last_30_days"]
+    assert everything["time"] and all(t["days_studied"] for t in everything["time_by_subdeck"].values())
+    # A deck nothing was answered in has no time to report.
+    await call(client, "create_deck", name="Empty deck")
+    assert (await call(client, "get_stats", deck="Empty deck"))["last_30_days"]["time"] is None
+
+
 async def test_stats_and_fsrs(client):
     stats = await call(client, "get_stats", deck=THAI)
     assert stats["cards"]["mature"] + stats["cards"]["young"] == 2
