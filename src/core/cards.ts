@@ -8,6 +8,8 @@ import { hasThai } from './script';
 import { SENSE_CONTRAST_FIELD, contrastWords } from './senseContrast';
 import { numberedSenses } from './senseMarks';
 import { THAI_COUNTING_WORDS } from './thaiCounting';
+import { thaiClassSpans } from './thaiClass';
+import { ASPECT_LANGUAGES, aspectOfTags } from './aspectTags';
 import { newSchedState } from './scheduler';
 import { fieldIsEmpty, templateOrdinals } from './template';
 import type { Card, CardKind, Note, NoteType, RenderedCard, RenderedSide } from './types';
@@ -286,6 +288,10 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   const translit = t(note, 'Transliteration');
   // A Thai romanization's tone marks are colored by tone (toneColors.ts).
   const isThai = !!speechLang?.startsWith('th');
+  // A Thai word's syllable-starting consonants by class (thaiClass.ts), colored once the answer shows; only where its tones read certainly.
+  const classes = isThai && translit ? thaiClassSpans(entry, translit) : undefined;
+  // A Russian or Polish verb's aspect, from its tags: a chip on the answer, its partner in the Grammar box in the other's color.
+  const aspect = ASPECT_LANGUAGES.includes(lang2) ? aspectOfTags(note.tags) : undefined;
   const pronunciation = t(note, 'Pronunciation');
   // A Russian word with its stress mark (the Stress field, filled by the MCP's fill_stress): on an answer only, since text is never written with it.
   const stressed = t(note, 'Stress');
@@ -307,9 +313,9 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     const gender = t(note, 'Gender');
     // "neutral" says a word is ordinary, which a chip needn't: the field keeps it, to tell ordinary from never judged.
     const register = t(note, 'Register');
-    const meta = [t(note, 'PartOfSpeech'), GENDER_WORDS[gender.toLowerCase()] ?? gender, register.toLowerCase() === 'neutral' ? '' : register, t(note, 'Dialect')]
+    const meta = [t(note, 'PartOfSpeech'), aspect ?? '', GENDER_WORDS[gender.toLowerCase()] ?? gender, register.toLowerCase() === 'neutral' ? '' : register, t(note, 'Dialect')]
       .filter(Boolean);
-    pushIf(b, meta.join(' · '), undefined, undefined, undefined, { role: 'chips', chips: meta, gender: genderOf(gender) });
+    pushIf(b, meta.join(' · '), undefined, undefined, undefined, { role: 'chips', chips: meta, gender: genderOf(gender), ...(aspect ? { aspect } : {}) });
     // The line the word was met in (a game, a show), first after the chips: the strongest hook for the word. It is laid
     // out as an example is, its translation behind the same tap, under "From" and the title instead of "Example".
     const source = sourceOf(note);
@@ -344,7 +350,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   };
 
   // Anki's template puts the same word before the noun wherever it is shown (the Omnilanguage template).
-  const pushEntry = (blocks: Block[], shown = entry) => pushIf(blocks, shown, undefined, true, undefined, { ...(prefix ? { prefix } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}) });
+  const pushEntry = (blocks: Block[], shown = entry) => pushIf(blocks, shown, undefined, true, undefined, { ...(prefix ? { prefix } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}) });
 
   // The note's picture (the Icon field: an emoji or a Tabler icon's path data, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.

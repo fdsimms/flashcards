@@ -2,6 +2,8 @@ import React, { useRef, useState } from 'react';
 import { PixelRatio, Pressable, Text, View, type TextStyle } from 'react-native';
 import { furiganaRuns, hasRuby, shownRuns, type FuriganaSetting } from '../core/furigana';
 import type { Segment } from '../core/highlight';
+import { classSpansBetween, type ClassSpan } from '../core/thaiClass';
+import { CLASS_COLORS } from '../tools/thai/letters';
 import { dotOffsets, sentencePieces, UNDERLINE_DOT, UNDERLINE_SPACE, wordBreaks } from '../reader/cardGlosses';
 import { saidAs } from '../reader/wordAudio';
 import { GlossPopover, type Tapped } from './reader/Reader';
@@ -24,16 +26,21 @@ type Laid = { y?: number; width?: number };
  * the line between them, so the sentence shows where it splits. The card's own word keeps its
  * highlight. Tapping a word only shows it: nothing is graded or written (reader/cardGlosses.ts).
  */
-export function CardSentence({ gloss, segments, style, furigana, center }: {
+export function CardSentence({ gloss, segments, style, furigana, center, classes }: {
   gloss: SentenceGloss; segments?: Segment[]; style: TextStyle;
   /** Centered, for a headword's parts (it is set in the middle of the card, as the word is). */
   center?: boolean;
+  /** A Thai headword's consonant classes (thaiClass.ts), so its parts are colored as the whole word would be. */
+  classes?: ClassSpan[];
   /** The furigana setting, once the answer shows: each word's reading (its gloss's `translit`) over its kanji. */
   furigana?: FuriganaSetting;
 }) {
   const c = useTheme();
   const pieces = sentencePieces(gloss.words, segments);
   const breaks = wordBreaks(pieces);
+  // Where each part starts in the whole text, to cut the headword's class colors at the same places.
+  let offset = 0;
+  const partStarts = pieces.map((p) => p.parts.map((part) => { const at = offset; offset += part.text.length; return at; }));
   // Each word's place once laid out: a tick is left out at the end of a line, and the dots need its width.
   // The y is the word's unit (it plus its trailing punctuation) and the width is the word's own.
   const [laid, setLaid] = useState<Laid[]>([]);
@@ -105,7 +112,9 @@ export function CardSentence({ gloss, segments, style, furigana, center }: {
                   <Text style={style}>
                     {piece.parts.map((p, k) => (p.marked
                       ? <Text key={k} style={{ color: c.accentInk, backgroundColor: c.accentFill, fontWeight: '600' }}>{p.text}</Text>
-                      : p.text))}
+                      : classes
+                        ? <React.Fragment key={k}>{classSpansBetween(classes, partStarts[i][k], partStarts[i][k] + p.text.length).map((s, n) => (s.cls ? <Text key={n} style={{ color: CLASS_COLORS[s.cls] }}>{s.text}</Text> : s.text))}</React.Fragment>
+                        : p.text))}
                   </Text>
                 );
               })()}

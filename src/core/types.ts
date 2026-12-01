@@ -2,6 +2,8 @@ import type { Picture } from './noteIcon';
 import type { AppFont } from './fonts';
 import type { Segment } from './highlight';
 import type { GrammarCell } from './wordGrammar';
+import type { ClassSpan } from './thaiClass';
+import type { Aspect } from './aspectTags';
 import type { GoalResult } from './dailyGoal';
 
 /**
@@ -244,6 +246,13 @@ export interface RenderedSide {
      * article (or the Russian prefix) with it, and the dot on the gender chip. Display only.
      */
     gender?: 'm' | 'f' | 'n';
+    /**
+     * A Thai word split at the consonant that starts each syllable, with its class (thaiClass.ts): the screen
+     * colors those letters once the answer shows. Set only where the word's tones could be read with certainty.
+     */
+    classes?: ClassSpan[];
+    /** A `chips` block's verb aspect, from the note's tags (aspectTags.ts): its chip takes the aspect's color. Display only. */
+    aspect?: Aspect;
     /** An `exampleTranslation` block's word-for-word reading (ContextLiteral), shown under the natural translation. */
     literal?: string;
     /** An `example` block's tag, what that sentence shows ("skill", "event"), from ContextLabels. */

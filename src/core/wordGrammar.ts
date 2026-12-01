@@ -1,5 +1,6 @@
 import { leadingArticle } from './gender';
 import type { Segment } from './highlight';
+import { aspectOfTags, otherAspect, type Aspect } from './aspectTags';
 import { htmlToText } from './html';
 import type { Note } from './types';
 
@@ -32,6 +33,8 @@ export interface GrammarCell {
   segments?: Segment[];
   /** Takes the box's whole width (what the word takes, an unlabeled line), not half of it. */
   wide?: boolean;
+  /** The aspect pair's aspect, the other one from the verb's own: the screen draws the form in its color. */
+  aspect?: Aspect;
 }
 
 export interface WordGrammar {
@@ -119,7 +122,9 @@ export function wordGrammar(note: Note, countedApart = false): WordGrammar | und
     if (field === 'Classifier' && countedApart) continue;
     // "perfect: hat abgeworfen" already says which auxiliary.
     if (field === 'Auxiliary' && cells.some((c) => c.label === 'perfect')) continue;
-    cells.push(isNoForm(value) ? { label, value: 'none' } : cell(label, value));
+    // The partner verb is the other aspect: the screen draws it in that aspect's color, beside the verb's own chip.
+    const partnerAspect = field === 'AspectPartner' ? aspectOfTags(note.tags) : undefined;
+    cells.push(isNoForm(value) ? { label, value: 'none' } : { ...cell(label, value), ...(partnerAspect ? { aspect: otherAspect(partnerAspect) } : {}) });
   }
   if (parsed.takes) cells.push({ label: 'takes', value: parsed.takes.value, ...(parsed.takes.detail ? { detail: parsed.takes.detail } : {}), wide: true });
   const pattern = parsed.pattern ?? (text('VerbClass') || undefined);
