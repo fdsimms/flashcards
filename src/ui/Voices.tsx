@@ -15,8 +15,9 @@ import type { Api } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { searchVoices } from '../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from './AzureVoices';
-import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments } from './kit';
+import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from './kit';
 import { NativeRecordingsSetting } from './NativeRecordingsSetting';
+import { saveMuteInSilentMode, useMuteInSilentMode } from './silentModePrefs';
 import { space, readable } from './theme';
 import { stopSpeechIfRunning } from './usePhoneSpeech';
 
@@ -109,9 +110,17 @@ function summary(lang: DeckLanguage, voices: PhoneVoice[], settings: VoiceSettin
 /** Settings > Voices: each language the decks are read aloud in, with its voice and speed. */
 export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (key: string) => void }) {
   const { languages, voices, settings, choose, error, retry } = useVoiceChoices(repo);
+  const muteInSilent = useMuteInSilentMode();
   return (
     <Screen title="Voices">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        <Section
+          footer={<Help>When your iPhone is in Silent Mode, cards and play buttons make no sound, including the iPhone voice. Read & Listen still plays. To set listening cards aside too, turn on Quiet mode in Review.</Help>}
+        >
+          <Group>
+            <SwitchRow first label="Mute in Silent Mode" value={muteInSilent} onValueChange={saveMuteInSilentMode} />
+          </Group>
+        </Section>
         {languages?.length ? (
           <Section
             title="Speed"

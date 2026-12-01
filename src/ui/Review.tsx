@@ -79,6 +79,8 @@ import { capDays, cramNewCards } from '../core/cram';
 import { QuietChip } from './QuietChip';
 import { chooseQuietLength } from './quietSheet';
 import { saveQuiet, useQuiet } from './quietPrefs';
+import { idleMode } from './listeningAudio';
+import { useMuteInSilentMode } from './silentModePrefs';
 import { useVacationPrefs } from './vacationPrefs';
 import { useCrams } from './useCrams';
 import { useStudyDay } from './useStudyDay';
@@ -168,8 +170,6 @@ import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Figure } from './Figure';
 export { CardSurface };
 
-/** The audio mode Review plays in (AppContext's), put back after Record yourself records. */
-const AUDIO_MODE = { playsInSilentMode: true };
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;
 
@@ -577,7 +577,8 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // The own-hook box on the back is a Mnemonic box too, so it takes the same layout (`typingInCard` below).
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
-  // The card's preset says whether a template card's sounds and {{tts:}} play on their own (Anki's autoplay).
+  // The card's preset says whether its sounds play on their own (Anki's autoplay): a template card's sounds
+  // and {{tts:}}, and an Omnilanguage card's recording or phone voice (`autoplayFor`).
   // Quiet mode plays nothing, whatever the preset says.
   const autoplay = (cardParams?.autoplay ?? true) && !quiet.active;
   // The font this card is set in: its deck's cycle, else the font chosen for its language (the Text menu), else the app's font when cards use it, else the system font (`cardFontFor`).
@@ -697,7 +698,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   // Record yourself: a take of your own voice for this card, played back next to its recording.
   // Compare plays the card's recording before the take, so it's offered only with that file here.
   const recordingUri = useMemo(() => (rendered?.audioFile ? mediaFileUri(rendered.audioFile) : undefined), [rendered?.audioFile]);
-  const self = useSelfRecording(current?.id ?? null, AUDIO_MODE, {
+  const self = useSelfRecording(current?.id ?? null, idleMode(), {
     onBeforeAudio: () => {
       void stopSpeechIfRunning();
       player.current?.pause();
@@ -706,9 +707,18 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   });
   // Coming back to the app after an interruption (a notification's sound, a call) starts the audio session again.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') setAudioModeAsync(AUDIO_MODE).catch(() => undefined); });
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') setAudioModeAsync(idleMode()).catch(() => undefined); });
     return () => sub.remove();
   }, []);
+  // Review plays in the app's idle session (`idleMode`), set again when Mute in Silent Mode is turned on or off,
+  // and as Review opens while it's on: a card page's sounds play in whatever session was set last (the reader's
+  // plays in Silent Mode), since only the native player and the iPhone voice set it before each sound.
+  const muteInSilent = useMuteInSilentMode();
+  const muteSeen = useRef(false);
+  useEffect(() => {
+    if (muteInSilent || muteSeen.current) setAudioModeAsync(idleMode()).catch(() => undefined);
+    muteSeen.current = true;
+  }, [muteInSilent]);
   // Only the latest request plays: one that was waiting on the voice to stop must not speak over, or after, a newer one.
   const speakSeq = useRef(0);
   const speak = useCallback(
@@ -719,7 +729,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       await stopSpeechIfRunning();
       // A notification, call or alarm can end the app's audio session, and nothing starts it again: set the mode
       // each time so the voice and the player are never left on a dead one.
-      await setAudioModeAsync(AUDIO_MODE).catch(() => undefined);
+      await setAudioModeAsync(idleMode()).catch(() => undefined);
       if (mine !== speakSeq.current) return;
       phoneSpeech.cancelPending();
       player.current?.pause();
@@ -748,7 +758,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
             untrackPlayer.current?.(); untrackPlayer.current = null;
             try { p.remove(); } catch { /* released */ }
             player.current = null;
-            setAudioModeAsync(AUDIO_MODE).catch(() => undefined).then(() => { if (mine === speakSeq.current) start(retries - 1); });
+            setAudioModeAsync(idleMode()).catch(() => undefined).then(() => { if (mine === speakSeq.current) start(retries - 1); });
           }, RECORDING_START_WAIT_MS);
         };
         start(2);
@@ -867,7 +877,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
 
   // Auto-speak the front when a card with audio appears.
   useEffect(() => {
-    if (rendered) speak(autoplayFor(rendered, false));
+    if (rendered) speak(autoplayFor(rendered, false, autoplay));
   }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Whether a mini cram return may show this card: it's still there and not held back, as `changed` left it. */
@@ -1529,7 +1539,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     // Typed and spoken answers take their own time, so they aren't measured.
     setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
-    if (rendered) speak(autoplayFor(rendered, true));
+    if (rendered) speak(autoplayFor(rendered, true, autoplay));
   };
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;

@@ -18,6 +18,8 @@ import type { AnkiLink, SyncSettings } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { BackupStore } from '../db/sqliteRepo';
 import { useTheme } from './theme';
+import { idleMode } from './listeningAudio';
+import { loadMuteInSilentMode } from './silentModePrefs';
 import { boostFor } from '../core/priority';
 import { applyPriorityStamps } from '../db/priorityStamps';
 import { loadHeld } from './lookalikeHold';
@@ -125,8 +127,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Card audio plays with the ring/silent switch on: it only ever plays because you opened a card
   // with audio or pressed Play (and by the reader, which also plays in the background while it's
   // open: src/ui/Reader.tsx). iOS mutes an app's audio in silent mode unless it asks for this,
-  // which silenced recordings, text-to-speech and the play buttons on template cards alike.
-  useEffect(() => { setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined); }, []);
+  // which silenced recordings, text-to-speech and the play buttons on template cards alike. Settings,
+  // Voices, Mute in Silent Mode asks iOS to mute it after all (`idleMode`), so it's read first.
+  useEffect(() => { void loadMuteInSilentMode().then(() => setAudioModeAsync(idleMode())).catch(() => undefined); }, []);
 
   const refresh = useCallback(() => load.guard(async () => {
     if (!repo) return;

@@ -6,6 +6,7 @@ import { bestHeard, canListen, joinSegments, recognitionLocale, speakingErrorTex
 import { useApp } from './AppContext';
 import { useOffline } from './connection';
 import { haptic } from './haptics';
+import { idleMode } from './listeningAudio';
 
 /** The locales iOS can recognize, read once. */
 let locales: Promise<string[]> | null = null;
@@ -18,8 +19,8 @@ export const supportedLocales = () => {
 let owner = 0;
 let nextId = 1;
 
-/** The audio session the app keeps when it isn't listening (AppContext's): recording off, playing in silent mode. */
-const PLAYBACK = { playsInSilentMode: true, allowsRecording: false } as const;
+/** The audio session the app keeps when it isn't listening (`idleMode`), with recording off. Read at each call, for Mute in Silent Mode. */
+const playback = (): Partial<AudioMode> => ({ ...idleMode(), allowsRecording: false });
 
 /**
  * Answer by speaking (src/core/speaking.ts) for one place on a screen: whether it's on (Settings,
@@ -105,7 +106,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     if (!mine()) return;
     owner = 0;
     setListening(false);
-    setAudioModeAsync({ ...PLAYBACK, ...latest.current.mode }).catch(() => undefined);
+    setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined);
   });
   // Leaving the screen mid-sentence stops the recognizer it started. This hook's 'end' listener is gone
   // by then, so the audio session is put back here: left allowing recording, it holds Bluetooth
@@ -114,7 +115,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     if (owner !== id.current) return;
     owner = 0;
     ExpoSpeechRecognitionModule.abort();
-    setAudioModeAsync({ ...PLAYBACK, ...latest.current.mode }).catch(() => undefined);
+    setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined);
   }, []);
 
   const start = useCallback(async () => {

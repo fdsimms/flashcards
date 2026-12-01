@@ -1,4 +1,4 @@
-import { IDLE_MODE, LISTENING_MODE } from './listeningAudio';
+import { idleMode, LISTENING_MODE } from './listeningAudio';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Api, AudioLesson } from '../reader/api';
@@ -128,7 +128,6 @@ export interface ReaderPlayerHost {
 const LESSON_LOCK_SCREEN = { showSeekBackward: true, showSeekForward: true, seekBackwardIntervalSeconds: SKIP_SECONDS, seekForwardIntervalSeconds: SKIP_SECONDS };
 
 const BACKGROUND_MODE = LISTENING_MODE;
-const FOREGROUND_MODE = IDLE_MODE;
 
 function useReaderPlayer(): ReaderPlayerHost {
   const player = useRef<AudioPlayer | null>(null);
@@ -195,7 +194,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     preloader.current!.clear();
     watchLesson(null);
     setMini(null);
-    setAudioModeAsync(FOREGROUND_MODE).catch(() => undefined);
+    setAudioModeAsync(idleMode()).catch(() => undefined);
   }, [watchLesson, position]);
 
   // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake), so what

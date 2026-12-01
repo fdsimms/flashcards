@@ -22,7 +22,7 @@ import { useOutputWake } from '../useOutputWake';
 import { TranslationRow } from '../TranslationRow';
 import { TypedDiff } from '../TypedDiff';
 import { useKeyboardScroll } from '../useKeyboardScroll';
-import { IDLE_MODE, LISTENING_MODE } from '../listeningAudio';
+import { idleMode, LISTENING_MODE } from '../listeningAudio';
 import { useSelfRecording } from '../useSelfRecording';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
@@ -62,7 +62,7 @@ export function ReadLineDrill({ api, text, kind, textStyle, explain, onDone }: {
   const hearButton = useSoundingButton();
   const lineButton = useSoundingButton();
   // Closing the drill lets other apps' audio mix with the app's again.
-  useEffect(() => () => { setAudioModeAsync(IDLE_MODE).catch(() => undefined); }, []);
+  useEffect(() => () => { setAudioModeAsync(idleMode()).catch(() => undefined); }, []);
   const self = useSelfRecording(at === undefined ? null : `${text.id}:drill:${round.at}`, AUDIO_MODE, {
     onBeforeAudio: () => player.pause(),
     original: line?.audio && at !== undefined ? () => ({ source: api.audioSource(text.id, at, rate) }) : null,
