@@ -73,6 +73,10 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'have-done': { text: '_แล้ว', roman: '_ láaeo', point: 'th.already' },
   'ever': { text: 'เคย_ไหม', roman: 'khəəi _ mǎi', point: 'th.ever', later: true },
   'or-not': { text: '_หรือเปล่า', roman: '_ rǔue-plàao', point: 'th.yes_no' },
+  // Two clauses with one slot: the second half is fixed, so only the condition changes.
+  'if-tell': { text: 'ถ้า_ จะบอก', roman: 'thâa _ jà bàwk', point: 'th.if' },
+  // The usual short answer to ทำไม: a reason on its own.
+  'because-its': { text: 'เพราะมัน_', roman: 'phráw man _', point: 'th.because' },
   // Feelings. Each is the feeling word with its object straight after it, as in the deck's own เป็นห่วง and คิดถึง;
   // ภูมิใจ takes ใน and ชิน takes กับ. Hand-written from standard usage and not checked against a live source.
   'proud-of': { text: 'ภูมิใจใน_', roman: 'phuum-jai nai _' },

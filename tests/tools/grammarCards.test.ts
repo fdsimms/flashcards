@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
-import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, fillersFor, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
+import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
   coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
@@ -29,7 +29,7 @@ const VERBS = [verb('1', '食べ', 'たべ', 'to eat'), verb('2', '見', 'み', 
 describe('the grammar points a language has cards for', () => {
   it('are the points its patterns name, in the order they are learned, each with a plain sentence to start on', () => {
     const points = pointFrames('ja');
-    expect(points.map((p) => p.point)).toEqual(['ja.masu', 'ja.past', 'ja.te_kudasai', 'ja.tai', 'ja.te_iru', 'ja.volitional', 'ja.te_shimau']);
+    expect(points.map((p) => p.point)).toEqual(['ja.masu', 'ja.past', 'ja.te_kudasai', 'ja.tai', 'ja.te_iru', 'ja.volitional', 'ja.conditional', 'ja.te_shimau', 'ja.causative']);
     for (const p of points) {
       expect(grammarPoint(p.point)?.name, p.point).toBe(p.title);
       expect(p.base.length, p.point).toBeGreaterThan(0);
@@ -44,9 +44,9 @@ describe('the grammar points a language has cards for', () => {
 
   it('are a step each, with the point\'s name as the title and a card that waits', () => {
     const ja = GRAMMAR_STEPS.filter((s) => s.language === 'ja');
-    expect(ja.map((s) => s.id)).toEqual(['grammar-ja.masu', 'grammar-ja.past', 'grammar-ja.te_kudasai', 'grammar-ja.tai', 'grammar-ja.te_iru', 'grammar-ja.volitional', 'grammar-ja.te_shimau']);
+    expect(ja.map((s) => s.id)).toEqual(['grammar-ja.masu', 'grammar-ja.past', 'grammar-ja.te_kudasai', 'grammar-ja.tai', 'grammar-ja.te_iru', 'grammar-ja.volitional', 'grammar-ja.conditional', 'grammar-ja.te_shimau', 'grammar-ja.causative']);
     expect(ja.every((s) => stepWaits(s, 'ja'))).toBe(true);
-    expect(skillGroups('ja').find((g) => g.id === 'grammar')).toMatchObject({ title: 'Grammar', count: 7 });
+    expect(skillGroups('ja').find((g) => g.id === 'grammar')).toMatchObject({ title: 'Grammar', count: 9 });
     expect(skillGroups('ru').some((g) => g.id === 'grammar')).toBe(false);
     const drafts = skillDrafts('ja', 'Japanese', ['grammar']);
     expect(drafts.map((d) => d.tags[1])).toEqual(ja.map((s) => `skill::drill::${s.id}`));
@@ -72,9 +72,9 @@ describe('every language with patterns of its own', () => {
 
   it('has its points in the order they are learned', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
-    expect(points('th')).toEqual(['th.yes_no', 'th.ongoing', 'th.future', 'th.already', 'th.must', 'th.ever', 'th.comparison', 'th.superlative']);
+    expect(points('th')).toEqual(['th.yes_no', 'th.ongoing', 'th.future', 'th.already', 'th.must', 'th.ever', 'th.because', 'th.if', 'th.comparison', 'th.superlative']);
     expect(points('es')).toEqual(['es.preterite', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive']);
-    expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.future', 'de.pluperfect', 'de.subjunctive']);
+    expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     expect(points('pl')).toEqual(['pl.past']);
     expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
@@ -100,6 +100,20 @@ describe('every language with patterns of its own', () => {
     expect(framesOfPoint('th', 'th.future', true)).toEqual(['going-to']);
     expect(framesOfPoint('ja', 'ja.te_iru', true)).toEqual(['right-now', 'was-doing', 'not-right-now']);
     expect(framesOfPoint('de', 'de.subjunctive', true)).toEqual(['would']);
+  });
+
+  it('keeps one slot in a point that needs two clauses, with the other clause fixed', () => {
+    const eat = word('กิน', 'to eat', 'action');
+    expect(said('th', 'if-tell', eat)).toEqual(["If I eat, I'll tell you.", 'ถ้ากิน จะบอกครับ']);
+    expect(said('th', 'because-its', word('แพง', 'expensive', 'quality'))).toEqual(["Because it's expensive.", 'เพราะมันแพงครับ']);
+    expect(said('de', 'because-must', word('arbeiten', 'to work', 'action'))).toEqual(["I'm staying because I have to work.", 'Ich bleibe, weil ich arbeiten muss']);
+    // Japanese takes each from the verb's Forms field, and makes the polite causative from the plain one.
+    const forms = withDerivedForms({ 'conditional · たら': { text: '食べたら', roman: 'たべたら' }, 'conditional · ば': { text: '食べれば', roman: 'たべれば' }, 'causative · plain': { text: '食べさせる', roman: 'たべさせる' } }, new Set(['causative · polite']));
+    expect(forms?.['causative · polite']).toEqual({ text: '食べさせます', roman: 'たべさせます' });
+    const taberu = word('食べる', 'to eat', 'action', forms);
+    expect(said('ja', 'if-tell', taberu)).toEqual(["If I eat, I'll tell you.", '食べたら、教えます']);
+    expect(said('ja', 'if-understand', taberu)).toEqual(["If you eat, you'll understand.", '食べればわかります']);
+    expect(said('ja', 'make-him', taberu)).toEqual(["I'll make him eat.", '彼に食べさせます']);
   });
 
   it('reads as short sentences', () => {

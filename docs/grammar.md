@@ -217,15 +217,18 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      อาจจะ (might), ว่าจะ (planning to), Ich kann, Je voudrais. The first build put those in the
      point's card, which made one card of several things to know; `uncoverable` gives such a
      frame's old card back.
-   - **39 of the catalog's 83 points have a card** (3 December 2026). Japanese 7 (ます, the past,
-     てください, たい, ている, the volitional, てしまう), Thai 8 (all but เพราะ and ถ้า, which take
-     two clauses), French 6 (near future, passé composé, imperfect, future, conditional,
-     subjunctive), Spanish 5 (preterite, imperfect, future, conditional, present subjunctive),
-     German 5 (perfect, past, future, pluperfect, subjunctive II with würde), Norwegian 4 (past,
-     perfect, future, pluperfect), Greek 3 (the past, θα, να), Polish 1 (the past, said of "he" so
-     the form doesn't turn on the speaker's gender). A point gets a card when a pattern names it;
-     nothing else is needed. German and Polish modal verbs have none: each of their sentences is
-     a word of its own (can, must, would like).
+   - **44 of the catalog's 83 points have a card** (3 December 2026). Thai 10 (all of them),
+     Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
+     the causative), French 6 (near future, passé composé, imperfect, future, conditional,
+     subjunctive), German 6 (perfect, past, verb-last clauses, future, pluperfect, subjunctive II
+     with würde), Spanish 5 (preterite, imperfect, future, conditional, present subjunctive),
+     Norwegian 4 (past, perfect, future, pluperfect), Greek 3 (the past, θα, να), Polish 1 (the
+     past, said of "he" so the form doesn't turn on the speaker's gender). A point gets a card
+     when a pattern names it; nothing else is needed. German and Polish modal verbs have none:
+     each of their sentences is a word of its own (can, must, would like).
+   - **A point that needs two clauses keeps one slot**: the other clause is fixed ("If I ___,
+     I'll tell you.", ___たら、教えます; "I'm staying because I have to ___.", Ich bleibe, weil
+     ich ___ muss), so the sentence stays short and only the point's own half changes.
    - **Most of those take a form from the verb's Forms field** (`form: 'preterite · yo'`,
      `'perfect · participle'`), which the MCP fills for Spanish, Polish, Russian, French, German,
      Greek and Norwegian (`FORM_LABELS`, held to the server's tables by `test_frames.py`). French
@@ -240,12 +243,13 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      point's card from the frames in use, as it does a frames card (`grammar_groups`), and both
      suites run the same vectors. A point with only a `later` sentence has no card, so that frame
      keeps its own (`framePoint`).
-   - **What has none, and why.** A point that needs two clauses or two words (conditionals, the
-     causative, เพราะ, German verb-last). A tense with no line in the Forms field (the Spanish
-     perfects and progressive, the German passive, Russian's imperative and comparatives). A
-     choice no slot shows (Polish and Russian aspect, and their future with będę or буду, which
-     takes only an imperfective verb). The cases, which Which case's own skill cards drill.
-     Russian, which has no patterns of the app's: its cards come from frames added for it.
+   - **What has none, and why.** A tense with no line in the Forms field (the Spanish and Greek
+     perfects, the Spanish progressive and imperfect subjunctive, the German passive, Russian's
+     imperative and comparatives): a table given a new line doesn't reach the notes already
+     filled, since a field with anything in it is never rewritten. A choice no slot shows (Polish
+     and Russian aspect, and their future with będę or буду, which takes only an imperfective
+     verb, and Japanese keigo). The cases, which Which case's own skill cards drill. Russian,
+     which has no patterns of the app's: its cards come from frames added for it.
 
 ## Case and aspect
 

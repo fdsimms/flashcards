@@ -64,6 +64,8 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-did': { text: 'Ich _', form: 'past · ich', point: 'de.past' },
   'i-have': { text: 'Ich habe _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.perfect' },
   'i-had': { text: 'Ich hatte _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.pluperfect' },
+  // The first clause is fixed; what is practiced is the verb going to the end after weil, the modal last of all.
+  'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate' },
 };
 
 // "You should" is left out: Polish says it with a form that changes for the listener's gender.
