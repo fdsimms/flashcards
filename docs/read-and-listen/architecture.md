@@ -1027,7 +1027,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   word for it, and a word it gave none for shows none rather than a guess. Texts written before
   this have none for their off-list words. Only Thai's prompt asks for it.
 - **IPA** (15 November 2026, by the owner's decision): the word popover shows a word's IPA beside the word, and tapping it opens a tooltip
-  with where it's from ("IPA from Wiktionary"; 18 November 2026, it was a status line), in every language but English (issue #296). It's there by default;
+  with where it's from ("IPA from Wiktionary"; 18 November 2026, it was a status line), in every language that has voices (English since 1 December 2026, issue #296). It's there by default;
   there is no setting. A token carries `ipa` and `ipa_source`, one of four:
   - **`wiktionary`**: the tables are Wiktionary's, built from kaikki.org's extracts by `scripts/build_ipa.py`
     into `data/ipa/<code>.tsv.gz` (`ipa.py`), under CC BY-SA 4.0, which Settings, Read & Listen says.
@@ -1037,6 +1037,14 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
     others mostly have lemmas. A homograph takes the first entry that has IPA. Measured on the owner's
     decks (30 to 60 notes a language), single words had IPA for 100% of Russian, Polish and French, 95% of
     German, 93% of Spanish, 81% of Greek and 24% of Norwegian.
+    **English is General American** (the app is written in American English): its Wiktionary entries
+    list a pronunciation per accent, so the build takes the one tagged General American, else US, else
+    one with no accent named, else one whose note names the US, and only then Received Pronunciation
+    or UK (`pick_english` in `build_ipa.py`, which also passes over a letter's name, a for /eɪ/, and a
+    weak form where there's a full one). A word given only in some other accent has none in the table
+    (to, said in India) and goes to `ai`. The table has 92,772 words, most forms among them; a
+    paragraph of ordinary prose had IPA for 95 of its 96 words. English has no sound guide, so its
+    popover has no How it's said. The MCP's fill_pronunciation still leaves English notes alone.
   - **`rules`** (Japanese): the kana reading (the deck's KanaReading, else Sudachi's) turned into IPA by
     rule (`kana_ipa.py`), in Wiktionary's phonemic style. Approximate: no pitch accent, no devoicing.
   - **`parts`** (Thai, 30 November 2026, by the owner's decision): Thai's table has single words but few

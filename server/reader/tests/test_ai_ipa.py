@@ -88,8 +88,8 @@ def test_a_word_already_asked_about_is_not_asked_again_even_with_no_answer() -> 
 
 def test_a_language_with_no_table_asks_for_nothing() -> None:
     conn = store.connect(":memory:")
-    text = stored_text(conn, language="en")
-    assert missing([text], lexicon_from([], "en", 1000), {}) == []
+    text = stored_text(conn, language="tok")
+    assert missing([text], lexicon_from([], "tok", 1000), {}) == []
 
 
 def test_the_request_numbers_each_word_with_its_line_in_the_languages_style() -> None:
