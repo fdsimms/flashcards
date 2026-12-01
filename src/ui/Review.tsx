@@ -604,12 +604,12 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       mediaBase: mediaBaseUri(), mathjax: mathjaxUri(),
       colors: { background: c.surface, text: c.text, cloze: c.countNew },
       font: font === 'system' ? undefined : { id: font, base: isBundled(font) ? cardFontsBase() : downloadedFontsBase() },
-      language: speechLangFor(n), thai: thaiTextStyle(thaiSize), scale: textScale(textSize),
+      language: speechLangFor(n), thai: thaiTextStyle(thaiSize), scale: textScale(textSize), underPill: !!cardLanguage,
     };
     return { front: cardDocument(front, opts), back: cardDocument(back, opts), typeAnswer, frontAudio: sideAudio(front), backAudio: sideAudio(back), frontSounds: soundFiles(front) };
   };
   // This memo and aheadPage's below render the same page, so they take the same inputs: keep their dependency lists in step.
-  const page = useMemo(() => templatePage(current, typedShown), [note, noteType, current?.id, current?.kind, dark, c, typedShown, autoplay, cardFont, thaiSize, textSize]); // eslint-disable-line react-hooks/exhaustive-deps
+  const page = useMemo(() => templatePage(current, typedShown), [note, noteType, current?.id, current?.kind, dark, c, typedShown, autoplay, cardFont, thaiSize, textSize, !!cardLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
   // The next card's question, loaded out of sight while this one is studied, so a template card
   // comes up without a blank card while its page loads. After a native card too (a Basic skill card in a
   // Languages deck comes after word cards): the WebView slot below is then kept offstage just to hold it.
@@ -620,7 +620,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   const ahead = upcomingNote && !drillOfTags(upcomingNote.tags) ? upcoming : undefined;
   const aheadPage = useMemo(
     () => templatePage(ahead, ''),
-    [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize, textSize, holdSound], // eslint-disable-line react-hooks/exhaustive-deps
+    [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize, textSize, holdSound, !!cardLanguage], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Which word a reverse card wants when other notes share its meaning (synonyms.ts), from every note loaded.
   const wanted = useMemo(() => wantedLines(notes.values()), [notes]);
@@ -680,7 +680,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
   );
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
-  const { player, phoneSpeech, recordingUri, self, speak, speechLang, speakSentence, readAloud } = useReviewSound({ repo, rendered, current, quiet });
+  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud } = useReviewSound({ repo, rendered, current, quiet });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (!pageAudio) return;
@@ -1535,7 +1535,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       ))}
     </Reveal>
   ) : drill && skill.question ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} say={(text, speech) => phoneSpeech.sayWord(text, speech)} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} />
   ) : (
     <>
       {page?.typeAnswer || (typing && typeItWord) ? (
@@ -1915,7 +1915,7 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       {timing.line ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <SkillDrillCard skill={skill} revealed={revealed} say={(text, speech) => phoneSpeech.sayWord(text, speech)} />
+          <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} />
           {boardLayer}
         </SwipeCard>
       ) : null}
