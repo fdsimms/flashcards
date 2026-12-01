@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_THEMES } from '../../src/tools/frames';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
-import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
+import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
 const BANK = filler('1', 'ธนาคาร', 'thá-naa-khaan', 'bank', 'place');
@@ -347,4 +347,15 @@ describe('words a pattern leaves out', () => {
     for (const frame of ['right-now', 'still']) expect(fillersFor([go, eat], frameSaying('ja', frame)!).map((f) => f.id)).toEqual(['2']);
     for (const frame of ['planning', 'just', 'before']) expect(fillersFor([go, eat], frameSaying('ja', frame)!).map((f) => f.id)).toEqual(['1', '2']);
   });
+
+  it('keeps a reflexive verb out of a sentence whose helper verb would need its pronoun', () => {
+    for (const text of ['se souvenir de', "s'habituer à", 'sich erholen', 'desplomarse', 'inmiscuirse en', 'irse']) expect(reflexiveVerb(text)).toBe(true);
+    // Norwegian's seg stays with the participle (har skyndet seg), and these only look alike.
+    for (const text of ['skynde seg', 'parler', 'sehen', 'serrer', 'sichern']) expect(reflexiveVerb(text)).toBe(false);
+    const verb = (id: string, text: string, forms: Record<string, { text: string }>): FrameFiller => ({ id, text, meaning: 'x', categories: ['task'], forms });
+    const fr = frameSaying('fr', 'he-did')!;
+    const words = [verb('1', 'manger', { 'perfect · participle': { text: 'mangé' } }), verb('2', 'se souvenir de', { 'perfect · participle': { text: 'souvenu' } })];
+    expect(fillersFor(words.map((w) => ({ ...w, categories: [...fr.slot] })), fr).map((f) => f.id)).toEqual(['1']);
+  });
+
 });

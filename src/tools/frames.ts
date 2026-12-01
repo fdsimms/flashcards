@@ -387,9 +387,20 @@ export interface FrameFiller {
 /** A frame in a drill: which frame, and the word in its slot. */
 export interface FrameQuestion { frame: string; filler: FrameFiller }
 
-/** The words of `fillers` that fit a slot taking `slot`. */
+/** The forms with no person of their own: a participle or gerund after a fixed helper verb ("He _", "Ich habe _", "Estoy _"). */
+const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
+
+/**
+ * Whether a verb is reflexive in a language whose pronoun goes with the helper verb (se souvenir, s'habituer, sich
+ * erholen, desplomarse): its participle alone would make "Il a souvenu" for "Il s'est souvenu" and "Ich habe erholt"
+ * for "Ich habe mich erholt". Norwegian's seg stays with the participle (har skyndet seg), so it isn't one of these.
+ */
+export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
+
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for, not one the pattern skips, and not a reflexive verb after a helper verb. */
 export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip'> }): FrameFiller[] =>
-  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text));
+  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+    && !(saying.form && HELPER_FORMS.includes(saying.form) && reflexiveVerb(f.text)));
 
 /** How many words a frame needs before its card is released. */
 export const MIN_FILLERS = 5;
