@@ -226,6 +226,20 @@ export const GAP = '_';
  */
 export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'desire · negative', 'desire · past'] as const;
 
+const persons = (groups: readonly string[], who: readonly string[]): string[] => groups.flatMap((g) => who.map((p) => `${g} · ${p}`));
+
+/**
+ * The forms of a verb a pattern can ask for in each language whose verb notes carry them, by the label of the Forms
+ * field's line: the tables the MCP fills the field from (server/mcp forms.py, whose tests hold this list to them).
+ * A language not here has no verb forms in its notes, so its patterns take the word as it is written.
+ */
+export const FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
+  ja: JAPANESE_FORM_LABELS,
+  es: persons(['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'], ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos']),
+  pl: [...persons(['present'], ['ja', 'ty', 'on', 'my', 'wy', 'oni']), ...persons(['past'], ['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one'])],
+  ru: [...persons(['present'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), ...persons(['past'], ['он', 'она', 'оно', 'они']), ...persons(['future'], ['я', 'ты', 'он', 'мы', 'вы', 'они'])],
+};
+
 /**
  * Forms a note's Forms field doesn't list, made from one it does: たい changes like an い adjective, so 食べたい gives
  * 食べたくない and 食べたかった. `drop` is the ending taken off the written form and its reading, `add` what goes on.
@@ -263,10 +277,10 @@ export interface FramePattern {
   kind?: SentenceKind;
   verb?: boolean;
   inflect?: EnglishForm;
-  /** Under it, for a language whose words change with the sentence (a Japanese or a Spanish verb): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`, `preterite · yo`). A word without that form does not fit. A frame the learner adds can ask for one in Japanese only. */
+  /** Under it, for a language whose words change with the sentence (a Japanese or a Spanish verb): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`, `preterite · yo`). A word without that form does not fit. One of the language's `FORM_LABELS`. */
   form?: string;
   /**
-   * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), in the app's own patterns only. The point's
+   * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), one of the catalog's in the pattern's own language. The point's
    * card in Review asks it (grammarCards.ts), and it gets no frames card of its own. `later` marks a negative or past
    * sentence of the point, which joins the card once the plain one has settled.
    */

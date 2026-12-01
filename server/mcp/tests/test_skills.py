@@ -64,7 +64,8 @@ def test_builds_the_frames_cards_the_app_writes_for_its_frames_and_the_learners(
     for case in VECTORS["cases"]:
         learner, _ = frames.parse(case["frames"])
         for language in skills.CATALOG["languages"]:
-            assert skills.frame_groups(language, learner) == case["groups"].get(language, []), (case["name"], language)
+            built = [*skills.grammar_groups(language, learner), *skills.frame_groups(language, learner)]
+            assert built == case["groups"].get(language, []), (case["name"], language)
 
 
 def test_english_has_skill_cards_only_from_the_learners_own_frames():
@@ -74,6 +75,11 @@ def test_english_has_skill_cards_only_from_the_learners_own_frames():
     # Every frames card waits for its words, the learner's in a language the app has frames in too: a resume leaves them suspended.
     assert "skill::drill::frames-th-u-can-i-have-any" in skills._frame_steps(learner)
     assert "skill::drill::frames-ru-go-to" in skills._frame_steps(learner)
+    # A point the learner's frame names has a card that waits too, and Grammar is a skill of that deck to switch off.
+    assert "skill::drill::grammar-ru.past" in skills._frame_steps(learner)
+    assert "grammar" in skills.skill_ids("ru", learner)
+    assert "grammar" not in skills.skill_ids("ru", NO_FRAMES)
+    assert "grammar" in skills.skill_ids("ja", NO_FRAMES)
 
 
 async def count(cm, query: str) -> int:
@@ -265,7 +271,8 @@ async def test_the_hourly_job_adds_the_learners_own_frames_as_add_now_does(clien
     await cm.write(lambda col: col.set_config(frames.USER_FRAMES_KEY, LEARNER["frames"]))
     want = [n for g in LEARNER["groups"]["ru"] for n in g["notes"]]
     state = (await call(client, "skill_cards", deck="Russian"))["decks"][0]
-    frame_skills = [s for s in state["skills"] if s["id"].startswith("frames-")]
+    # The learner's frames give Russian its themes, and Grammar for the point one of them names.
+    frame_skills = [s for s in state["skills"] if s["id"].startswith("frames-") or s["id"] == "grammar"]
     assert [(s["id"], s["missing"]) for s in frame_skills] == [(g["id"], len(g["notes"])) for g in LEARNER["groups"]["ru"]]
     # Only the frames on, so the count is theirs: Russian's other skills stay off.
     others = [g["id"] for g in skills.CATALOG["languages"]["ru"]["groups"]]

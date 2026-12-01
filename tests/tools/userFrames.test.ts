@@ -138,11 +138,23 @@ describe('how the English words the slot, and which form of the word', () => {
     expect(ok({ inflect: 'gerund' })).toEqual([]);
     expect(ok({ inflect: 'plural' }).join(' ')).toMatch(/inflect is one of/);
   });
-  it('takes a form of a Japanese verb, and for no other language', () => {
+  it("takes a form of a verb in a language whose notes have forms, by that language's own labels", () => {
     const ja = { text: '_ています', roman: '_ています', form: 'te-form · plain' };
     expect(patternProblems('ja', ja)).toEqual([]);
     expect(patternProblems('ja', { ...ja, form: 'dictionary' }).join(' ')).toMatch(/form is one of/);
-    expect(patternProblems('th', { text: 'x_', roman: 'x _', form: 'te-form · plain' }).join(' ')).toMatch(/only for Japanese/);
+    expect(patternProblems('th', { text: 'x_', roman: 'x _', form: 'te-form · plain' }).join(' ')).toMatch(/form is only for a language whose verb notes have forms/);
+    expect(patternProblems('ru', { text: 'Он уже _', roman: 'On uzhe _', form: 'past · он' })).toEqual([]);
+    expect(patternProblems('ru', { text: 'Он уже _', roman: 'On uzhe _', form: 'preterite · yo' }).join(' ')).toMatch(/^form is one of: present · я/);
+  });
+  it("lets a pattern be practice for a grammar point of its own language, and keeps it when stored", () => {
+    const ru = { text: 'Он уже _', roman: 'On uzhe _', form: 'past · он', point: 'ru.past' };
+    expect(patternProblems('ru', ru)).toEqual([]);
+    expect(patternProblems('ru', { ...ru, later: true })).toEqual([]);
+    expect(patternProblems('ru', { ...ru, point: 'pl.past' }).join(' ')).toMatch(/point is one of this language's grammar points: ru\./);
+    expect(patternProblems('ru', { ...ru, point: 'ru.nope' }).join(' ')).toMatch(/grammar points/);
+    expect(patternProblems('ru', { text: 'Он _', roman: 'On _', later: true })).toEqual(['later is yes or no, and only with a point.']);
+    const { frames } = parseUserFrames({ frames: [{ ...base, id: 'u-he-already', patterns: { ru: { ...ru, later: true } } }] });
+    expect(frames.frames[0].patterns.ru).toEqual({ ...ru, later: true });
   });
   it('reads a frame saved with the old participle flag as the participle form', () => {
     const { frames } = parseUserFrames({ frames: [{ ...base, participle: true }] });

@@ -40,7 +40,8 @@ MAX_ENGLISH: int = CATALOG["limits"]["english"]
 MAX_PATTERN: int = CATALOG["limits"]["pattern"]
 BUILTIN_IDS = {f["id"] for f in CATALOG["frames"]}
 ENGLISH_FORMS: tuple[str, ...] = tuple(CATALOG["englishForms"])  # how the English words the slot: participle, gerund, comparative, superlative
-FORM_LABELS: tuple[str, ...] = tuple(CATALOG["formLabels"])  # forms of a Japanese verb a pattern can ask for, as its note's Forms field labels them
+FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["formLabels"].items()}  # the forms of a verb a pattern can ask for, by language, as its note's Forms field labels them
+POINTS: dict[str, dict[str, Any]] = CATALOG["points"]  # the grammar points a pattern can be practice for: language, name, level
 USER_FRAME_ID = re.compile(r"^u-[a-z0-9]+(-[a-z0-9]+)*$")
 EM_DASH = "—"
 
@@ -50,9 +51,13 @@ Each frame has: `english` with {SLOT_MARK} where the word goes; `theme` ({", ".j
 Thai takes); `verb` yes when the slot is a bare verb ("Could you ___?"), which leaves the "to" off the English; and `patterns`, how each
 language says it. A pattern is the language's own sentence with {SLOT_MARK} where the word goes ("อยากไป___"), and for a language not written
 in Latin letters ({", ".join(ROMAN_LANGUAGES)}) `roman` as well: the romanization, or for Japanese the reading in kana, with {SLOT_MARK} in the same place.
-Write everyday polite speech, not formal. Leave out a frame the language can only say by changing the slot word (a verb or adjective that
-needs a form, a noun that takes a case or an article by gender): the slot is a word as it is written in its note, with the pattern's own
-words around it. Base a frame on a pattern the learner's phrase notes already show, or one you are sure of, and say which. Show the learner the
+Write everyday polite speech, not formal. The slot is a word as it is written in its note, with the pattern's own words around it,
+unless the pattern asks for a form of a verb with `form`, a line of the verb note's Forms field ({"; ".join(f"{lang}: {', '.join(labels[:3])}..." for lang, labels in FORM_LABELS.items())}):
+only verbs whose note has that line fit. Leave out a frame the language can only say by changing the slot word some other way (an
+adjective that needs a form, a noun that takes a case or an article by gender).
+A pattern can be practice for one of the language's grammar points (`point`, e.g. "ru.past"; suggest_frames lists the language's as `points`, with which already have a card): the point then
+has a card in Franki's Review that opens with its lesson and asks its patterns as short sentences, and the frame gets no card of its own.
+Give a point one to three plain sentences, and mark a negative or past one `later: true`, which joins once the plain ones are known. Base a frame on a pattern the learner's phrase notes already show, or one you are sure of, and say which. Show the learner the
 frames before calling add_frames; a pattern is not checked by a speaker of the language. The learner's new frames reach Franki at its next sync.
 Their cards come with Add now in Deck options, Skill cards, or within the hour from the server for a deck with automatic adding on."""
 
@@ -115,8 +120,14 @@ def pattern_problems(language: str, p: Any) -> list[str]:
         out.append("verb is yes or no.")
     if "inflect" in p and p["inflect"] not in ENGLISH_FORMS:
         out.append(f"inflect is one of: {', '.join(ENGLISH_FORMS)}.")
-    if "form" in p and not (language == "ja" and p["form"] in FORM_LABELS):
-        out.append(f"form is one of: {', '.join(FORM_LABELS)}, and only for Japanese.")
+    if "form" in p and p["form"] not in FORM_LABELS.get(language, ()):
+        out.append(f"form is one of: {', '.join(FORM_LABELS[language])}." if language in FORM_LABELS
+                   else f"form is only for a language whose verb notes have forms: {', '.join(FORM_LABELS)}.")
+    if "point" in p and not (isinstance(p["point"], str) and POINTS.get(p["point"], {}).get("language") == language):
+        mine = [pid for pid, point in POINTS.items() if point["language"] == language]
+        out.append(f"point is one of this language's grammar points: {', '.join(mine) or 'it has none'}.")
+    if "later" in p and (not isinstance(p["later"], bool) or "point" not in p):
+        out.append("later is yes or no, and only with a point.")
     return out
 
 
@@ -171,6 +182,10 @@ def _clean_pattern(p: dict[str, Any]) -> dict[str, Any]:
         out["inflect"] = "participle"  # a value saved before `inflect`
     if isinstance(p.get("form"), str):
         out["form"] = p["form"]
+    if isinstance(p.get("point"), str):
+        out["point"] = p["point"]
+    if p.get("later") is True:
+        out["later"] = True
     return out
 
 
@@ -320,7 +335,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     @server.tool(annotations=READ)
     async def suggest_frames(language: str, limit: int = 60) -> dict[str, Any]:
         """Where to look for new frames in a language: its phrase notes (PartOfSpeech phrase) with their meaning and an example, the frames
-        it already has, and how to write one (`guide`). Read the phrases for patterns with a slot, such as "ไม่ใส่ผักชี" or "下さい", and propose
+        it already has, its grammar points (`points`, each with the frames that are practice for it), the forms of a verb a pattern can ask
+        for (`forms`), and how to write one (`guide`). Read the phrases for patterns with a slot, such as "ไม่ใส่ผักชี" or "下さい", and propose
         frames from them; the learner reviews them, and add_frames saves the ones they approve. Nothing is saved here."""
         code = language_code(language)
         if not code:
@@ -342,13 +358,19 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         return {
             "language": code, "phrase_notes_total": total, "phrase_notes": notes,
             "frames": have, "problems": problems, "guide": GUIDE,
+            # The language's grammar points a pattern can be practice for, in the order they are learned, each with the frames that already are.
+            "points": [
+                {"id": pid, "name": point["name"], "frames": [f["id"] for f in _listed(data, code) if f["pattern"] and f["pattern"].get("point") == pid]}
+                for pid, point in sorted(POINTS.items(), key=lambda kv: kv[1]["level"] or 0) if point["language"] == code
+            ],
+            "forms": list(FORM_LABELS.get(code, ())),
         }
 
     @server.tool(annotations=WRITE)
     async def add_frames(frames: list[dict[str, Any]] | None = None, patterns: dict[str, Any] | None = None) -> dict[str, Any]:
         """Saves frames the learner approved, in their collection (a sync carries them to Franki). `frames` are new ones: {english ("I want to
         see ___."), theme, slot (kinds of word), kind (question or statement), patterns: {language code: {text ("อยากเจอ___"), roman ("yàak
-        jəəi ___", for a language not in Latin letters), form (Japanese only: which form of the verb the pattern takes, e.g. "te-form · plain")}}, verb (the slot is a verb) and inflect (participle, gerund, comparative or superlative: how the English words the slot, "eaten", "eating", "bigger", "biggest") only when they apply}. The id is made from the English unless
+        jəəi ___", for a language not in Latin letters), form (which form of the verb the pattern takes, a line of its Forms field, e.g. "te-form · plain" or "past · он"), point (the grammar point it is practice for, e.g. "ru.past") and later (true for a negative or past sentence of that point)}}, verb (the slot is a verb) and inflect (participle, gerund, comparative or superlative: how the English words the slot, "eaten", "eating", "bigger", "biggest") only when they apply}. The id is made from the English unless
         you give one ("u-" then words); a frame with an id that is already saved replaces it. `patterns` adds or replaces how a language says
         one of the app's own frames: {frame id: {language code: {text, roman}}}. Everything is checked first and nothing is saved if any frame
         is wrong; the error says what to fix. list_frames shows the ids and kinds of word; suggest_frames has the rules and the phrase
