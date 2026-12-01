@@ -166,6 +166,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
       <StudyScreenRows onOpen={onOpen} />
       <Group>
         <NavRow first label="Scheduling" detail="When the next day starts, learn ahead, time limit, daily limits, load balancer" onPress={() => onOpen('/scheduling')} />
+        <NavRow label="Daily time budget" detail="Keep several decks to one total of minutes a day" onPress={() => onOpen('/time-budget')} />
         <NavRow label="Note types" detail="How each note type's cards look: templates and styling" onPress={() => onOpen('/note-types')} />
         <NavRow label="Deck options" detail="Skill cards, cards in progress, new cards, fonts and more, for each deck" onPress={() => onOpen(DECK_OPTIONS_LIST)} />
       </Group>

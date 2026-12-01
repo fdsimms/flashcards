@@ -22,7 +22,7 @@ export interface SettingsPageInfo {
 /** In the order Settings lists them: the tab bar's. */
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { id: 'today', title: 'Today', summary: "Today's plan, study reminder, vacation mode" },
-  { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, deck options, Check Database' },
+  { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, daily time budget, deck options, Check Database' },
   { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
   { id: 'lessons', title: 'Lessons', summary: 'Narrator, waiting for and hearing your answers, Thai polite ending' },
   { id: 'practice', title: 'Practice', summary: 'Stroke order' },
@@ -97,6 +97,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'thaiSize', page: 'decks', label: 'Thai text size', keywords: ['script', 'larger', 'bigger'], route: '/thai-text-size' },
   { id: 'furigana', page: 'decks', label: 'Furigana', keywords: ['kanji', 'reading', 'japanese', 'ruby'], route: '/furigana' },
   { id: 'scheduling', page: 'decks', label: 'Scheduling', keywords: ['next day starts', 'day start', 'rollover', 'learn ahead', 'time limit', 'timebox', 'review limit', 'parent limits', 'load balancer'], route: '/scheduling' },
+  { id: 'timeBudget', page: 'decks', label: 'Daily time budget', keywords: ['minutes a day', 'time limit', 'new cards', 'daily goal', 'weight', 'share', 'languages', 'study time'], route: '/time-budget' },
   { id: 'noteTypes', page: 'decks', label: 'Note types', keywords: ['card types', 'templates', 'styling', 'css', 'front', 'back', 'models', 'layout'], route: '/note-types' },
   { id: 'checkDatabase', page: 'decks', label: 'Check Database', keywords: ['check database', 'repair', 'fix', 'corrupt', 'integrity', 'problems'], route: '/check-database' },
   { id: 'checkMedia', page: 'decks', label: 'Check Media', keywords: ['media', 'images', 'sounds', 'audio files', 'unused files', 'missing files', 'pictures'], route: '/check-media' },

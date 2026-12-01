@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { deckNewLimitOf, saveDeckNewLimit } from '../anki/presetService';
 import { addCalendarDays, studyDayStart } from '../core/day';
-import { goalTarget, goalTurnedOff, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
+import { goalTarget, goalTurnedOff, goalUnitOf, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
+import { budgetKey } from '../core/timeBudget';
 import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
 import { PASS_RATE_DAYS } from '../core/forecast';
@@ -32,7 +33,12 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
  * nothing a goal can set (`goalTarget`), or its goal changed while it ran (the next run has it).
  */
 export function tuneDeck(repo: Repo & AnkiLink, deck: string): Promise<GoalResult | undefined> {
-  const run = running.then(() => tuneOnce(repo, deck), () => tuneOnce(repo, deck));
+  return queued(() => tuneOnce(repo, deck));
+}
+
+/** Runs a job after the ones before it, so each tuning reads what the one before wrote. A failure doesn't stop the queue. */
+export function queued<T>(job: () => Promise<T>): Promise<T> {
+  const run = running.then(job, job);
   running = run.catch(() => undefined);
   return run;
 }
@@ -48,7 +54,7 @@ async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
-  const steps = tuneSteps({ ...base, deck, goal, answers: answersFrom({ revlog, reviews, cards }) });
+  const steps = tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), answers: answersFrom({ revlog, reviews, cards }) });
   let step = steps.next();
   while (!step.done) { await breathe(); step = steps.next(); }
   return applyTuning(repo, deck, step.value);
@@ -66,11 +72,16 @@ export async function dropGateUnderGoal(repo: Repo & AnkiLink, deck: string, set
  * turned off while it ran (on Deck options, or by a sync) is left for the next run, rather than
  * set to a value worked out for another goal.
  */
-async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalResult): Promise<GoalResult | undefined> {
+export async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalResult): Promise<GoalResult | undefined> {
   const [all, params] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams()]);
   const settings = all.get(deck) ?? {};
   const target = goalTarget(deck, settings, params);
-  if (settings.dailyGoal !== r.goal || !target) return undefined;
+  // A budget tuning is for the whole budget as it was, so it is dropped when the total or any weight changed while it ran.
+  const budget = r.budget !== undefined ? await repo.ankiTimeBudget() : undefined;
+  const current = r.budget !== undefined
+    ? settings.budgetWeight !== undefined && budget !== undefined && budgetKey(budget) === r.budget
+    : settings.dailyGoal === r.goal && goalUnitOf(settings) === (r.unit ?? 'cards');
+  if (!current || !target) return undefined;
   // What's there before the first tuning is kept, to put back when the goal is turned off (`goalTurnedOff`).
   // Already kept (an earlier tuning here, or on another device): `withTuning` keeps it, so the collection isn't read again.
   const replaced = settings.goalReplaced !== undefined ? settings.goalReplaced : target === 'anki' ? await deckNewLimitOf(repo, deck) : settings.newPerDay ?? null;
@@ -85,9 +96,7 @@ async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalResult): 
  * are now.
  */
 export function turnGoalOff(repo: Repo & AnkiLink, deck: string): Promise<void> {
-  const run = running.then(() => turnOffOnce(repo, deck), () => turnOffOnce(repo, deck));
-  running = run.catch(() => undefined);
-  return run;
+  return queued(() => turnOffOnce(repo, deck));
 }
 
 async function turnOffOnce(repo: Repo & AnkiLink, deck: string): Promise<void> {

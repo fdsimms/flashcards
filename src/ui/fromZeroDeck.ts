@@ -1,5 +1,6 @@
 import { saveDeckNewLimit } from '../anki/presetService';
 import { goalTarget } from '../core/dailyGoal';
+import { hasGoal } from '../core/timeBudget';
 import { FROM_ZERO_NEW_PER_DAY } from '../core/fromZero';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -13,7 +14,7 @@ import type { Repo } from '../db/repo';
 export async function setFromZeroNewPerDay(repo: Repo & AnkiLink, deck: string): Promise<void> {
   const [all, params] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams()]);
   const settings = all.get(deck) ?? {};
-  if (settings.dailyGoal) return;
+  if (hasGoal(settings)) return;
   const target = goalTarget(deck, settings, params);
   try {
     if (target === 'anki') await saveDeckNewLimit(repo, deck, FROM_ZERO_NEW_PER_DAY);

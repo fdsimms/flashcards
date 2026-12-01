@@ -187,6 +187,26 @@ the gate's cap and the tuning worked out for it). The goal is kept in the collec
 on, Deck options shows the value it sets rather than offering it. Turning it off puts back the value its first
 tuning replaced (`goalReplaced`, `goalTurnedOff`), kept in the collection beside the goal (`frankiGoalReplaced`) so
 whichever device turns it off has the value from before the goal, not one another device's tuning set.
+**A goal counts cards or minutes** (`DeckSettings.goalUnit`, `GoalUnit`; Deck options' Cards / Minutes control). A minutes
+goal prices each forecast day by the deck's own times (`goalSeconds`): the new cards started that day at the seconds a new
+card takes in all (its learning answers added up), everything else at the seconds a review takes, from the last 30 days'
+review log (`answerTimes`; an answer with no time is left out). A deck with under `MIN_TIMED_REVIEWS` timed reviews or
+`MIN_TIMED_NEW_CARDS` timed new cards takes the whole collection's average for that kind, then a default, and Deck options
+says which (`GoalSeconds.borrowed`, `guessed`), since a guess shown as a measurement is a number the learner can't trace.
+Reviews are still never limited. A minutes goal is kept under its own config value (`frankiDailyGoalMinutes`), never as a
+unit beside the card count, so an older app or MCP that reads only `frankiDailyGoals` can't take 20 minutes for 20 cards;
+`setAnkiDailyGoal` writes one and clears the other. Changing the unit starts the goal at that unit's default (a number
+typed for cards means nothing in minutes) and tunes again at once (`tunedToday` compares the unit).
+**The daily time budget is one total of minutes across decks** (`src/core/timeBudget.ts`; Settings, Decks and cards, Daily time
+budget; Deck options' Shared choice). A deck in it (`DeckSettings.budgetWeight`, 1, 2 or 4: Less, Normal, More) has no goal or gate
+of its own. Every deck is played forward alone, as a minutes goal does, and one search finds the largest `lambda` for which the decks
+together stay at or under the total on every day, each deck getting `lambda * weight / secondsPerNewCard` new cards a day: a weight is
+a share of the new card *time*, so a deck whose cards take longer gets fewer of them. Reviews come first and are never held back; if
+they alone go over the total on some day (`over`) no deck in the budget gets new cards. A tuning is stamped with a key for the whole
+budget (`budgetKey`: the total and every weight), so a change to any of them retunes every deck (`budgetTunedToday`, `useTimeBudget`).
+The total and the weights are one collection config value (`frankiTimeBudget`, `src/anki/timeBudget.ts`), written whole by
+`changeAnkiTimeBudget`; only a deck in the Anki collection can join (`goalTarget` `anki`), and a deck and its subdeck can't both
+(`budgetCandidates`), or the same cards would be counted twice. The MCP reads it too and counts a deck in the budget as a goal deck.
 
 **Vacation mode changes what's offered, never a schedule** (`src/core/vacation.ts`, Settings, Vacation mode): Light scales
 each deck's daily limits (new cards to a count, reviews to a share) and puts reviews likeliest-remembered first

@@ -15,6 +15,7 @@ import { clearMedia, listMedia, writeMedia } from '../media/mediaFiles';
 import { ankiFolder, fileSink, fileSource, keptCollectionFile } from '../anki/files';
 import { makeAnkiLink, type AnkiLink } from './ankiLink';
 import { withCollectionGoals } from '../anki/dailyGoals';
+import { withCollectionBudget } from '../anki/timeBudget';
 import { withCollectionGates } from '../anki/progressGates';
 import { restorePlan, restoresSetting, sqliteFileKind, type BackupInfo, type BackupProgress } from './backup';
 import type { Repo } from './repo';
@@ -624,7 +625,9 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         const { settings, unmoved } = withCollectionGates(local, await anki.ankiProgressGates(), names);
         if (unmoved.size && !movingGates) { movingGates = true; moveLocalGates(unmoved).finally(() => { movingGates = false; }); }
         // Daily goals are kept there the same way (src/anki/dailyGoals.ts).
-        return withCollectionGoals(settings, await anki.ankiDailyGoals(), await anki.ankiGoalReplaced(), names);
+        const withGoals = withCollectionGoals(settings, await anki.ankiDailyGoals(), await anki.ankiDailyGoalMinutes(), await anki.ankiGoalReplaced(), names);
+        // So is the daily time budget, which a deck in it replaces its own goal for (src/anki/timeBudget.ts).
+        return withCollectionBudget(withGoals, await anki.ankiTimeBudget(), names);
       } catch { return local; }
     },
     async saveDeckSettings(deck, settings) {
@@ -632,11 +635,18 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       // screen says so and reads back what's stored.
       // So does its daily goal (src/anki/dailyGoals.ts).
       // And what the goal replaced, so whichever device turns it off puts that back.
-      const { gateCap, dailyGoal, goalReplaced, ...rest } = settings;
+      const { gateCap, dailyGoal, goalUnit, budgetWeight, goalReplaced, ...rest } = settings;
       let keep = settings;
       if ((await anki.ankiDecks()).some((d) => d.name === deck)) {
         if ((await anki.ankiProgressGates()).get(deck) !== gateCap) await anki.setAnkiProgressGate(deck, gateCap);
-        if ((await anki.ankiDailyGoals()).get(deck) !== dailyGoal) await anki.setAnkiDailyGoal(deck, dailyGoal);
+        const inCards = (await anki.ankiDailyGoals()).get(deck);
+        const inMinutes = (await anki.ankiDailyGoalMinutes()).get(deck);
+        const unit = goalUnit ?? 'cards';
+        // The goal is in the value for its unit and in no other.
+        if ((unit === 'cards' ? inCards : inMinutes) !== dailyGoal || (unit === 'cards' ? inMinutes : inCards) !== undefined) await anki.setAnkiDailyGoal(deck, dailyGoal, unit);
+        // And its weight in the daily time budget, which exists before any deck joins it (a weight with no budget is kept nowhere).
+        const budget = await anki.ankiTimeBudget();
+        if (budget && budget.decks.get(deck) !== budgetWeight) await anki.setAnkiBudgetWeight(deck, budgetWeight);
         if ((await anki.ankiGoalReplaced()).get(deck) !== goalReplaced) await anki.setAnkiGoalReplaced(deck, goalReplaced);
         keep = rest;
       }

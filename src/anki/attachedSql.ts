@@ -1,5 +1,6 @@
 import { STRIP_UNICASE_SQL } from './collection';
-import { DAILY_GOALS_KEY, GOAL_REPLACED_KEY } from './dailyGoals';
+import { DAILY_GOAL_MINUTES_KEY, DAILY_GOALS_KEY, GOAL_REPLACED_KEY } from './dailyGoals';
+import { TIME_BUDGET_KEY } from './timeBudget';
 import { PROGRESS_GATES_KEY } from './progressGates';
 import { AUDIO_VOICES_KEY } from './audioVoices';
 import { USER_FRAMES_KEY } from './userFrames';
@@ -54,6 +55,10 @@ export const keptSql = (schema = 'anki') => ({
   gates: `SELECT val FROM ${schema}.config WHERE KEY = '${PROGRESS_GATES_KEY}'`,
   // Each deck's daily goal (dailyGoals.ts), kept the same way.
   dailyGoals: `SELECT val FROM ${schema}.config WHERE KEY = '${DAILY_GOALS_KEY}'`,
+  // Each deck's daily goal in minutes (dailyGoals.ts), its own config value so an older app never reads it as cards.
+  dailyGoalMinutes: `SELECT val FROM ${schema}.config WHERE KEY = '${DAILY_GOAL_MINUTES_KEY}'`,
+  // The daily time budget: its total and each deck's weight (timeBudget.ts), kept the same way.
+  timeBudget: `SELECT val FROM ${schema}.config WHERE KEY = '${TIME_BUDGET_KEY}'`,
   // What each deck's goal replaced, to put back when it's turned off (dailyGoals.ts), kept the same way.
   goalReplaced: `SELECT val FROM ${schema}.config WHERE KEY = '${GOAL_REPLACED_KEY}'`,
   // Each deck's skill card settings (skillSettings.ts), kept the same way.
