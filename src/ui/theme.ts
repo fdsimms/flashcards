@@ -1,5 +1,6 @@
 import { StyleSheet, useColorScheme } from 'react-native';
 import { READABLE_WIDTH } from '../core/wide';
+import type { Aspect } from '../core/aspectTags';
 
 /**
  * The design tokens. Screens take every color, gap, corner and text size from here, never a
@@ -287,6 +288,9 @@ export const smooth = { borderCurve: 'continuous' } as const;
 export const hairline = StyleSheet.hairlineWidth;
 
 /** A raised surface's shadow, from the theme's two shadow tokens. */
+/** A verb aspect's color: its chip and its partner on a card's answer, and the right choice once the aspect check is answered. */
+export const aspectColor = (c: Colors, aspect: Aspect): string => (aspect === 'perfective' ? c.aspectPerfective : c.aspectImperfective);
+
 export function lift(c: Colors, depth: 'low' | 'high' = 'low') {
   return {
     shadowColor: c.shadow,

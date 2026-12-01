@@ -9,12 +9,11 @@ import type { Segment } from '../core/highlight';
 import { DEFAULT_THAI_TEXT_SIZE, hasCyrillic, hasThai,japaneseFont, thaiTextStyle, withThaiLineHeight, type ThaiTextSize } from '../core/script';
 import { toneSpans, type Tone } from '../core/toneColors';
 import type { ClassSpan } from '../core/thaiClass';
-import type { Aspect } from '../core/aspectTags';
 import { CLASS_COLORS } from '../tools/thai/letters';
 import type { RenderedSide } from '../core/types';
 import { haptic } from './haptics';
 import { Icon, Tappable } from './kit';
-import { MIN_TAP, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
+import { MIN_TAP, aspectColor, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { useFont } from './AppFont';
 import { Ruby } from './Ruby';
 import type { FuriganaSetting, Run } from '../core/furigana';
@@ -47,7 +46,6 @@ function hintButton(b: Block): { label: string; icon: SFSymbol } {
 }
 
 const genderColor =(c: Colors, g: Gender) => (g === 'm' ? c.genderM : g === 'f' ? c.genderF : c.genderN);
-const aspectColor = (c: Colors, a: Aspect) => (a === 'perfective' ? c.aspectPerfective : c.aspectImperfective);
 
 /** The gender chip's mark: a square for masculine, a circle for feminine, a triangle for neuter, so the gender doesn't rest on color alone. */
 function GenderMark({ gender, c }: { gender: Gender; c: Colors }) {
@@ -391,7 +389,7 @@ export function Side({ side, which, revealed, showHints, thaiSize = DEFAULT_THAI
                 <Ruby runs={wordRuns} style={{ ...type.cardFront, ...ja(b.text), color: c.text }} rubyColor={c.textSecondary} center />
               ) : b.emphasis && which === 'back' && headwordGloss(gloss, b.text) ? (
                 // A compound's parts, each tapped for its meaning as an example sentence's words are (CardSentence).
-                <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} center />
+                <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} center classes={b.classes} />
               ) : b.emphasis ? (
                 <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : type.cardFront, b.text), ...ja(b.text), color: c.text, textAlign: 'center' }}>
                   {b.prefix ? <Text style={{ color: b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: b.gender ? '600' : '400' }}>{b.prefix}{withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}

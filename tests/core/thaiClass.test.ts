@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { thaiClassSpans } from '../../src/core/thaiClass';
+import { classSpansBetween, thaiClassSpans } from '../../src/core/thaiClass';
 
 /** The spans as text: a colored piece in brackets with its class's first letter (m, h, l). */
 const shown = (entry: string, roman: string) => thaiClassSpans(entry, roman)?.map((s) => (s.cls ? `[${s.text}:${s.cls[0]}]` : s.text)).join('');
@@ -62,5 +62,15 @@ describe('thaiClassSpans', () => {
     expect(thaiClassSpans('ไป', 'bpai / pai')).toBeUndefined();
     expect(thaiClassSpans('ไป', '')).toBeUndefined();
     expect(thaiClassSpans('go', 'go')).toBeUndefined();
+  });
+});
+
+describe('classSpansBetween', () => {
+  it("gives each piece of a word drawn in parts its own share of the word's colors", () => {
+    const spans = thaiClassSpans('เด็กผู้หญิง', 'dèk-phûu-yǐng')!;
+    expect(classSpansBetween(spans, 0, 4)).toEqual([{ text: 'เ' }, { text: 'ด', cls: 'mid' }, { text: '็ก' }]);
+    expect(classSpansBetween(spans, 4, 11)).toEqual([{ text: 'ผ', cls: 'high' }, { text: 'ู้' }, { text: 'หญ', cls: 'high' }, { text: 'ิง' }]);
+    // A cut inside a colored run keeps both halves colored.
+    expect(classSpansBetween(spans, 7, 8)).toEqual([{ text: 'ห', cls: 'high' }]);
   });
 });

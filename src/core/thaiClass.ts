@@ -195,3 +195,19 @@ export function thaiClassSpans(entry: string, roman: string): ClassSpan[] | unde
   });
   return spans;
 }
+
+/**
+ * The part of `spans` (which cover a whole word) from `start` to `end`, offsets in the word's text: for a word
+ * drawn in pieces, a compound's tappable parts (CardSentence), each piece colored as the whole word is.
+ */
+export function classSpansBetween(spans: readonly ClassSpan[], start: number, end: number): ClassSpan[] {
+  const out: ClassSpan[] = [];
+  let at = 0;
+  for (const s of spans) {
+    const from = Math.max(start, at);
+    const to = Math.min(end, at + s.text.length);
+    if (from < to) out.push(s.cls ? { text: s.text.slice(from - at, to - at), cls: s.cls } : { text: s.text.slice(from - at, to - at) });
+    at += s.text.length;
+  }
+  return out;
+}
