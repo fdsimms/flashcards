@@ -157,14 +157,19 @@ export async function syncNow(
   force?: 'upload' | 'download',
 ): Promise<SyncReport> {
   try {
-    return await syncOnce(repo, choose, onProgress, force);
+    try {
+      return await syncOnce(repo, choose, onProgress, force);
+    } catch (e) {
+      // A one-off hiccup (a file or database briefly busy, a dropped request) mostly works a moment
+      // later, and a failure recorded now shows as a banner until the next run clears it. So a
+      // retryable failure is tried once more before it's recorded.
+      if (!isRetryable(e)) throw e;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+      return await syncOnce(repo, choose, onProgress, force);
+    }
   } catch (e) {
-    // A one-off hiccup (a file or database briefly busy, a dropped request) mostly works a moment
-    // later, and a failure recorded now shows as a banner until the next run clears it. So a
-    // retryable failure is tried once more before it's recorded.
-    if (!isRetryable(e)) throw e;
-    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
-    return await syncOnce(repo, choose, onProgress, force);
+    await repo.saveSyncSettings({ lastError: syncErrorText(e) });
+    throw e;
   }
 }
 
@@ -185,45 +190,40 @@ async function syncOnce(
   const key = await SecureStore.getItemAsync(HOST_KEY);
   if (!settings.enabled || !key) throw new SyncError('signedOut', 'Sync is not set up.');
   const client = new SyncClient(settings.server, key, expoPost);
-  try {
-    const report = await runSync({
-      client,
-      onProgress: progress,
-      lock: repo.lockAnki,
-      hasCollection: async () => (await repo.keptCollection()) !== null,
-      withCollection: (fn) => repo.withSyncConnection(fn),
-      unsentAnswers: async () => (await repo.ankiStatus()).unsent,
-      unsentEdits: () => repo.ankiUnsentEdits(),
-      download: async () => {
-        const file = await receiveCollection(client, progress);
-        await adoptDownloadedCollection(repo, file);
-        collectionChanged.bump();
-      },
-      upload: async () => {
-        // Readied on a copy, and the kept collection only once the server has taken it: readying
-        // marks every unsent row as sent and moves the schema time, so a failed upload left the
-        // next sync seeing nothing unsent and downloading over Franki's answers without asking.
-        const at = Date.now();
-        const copy = await readiedCopy(at);
-        await uploadCollection(client, new Uint8Array(await copy.arrayBuffer()));
-        await repo.withSyncConnection((db) => prepareForUpload(db, () => at));
-      },
-      // Review, if it's open, loads its cards again (collectionChanged.ts).
-      refresh: async () => {
-        await refreshFromKeptCollection(repo);
-        collectionChanged.bump();
-      },
-      syncMedia: (usn, report) => syncMedia(client, repo.mediaSyncState(), { exists: hasMedia, write: writeMedia, remove: removeMedia, read: readMedia }, usn, report),
-      choose,
-      force,
-    });
-    await repo.saveSyncSettings({
-      lastSyncAt: report.collection === 'cancelled' ? settings.lastSyncAt : new Date().toISOString(),
-      lastError: report.mediaError ? `Images and sounds didn't finish syncing. ${report.mediaError}` : null,
-    });
-    return report;
-  } catch (e) {
-    await repo.saveSyncSettings({ lastError: syncErrorText(e) });
-    throw e;
-  }
+  const report = await runSync({
+    client,
+    onProgress: progress,
+    lock: repo.lockAnki,
+    hasCollection: async () => (await repo.keptCollection()) !== null,
+    withCollection: (fn) => repo.withSyncConnection(fn),
+    unsentAnswers: async () => (await repo.ankiStatus()).unsent,
+    unsentEdits: () => repo.ankiUnsentEdits(),
+    download: async () => {
+      const file = await receiveCollection(client, progress);
+      await adoptDownloadedCollection(repo, file);
+      collectionChanged.bump();
+    },
+    upload: async () => {
+      // Readied on a copy, and the kept collection only once the server has taken it: readying
+      // marks every unsent row as sent and moves the schema time, so a failed upload left the
+      // next sync seeing nothing unsent and downloading over Franki's answers without asking.
+      const at = Date.now();
+      const copy = await readiedCopy(at);
+      await uploadCollection(client, new Uint8Array(await copy.arrayBuffer()));
+      await repo.withSyncConnection((db) => prepareForUpload(db, () => at));
+    },
+    // Review, if it's open, loads its cards again (collectionChanged.ts).
+    refresh: async () => {
+      await refreshFromKeptCollection(repo);
+      collectionChanged.bump();
+    },
+    syncMedia: (usn, report) => syncMedia(client, repo.mediaSyncState(), { exists: hasMedia, write: writeMedia, remove: removeMedia, read: readMedia }, usn, report),
+    choose,
+    force,
+  });
+  await repo.saveSyncSettings({
+    lastSyncAt: report.collection === 'cancelled' ? settings.lastSyncAt : new Date().toISOString(),
+    lastError: report.mediaError ? `Images and sounds didn't finish syncing. ${report.mediaError}` : null,
+  });
+  return report;
 }
