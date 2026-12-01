@@ -255,7 +255,7 @@ async def test_a_deck_can_leave_a_shared_preset(client, desktop):
 
 
 async def test_progress_gates_are_kept_in_the_collection(client, desktop):
-    assert await call(client, "get_progress_gates") == {"gates": [], "daily_goals": []}
+    assert await call(client, "get_progress_gates") == {"time_budget": None, "gates": [], "daily_goals": []}
     out = await call(client, "set_progress_gate", decks=[THAI, TRIVIA], cap=40)
     assert out["decks"] == [THAI, TRIVIA]
     assert (await call(client, "get_progress_gates"))["gates"] == [{"deck": THAI, "cap": 40}, {"deck": TRIVIA, "cap": 40}]
@@ -559,3 +559,28 @@ def test_flag_names_are_the_users_own_else_the_color():
     assert _flag_name(Col({}), 7) == "purple"
     assert _flag_name(Col(None), 4) == "blue"
     assert _flag_name(Col({}), 0) is None
+
+
+async def test_the_daily_time_budget_makes_its_decks_goal_decks(client, cm):
+    def budget(col):
+        ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
+        # Thai is in the budget at Normal; Trivia has a goal of its own in cards, and a weight that isn't one is dropped.
+        col.set_config("frankiTimeBudget", {"minutes": 45, "decks": {ids[THAI]: 2, ids[TRIVIA]: 99, "999": 4}})
+        col.set_config("frankiDailyGoals", {ids[THAI]: 120, ids[TRIVIA]: 40})
+
+    await cm.write(budget)
+    out = await call(client, "get_progress_gates")
+    assert out["time_budget"] == {"minutes": 45, "decks": [{"deck": THAI, "weight": 2}]}
+    # A deck in the budget reads as in it, whatever goal it also has; the other keeps its own.
+    assert [(g["deck"], g["goal"], g["unit"], g.get("shared_budget"), g.get("weight")) for g in out["daily_goals"]] == [
+        (THAI, 45, "minutes", True, 2),
+        (TRIVIA, 40, "cards", None, None),
+    ]
+    assert "kept to a daily goal" in await call_error(client, "set_progress_gate", decks=[THAI], cap=30)
+    assert THAI in (await call(client, "get_fsrs_settings", deck=THAI))["new_per_day_set_by_daily_goal"]
+
+    # A total that isn't one is no budget, and the deck goes back to what it had.
+    await cm.write(lambda col: col.set_config("frankiTimeBudget", {"minutes": 0, "decks": {}}))
+    out = await call(client, "get_progress_gates")
+    assert out["time_budget"] is None
+    assert [(g["deck"], g["goal"], g["unit"]) for g in out["daily_goals"]] == [(THAI, 120, "cards"), (TRIVIA, 40, "cards")]

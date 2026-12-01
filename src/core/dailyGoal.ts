@@ -62,6 +62,8 @@ export interface GoalResult {
   unit?: GoalUnit;
   /** The seconds a minutes goal priced the days at, and whether they were this deck's own. Only for minutes. */
   seconds?: GoalSeconds;
+  /** For a deck in the daily time budget (`src/core/timeBudget.ts`): the key of the whole budget it was worked out for, so a change to the total or any weight tunes again. */
+  budget?: string;
   /** The study day it was worked out on (`studyDayKey`); a new day tunes again. */
   day: string;
   /** The goal it was worked out for, so a changed goal tunes again at once. */
@@ -173,6 +175,40 @@ export interface GoalInput extends GoalBase {
 /** The most cards a day on any of the days played. */
 const peak = (loads: number[]) => loads.reduce((m, v) => Math.max(m, v), 0);
 
+/** A deck's own notes and cards (home deck, subdecks included) out of the collection's, for playing it forward alone. */
+export function deckSlice(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string): { notes: GoalBase['notes']; cards: GoalBase['cards']; own: Set<string> } {
+  const notes = input.notes.filter((n) => isInDeck(n.deck, deck));
+  const deckOfNote = new Map(notes.map((n) => [n.id, n.deck]));
+  const cards = input.cards.filter((c) => {
+    const noteDeck = deckOfNote.get(c.noteId);
+    return noteDeck !== undefined && isInDeck(cardHomeDeck(c, noteDeck), deck);
+  });
+  return { notes, cards, own: new Set(cards.map((c) => c.id)) };
+}
+
+/**
+ * Plays a deck forward `GOAL_DAYS` at a daily new card limit and prices each day: in cards, or in minutes
+ * where `seconds` is given. A forecast day a time, so a screen can hand the thread back between days.
+ * `base` is the deck's own slice (`deckSlice`), `rate` its pass rate.
+ */
+export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: GoalSeconds | undefined, newPerDay: number): Generator<void, { loads: number[]; newToday: number }> {
+  const trial: ForecastInput = { ...base, roots: [deck], passRate: rate, days: GOAL_DAYS, limits: new Map([[deck, { newPerDay }]]) };
+  const steps = forecastSteps(trial);
+  let step = steps.next();
+  while (!step.done) { yield; step = steps.next(); }
+  // `introduced` is part of `expected`, so the reviews of a day are the rest of it.
+  const load = (d: { scheduled: number; expected: number; introduced: number }) =>
+    seconds ? (d.introduced * seconds.new + (d.scheduled + d.expected - d.introduced) * seconds.review) / 60 : d.scheduled + d.expected;
+  return { loads: step.value.days.map(load), newToday: step.value.days[0]?.introduced ?? 0 };
+}
+
+/** The most new cards a day a deck can use in the window: what it has left to start, and no more than its minutes could pay for. */
+export function newCardCeiling(cards: GoalBase['cards'], minutes: number | undefined, seconds: GoalSeconds | undefined, cardGoal: number): number {
+  const unstarted = studiable(cards).filter((c) => c.sched.state === 0).length;
+  // For minutes, a day that starts more new cards than the goal has minutes for can't fit, whatever the reviews.
+  return Math.min(seconds && minutes !== undefined ? Math.floor((minutes * 60) / seconds.new) + 1 : cardGoal, unstarted);
+}
+
 /**
  * The search, a forecast day at a time so a screen can hand the thread back between days (as
  * `forecastSteps` does). The return value is the day's tuning.
@@ -180,13 +216,7 @@ const peak = (loads: number[]) => loads.reduce((m, v) => Math.max(m, v), 0);
 export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
   const { deck, goal, now } = input;
   const h = input.collection.dayStartsAtHour;
-  const notes = input.notes.filter((n) => isInDeck(n.deck, deck));
-  const deckOfNote = new Map(notes.map((n) => [n.id, n.deck]));
-  const cards = input.cards.filter((c) => {
-    const noteDeck = deckOfNote.get(c.noteId);
-    return noteDeck !== undefined && isInDeck(cardHomeDeck(c, noteDeck), deck);
-  });
-  const own = new Set(cards.map((c) => c.id));
+  const { notes, cards, own } = deckSlice(input, deck);
   const deckAnswers = input.answers.filter((a) => own.has(a.cardId));
   const rate = passRate(deckAnswers, now, h);
   const seconds = input.unit === 'minutes' ? goalSeconds(answerTimes(deckAnswers, now, h), answerTimes(input.answers, now, h)) : undefined;
@@ -194,23 +224,14 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
 
   // No new cards is the least the limit allows, and past what the deck has left to start or the goal
   // itself a larger value can change nothing in the window.
-  const unstarted = studiable(cards).filter((c) => c.sched.state === 0).length;
-  // For minutes, a day that starts more new cards than the goal has minutes for can't fit, whatever the reviews.
   const lo = 0;
-  const hi = Math.min(seconds ? Math.floor((goal * 60) / seconds.new) + 1 : goal, unstarted);
+  const hi = newCardCeiling(cards, goal, seconds, goal);
 
   const runs = new Map<number, { loads: number[]; newToday: number }>();
   function* run(value: number): Generator<void, { loads: number[]; newToday: number }> {
     const done = runs.get(value);
     if (done) return done;
-    const trial: ForecastInput = { ...base, roots: [deck], passRate: rate, days: GOAL_DAYS, limits: new Map([[deck, { newPerDay: value }]]) };
-    const steps = forecastSteps(trial);
-    let step = steps.next();
-    while (!step.done) { yield; step = steps.next(); }
-    // `introduced` is part of `expected`, so the reviews of a day are the rest of it.
-    const load = (d: { scheduled: number; expected: number; introduced: number }) =>
-      seconds ? (d.introduced * seconds.new + (d.scheduled + d.expected - d.introduced) * seconds.review) / 60 : d.scheduled + d.expected;
-    const r = { loads: step.value.days.map(load), newToday: step.value.days[0]?.introduced ?? 0 };
+    const r = yield* playDeck(base, deck, rate, seconds, value);
     runs.set(value, r);
     return r;
   }
@@ -269,7 +290,7 @@ export function goalTarget(deck: string, settings: DeckSettings | undefined, par
  * with it (the first tuning after reads the new limit's own). The same object back when there's nothing to drop.
  */
 export function withoutGateUnderGoal(settings: DeckSettings): DeckSettings {
-  if (settings.dailyGoal === undefined || settings.gateCap === undefined) return settings;
+  if ((settings.dailyGoal === undefined && settings.budgetWeight === undefined) || settings.gateCap === undefined) return settings;
   const { goalReplaced: _replaced, ...rest } = settings;
   return { ...rest, gateCap: undefined, goalTuned: undefined };
 }
@@ -294,7 +315,7 @@ export function withTuning(settings: DeckSettings, r: GoalResult, target: GoalTa
  */
 export function goalTurnedOff(settings: DeckSettings, target: GoalTarget | undefined): { settings: DeckSettings; ankiLimit?: number | null } {
   const { goalReplaced, ...rest } = settings;
-  const off: DeckSettings = { ...rest, dailyGoal: undefined, goalUnit: undefined, goalTuned: undefined };
+  const off: DeckSettings = { ...rest, dailyGoal: undefined, goalUnit: undefined, budgetWeight: undefined, goalTuned: undefined };
   if (goalReplaced === undefined || !target) return { settings: off };
   if (target === 'own') return { settings: { ...off, newPerDay: goalReplaced ?? undefined } };
   return { settings: off, ankiLimit: goalReplaced };

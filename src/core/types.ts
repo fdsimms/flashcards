@@ -349,6 +349,13 @@ export interface DeckSettings {
    * (src/anki/dailyGoals.ts).
    */
   goalUnit?: 'minutes';
+  /**
+   * The deck is in the daily time budget (`src/core/timeBudget.ts`) at this weight (1, 2 or 4: Less, Normal,
+   * More): Franki sets its daily new card limit each study day from what the budget leaves after every
+   * deck's reviews. Never set with `dailyGoal` or `gateCap`. Kept in the collection with the budget's total
+   * (`src/anki/timeBudget.ts`), so a sync carries it.
+   */
+  budgetWeight?: number;
   /** The latest day's tuning for `dailyGoal`, this phone's own, for Deck options to show. */
   goalTuned?: GoalResult;
   /**

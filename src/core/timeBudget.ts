@@ -1,0 +1,192 @@
+import { studyDayKey } from './day';
+import { isInDeck } from './deckTree';
+import { answerTimes, deckSlice, goalSeconds, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalResult } from './dailyGoal';
+import { passRate } from './forecast';
+import type { Answer } from './stats';
+import type { DeckSettings } from './types';
+
+/**
+ * The daily time budget (Settings, Decks and cards): one total of minutes a day across a set of decks,
+ * instead of a goal for each. Reviews come first and are never held back: each deck is played forward as
+ * its own forecast, and what the budget leaves after every deck's reviews goes to new cards, shared out by
+ * a weight per deck. Like a deck's own minutes goal (`src/core/dailyGoal.ts`) it only ever sets each deck's
+ * daily new card limit, and it prices a day with each deck's own times (`goalSeconds`).
+ *
+ * A weight is a share of the new card time, not of the new card count: one number is searched for, not one
+ * per deck, and deck d gets `lambda * weight(d)` seconds of new cards a day, which is
+ * `lambda * weight(d) / secondsPerNewCard(d)` of them (up to what it has left to start). So two decks at the
+ * same weight spend the same minutes on new cards, and the one whose cards take twice as long gets half as
+ * many. The search takes the largest whole `lambda` for which every one of the next `GOAL_DAYS` days, summed
+ * over the decks, stays at or under the total. A deck that has few cards left stops growing and leaves its
+ * room to the others. If the reviews alone are over the total on some day (`over`), no deck in the budget
+ * gets new cards.
+ *
+ * A change to the total, a deck's weight or which decks are in it changes every deck's share, so each deck's
+ * tuning is stamped with a key for the whole budget (`budgetKey`) and is current only while that key and the
+ * study day match (`budgetTunedToday`).
+ */
+
+/** The weights Deck options and the budget screen offer. Stored as the number, so a later level needs no migration. */
+export const BUDGET_WEIGHTS = { less: 1, normal: 2, more: 4 } as const;
+export type BudgetLevel = keyof typeof BUDGET_WEIGHTS;
+export const BUDGET_LEVELS: BudgetLevel[] = ['less', 'normal', 'more'];
+/** What a deck added to the budget starts at: an equal share with the others added the same way. */
+export const DEFAULT_BUDGET_LEVEL: BudgetLevel = 'normal';
+/** The largest weight a stored value may have; anything outside 1 to this is not a weight. */
+export const MAX_BUDGET_WEIGHT = 16;
+/** What the total starts at when the budget is turned on: a number nobody has typed. */
+export const DEFAULT_BUDGET_MINUTES = 45;
+/** The total's own largest value: all of a day. */
+export const MAX_BUDGET_MINUTES = MAX_DAILY_MINUTES;
+/** A search never tries more values of lambda than this, so a budget that doesn't settle can't run on. */
+const MAX_TRIALS = 32;
+
+/** The nearest level to a stored weight, so a weight another version wrote still shows as something. */
+export function levelOf(weight: number): BudgetLevel {
+  return weight <= BUDGET_WEIGHTS.less ? 'less' : weight < BUDGET_WEIGHTS.more ? 'normal' : 'more';
+}
+
+/** The budget: the total, and the weight of each deck in it by deck name. */
+export interface TimeBudget {
+  minutes: number;
+  decks: Map<string, number>;
+}
+
+/** Whether `deck`'s settings put it in the budget. */
+export const inBudget = (settings: DeckSettings | undefined): boolean => settings?.budgetWeight !== undefined;
+
+/** Whether a deck's new card limit is set by a goal of its own or by the budget: either way Franki sets it each study day. */
+export const hasGoal = (settings: DeckSettings | undefined): boolean => settings?.dailyGoal !== undefined || inBudget(settings);
+
+/** A key for the whole budget as tunings were worked out for it: the total and every deck's weight. */
+export function budgetKey(b: TimeBudget): string {
+  const decks = [...b.decks].sort(([a], [c]) => (a < c ? -1 : a > c ? 1 : 0)).map(([deck, weight]) => `${deck}=${weight}`);
+  return [String(b.minutes), ...decks].join('|');
+}
+
+/** The total typed on the budget screen, or why it can't be used. Refused inline, never changed into another number. */
+export function parseBudgetMinutes(text: string): { minutes: number } | { error: string } {
+  const t = text.trim();
+  const minutes = Number(t);
+  if (!/^\d+$/.test(t) || minutes < 1 || minutes > MAX_BUDGET_MINUTES) return { error: `Enter a whole number of minutes from 1 to ${MAX_BUDGET_MINUTES}.` };
+  return { minutes };
+}
+
+/** Whether every deck in the budget has been tuned today for the budget as it is now. */
+export function budgetTunedToday(budget: TimeBudget, settings: Map<string, DeckSettings>, now: Date, dayStartsAtHour: number): boolean {
+  const key = budgetKey(budget);
+  const day = studyDayKey(now, dayStartsAtHour);
+  return [...budget.decks.keys()].every((deck) => {
+    const t = settings.get(deck)?.goalTuned;
+    return !!t && t.budget === key && t.day === day;
+  });
+}
+
+/** The minutes a day the decks' tunings expect together, today first: each deck's days added up. */
+export function budgetLoads(results: GoalResult[]): number[] {
+  const days = Math.max(0, ...results.map((r) => r.loads.length));
+  return Array.from({ length: days }, (_, i) => Math.round(results.reduce((n, r) => n + (r.loads[i] ?? 0), 0) * 10) / 10);
+}
+
+/**
+ * The decks that could join the budget, in the deck list's order: ones the budget can set (`canSet`, an Anki
+ * deck that isn't filtered) with something in them, that aren't in it already, and don't overlap one that
+ * is. A deck and its own subdeck overlap, since the parent's forecast already holds the child's cards, and
+ * counting both would count those cards twice.
+ */
+export function budgetCandidates(rows: { deck: string; filtered?: boolean; cards?: number; total: number }[], budget: TimeBudget | undefined, canSet: (deck: string) => boolean): string[] {
+  const members = [...(budget?.decks.keys() ?? [])];
+  return rows
+    .filter((r) => !r.filtered && (r.cards ?? r.total) > 0 && canSet(r.deck) && !members.some((m) => isInDeck(r.deck, m) || isInDeck(m, r.deck)))
+    .map((r) => r.deck);
+}
+
+export interface BudgetInput extends GoalBase {
+  budget: TimeBudget;
+  /** Every answer on record from at least `PASS_RATE_DAYS` back; a deck's own set its pass rate and its times. */
+  answers: Answer[];
+}
+
+/**
+ * The search, a forecast day at a time so a screen can hand the thread back between days. The return value
+ * is each deck's tuning, by deck name; empty for a budget with no decks.
+ */
+export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string, GoalResult>> {
+  const { budget, now } = input;
+  const h = input.collection.dayStartsAtHour;
+  const total = budget.minutes;
+  const key = budgetKey(budget);
+  const allTimes = answerTimes(input.answers, now, h);
+  const members = [...budget.decks].map(([deck, weight]) => {
+    const { notes, cards, own } = deckSlice(input, deck);
+    const answers = input.answers.filter((a) => own.has(a.cardId));
+    const seconds = goalSeconds(answerTimes(answers, now, h), allTimes);
+    return { deck, weight, base: { ...input, notes, cards } as GoalBase, rate: passRate(answers, now, h), seconds, ceiling: newCardCeiling(cards, total, seconds, total) };
+  });
+  const results = new Map<string, GoalResult>();
+  if (!members.length) return results;
+
+  type Run = { loads: number[]; newToday: number };
+  const runs = new Map<string, Run>();
+  function* run(m: (typeof members)[number], newPerDay: number): Generator<void, Run> {
+    const id = `${m.deck}\u0000${newPerDay}`;
+    const done = runs.get(id);
+    if (done) return done;
+    const r = yield* playDeck(m.base, m.deck, m.rate, m.seconds, newPerDay);
+    runs.set(id, r);
+    return r;
+  }
+  const limitAt = (m: (typeof members)[number], lambda: number) => Math.min(m.ceiling, Math.floor((lambda * m.weight) / m.seconds.new));
+  /** Every deck's days at a lambda. */
+  function* playAll(lambda: number): Generator<void, Map<string, Run>> {
+    const each = new Map<string, Run>();
+    for (const m of members) each.set(m.deck, yield* run(m, limitAt(m, lambda)));
+    return each;
+  }
+  const fits = function* (lambda: number): Generator<void, boolean> {
+    const each = yield* playAll(lambda);
+    const days = Math.max(...[...each.values()].map((r) => r.loads.length));
+    for (let i = 0; i < days; i++) {
+      let day = 0;
+      for (const r of each.values()) day += r.loads[i] ?? 0;
+      if (day > total) return false;
+    }
+    return true;
+  };
+  const finish = function* (lambda: number, over: boolean): Generator<void, Map<string, GoalResult>> {
+    const each = yield* playAll(lambda);
+    for (const m of members) {
+      const r = each.get(m.deck)!;
+      results.set(m.deck, {
+        unit: 'minutes', seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
+        newToday: r.newToday, loads: r.loads.map((v) => Math.round(v * 10) / 10), over,
+      });
+    }
+    return results;
+  };
+
+  if (!(yield* fits(0))) return yield* finish(0, true);
+  // Past this lambda every deck is at its ceiling, so a larger one changes nothing.
+  const hi = Math.max(...members.map((m) => Math.ceil((m.ceiling * m.seconds.new) / m.weight)));
+  let good = 0;
+  let bad: number | undefined;
+  let trials = 0;
+  for (let stride = 1; good < hi && trials < MAX_TRIALS; stride *= 2, trials++) {
+    const x = Math.min(hi, good + stride);
+    if (yield* fits(x)) good = x;
+    else { bad = x; break; }
+  }
+  while (bad !== undefined && bad - good > 1 && trials < MAX_TRIALS) {
+    const mid = Math.floor((good + bad) / 2);
+    trials++;
+    if (yield* fits(mid)) good = mid;
+    else bad = mid;
+  }
+  return yield* finish(good, false);
+}
+
+/** The whole search at once (tests; a screen runs `tuneBudgetSteps` a day at a time). */
+export function tuneBudget(input: BudgetInput): Map<string, GoalResult> {
+  const steps = tuneBudgetSteps(input);
+  for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
+}

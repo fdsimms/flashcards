@@ -77,6 +77,11 @@ DAILY_GOALS_KEY = "frankiDailyGoals"
 DAILY_GOAL_MINUTES_KEY = "frankiDailyGoalMinutes"
 MAX_DAILY_GOAL = 9999  # MAX_DAILY_GOAL in src/core/dailyGoal.ts
 MAX_DAILY_MINUTES = 1440  # MAX_DAILY_MINUTES in src/core/dailyGoal.ts
+# Franki's daily time budget (src/anki/timeBudget.ts): `{"minutes": 45, "decks": {deck id: weight}}`, one total across
+# the decks in it. A deck in it has its new cards per day set by Franki each study day, as a goal deck does.
+TIME_BUDGET_KEY = "frankiTimeBudget"
+MAX_BUDGET_MINUTES = 1440  # MAX_BUDGET_MINUTES in src/core/timeBudget.ts
+MAX_BUDGET_WEIGHT = 16  # MAX_BUDGET_WEIGHT in src/core/timeBudget.ts
 # The Azure voice each language's new notes are recorded with: a collection config value mapping a
 # language code ("th") to {voice, rate, locale}. The app writes it when an Azure voice is chosen in
 # Settings > Voices (`AUDIO_VOICES_KEY` in src/anki/audioVoices.ts), and `set_audio_voice` writes it too,
@@ -1055,14 +1060,30 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
     # ---- FSRS and limits ----
 
+    def _time_budget(col: Collection) -> dict[str, Any] | None:
+        """The daily time budget as Franki reads it: `minutes` and each deck's `weight` by deck id; None when
+        there is none (a total that isn't one is no budget, a weight that isn't one is dropped)."""
+        raw = col.get_config(TIME_BUDGET_KEY, None)
+        if not isinstance(raw, dict):
+            return None
+        minutes = raw.get("minutes")
+        if not isinstance(minutes, int) or isinstance(minutes, bool) or not 1 <= minutes <= MAX_BUDGET_MINUTES:
+            return None
+        decks = raw.get("decks") if isinstance(raw.get("decks"), dict) else {}
+        return {"minutes": minutes, "decks": {i: w for i, w in decks.items()
+                                              if isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= MAX_BUDGET_WEIGHT}}
+
     def _daily_goals(col: Collection) -> dict[str, dict[str, Any]]:
         """Each deck's daily goal by deck id, as Franki reads them: `goal` and its `unit` ("cards" or "minutes").
-        A value that isn't a goal is left out, and a deck in both kinds (two devices changing the unit at once)
-        reads as minutes, as Franki does."""
+        A deck in the daily time budget is one too, with the budget's total as its goal in minutes, `shared_budget`
+        and its `weight`. A value that isn't a goal is left out, and a deck in two kinds (two devices changing it
+        at once) reads as in the budget, then minutes, as Franki does."""
         def valid(raw: Any, top: int) -> dict[str, int]:
             return {i: g for i, g in (raw or {}).items() if isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= top}
         out = {i: {"goal": g, "unit": "cards"} for i, g in valid(col.get_config(DAILY_GOALS_KEY, {}), MAX_DAILY_GOAL).items()}
         out.update({i: {"goal": g, "unit": "minutes"} for i, g in valid(col.get_config(DAILY_GOAL_MINUTES_KEY, {}), MAX_DAILY_MINUTES).items()})
+        if (budget := _time_budget(col)):
+            out.update({i: {"goal": budget["minutes"], "unit": "minutes", "shared_budget": True, "weight": w} for i, w in budget["decks"].items()})
         return out
 
     def _new_cards_today(col: Collection, deck_id: int) -> dict[str, int]:
@@ -1282,6 +1303,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         `unit`: "cards" a day (reviews and new together) or "minutes" of study a day, priced by how long the
         deck's own answers take. Each study day Franki sets such a deck's own new cards per day to
         the most that keeps the next 30 days at or under the goal. A deck has a goal or a gate, never both.
+        `time_budget` is the daily time budget, if it is on: one total of minutes a day across several decks (also
+        listed in `daily_goals` with `shared_budget`), where each deck's reviews come first and what is left goes
+        to new cards by weight (1 Less, 2 Normal, 4 More, a share of the new card time).
         For each goal deck, `new_limit` is its new cards per day today (what the goal set), `new_studied_today`
         how many new cards it has started today, and `new_left` how many Anki would still offer. So
         `new_left` 0 with `new_studied_today` at `new_limit` means today's room is used up, and a
@@ -1292,7 +1316,12 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             names = {str(n.id): n.name for n in col.decks.all_names_and_ids()}
             gates = col.get_config(PROGRESS_GATES_KEY, {}) or {}
             goals = _daily_goals(col)
+            budget = _time_budget(col)
             return {
+                "time_budget": budget and {
+                    "minutes": budget["minutes"],
+                    "decks": sorted(({"deck": names[i], "weight": w} for i, w in budget["decks"].items() if i in names), key=lambda d: d["deck"]),
+                },
                 "gates": sorted(({"deck": names[i], "cap": cap} for i, cap in gates.items() if i in names), key=lambda g: g["deck"]),
                 "daily_goals": sorted((
                     {"deck": names[i], **goal, "sets": "new cards per day", **_new_cards_today(col, int(i))}
