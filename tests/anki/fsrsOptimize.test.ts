@@ -21,6 +21,16 @@ describe("asking the server for FSRS Optimize", () => {
     expect(JSON.parse(sent[0].init.body as string)).toEqual({ action: 'evaluate', deck: 'Thai' });
   });
 
+  it('asks the server to drop new weights and to go back, since only the server writes what it keeps', async () => {
+    const { fetcher, sent } = server(200, { preset: 'Thai', decks_sharing_it: ['Thai'] });
+    await askFsrs(fetcher, 'https://anki.example.org/', 'abc', { action: 'dismiss', deck: 'Thai', preset_id: 7 });
+    await askFsrs(fetcher, 'https://anki.example.org/', 'abc', { action: 'revert', deck: 'Thai', reschedule: true });
+    expect(sent.map((s) => JSON.parse(s.init.body as string))).toEqual([
+      { action: 'dismiss', deck: 'Thai', preset_id: 7 },
+      { action: 'revert', deck: 'Thai', reschedule: true },
+    ]);
+  });
+
   it("shows the server's own reason, and says when the server hasn't updated yet", async () => {
     await expect(askFsrs(server(409, { error: 'Optimize again.' }).fetcher, 'https://a.org/', 'k', { action: 'optimize', deck: 'x' })).rejects.toThrow('Optimize again.');
     const old = askFsrs(server(404, 'Not Found').fetcher, 'https://a.org/', 'k', { action: 'optimize', deck: 'x' });

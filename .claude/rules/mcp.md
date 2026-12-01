@@ -104,6 +104,11 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   `update_config`, which writes the parameters alone and leaves the cards on states from the old ones; a deck's
   frequency tiers take them the same way. The app's Optimize asks `POST /franki/fsrs` (the only route the app
   calls), accepted with the app's sync key, the SHA-1 of `ANKI_USER:ANKI_PASSWORD`, so no other secret is kept.
+- **The monthly FSRS check never changes a preset** (`fsrs.py`, `auto_optimize`, looked for daily by `auto_optimize_loop`): a
+  preset with Anki's suggested 1,000 reviews is optimized once a month, and weights that fit better (a lower log loss) wait
+  in one config value (`frankiFsrsOptimize`, `src/anki/fsrsAuto.ts`) until the learner applies them in the app or keeps the
+  current ones. `save_params` keeps the weights it replaced there as the preset's last change, which `revert` goes back to.
+  Only the server writes that value (a sync replaces a config value whole), so the app asks the route to `dismiss` and `revert`.
 - **`INSTRUCTIONS` stays short** (a client may cut long server instructions off mid-sentence, and
   did): what applies to every tool goes there, and a tool's own rules go in its description.
 - **Its packages are pinned with hashes**: `requirements.in` names the direct ones, and
