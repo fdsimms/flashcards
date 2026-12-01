@@ -23,11 +23,11 @@ import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
  */
 
 /** What kind of word a slot takes. A note joins one with the tag `cat::<id>` (`categoryTag`). */
-export const FRAME_CATEGORIES = ['place', 'thing', 'food', 'activity', 'action', 'person', 'quality', 'time', 'task'] as const;
+export const FRAME_CATEGORIES = ['place', 'thing', 'food', 'activity', 'action', 'person', 'quality', 'time', 'task', 'feeling'] as const;
 export type FrameCategory = (typeof FRAME_CATEGORIES)[number];
 
 /** How a category reads in a sentence ("3 more place words"). */
-export const CATEGORY_LABELS: Record<FrameCategory, string> = { place: 'place', thing: 'thing', food: 'food and drink', activity: 'activity', action: 'action', person: 'person', quality: 'quality', time: 'time', task: 'task' };
+export const CATEGORY_LABELS: Record<FrameCategory, string> = { place: 'place', thing: 'thing', food: 'food and drink', activity: 'activity', action: 'action', person: 'person', quality: 'quality', time: 'time', task: 'task', feeling: 'feeling' };
 
 export const CATEGORY_TAG_PREFIX = 'cat::';
 export const categoryTag = (category: FrameCategory): string => `${CATEGORY_TAG_PREFIX}${category}`;
@@ -152,6 +152,38 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'ever', theme: 'grammar', english: 'Have you ever {}?', slot: ['action', 'task'], kind: 'question', verb: true, inflect: 'participle' },
   { id: 'or-not', theme: 'grammar', english: 'Is it {} or not?', slot: ['quality'], kind: 'question' },
   { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  // Feelings about someone or something: the slot is who or what the feeling is about.
+  { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
+  { id: 'angry-at', theme: 'people', english: "I'm angry at {}.", slot: ['person'], kind: 'statement' },
+  { id: 'jealous-of', theme: 'people', english: "I'm jealous of {}.", slot: ['person'], kind: 'statement' },
+  { id: 'trust', theme: 'people', english: 'I trust {}.', slot: ['person'], kind: 'statement' },
+  { id: 'sorry-for', theme: 'people', english: 'I feel sorry for {}.', slot: ['person'], kind: 'statement' },
+  { id: 'annoyed-by', theme: 'people', english: "I'm annoyed by {}.", slot: ['person'], kind: 'statement' },
+  { id: 'afraid-of', theme: 'people', english: "I'm afraid of {}.", slot: ['thing', 'person'], kind: 'statement' },
+  { id: 'hate', theme: 'people', english: 'I hate {}.', slot: ['food', 'thing', 'activity'], kind: 'statement' },
+  { id: 'dont-like', theme: 'people', english: "I don't like {}.", slot: ['food', 'thing', 'activity'], kind: 'statement' },
+  { id: 'sick-of', theme: 'people', english: "I'm sick of {}.", slot: ['food', 'thing', 'activity'], kind: 'statement' },
+  { id: 'interested-in', theme: 'people', english: "I'm interested in {}.", slot: ['thing', 'activity'], kind: 'statement' },
+  { id: 'hooked-on', theme: 'people', english: "I'm hooked on {}.", slot: ['food', 'thing', 'activity'], kind: 'statement' },
+  { id: 'accustomed-to', theme: 'people', english: "I'm used to the {}.", slot: ['food', 'place', 'thing'], kind: 'statement' },
+  { id: 'craving', theme: 'people', english: "I'm craving {}.", slot: ['food'], kind: 'statement' },
+  // Feelings about doing something: the slot is a verb.
+  { id: 'afraid-to', theme: 'people', english: "I'm afraid to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'afraid-ill', theme: 'people', english: "I'm afraid I'll {}.", slot: ['task', 'action'], kind: 'statement', verb: true },
+  { id: 'too-lazy', theme: 'people', english: "I'm too lazy to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'glad-to', theme: 'people', english: "I'm glad I got to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'thanks-for', theme: 'people', english: 'Thank you for {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  // How someone feels: the slot takes a feeling (tired, happy, hungry), which is its own kind of word so "I feel ___" is never asked with "expensive".
+  { id: 'feel', theme: 'people', english: 'I feel {}.', slot: ['feeling'], kind: 'statement' },
+  { id: 'very', theme: 'people', english: "I'm very {}.", slot: ['feeling'], kind: 'statement' },
+  { id: 'a-little', theme: 'people', english: "I'm a little {}.", slot: ['feeling'], kind: 'statement' },
+  { id: 'not-feeling', theme: 'people', english: "I'm not {}.", slot: ['feeling'], kind: 'statement' },
+  { id: 'no-longer', theme: 'people', english: "I'm not {} anymore.", slot: ['feeling'], kind: 'statement' },
+  { id: 'starting-to', theme: 'people', english: "I'm starting to feel {}.", slot: ['feeling'], kind: 'statement' },
+  { id: 'you-look', theme: 'people', english: 'You look {}.', slot: ['feeling'], kind: 'statement' },
+  { id: 'are-you', theme: 'people', english: 'Are you {}?', slot: ['feeling'], kind: 'question' },
+  { id: 'still-feeling', theme: 'people', english: 'Are you still {}?', slot: ['feeling'], kind: 'question' },
+  { id: 'why-are-you', theme: 'people', english: 'Why are you {}?', slot: ['feeling'], kind: 'question' },
 ];
 
 /**

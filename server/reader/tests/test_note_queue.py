@@ -925,7 +925,17 @@ def test_a_nouns_or_verbs_category_is_kept_for_the_app_to_tag_and_nothing_else_i
         conn,
         "fr",
         "Languages::Français",
-        [("a", ""), ("b", ""), ("c", ""), ("d", ""), ("e", ""), ("f", ""), ("g", "")],
+        [
+            ("a", ""),
+            ("b", ""),
+            ("c", ""),
+            ("d", ""),
+            ("e", ""),
+            ("f", ""),
+            ("g", ""),
+            ("h", ""),
+            ("i", ""),
+        ],
         NOW,
     )
     said = {
@@ -935,15 +945,17 @@ def test_a_nouns_or_verbs_category_is_kept_for_the_app_to_tag_and_nothing_else_i
         "c": filled("c", part_of_speech="adjective", category="thing"),
         "d": filled("d", part_of_speech="verb", category="Action"),
         "e": filled("e", part_of_speech="noun", category="none"),
-        # An adjective can be a quality, and only that; a noun or a verb cannot be one.
+        # An adjective can be a quality or a feeling, and only those; a noun or a verb cannot be either.
         "f": filled("f", part_of_speech="adjective", category="quality"),
         "g": filled("g", part_of_speech="noun", category="quality"),
+        "h": filled("h", part_of_speech="adjective", category="feeling"),
+        "i": filled("i", part_of_speech="verb", category="feeling"),
     }
 
     def answer(language: Any, asked: list[tuple[str, str]]) -> list[dict[str, Any]]:
         return [said[e] for e, _ in asked]
 
-    assert run(conn, Writer(answer)) == 7
+    assert run(conn, Writer(answer)) == 9
     assert [n.category for n in store.queued_notes(conn)] == [
         "place",
         "",
@@ -951,6 +963,8 @@ def test_a_nouns_or_verbs_category_is_kept_for_the_app_to_tag_and_nothing_else_i
         "action",
         "none",
         "quality",
+        "",
+        "feeling",
         "",
     ]
 
@@ -969,6 +983,7 @@ def test_the_category_is_asked_for_in_the_schema_and_the_queue_endpoint_shows_it
         "quality",
         "time",
         "task",
+        "feeling",
         "none",
     )
 
