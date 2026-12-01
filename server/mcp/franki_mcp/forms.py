@@ -38,10 +38,16 @@ kaikki).
 A verb UniMorph lacks has the same fallback in French, German, Greek and Norwegian (`Language.kaikki_verbs`):
 UniMorph's French has no manger, lire or prendre, and its Greek about a thousand verbs. Each
 language's reader turns the page's conjugation table into the forms UniMorph would have had, so the
-lines come out the same either way. Greek's future, subjunctive, perfect and pluperfect are written
+lines come out the same either way. Polish's tables on kaikki leave out the first and second person
+(mam and masz are both "present, singular"), so `_kaikki_polish` reads them by their order, which is
+always first person then second, and gives a verb up when its table isn't in that shape. Greek's future, subjunctive, perfect and pluperfect are written
 out as UniMorph writes them (θα γράψω, να γράψω, έχω γράψει, είχα γράψει) from the two forms the page
-gives them by; a Greek verb the page lists in the passive (ντύνομαι) is read from its active verb's page. Not Polish, whose verb tables on kaikki leave out the person (czekam and czekasz are
-both "present, singular"), nor Spanish and Russian, which nothing has asked for yet.
+gives them by; a Greek verb the page lists in the passive (ντύνομαι) is read from its active verb's page. Spanish, Russian
+(its stress marks taken off) and Polish have it too.
+
+A reflexive verb is looked up as its base verb with the pronoun put back: Spanish (me vengo), Polish
+(czeszę się), French (me souviens, m'habitue, m'en tire), German (erinnere mich, stelle mir vor for the
+verbs in `GERMAN_DATIVE_REFLEXIVES`) and Norwegian (skynder seg).
 """
 
 from __future__ import annotations
@@ -154,7 +160,8 @@ def _kaikki_person(tags: set[str]) -> set[str] | None:
 def _kaikki_french(forms: list[tuple[str, set[str]]]) -> Forms:
     """A French verb's kaikki table as UniMorph's forms: the five tenses the table has, and the past participle."""
     out: Forms = []
-    for form, tags in forms:
+    for form, all_tags in forms:
+        tags = all_tags - {"reflexive"}  # se souvenir's page gives its forms with their pronoun (me souviens)
         if "multiword-construction" in tags or "historic" in tags or "imperative" in tags:
             continue
         if tags == {"participle", "past"}:
@@ -202,6 +209,101 @@ def _kaikki_norwegian(forms: list[tuple[str, set[str]]]) -> Forms:
     return [(form, features[frozenset(tags)]) for form, tags in forms if frozenset(tags) in features]
 
 
+def _kaikki_spanish(forms: list[tuple[str, set[str]]]) -> Forms:
+    """A Spanish verb's kaikki table as UniMorph's forms: the six tenses the table has, the participle and the gerund."""
+    out: Forms = []
+    for form, tags in forms:
+        if tags & {"combined-form", "imperative", "vos-form", "imperfect-se", "multiword-construction"}:
+            continue
+        if tags == {"masculine", "participle", "past", "singular"}:
+            out.append((form, frozenset({"V.PTCP", "PST", "MASC", "SG"})))
+        elif tags == {"gerund"}:
+            out.append((form, frozenset({"V.CVB", "PRS"})))
+        person = _kaikki_person(tags)
+        if person is None:
+            continue
+        if "2" in person and "SG" in person:
+            person.add("INFM")
+        if "conditional" in tags:
+            tense = {"COND"}
+        elif "subjunctive" in tags:
+            tense = {"SBJV", "PRS"} if "present" in tags else set()
+        elif "indicative" in tags:
+            tense = ({"IND", "PRS"} if "present" in tags else {"IND", "PST", "PFV"} if "preterite" in tags
+                     else {"IND", "PST", "IPFV"} if "imperfect" in tags else {"IND", "FUT"} if "future" in tags else set())
+        else:
+            tense = set()
+        if tense:
+            out.append((form, frozenset({"V", *tense, *person})))
+    return out
+
+
+POLISH_PAST = {"masculine": ("SG", "MASC"), "feminine": ("SG", "FEM"), "virile": ("PL", "MASC", "HUM"), "nonvirile": ("PL",)}
+# What each first and second person form ends in, as a check that the table was in the order it is read in.
+POLISH_ENDINGS = {("PRS", "2", "SG"): ("sz", "ś"), ("PRS", "1", "PL"): ("my",), ("PRS", "2", "PL"): ("cie",),
+                  ("PST", "1", "SG"): ("em", "am"), ("PST", "2", "SG"): ("eś", "aś"), ("PST", "1", "PL"): ("śmy",), ("PST", "2", "PL"): ("ście",)}
+
+
+def _kaikki_polish(forms: list[tuple[str, set[str]]]) -> Forms:
+    """
+    A Polish verb's kaikki table as UniMorph's forms: the present, and the past by gender. The table tags only the
+    third person, so the others are read by their order: of the two forms a cell has left, the first is the first
+    person and the second the second (mam, masz; miałem, miałeś). A table where a cell has some other number of
+    them, or where a form doesn't end as its person does, gives nothing: better an empty field than a wrong person.
+    A perfective verb's wypiję is its future, which the Forms field has no line for, as with UniMorph's.
+    """
+    out: Forms = []
+    seen: dict[tuple[str, ...], int] = {}
+    for form, tags in forms:
+        if tags & {"impersonal", "conditional", "imperative", "future", "infinitive", "participle", "neuter"} or form.startswith("-"):
+            continue
+        if "present" in tags:
+            cell: tuple[str, ...] = ("PRS", "SG" if "singular" in tags else "PL")
+        elif "past" in tags:
+            gender = [v for k, v in POLISH_PAST.items() if k in tags]
+            if len(gender) != 1:
+                continue
+            cell = ("PST", *gender[0])
+        else:
+            continue
+        if "third-person" in tags:
+            person = "3"
+        else:
+            seen[cell] = seen.get(cell, 0) + 1
+            person = str(seen[cell])
+            endings = POLISH_ENDINGS.get((cell[0], person, cell[1]))
+            if seen[cell] > 2 or (endings and not form.split(" ")[0].endswith(endings)):
+                return []
+        out.append((form, frozenset({"V", person, *cell})))
+    return out if all(n == 2 for n in seen.values()) else []
+
+
+RUSSIAN_GENDERS = {"masculine": "MASC", "feminine": "FEM", "neuter": "NEUT"}
+
+
+def _kaikki_russian(forms: list[tuple[str, set[str]]]) -> Forms:
+    """
+    A Russian verb's kaikki table as UniMorph's forms, without stress marks: the present of an imperfective verb, the
+    future (буду читать for an imperfective, скажу for a perfective), and the past by gender and in the plural. The
+    old spellings the page lists after them (`dated`) are left out.
+    """
+    out: Forms = []
+    for form, tags in forms:
+        if tags & {"dated", "imperative", "participle", "infinitive"} or form == "-":
+            continue
+        form = form.replace(STRESS_MARK, "")
+        person = _kaikki_person(tags)
+        if person is not None and ("present" in tags or "future" in tags):
+            out.append((form, frozenset({"V", "PRS" if "present" in tags else "FUT", *person})))
+        elif "past" in tags and "plural" in tags:
+            out.append((form, frozenset({"V", "PST", "PL"})))
+        elif "past" in tags and "singular" in tags:
+            gender = [v for k, v in RUSSIAN_GENDERS.items() if k in tags]
+            if len(gender) == 1:
+                out.append((form, frozenset({"V", "PST", "SG", gender[0]})))
+    return out
+
+
 GREEK_HAVE = {"1SG": ("έχω", "είχα"), "2SG": ("έχεις", "είχες"), "3SG": ("έχει", "είχε"),
               "1PL": ("έχουμε", "είχαμε"), "2PL": ("έχετε", "είχατε"), "3PL": ("έχουν", "είχαν")}
 
@@ -218,7 +320,9 @@ def _kaikki_greek(forms: list[tuple[str, set[str]]], voice: str = "") -> Forms:
     """
     voice = voice or ("active" if any("active" in tags for _, tags in forms) else "passive")
     spoken = [(form.split(" - ")[0].strip(), tags) for form, tags in forms
-              if voice in tags and not tags & {"rare", "informal", "imperative", "participle"} and form != "-"]
+              if voice in tags and not tags & {"rare", "imperative", "participle"} and form != "-"]
+    # An informal form only where the cell has no other (είμαι's ήμουν): sorted behind the rest, and a row takes its first.
+    spoken.sort(key=lambda pair: "informal" in pair[1])
     whole = any("perfective" in tags for _, tags in spoken)
     out: Forms = []
     for form, tags in spoken:
@@ -271,8 +375,72 @@ def _spanish_lookups(word: str) -> list[tuple[str, Transform]]:
 
 
 def _norwegian_lookups(word: str) -> list[tuple[str, Transform]]:
-    """spise as it is, and without the infinitive's å when the Entry has it (å spise)."""
-    return [(word[2:] if word.startswith("å ") else word, _same)]
+    """spise as it is, without the infinitive's å when the Entry has it (å spise); a reflexive (skynde seg) as its verb with seg put back after it."""
+    word = word[2:] if word.startswith("å ") else word
+    out: list[tuple[str, Transform]] = [(word, _same)]
+    if word.endswith(" seg"):
+        out.append((word[: -len(" seg")], lambda _label, form: f"{form} seg"))
+    return out
+
+
+FRENCH_PRONOUNS = {"je": "me", "tu": "te", "il": "se", "nous": "nous", "vous": "vous", "ils": "se"}
+# Verbs whose h is aspirate, so the pronoun before them keeps its e (je me hâte, never je m'hâte).
+FRENCH_ASPIRATE_H = frozenset({"hâter", "hasarder", "heurter", "hisser", "hérisser", "haïr", "harceler", "hausser", "hâler",
+                               "hacher", "harnacher", "hâbler", "hanter", "happer", "honnir", "hurler", "hucher", "haleter"})
+
+
+def _french_reflexive(verb: str, en: bool) -> Transform:
+    """
+    Puts a French reflexive's pronoun before each form: me, te and se lose their e before a vowel or a mute h
+    (m'habitue), and before en when the verb has it (m'en tire). A form that already has its pronoun (kaikki's page
+    for souvenir gives "me souviens") and a line with no person (the participle) are left as they are.
+    """
+    def put(label: str, form: str) -> str:
+        pronoun = FRENCH_PRONOUNS.get(label)
+        if pronoun is None or re.match(r"(?:me|te|se|nous|vous) |[mts]'", form):
+            return form
+        if en:
+            return f"{pronoun[0]}'en {form}" if pronoun.endswith("e") else f"{pronoun} en {form}"
+        elides = pronoun.endswith("e") and form[:1].lower() in "aâeéèêiîoôuyh" and verb not in FRENCH_ASPIRATE_H
+        return f"{pronoun[0]}'{form}" if elides else f"{pronoun} {form}"
+    return put
+
+
+def _french_lookups(word: str) -> list[tuple[str, Transform]]:
+    """parler as it is; a reflexive (se souvenir, s'habituer, s'en tirer) also as its base verb, with the pronoun put back."""
+    out: list[tuple[str, Transform]] = [(word, _same)]
+    m = re.fullmatch(r"(?:se |s')(en )?(.+)", word)
+    if m and " " not in m.group(2):
+        out.append((m.group(2), _french_reflexive(m.group(2), bool(m.group(1)))))
+    return out
+
+
+GERMAN_REFLEXIVE = {"ich": "mich", "du": "dich", "er": "sich", "wir": "uns", "ihr": "euch", "sie": "sich"}
+# Reflexives whose sich is dative, since they take an object of their own (ich reime mir etwas zusammen): mir and
+# dir for ich and du. Nothing in either source says which a verb is, so this is a list kept by hand; a dative
+# reflexive not on it gets mich and dich.
+GERMAN_DATIVE_REFLEXIVES = frozenset({"zusammenreimen", "einteilen", "merken", "leisten", "überlegen", "einbilden", "aneignen",
+                                      "vornehmen", "anmaßen", "verkneifen", "abgewöhnen", "angewöhnen", "ausdenken", "gönnen"})
+
+
+def _german_lookups(word: str) -> list[tuple[str, Transform]]:
+    """
+    sagen as it is; a reflexive (sich erinnern) as its base verb with the pronoun after the verb's first word
+    (erinnere mich, reime mir zusammen). A line with no person (the participle) is the base verb's.
+    """
+    out: list[tuple[str, Transform]] = [(word, _same)]
+    if word.startswith("sich ") and " " not in word[5:]:
+        verb = word[5:]
+        dative = {"ich": "mir", "du": "dir"} if verb in GERMAN_DATIVE_REFLEXIVES else {}
+
+        def put(label: str, form: str) -> str:
+            pronoun = dative.get(label) or GERMAN_REFLEXIVE.get(label)
+            if pronoun is None:
+                return form
+            first, _, rest = form.partition(" ")
+            return f"{first} {pronoun} {rest}".rstrip()
+        out.append((verb, put))
+    return out
 
 
 def _first(forms: list[str]) -> str:
@@ -326,7 +494,8 @@ class Language:
 
 
 TABLES: dict[str, Language] = {
-    "spanish": Language("spa", prepositions=frozenset({"a", "de", "en", "con", "contra", "por", "para", "sobre"}), lookups=_spanish_lookups, tables=(
+    "spanish": Language("spa", prepositions=frozenset({"a", "de", "en", "con", "contra", "por", "para", "sobre"}), lookups=_spanish_lookups,
+                        kaikki_verbs=("Spanish", _kaikki_spanish), tables=(
         _persons("present", "IND;PRS", SPANISH_PERSONS),
         _persons("preterite", "IND;PST;PFV", SPANISH_PERSONS),
         _persons("imperfect", "IND;PST;IPFV", SPANISH_PERSONS),
@@ -345,19 +514,20 @@ TABLES: dict[str, Language] = {
             Row.of("oni", "V;PST;3;PL;MASC;HUM"), Row.of("one", "V;PST;3;PL"),
         )),
     ), noun_tables=_cases(POLISH_CASES),
-        determiners=frozenset({"ten", "ta", "to", "te", "ci"}), plural_determiners=frozenset({"te", "ci"}), kaikki="Polish"),
+        determiners=frozenset({"ten", "ta", "to", "te", "ci"}), plural_determiners=frozenset({"te", "ci"}), kaikki="Polish",
+        kaikki_verbs=("Polish", _kaikki_polish)),
     "russian": Language("rus", tables=(
         _persons("present", "PRS", SLAVIC_PERSONS_RU),
         Table("past", (
             Row.of("он", "V;PST;SG;MASC"), Row.of("она", "V;PST;SG;FEM"), Row.of("оно", "V;PST;SG;NEUT"), Row.of("они", "V;PST;PL"),
         )),
         _persons("future", "FUT", SLAVIC_PERSONS_RU),
-    ), noun_tables=_cases(RUSSIAN_CASES), kaikki="Russian", kaikki_unstress=True),
-    # A separable verb's forms come as UniMorph has them (umbringen: bringe um). A reflexive (sich erinnern) isn't looked up
-    # without its sich: the pronoun is accusative for some and dative for others, which the table can't tell.
+    ), noun_tables=_cases(RUSSIAN_CASES), kaikki="Russian", kaikki_unstress=True, kaikki_verbs=("Russian", _kaikki_russian)),
+    # A separable verb's forms come as UniMorph has them (umbringen: bringe um). A reflexive (sich erinnern) is looked up
+    # without its sich (`_german_lookups`).
     # "die" is left out of the plural determiners (it is also the feminine singular); a plural-only
     # noun ("die Eltern") still gets the plural lines it has.
-    "german": Language("deu", prepositions=frozenset({"an", "auf", "aus", "bei", "für", "gegen", "in", "mit", "nach", "über", "um", "unter", "von", "vor", "zu"}), tables=(
+    "german": Language("deu", prepositions=frozenset({"an", "auf", "aus", "bei", "für", "gegen", "in", "mit", "nach", "über", "um", "unter", "von", "vor", "zu"}), lookups=_german_lookups, tables=(
         _persons("present", "IND;PRS", GERMAN_PERSONS),
         _persons("past", "IND;PST", GERMAN_PERSONS),
         _persons("subjunctive II", "SBJV;PST", GERMAN_PERSONS),
@@ -377,8 +547,7 @@ TABLES: dict[str, Language] = {
     ), noun_tables=_cases(GREEK_CASES), determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
                       plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek", kaikki_verbs=("Greek", _kaikki_greek),
                       kaikki_passive=_kaikki_greek_passive),
-    # A reflexive (se laver, s'appeler) isn't looked up without its se: je m'appelle elides, which a pronoun put in front can't do.
-    "french": Language("fra", prepositions=frozenset({"à", "de", "en", "sur", "avec", "pour", "contre", "par"}), tables=(
+    "french": Language("fra", prepositions=frozenset({"à", "de", "en", "sur", "avec", "pour", "contre", "par"}), lookups=_french_lookups, tables=(
         _persons("present", "IND;PRS", FRENCH_PERSONS),
         _persons("imperfect", "IND;PST;IPFV", FRENCH_PERSONS),
         _persons("future", "IND;FUT", FRENCH_PERSONS),
@@ -630,7 +799,8 @@ def kaikki_verb_forms(page: str, read: Callable[[list[tuple[str, set[str]]]], Fo
         if not isinstance(entry, dict) or entry.get("pos") != "verb":
             continue
         forms = [(str(f.get("form", "")).strip(), set(f.get("tags") or [])) for f in entry.get("forms", []) if isinstance(f, dict)]
-        out = read([(form, tags) for form, tags in forms if form])
+        # A cell the table leaves empty is a dash (falloir has no "je").
+        out = read([(form, tags) for form, tags in forms if form and form != "-"])
         if len({f for _, f in out}) > len({f for _, f in best}):
             best = out
     return best
@@ -967,7 +1137,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         written: show the user the lines first. A line already in a field is never changed. A verb filled before its
         language's table gained a tense (Spanish's participle and gerund, Greek's perfect) gets that tense's lines added
         after the ones it has (`added`), as long as the field still holds most of its table.
-        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are French, German, Greek and Norwegian verbs. Words neither has come back in not_found and are left empty. Fill those only if
+        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are verbs. Words neither has come back in not_found and are left empty. Fill those only if
         the user asks: write the Forms field with update_notes in exactly the same lines (the same
         tenses and labels as the filled ones, `table` gives them), and add the tag forms-unverified."""
         if not 1 <= limit <= MAX_PER_CALL:

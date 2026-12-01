@@ -11,3 +11,9 @@ The verb pages (manger, nachfragen, διαβάζω, κοιμάμαι, vente) are
 what the code has to skip or choose between: French's pronunciations among the forms and its compound tenses, German's
 subordinate-clause order, Greek's rare spellings, passive voice and two-spelling cells, Norwegian's two pasts.
 περιμένω has no perfective, and ντύνομαι's page holds no table, only the name of its active verb, ντύνω, whose page has the forms.
+
+More verb pages, for the languages added later and for reflexives: desplomar (Spanish, with a few of its forms that have a
+pronoun joined on), обожать and добиться (Russian, one of each aspect, with stress marks and dated spellings), se souvenir
+(whose forms come with their pronoun), habituer (for s'habituer, which has no page), falloir (dashes for the persons it lacks),
+erholen and zusammenreimen (German reflexives, the second dative), skynde (Norwegian) and είμαι (its past is tagged informal).
+mieć, iść and wypić are Polish verbs UniMorph lacks, without their conditional: the page tags only the third person, and wypić is perfective.

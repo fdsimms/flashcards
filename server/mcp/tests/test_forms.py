@@ -317,6 +317,101 @@ def test_a_greek_verb_listed_in_the_passive_is_read_from_its_active_verbs_page(t
     assert [urllib.parse.unquote(u.rsplit("/", 1)[1]) for u in files.fetched if "kaikki.org" in u] == ["ντύνομαι.jsonl", "ντύνω.jsonl"]
 
 
+def planned_lines(tmp_path, entry: str, language: str) -> list[str]:
+    """An Entry's lines as the plan makes them: UniMorph first, then kaikki.org's pages, through the language's lookups."""
+    planned = forms.plan(forms.Survey([forms.Candidate(1, entry, language)], {}), forms.UniMorph(tmp_path, fetch=Files()), None)
+    return planned.filled[0].lines if planned.filled else []
+
+
+def test_greek_takes_an_informal_form_only_where_a_cell_has_no_other(tmp_path):
+    lines = planned_lines(tmp_path, "είμαι", "greek")
+    assert len(lines) == 24 and "past · εγώ: ήμουν" in lines and "past · αυτός: ήταν" in lines
+    assert "future · εγώ: θα είμαι" in lines and "present · εσείς: είστε" in lines
+    # διαβάζω has a plain form in every cell, so none of its informal ones is taken.
+    assert "past · αυτοί: διάβασαν" in kaikki_verb_lines("greek", "διαβάζω", "διαβάζω")
+
+
+def test_a_spanish_verb_unimorph_lacks_is_read_from_kaikki_and_a_reflexive_gets_its_pronoun(tmp_path):
+    lines = planned_lines(tmp_path, "desplomarse", "spanish")
+    assert len(lines) == 38
+    assert lines[0] == "present · yo: me desplomo" and "preterite · él: se desplomó" in lines and "imperfect · nosotros: nos desplomábamos" in lines
+    assert "present subjunctive · tú: te desplomes" in lines and "conditional · ellos: se desplomarían" in lines
+    # Not the vos form, the -se subjunctive or a form with a pronoun joined on.
+    assert lines[-2:] == ["perfect · participle: desplomado", "progressive · gerund: desplomando"]
+
+
+def test_a_russian_verb_from_kaikki_has_no_stress_marks_and_the_future_of_its_aspect(tmp_path):
+    lines = planned_lines(tmp_path, "обожать", "russian")
+    assert len(lines) == 16 and not any("\u0301" in line for line in lines)
+    assert lines[0] == "present · я: обожаю" and "past · она: обожала" in lines and "past · они: обожали" in lines
+    assert "future · мы: будем обожать" in lines
+    perfective = planned_lines(tmp_path, "добиться", "russian")
+    # A perfective verb has no present: its ten lines are the past and the future.
+    assert len(perfective) == 10 and "future · я: добьюсь" in perfective and "past · он: добился" in perfective
+    assert not any(line.startswith("present") for line in perfective)
+
+
+def test_a_french_reflexive_keeps_the_pronouns_its_page_gives_or_gets_them_put_before(tmp_path):
+    lines = planned_lines(tmp_path, "se souvenir de", "french")
+    assert len(lines) == 31 and lines[0] == "present · je: me souviens" and "present · nous: nous souvenons" in lines
+    assert lines[-1] == "perfect · participle: souvenu"
+    # s'habituer has no page of its own: habituer's forms, the pronoun losing its e before the mute h.
+    lines = planned_lines(tmp_path, "s'habituer à", "french")
+    assert lines[0] == "present · je: m'habitue" and "future · tu: t'habitueras" in lines and "present · vous: vous habituez" in lines
+    assert "imperfect · ils: s'habituaient" in lines and lines[-1] == "perfect · participle: habitué"
+
+
+def test_french_pronouns_before_en_and_before_an_aspirate_h():
+    put = forms._french_reflexive("tirer", True)
+    assert [put(label, "tire") for label in ("je", "tu", "il", "nous", "vous", "ils")] == ["m'en tire", "t'en tire", "s'en tire", "nous en tire", "vous en tire", "s'en tire"]
+    assert forms._french_reflexive("hâter", False)("je", "hâte") == "me hâte"
+    assert forms._french_reflexive("laver", False)("il", "lave") == "se lave"
+    assert [lemma for lemma, _ in forms._french_lookups("s'en tirer")] == ["s'en tirer", "tirer"]
+    assert [lemma for lemma, _ in forms._french_lookups("parler")] == ["parler"]
+
+
+def test_a_verb_with_no_form_for_most_persons_is_not_filled(tmp_path):
+    # falloir's table has a dash for every person but il: six lines of 31, under half.
+    assert planned_lines(tmp_path, "falloir", "french") == []
+
+
+def test_a_german_reflexive_gets_its_pronoun_after_the_verb(tmp_path):
+    lines = planned_lines(tmp_path, "sich erholen", "german")
+    assert len(lines) == 19 and lines[0] == "present · ich: erhole mich" and "present · ihr: erholt euch" in lines
+    assert "past · er: erholte sich" in lines and lines[-1] == "perfect · participle: erholt"
+    # A dative reflexive (`GERMAN_DATIVE_REFLEXIVES`) takes mir and dir, inside a separable verb's two halves.
+    lines = planned_lines(tmp_path, "sich zusammenreimen", "german")
+    assert lines[0] == "present · ich: reime mir zusammen" and "present · du: reimst dir zusammen" in lines
+    assert "present · er: reimt sich zusammen" in lines and "present · wir: reimen uns zusammen" in lines
+
+
+def test_a_norwegian_reflexive_gets_seg_after_each_form(tmp_path):
+    assert planned_lines(tmp_path, "skynde seg", "norwegian") == ["present · jeg: skynder seg", "past · jeg: skyndet seg", "perfect · participle: skyndet seg"]
+
+
+def test_a_polish_verb_from_kaikki_gets_its_persons_from_the_tables_order(tmp_path):
+    # The page tags only the third person: mam and masz are both "present, singular", first person first.
+    assert planned_lines(tmp_path, "mieć", "polish") == [
+        "present · ja: mam", "present · ty: masz", "present · on: ma", "present · my: mamy", "present · wy: macie", "present · oni: mają",
+        "past · ja (m): miałem", "past · ja (f): miałam", "past · on: miał", "past · ona: miała", "past · oni: mieli", "past · one: miały"]
+    lines = planned_lines(tmp_path, "iść", "polish")
+    assert "present · ty: idziesz" in lines and "past · ja (m): szedłem" in lines and "past · ja (f): szłam" in lines and "past · oni: szli" in lines
+    # A perfective verb's wypiję is its future, which has no line: the past only, as UniMorph's perfective verbs have.
+    assert planned_lines(tmp_path, "wypić", "polish") == [
+        "past · ja (m): wypiłem", "past · ja (f): wypiłam", "past · on: wypił", "past · ona: wypiła", "past · oni: wypili", "past · one: wypiły"]
+
+
+def test_a_polish_table_in_another_shape_gives_nothing():
+    cell = lambda form, *tags: (form, set(tags))  # noqa: E731
+    table = [cell("mam", "present", "singular"), cell("masz", "present", "singular"), cell("ma", "present", "singular", "third-person"),
+             cell("mamy", "present", "plural"), cell("macie", "present", "plural"), cell("mają", "present", "plural", "third-person")]
+    assert len(forms._kaikki_polish(table)) == 6
+    # A cell with a third form, or with its two the other way round, can't be told apart by order.
+    assert forms._kaikki_polish([*table, cell("mamż", "present", "singular")]) == []
+    assert forms._kaikki_polish([table[1], table[0], *table[2:]]) == []
+    assert forms._kaikki_polish(table[1:]) == []
+
+
 def test_a_norwegian_verb_from_kaikki_takes_the_et_past():
     assert kaikki_verb_lines("norwegian", "å vente", "vente") == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet"]
 
@@ -325,12 +420,11 @@ def test_the_plan_reads_a_verb_unimorph_lacks_from_kaikki_and_leaves_the_rest_no
     files = Files()
     u = forms.UniMorph(tmp_path, fetch=files)
     candidates = [forms.Candidate(1, "manger", "french"), forms.Candidate(2, "inventer de", "french"),
-                  # Spanish has no fallback: nothing is asked for.
-                  forms.Candidate(3, "inventadear", "spanish")]
+                  forms.Candidate(3, "inventować", "polish")]
     planned = forms.plan(forms.Survey(candidates, {}), u, None)
     assert [(p.word, len(p.lines)) for p in planned.filled] == [("manger", 31)]
-    assert planned.not_found == ["inventer de", "inventadear"]
-    assert sorted(urllib.parse.unquote(url.rsplit("/", 1)[1]) for url in files.fetched if "kaikki.org" in url) == ["inventer.jsonl", "manger.jsonl"]
+    assert planned.not_found == ["inventer de", "inventować"]
+    assert sorted(urllib.parse.unquote(url.rsplit("/", 1)[1]) for url in files.fetched if "kaikki.org" in url) == ["inventer.jsonl", "inventować.jsonl", "manger.jsonl"]
 
 
 def test_a_filled_verb_gains_a_group_from_kaikki_when_unimorph_lacks_the_verb(tmp_path):
