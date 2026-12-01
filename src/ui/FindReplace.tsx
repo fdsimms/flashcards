@@ -99,7 +99,7 @@ export function FindReplace({ repo, undo, noteIds, label }: { repo: NoteStore; u
         ? (n ? <Button label={`Replace in ${n.toLocaleString('en-US')} ${n === 1 ? 'note' : 'notes'}`} onPress={() => void runReplace()} busy={busy} /> : <Button label="Back" variant="secondary" onPress={() => setPreview(undefined)} />)
         : <Button label="Preview" onPress={() => void runPreview()} busy={busy} disabled={!find} />}
     >
-      <ScrollView contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" {...scrollProps}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" {...scrollProps}>
         {!preview ? (
           <>
             <Help>{`In ${label}.`}</Help>

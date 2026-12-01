@@ -59,7 +59,7 @@ export function FsrsResult({ repo, deck, kind, result, found }: { repo: Repo & A
         </>
       ) : <Button label="Done" variant="secondary" onPress={() => router.back()} />}
     >
-      <ScrollView contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
         <Help>{foundAt !== undefined ? `Found by your server's monthly check on ${dateLabel(serverDate(foundAt))}. ` : ''}{fromReviews(reviews, decks)}</Help>
         {opt && !none ? (
           <Group>

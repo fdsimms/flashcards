@@ -35,7 +35,7 @@ export function FsrsChangeSheet({ repo, deck, view }: { repo: Repo & AnkiLink; d
         </>
       )}
     >
-      <ScrollView contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
         <Help>{`The weights of "${preset}" changed on ${dateLabel(serverDate(change.at))}.`}</Help>
         <Group>
           <WeightsRow first label="Earlier weights" weights={change.previous} />
