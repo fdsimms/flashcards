@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
-  CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
+  CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
   formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail,
 } from '../../src/tools/skills';
@@ -879,9 +879,18 @@ describe('Sentence frames skill cards', () => {
 
   it('asks for each word in turn, shows the English, and answers in the language with the learner\'s ending', () => {
     const words = ['ธนาคาร', 'ตลาด', 'โรงเรียน'].map((text, i) => ({ id: String(i), text, roman: `r${i}`, meaning: `m${i}`, categories: ['place' as const] }));
+    // A frame that takes its word as written asks one sentence; one that asks for a form of the verb asks three, each verb forming it its own way.
     const round = drawRound(drillStep(goTo)!, seq([0.1, 0.5, 0.9]), 'th', undefined, [], [], words);
-    expect(round).toHaveLength(DRILL_QUESTIONS);
-    expect(new Set(round.map(questionKey)).size).toBe(DRILL_QUESTIONS);
+    expect(round).toHaveLength(1);
+    expect(drillQuestions(drillStep(goTo)!)).toBe(1);
+    expect(drillQuestions(drillStep('frames-ja-go-to')!)).toBe(1);
+    expect(drillQuestions(drillStep('frames-ja-could-you')!)).toBe(DRILL_QUESTIONS);
+    expect(drillQuestions(DATE_STEPS[0])).toBe(DRILL_QUESTIONS);
+    // Over many showings every word comes up, never the same one twice running.
+    const asked = new Set<string>();
+    let last: ReturnType<typeof drawQuestion> | undefined;
+    for (let i = 0; i < 30; i++) { const next = drawQuestion(drillStep(goTo)!, last, undefined, 'th', undefined, undefined, words); if (last) expect(questionKey(next)).not.toBe(questionKey(last)); asked.add(questionKey(next)); last = next; }
+    expect(asked.size).toBe(3);
     const q = round[0];
     expect(questionText(q, 'th')).toMatch(/^I want to go to the m\d\.$/);
     expect(drillAnswer(q, 'th')?.everyday.text).toMatch(/^อยากไป.+ครับ$/);

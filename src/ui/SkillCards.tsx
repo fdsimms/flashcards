@@ -12,7 +12,7 @@ import { paramsForDeck } from '../core/scheduler';
 import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
-import { cleanWeeks, DRILL_STEPS, fillersIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
+import { cleanWeeks, drillCapped, DRILL_STEPS, fillersIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
@@ -61,7 +61,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
         const n = skillNotes.get(cd.noteId)!;
         const r = retrievability(cd, now, paramsForDeck(n.deck, params)?.weights ?? []);
         // A drill card's run of clean weeks, from every device's answers: six or more offers Stop practicing.
-        const weeks = isDrillNote(n) && cd.sched.state === 2 ? cleanWeeks(await cardHistory(repo, cd).catch(() => []), H) : undefined;
+        const weeks = isDrillNote(n) && drillCapped(n.tags) && cd.sched.state === 2 ? cleanWeeks(await cardHistory(repo, cd).catch(() => []), H) : undefined;
         return {
           noteId: n.id, weeks,
           tags: n.tags, suspended: !!cd.suspended, started: cd.sched.state !== 0, settled: cd.sched.state !== 0 && !isInProgress(cd),

@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
-import { answerParams, isGrammarNote } from '../../src/core/skillTag';
-import type { DeckParams } from '../../src/core/types';
 import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
-  coverable, drawRound, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
+  coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
 } from '../../src/tools/skills';
 import type { Note } from '../../src/core/types';
 
@@ -266,13 +264,17 @@ describe('where grammar cards show on Skill cards', () => {
   });
 });
 
-describe("a grammar card's schedule", () => {
-  const PRESET: DeckParams = { weights: [], desiredRetention: 0.9, maxInterval: 36500 };
-  it('has no weekly cap, unlike the other drill cards', () => {
-    const grammar = { tags: ['skill', 'skill::drill::grammar-ja.tai', 'skill::lang::ja'] };
-    expect(isGrammarNote(grammar)).toBe(true);
-    expect(answerParams(PRESET, grammar)).toBe(PRESET);
-    expect(isGrammarNote({ tags: ['skill', 'skill::drill::frames-ja-go-to', 'skill::lang::ja'] })).toBe(false);
-    expect(isGrammarNote({ tags: ['skill::drill::grammar-ja.tai'] })).toBe(false);
+describe('which drill cards keep the weekly cap', () => {
+  const tags = (step: string, lang: string) => ['skill', `skill::drill::${step}`, `skill::lang::${lang}`];
+  it("lifts it for a grammar point's card and a frame of one sentence, which are one thing to know", () => {
+    expect(drillCapped(tags('grammar-ja.tai', 'ja'))).toBe(false);
+    expect(drillCapped(tags('frames-ja-go-to', 'ja'))).toBe(false);
+    expect(drillCapped(tags('frames-th-where-is', 'th'))).toBe(false);
+  });
+  it('keeps it for a drill that samples: a time, a date, a frame that conjugates its word, and a step this version does not know', () => {
+    expect(drillCapped(tags('time-hours', 'th'))).toBe(true);
+    expect(drillCapped(tags('dates-day', 'pl'))).toBe(true);
+    expect(drillCapped(tags('frames-ja-could-you', 'ja'))).toBe(true);
+    expect(drillCapped(tags('frames-ja-gone', 'ja'))).toBe(true);
   });
 });

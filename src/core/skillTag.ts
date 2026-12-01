@@ -40,13 +40,6 @@ export const isDrillNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(no
 export const GRAMMAR_STEP_PREFIX = 'grammar-';
 
 /**
- * A grammar point's card: a drill card that is spaced as far as FSRS takes it, with no weekly cap. Its sentences are one
- * pattern each, so a Good says the pattern is known, the way it does for a word; a clock or a date drill samples a skill
- * with no end to its questions, which is what the cap is for.
- */
-export const isGrammarNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note) && note.tags.some((t) => t.startsWith(`${SKILL_DRILL_TAG}${GRAMMAR_STEP_PREFIX}`));
-
-/**
  * The longest a drill card is put off, in days. A drill asks a few questions drawn from many (any date,
  * any time), so a Good says less about the whole skill than it does about one word, and the words the
  * drill draws from grow as the deck learns them (a month learned after the dates card went months out
@@ -60,10 +53,12 @@ export const DRILL_MAX_INTERVAL_DAYS = GURU_INTERVAL_DAYS;
  * `DRILL_MAX_INTERVAL_DAYS`. Applied in Franki only, through the preset's own maximum (so fuzz and the
  * load balancer stay inside it, as Anki's do): the Skills subdeck also holds the skill's words, which a
  * preset of its own would cap too. A drill card answered in Anki gets its preset's interval, and the
- * next answer in Franki brings it back under the week.
+ * next answer in Franki brings it back under the week. `uncapped` is for a drill that is one thing to
+ * know and not a sample of many (a grammar point's card, a frame of one sentence: `drillCapped` in
+ * src/tools/skills.ts, which knows the steps), spaced as far as FSRS takes it. Required, so every caller decides.
  */
-export function answerParams(params: DeckParams | undefined, note: Pick<Note, 'tags'> | undefined): DeckParams | undefined {
-  if (!note || !isDrillNote(note) || isGrammarNote(note)) return params;
+export function answerParams(params: DeckParams | undefined, note: Pick<Note, 'tags'> | undefined, uncapped: boolean): DeckParams | undefined {
+  if (!note || !isDrillNote(note) || uncapped) return params;
   const base = params ?? { weights: [], desiredRetention: 0.9, maxInterval: DRILL_MAX_INTERVAL_DAYS };
   return base.maxInterval <= DRILL_MAX_INTERVAL_DAYS ? base : { ...base, maxInterval: DRILL_MAX_INTERVAL_DAYS };
 }

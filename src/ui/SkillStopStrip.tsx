@@ -7,7 +7,7 @@ import { failureText } from '../core/failure';
 import { isDrillNote } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
-import { cleanWeeks, drillOfTags, STOP_SUGGESTED_AFTER } from '../tools/skills';
+import { cleanWeeks, drillCapped, drillOfTags, STOP_SUGGESTED_AFTER } from '../tools/skills';
 import { haptic } from './haptics';
 import { Tappable } from './kit';
 import { useReduceMotion } from './motion';
@@ -40,7 +40,7 @@ export function useStopSuggestion(repo: Store, dayStartsAtHour: number, onStoppe
     const mine = ++seq.current;
     // Only a review answered Good or Easy can be the sixth clean week.
     const drill = drillOfTags(note.tags);
-    if (!drill || !isDrillNote(note) || rating < 3 || card.sched.state !== 2) return;
+    if (!drill || !isDrillNote(note) || !drillCapped(note.tags) || rating < 3 || card.sched.state !== 2) return;
     void (async () => {
       // The answers before this one: this one's revlog row may or may not be written yet, so it's left out and added here.
       const history = (await cardHistory(repo, card).catch(() => [])).filter((h) => h.at.getTime() < when.getTime() - 60_000);
