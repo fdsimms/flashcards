@@ -97,7 +97,7 @@ export function skillCatalog(): SkillCatalog {
     wordNoteType: SKILL_WORD_NOTE_TYPE,
     tag: SKILL_TAG,
     subdeck: SKILLS_SUBDECK,
-    laterSteps: DRILL_STEPS.filter((s) => s.after || LANGUAGE_ORDER.some((l) => stepNeeds(s.id, l).length)).map((s) => s.id),
+    laterSteps: DRILL_STEPS.filter((s) => s.after || s.group === 'grammar' || LANGUAGE_ORDER.some((l) => stepNeeds(s.id, l).length)).map((s) => s.id),
     setAsideTags: [SKILL_STOPPED_TAG, SKILL_COVERED_TAG],
     deckKeys: Object.entries(LANG_TAGS).map(([key, speech]) => [key, languageOfSpeech(speech)]),
     deckExamples: DECK_EXAMPLES.map((deck) => {

@@ -1,8 +1,7 @@
-// Grammar drills (docs/grammar.md, step 5): when each grammar point is next drilled. Spaced by
-// point, not by question, and worked out from the drills' answers every time, never stored, so a
-// drill undone or restored from a backup reschedules itself. Nothing here touches a card.
-import { studyDayStart } from './day';
-import { grammarPoint, grammarPointsFor, type GrammarPointInfo } from './grammar';
+// Grammar drills (docs/grammar.md, step 5): a round of questions on a few grammar points, asked when the
+// learner opens one from a point's page, and the answers the phone keeps of them. Nothing here is spaced and
+// nothing touches a card: a point comes back on a schedule as its own card in Review (src/tools/grammarCards.ts).
+import { grammarPoint, type GrammarPointInfo } from './grammar';
 import { wordIndex } from './highlight';
 
 /** One answer in a drill, as the phone keeps it (`grammar_answers`). */
@@ -10,7 +9,8 @@ export interface GrammarAnswer {
   pointId: string;
   /** The drill it was given in: answers given together count together. */
   drillId: string;
-  kind: 'which' | 'gap';
+  /** `card`: a sentence of the point's card in Review (`cardAnswers`), marked Missed it or Got it. */
+  kind: 'which' | 'gap' | 'card';
   correct: boolean;
   /** ISO. */
   answeredAt: string;
@@ -19,49 +19,12 @@ export interface GrammarAnswer {
 /** The choices a point can have, as Read & Listen's server keeps them. */
 export type DrillState = 'practice' | 'avoid' | 'normal' | 'unset';
 
-/** Days to the next drill after each drill in a row that went well: Practice, then Know it at longer gaps, to keep it known. */
-export const PRACTICE_STEPS = [1, 3, 7, 14, 30] as const;
-export const KNOWN_STEPS = [7, 14, 30, 60] as const;
-/** The share right that counts a point's part of a drill as gone well. */
-export const DRILL_PASS = 0.8;
-/**
- * A point with fewer questions than this in a drill also went well with all but one right: a drill
- * of 3 points splits its 10 questions 4/3/3, where 80% would mean every one, so one slip (even on a
- * "which" pick) would send it back to tomorrow.
- */
-export const DRILL_FEW = 5;
-
-/**
- * Whether a point's part of a drill went well: DRILL_PASS of it right, or all but one of fewer than
- * DRILL_FEW. Not with one or two questions, where all but one is half or none of them.
- */
-export function drillWentWell(right: number, total: number): boolean {
-  return right >= DRILL_PASS * total || (total >= 3 && total < DRILL_FEW && right >= total - 1);
-}
-/** Questions in a drill, and the most points one drill mixes. */
+/** Questions in a drill. */
 export const DRILL_QUESTIONS = 10;
-export const DRILL_POINTS = 3;
-
-const stepsFor = (state: DrillState) => (state === 'normal' ? KNOWN_STEPS : PRACTICE_STEPS);
-
-export interface PointSchedule {
-  pointId: string;
-  state: DrillState;
-  /** The start of the study day it's next due; a point never drilled is due today. */
-  due: Date;
-  /** Drills in a row that went well, capped at the last step. -1 for never drilled, or since one that went badly. */
-  step: number;
-  lastDrilled?: Date;
-}
-
-/** Whether a point is drilled at all: Practice and Know it are; Not set and Don't know it aren't. */
-export function isDrilled(state: DrillState | undefined): state is 'practice' | 'normal' {
-  return state === 'practice' || state === 'normal';
-}
 
 /** What a point can be practiced with, as its page lists it. */
 export type PracticeKind =
-  /** Spaced questions: name the point in a line read, and fill a gap (the server mixes the two). */
+  /** Questions: name the point in a line read, and fill a gap (the server mixes the two). */
   | 'questions'
   /** Fill a gap that needs this word or one of its rivals, for a point named after its word. */
   | 'contrast'
@@ -91,81 +54,23 @@ export function formsPracticeDetail(forms: readonly string[]): string {
   return forms.length && forms.every((f) => CASES.includes(f.toLocaleLowerCase())) ? `Put words in the ${named}.` : `Conjugate ${named} verbs.`;
 }
 
-/** Whether the spaced drills have anything to ask about a point (not Forms practice, which is its own tool). */
+/** Whether the drills have anything to ask about a point (not Forms practice, which is its own tool). */
 export function hasDrill(pointId: string): boolean {
   const point = grammarPoint(pointId);
   return !!point && practiceKinds(point).some((k) => k !== 'forms');
 }
 
-/** When a point is next due, from its drills' answers (any order; grouped by drill). */
-export function pointSchedule(pointId: string, state: DrillState, answers: GrammarAnswer[], now: Date, dayStartsAtHour: number): PointSchedule {
-  const steps = stepsFor(state);
-  const drills = new Map<string, { at: string; right: number; total: number }>();
-  for (const a of answers) {
-    if (a.pointId !== pointId) continue;
-    const d = drills.get(a.drillId) ?? { at: a.answeredAt, right: 0, total: 0 };
-    if (a.answeredAt < d.at) d.at = a.answeredAt;
-    d.total++;
-    if (a.correct) d.right++;
-    drills.set(a.drillId, d);
-  }
-  let step = -1;
-  let last: Date | undefined;
-  let passed = false;
-  for (const d of [...drills.values()].sort((a, b) => a.at.localeCompare(b.at))) {
-    passed = drillWentWell(d.right, d.total);
-    // A drill that went badly starts the point over: its next good one waits the first step, not the second.
-    step = passed ? Math.min(step + 1, steps.length - 1) : -1;
-    last = new Date(d.at);
-  }
-  if (!last) return { pointId, state, due: studyDayStart(now, dayStartsAtHour), step };
-  const due = studyDayStart(last, dayStartsAtHour);
-  // A drill that didn't go well brings the point back the next day, Know it as well as Practice
-  // (whose first step is a day too); one that did waits its step.
-  due.setDate(due.getDate() + (passed ? steps[step] : 1));
-  return { pointId, state, due, step, lastDrilled: last };
-}
-
 /**
- * The points due today in a language (Practice and Know it only), Practice first, then the longest
- * overdue. `choices` is Read & Listen's, by point id; a point not in the catalog is left out.
+ * A grammar card's sentences as answers, for Read & Listen's rotation and the Know it suggestion, which count how a
+ * point's practice goes: one per sentence marked, under a drill id of the card and its study day. None when the card
+ * already has answers for that day (it came back after Again, or its answer was undone and given again), so a day's
+ * first try is what counts. Practice's record only: the card's rating is the learner's tap, and nothing here reaches it.
  */
-export function duePoints(
-  language: string,
-  choices: Record<string, DrillState>,
-  answers: GrammarAnswer[],
-  now: Date,
-  dayStartsAtHour: number,
-  defaults: readonly string[] = [],
-): PointSchedule[] {
-  const today = studyDayStart(now, dayStartsAtHour);
-  return scheduledPoints(language, choices, answers, now, dayStartsAtHour, defaults)
-    .filter((s) => s.due <= today)
-    .sort((a, b) => Number(b.state === 'practice') - Number(a.state === 'practice') || a.due.getTime() - b.due.getTime());
-}
-
-/**
- * Every point drilled in a language, with when it's next due, soonest first. `defaults` (the server's) are Know it
- * only by the catalog's default, not the owner's choice, and aren't drilled until the owner sets them.
- */
-export function scheduledPoints(
-  language: string,
-  choices: Record<string, DrillState>,
-  answers: GrammarAnswer[],
-  now: Date,
-  dayStartsAtHour: number,
-  defaults: readonly string[] = [],
-): PointSchedule[] {
-  return Object.entries(choices)
-    .filter(([id, state]) => isDrilled(state) && !defaults.includes(id) && hasDrill(id) && grammarPoint(id)?.language === language)
-    .map(([id, state]) => pointSchedule(id, state, answers, now, dayStartsAtHour))
-    .sort((a, b) => a.due.getTime() - b.due.getTime() || a.pointId.localeCompare(b.pointId));
-}
-
-/** "Due today", "Tomorrow", "In 6 days", by study days. */
-export function dueWhen(due: Date, now: Date, dayStartsAtHour: number): string {
-  const days = Math.round((due.getTime() - studyDayStart(now, dayStartsAtHour).getTime()) / 86400000);
-  return days <= 0 ? 'Due today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+export function cardAnswers(pointId: string, cardId: string, day: string, results: readonly boolean[], at: Date, have: readonly GrammarAnswer[]): GrammarAnswer[] {
+  const drillId = `card-${cardId}-${day}`;
+  if (have.some((a) => a.drillId === drillId)) return [];
+  // A millisecond apart: the server keeps one answer per point, drill and time.
+  return results.map((correct, i) => ({ pointId, drillId, kind: 'card' as const, correct, answeredAt: new Date(at.getTime() + i).toISOString() }));
 }
 
 /** A point's drill answers since `since`, right and in all, for the Know it suggestion. */
@@ -272,59 +177,4 @@ export function missingNote(missing: string[], writing: boolean): string | undef
   return writing
     ? `No questions for ${list} yet. They're being written now, so try again in a minute.`
     : `No questions for ${list} yet. Read a text that uses it, or add a Claude key to Read & Listen's server to have questions written.`;
-}
-
-// ---------------------------------------------------------------------------------------------
-// The Grammar screen's list
-
-export interface GrammarListRow {
-  pointId: string;
-  state: DrillState;
-  /** The schedule, for a point that's drilled. */
-  schedule?: PointSchedule;
-}
-
-export interface GrammarListGroups {
-  /** Practice and Know it points due today, Practice first. */
-  due: GrammarListRow[];
-  /** The rest of the drilled ones, soonest first. */
-  later: GrammarListRow[];
-  /** Points not set to Practice or Know it, or with nothing to drill, in the catalog's order. */
-  other: GrammarListRow[];
-}
-
-/** A language's points as the Grammar screen groups them: due today, coming up, and not practiced. */
-export function grammarListGroups(
-  language: string,
-  choices: Record<string, DrillState>,
-  answers: GrammarAnswer[],
-  now: Date,
-  dayStartsAtHour: number,
-  defaults: readonly string[] = [],
-): GrammarListGroups {
-  const scheduled = scheduledPoints(language, choices, answers, now, dayStartsAtHour, defaults);
-  const row = (s: PointSchedule): GrammarListRow => ({ pointId: s.pointId, state: s.state, schedule: s });
-  const due = duePoints(language, choices, answers, now, dayStartsAtHour, defaults);
-  const dueIds = new Set(due.map((s) => s.pointId));
-  const drilled = new Set(scheduled.map((s) => s.pointId));
-  return {
-    due: due.map(row),
-    later: scheduled.filter((s) => !dueIds.has(s.pointId)).map(row),
-    other: grammarPointsFor(language).filter((p) => !drilled.has(p.id)).map((p) => ({ pointId: p.id, state: choices[p.id] ?? 'unset' })),
-  };
-}
-
-/** How many points are due today in each language that has any, most due first (the app's language order breaks ties). */
-export function dueByLanguage(
-  languages: readonly string[],
-  choices: Record<string, DrillState>,
-  answers: GrammarAnswer[],
-  now: Date,
-  dayStartsAtHour: number,
-  defaults: readonly string[] = [],
-): { language: string; count: number }[] {
-  return languages
-    .map((language) => ({ language, count: duePoints(language, choices, answers, now, dayStartsAtHour, defaults).length }))
-    .filter((d) => d.count > 0)
-    .sort((a, b) => b.count - a.count);
 }

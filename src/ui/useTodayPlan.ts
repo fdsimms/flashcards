@@ -21,7 +21,6 @@ import { cramStepNow } from './cram/cramStepNow';
 import { useCramIntroduced } from './cram/useCramIntroduced';
 import { useQuiet } from './quietPrefs';
 import { useCollection, useCrams } from './useCrams';
-import { useGrammarDueState } from './useGrammarDue';
 import { useListenWords } from './useListenWords';
 import { useStudyDay } from './useStudyDay';
 import { useWeekState } from './weekStorage';
@@ -110,9 +109,6 @@ export function useTodayPlan() {
   const cramStep = cramNow?.step;
   const cramWords = cramNow?.words ?? [];
 
-  // The grammar points due today in the language.
-  const grammarDue = useGrammarDueState(api, repo);
-  const grammarPoints = language ? grammarDue.due?.languages.find((l) => l.language === language)?.count ?? 0 : 0;
 
   // The drill missed most in the language (`drillFor`): Counting things only once the deck
   // knows a counter (its own screen's test), and nothing that needs sound in Quiet mode.
@@ -127,7 +123,7 @@ export function useTodayPlan() {
   );
 
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded || (api && !grammarDue.settled)) return null;
+    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -144,9 +140,8 @@ export function useTodayPlan() {
       write: !!api,
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
-      ...(grammarPoints > 0 ? { grammar: { points: grammarPoints } } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, grammarDue.settled, drill, api, focus, focusTarget, cram, grammarPoints]);
+  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, cram]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out); made again for a new day, language or length.
@@ -178,12 +173,11 @@ export function useTodayPlan() {
         return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language }, start);
       // Done when the cram says today's step is (or it's been finished); a cram since gone is done too.
       case 'cram': return !cram || cram.id !== item.ref || cramStep?.kind === 'done' || !!cram.finishedAt;
-      case 'grammar': return grammarDue.settled && grammarPoints === 0;
       default: return (plan?.state.done[`${item.kind}|${language}`] ?? 0) >= start;
     }
-  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, grammarDue.settled, grammarPoints]);
+  }, [language, deck, extraState, plan, start, cram, cramStep?.kind]);
 
-  // A cram's step and the grammar left change as they're done, so their details are written as shown.
+  // A cram's step changes as it's done, so its detail is written as shown.
   const cramDetail = cram && cramStep && language
     ? `${cramStepText(cramStep, cram, cramWords.map((n) => n.id), LANGUAGES[language].name, { now, dayStartsAtHour: hour }).headline} · ${dayName(cram, now, hour)}`
     : undefined;
@@ -194,10 +188,9 @@ export function useTodayPlan() {
     return {
       ...marked,
       items: marked.items.map((i) => (i.kind === 'cram' && cramDetail ? { ...i, detail: cramDetail }
-        : i.kind === 'grammar' && grammarPoints > 0 ? { ...i, detail: `${grammarPoints} ${grammarPoints === 1 ? 'point' : 'points'}` }
         : i)),
     };
-  }, [items, done, cramDetail, grammarPoints]);
+  }, [items, done, cramDetail]);
 
   // The day's outcome for the week's dots.
   const outcome = shown ? outcomeOf(shown.items) : null;
@@ -228,10 +221,6 @@ export function useTodayPlan() {
         return undefined;
       case 'cram':
         router.push({ pathname: '/cram', params: { id: item.ref ?? '' } });
-        return undefined;
-      case 'grammar':
-        saveToolPrefs({ language });
-        router.push({ pathname: '/tool', params: { id: 'grammar' } });
         return undefined;
       case 'watch':
         router.push({ pathname: '/watch', params: { text: item.ref ?? '' } });

@@ -104,7 +104,7 @@ export function Today(props: {
   /** False until the first load of the decks has finished, so an empty list isn't "No decks yet" yet. */
   loaded?: boolean;
   /**
-   * False while the pieces Today is made of (the counts, "Studied today", the extras, grammar due)
+   * False while the pieces Today is made of (the counts, "Studied today", the extras)
    * are still arriving: a skeleton of the screen shows (TodaySkeleton), then everything fades in together (useTodayReady), so the
    * screen doesn't shift as each one lands. Undefined shows it at once.
    */

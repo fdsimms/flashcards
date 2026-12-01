@@ -23,6 +23,8 @@ export interface GrammarPointInfo {
   explanation: string;
   /** Points worth comparing it with, in the same language, by id. */
   related: string[];
+  /** Its place in the order a language's points are learned in, 1 first; a point Claude wrote has none. */
+  level?: number;
   /** Japanese's JLPT level, 5 for N5 (the easiest) up to 1 for N1; other languages have none. */
   jlpt?: number;
   /**

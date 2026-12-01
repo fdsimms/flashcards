@@ -132,6 +132,20 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'should', theme: 'grammar', english: 'You should {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'please-do', theme: 'help', english: 'Please {}.', slot: ['action'], kind: 'statement', verb: true },
   { id: 'add-too', theme: 'grammar', english: "I'd like {} too.", slot: ['thing', 'food'], kind: 'statement' },
+  // Said only in a grammar point's card (grammarCards.ts): the plain, negative and past sentences of a point, which no language has as a frame of its own.
+  { id: 'will-do', theme: 'grammar', english: "I'll {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'wont', theme: 'grammar', english: "I won't {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'did-not', theme: 'grammar', english: "I didn't {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'have-done', theme: 'grammar', english: "I've already {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'didnt-yesterday', theme: 'grammar', english: "I didn't {} yesterday.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'not-want-to', theme: 'grammar', english: "I don't want to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'wanted-to', theme: 'grammar', english: 'I wanted to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'was-doing', theme: 'grammar', english: 'I was {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'not-right-now', theme: 'grammar', english: "I'm not {} right now.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'lets', theme: 'grammar', english: "Let's {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'shall-we', theme: 'grammar', english: 'Shall we {}?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'finished-doing', theme: 'grammar', english: "I've finished {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
 ];
 
 /**
@@ -141,6 +155,12 @@ const BUILTIN_FRAMES: readonly Frame[] = [
 const liveFrames: Frame[] = [...BUILTIN_FRAMES];
 export const FRAMES: readonly Frame[] = liveFrames;
 export const builtinFrameIds = (): string[] => BUILTIN_FRAMES.map((f) => f.id);
+
+/** The frames written only for a grammar point's card: each language that says one names a point for it (`FramePattern.point`), so no language has it as a frame of its own. */
+export const pointOnlyFrameIds = (): string[] => FRAMES.filter((f) => {
+  const said = Object.values(FRAME_PATTERNS).flatMap((patterns) => patterns?.[f.id] ?? []);
+  return said.length > 0 && said.every((p) => !!p.point);
+}).map((f) => f.id);
 
 /** What a frames step's id starts with: `frames-<language>-<frame id>`, written into its card. */
 export const FRAMES_STEP_PREFIX = 'frames-';
@@ -162,7 +182,29 @@ export const GAP = '_';
  * The forms of a word a pattern can ask for, by the label an Omnilanguage verb note's Forms field gives them
  * ("te-form · plain: 食べて / たべて"). Only Japanese verbs carry them; a word without the form is not offered to the pattern.
  */
-export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past'] as const;
+export const JAPANESE_FORM_LABELS = ['te-form · plain', 'negative · plain', 'past · plain', 'desire · plain', 'polite · present', 'polite · past', 'polite · negative', 'polite · past negative', 'negative · plain past', 'volitional · polite', 'desire · negative', 'desire · past'] as const;
+
+/**
+ * Forms a note's Forms field doesn't list, made from one it does: たい changes like an い adjective, so 食べたい gives
+ * 食べたくない and 食べたかった. `drop` is the ending taken off the written form and its reading, `add` what goes on.
+ */
+export const DERIVED_FORMS: Readonly<Record<string, { from: string; drop: string; add: string }>> = {
+  'desire · negative': { from: 'desire · plain', drop: 'い', add: 'くない' },
+  'desire · past': { from: 'desire · plain', drop: 'い', add: 'かった' },
+};
+
+/** `forms` with each derived form `wanted` asks for added, where the form it is made from is there and ends as expected. */
+export function withDerivedForms(forms: FrameFiller['forms'], wanted: ReadonlySet<string>): FrameFiller['forms'] {
+  if (!forms) return forms;
+  const out = { ...forms };
+  for (const [label, rule] of Object.entries(DERIVED_FORMS)) {
+    const from = forms[rule.from];
+    if (!wanted.has(label) || out[label] || !from?.text.endsWith(rule.drop)) continue;
+    const change = (t: string) => `${t.slice(0, -rule.drop.length)}${rule.add}`;
+    out[label] = { text: change(from.text), ...(from.roman?.endsWith(rule.drop) ? { roman: change(from.roman) } : {}) };
+  }
+  return out;
+}
 
 /**
  * How one language says a frame. A language can also differ from the shared frame in what it asks
@@ -181,6 +223,13 @@ export interface FramePattern {
   inflect?: EnglishForm;
   /** Under it, for a language whose words change with the sentence (Japanese verbs): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`). A word without that form does not fit. */
   form?: string;
+  /**
+   * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), in the app's own patterns only. The point's
+   * card in Review asks it (grammarCards.ts), and it gets no frames card of its own. `later` marks a negative or past
+   * sentence of the point, which joins the card once the plain one has settled.
+   */
+  point?: string;
+  later?: boolean;
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
 }
