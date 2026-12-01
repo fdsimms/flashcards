@@ -21,6 +21,11 @@ describe('cards', () => {
     expect(r.speechLang).toBe('th-TH');
     expect(r.back.blocks.map((b) => b.text)).toContain('book');
   });
+  it('says on the front when the card asks for a counter, and only then', () => {
+    const counter = renderCard(omniNote({ Entry: '年', Language: 'japanese', PartOfSpeech: 'classifier' }), 'forward');
+    expect(counter.front.blocks.map((b) => b.text)).toEqual(['年', 'Counter word']);
+    expect(renderCard(omniNote({ PartOfSpeech: 'noun' }), 'forward').front.blocks).toHaveLength(1);
+  });
   it('strips HTML and sound tags', () => {
     const r = renderCard(omniNote({ Meaning: 'a <b>book</b><br>(noun) [sound:x.mp3]' }), 'forward');
     expect(r.back.blocks.find((b) => b.text.startsWith('a book'))?.text).toBe('a book\n(noun)');
