@@ -1,4 +1,4 @@
-import { usePreventRemove } from 'expo-router';
+import { useRouter, usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { DEFAULT_GATE_CAP } from '../core/config';
@@ -22,6 +22,9 @@ import { languageOfDeck } from '../tools/skills';
 import type { Script } from '../core/fonts';
 import { useApp } from './AppContext';
 import { DeckDailyGoal } from './DeckDailyGoal';
+import type { BudgetShare } from './DeckBudgetShare';
+import { addToBudget, removeFromBudget, setBudgetLevel, turnBudgetOn } from './timeBudget';
+import { DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import { DeckDailyLimits } from './DeckDailyLimits';
 import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';
 import { DeckFontOptions } from './DeckFontOptions';
@@ -67,6 +70,9 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
   const [nativeApplies, setNativeApplies] = useState(false);
   // Every deck's Anki settings, for what a daily goal can set here (`goalTarget`).
   const [params, setParams] = useState<Map<string, DeckParams>>(new Map());
+  // The daily time budget, which this deck can share instead of keeping a goal of its own.
+  const [budget, setBudget] = useState<TimeBudget>();
+  const router = useRouter();
   const { refresh } = useApp();
   const saving = useRef(Promise.resolve());
 
@@ -84,6 +90,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       setCompoundsApply(hasCompounds(deck, notes));
       setWaitApplies(cards.some((c) => c.kind === 'reverse' || c.kind === 'audio'));
       setParams(params);
+      setBudget(await repo.ankiTimeBudget().catch(() => undefined));
       const nativeConfig = await repo.ankiNativeRecordings().catch(() => null);
       setNativeApplies(!!nativeConfig && nativeCandidates(notes.filter((n) => isInDeck(n.deck, deck)), (l) => nativeWanted(nativeConfig, l)).candidates.length > 0);
       // A goal and a gate set before they excluded each other: the gate goes (`withoutGateUnderGoal`).
@@ -120,7 +127,8 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
     if (!settings) return;
     setSettings(goalTurnedOff(settings, goalTarget(deck, settings, params)).settings);
     saving.current = saving.current
-      .then(() => turnGoalOff(repo, deck))
+      // A deck in the daily time budget leaves it, so the decks left are tuned again too.
+      .then(() => (inBudget(settings) ? removeFromBudget(repo, deck) : turnGoalOff(repo, deck)))
       .catch((e) => { Alert.alert("Couldn't turn the goal off", failureText(e, { next: 'Try again.' })); })
       .finally(() => { setAttempt((n) => n + 1); refresh().catch(() => undefined); });
   };
@@ -130,8 +138,8 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
     if (!on) { save({ ...settings, gateCap: undefined }); setError(undefined); return; }
     const parsed = parseGateCap(capText);
     // A goal and a gate are never both on: the goal goes, and what it replaced is put back first.
-    const base = settings.dailyGoal !== undefined ? goalTurnedOff(settings, target).settings : settings;
-    if (settings.dailyGoal !== undefined) turnGoalOffHere();
+    const base = hasGoal(settings) ? goalTurnedOff(settings, target).settings : settings;
+    if (hasGoal(settings)) turnGoalOffHere();
     save({ ...base, gateCap: 'cap' in parsed ? parsed.cap : DEFAULT_GATE_CAP });
     if (!('cap' in parsed)) setCapText(String(DEFAULT_GATE_CAP));
     setError(undefined);
@@ -161,6 +169,28 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
   const name = deck.split('::').pop();
   // The daily goal comes first, right under the title, when the deck can have one; the gate follows.
   const goalShown = !filtered && !!target;
+  // A change to the daily time budget, queued behind the saves before it, then the screen and the deck list read back.
+  const queueBudget = (job: () => Promise<void>) => {
+    saving.current = saving.current
+      .then(job)
+      .catch((e) => { Alert.alert("Couldn't change the daily time budget", failureText(e, { next: 'Try again.' })); })
+      .finally(() => { setAttempt((n) => n + 1); refresh().catch(() => undefined); });
+  };
+  // What Shared does here: only a deck in the Anki collection can be in the budget, since its weight is kept there.
+  const share: BudgetShare | undefined = target === 'anki' ? {
+    join: () => queueBudget(async () => {
+      if (!(await repo.ankiTimeBudget())) await turnBudgetOn(repo, DEFAULT_BUDGET_MINUTES);
+      await addToBudget(repo, deck, DEFAULT_BUDGET_LEVEL);
+    }),
+    setLevel: (level) => queueBudget(() => setBudgetLevel(repo, deck, level)),
+    leaveFor: (patch) => queueBudget(async () => {
+      await removeFromBudget(repo, deck);
+      const left = (await repo.listDeckSettings()).get(deck) ?? {};
+      await repo.saveDeckSettings(deck, { ...left, ...patch });
+      await tuneDeck(repo, deck);
+    }),
+    open: () => router.push('/time-budget'),
+  } : undefined;
   const gateSection = !settings ? null : (
     <Section footer={inProgress !== undefined ? (
       <Help>{inProgress === 1 ? '1 card is' : `${inProgress} cards are`} in progress in this deck and its subdecks now.</Help>
@@ -196,7 +226,7 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
         <View style={{ gap: space.m }}>
           <PageTitle>{name ?? ''}</PageTitle>
-          {goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={(patch) => save({ ...settings, ...patch })} retune={retune} turnOff={turnGoalOffHere} /> : gateSection}
+          {goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={(patch) => save({ ...settings, ...patch })} retune={retune} turnOff={turnGoalOffHere} budget={budget} share={share} /> : gateSection}
         </View>
         {goalShown ? gateSection : null}
         {!filtered && !hasPreset && settings ? <DeckDailyLimits settings={settings} onChange={(patch) => save({ ...settings, ...patch })} newSetByGoal={settings.dailyGoal !== undefined && target === 'own'} /> : null}

@@ -4,6 +4,7 @@ import { saveDeckOwnRecorded } from '../anki/optionsUndo';
 import { countOwnRescheduled } from '../anki/presetService';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { goalTarget } from '../core/dailyGoal';
+import { hasGoal } from '../core/timeBudget';
 import { failureText } from '../core/failure';
 import { ownForm, parseOwnForm, type DeckOwnChange, type OwnForm } from '../core/presetMore';
 import { rescheduleQuestion, RETENTION_MAX, RETENTION_MIN } from '../core/presetOptions';
@@ -40,7 +41,7 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
   useEffect(() => {
     Promise.all([repo.listDeckSettings(), repo.listDeckParams()]).then(([settings, params]) => {
       const s = settings.get(deck);
-      setNewByGoal(s?.dailyGoal !== undefined && goalTarget(deck, s, params) === 'anki');
+      setNewByGoal(hasGoal(s) && goalTarget(deck, s, params) === 'anki');
     }, () => setNewByGoal(false));
   }, [repo, deck, undo.version]);
 

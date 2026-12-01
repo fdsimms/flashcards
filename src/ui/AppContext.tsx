@@ -9,6 +9,7 @@ import { useTheme } from './theme';
 import { useQuietRefresh } from './quietPrefs';
 import { useCramCap } from './useCrams';
 import { useDailyGoals } from './dailyGoals';
+import { useTimeBudget } from './timeBudget';
 import { useCollapsedDecks, type CollapsedDecks } from './useCollapsedDecks';
 import { useConnection } from './connection';
 import { useAppLanguageSync } from './useAppLanguage';
@@ -106,6 +107,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useQuietRefresh(refresh);
   useCramCap(repo, decks);
   useDailyGoals(repo, decks, refresh);
+  useTimeBudget(repo, decks, refresh);
   useUserFrames(repo, decks);
   const wanikani = useWaniKani(repo, dayStartsAtHour, reader.api);
   // Everything waiting, as Today's header counts it: the decks, and WaniKani's reviews and lessons.

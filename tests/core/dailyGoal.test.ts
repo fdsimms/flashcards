@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { GOAL_DAYS, goalTarget, MAX_DAILY_GOAL, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
-import { forecast } from '../../src/core/forecast';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import type { Answer } from '../../src/core/stats';
+import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
 
@@ -24,7 +25,7 @@ function reviewsDueToday(notes: Note[]): Card[] {
 }
 function inputFor(deck: string, goal: number, notes: Note[], cards: Card[], settings: Map<string, DeckSettings>): GoalInput {
   return {
-    deck, goal, notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H },
+    deck, goal, unit: 'cards', notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H },
     studied: new Map(), settings, now: NOW, answers: [],
   };
 }
@@ -78,9 +79,17 @@ describe('tune', () => {
 
 describe('parseDailyGoal', () => {
   it('takes a whole number in range and refuses anything else with the reason', () => {
-    expect(parseDailyGoal(' 120 ')).toEqual({ goal: 120 });
+    expect(parseDailyGoal(' 120 ', 'cards')).toEqual({ goal: 120 });
     for (const bad of ['', '0', '-5', '12.5', 'abc', String(MAX_DAILY_GOAL + 1)]) {
-      expect(parseDailyGoal(bad)).toEqual({ error: `Enter a whole number from 1 to ${MAX_DAILY_GOAL}.` });
+      expect(parseDailyGoal(bad, 'cards')).toEqual({ error: `Enter a whole number from 1 to ${MAX_DAILY_GOAL}.` });
+    }
+  });
+
+  it('holds minutes to a day’s worth, and says so in minutes', () => {
+    expect(parseDailyGoal('20', 'minutes')).toEqual({ goal: 20 });
+    expect(parseDailyGoal(String(MAX_DAILY_MINUTES), 'minutes')).toEqual({ goal: MAX_DAILY_MINUTES });
+    for (const bad of ['', '0', '1.5', String(MAX_DAILY_MINUTES + 1)]) {
+      expect(parseDailyGoal(bad, 'minutes')).toEqual({ error: `Enter a whole number of minutes from 1 to ${MAX_DAILY_MINUTES}.` });
     }
   });
 });
@@ -143,5 +152,132 @@ describe('goalTarget', () => {
     expect(goalTarget('Mine', undefined, params)).toBe('own');
     expect(goalTarget('Polski::Made here', undefined, params)).toBeUndefined();
     expect(goalTarget('Filtered', { gateCap: 10 }, params)).toBeUndefined();
+  });
+});
+
+
+/** A review answer on one of the deck's cards, in the last 30 days, that took `secs`. */
+const reviewAnswer = (cardId: string, secs: number, day = 10): Answer =>
+  ({ cardId, at: new Date(2026, 10, day, 12), rating: 3, kind: 'review', wasNew: false, takenMs: secs * 1000 });
+/** A first answer on a new card that took `secs`. */
+const learnAnswer = (cardId: string, secs: number): Answer =>
+  ({ cardId, at: new Date(2026, 10, 10, 12), rating: 3, kind: 'learn', wasNew: true, takenMs: secs * 1000 });
+
+/** Timed answers on the deck's cards: enough reviews and new cards for its own averages to be used. */
+function timedAnswers(cards: Card[], reviewSecs: number, newSecs: number): Answer[] {
+  return [
+    ...cards.slice(0, MIN_TIMED_REVIEWS).map((c) => reviewAnswer(c.id, reviewSecs)),
+    ...cards.slice(MIN_TIMED_REVIEWS, MIN_TIMED_REVIEWS + MIN_TIMED_NEW_CARDS).map((c) => learnAnswer(c.id, newSecs)),
+  ];
+}
+
+describe('answerTimes', () => {
+  const cards = newCardsOf(notesIn('Polski', 3));
+
+  it('averages a review per answer and a new card across all its learning answers, in the last 30 days', () => {
+    const t = answerTimes([
+      reviewAnswer(cards[0].id, 2), reviewAnswer(cards[1].id, 4),
+      learnAnswer(cards[0].id, 10), { ...learnAnswer(cards[0].id, 6), wasNew: false }, learnAnswer(cards[1].id, 20),
+    ], NOW, H);
+    expect(t).toEqual({ reviews: 2, reviewSecs: 3, newCards: 2, newSecs: 18 });
+  });
+
+  it('leaves out an answer with no time and one from before the window, so neither pulls an average toward nothing', () => {
+    const t = answerTimes([reviewAnswer(cards[0].id, 6), reviewAnswer(cards[1].id, 0), reviewAnswer(cards[2].id, 600, 1), { ...reviewAnswer(cards[2].id, 600), at: new Date(2026, 9, 1) }], NOW, H);
+    expect(t.reviews).toBe(2);
+    expect(t.reviewSecs).toBe(303);
+    expect(answerTimes([], NOW, H)).toEqual({ reviews: 0, newCards: 0 });
+  });
+});
+
+describe('goalSeconds', () => {
+  const own = { reviews: MIN_TIMED_REVIEWS, reviewSecs: 2, newCards: MIN_TIMED_NEW_CARDS, newSecs: 14 };
+  const all = { reviews: 900, reviewSecs: 4, newCards: 90, newSecs: 20 };
+
+  it('uses the deck’s own averages once it has enough timed answers of each kind', () => {
+    expect(goalSeconds(own, all)).toEqual({ review: 2, new: 14, borrowed: false, guessed: false, answers: MIN_TIMED_REVIEWS });
+  });
+
+  it('borrows the collection’s for the kind it lacks, and says it did', () => {
+    expect(goalSeconds({ ...own, newCards: MIN_TIMED_NEW_CARDS - 1 }, all)).toMatchObject({ review: 2, new: 20, borrowed: true, guessed: false });
+    expect(goalSeconds({ reviews: 31, reviewSecs: 9, newCards: 0 }, all)).toMatchObject({ review: 4, new: 20, borrowed: true, answers: 31 });
+  });
+
+  it('falls back to the defaults only where nothing in the collection has been timed, and calls that a guess', () => {
+    expect(goalSeconds({ reviews: 0, newCards: 0 }, { reviews: 0, newCards: 0 })).toEqual({ review: DEFAULT_REVIEW_SECONDS, new: DEFAULT_NEW_SECONDS, borrowed: true, guessed: true, answers: 0 });
+  });
+});
+
+describe('tune for a goal in minutes', () => {
+  const notes = notesIn('Polski', 400);
+  const cards = newCardsOf(notes);
+  const settings = new Map([['Polski', { newPerDay: 10, reviewsPerDay: 9999 }]]);
+  const minutesFor = (answers: Answer[], goal = 20): GoalInput => ({ ...inputFor('Polski', goal, notes, cards, settings), unit: 'minutes', answers });
+  /** The forecast's days priced the way the goal prices them, at a new card limit. */
+  function minutesAtNewLimit(i: GoalInput, newPerDay: number, review: number, fresh: number): number[] {
+    const f = forecast({ ...i, roots: [i.deck], passRate: passRate(i.answers, NOW, H), days: GOAL_DAYS, limits: new Map([[i.deck, { newPerDay }]]) });
+    return f.days.map((d) => (d.introduced * fresh + (d.scheduled + d.expected - d.introduced) * review) / 60);
+  }
+
+  it('finds the most new cards a day that keep every day at or under the minutes, priced by the deck’s own times', () => {
+    const input = minutesFor(timedAnswers(cards, 2, 14));
+    const r = tune(input);
+    expect(r).toMatchObject({ unit: 'minutes', over: false, goal: 20, seconds: { review: 2, new: 14, borrowed: false } });
+    expect(r.value).toBeGreaterThan(0);
+    expect(peak(r.loads)).toBeLessThanOrEqual(20.05);
+    expect(r.loads).toEqual(minutesAtNewLimit(input, r.value, 2, 14).map((v) => Math.round(v * 10) / 10));
+    // One more a day goes over on some day: the value is the most that fits, not just one that does.
+    expect(peak(minutesAtNewLimit(input, r.value + 1, 2, 14))).toBeGreaterThan(20);
+  });
+
+  it('gives a deck whose answers take longer fewer new cards for the same minutes', () => {
+    const quick = tune(minutesFor(timedAnswers(cards, 2, 14)));
+    const slow = tune(minutesFor(timedAnswers(cards, 8, 40)));
+    expect(slow.value).toBeLessThan(quick.value);
+    expect(slow.seconds).toMatchObject({ review: 8, new: 40 });
+  });
+
+  it('prices a deck with too little timing at the collection’s average, and says that is what it did', () => {
+    const others = notesIn('Thai', 200);
+    const otherCards = newCardsOf(others);
+    const input = { ...minutesFor(timedAnswers(otherCards, 4, 20)), notes: [...notes, ...others], cards: [...cards, ...otherCards] };
+    expect(tune(input).seconds).toMatchObject({ review: 4, new: 20, borrowed: true, guessed: false, answers: 0 });
+  });
+
+  it('guesses, and says so, where nothing has been timed at all', () => {
+    expect(tune(minutesFor([])).seconds).toMatchObject({ review: DEFAULT_REVIEW_SECONDS, new: DEFAULT_NEW_SECONDS, borrowed: true, guessed: true });
+  });
+
+  it('turns new cards off when the reviews already scheduled take more than the minutes', () => {
+    const due = notesIn('Polski', 60);
+    const fresh = notesIn('Polski', 50);
+    const dueCards = reviewsDueToday(due);
+    const input = {
+      ...inputFor('Polski', 2, [...due, ...fresh], [...dueCards, ...newCardsOf(fresh)], settings), unit: 'minutes' as const,
+      answers: timedAnswers(dueCards, 10, 30),
+    };
+    const r = tune(input);
+    expect(r).toMatchObject({ value: 0, newToday: 0, over: true });
+    expect(r.loads[0]).toBe(10);
+  });
+});
+
+describe('a goal’s unit in the settings', () => {
+  it('is cards unless the settings say minutes', () => {
+    expect(goalUnitOf(undefined)).toBe('cards');
+    expect(goalUnitOf({ dailyGoal: 50 })).toBe('cards');
+    expect(goalUnitOf({ dailyGoal: 20, goalUnit: 'minutes' })).toBe('minutes');
+  });
+
+  it('retunes at once when the unit changes, even to the same number, and treats a tuning saved before minutes as cards', () => {
+    const cardsResult: GoalResult = { day: '2026-11-11', goal: 20, value: 6, newToday: 6, loads: [15], over: false };
+    expect(tunedToday({ dailyGoal: 20, goalTuned: cardsResult }, NOW, H)).toBe(true);
+    expect(tunedToday({ dailyGoal: 20, goalUnit: 'minutes', goalTuned: cardsResult }, NOW, H)).toBe(false);
+    expect(tunedToday({ dailyGoal: 20, goalUnit: 'minutes', goalTuned: { ...cardsResult, unit: 'minutes' } }, NOW, H)).toBe(true);
+    expect(tunedToday({ dailyGoal: 20, goalTuned: { ...cardsResult, unit: 'minutes' } }, NOW, H)).toBe(false);
+  });
+
+  it('is cleared with the goal when it is turned off', () => {
+    expect(goalTurnedOff({ dailyGoal: 20, goalUnit: 'minutes', newPerDay: 4 }, 'own')).toEqual({ settings: { newPerDay: 4, dailyGoal: undefined, goalUnit: undefined, goalTuned: undefined } });
   });
 });
