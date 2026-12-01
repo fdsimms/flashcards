@@ -49,7 +49,7 @@ describe('every language', () => {
     const pointOnly = pointOnlyFrameIds();
     expect(pointOnly).toContain('not-want-to');
     expect(pointOnly).not.toContain('want-to');
-    expect(framesIn('th').map((s) => s.frame.id)).toEqual(FRAMES.map((f) => f.id).filter((id) => !pointOnly.includes(id)));
+    expect(framesIn('th').map((s) => s.frame.id)).toEqual(FRAMES.map((f) => f.id).filter((id) => !pointOnly.includes(id) || !!FRAME_PATTERNS.th?.[id]));
   });
 });
 

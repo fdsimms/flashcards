@@ -479,7 +479,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         """Franki's skill cards for a language deck: drills for telling the time, numbers, dates and money
         (a ladder of steps, each a card that Franki's Review turns into a short drill), a card each for
         Thai's consonant classes and vowel length, classifiers or counters, which case follows a
-        preposition, and a card per grammar point where the language has them (Japanese: a lesson the first time, then four short
+        preposition, and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
         sentences to say with the deck's own words, spaced by FSRS like a word). Says for each deck its three settings (`on`: the master switch, off means every skill
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),
         and how many cards each skill still `missing`, and how many `words_missing` (the words the drills

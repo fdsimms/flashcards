@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
+import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
-  CONTRAST_STEPS, FRAMES_STEPS, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
+  CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
   formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail,
 } from '../../src/tools/skills';
@@ -15,7 +15,7 @@ import { COUNTING } from '../../src/tools/tools';
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
 /** Words for a frames step to draw from, in every category. */
-const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[], forms: Object.fromEntries(JAPANESE_FORM_LABELS.map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
+const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[], forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
@@ -127,8 +127,8 @@ describe('frame steps', () => {
 
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'frames-grammar']);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', 'grammar', ...FRAME_THEMES.filter((t) => t.id !== 'describe').map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'grammar', 'frames-grammar']);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
   });
@@ -256,7 +256,8 @@ describe('skill progress', () => {
       info('skill::drill::frames-th-where-is', { suspended: true }),
       info('skill::drill::frames-th-get-to', { suspended: false, started: false }),
     ]);
-    expect(sections.map((s) => s.title)).toEqual(FRAME_THEMES.map((t) => t.title));
+    // Describing's two Thai frames are a grammar point's (ไหม, แล้ว), so the theme has no frame of its own to list.
+    expect(sections.map((s) => s.title)).toEqual(FRAME_THEMES.filter((t) => t.id !== 'describe').map((t) => t.title));
     const go = sections.find((s) => s.id === 'go')!;
     expect(go.group).toBe('frames-go');
     expect(go.rows).toHaveLength(FRAMES_STEPS.filter((s) => s.language === 'th' && s.theme === 'go').length);
@@ -764,7 +765,7 @@ describe('Sentence frames skill cards', () => {
   const settled = (noteId: string) => ({ noteId, sched: { state: 2, scheduledDays: 30 } });
 
   it('writes one card per frame Thai says, each suspended and with its pattern on the back', () => {
-    expect(cards).toHaveLength(FRAMES_STEPS.filter((s) => s.language === 'th').length);
+    expect(cards).toHaveLength(FRAMES_STEPS.filter((s) => s.language === 'th' && !frameStepPoint(s)).length);
     expect(cards.every((c) => c.suspended)).toBe(true);
     const first = cards.find((c) => c.tags.includes(`${SKILL_TAG}::drill::${goTo}`))!;
     expect(first.fields.Front).toContain('Thai · Sentence frames: I want to go to ___');
@@ -902,8 +903,8 @@ describe('Sentence frames in every language', () => {
     expect(framesRowDetail('ru')).toBe(FRAMES_NONE);
     expect(framesRowDetail('el')).toBe(FRAMES_NONE);
     expect(framesRowDetail('en')).toBeUndefined();
-    expect(framesRowDetail('th')).toMatch(/^\d+ frames in 7 themes$/);
-    expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 1 theme$/);
+    expect(framesRowDetail('th')).toMatch(/^\d+ frames in 6 themes$/);
+    expect(framesRowDetail('pl')).toBe('1 frame in 1 theme');
   });
 
   it('turns a frame the learner writes in a language with none into its theme group and its card', () => {
