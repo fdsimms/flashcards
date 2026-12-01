@@ -125,6 +125,11 @@ GREEK_CASES = [("nominative", "NOM"), ("genitive", "GEN"), ("accusative", "ACC")
 SPANISH_PERSONS = [("yo", "1;SG"), ("tú", "2;SG;INFM"), ("él", "3;SG"), ("nosotros", "1;PL"), ("vosotros", "2;PL"), ("ellos", "3;PL")]
 SLAVIC_PERSONS_PL = [("ja", "1;SG"), ("ty", "2;SG"), ("on", "3;SG"), ("my", "1;PL"), ("wy", "2;PL"), ("oni", "3;PL")]
 SLAVIC_PERSONS_RU = [("я", "1;SG"), ("ты", "2;SG"), ("он", "3;SG"), ("мы", "1;PL"), ("вы", "2;PL"), ("они", "3;PL")]
+FRENCH_PERSONS = [("je", "1;SG"), ("tu", "2;SG"), ("il", "3;SG"), ("nous", "1;PL"), ("vous", "2;PL"), ("ils", "3;PL")]
+GERMAN_PERSONS = [("ich", "1;SG"), ("du", "2;SG"), ("er", "3;SG"), ("wir", "1;PL"), ("ihr", "2;PL"), ("sie", "3;PL")]
+GREEK_PERSONS = [("εγώ", "1;SG"), ("εσύ", "2;SG"), ("αυτός", "3;SG"), ("εμείς", "1;PL"), ("εσείς", "2;PL"), ("αυτοί", "3;PL")]
+# A verb's past participle, the form its perfect is made with (j'ai parlé, jeg har spist, ich habe gesagt): one line, under "perfect".
+PERFECT = Table("perfect", (Row.of("participle", "V.PTCP;PST"),))
 
 
 Transform = Callable[[str, str], str]  # (label, form) -> the form as the line shows it
@@ -143,6 +148,20 @@ def _spanish_lookups(word: str) -> list[tuple[str, Transform]]:
     if word.endswith("se") and len(word) > 4:
         out.append((word[:-2], lambda label, form: f"{SPANISH_PRONOUNS[label]} {form}"))
     return out
+
+
+def _norwegian_lookups(word: str) -> list[tuple[str, Transform]]:
+    """spise as it is, and without the infinitive's å when the Entry has it (å spise)."""
+    return [(word[2:] if word.startswith("å ") else word, _same)]
+
+
+def _first(forms: list[str]) -> str:
+    return forms[0]
+
+
+def _norwegian_prefer(forms: list[str]) -> str:
+    """Of a verb's two written pasts (ventet, venta), the -et one, which is the usual one in Bokmål; else the first listed."""
+    return next((f for f in forms if not f.endswith("a")), forms[0])
 
 
 def _polish_lookups(word: str) -> list[tuple[str, Transform]]:
@@ -169,6 +188,8 @@ class Language:
     kaikki: str = ""
     # Whether kaikki's forms for it carry stress marks to take off (Russian; Greek's accents are letters).
     kaikki_unstress: bool = False
+    # Which of several forms that fit a row equally is written, in file order: the first, unless the language says otherwise.
+    prefer: Callable[[list[str]], str] = _first
 
     def lemma(self, entry: str) -> str:
         """The verb an Entry names: without a bracketed note or a trailing preposition."""
@@ -204,13 +225,40 @@ TABLES: dict[str, Language] = {
         )),
         _persons("future", "FUT", SLAVIC_PERSONS_RU),
     ), noun_tables=_cases(RUSSIAN_CASES), kaikki="Russian", kaikki_unstress=True),
-    # No verb tables yet: only nouns are filled, and German and Greek verbs are reported as unsupported.
+    # A separable verb's forms come as UniMorph has them (umbringen: bringe um). A reflexive (sich erinnern) isn't looked up
+    # without its sich: the pronoun is accusative for some and dative for others, which the table can't tell.
     # "die" is left out of the plural determiners (it is also the feminine singular); a plural-only
     # noun ("die Eltern") still gets the plural lines it has.
-    "german": Language("deu", tables=(), noun_tables=_cases(GERMAN_CASES), determiners=frozenset({"der", "die", "das"}),
-                      kaikki="German"),
-    "greek": Language("ell", tables=(), noun_tables=_cases(GREEK_CASES), determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
+    "german": Language("deu", prepositions=frozenset({"an", "auf", "aus", "bei", "für", "gegen", "in", "mit", "nach", "über", "um", "unter", "von", "vor", "zu"}), tables=(
+        _persons("present", "IND;PRS", GERMAN_PERSONS),
+        _persons("past", "IND;PST", GERMAN_PERSONS),
+        _persons("subjunctive II", "SBJV;PST", GERMAN_PERSONS),
+        PERFECT,
+    ), noun_tables=_cases(GERMAN_CASES), determiners=frozenset({"der", "die", "das"}), kaikki="German"),
+    # The past is the aorist (έγραψα), and the future and subjunctive are the ones made from its stem (θα γράψω, να γράψω),
+    # written with their θα and να as UniMorph has them. UniMorph has about a thousand Greek verbs.
+    "greek": Language("ell", tables=(
+        _persons("present", "IPFV;PRS", GREEK_PERSONS),
+        _persons("past", "PFV;PST", GREEK_PERSONS),
+        _persons("future", "PFV;FUT", GREEK_PERSONS),
+        _persons("subjunctive", "PFV;SBJV", GREEK_PERSONS),
+    ), noun_tables=_cases(GREEK_CASES), determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
                       plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek"),
+    # A reflexive (se laver, s'appeler) isn't looked up without its se: je m'appelle elides, which a pronoun put in front can't do.
+    "french": Language("fra", prepositions=frozenset({"à", "de", "en", "sur", "avec", "pour", "contre", "par"}), tables=(
+        _persons("present", "IND;PRS", FRENCH_PERSONS),
+        _persons("imperfect", "IND;PST;IPFV", FRENCH_PERSONS),
+        _persons("future", "IND;FUT", FRENCH_PERSONS),
+        _persons("conditional", "COND", FRENCH_PERSONS),
+        _persons("subjunctive", "SBJV;PRS", FRENCH_PERSONS),
+        PERFECT,
+    )),
+    # A Norwegian verb has one form for every person, so each tense is one line, under jeg.
+    "norwegian": Language("nob", lookups=_norwegian_lookups, prefer=_norwegian_prefer, tables=(
+        Table("present", (Row.of("jeg", "V;IND;PRS"),)),
+        Table("past", (Row.of("jeg", "V;IND;PST"),)),
+        PERFECT,
+    )),
 }
 # Japanese verbs are conjugated by Read & Listen's server, not read from UniMorph (`japanese_lines`).
 JAPANESE = "japanese"
@@ -222,7 +270,8 @@ JAPANESE_TABLE = ["polite · present", "polite · past", "polite · negative", "
 # What the Language field may say for each (Omnilanguage's own names, as `speechLangFor` reads them).
 LANGUAGE_NAMES = {"spanish": "spanish", "español": "spanish", "espanol": "spanish", "polish": "polish", "polski": "polish",
                   "russian": "russian", "русский": "russian", "german": "german", "deutsch": "german",
-                  "greek": "greek", "ελληνικά": "greek", "japanese": JAPANESE, "日本語": JAPANESE}
+                  "greek": "greek", "ελληνικά": "greek", "french": "french", "français": "french", "francais": "french",
+                  "norwegian": "norwegian", "norsk": "norwegian", "bokmål": "norwegian", "japanese": JAPANESE, "日本語": JAPANESE}
 
 
 def form_lines(language: Language, forms: list[tuple[str, frozenset[str]]], transform: Transform = _same,
@@ -240,7 +289,7 @@ def form_lines(language: Language, forms: list[tuple[str, frozenset[str]]], tran
             if not matches:
                 continue
             fewest = min(n for n, _ in matches)
-            form = next(form for n, form in matches if n == fewest)
+            form = language.prefer([form for n, form in matches if n == fewest])
             lines.append(f"{table.group} · {row.label}: {transform(row.label, form)}")
     return lines
 
@@ -650,8 +699,8 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
     async def fill_forms(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
         """Fills the Forms field of Omnilanguage verbs and nouns that have it empty, from Wiktionary's
         inflection tables (UniMorph), for Franki's forms practice: one line per form, like
-        "present · yo: espero" or "accusative · singular: ptaka". Verbs in Spanish, Polish and Russian
-        so far, nouns in Polish, Russian, German and Greek (a plural Entry like "te buty" gets the plural lines only). Japanese
+        "present · yo: espero" or "accusative · singular: ptaka". Verbs in Spanish, Polish, Russian, French, German, Greek
+        and Norwegian, nouns in Polish, Russian, German and Greek (a plural Entry like "te buty" gets the plural lines only). Japanese
         verbs are conjugated by Read & Listen's server from their type as Sudachi gives it, each form
         with its reading ("past · plain: 帰った / かえった"); without Read & Listen they're left empty
         and japanese_skipped says so. `query` narrows the notes (Anki's search syntax, e.g.

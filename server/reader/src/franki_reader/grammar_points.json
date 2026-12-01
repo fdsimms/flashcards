@@ -266,6 +266,9 @@
       "level": 2,
       "note": "Has done",
       "example": "ich habe gesagt, sie ist gegangen",
+      "forms": [
+        "perfect"
+      ],
       "explanation": "The perfect is the usual past in speech: **haben** or **sein** in the present, plus a past participle at the end of the clause: **ich habe Kaffee getrunken**, \"I drank coffee\" or \"I've drunk coffee\". It covers both.\n\nMost verbs take haben. Verbs of movement or of a change of state take sein (**ich bin nach Hause gegangen**, **sie ist eingeschlafen**), and so do **sein** and **bleiben** (**ich bin dort gewesen**, **wir sind geblieben**).\n\nRegular participles are **ge-...-t** (**gemacht, gekauft**); many common verbs end in **-en** and change their vowel (**getrunken, gegangen, geschrieben**).\n\nSeparable verbs put ge- in the middle (**eingekauft**), and verbs in -ieren or with be-, ver- or er- have no ge- at all (**studiert, verstanden**).",
       "related": [
         "de.past",
@@ -279,6 +282,9 @@
       "level": 3,
       "note": "Did",
       "example": "ich war, er ging, wir machten",
+      "forms": [
+        "past"
+      ],
       "explanation": "The simple past is the past of written stories and the news: **es war einmal**, \"once upon a time there was\"; **er ging nach Hause**, \"he went home\".\n\nIn speech it's used mostly for **sein**, **haben** and the modal verbs: **ich war müde**, **wir hatten Zeit**, **ich musste arbeiten**. Most other verbs use the perfect in conversation.\n\nRegular verbs add **-te**: **machte, kaufte, wir machten**. Strong verbs change their vowel instead: **ging, kam, sah, trank, schrieb**.\n\nThe ich and er forms are the same: **ich war, er war**.",
       "related": [
         "de.perfect"
@@ -317,6 +323,9 @@
       "level": 8,
       "note": "Would, could",
       "example": "ich würde gehen, wenn ich Zeit hätte",
+      "forms": [
+        "subjunctive II"
+      ],
       "explanation": "Subjunctive II says what would be or could be: unreal conditions, wishes and polite requests. **Wenn ich Zeit hätte, würde ich kommen**, \"if I had time, I'd come\".\n\nMost verbs use **würde** plus an infinitive: **ich würde gehen**, \"I'd go\". A few common verbs have their own forms, used more than würde: **wäre** (sein), **hätte** (haben), **könnte, müsste, dürfte, möchte** and **wüsste**.\n\nFor polite requests: **könnten Sie mir helfen?**, \"could you help me?\"; **ich hätte gern einen Kaffee**, \"I'd like a coffee\".\n\nThe umlaut matters: **ich hatte** is \"I had\", **ich hätte** \"I would have\".",
       "related": [
         "de.future",
@@ -418,6 +427,9 @@
       "level": 2,
       "note": "Did, has done",
       "example": "j'ai parlé, elle est partie",
+      "forms": [
+        "perfect"
+      ],
       "explanation": "The passé composé is the usual past in speech: **avoir** or **être** in the present plus a past participle: **j'ai mangé**, \"I ate\" or \"I've eaten\"; **elle est partie**, \"she left\".\n\nMost verbs take avoir. Être goes with about fifteen verbs of movement and change (**aller, venir, partir, arriver, rester, naître, mourir** and their relatives) and with every reflexive verb: **je me suis levé**, \"I got up\".\n\nWith être, the participle agrees with the subject: **elle est allée**, **ils sont partis**.\n\nRegular participles end in **-é** (parlé), **-i** (fini) or **-u** (vendu); common irregulars are **fait, dit, pris, mis, vu, eu, été, pu, voulu**.",
       "related": [
         "fr.imperfect"
@@ -430,6 +442,9 @@
       "level": 3,
       "note": "Was doing, used to",
       "example": "je parlais, il était",
+      "forms": [
+        "imperfect"
+      ],
       "explanation": "The imparfait describes the past as it was going on: background, states and habits: **il faisait beau**, \"the weather was nice\"; **quand j'étais petit, je jouais au foot**, \"when I was little, I used to play soccer\".\n\nTake the nous form of the present, drop **-ons**, and add **-ais, -ais, -ait, -ions, -iez, -aient**: **nous parlons** gives **je parlais**, **nous finissons** gives **je finissais**. Only **être** is irregular: **j'étais**.\n\nThe je, tu, il and ils forms all sound the same.\n\nThe passé composé says what happened; the imparfait sets the scene: **je lisais quand il est arrivé**, \"I was reading when he arrived\".",
       "related": [
         "fr.passe_compose"
@@ -442,6 +457,9 @@
       "level": 4,
       "note": "Will do",
       "example": "je parlerai, il sera, nous irons",
+      "forms": [
+        "future"
+      ],
       "explanation": "The future adds **-ai, -as, -a, -ons, -ez, -ont** to the infinitive: **je parlerai**, \"I'll speak\"; **nous finirons**, \"we'll finish\". Verbs in -re drop their final e: **je prendrai**.\n\nCommon irregular stems: **ser-** (être), **aur-** (avoir), **ir-** (aller), **fer-** (faire), **pourr-** (pouvoir), **viendr-** (venir), **verr-** (voir), **voudr-** (vouloir), **devr-** (devoir).\n\nIn speech, **aller** plus an infinitive is more common for plans: **je vais partir**.\n\nAfter **quand** about the future, French uses the future where English uses the present: **quand j'arriverai, je t'appellerai**, \"when I arrive, I'll call you\".",
       "related": [
         "fr.near_future",
@@ -467,6 +485,9 @@
       "level": 5,
       "note": "Would do",
       "example": "je parlerais, il serait, nous pourrions",
+      "forms": [
+        "conditional"
+      ],
       "explanation": "The conditional says what would happen: **j'aimerais venir**, \"I'd like to come\"; **ce serait bien**, \"that would be nice\".\n\nIt uses the future's stem with the imparfait's endings, **-ais, -ais, -ait, -ions, -iez, -aient**: **je parlerais**, **il serait**, **nous pourrions**.\n\nWith **si** (if), the si part takes the imparfait: **si j'avais le temps, je viendrais**, \"if I had time, I'd come\". It's also the polite way to ask: **je voudrais un café**, \"I'd like a coffee\".\n\n**Je parlerai** (\"I'll speak\") and **je parlerais** (\"I'd speak\") sound almost the same, so the context usually tells them apart.",
       "related": [
         "fr.future",
@@ -480,6 +501,9 @@
       "level": 6,
       "note": "After que",
       "example": "il faut que je sois, qu'il fasse",
+      "forms": [
+        "subjunctive"
+      ],
       "explanation": "The subjunctive follows **que** after a need, a wish, a feeling or a doubt: **il faut que je parte**, \"I have to leave\"; **je veux que tu viennes**, \"I want you to come\". It also follows **pour que** (so that), **bien que** (although) and **avant que** (before).\n\nFor most verbs, take the ils form of the present, drop **-ent**, and add **-e, -es, -e, -ions, -iez, -ent**: **ils finissent** gives **que je finisse**. For regular -er verbs the singular looks like the present (**que je parle**), so only forms you can see are subjunctive are counted in your texts.\n\nIrregular: **sois** (être), **aie** (avoir), **aille** (aller), **fasse** (faire), **puisse** (pouvoir), **sache** (savoir), **veuille** (vouloir).\n\nAfter **penser** and **croire**, the indicative is used, and the subjunctive only in the negative: **je pense qu'il vient**, but **je ne pense pas qu'il vienne**.",
       "related": [
         "fr.conditional"
@@ -704,6 +728,9 @@
       "level": 1,
       "note": "Did, was doing",
       "example": "έγραψα, πήγαμε, ήταν",
+      "forms": [
+        "past"
+      ],
       "explanation": "Greek has two past tenses. The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\". The imperfect says it was going on or used to happen: **έγραφα**, \"I was writing\".\n\nBoth take the endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\nThe stress goes three syllables from the end, so a short past form adds a stressed **ε-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **διαβάζω → διάβασα**.\n\nCommon irregulars: **ήμουν** (I was), **είχα** (I had), **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said).",
       "related": [
         "el.perfect"
@@ -950,6 +977,9 @@
       "level": 1,
       "note": "Did",
       "example": "var, gikk, spiste, bodde",
+      "forms": [
+        "past"
+      ],
       "explanation": "The past tense says something happened at a time that's over: **i går spiste vi fisk**, \"yesterday we ate fish\".\n\nRegular verbs add **-et**, **-te**, **-de** or **-dde**: **snakket, spiste, prøvde, bodde**. Many can take more than one (**kastet** or **kasta**).\n\nStrong verbs change their vowel: **var** (være), **gikk** (gå), **kom** (komme), **fikk** (få), **sa** (si), **tok** (ta).\n\nThe verb is the same for every person: **jeg var, du var, de var**.",
       "related": [
         "nb.perfect"
@@ -962,6 +992,9 @@
       "level": 2,
       "note": "Has done",
       "example": "har vært, har spist",
+      "forms": [
+        "perfect"
+      ],
       "explanation": "The present perfect is **har** plus a past participle: **jeg har vært i Bergen**, \"I've been to Bergen\"; **har du spist?**, \"have you eaten?\"\n\nIt's for the past seen from now: experience up to now, and things that matter now. With a time that's over (**i går**, \"yesterday\"), use the past instead: **jeg spiste i går**.\n\nRegular participles end in **-et**, **-t** or **-d**: **snakket, spist, prøvd, bodd**. Strong ones vary: **vært, gått, kommet, tatt**.\n\nWith verbs of movement, **er** is sometimes used instead of har: **han er reist**, \"he has left\".",
       "related": [
         "nb.past",

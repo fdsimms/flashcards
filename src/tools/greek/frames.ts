@@ -1,0 +1,16 @@
+import type { FramePattern } from '../frames';
+
+/*
+ * Greek's frames (src/tools/frames.ts). So far only a grammar point's own sentences (`point`, grammarCards.ts): each
+ * takes a form of the verb from its note's Forms field, as UniMorph writes it, with its particle (θα γράψω, να γράψω),
+ * so the pattern adds nothing but what the point needs. A verb has no romanized form, so these sentences show without
+ * a romanized line (`frameView`); `roman` is still written, as every Greek pattern's is.
+ * Hand-written; a Greek speaker's check is worth more than the tests here.
+ */
+export const GREEK_FRAMES: Readonly<Record<string, FramePattern>> = {
+  // The aorist: one finished action.
+  'i-did': { text: '_', roman: '_', form: 'past · εγώ', point: 'el.past' },
+  'will-do': { text: '_', roman: '_', form: 'future · εγώ', point: 'el.tha' },
+  // θέλω να: the subjunctive after wanting, the first use of να a learner meets.
+  'want-to': { text: 'Θέλω _', roman: 'Thélo _', form: 'subjunctive · εγώ', point: 'el.na' },
+};

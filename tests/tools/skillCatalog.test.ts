@@ -37,7 +37,7 @@ const CASES: { name: string; frames: unknown }[] = [
         { id: 'u-would-you', theme: 'grammar', english: 'Would you {}?', slot: ['action'], kind: 'question', verb: true, patterns: { ru: { text: 'Ты бы _?', roman: 'Ty by _?', form: 'past · он', point: 'ru.conditional', later: true }, de: { text: 'Ich darf _', english: 'I may {}.', point: 'de.modals' } } },
         // A point of another language, and a form the language's notes don't have: left out.
         { id: 'u-wrong-point', theme: 'grammar', english: 'I will {}.', slot: ['action'], kind: 'statement', patterns: { ru: { text: 'Я буду _', roman: 'Ya budu _', point: 'pl.future' } } },
-        { id: 'u-wrong-form', theme: 'grammar', english: 'I did {}.', slot: ['action'], kind: 'statement', patterns: { de: { text: 'Ich _', form: 'past · ich' } } },
+        { id: 'u-wrong-form', theme: 'grammar', english: 'I did {}.', slot: ['action'], kind: 'statement', patterns: { th: { text: 'ทำ_', roman: 'tham _', form: 'past · ich' } } },
         { id: 'u-broken', theme: 'nope', english: 'Broken {}.', slot: ['thing'], kind: 'statement', patterns: { pl: { text: 'Zepsuty _' } } },
       ],
       patterns: {

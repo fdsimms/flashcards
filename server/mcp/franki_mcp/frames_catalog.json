@@ -102,6 +102,91 @@
    "future · мы",
    "future · вы",
    "future · они"
+  ],
+  "de": [
+   "present · ich",
+   "present · du",
+   "present · er",
+   "present · wir",
+   "present · ihr",
+   "present · sie",
+   "past · ich",
+   "past · du",
+   "past · er",
+   "past · wir",
+   "past · ihr",
+   "past · sie",
+   "subjunctive II · ich",
+   "subjunctive II · du",
+   "subjunctive II · er",
+   "subjunctive II · wir",
+   "subjunctive II · ihr",
+   "subjunctive II · sie",
+   "perfect · participle"
+  ],
+  "el": [
+   "present · εγώ",
+   "present · εσύ",
+   "present · αυτός",
+   "present · εμείς",
+   "present · εσείς",
+   "present · αυτοί",
+   "past · εγώ",
+   "past · εσύ",
+   "past · αυτός",
+   "past · εμείς",
+   "past · εσείς",
+   "past · αυτοί",
+   "future · εγώ",
+   "future · εσύ",
+   "future · αυτός",
+   "future · εμείς",
+   "future · εσείς",
+   "future · αυτοί",
+   "subjunctive · εγώ",
+   "subjunctive · εσύ",
+   "subjunctive · αυτός",
+   "subjunctive · εμείς",
+   "subjunctive · εσείς",
+   "subjunctive · αυτοί"
+  ],
+  "fr": [
+   "present · je",
+   "present · tu",
+   "present · il",
+   "present · nous",
+   "present · vous",
+   "present · ils",
+   "imperfect · je",
+   "imperfect · tu",
+   "imperfect · il",
+   "imperfect · nous",
+   "imperfect · vous",
+   "imperfect · ils",
+   "future · je",
+   "future · tu",
+   "future · il",
+   "future · nous",
+   "future · vous",
+   "future · ils",
+   "conditional · je",
+   "conditional · tu",
+   "conditional · il",
+   "conditional · nous",
+   "conditional · vous",
+   "conditional · ils",
+   "subjunctive · je",
+   "subjunctive · tu",
+   "subjunctive · il",
+   "subjunctive · nous",
+   "subjunctive · vous",
+   "subjunctive · ils",
+   "perfect · participle"
+  ],
+  "nb": [
+   "present · jeg",
+   "past · jeg",
+   "perfect · participle"
   ]
  },
  "points": {
@@ -1248,6 +1333,98 @@
    "kind": "question"
   },
   {
+   "id": "he-used-to",
+   "theme": "grammar",
+   "english": "He used to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "he-will",
+   "theme": "grammar",
+   "english": "He'll {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "he-would-do",
+   "theme": "grammar",
+   "english": "He would {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "he-did",
+   "theme": "grammar",
+   "english": "He {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "past"
+  },
+  {
+   "id": "want-him-to",
+   "theme": "grammar",
+   "english": "I want him to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "i-did",
+   "theme": "grammar",
+   "english": "I {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "past"
+  },
+  {
+   "id": "i-have",
+   "theme": "grammar",
+   "english": "I have {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "i-had",
+   "theme": "grammar",
+   "english": "I had {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
    "id": "by-mistake",
    "theme": "grammar",
    "english": "I've {} by mistake.",
@@ -2307,6 +2484,50 @@
    },
    "should": {
     "text": "Tu devrais _"
+   },
+   "he-did": {
+    "text": "Il a _",
+    "form": "perfect · participle",
+    "skip": [
+     "aller",
+     "venir",
+     "arriver",
+     "partir",
+     "entrer",
+     "sortir",
+     "monter",
+     "descendre",
+     "naître",
+     "mourir",
+     "rester",
+     "tomber",
+     "retourner",
+     "rentrer",
+     "revenir",
+     "devenir",
+     "passer"
+    ],
+    "point": "fr.passe_compose"
+   },
+   "he-used-to": {
+    "text": "Il _",
+    "form": "imperfect · il",
+    "point": "fr.imperfect"
+   },
+   "he-will": {
+    "text": "Il _",
+    "form": "future · il",
+    "point": "fr.future"
+   },
+   "he-would-do": {
+    "text": "Il _",
+    "form": "conditional · il",
+    "point": "fr.conditional"
+   },
+   "want-him-to": {
+    "text": "Je veux qu'il _",
+    "form": "subjunctive · il",
+    "point": "fr.subjunctive"
    }
   },
   "de": {
@@ -2332,6 +2553,83 @@
    "would": {
     "text": "Ich würde _",
     "point": "de.subjunctive"
+   },
+   "i-did": {
+    "text": "Ich _",
+    "form": "past · ich",
+    "point": "de.past"
+   },
+   "i-have": {
+    "text": "Ich habe _",
+    "form": "perfect · participle",
+    "skip": [
+     "gehen",
+     "kommen",
+     "fahren",
+     "fliegen",
+     "laufen",
+     "rennen",
+     "reisen",
+     "bleiben",
+     "sein",
+     "werden",
+     "fallen",
+     "sterben",
+     "wachsen",
+     "passieren",
+     "geschehen",
+     "landen",
+     "aufstehen",
+     "einschlafen",
+     "aufwachen",
+     "ankommen",
+     "umziehen",
+     "verschwinden",
+     "steigen",
+     "springen",
+     "schwimmen",
+     "folgen",
+     "begegnen",
+     "gelingen",
+     "verblassen"
+    ],
+    "point": "de.perfect"
+   },
+   "i-had": {
+    "text": "Ich hatte _",
+    "form": "perfect · participle",
+    "skip": [
+     "gehen",
+     "kommen",
+     "fahren",
+     "fliegen",
+     "laufen",
+     "rennen",
+     "reisen",
+     "bleiben",
+     "sein",
+     "werden",
+     "fallen",
+     "sterben",
+     "wachsen",
+     "passieren",
+     "geschehen",
+     "landen",
+     "aufstehen",
+     "einschlafen",
+     "aufwachen",
+     "ankommen",
+     "umziehen",
+     "verschwinden",
+     "steigen",
+     "springen",
+     "schwimmen",
+     "folgen",
+     "begegnen",
+     "gelingen",
+     "verblassen"
+    ],
+    "point": "de.pluperfect"
    }
   },
   "pl": {
@@ -2369,6 +2667,41 @@
    },
    "should": {
     "text": "Du bør _"
+   },
+   "i-did": {
+    "text": "Jeg _",
+    "form": "past · jeg",
+    "point": "nb.past"
+   },
+   "i-have": {
+    "text": "Jeg har _",
+    "form": "perfect · participle",
+    "point": "nb.perfect"
+   },
+   "i-had": {
+    "text": "Jeg hadde _",
+    "form": "perfect · participle",
+    "point": "nb.pluperfect"
+   }
+  },
+  "el": {
+   "i-did": {
+    "text": "_",
+    "roman": "_",
+    "form": "past · εγώ",
+    "point": "el.past"
+   },
+   "will-do": {
+    "text": "_",
+    "roman": "_",
+    "form": "future · εγώ",
+    "point": "el.tha"
+   },
+   "want-to": {
+    "text": "Θέλω _",
+    "roman": "Thélo _",
+    "form": "subjunctive · εγώ",
+    "point": "el.na"
    }
   }
  }

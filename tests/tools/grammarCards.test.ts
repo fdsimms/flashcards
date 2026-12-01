@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
-import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
+import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, fillersFor, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
   coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
@@ -74,10 +74,11 @@ describe('every language with patterns of its own', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
     expect(points('th')).toEqual(['th.yes_no', 'th.ongoing', 'th.future', 'th.already', 'th.must', 'th.ever', 'th.comparison', 'th.superlative']);
     expect(points('es')).toEqual(['es.preterite', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive']);
-    expect(points('de')).toEqual(['de.future', 'de.subjunctive']);
-    expect(points('fr')).toEqual(['fr.near_future']);
+    expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.future', 'de.pluperfect', 'de.subjunctive']);
+    expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     expect(points('pl')).toEqual(['pl.past']);
-    expect(points('nb')).toEqual(['nb.future']);
+    expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
+    expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na']);
   });
 
   it('names only points of its own language, and asks only for forms its notes have', () => {
@@ -110,11 +111,35 @@ describe('every language with patterns of its own', () => {
     expect(said('es', 'have-done', comer)).toEqual(["I've already eaten.", 'Ya comí']);
     expect(said('es', 'didnt-yesterday', comer)).toEqual(["I didn't eat yesterday.", 'Ayer no comí']);
     expect(said('es', 'used-to', comer)).toEqual(['I used to eat.', 'Antes comía']);
-    expect(said('es', 'will-do', comer)).toEqual(["I'll eat.", 'comeré']);
+    // A sentence that opens with the slot's word starts with a capital.
+    expect(said('es', 'will-do', comer)).toEqual(["I'll eat.", 'Comeré']);
     expect(said('es', 'wont', comer)).toEqual(["I won't eat.", 'No comeré']);
-    expect(said('es', 'would', comer)).toEqual(['I would eat.', 'comería']);
+    expect(said('es', 'would', comer)).toEqual(['I would eat.', 'Comería']);
     expect(said('es', 'want-you-to', comer)).toEqual(['I want you to eat.', 'Quiero que comas']);
     expect(said('de', 'would', word('kommen', 'to come', 'action'))).toEqual(['I would come.', 'Ich würde kommen']);
+    const manger = word('manger', 'to eat', 'action', { 'perfect · participle': { text: 'mangé' }, 'imperfect · il': { text: 'mangeait' }, 'future · il': { text: 'mangera' }, 'conditional · il': { text: 'mangerait' }, 'subjunctive · il': { text: 'mange' } });
+    expect(said('fr', 'he-did', manger)).toEqual(['He ate.', 'Il a mangé']);
+    expect(said('fr', 'he-used-to', manger)).toEqual(['He used to eat.', 'Il mangeait']);
+    expect(said('fr', 'he-will', manger)).toEqual(["He'll eat.", 'Il mangera']);
+    expect(said('fr', 'he-would-do', manger)).toEqual(['He would eat.', 'Il mangerait']);
+    expect(said('fr', 'want-him-to', manger)).toEqual(['I want him to eat.', "Je veux qu'il mange"]);
+    const spise = word('spise', 'to eat', 'action', { 'past · jeg': { text: 'spiste' }, 'perfect · participle': { text: 'spist' } });
+    expect(said('nb', 'i-did', spise)).toEqual(['I ate.', 'Jeg spiste']);
+    expect(said('nb', 'i-have', spise)).toEqual(['I have eaten.', 'Jeg har spist']);
+    expect(said('nb', 'i-had', spise)).toEqual(['I had eaten.', 'Jeg hadde spist']);
+    const essen = word('essen', 'to eat', 'action', { 'past · ich': { text: 'aß' }, 'perfect · participle': { text: 'gegessen' } });
+    expect(said('de', 'i-did', essen)).toEqual(['I ate.', 'Ich aß']);
+    expect(said('de', 'i-have', essen)).toEqual(['I have eaten.', 'Ich habe gegessen']);
+    // A verb whose perfect takes sein or être doesn't fit the pattern with haben or avoir.
+    const sayings = (l: 'de' | 'fr', id: string) => frameSaying(l, id)!;
+    expect(fillersFor([word('gehen', 'to go', 'action', { 'perfect · participle': { text: 'gegangen' } }), essen], sayings('de', 'i-have')).map((f) => f.text)).toEqual(['essen']);
+    expect(fillersFor([word('aller', 'to go', 'action', { 'perfect · participle': { text: 'allé' } }), manger], sayings('fr', 'he-did')).map((f) => f.text)).toEqual(['manger']);
+    // Greek's forms come with their particle, and a verb's form has no romanized line of its own.
+    const troo = word('τρώω', 'to eat', 'action', { 'past · εγώ': { text: 'έφαγα' }, 'future · εγώ': { text: 'θα φάω' }, 'subjunctive · εγώ': { text: 'να φάω' } });
+    expect(said('el', 'i-did', troo)).toEqual(['I ate.', 'Έφαγα']);
+    expect(said('el', 'will-do', troo)).toEqual(["I'll eat.", 'Θα φάω']);
+    expect(said('el', 'want-to', troo)).toEqual(['I want to eat.', 'Θέλω να φάω']);
+    expect(frameView('el', { frame: 'want-to', filler: troo })?.roman).toBeUndefined();
     expect(said('pl', 'he-has', word('jeść', 'to eat', 'action', { 'past · on': { text: 'jadł' } }))).toEqual(['He has already eaten.', 'On już jadł']);
   });
 });

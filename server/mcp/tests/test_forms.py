@@ -151,9 +151,48 @@ def test_greek_nouns_have_no_dative_and_plural_articles_mark_a_plural():
     assert len(lines) == 4 and all("· plural:" in line for line in lines)
 
 
-def test_german_and_greek_verbs_are_still_reported_as_other_languages():
-    assert forms.TABLES["german"].tables == () and forms.TABLES["greek"].tables == ()
+def _forms(*lines: str) -> list[tuple[str, frozenset[str]]]:
+    """UniMorph lines for one verb, as `form features`, in file order."""
+    return [(form, frozenset(features.split(";"))) for form, features in (line.rsplit(" ", 1) for line in lines)]
+
+
+def test_german_greek_french_and_norwegian_verbs_have_tables():
     assert forms.LANGUAGE_NAMES["deutsch"] == "german" and forms.LANGUAGE_NAMES["ελληνικά"] == "greek"
+    assert forms.LANGUAGE_NAMES["français"] == "french" and forms.LANGUAGE_NAMES["norsk"] == "norwegian"
+    groups = {name: [t.group for t in forms.TABLES[name].tables] for name in ("german", "greek", "french", "norwegian")}
+    assert groups == {
+        "german": ["present", "past", "subjunctive II", "perfect"], "greek": ["present", "past", "future", "subjunctive"],
+        "french": ["present", "imperfect", "future", "conditional", "subjunctive", "perfect"], "norwegian": ["present", "past", "perfect"],
+    }
+
+
+def test_a_french_verb_keeps_its_imperfect_apart_from_its_simple_past_and_its_participle_under_perfect():
+    fr = forms.TABLES["french"]
+    lines = forms.form_lines(fr, _forms("parlé V.PTCP;PST", "parlant V.PTCP;PRS", "parle V;IND;PRS;3;SG", "parla V;IND;PST;3;SG;PFV",
+                                        "parlait V;IND;PST;3;SG;IPFV", "parlera V;IND;FUT;3;SG", "parlerait V;COND;3;SG", "parle V;SBJV;PRS;3;SG", "parlât V;SBJV;PST;3;SG"))
+    assert lines == ["present · il: parle", "imperfect · il: parlait", "future · il: parlera", "conditional · il: parlerait", "subjunctive · il: parle", "perfect · participle: parlé"]
+    assert fr.lemma("penser à") == "penser"
+
+
+def test_a_norwegian_verb_is_one_line_a_tense_and_takes_the_et_past():
+    nb = forms.TABLES["norwegian"]
+    vente = _forms("venter V;IND;PRS", "venta V;IND;PST", "venta V.PTCP;PST", "ventet V;IND;PST", "ventet V.PTCP;PST", "vent V;IMP")
+    assert forms.form_lines(nb, vente) == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet"]
+    # The first listed where neither ends in -a, and a past that does end in -a when it is the only one.
+    assert forms.form_lines(nb, _forms("blir V;IND;PRS", "ble V;IND;PST", "blei V;IND;PST", "blitt V.PTCP;PST"))[1] == "past · jeg: ble"
+    assert forms.form_lines(nb, _forms("kaster V;IND;PRS", "kasta V;IND;PST"))[1] == "past · jeg: kasta"
+    assert forms.lines_for(nb, "å vente", {"vente": vente}) == forms.form_lines(nb, vente)
+
+
+def test_a_german_verb_keeps_its_parts_apart_and_a_greek_one_its_particles():
+    de = forms.TABLES["german"]
+    lines = forms.form_lines(de, _forms("umgebracht V.PTCP;PST", "bringe um V;IND;SG;1;PRS", "bringe um V;SBJV;SG;1;PRS", "brachte um V;IND;SG;1;PST", "brächte um V;SBJV;SG;1;PST"))
+    assert lines == ["present · ich: bringe um", "past · ich: brachte um", "subjunctive II · ich: brächte um", "perfect · participle: umgebracht"]
+    assert de.lemma("zweifeln an") == "zweifeln"
+    el = forms.TABLES["greek"]
+    lines = forms.form_lines(el, _forms("πλένω V;1;SG;IPFV;PRS", "έπλενα V;1;SG;IPFV;PST", "θα πλένω V;1;SG;IPFV;FUT", "να πλένω V;1;SG;IPFV;SBJV",
+                                        "έπλυνα V;1;SG;PFV;PST", "θα πλύνω V;1;SG;PFV;FUT", "να πλύνω V;1;SG;PFV;SBJV", "έχω πλύνει V;1;SG;PRF;PRS"))
+    assert lines == ["present · εγώ: πλένω", "past · εγώ: έπλυνα", "future · εγώ: θα πλύνω", "subjunctive · εγώ: να πλύνω"]
 
 
 def test_plurals_and_nouns_are_read_from_the_file(tmp_path):
@@ -271,7 +310,7 @@ def test_every_group_a_grammar_point_links_to_is_one_the_fill_writes():
     # The app finds a form's grammar point by its group's name (src/core/grammar.ts), so a group
     # renamed here would quietly unlink it. Languages the fill doesn't cover are written by hand.
     catalog = Path(__file__).resolve().parents[2] / "reader" / "src" / "franki_reader" / "grammar_points.json"
-    tables = {"es": "spanish", "pl": "polish", "ru": "russian", "de": "german", "el": "greek"}
+    tables = {"es": "spanish", "pl": "polish", "ru": "russian", "de": "german", "el": "greek", "fr": "french", "nb": "norwegian"}
     linked = [(p["language"], g) for p in json.loads(catalog.read_text(encoding="utf-8"))["points"] for g in p.get("forms", [])]
     assert linked
     for language, group in linked:
