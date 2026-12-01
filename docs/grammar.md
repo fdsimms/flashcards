@@ -2,8 +2,8 @@
 
 One catalog of grammar points that every part of Franki refers to by id, so grammar can show up
 wherever it helps: Read & Listen's texts, Forms practice, Explain, a page for each point. Decided on
-12 November 2026 at the owner's request, after weighing an Anki note type for it (below, "Not Anki
-notes").
+12 November 2026 at the owner's request, after weighing an Anki note type for it (below, "A card per
+point, not a note per point").
 
 ## The catalog
 
@@ -67,12 +67,17 @@ holds what the owner has decided about it. One change is made without asking: a 
 that has been learned moves to Know it and the next takes its place, shown on the shelf with Undo
 (docs/read-and-listen/architecture.md, Grammar, Rotation).
 
-## Not Anki notes
+## A card per point, not a note per point
 
 A note type for grammar was considered and set aside: a point is mostly its finder, which a note
 can't hold, so a point added in Anki would be offered and then do nothing; a fixed card tests
 remembering the rule rather than using it; and Read & Listen never grades FSRS from exposure. The
 collection had no grammar notes to bring over.
+
+That still holds for a card with fixed text. Since 1 December 2026 a point does have a card (step 8
+below, the owner's choice from a mock), but it is a skill card: a Basic note that only says which
+point it is, whose face in Review is a few new sentences to say each time. So the card schedules the
+point with FSRS, and what it asks is using the point, never recalling a rule.
 
 ## The plan
 
@@ -111,9 +116,12 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    practiced point also moves to Know it by itself once learned, by the server's own rule (Rotation).
    "Not yet" is kept on the phone (`grammarHintsDismissed`, beside Forms practice's own results),
    and from then only answers given since count, so it comes back once 20 new ones clear the bar.
-5. **Spaced grammar drills** (built 12 November 2026; the owner chose from a mock). The Practice
-   tab's Grammar tool (`src/ui/tools/GrammarTool.tsx`), and "Drill this point" on a point's page.
-   No Anki cards, and reading never counts as an answer.
+5. **Grammar drills** (built 12 November 2026; the owner chose from a mock). "Practice questions"
+   on a point's page, and the Practice tab's Grammar tool (`src/ui/tools/GrammarTool.tsx`), which
+   runs the round. No Anki cards, and reading never counts as an answer. Until 1 December 2026 these
+   were spaced by point on a fixed ladder (1, 3, 7, 14, 30 days) worked out from the answers; the
+   owner replaced that with a card per point in Review (step 8), so a drill is now practice asked
+   for, never something due.
    - **Two kinds of question** (`POST /api/drills`, `drills.py`). "Which is this?": a line from a
      text read to the end, the point's words underlined, to name from the point and its `related`
      ones. Free, and its answer is the finder's; a line where a related point's finder matches the
@@ -125,20 +133,14 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      Know it, and served never-served first. Their cost is reported under `drills` in `/api/costs`.
      A drill takes half of each point's questions from lines read where it can, and the rest from
      the stock. A Thai gap question doesn't name its point, since the word is the answer.
-   - **Spaced by point, worked out from the answers, never stored** (`src/core/grammarDrills.ts`):
-     the phone keeps each answer (`grammar_answers`, restored with a backup), and a point's next
-     drill is read from them every time. Practice points come back after 1, 3, 7, 14, then 30 days
-     with each drill where 80% or more of its questions were right (or all but one, when it had 3
-     or 4: a 4/3/3 split would otherwise allow no slip), Know it ones after 7, 14, 30, then 60; a
-     drill that went worse brings it back the next day. Not set and Don't know it aren't
-     drilled. A drill is 10 questions over at most 3 due points, Practice ones first.
+   - **The phone keeps each answer** (`grammar_answers`, restored with a backup) and sends them to
+     Read & Listen's server, where rotation reads them, a grammar card's sentences among them
+     (step 8). A drill is 10 questions.
    - **The Know it suggestion counts drills too**, with Forms practice (`suggestKnowIt`).
 6. **Study pages** (built 15 November 2026; the owner chose from a mock). The Practice tab's Grammar
-   row opens a list of a language's points (`GrammarTool.tsx`, `grammarListGroups`): due today,
-   coming up, and not practicing, each opening its page; Practice now starts a drill on the points
-   due today. Due grammar also shows where it's looked for: the Grammar row says "N due today", and
-   the deck list's extras strip has a chip per language that has some (`useGrammarDue`, from
-   `duePoints`, so every place agrees). A point's page (step 4) now leads its About card with the
+   row opens a list of a language's points in the order they're learned (`GrammarTool.tsx`), each
+   with the choice made for it and opening its page. (The list was grouped by what was due, with a
+   count on the Grammar row and on Today, until the ladder went: step 5.) A point's page (step 4) now leads its About card with the
    point's one-line note, shows three example lines at once (each its own tile: the line, its
    translation behind a tap, and the text it came from as a link; Shuffle under them,
    `GET /api/grammar/{id}?examples=3&shuffle=<seed>`), lists what it can be practiced with, and
@@ -149,8 +151,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      half a rival's (its `related` points that are words too, `drills.serve`), each carrying
      `for`, the drilled point, so every answer counts for the point whose drill it is. A
      word-named point with no rival that is also a word (ต้อง, Polish "Future with będę", Japanese
-     たい) has nothing to practice, isn't scheduled and has no Practice section: reading it in
-     texts is the practice. Other points keep "which" and gap (shown as one row, Practice
+     たい) has no drill and no Practice section: reading it in
+     texts is the practice, and its card where it has one (step 8). Other points keep "which" and gap (shown as one row, Practice
      questions, since the server mixes them) and Forms practice.
    - **Not built yet**: Situations on a catalog point (it takes a `focus` since Your topics, below,
      so this is now small), and Sentences, which can't take a topic.
@@ -183,6 +185,36 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the structure in naturally and the end-of-scene feedback says how the owner's lines used it.
      Sentences stocks one sentence per reviewed word, so it can't be steered by a topic and isn't
      offered. Catalog points can use the same focus later.
+8. **A card per point in Review** (built 1 December 2026; the owner chose from a mock, after using
+   Bunpro: lessons and spaced practice, but whole short sentences to say and no gap to fill).
+   `src/tools/grammarCards.ts`, with the skill card machinery in `src/tools/skills.ts`.
+   - **A point's sentences are frames.** A language's pattern for a sentence frame names the point
+     it is practice for (`FramePattern.point`, in the app's own patterns only: `ja.tai` on
+     `_です` with the たい form). The point's card asks `GRAMMAR_QUESTIONS` (4) of them each time,
+     the English as the prompt and the learner's own settled words in the slot, going round the
+     point's frames. One slot and one known word keeps every sentence short. Missed it and Got it
+     only add up to the rating that is outlined; the learner's tap is the rating.
+   - **The first showing is the lesson**: the catalog's explanation, which is in the app, and up
+     to three examples made on the phone from the same frames (`lessonExamples`), so it reads with
+     no connection and with Read & Listen off. The lesson page Claude writes (step 4) is still
+     there, opened from a point's page.
+   - **Plain first, then the rest.** A pattern marked `later` (the negative and the past: 食べたく
+     ない, 食べたかった) joins once the card has settled, a review a week or more out. A form the
+     note's Forms field doesn't list is made from one it does (`DERIVED_FORMS`).
+   - **Points start in the catalog's order** (`level`), each once the ones before it have settled
+     or can't start for want of words (`releasable`). A card waits for five sentences its plain
+     frames can make from the deck (`pointMissing`), as a frames card waits for five words.
+   - **No weekly cap** (`isGrammarNote`, `answerParams`): a point's sentences are a pattern each,
+     so a Good says the pattern is known and FSRS spaces it like a word.
+   - **A frame a point asks has no card of its own.** None is written for it, and one written
+     before is set aside once the point's card is running (`coverable`, tagged `skill::covered`).
+   - **A card's sentences are kept as drill answers too** (`cardAnswers`, kind `card`, once a study
+     day), so Read & Listen's rotation and the Know it suggestion go on counting how a point's
+     practice goes. Never the rating.
+   - **Japanese has seven points so far** (ます, the past, てください, たい, ている, the volitional,
+     てしまう). A point gets a card when a pattern names it; nothing else is needed. Conditionals,
+     the causative and keigo have none: one slot doesn't make a sentence of them.
+
 ## Case and aspect
 
 Added on 28 November 2026 at the owner's request (#837: Sentences asked for points it couldn't

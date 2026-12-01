@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromReviews, logLoss, nothingToApply, rmse, weightsLabel, type OptimizeResult } from '../../src/core/fsrsFit';
+import { changeToGoBackFrom, decksPhrase, fromReviews, logLoss, nothingToApply, parseFsrsAuto, proposalsReady, rmse, sameWeights, serverDate, weightsLabel, weightsText, type OptimizeResult } from '../../src/core/fsrsFit';
 
 const RESULT: OptimizeResult = {
   preset: 'Languages', preset_id: 1, decks_sharing_it: ['Languages'], reviews_used: 3412,
@@ -19,5 +19,48 @@ describe("what Optimize and Evaluate show", () => {
     expect(nothingToApply(RESULT)).toBeUndefined();
     expect(nothingToApply({ ...RESULT, changed: false, reviews_used: 412 })).toContain('412 reviews are too few');
     expect(nothingToApply({ ...RESULT, changed: false })).toContain("couldn't find better ones");
+  });
+});
+
+describe("what the server's monthly check keeps", () => {
+  const ready = { ...RESULT, preset_id: 7, current_params: [0.4, 1.2], new_params: [0.5, 1.1], found_at: 1_800_000_000 };
+  const last = { previous: [], params: [0.4, 1.2], at: 1_799_000_000 };
+  const text = JSON.stringify({ 7: { checked_at: 1_800_000_000, reviews: 3412, ready, last }, 8: { checked_at: 1 }, x: { ready }, 9: 'no' });
+
+  it('reads new weights and the last change by preset, and drops what is neither', () => {
+    const auto = parseFsrsAuto(text);
+    expect([...auto.keys()]).toEqual([7]);
+    expect(auto.get(7)).toEqual({ ready, last });
+    expect(parseFsrsAuto(null).size + parseFsrsAuto('not json').size + parseFsrsAuto('[1]').size).toBe(0);
+    // New weights with something missing (no fit to compare) aren't offered; the last change still is.
+    const broken = parseFsrsAuto(JSON.stringify({ 7: { ready: { ...ready, new_fit: null }, last } }));
+    expect(broken.get(7)).toEqual({ last });
+  });
+
+  it('offers new weights only against the weights the preset still has', () => {
+    const auto = parseFsrsAuto(text);
+    // Anki keeps weights as 32-bit floats, so they read back a hair off.
+    expect(proposalsReady(auto, new Map([[7, [0.4000000059, 1.2000000477]]]))).toEqual([ready]);
+    expect(proposalsReady(auto, new Map([[7, [0.41, 1.2]]]))).toEqual([]);
+    expect(proposalsReady(auto, new Map([[8, [0.4, 1.2]]]))).toEqual([]);
+    expect(sameWeights([], [])).toBe(true);
+    expect(sameWeights([0.4], [0.4, 1])).toBe(false);
+  });
+
+  it('goes back only from the weights the last change left', () => {
+    const auto = parseFsrsAuto(text).get(7);
+    expect(changeToGoBackFrom(auto, [0.4, 1.2])).toEqual(last);
+    expect(changeToGoBackFrom(auto, [0.5, 1.1])).toBeUndefined();
+    expect(changeToGoBackFrom(undefined, [])).toBeUndefined();
+  });
+
+  it('names the decks, writes the weights out and dates what the server timed', () => {
+    expect(decksPhrase(['Thai'])).toBe('Thai');
+    expect(decksPhrase(['Thai', 'Polski'])).toBe('Thai and Polski');
+    expect(decksPhrase(['Thai', 'Polski', 'Deutsch'])).toBe('Thai, Polski and 1 more deck');
+    expect(decksPhrase(['Thai', 'Polski', 'Deutsch', 'Trivia'])).toBe('Thai, Polski and 2 more decks');
+    expect(weightsText([])).toBe("Anki's defaults");
+    expect(weightsText([0.4000000059, 1.25, 3])).toBe('0.4, 1.25, 3');
+    expect(serverDate(1_800_000_000).getTime()).toBe(1_800_000_000_000);
   });
 });

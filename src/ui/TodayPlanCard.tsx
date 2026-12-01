@@ -19,7 +19,6 @@ const ICONS: Record<PlanItem['kind'], React.ComponentProps<typeof Icon>['name']>
   drill: 'checklist',
   speak: 'bubble.left.and.bubble.right',
   write: 'square.and.pencil',
-  grammar: 'text.book.closed',
 };
 
 /**

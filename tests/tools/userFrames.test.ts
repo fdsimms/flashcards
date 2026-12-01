@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { FRAMES, frameSaying, frameView, framesIn, builtinFrameIds } from '../../src/tools/frames';
+import { FRAMES, frameSaying, frameView, framesIn, builtinFrameIds, pointOnlyFrameIds } from '../../src/tools/frames';
 import { applyUserFrames, frameCheckRequest, fromTyped, makeUserFrameId, mergeUserFrames, parseUserFrames, patternProblems, toTyped, userFrameProblems, type UserFrame } from '../../src/tools/userFrames';
 import { DRILL_STEPS, FRAMES_STEPS, frameSections, skillDrafts, skillGroups } from '../../src/tools/skills';
 
@@ -121,7 +121,7 @@ describe('applyUserFrames', () => {
   it('replaces an app pattern in a language it has', () => {
     applyUserFrames({ frames: [], patterns: { 'go-to': { th: { text: 'ขอไป_', roman: 'khǎaw bpai _' } } } });
     expect(frameView('th', { frame: 'go-to', filler: { id: '1', text: 'ตลาด', roman: 'dtà-làat', meaning: 'market', categories: ['place'] } })?.text).toBe('ขอไปตลาดครับ');
-    expect(framesIn('th').length).toBe(FRAMES.length);
+    expect(framesIn('th').length).toBe(FRAMES.length - pointOnlyFrameIds().length);
   });
   it('merges without changing what it was given', () => {
     const merged = mergeUserFrames({ frames: [SEE], patterns: {} });
