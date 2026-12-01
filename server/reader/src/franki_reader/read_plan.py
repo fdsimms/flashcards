@@ -4,10 +4,13 @@ Franki decides this, not dundundun: which language to read next is a question ab
 has been reading, and Franki holds that. `/api/status` lists the answer (`read_and_listen_today`).
 
 Each language is Every day (`daily`), Rotate or Off (Settings, Daily reading tasks). Every day
-languages are listed on each study day while a text is waiting in them. Rotating languages take
-turns, `rotate_count` of them a day, the one read least recently first: a language never read goes
-before any that was, and of those the one with most texts waiting, so a language that has just
-been started isn't passed over for its name. A rotating language read to the end today counts as
+languages are listed on each study day. Rotating languages take turns, `rotate_count` of them a
+day, the one read least recently first: a language never read goes before any that was, and of
+those the one with most texts waiting, so a language that has just been started isn't passed over
+for its name. A text doesn't have to be waiting: the task opens Read & Listen, where one is
+written when asked for. A rotating language is only in the turns once it has been read before or
+has a text waiting, so a language nobody has started isn't picked first just for never having been
+read. A rotating language read to the end today counts as
 one of today's turns, whether or not it was the one picked, and once the turns are filled by what was
 read, a pick still unread is dropped: a day has `rotate_count` rotation tasks, not one more.
 
@@ -74,7 +77,7 @@ def plan(
     def done(r: Reading) -> bool:
         return r.last_read is not None and r.last_read >= day_start
 
-    daily = [r for r in readings if mode_of(r) == "daily" and (r.waiting > 0 or done(r))]
+    daily = [r for r in readings if mode_of(r) == "daily"]
     rotating = [r for r in readings if mode_of(r) == "rotate"]
     # Read to the end today, picked or not: that is the day's turn, and it stays listed as done.
     finished = [r for r in rotating if done(r)]
@@ -85,7 +88,11 @@ def plan(
     # With nothing read yet the picks stay, even where a lower count would no longer have chosen them.
     kept = pending[:room] if finished else pending
     turns = sorted(
-        (r for r in rotating if r not in finished and r not in kept and r.waiting > 0),
+        (
+            r
+            for r in rotating
+            if r not in finished and r not in kept and (r.waiting > 0 or r.last_read is not None)
+        ),
         key=_turn_order,
     )
     chosen = [*finished, *kept, *turns[: max(0, room - len(kept))]]

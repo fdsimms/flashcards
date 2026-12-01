@@ -142,6 +142,9 @@ const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language
 });
 export const FRAMES_STEPS: FramesStep[] = framesSteps();
 
+/** What a grammar card asks of the learner on Anki on the computer, where there's no drill. */
+export const GRAMMAR_SELF_CHECK = 'Say three short sentences aloud with it, each with a different word from your deck.';
+
 /** Grammar points: a step per point a language's patterns name, in the order the points are learned. The title is the point's name, which is its card's front. */
 const grammarSteps = (): GrammarStep[] => (Object.keys(FRAME_PATTERNS) as Language[]).flatMap((language) => pointFrames(language).map((p): GrammarStep => ({
   id: `${GRAMMAR_STEP_PREFIX}${p.point}`,
@@ -149,7 +152,7 @@ const grammarSteps = (): GrammarStep[] => (Object.keys(FRAME_PATTERNS) as Langua
   language,
   point: p.point,
   title: p.title,
-  selfCheck: 'Say three short sentences aloud with it, each with a different word from your deck.',
+  selfCheck: GRAMMAR_SELF_CHECK,
 })));
 export const GRAMMAR_STEPS: GrammarStep[] = grammarSteps();
 

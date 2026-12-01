@@ -1,8 +1,8 @@
 import { deckNameLanguage, LANG_TAGS } from '../core/cards';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
-import { SKILL_COVERED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
+import { GRAMMAR_STEP_PREFIX, SKILL_COVERED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
 import type { Language } from '../reader/api';
-import { drillBack, drillFront, drillTags, DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, frameGroupTheme, frameSelfCheck, FRAMES_STEPS, GROUP_TITLES, patternRules, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts, stepWaits, type SkillGroupInfo } from './skills';
+import { drillBack, drillFront, drillTags, DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, frameGroupTheme, frameSelfCheck, FRAMES_STEPS, GRAMMAR_SELF_CHECK, GROUP_TITLES, patternRules, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts, stepWaits, type SkillGroupInfo } from './skills';
 import { SKILL_WORD_NOTE_TYPE, stepNeeds } from './skillWords';
 import { CATEGORY_LABELS, ENGLISH_SLOT, FRAME_THEMES, FRAMES_STEP_PREFIX } from './frames';
 
@@ -13,7 +13,7 @@ import { CATEGORY_LABELS, ENGLISH_SLOT, FRAME_THEMES, FRAMES_STEP_PREFIX } from 
  * skills to keep in step; `tests/tools/skillCatalog.test.ts` fails when the file is stale, and
  * `npm run catalog:skills` rewrites it.
  *
- * Sentence frames are the exception, because the learner writes frames of their own (userFrames.ts, kept in the
+ * Sentence frames and grammar points are the exception, because the learner writes frames of their own (userFrames.ts, kept in the
  * collection): their cards are built on the server from the frames in use (frames_catalog.json and the collection's
  * `frankiFrames`) with `frameCards`, the frames card's sides written out of the app's own functions. The steps' titles
  * are worked out there by `framesSteps`' rule, and tests/fixtures/skill-frame-vectors.json, which both test suites run,
@@ -58,6 +58,24 @@ export interface SkillCatalog {
     tags: string[];
     suspended: boolean;
   };
+  /**
+   * How a grammar point's card is written (src/tools/grammarCards.ts), since a frame the learner adds can name a point too: one
+   * card per point a language's patterns name (frames_catalog.json's `points`, for the title and the order) that has a pattern not
+   * marked `later`. `front` and `tags` are filled as a frames card's are, the step being `stepPrefix` and the point's id; `back`
+   * takes `{rules}`, a `line` (or `lineRoman`) for each of the point's patterns not marked `later`, in the frames' order.
+   * Every one waits for its turn and its words (`suspended`). The group is `group`, after a language's other groups and before
+   * its frames themes; a frame whose point has a card gets no frames card.
+   */
+  grammarCards: {
+    group: { id: string; title: string };
+    stepPrefix: string;
+    front: string;
+    line: string;
+    lineRoman: string;
+    back: string;
+    tags: string[];
+    suspended: boolean;
+  };
   /** Every language, with the groups the app's own definitions give it apart from Sentence frames (none for English, whose only skill cards are frames the learner wrote). */
   languages: Record<string, {
     name: string;
@@ -89,6 +107,9 @@ const catalogGroup = (l: Language, g: SkillGroupInfo) => ({
 /** A language's Sentence frames groups, with the frames in use (the learner's too, once `applyUserFrames` has them), as the server builds them from `frameCards`. */
 export const frameCatalogGroups = (l: Language) => skillGroups(l).filter((g) => frameGroupTheme(g.id)).map((g) => catalogGroup(l, g));
 
+/** A language's Grammar group, with the points the frames in use name, as the server builds it from `grammarCards`; none where no pattern names a point. */
+export const grammarCatalogGroups = (l: Language) => skillGroups(l).filter((g) => g.id === 'grammar').map((g) => catalogGroup(l, g));
+
 export function skillCatalog(): SkillCatalog {
   // Any language can have skill cards: an English deck has frames only when the learner writes one.
   const languageOfSpeech = (speech: string) => LANGUAGE_ORDER.find((l) => LANGUAGES[l].speech === speech) ?? null;
@@ -116,9 +137,19 @@ export function skillCatalog(): SkillCatalog {
       tags: drillTags('{step}', '{lang}'),
       suspended: FRAMES_STEPS.every((s) => stepWaits(s, s.language)),
     },
+    grammarCards: {
+      group: { id: 'grammar', title: GROUP_TITLES.grammar },
+      stepPrefix: GRAMMAR_STEP_PREFIX,
+      front: drillFront('{language}', GROUP_TITLES.grammar, '{title}', GRAMMAR_SELF_CHECK),
+      line: patternRules('{pattern}', undefined),
+      lineRoman: patternRules('{pattern}', '{roman}'),
+      back: drillBack('{rules}'),
+      tags: drillTags('{step}', '{lang}'),
+      suspended: true,
+    },
     languages: Object.fromEntries(LANGUAGE_ORDER.map((l) => [l, {
       name: LANGUAGES[l].name,
-      groups: skillGroups(l).filter((g) => !frameGroupTheme(g.id)).map((g) => catalogGroup(l, g)),
+      groups: skillGroups(l).filter((g) => !frameGroupTheme(g.id) && g.id !== 'grammar').map((g) => catalogGroup(l, g)),
     }])),
   };
 }

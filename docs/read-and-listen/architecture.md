@@ -2489,8 +2489,10 @@ in the current language, with when one was last read to the end. Nothing else le
   task today, chosen here and not by the other app (`read_plan.py`), since which language to read
   next depends on what has been read. Each language is Every day, Rotate or Off (Settings, Daily
   reading tasks: `daily_tasks`, `daily_rotate_count`; a language not set rotates). Every day
-  languages are listed while a text is waiting. Rotating languages take turns, the one read least
-  recently first; one never read goes before any that was, and of those the one with most texts
+  languages are always listed. Rotating languages take turns, the one read least
+  recently first, once one has been read before or has a text waiting (1 December 2026, the owner:
+  a text takes seconds to write, so the task doesn't wait for one; it opens the shelf's way to ask for
+  one, and a language nobody has started isn't picked first just for never having been read); one never read goes before any that was, and of those the one with most texts
   waiting (a name order sent German first for two days running, the day dundundun decided this
   itself). A rotating language read to the end today counts as a turn. The picks are kept for the
   study day (`meta.read_plan`), so the list doesn't change as texts are read and written. `done` is

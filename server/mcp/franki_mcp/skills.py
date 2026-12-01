@@ -39,7 +39,7 @@ from mcp.types import ToolAnnotations
 
 from .collection import CollectionManager
 from .frames import CATALOG as FRAMES_CATALOG
-from .frames import GAP, SLOT_MARK, saved_frames
+from .frames import GAP, POINTS, SLOT_MARK, saved_frames
 from .omnilanguage import loose_spelling
 from .tools import READ, WRITE, _deck_id, search_text
 
@@ -62,10 +62,13 @@ DRILL_TAG = f"{TAG}::drill::"
 FRAME_GROUPS: dict[str, str] = {g["id"]: g["title"] for g in CATALOG["frameGroups"]}
 FRAME_GROUP_OF_THEME: dict[str, str] = {g["theme"]: g["id"] for g in CATALOG["frameGroups"]}
 FRAME_LANGUAGES = frozenset(CATALOG["frameLanguages"])
-GROUP_IDS = {g["id"] for lang in CATALOG["languages"].values() for g in lang["groups"]} | set(FRAME_GROUPS)
+# A grammar point's cards are built from the frames in use too (`grammar_groups`), since a frame the learner adds can name a point.
+GRAMMAR_CARDS: dict[str, Any] = CATALOG["grammarCards"]
+GRAMMAR_GROUP: dict[str, str] = GRAMMAR_CARDS["group"]
+GROUP_IDS = {g["id"] for lang in CATALOG["languages"].values() for g in lang["groups"]} | set(FRAME_GROUPS) | {GRAMMAR_GROUP["id"]}
 FRAME_CARDS: dict[str, Any] = CATALOG["frameCards"]
 _ENGLISH_SLOT = re.compile(FRAME_CARDS["englishSlot"])
-_FIELD = re.compile(r"\{(language|title|category|pattern|roman|step|lang)\}")
+_FIELD = re.compile(r"\{(language|title|category|pattern|roman|step|lang|rules)\}")
 
 
 @dataclass(frozen=True)
@@ -201,15 +204,47 @@ def _frames_in(language: str, learner: dict[str, Any]) -> list[tuple[dict[str, A
     return [(f, patterns[f["id"]]) for f in [*FRAMES_CATALOG["frames"], *learner["frames"]] if f["id"] in patterns]
 
 
+def _points_in(language: str, learner: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
+    """The grammar points with a card in `language` (the app's `pointFrames`): each point of the language that a pattern names and
+    that has a pattern not marked `later`, in the order they are learned, with those plain patterns in the frames' order."""
+    plain: dict[str, list[dict[str, Any]]] = {}
+    for _frame, p in _frames_in(language, learner):
+        point = p.get("point")
+        if point and POINTS.get(point, {}).get("language") == language and not p.get("later"):
+            plain.setdefault(point, []).append(p)
+    # A stable sort, so points with no level keep the order they were met in, as the app's do.
+    return sorted(plain.items(), key=lambda kv: POINTS[kv[0]]["level"] if POINTS[kv[0]]["level"] is not None else float("inf"))
+
+
+def grammar_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]:
+    """A language's Grammar group with the cards the app's `skillDrafts` writes for it: one per point (`_points_in`), titled with the
+    point's name, its plain patterns on the back, and suspended, since a point waits for its turn and its words (Franki's Review
+    releases it). None where no pattern names a point."""
+    name = CATALOG["languages"][language]["name"]
+    notes = []
+    for point, patterns in _points_in(language, learner):
+        rules = "".join(
+            _FIELD.sub(lambda m, p=p: _esc((p["roman"] if m[1] == "roman" else p["text"]).replace(GAP, SLOT_MARK, 1)), GRAMMAR_CARDS["lineRoman" if p.get("roman") else "line"])
+            for p in patterns
+        )
+        values = {"language": _esc(name), "title": _esc(POINTS[point]["name"]), "step": f"{GRAMMAR_CARDS['stepPrefix']}{point}", "lang": language, "rules": rules}
+
+        def fill(template: str, values: dict[str, str] = values) -> str:
+            return _FIELD.sub(lambda m: values[m[1]], template)
+
+        notes.append({"front": fill(GRAMMAR_CARDS["front"]), "back": fill(GRAMMAR_CARDS["back"]), "tags": [fill(t) for t in GRAMMAR_CARDS["tags"]], "suspended": GRAMMAR_CARDS["suspended"]})
+    return [{**GRAMMAR_GROUP, "notes": notes, "words": []}] if notes else []
+
+
 def frame_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]:
     """A language's Sentence frames groups, a theme each, with the cards the app's `skillDrafts` writes for them: one per frame the
     language says, titled as `framesSteps` titles it (the slot and its article as ___, or only the slot where an earlier frame has
     that title), and suspended, since a frame's card waits for five words of its kind (Franki's Review releases it). The learner's
-    frames are `learner` (frames.saved_frames). A grammar point's cards are not built here: they are among the catalog's own groups
-    (`grammar`), since only the app's patterns name a point."""
+    frames are `learner` (frames.saved_frames). A frame whose point has a card (`grammar_groups`) gets none here."""
     name = CATALOG["languages"][language]["name"]
     taken: set[str] = set()
     notes: dict[str, list[dict[str, Any]]] = {}
+    carded = {point for point, _ in _points_in(language, learner)}
     for frame, p in _frames_in(language, learner):
         english, slot = p.get("english", frame["english"]), p.get("slot", frame["slot"])
         bare = _ENGLISH_SLOT.sub(lambda _: SLOT_MARK, english, count=1)
@@ -217,7 +252,7 @@ def frame_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]
         taken.add(title)
         # A frame a grammar point's card asks (the app's `frameStepPoint`) gets no card of its own. Its title still counts as
         # taken, as it does in the app, so the frames after it are titled the same in both.
-        if p.get("point"):
+        if p.get("point") in carded:
             continue
         roman = p.get("roman")
         values = {
@@ -243,8 +278,8 @@ def frame_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]
 
 
 def _groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]:
-    """A language's skill groups in the app's order (`skillGroups`): the catalog's, then a Sentence frames theme for each with frames."""
-    return [*CATALOG["languages"][language]["groups"], *frame_groups(language, learner)]
+    """A language's skill groups in the app's order (`skillGroups`): the catalog's, then Grammar where a pattern names a point, then a Sentence frames theme for each with frames."""
+    return [*CATALOG["languages"][language]["groups"], *grammar_groups(language, learner), *frame_groups(language, learner)]
 
 
 def skill_ids(language: str, learner: dict[str, Any]) -> set[str]:
@@ -253,8 +288,8 @@ def skill_ids(language: str, learner: dict[str, Any]) -> set[str]:
 
 
 def _frame_steps(learner: dict[str, Any]) -> set[str]:
-    """The drill tags of every frames card in use, in any language: each waits for its words, as `stepWaits` says in the app."""
-    return {t for lang in CATALOG["languages"] for g in frame_groups(lang, learner) for n in g["notes"] for t in n["tags"] if t.startswith(DRILL_TAG)}
+    """The drill tags of every frames card and grammar point's card in use, in any language: each waits for its words, as `stepWaits` says in the app."""
+    return {t for lang in CATALOG["languages"] for g in [*grammar_groups(lang, learner), *frame_groups(lang, learner)] for n in g["notes"] for t in n["tags"] if t.startswith(DRILL_TAG)}
 
 
 def _have_fronts(col: Collection) -> set[str]:
