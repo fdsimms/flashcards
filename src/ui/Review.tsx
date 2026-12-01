@@ -91,7 +91,10 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillOfTags, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep } from '../tools/skills';
+import { drillOfTags, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
+import { pointSentences } from '../tools/grammarCards';
+import { isSettled } from '../core/progress';
+import { cardAnswers } from '../core/grammarDrills';
 import { fillersFor, frameSaying, KEEP_FILLERS } from '../tools/frames';
 import { knownDays, knownMonths } from '../tools/skillWords';
 import { haptic } from './haptics';
@@ -520,10 +523,16 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
       const saying = frameSaying(found.language, (found.step as FramesStep).frame);
       return saying && fillersFor(fillers, saying).length >= KEEP_FILLERS ? { ...found, fillers } : undefined;
     }
+    // A grammar point's card asks its frames with the deck's words: the lesson first while the card is new, and its negative and past sentences once it has settled.
+    if (found?.step.group === 'grammar') {
+      if (!cards || !current) return undefined;
+      const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
+      return pointSentences(found.language, (found.step as GrammarStep).point, fillers).have >= KEEP_FILLERS ? { ...found, fillers, later: isSettled(current), lesson: current.sched.state === 0 } : undefined;
+    }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
-  }, [note, notes, cards]);
+  }, [note, notes, cards, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
   useSkillRelease(repo, cards, notes, H, useCallback((saved: Card[], savedNotes: Note[]) => {
@@ -906,6 +915,15 @@ export function Review({ repo, deck, practice, extraCard, suggestHints, askAbout
     if (!redo && (busy.current || cur === lastAnswered.current)) return;
     if (!redo) busy.current = true;
     if (!redo) skill.rated(rating);
+    // A grammar card's sentences are kept as drill answers too, which Read & Listen's rotation and the Know it suggestion count. Never the rating.
+    if (!redo && drill?.step.group === 'grammar' && skill.asked.length) {
+      const point = (drill.step as GrammarStep).point;
+      const results = skill.asked.map((a) => a.right);
+      const at = new Date();
+      void reviewWrites.add(async () => {
+        for (const a of cardAnswers(point, String(cur.id), studyDayKey(at, H), results, at, await repo.listGrammarAnswers())) await repo.addGrammarAnswer(a);
+      }).catch(() => undefined); // Practice's record only: the card's own answer is written apart from it.
+    }
     else skill.redone(String(cur.id), rating);
     // A reason is kept with Again only; a missed sense with whichever rating was pressed (senseMarks.ts). Neither reaches the scheduler.
     // With a sense marked and no reason chosen, the marks are the reason, for a button and a swipe alike.

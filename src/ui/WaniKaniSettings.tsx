@@ -232,6 +232,9 @@ export function WaniKaniSettings({ wanikani, decks }: {
               {prefs.production && !wanikani.productionDeck ? (
                 <Help>Choose the deck production cards go in. They're Omnilanguage notes with only the Reverse card.</Help>
               ) : null}
+              {prefs.production && wanikani.production.skipped?.length ? (
+                <Help>{`No card was made for ${wanikani.production.skipped.join(', ')}, because a note with the same Entry is already in that deck.`}</Help>
+              ) : null}
               {prefs.production && wanikani.production.waiting ? (
                 <Help>{`${wanikani.production.waiting} more ${wanikani.production.waiting === 1 ? 'word is' : 'words are'} waiting. Franki makes ${PRODUCTION_BATCH} at a time, each time it checks WaniKani.`}</Help>
               ) : null}

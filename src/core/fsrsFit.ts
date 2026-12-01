@@ -33,6 +33,19 @@ export interface OptimizeResult {
 
 export interface ApplyResult { preset: string; decks_sharing_it: string[]; cards_rescheduled: number }
 
+/**
+ * New weights the server's monthly check found (`auto_optimize` in server/mcp/franki_mcp/fsrs.py): an
+ * Optimize result whose new weights fit the history better than the current ones, waiting to be applied
+ * or declined. `found_at` is seconds since 1970.
+ */
+export interface FsrsProposal extends OptimizeResult { found_at: number }
+
+/** A preset's last change of weights, by Apply here, the MCP or going back: before, after, and when (seconds since 1970). */
+export interface FsrsChange { previous: number[]; params: number[]; at: number }
+
+/** What the server keeps for a preset: new weights waiting, and its last change. */
+export interface FsrsAuto { ready?: FsrsProposal; last?: FsrsChange }
+
 /** Anki suggests about this many reviews before optimizing; with fewer it often keeps the defaults. */
 export const SUGGESTED_REVIEWS = 1000;
 
@@ -57,3 +70,69 @@ export function nothingToApply(r: OptimizeResult): string | undefined {
     ? `Anki kept the current weights: ${n} reviews are too few to do better. Anki suggests about ${SUGGESTED_REVIEWS.toLocaleString('en-US')}.`
     : `Anki kept the current weights: with ${n} reviews it couldn't find better ones.`;
 }
+
+const isWeights = (v: unknown): v is number[] => Array.isArray(v) && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+const isFit = (v: unknown): v is Fit => v !== null && typeof v === 'object' && Number.isFinite((v as Fit).log_loss) && Number.isFinite((v as Fit).rmse);
+const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function proposalOf(v: unknown, presetId: number): FsrsProposal | undefined {
+  if (!isObject(v)) return undefined;
+  const { preset, decks_sharing_it: decks, reviews_used: reviews, current_params: current, new_params: next, current_fit: was, new_fit: now, found_at: found } = v;
+  if (typeof preset !== 'string' || !Array.isArray(decks) || !decks.every((d) => typeof d === 'string') || decks.length === 0) return undefined;
+  if (typeof reviews !== 'number' || typeof found !== 'number' || !isWeights(current) || !isWeights(next) || next.length === 0 || !isFit(was) || !isFit(now)) return undefined;
+  return { preset, preset_id: presetId, decks_sharing_it: decks, reviews_used: reviews, current_params: current, new_params: next, changed: true, current_fit: was, new_fit: now, found_at: found };
+}
+
+function changeOf(v: unknown): FsrsChange | undefined {
+  if (!isObject(v) || !isWeights(v.previous) || !isWeights(v.params) || typeof v.at !== 'number') return undefined;
+  return { previous: v.previous, params: v.params, at: v.at };
+}
+
+/** What the server keeps for each preset, by preset id, from the config value's JSON; anything that isn't an entry is dropped. */
+export function parseFsrsAuto(text: string | null | undefined): Map<number, FsrsAuto> {
+  const out = new Map<number, FsrsAuto>();
+  if (!text) return out;
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch { return out; }
+  if (!isObject(parsed)) return out;
+  for (const [key, v] of Object.entries(parsed)) {
+    const id = Number(key);
+    if (!Number.isSafeInteger(id) || !isObject(v)) continue;
+    const ready = proposalOf(v.ready, id);
+    const last = changeOf(v.last);
+    if (ready || last) out.set(id, { ...(ready ? { ready } : {}), ...(last ? { last } : {}) });
+  }
+  return out;
+}
+
+/** Whether two sets are the same weights, to the four places the server keeps (Anki stores 32-bit floats, so 0.4 reads back as 0.4000000059). */
+export const sameWeights = (a: number[], b: number[]) => a.length === b.length && a.every((w, i) => Math.round(w * 1e4) === Math.round(b[i] * 1e4));
+
+/**
+ * The new weights still worth showing: for a preset this phone has, worked out against the weights it has
+ * now. A preset optimized in Anki since has moved on, and the server drops its entry at its next look.
+ */
+export function proposalsReady(auto: ReadonlyMap<number, FsrsAuto>, weights: ReadonlyMap<number, number[]>): FsrsProposal[] {
+  return [...auto.values()].flatMap((a) => {
+    const now = a.ready ? weights.get(a.ready.preset_id) : undefined;
+    return a.ready && now && sameWeights(now, a.ready.current_params) ? [a.ready] : [];
+  }).sort((a, b) => a.preset.localeCompare(b.preset));
+}
+
+/** A preset's last change, when its weights are still the ones that change left: what going back undoes. */
+export function changeToGoBackFrom(auto: FsrsAuto | undefined, weights: number[]): FsrsChange | undefined {
+  return auto?.last && sameWeights(weights, auto.last.params) ? auto.last : undefined;
+}
+
+/** The decks a notice is about, by their own names: up to two, then how many more. */
+export function decksPhrase(names: string[]): string {
+  if (names.length <= 2) return names.join(' and ');
+  const more = names.length - 2;
+  return `${names[0]}, ${names[1]} and ${more} more ${more === 1 ? 'deck' : 'decks'}`;
+}
+
+/** A set of weights written out, as Anki's deck options show them. */
+export const weightsText = (weights: number[]) => (weights.length === 0 ? "Anki's defaults" : weights.map((w) => String(Math.round(w * 1e4) / 1e4)).join(', '));
+
+/** A time the server gave (seconds since 1970) as a date. */
+export const serverDate = (seconds: number) => new Date(seconds * 1000);

@@ -1,0 +1,99 @@
+import type { Language } from '../reader/api';
+import { GRAMMAR_POINTS, grammarPoint } from '../core/grammar';
+import { CATEGORY_LABELS, FRAME_PATTERNS, KEEP_FILLERS, MIN_FILLERS, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, framesIn, type FrameFiller, type FrameQuestion } from './frames';
+import { pickOther } from './random';
+
+/**
+ * A grammar point as a card in Review: the frames whose pattern names the point (`FramePattern.point`), asked a few
+ * at a time with the learner's own words in the slot, so every showing is new short sentences to say and never a gap
+ * to fill. The card's first showing opens with the point's lesson (its explanation from the catalog, and examples
+ * made here from the same frames). The plain sentences come first; the negative and past ones (`later`) join once
+ * the card has settled. Like every drill, nothing here rates or schedules: the learner's tap on the card is the rating.
+ */
+
+/** How many sentences a grammar card asks each time it comes up. */
+export const GRAMMAR_QUESTIONS = 4;
+
+/** How many examples a point's lesson shows. */
+export const LESSON_EXAMPLES = 3;
+
+/** A point's frames in a language, by frame id: the plain ones, and the ones that join later. */
+export interface PointFrames { point: string; title: string; base: string[]; later: string[] }
+
+/** The grammar point a language's pattern for `frameId` is practice for, if any. */
+export const framePoint = (language: Language, frameId: string): string | undefined => FRAME_PATTERNS[language]?.[frameId]?.point;
+
+/**
+ * The points a language has cards for, in the order they're learned (the catalog's `level`): each point some pattern
+ * names and that has a plain sentence to start with. A point the catalog doesn't have is left out.
+ */
+export function pointFrames(language: Language): PointFrames[] {
+  const by = new Map<string, PointFrames>();
+  for (const saying of framesIn(language)) {
+    const id = saying.pattern.point;
+    const point = id ? grammarPoint(id) : undefined;
+    if (!id || !point || point.language !== language) continue;
+    const found = by.get(id) ?? { point: id, title: point.name, base: [], later: [] };
+    (saying.pattern.later ? found.later : found.base).push(saying.frame.id);
+    by.set(id, found);
+  }
+  const level = (id: string) => GRAMMAR_POINTS.find((p) => p.id === id)?.level ?? Number.MAX_SAFE_INTEGER;
+  return [...by.values()].filter((p) => p.base.length > 0).sort((a, b) => level(a.point) - level(b.point));
+}
+
+/** The frames a point's card asks: the plain ones, with the later ones once `later` is set. */
+export function framesOfPoint(language: Language, point: string, later: boolean): string[] {
+  const found = pointFrames(language).find((p) => p.point === point);
+  return found ? [...found.base, ...(later ? found.later : [])] : [];
+}
+
+/** The frames of `ids` that have a word to ask with. */
+const usable = (language: Language, ids: readonly string[], fillers: readonly FrameFiller[]): string[] =>
+  ids.filter((id) => { const saying = frameSaying(language, id); return !!saying && fillersFor(fillers, saying).length > 0; });
+
+/**
+ * How many different sentences a point's plain frames can make with `fillers`, and the kinds of word they take:
+ * what a card is released on (`MIN_FILLERS`) and kept running on (`KEEP_FILLERS`).
+ */
+export function pointSentences(language: Language, point: string, fillers: readonly FrameFiller[]): { have: number; words: string } {
+  const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
+  const have = sayings.reduce((n, saying) => n + fillersFor(fillers, saying).length, 0);
+  const kinds = [...new Set(sayings.flatMap((s) => s.slot))].map((c) => CATEGORY_LABELS[c]);
+  return { have, words: `${kinds.join(' or ')} words` };
+}
+
+/** What a point's card still waits for, said for a person, or undefined when it has enough: a waiting card needs more than a running one, as a frames card does. */
+export function pointMissing(language: Language, point: string, fillers: readonly FrameFiller[], running: boolean): string | undefined {
+  const { have, words } = pointSentences(language, point, fillers);
+  return have < (running ? KEEP_FILLERS : MIN_FILLERS) ? `${MIN_FILLERS - have} more ${words}` : undefined;
+}
+
+/**
+ * A question for a point's card: one of its frames that has a word, not the frame asked just before while there is
+ * another, with a word that fits. Undefined when no frame has a word.
+ */
+export function drawPointQuestion(language: Language, point: string, fillers: readonly FrameFiller[], later: boolean, previous?: FrameQuestion, random: () => number = Math.random): FrameQuestion | undefined {
+  const ids = usable(language, framesOfPoint(language, point, later), fillers);
+  if (!ids.length) return undefined;
+  const last = previous ? ids.indexOf(previous.frame) : -1;
+  const frame = ids[pickOther(ids.length, ids.length > 1 && last >= 0 ? last : undefined, random)];
+  return drawFrameQuestion(language, frame, fillers, previous, random);
+}
+
+/**
+ * The lesson's examples: up to `LESSON_EXAMPLES` sentences from the point's plain frames, each a different sentence,
+ * going round the frames so every pattern is shown where there are words for it.
+ */
+export function lessonExamples(language: Language, point: string, fillers: readonly FrameFiller[], random: () => number = Math.random): FrameQuestion[] {
+  const ids = usable(language, framesOfPoint(language, point, false), fillers);
+  const out: FrameQuestion[] = [];
+  const seen = new Set<string>();
+  // A few tries past the count: a draw can repeat a sentence when a frame has one word.
+  for (let i = 0; ids.length && out.length < LESSON_EXAMPLES && i < LESSON_EXAMPLES * 4; i++) {
+    const q = drawFrameQuestion(language, ids[i % ids.length], fillers, out[out.length - 1], random);
+    if (!q || seen.has(frameQuestionKey(q))) continue;
+    seen.add(frameQuestionKey(q));
+    out.push(q);
+  }
+  return out;
+}

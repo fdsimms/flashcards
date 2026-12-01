@@ -3,17 +3,17 @@
 // Franki already records. Reviews come first, then a running cram's step in the language; when they'd
 // fill the time, new words wait. Then new words, one thing to take in (a text, a video or podcast, or a
 // Your words lesson) and one thing to produce (a drill from what's been missed, a Situations scene or a
-// journal entry), rotating day by day so the same kind doesn't come up every time, and last the grammar
-// points due. A cram's step and grammar due are due like reviews, so the time set never leaves them out.
-// It took the place of Daily extras, the cram's own card and the grammar strip on Today (30 November
+// journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
+// like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
+// (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
 // 2026). Pure, so it's tested; it never moves a card's schedule.
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
 
-export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'listen' | 'drill' | 'speak' | 'write' | 'grammar';
+export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'listen' | 'drill' | 'speak' | 'write';
 /** The kinds the learner can leave out (Today's plan settings); reviews and new words are always offered. */
 export type ChoiceKind = Exclude<PlanKind, 'reviews' | 'new'>;
-export const CHOICE_KINDS: readonly ChoiceKind[] = ['cram', 'read', 'watch', 'listen', 'drill', 'speak', 'write', 'grammar'];
+export const CHOICE_KINDS: readonly ChoiceKind[] = ['cram', 'read', 'watch', 'listen', 'drill', 'speak', 'write'];
 const TAKE_IN: readonly ChoiceKind[] = ['read', 'watch', 'listen'];
 const PRODUCE: readonly ChoiceKind[] = ['drill', 'speak', 'write'];
 
@@ -32,15 +32,13 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
   on: true,
   minutes: 30,
   language: 'auto',
-  kinds: { cram: true, read: true, watch: true, listen: true, drill: true, speak: true, write: true, grammar: true },
+  kinds: { cram: true, read: true, watch: true, listen: true, drill: true, speak: true, write: true },
 };
 
 /** About how long things take, for sizing the day: a new card's first answers take longer than a review. */
 export const SECONDS_PER_NEW = 20;
 export const DEFAULT_SECONDS_PER_REVIEW = 8;
 const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write', number> = { cram: 5, drill: 3, speak: 8, write: 8 };
-/** A grammar point due takes about a minute: a few questions on it. */
-const MINUTES_PER_POINT = 1;
 /** Less time left than this, and nothing more is added. */
 const ROOM_TO_TAKE_IN = 5;
 const ROOM_TO_PRODUCE = 3;
@@ -72,8 +70,6 @@ export interface PlanOffer {
   write?: boolean;
   /** A running cram in the language (or one whose day is over, until it's finished): its step is an item. */
   cram?: { id: string; name: string };
-  /** The grammar points due today in the language (Practice, Grammar). */
-  grammar?: { points: number };
 }
 
 /** The day's plan as kept for the study day, so the list holds still once made. */
@@ -119,16 +115,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * to produce if there's room. `dayNumber` is the study day counted from any fixed day, for the turns.
  */
 export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem[] {
-  const items = fillDay(prefs, offer, dayNumber);
-  // Due today like reviews, so the time set doesn't leave it out.
-  if (offer.grammar && offer.grammar.points > 0 && prefs.kinds.grammar) {
-    items.push({ kind: 'grammar', title: 'Grammar due', detail: plural(offer.grammar.points, 'point', 'points'), minutes: offer.grammar.points * MINUTES_PER_POINT });
-  }
-  return items;
-}
-
-/** Everything but grammar due: reviews, a cram's step, then what fits in the time left. */
-function fillDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem[] {
   const items: PlanItem[] = [];
   let left = prefs.minutes;
   if (offer.due > 0) {
