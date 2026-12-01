@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-native';
 import { cardsFor, setCardStates, type NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded, saveNoteRecorded, type RecordedChange } from '../anki/changeUndo';
-import { cardStateOf, FLAG_NAMES, type CardState } from '../core/cardState';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { runningCramTags, type Cram } from '../core/cram';
 import { omnilanguageFieldNames } from '../import/models';
@@ -12,7 +11,7 @@ import { untiered } from '../core/deckTree';
 import { failureText, NOT_IN_ANKI } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import { isOmnilanguage } from '../core/cards';
-import { clearFormatting, formattedRuns, hasFormatting, toggleMark, type Mark, type Selection } from '../core/formatting';
+import { clearFormatting, hasFormatting, toggleMark, type Mark, type Selection } from '../core/formatting';
 import { applyTagSuggestion, canAddAnother, clozeChoices, nextNoteFields, typedTag, wrapCloze } from '../core/noteDrafting';
 import { suggestTags, tagCounts } from '../core/priority';
 import { addDraftChanged, asEdited, checksDuplicate, deleteNoteWarning, duplicateOf, editTextToField, fieldToEditText, notesStillThere, parseTags, startNoteFor } from '../core/noteEditing';
@@ -32,6 +31,7 @@ import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { cramsNow, loadCrams } from './useCrams';
 import { WordChoiceCard } from './WordChoice';
+import { CardStates, Preview, type CardRow } from './NoteEditorParts';
 
 const OMNI_CARD_NAMES: Record<string, string> = { forward: 'Front', reverse: 'Reverse', audio: 'Audio' };
 const MARK_LABELS: Record<Mark, string> = { b: 'Bold', i: 'Italic', u: 'Underline' };
@@ -496,52 +496,5 @@ export function NoteEditor(props: {
         </View>
       )}
     </Screen>
-  );
-}
-
-type CardRow = import('../core/types').Card;
-
-/**
- * The note's cards that are suspended, buried or flagged (set while studying, or in Anki), each
- * with the button that undoes it. Shows nothing when none is.
- */
-function CardStates({ cards, nameOf, dayStartsAtHour, flagLabels, onChange }: {
-  cards: CardRow[]; nameOf: (kind: string) => string; dayStartsAtHour: number; flagLabels: Record<string, string> | undefined;
-  onChange: (card: CardRow, change: (s: CardState) => CardState) => Promise<void>;
-}) {
-  const c = useTheme();
-  const now = new Date();
-  const marked = cards.map((card) => ({ card, s: cardStateOf(card, now, dayStartsAtHour) })).filter(({ s }) => s.suspended || s.buried || s.flag);
-  if (!marked.length) return null;
-  return (
-    <Card>
-      <Text style={{ ...type.headline, color: c.text }}>Cards</Text>
-      {marked.map(({ card, s }) => (
-        <View key={card.id} style={{ gap: space.s }}>
-          <Text style={{ ...type.body, color: c.text }}>
-            {nameOf(card.kind)}: {[s.suspended && 'suspended', s.buried && 'buried until tomorrow', s.flag && `flagged ${flagLabels?.[String(s.flag)] ?? FLAG_NAMES[s.flag].toLowerCase()}`].filter(Boolean).join(', ')}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            {s.suspended ? <Button label="Unsuspend" variant="secondary" onPress={() => onChange(card, (x) => ({ ...x, suspended: false }))} /> : null}
-            {s.buried ? <Button label="Unbury" variant="secondary" onPress={() => onChange(card, (x) => ({ ...x, buried: false }))} /> : null}
-            {s.flag ? <Button label="Remove flag" variant="secondary" onPress={() => onChange(card, (x) => ({ ...x, flag: 0 }))} /> : null}
-          </View>
-        </View>
-      ))}
-    </Card>
-  );
-}
-
-/** How a field with formatting will read on the card. */
-function Preview({ text }: { text: string }) {
-  const c = useTheme();
-  return (
-    <Text accessibilityLabel="Shows as" style={{ ...type.subhead, color: c.textSecondary }}>
-      {formattedRuns(text).map((r, i) => (
-        <Text key={i} style={{ fontWeight: r.bold ? '700' : undefined, fontStyle: r.italic ? 'italic' : undefined, textDecorationLine: r.underline ? 'underline' : undefined }}>
-          {r.text}
-        </Text>
-      ))}
-    </Text>
   );
 }

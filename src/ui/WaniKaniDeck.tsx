@@ -4,7 +4,7 @@ import type { WaniKaniProblem } from '../wanikani/api';
 import { offlineText } from '../wanikani/offline';
 import { droppedLine } from '../wanikani/prefs';
 import { levelLine, stagesLabel } from '../wanikani/stats';
-import { DeckRowView } from './DeckList';
+import { DeckRowView } from './DeckRowView';
 import { Group, SwipeAction, SwipeToReveal } from './kit';
 import { StageBar } from './WaniKaniStageBar';
 import type { WaniKaniState } from './useWaniKani';
