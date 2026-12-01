@@ -691,6 +691,72 @@
    "inflect": "gerund"
   },
   {
+   "id": "used-to",
+   "theme": "grammar",
+   "english": "I used to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "would",
+   "theme": "grammar",
+   "english": "I would {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "want-you-to",
+   "theme": "grammar",
+   "english": "I want you to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "he-has",
+   "theme": "grammar",
+   "english": "He has already {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "ever",
+   "theme": "grammar",
+   "english": "Have you ever {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "or-not",
+   "theme": "grammar",
+   "english": "Is it {} or not?",
+   "slot": [
+    "quality"
+   ],
+   "kind": "question"
+  },
+  {
    "id": "by-mistake",
    "theme": "grammar",
    "english": "I've {} by mistake.",
@@ -791,11 +857,14 @@
    },
    "is-it": {
     "text": "_ไหม",
-    "roman": "_ mǎi"
+    "roman": "_ mǎi",
+    "point": "th.yes_no"
    },
    "not-anymore": {
     "text": "ไม่_แล้ว",
-    "roman": "mâi _ láaeo"
+    "roman": "mâi _ láaeo",
+    "point": "th.already",
+    "later": true
    },
    "visit": {
     "text": "ไปหา_",
@@ -835,11 +904,14 @@
    },
    "going-to": {
     "text": "จะ_",
-    "roman": "jà _"
+    "roman": "jà _",
+    "point": "th.future"
    },
    "planning": {
     "text": "ว่าจะ_",
-    "roman": "wâa jà _"
+    "roman": "wâa jà _",
+    "point": "th.future",
+    "later": true
    },
    "can": {
     "text": "_ได้",
@@ -847,11 +919,14 @@
    },
    "need-to": {
     "text": "ต้อง_",
-    "roman": "dtâwng _"
+    "roman": "dtâwng _",
+    "point": "th.must"
    },
    "might": {
     "text": "อาจจะ_",
-    "roman": "àat jà _"
+    "roman": "àat jà _",
+    "point": "th.future",
+    "later": true
    },
    "also": {
     "text": "_เหมือนกัน",
@@ -863,7 +938,8 @@
    },
    "right-now": {
     "text": "กำลัง_อยู่",
-    "roman": "gam-lang _ yùu"
+    "roman": "gam-lang _ yùu",
+    "point": "th.ongoing"
    },
    "still": {
     "text": "ยัง_อยู่",
@@ -871,15 +947,18 @@
    },
    "more": {
     "text": "_กว่า",
-    "roman": "_ gwàa"
+    "roman": "_ gwàa",
+    "point": "th.comparison"
    },
    "most": {
     "text": "_ที่สุด",
-    "roman": "_ thîi-sùt"
+    "roman": "_ thîi-sùt",
+    "point": "th.superlative"
    },
    "before": {
     "text": "เคย_",
-    "roman": "khəəi _"
+    "roman": "khəəi _",
+    "point": "th.ever"
    },
    "want-to": {
     "text": "อยาก_",
@@ -896,6 +975,22 @@
    "add-too": {
     "text": "ขอ_ด้วย",
     "roman": "khǎaw _ dûai"
+   },
+   "have-done": {
+    "text": "_แล้ว",
+    "roman": "_ láaeo",
+    "point": "th.already"
+   },
+   "ever": {
+    "text": "เคย_ไหม",
+    "roman": "khəəi _ mǎi",
+    "point": "th.ever",
+    "later": true
+   },
+   "or-not": {
+    "text": "_หรือเปล่า",
+    "roman": "_ rǔue-plàao",
+    "point": "th.yes_no"
    }
   },
   "ja": {
@@ -1198,12 +1293,50 @@
     "text": "Quiero _"
    },
    "should": {
-    "text": "Deberías _"
+    "text": "Deberías _",
+    "point": "es.conditional"
+   },
+   "have-done": {
+    "text": "Ya _",
+    "form": "preterite · yo",
+    "point": "es.preterite"
+   },
+   "didnt-yesterday": {
+    "text": "Ayer no _",
+    "form": "preterite · yo",
+    "point": "es.preterite"
+   },
+   "used-to": {
+    "text": "Antes _",
+    "form": "imperfect · yo",
+    "point": "es.imperfect"
+   },
+   "will-do": {
+    "text": "_",
+    "form": "future · yo",
+    "point": "es.future"
+   },
+   "wont": {
+    "text": "No _",
+    "form": "future · yo",
+    "point": "es.future",
+    "later": true
+   },
+   "would": {
+    "text": "_",
+    "form": "conditional · yo",
+    "point": "es.conditional"
+   },
+   "want-you-to": {
+    "text": "Quiero que _",
+    "form": "present subjunctive · tú",
+    "point": "es.present_subjunctive"
    }
   },
   "fr": {
    "going-to": {
-    "text": "Je vais _"
+    "text": "Je vais _",
+    "point": "fr.near_future"
    },
    "planning": {
     "text": "Je compte _"
@@ -1221,30 +1354,42 @@
     "text": "Je viens de _"
    },
    "want-to": {
-    "text": "Je voudrais _"
+    "text": "Je voudrais _",
+    "point": "fr.conditional"
    },
    "should": {
-    "text": "Tu devrais _"
+    "text": "Tu devrais _",
+    "point": "fr.conditional"
    }
   },
   "de": {
    "going-to": {
-    "text": "Ich werde _"
+    "text": "Ich werde _",
+    "point": "de.future"
    },
    "can": {
-    "text": "Ich kann _"
+    "text": "Ich kann _",
+    "point": "de.modals"
    },
    "need-to": {
-    "text": "Ich muss _"
+    "text": "Ich muss _",
+    "point": "de.modals"
    },
    "might": {
-    "text": "Ich könnte _"
+    "text": "Ich könnte _",
+    "point": "de.subjunctive"
    },
    "want-to": {
-    "text": "Ich möchte _"
+    "text": "Ich möchte _",
+    "point": "de.modals"
    },
    "should": {
-    "text": "Du solltest _"
+    "text": "Du solltest _",
+    "point": "de.modals"
+   },
+   "would": {
+    "text": "Ich würde _",
+    "point": "de.subjunctive"
    }
   },
   "pl": {
@@ -1252,18 +1397,27 @@
     "text": "Zamierzam _"
    },
    "can": {
-    "text": "Mogę _"
+    "text": "Mogę _",
+    "point": "pl.modals"
    },
    "need-to": {
-    "text": "Muszę _"
+    "text": "Muszę _",
+    "point": "pl.modals"
    },
    "want-to": {
-    "text": "Chcę _"
+    "text": "Chcę _",
+    "point": "pl.modals"
+   },
+   "he-has": {
+    "text": "On już _",
+    "form": "past · on",
+    "point": "pl.past"
    }
   },
   "nb": {
    "going-to": {
-    "text": "Jeg skal _"
+    "text": "Jeg skal _",
+    "point": "nb.future"
    },
    "can": {
     "text": "Jeg kan _"

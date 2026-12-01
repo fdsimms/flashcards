@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
 import { answerParams, isGrammarNote } from '../../src/core/skillTag';
 import type { DeckParams } from '../../src/core/types';
-import { frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
+import { FRAME_PATTERNS, builtinFormLabels, frameSaying, frameView, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
   coverable, drawRound, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
@@ -38,8 +38,8 @@ describe('the grammar points a language has cards for', () => {
       for (const id of [...p.base, ...p.later]) expect(frameSaying('ja', id)?.pattern.point, id).toBe(p.point);
     }
     expect(points.find((p) => p.point === 'ja.tai')).toMatchObject({ base: ['want-to'], later: ['not-want-to', 'wanted-to'] });
-    // A language whose patterns name no point has none.
-    expect(pointFrames('th')).toEqual([]);
+    // A language with no patterns of the app's has none.
+    expect(pointFrames('ru')).toEqual([]);
     expect(framePoint('ja', 'want-to')).toBe('ja.tai');
     expect(framePoint('ja', 'go-to')).toBeUndefined();
   });
@@ -49,7 +49,7 @@ describe('the grammar points a language has cards for', () => {
     expect(ja.map((s) => s.id)).toEqual(['grammar-ja.masu', 'grammar-ja.past', 'grammar-ja.te_kudasai', 'grammar-ja.tai', 'grammar-ja.te_iru', 'grammar-ja.volitional', 'grammar-ja.te_shimau']);
     expect(ja.every((s) => stepWaits(s, 'ja'))).toBe(true);
     expect(skillGroups('ja').find((g) => g.id === 'grammar')).toMatchObject({ title: 'Grammar', count: 7 });
-    expect(skillGroups('th').some((g) => g.id === 'grammar')).toBe(false);
+    expect(skillGroups('ru').some((g) => g.id === 'grammar')).toBe(false);
     const drafts = skillDrafts('ja', 'Japanese', ['grammar']);
     expect(drafts.map((d) => d.tags[1])).toEqual(ja.map((s) => `skill::drill::${s.id}`));
     expect(drafts.every((d) => d.suspended)).toBe(true);
@@ -65,6 +65,55 @@ describe('the grammar points a language has cards for', () => {
     expect(written).toContain('skill::drill::frames-ja-go-to');
     // The step is still there, so a card written before is still read as that frame's.
     expect(FRAMES_STEPS.some((s) => s.id === 'frames-ja-want-to')).toBe(true);
+  });
+});
+
+describe('every language with patterns of its own', () => {
+  const word = (text: string, meaning: string, cat: 'action' | 'quality', forms?: FrameFiller['forms']): FrameFiller => ({ id: text, text, roman: `r-${text}`, meaning, categories: [cat], ...(forms ? { forms } : {}) });
+  const said = (language: Parameters<typeof frameView>[0], frame: string, filler: FrameFiller) => { const v = frameView(language, { frame, filler }, 'khrap')!; return [v.english, v.text]; };
+
+  it('has its points in the order they are learned', () => {
+    const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
+    expect(points('th')).toEqual(['th.yes_no', 'th.ongoing', 'th.future', 'th.already', 'th.must', 'th.ever', 'th.comparison', 'th.superlative']);
+    expect(points('es')).toEqual(['es.preterite', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive']);
+    expect(points('de')).toEqual(['de.modals', 'de.future', 'de.subjunctive']);
+    expect(points('fr')).toEqual(['fr.near_future', 'fr.conditional']);
+    expect(points('pl')).toEqual(['pl.past', 'pl.modals']);
+    expect(points('nb')).toEqual(['nb.future']);
+  });
+
+  it('names only points of its own language, and asks only for forms its notes have', () => {
+    // The lines a verb note's Forms field has in each language that conjugates here (server/mcp forms.py's tables; its tests hold the patterns to them too).
+    const LINES: Record<string, string[]> = {
+      es: ['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'].flatMap((g) => ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos'].map((p) => `${g} · ${p}`)),
+      pl: [...['ja', 'ty', 'on', 'my', 'wy', 'oni'].map((p) => `present · ${p}`), ...['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one'].map((p) => `past · ${p}`)],
+    };
+    for (const [language, labels] of Object.entries(builtinFormLabels())) {
+      if (language === 'ja') continue;
+      expect(Object.keys(LINES), language).toContain(language);
+      for (const label of labels) expect(LINES[language], `${language} ${label}`).toContain(label);
+    }
+    for (const [language, patterns] of Object.entries(FRAME_PATTERNS)) for (const [id, p] of Object.entries(patterns ?? {})) {
+      if (!p.point) { expect(p.later, `${language} ${id}`).toBeUndefined(); continue; }
+      expect(grammarPoint(p.point)?.language, `${language} ${id}`).toBe(language);
+    }
+  });
+
+  it('reads as short sentences', () => {
+    const eat = word('กิน', 'to eat', 'action');
+    expect(said('th', 'have-done', eat)).toEqual(["I've already eaten.", 'กินแล้วครับ']);
+    expect(said('th', 'ever', eat)).toEqual(['Have you ever eaten?', 'เคยกินไหมครับ']);
+    expect(said('th', 'or-not', word('เผ็ด', 'spicy', 'quality'))).toEqual(['Is it spicy or not?', 'เผ็ดหรือเปล่าครับ']);
+    const comer = word('comer', 'to eat', 'action', { 'preterite · yo': { text: 'comí' }, 'imperfect · yo': { text: 'comía' }, 'future · yo': { text: 'comeré' }, 'conditional · yo': { text: 'comería' }, 'present subjunctive · tú': { text: 'comas' } });
+    expect(said('es', 'have-done', comer)).toEqual(["I've already eaten.", 'Ya comí']);
+    expect(said('es', 'didnt-yesterday', comer)).toEqual(["I didn't eat yesterday.", 'Ayer no comí']);
+    expect(said('es', 'used-to', comer)).toEqual(['I used to eat.', 'Antes comía']);
+    expect(said('es', 'will-do', comer)).toEqual(["I'll eat.", 'comeré']);
+    expect(said('es', 'wont', comer)).toEqual(["I won't eat.", 'No comeré']);
+    expect(said('es', 'would', comer)).toEqual(['I would eat.', 'comería']);
+    expect(said('es', 'want-you-to', comer)).toEqual(['I want you to eat.', 'Quiero que comas']);
+    expect(said('de', 'would', word('kommen', 'to come', 'action'))).toEqual(['I would come.', 'Ich würde kommen']);
+    expect(said('pl', 'he-has', word('jeść', 'to eat', 'action', { 'past · on': { text: 'jadł' } }))).toEqual(['He has already eaten.', 'On już jadł']);
   });
 });
 

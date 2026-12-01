@@ -28,6 +28,25 @@ def test_the_catalog_is_the_apps_frames():
     assert "person" in frames.CATEGORIES and "none" not in frames.CATEGORIES
 
 
+def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
+    """A grammar point's sentences in Spanish and Polish take a form of the verb from its Forms field (`form`, "preterite · yo"): each
+    is a line the forms tables write, or no word would ever fit the pattern and its card would wait for good."""
+    from franki_mcp import forms
+
+    names = {"es": "spanish", "pl": "polish", "ru": "russian", "de": "german", "el": "greek"}
+    checked = 0
+    for language, patterns in frames.CATALOG["patterns"].items():
+        if language == "ja":
+            continue  # its labels are the catalog's own list, checked where a frame is added
+        for fid, p in patterns.items():
+            if "form" not in p:
+                continue
+            lines = {f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].tables for r in t.rows}
+            assert p["form"] in lines, f"{language} {fid}: {p['form']}"
+            checked += 1
+    assert checked
+
+
 def test_a_language_is_found_from_its_code_or_name():
     assert frames.language_code("th") == frames.language_code(" Thai ") == "th"
     assert frames.language_code("japanese") == "ja"

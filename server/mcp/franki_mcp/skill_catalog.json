@@ -87,6 +87,9 @@
   "frames-th-should",
   "frames-th-please-do",
   "frames-th-add-too",
+  "frames-th-have-done",
+  "frames-th-ever",
+  "frames-th-or-not",
   "frames-ja-go-to",
   "frames-ja-where-is",
   "frames-ja-do-you-have",
@@ -141,6 +144,13 @@
   "frames-es-need-to",
   "frames-es-want-to",
   "frames-es-should",
+  "frames-es-will-do",
+  "frames-es-wont",
+  "frames-es-have-done",
+  "frames-es-didnt-yesterday",
+  "frames-es-used-to",
+  "frames-es-would",
+  "frames-es-want-you-to",
   "frames-fr-just",
   "frames-fr-going-to",
   "frames-fr-planning",
@@ -155,22 +165,45 @@
   "frames-de-might",
   "frames-de-want-to",
   "frames-de-should",
+  "frames-de-would",
   "frames-pl-planning",
   "frames-pl-can",
   "frames-pl-need-to",
   "frames-pl-want-to",
+  "frames-pl-he-has",
   "frames-nb-going-to",
   "frames-nb-can",
   "frames-nb-need-to",
   "frames-nb-want-to",
   "frames-nb-should",
+  "grammar-th.yes_no",
+  "grammar-th.ongoing",
+  "grammar-th.future",
+  "grammar-th.already",
+  "grammar-th.must",
+  "grammar-th.ever",
+  "grammar-th.comparison",
+  "grammar-th.superlative",
   "grammar-ja.masu",
   "grammar-ja.past",
   "grammar-ja.te_kudasai",
   "grammar-ja.tai",
   "grammar-ja.te_iru",
   "grammar-ja.volitional",
-  "grammar-ja.te_shimau"
+  "grammar-ja.te_shimau",
+  "grammar-es.preterite",
+  "grammar-es.imperfect",
+  "grammar-es.future",
+  "grammar-es.conditional",
+  "grammar-es.present_subjunctive",
+  "grammar-fr.near_future",
+  "grammar-fr.conditional",
+  "grammar-de.modals",
+  "grammar-de.future",
+  "grammar-de.subjunctive",
+  "grammar-pl.past",
+  "grammar-pl.modals",
+  "grammar-nb.future"
  ],
  "setAsideTags": [
   "skill::stopped",
@@ -2777,6 +2810,93 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Thai · Grammar: ไหม, หรือเปล่า (yes or no questions)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___ไหม</b> (___ mǎi)</div><div><b>___หรือเปล่า</b> (___ rǔue-plàao)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.yes_no",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: กำลัง (in the middle of)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>กำลัง___อยู่</b> (gam-lang ___ yùu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.ongoing",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: จะ (will)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>จะ___</b> (jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.future",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: แล้ว (already, now)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___แล้ว</b> (___ láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.already",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: ต้อง (must, have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>ต้อง___</b> (dtâwng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.must",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: เคย (have ever)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>เคย___</b> (khəəi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.ever",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: กว่า (more than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___กว่า</b> (___ gwàa)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.comparison",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Grammar: ที่สุด (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___ที่สุด</b> (___ thîi-sùt)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-th.superlative",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -5294,6 +5414,63 @@
        ]
       }
      ]
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Grammar: Preterite</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ya ___</b></div><div><b>Ayer no ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.preterite",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Antes ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.imperfect",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.future",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Deberías ___</b></div><div><b>___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.conditional",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Grammar: Present subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Quiero que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-es.present_subjunctive",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -6970,6 +7147,33 @@
        "tags": [
         "skill",
         "skill::drill::contrast-fr-bring",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>French · Grammar: Near future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Je vais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-fr.near_future",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Je voudrais ___</b></div><div><b>Tu devrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-fr.conditional",
         "skill::lang::fr"
        ],
        "suspended": true
@@ -9345,6 +9549,43 @@
        "tags": [
         "skill",
         "skill::drill::contrast-de-since",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>German · Grammar: Modal verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ich kann ___</b></div><div><b>Ich muss ___</b></div><div><b>Ich möchte ___</b></div><div><b>Du solltest ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-de.modals",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-de.future",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Grammar: Subjunctive II</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Ich könnte ___</b></div><div><b>Ich würde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-de.subjunctive",
         "skill::lang::de"
        ],
        "suspended": true
@@ -15066,6 +15307,23 @@
        ]
       }
      ]
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Norwegian · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Jeg skal ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-nb.future",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -18153,6 +18411,33 @@
        "tags": [
         "skill",
         "skill::drill::contrast-pl-because",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "grammar",
+     "title": "Grammar",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>On już ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-pl.past",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Grammar: Want, must, can + infinitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+       "back": "<div><b>Mogę ___</b></div><div><b>Muszę ___</b></div><div><b>Chcę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::grammar-pl.modals",
         "skill::lang::pl"
        ],
        "suspended": true
