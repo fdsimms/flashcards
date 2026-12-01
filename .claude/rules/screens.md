@@ -55,7 +55,7 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 Moved out of `CLAUDE.md`, verbatim.
 
 **Audio plays with the silent switch on** (`setAudioModeAsync({ playsInSilentMode: true })` in
-`src/ui/AppContext.tsx`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
+`src/ui/useSilentSwitchAudio.ts`): iOS otherwise mutes an app's recordings, TTS and WebView audio alike, which made every
 play button look broken. `expo-audio`'s config plugin asks for the microphone only for Record
 yourself (`useSelfRecording`) and an audio lesson's turns (`useLessonTurns`): a take of your own
 voice to play next to a card's, a line's or a lesson's recording, kept in the caches folder until

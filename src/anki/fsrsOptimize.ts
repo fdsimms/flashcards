@@ -7,12 +7,18 @@ export type { ApplyResult, EvaluateResult, Fit, OptimizeResult };
  * FSRS Optimize and Evaluate for a deck's preset, asked of the user's own server, where Anki's own
  * optimizer runs and saves new parameters as Anki's deck options do (server/mcp/franki_mcp/fsrs.py,
  * `POST /franki/fsrs`). The phone signs in with the sync key it already holds (Anki's host key). It syncs
- * first, so the server reads its latest reviews, and again after Apply, to receive what was saved.
+ * first, so the server reads its latest reviews, and again after a change, to receive what was saved.
+ * The server also optimizes each preset once a month by itself and keeps what it finds for the phone to
+ * show (fsrsAuto.ts); nothing changes until Apply.
  */
 
 export type FsrsRequest =
   | { action: 'evaluate' | 'optimize'; deck: string }
-  | { action: 'apply'; deck: string; preset_id: number; params: number[]; reschedule: boolean };
+  | { action: 'apply'; deck: string; preset_id: number; params: number[]; reschedule: boolean }
+  /** Keep current, of new weights the monthly check found: the server drops them. */
+  | { action: 'dismiss'; deck: string; preset_id: number }
+  /** Back to the weights before the preset's last change. */
+  | { action: 'revert'; deck: string; reschedule: boolean };
 
 /** Why the server couldn't do it, worded for the person who asked, to show as it is. */
 export class FsrsRefused extends Refusal {}

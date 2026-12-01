@@ -19,7 +19,7 @@ import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '
 import { COVER_KIND, COVER_TITLE, Cover, CoverRow, SERIES_TITLE, placeholderCover, useCoverTint } from './Cover';
 import { ReadBooksRow } from './ReadBooksRow';
 import { PracticeWordRow } from './PracticeWordPill';
-import { GlossPopover, type Tapped } from './Reader';
+import { GlossPopover, type Tapped } from './GlossPopover';
 import { MakingSteps } from '../MakingCard';
 import { currentStep, textSteps } from '../../reader/making';
 import { SkeletonList } from '../Skeleton';
@@ -323,7 +323,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
 
             <ReadBooksRow api={api} language={shelf.language} onBook={onBook} onAdd={onAddBook} />
 
-            <ReadListenAgain api={api} onPlay={onListenAgain} />
+            <ReadListenAgain api={api} language={shelf.language} onPlay={onListenAgain} />
 
             {readBeforeTexts.length > 0 ? (
               <CoverRow title="Reread" action={{ label: 'See all', accessibilityLabel: 'See all texts read before', onPress: onPast }}>

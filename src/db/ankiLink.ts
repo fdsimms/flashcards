@@ -11,6 +11,8 @@ import { cramsFromConfig, writeAnkiCrams } from '../anki/crams';
 import type { Cram } from '../core/cram';
 import type { UserFrames } from '../tools/userFrames';
 import { setAnkiWeekFocus, weekFocusFromConfig } from '../anki/weekFocus';
+import { fsrsAutoFromConfig } from '../anki/fsrsAuto';
+import type { FsrsAuto } from '../core/fsrsFit';
 import type { WeekFocus } from '../core/week';
 import { NATIVE_OFF, nativeConfigFromValue, setAnkiNativeRecordings, type NativeRecordingsConfig } from '../anki/nativeRecordings';
 import { setAnkiSkillSettings, skillSettingsByName, type SkillSettings } from '../anki/skillSettings';
@@ -152,6 +154,8 @@ export interface AnkiLink {
   ankiWeekFocuses(): Promise<Record<string, WeekFocus> | null>;
   /** Sets, or with null removes, a language's focus for the week in the collection, which a sync carries. False without a collection. Waits for the lock. */
   setAnkiWeekFocus(language: string, focus: WeekFocus | null, now?: Date): Promise<boolean>;
+  /** What the server's monthly FSRS check found and each preset's last change of weights (`src/anki/fsrsAuto.ts`), by preset id; empty without a collection. Read without the lock. */
+  ankiFsrsAuto(): Promise<Map<number, FsrsAuto>>;
   /** Whether words get native speakers' recordings (`src/anki/nativeRecordings.ts`); off without a collection. Read without the lock. */
   ankiNativeRecordings(): Promise<NativeRecordingsConfig>;
   /** Saves that setting in the kept collection; nothing without one. */
@@ -538,6 +542,13 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       if (!keptCollectionFile().exists) return false;
       await lockAnki(() => link.withSyncConnection((c) => setAnkiWeekFocus(c, language, focus, now)));
       return true;
+    },
+
+    async ankiFsrsAuto() {
+      await attach();
+      if (!attached) return new Map();
+      const row = await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.fsrsAuto);
+      return fsrsAutoFromConfig(row?.val);
     },
 
     async ankiNativeRecordings() {

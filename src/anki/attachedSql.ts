@@ -5,6 +5,7 @@ import { AUDIO_VOICES_KEY } from './audioVoices';
 import { USER_FRAMES_KEY } from './userFrames';
 import { CRAMS_KEY } from './crams';
 import { WEEK_FOCUS_KEY } from './weekFocus';
+import { FSRS_AUTO_KEY } from './fsrsAuto';
 import { NATIVE_RECORDINGS_KEY } from './nativeRecordings';
 import { SKILL_CARDS_KEY } from './skillSettings';
 import { BURY_CARD_SQL, CARD_ROW_SQL, CARD_STATE_SQL, CARD_STATE_UPDATE_SQL, CARD_UPDATE_SQL, COL_MODIFIED_SQL, REVLOG_INSERT_SQL } from './writeback';
@@ -61,6 +62,8 @@ export const keptSql = (schema = 'anki') => ({
   nativeRecordings: `SELECT val FROM ${schema}.config WHERE KEY = '${NATIVE_RECORDINGS_KEY}'`,
   // Each language's focus for the week (weekFocus.ts), kept the same way.
   weekFocus: `SELECT val FROM ${schema}.config WHERE KEY = '${WEEK_FOCUS_KEY}'`,
+  // What the server's monthly FSRS check found, and each preset's last change of weights (fsrsAuto.ts), kept the same way.
+  fsrsAuto: `SELECT val FROM ${schema}.config WHERE KEY = '${FSRS_AUTO_KEY}'`,
   // The Azure voice each language's new notes are recorded with (audioVoices.ts), kept the same way.
   audioVoices: `SELECT val FROM ${schema}.config WHERE KEY = '${AUDIO_VOICES_KEY}'`,
   // The frames the owner adds (userFrames.ts), kept the same way.
