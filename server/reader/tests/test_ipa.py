@@ -71,6 +71,8 @@ def test_punctuation_and_phrases_show_none() -> None:
 def test_japanese_is_written_from_the_reading_by_rule() -> None:
     lexicon = JapaneseLexicon.__new__(JapaneseLexicon)
     assert ipa.ipa_for("劇団", lexicon, "げきだん") == ("/ɡekidaɴ/", "rules")
+    # A note listing several readings is read as the first (WaniKani's main one), not left with none.
+    assert ipa.ipa_for("四日", lexicon, "よっか、よんにち") == ("/jokka/", "rules")
     # A word in kana is its own reading; a word with neither has none.
     assert ipa.ipa_for("ありがとう", lexicon) == ("/aɾiɡatoː/", "rules")
 

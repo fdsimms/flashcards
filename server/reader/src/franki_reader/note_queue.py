@@ -45,7 +45,7 @@ from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wr
 from franki_reader import store
 from franki_reader.claude_errors import didnt_answer
 from franki_reader.generator import MODEL, Usage, usage_of
-from franki_reader.kana_ipa import ipa_of_reading
+from franki_reader.kana_ipa import first_reading, ipa_of_reading
 from franki_reader.languages import LANGUAGES, Code, Gender, citation_form
 
 log = logging.getLogger(__name__)
@@ -895,8 +895,7 @@ def wanikani_fields(
 def wanikani_ipa(kana_reading: str, entry: str) -> str | None:
     """The IPA for a WaniKani word: from the first of its readings (the app puts WaniKani's main one first,
     the rest after a 、), or from the word itself when it is kana and has no reading of its own."""
-    first = re.split(r"[、,，]", kana_reading)[0].strip()
-    return ipa_of_reading(first or entry)
+    return ipa_of_reading(first_reading(kana_reading) or entry)
 
 
 def _rejected(reason: str | None) -> str:

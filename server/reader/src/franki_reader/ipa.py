@@ -38,7 +38,7 @@ from pythainlp.util import Trie, dict_trie
 
 from franki_reader.coverage import Checker, is_word
 from franki_reader.japanese import JapaneseLexicon
-from franki_reader.kana_ipa import ipa_of_reading
+from franki_reader.kana_ipa import first_reading, ipa_of_reading
 
 _DATA = Path(__file__).parent / "data" / "ipa"
 
@@ -89,14 +89,15 @@ def ipa_for(
     """The IPA for a token and its source, or None when there's none to show: punctuation, a phrase
     (a deck phrase is one token with spaces), a language with no table, or a word with no entry.
 
-    Japanese is read from `reading` (the kana the popup shows: the deck's), else Sudachi's, or from
+    Japanese is read from `reading` (the kana the popup shows: the deck's, the first where a note lists
+    several, よっか、よんにち), else Sudachi's, or from
     the word itself when it's written in kana. For Thai, `reading` is the word's romanization, which a
     compound's IPA is checked against (`thai_compound`). `ai` is what Claude wrote for words the table
     has none for (by lower-case word), tried only after the table and, in Thai, the parts."""
     if not is_word(word) or " " in word.strip():
         return None
     if isinstance(lexicon, JapaneseLexicon):
-        found = ipa_of_reading(reading or lexicon.reading_of(word) or word)
+        found = ipa_of_reading(first_reading(reading or "") or lexicon.reading_of(word) or word)
         return (found, SOURCE_RULES) if found else None
     code: str = getattr(lexicon, "code", "th")  # Thai's lexicon has none, as in frequency.rank_of
     return _from_table(word, code, ai, reading or "")
