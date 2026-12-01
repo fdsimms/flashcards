@@ -6,6 +6,7 @@ paths:
   - "src/anki/deckStats.ts"
   - "src/ui/Review*.tsx"
   - "src/ui/DeckList.tsx"
+  - "src/ui/DeckRowView.tsx"
   - "src/ui/DeckOptions.tsx"
   - "src/ui/CustomStudy.tsx"
   - "src/ui/Vacation.tsx"
