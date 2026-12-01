@@ -70,6 +70,11 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   // てしまう says both that it's done completely and that it wasn't meant to happen, so one sentence answers two prompts.
   'finished-doing': { text: '_しまいました', roman: '_しまいました', form: 'te-form · plain', point: 'ja.te_shimau' },
   'by-mistake': { text: '_しまいました', roman: '_しまいました', form: 'te-form · plain', point: 'ja.te_shimau' },
+  // たら is the everyday "if" or "when"; ば goes with what follows naturally. The second clause is fixed, so only the condition changes.
+  'if-tell': { text: '_、教えます', roman: '_、おしえます', form: 'conditional · たら', point: 'ja.conditional' },
+  'if-understand': { text: '_わかります', roman: '_わかります', form: 'conditional · ば', point: 'ja.conditional' },
+  // The note has the plain causative (食べさせる); the polite one is made from it (`DERIVED_FORMS`).
+  'make-him': { text: '彼に_', roman: 'かれに_', form: 'causative · polite', point: 'ja.causative' },
   'not-right-now': { text: '今は_いません', roman: 'いまは_いません', form: 'te-form · plain', skip: RESULT_STATE_VERBS, point: 'ja.te_iru', later: true },
   // Feelings about someone or something: a noun with its particle. The ones that would need the word changed
   // ("I'm not ___", "You look ___", "Why are you ___?") and "craving", which is 食べたい or 飲みたい by the word, are not here.

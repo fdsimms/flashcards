@@ -30,8 +30,12 @@
    "polite · past negative",
    "negative · plain past",
    "volitional · polite",
+   "conditional · たら",
+   "conditional · ば",
+   "causative · plain",
    "desire · negative",
-   "desire · past"
+   "desire · past",
+   "causative · polite"
   ],
   "es": [
    "present · yo",
@@ -1425,6 +1429,59 @@
    "inflect": "participle"
   },
   {
+   "id": "if-tell",
+   "theme": "grammar",
+   "english": "If I {}, I'll tell you.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "if-understand",
+   "theme": "grammar",
+   "english": "If you {}, you'll understand.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "make-him",
+   "theme": "grammar",
+   "english": "I'll make him {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "because-its",
+   "theme": "grammar",
+   "english": "Because it's {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "because-must",
+   "theme": "grammar",
+   "english": "I'm staying because I have to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
    "id": "by-mistake",
    "theme": "grammar",
    "english": "I've {} by mistake.",
@@ -1938,6 +1995,16 @@
     "roman": "_ rǔue-plàao",
     "point": "th.yes_no"
    },
+   "if-tell": {
+    "text": "ถ้า_ จะบอก",
+    "roman": "thâa _ jà bàwk",
+    "point": "th.if"
+   },
+   "because-its": {
+    "text": "เพราะมัน_",
+    "roman": "phráw man _",
+    "point": "th.because"
+   },
    "proud-of": {
     "text": "ภูมิใจใน_",
     "roman": "phuum-jai nai _"
@@ -2314,6 +2381,24 @@
     "form": "te-form · plain",
     "point": "ja.te_shimau"
    },
+   "if-tell": {
+    "text": "_、教えます",
+    "roman": "_、おしえます",
+    "form": "conditional · たら",
+    "point": "ja.conditional"
+   },
+   "if-understand": {
+    "text": "_わかります",
+    "roman": "_わかります",
+    "form": "conditional · ば",
+    "point": "ja.conditional"
+   },
+   "make-him": {
+    "text": "彼に_",
+    "roman": "かれに_",
+    "form": "causative · polite",
+    "point": "ja.causative"
+   },
    "not-right-now": {
     "text": "今は_いません",
     "roman": "いまは_いません",
@@ -2630,6 +2715,10 @@
      "verblassen"
     ],
     "point": "de.pluperfect"
+   },
+   "because-must": {
+    "text": "Ich bleibe, weil ich _ muss",
+    "point": "de.subordinate"
    }
   },
   "pl": {

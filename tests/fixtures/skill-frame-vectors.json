@@ -70,6 +70,26 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Grammar: เพราะ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เพราะมัน___</b> (phráw man ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.because",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ถ้า (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ถ้า___ จะบอก</b> (thâa ___ jà bàwk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.if",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Grammar: กว่า (more than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___กว่า</b> (___ gwàa)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -1130,6 +1150,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>German · Grammar: Verb last after weil, dass, obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.subordinate",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -1325,11 +1355,31 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Japanese · Grammar: Conditionals (たら, ば)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___、教えます</b> (___、おしえます)</div><div><b>___わかります</b> (___わかります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.conditional",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: てしまう</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___しまいました</b> (___しまいました)</div><div><b>___しまいました</b> (___しまいました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-ja.te_shimau",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: Causative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>彼に___</b> (かれに___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.causative",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -2260,6 +2310,26 @@
         "tags": [
          "skill",
          "skill::drill::grammar-th.ever",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เพราะ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เพราะมัน___</b> (phráw man ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.because",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ถ้า (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ถ้า___ จะบอก</b> (thâa ___ jà bàwk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.if",
          "skill::lang::th"
         ],
         "suspended": true
@@ -3355,6 +3425,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>German · Grammar: Verb last after weil, dass, obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.subordinate",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -3569,11 +3649,31 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Japanese · Grammar: Conditionals (たら, ば)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___、教えます</b> (___、おしえます)</div><div><b>___わかります</b> (___わかります)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.conditional",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Japanese · Grammar: てしまう</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___しまいました</b> (___しまいました)</div><div><b>___しまいました</b> (___しまいました)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-ja.te_shimau",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Grammar: Causative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>彼に___</b> (かれに___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ja.causative",
          "skill::lang::ja"
         ],
         "suspended": true
