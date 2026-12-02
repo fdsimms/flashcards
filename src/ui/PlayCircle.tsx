@@ -35,7 +35,7 @@ export function PlayCircle({ playing, onPress, accessibilityLabel, size = 'large
 
 /**
  * The small round play button beside a word or a line: 44pt, gold-tinted, a pause icon while
- * `playing`. The same size and symbol wherever one sits (a word in the reader, a line drill, a
+ * `playing`. The same size and symbol wherever one sits (a word in the reader, a
  * corrected text, a journal entry, a Situation's turn, a native recording, a text check's line).
  * Like PlayCircle it gives no haptic of its own. Without `onPress` it is only the mark, for a row
  * that plays when any of it is tapped (the sound guide).

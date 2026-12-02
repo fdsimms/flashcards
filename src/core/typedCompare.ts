@@ -4,7 +4,7 @@ import { opcodes } from './typeAnswer';
 
 /**
  * What was typed against what was expected, for screens that draw the comparison natively: Type it
- * on a reverse card in Review, and Say it back and Write what you hear in Read & Listen. Anki's own
+ * on a reverse card in Review, and Sentences in Practice. Anki's own
  * {{type:}} comparison (typeAnswer.ts) builds HTML for a template card; this gives parts a screen
  * can color, and says in plain words how close it was.
  *

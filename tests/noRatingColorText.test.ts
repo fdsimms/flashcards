@@ -30,7 +30,7 @@ describe('rating colors as text', () => {
 
   it('scans the screens', () => {
     expect(files.length).toBeGreaterThan(5);
-    expect(files.some((f) => f.endsWith(join('reader', 'ReadLineDrill.tsx')))).toBe(true);
+    expect(files.some((f) => f.endsWith(join('reader', 'ReaderCheck.tsx')))).toBe(true);
   });
 
   it('matches what it is meant to catch', () => {
