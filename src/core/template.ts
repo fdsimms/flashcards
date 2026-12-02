@@ -571,12 +571,12 @@ window.replay = function (first) {
   from(0);
 };
 var autoplayed = false;
-// A back that repeats a tall front (an image) opens at the line above the answer, as Anki's reviewer does. A text front opens as far down
+// A back that repeats a tall front (an image) opens at the line above the answer, as Anki's reviewer does, but stops short of the language pill (a bare scrollIntoView put the answer's first line under it). A text front opens as far down
 // as the answer needs and no further, so the card's own first lines (a letter, a word) aren't scrolled off the top for nothing.
 function showAnswer() {
   var a = document.getElementById('answer');
   if (!a) return;
-  if (document.querySelector('#qa img, #qa video, #qa canvas, #qa object')) { if (a.scrollIntoView) a.scrollIntoView(); }
+  if (document.querySelector('#qa img, #qa video, #qa canvas, #qa object')) { window.scrollTo(0, Math.max(0, a.getBoundingClientRect().top + window.pageYOffset - ${opts.underPill ? PILL_CLEARANCE_PX : 0})); }
   else window.scrollTo(0, document.documentElement.scrollHeight);
 }
 showAnswer();

@@ -208,6 +208,11 @@ describe('cardDocument', () => {
     expect(doc).toContain("document.getElementById('answer')");
     expect(doc).toContain("addEventListener('load', showAnswer)");
   });
+  it('stops the answer scroll short of the language pill, and not otherwise', () => {
+    const html = '<img src="a.jpg"><hr id=answer>Faroe Islands';
+    expect(cardDocument(html, { css: '', ord: 0, dark: false, autoplay: false, underPill: true })).toContain('.top + window.pageYOffset - 52)');
+    expect(cardDocument(html, { css: '', ord: 0, dark: false, autoplay: false })).toContain('.top + window.pageYOffset - 0)');
+  });
   it('opens a text front as far down as its answer needs, and a front with media at the answer line', () => {
     const doc = cardDocument('<div>ภ</div><hr id=answer>Low class', { css: '', ord: 0, dark: false, autoplay: false });
     expect(doc).toContain("document.querySelector('#qa img, #qa video, #qa canvas, #qa object')");
