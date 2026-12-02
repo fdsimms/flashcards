@@ -59,6 +59,10 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
     case 'contrast': return typeof v.setId === 'string' && isNumber(v.index) && !!contrastSet(v.setId)?.set.sentences[v.index];
     // A word of the learner's, kept whole in the round: a frame this version still has.
     case 'frame': return typeof v.frame === 'string' && !!frameById(v.frame) && isObject(v.filler) && typeof v.filler.id === 'string' && typeof v.filler.text === 'string' && typeof v.filler.meaning === 'string' && Array.isArray(v.filler.categories);
+    // A verb form of the learner's, kept whole in the round.
+    case 'tense': return ['noteId', 'entry', 'meaning', 'key', 'tense', 'person'].every((k) => typeof v[k] === 'string')
+      && Array.isArray(v.answers) && v.answers.length > 0 && v.answers.every((a) => typeof a === 'string')
+      && Array.isArray(v.otherForms) && typeof v.irregular === 'boolean';
     default: return false;
   }
 }

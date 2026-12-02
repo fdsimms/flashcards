@@ -66,6 +66,10 @@ export function useReviewForms(repo: Repo, input: {
 
   return {
     held,
+    /** The forms practice history, which a tense card's questions are chosen from (missed forms first). */
+    practice,
+    /** A practice answer just kept (a tense card's), so the next round, and what's been seen, count it. */
+    practiced: useCallback((record: PracticeRecord) => setPractice((p) => [...p, record]), []),
     /** Tells the hook which card is on screen, and whether its answer is shown. */
     showing: useCallback((next: { card?: Card; note?: Note; revealed: boolean }) => {
       setShown((prev) => (prev.card === next.card && prev.note === next.note && prev.revealed === next.revealed ? prev : next));

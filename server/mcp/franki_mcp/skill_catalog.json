@@ -41,6 +41,44 @@
   "contrast-pl-know",
   "contrast-pl-hear",
   "contrast-pl-because",
+  "tense-es-preterite",
+  "tense-es-imperfect",
+  "tense-es-perfect",
+  "tense-es-imperative",
+  "tense-es-future",
+  "tense-es-progressive",
+  "tense-es-conditional",
+  "tense-es-present-subjunctive",
+  "tense-fr-perfect",
+  "tense-fr-imperfect",
+  "tense-fr-future",
+  "tense-fr-imperative",
+  "tense-fr-conditional",
+  "tense-fr-subjunctive",
+  "tense-de-perfect",
+  "tense-de-past",
+  "tense-de-imperative",
+  "tense-de-subjunctive-II",
+  "tense-pl-past",
+  "tense-pl-imperative",
+  "tense-ru-past",
+  "tense-ru-future",
+  "tense-ru-imperative",
+  "tense-el-past",
+  "tense-el-future",
+  "tense-el-subjunctive",
+  "tense-el-perfect",
+  "tense-el-pluperfect",
+  "tense-nb-past",
+  "tense-nb-perfect",
+  "tense-nb-imperative",
+  "tense-ja-te-form",
+  "tense-ja-past",
+  "tense-ja-negative",
+  "tense-ja-desire",
+  "tense-ja-volitional",
+  "tense-ja-conditional",
+  "tense-ja-causative",
   "frames-th-go-to",
   "frames-th-where-is",
   "frames-th-do-you-have",
@@ -5437,6 +5475,103 @@
        ]
       }
      ]
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Tenses: Present</b></div><div>Say three verbs from your deck in the present, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-present",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Preterite</b></div><div>Say three verbs from your deck in the preterite, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-preterite",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Imperfect</b></div><div>Say three verbs from your deck in the imperfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-imperfect",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Perfect</b></div><div>Say three verbs from your deck in the perfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-perfect",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Imperative</b></div><div>Say three verbs from your deck in the imperative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-imperative",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Future</b></div><div>Say three verbs from your deck in the future, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-future",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Progressive</b></div><div>Say three verbs from your deck in the progressive, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-progressive",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Conditional</b></div><div>Say three verbs from your deck in the conditional, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-conditional",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Tenses: Present subjunctive</b></div><div>Say three verbs from your deck in the present subjunctive, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-es-present-subjunctive",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -7113,6 +7248,83 @@
        "tags": [
         "skill",
         "skill::drill::contrast-fr-bring",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>French · Tenses: Present</b></div><div>Say three verbs from your deck in the present, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-fr-present",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Tenses: Perfect</b></div><div>Say three verbs from your deck in the perfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-fr-perfect",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Tenses: Imperfect</b></div><div>Say three verbs from your deck in the imperfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-fr-imperfect",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Tenses: Future</b></div><div>Say three verbs from your deck in the future, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-fr-future",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Tenses: Imperative</b></div><div>Say three verbs from your deck in the imperative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-fr-imperative",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Tenses: Conditional</b></div><div>Say three verbs from your deck in the conditional, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-fr-conditional",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Tenses: Subjunctive</b></div><div>Say three verbs from your deck in the subjunctive, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-fr-subjunctive",
         "skill::lang::fr"
        ],
        "suspended": true
@@ -9494,6 +9706,63 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>German · Tenses: Present</b></div><div>Say three verbs from your deck in the present, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-de-present",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Tenses: Perfect</b></div><div>Say three verbs from your deck in the perfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-de-perfect",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-de-past",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Tenses: Imperative</b></div><div>Say three verbs from your deck in the imperative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-de-imperative",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Tenses: Subjunctive II</b></div><div>Say three verbs from your deck in the subjunctive II, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-de-subjunctive-II",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -11723,6 +11992,73 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>Greek · Tenses: Present</b></div><div>Say three verbs from your deck in the present, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-present",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-past",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Tenses: Future</b></div><div>Say three verbs from your deck in the future, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-future",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Tenses: Subjunctive</b></div><div>Say three verbs from your deck in the subjunctive, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-subjunctive",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Tenses: Perfect</b></div><div>Say three verbs from your deck in the perfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-perfect",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Tenses: Pluperfect</b></div><div>Say three verbs from your deck in the pluperfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-pluperfect",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -13080,6 +13416,93 @@
         "skill::lang::ja"
        ],
        "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Tenses: Polite</b></div><div>Say three verbs from your deck in the polite, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-polite",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Tenses: Te-form</b></div><div>Say three verbs from your deck in the te-form, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-te-form",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-past",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Tenses: Negative</b></div><div>Say three verbs from your deck in the negative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-negative",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Tenses: Desire</b></div><div>Say three verbs from your deck in the desire, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-desire",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Tenses: Volitional</b></div><div>Say three verbs from your deck in the volitional, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-volitional",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Tenses: Conditional</b></div><div>Say three verbs from your deck in the conditional, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-conditional",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Tenses: Causative</b></div><div>Say three verbs from your deck in the causative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ja-causative",
+        "skill::lang::ja"
+       ],
+       "suspended": true
       }
      ],
      "words": []
@@ -15132,6 +15555,53 @@
        ]
       }
      ]
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>Norwegian · Tenses: Present</b></div><div>Say three verbs from your deck in the present, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-nb-present",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-nb-past",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Tenses: Perfect</b></div><div>Say three verbs from your deck in the perfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-nb-perfect",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Tenses: Imperative</b></div><div>Say three verbs from your deck in the imperative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-nb-imperative",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -18225,6 +18695,43 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Tenses: Present</b></div><div>Say three verbs from your deck in the present, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-pl-present",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-pl-past",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Tenses: Imperative</b></div><div>Say three verbs from your deck in the imperative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-pl-imperative",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -21290,6 +21797,53 @@
         "skill::lang::ru"
        ],
        "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "tenses",
+     "title": "Tenses",
+     "notes": [
+      {
+       "front": "<div><b>Russian · Tenses: Present</b></div><div>Say three verbs from your deck in the present, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ru-present",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ru-past",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Tenses: Future</b></div><div>Say three verbs from your deck in the future, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ru-future",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Tenses: Imperative</b></div><div>Say three verbs from your deck in the imperative, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-ru-imperative",
+        "skill::lang::ru"
+       ],
+       "suspended": true
       }
      ],
      "words": []

@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { PracticeRecord, WordForm } from '../../src/core/forms';
+import { FORM_LABELS } from '../../src/tools/frames';
+import {
+  TENSE_LADDERS, TENSE_QUESTIONS, checkTense, formGroups, isReflexive, tenseGiven, tenseQuestions, tenseRating, tenseRecord, tenseStepId, verbQuestions,
+  type TenseVerb,
+} from '../../src/tools/tenseCards';
+import type { Language } from '../../src/reader/api';
+
+/** A seeded random, so shuffles are the same every run. */
+function seeded(seed = 1) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+const form = (key: string, answers: string[], irregular = false): WordForm => {
+  const [group, label] = key.split(' · ');
+  return { key, group, label, answers, ...(irregular ? { irregular } : {}) };
+};
+
+const verb = (noteId: string, entry: string, forms: WordForm[], over: Partial<TenseVerb> = {}): TenseVerb => ({ noteId, entry, meaning: `to ${entry}`, forms, ...over });
+
+const tener = verb('tener', 'tener', [form('present · yo', ['tengo'], true), form('preterite · yo', ['tuve'], true), form('preterite · él', ['tuvo'], true), form('imperfect · yo', ['tenía']), form('perfect · participle', ['tenido'])]);
+const hablar = verb('hablar', 'hablar', [form('present · yo', ['hablo']), form('preterite · yo', ['hablé']), form('preterite · él', ['habló'])]);
+const ir = verb('ir', 'ir', [form('preterite · yo', ['fui'], true), form('preterite · él', ['fue'], true)]);
+const ser = verb('ser', 'ser', [form('preterite · yo', ['fui'], true), form('preterite · él', ['fue'], true)]);
+const poder = verb('poder', 'poder', [form('preterite · yo', ['pude'], true), form('preterite · ellos', ['pudieron'], true)]);
+
+const rec = (noteId: string, key: string, correct: boolean, day: number): PracticeRecord => ({ noteId, key, correct, practicedAt: new Date(2026, 10, day, 12).toISOString() });
+
+describe('the ladders', () => {
+  it('name exactly the groups each language\'s Forms lines have', () => {
+    for (const [language, ladder] of Object.entries(TENSE_LADDERS) as [Language, readonly string[]][]) {
+      expect([...ladder].sort(), language).toEqual(formGroups(language).sort());
+    }
+    expect(Object.keys(TENSE_LADDERS).sort()).toEqual(Object.keys(FORM_LABELS).sort());
+  });
+  it('give each tense a stable id of its language', () => {
+    expect(tenseStepId('es', 'present subjunctive')).toBe('tense-es-present-subjunctive');
+    expect(tenseStepId('ja', 'te-form')).toBe('tense-ja-te-form');
+  });
+});
+
+describe('verbQuestions', () => {
+  it('asks a tense\'s lines by person, with the verb\'s other forms named', () => {
+    const qs = verbQuestions('es', tener, 'preterite');
+    expect(qs.map((q) => [q.person, q.answers, q.irregular])).toEqual([['yo', ['tuve'], true], ['él', ['tuvo'], true]]);
+    expect(tenseGiven('tenía', qs[0])).toBe('imperfect · yo');
+  });
+  it('asks a perfect whole, with the helping verb for the person', () => {
+    expect(verbQuestions('es', tener, 'perfect').map((q) => q.answers)).toEqual([['he tenido']]);
+    const de = (entry: string, aux: string) => verbQuestions('de', verb(entry, entry, [form('perfect · participle', ['gegangen'])], { auxiliary: aux }), 'perfect')[0].answers[0];
+    expect(de('gehen', 'sein')).toBe('ich bin gegangen');
+    expect(de('machen', 'haben')).toBe('ich habe gegangen');
+    expect(de('sich erholen', 'haben')).toBe('ich habe mich gegangen');
+    const fr = (entry: string) => verbQuestions('fr', verb(entry, entry, [form('perfect · participle', ['x'])]), 'perfect')[0].answers[0];
+    expect([fr('parler'), fr('aller'), fr('se lever')]).toEqual(['il a x', 'il est x', "il s'est x"]);
+    expect(verbQuestions('nb', verb('vente', 'vente', [form('perfect · participle', ['ventet'])]), 'perfect')[0].answers).toEqual(['jeg har ventet']);
+  });
+  it('knows a reflexive Entry', () => {
+    expect([isReflexive('es', 'levantarse'), isReflexive('es', 'base'), isReflexive('fr', "s'appeler"), isReflexive('de', 'sich freuen'), isReflexive('de', 'sichern')]).toEqual([true, false, true, true, false]);
+  });
+});
+
+describe('tenseQuestions', () => {
+  it('asks each of up to four verbs once, and only the tense asked', () => {
+    const qs = tenseQuestions('es', 'preterite', [tener, hablar, ir, ser, poder], [], 4, seeded());
+    expect(qs).toHaveLength(TENSE_QUESTIONS);
+    expect(new Set(qs.map((q) => q.noteId)).size).toBe(4);
+    expect(qs.every((q) => q.key.startsWith('preterite · '))).toBe(true);
+  });
+  it('always asks a regular form where a verb has one', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const qs = tenseQuestions('es', 'preterite', [tener, hablar, ir, ser, poder], [], 4, seeded(seed));
+      expect(qs.some((q) => !q.irregular), `seed ${seed}`).toBe(true);
+    }
+  });
+  it('asks a form missed lately before the rest', () => {
+    const history = [rec('poder', 'preterite · ellos', false, 10)];
+    for (let seed = 1; seed < 10; seed++) {
+      const qs = tenseQuestions('es', 'preterite', [tener, hablar, ir, ser, poder], history, 4, seeded(seed));
+      expect(qs.some((q) => q.noteId === 'poder' && q.key === 'preterite · ellos'), `seed ${seed}`).toBe(true);
+    }
+  });
+  it('asks a second form of a verb when fewer verbs are known, and fewer questions when there are fewer forms', () => {
+    const qs = tenseQuestions('es', 'preterite', [hablar], [], 4, seeded());
+    expect(qs.map((q) => q.key).sort()).toEqual(['preterite · yo', 'preterite · él']);
+    expect(tenseQuestions('es', 'future', [hablar], [], 4, seeded())).toEqual([]);
+  });
+});
+
+describe('answering', () => {
+  const q = verbQuestions('es', tener, 'preterite')[0];
+  it('calls an accent slip almost and another form wrong', () => {
+    expect(checkTense('tuve', q)).toBe('right');
+    expect(checkTense('tenia', verbQuestions('es', tener, 'imperfect')[0])).toBe('almost');
+    expect(checkTense('tenía', q)).toBe('wrong');
+    expect(checkTense('túve', q)).toBe('almost');
+  });
+  it('outlines Good for all right, Hard for a slip or one miss, Again for more', () => {
+    expect(tenseRating(['right', 'right', 'right', 'right'])).toBe(3);
+    expect(tenseRating(['right', 'almost', 'right', 'right'])).toBe(2);
+    expect(tenseRating(['right', 'wrong', 'right', 'right'])).toBe(2);
+    expect(tenseRating(['wrong', 'wrong', 'right', 'right'])).toBe(1);
+    expect(tenseRating(['wrong'])).toBe(1);
+    // With Hard turned off, a slip is still remembered (Good) and a miss is Again.
+    expect(tenseRating(['right', 'almost'], false)).toBe(3);
+    expect(tenseRating(['right', 'wrong'], false)).toBe(1);
+  });
+  it('keeps an almost as a right answer in the practice history', () => {
+    const at = new Date(2026, 10, 11, 12);
+    expect(tenseRecord(q, 'almost', 'túve', at)).toEqual({ noteId: 'tener', key: 'preterite · yo', correct: true, practicedAt: at.toISOString(), given: 'túve' });
+  });
+});

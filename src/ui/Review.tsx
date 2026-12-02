@@ -91,7 +91,9 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillCapped, drillOfTags, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep, type TenseStep } from '../tools/skills';
+import type { PracticeRecord } from '../core/forms';
+import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbs } from '../tools/tenseCards';
 import { pointSentences } from '../tools/grammarCards';
 import { isSettled } from '../core/progress';
 import { cardAnswers } from '../core/grammarDrills';
@@ -482,6 +484,11 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const liveLeech = useMemo(() => !!note && isLiveLeech(note, cards?.filter((c) => c.noteId === note.id) ?? []), [note, cards]);
   // A skill card's drill (SkillDrill.tsx): its questions run in the card, then it's rated like any card.
   // A dates drill asks only about the months and days whose words the deck knows, settled cards (src/tools/skillWords.ts).
+  // A tense card's typed answer, kept in the forms practice history as Forms practice keeps one, so missed forms come back first.
+  const keepPractice = useCallback((record: PracticeRecord) => {
+    forms.practiced(record);
+    repo.addPractice(record).catch((e) => Alert.alert("Couldn't save this answer", failureText(e, { next: 'Your rating for the card still counts. Forms practice won\'t know about this answer.' })));
+  }, [repo, forms.practiced]); // eslint-disable-line react-hooks/exhaustive-deps
   const drill = useMemo((): Drill | undefined => {
     const found = note ? drillOfTags(note.tags) : undefined;
     // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with too few to draw a round from (a deck edited since it was released) shows as a plain card, not a drill that repeats a word.
@@ -497,10 +504,16 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
       return pointSentences(found.language, (found.step as GrammarStep).point, fillers).have >= KEEP_FILLERS ? { ...found, fillers, later: isSettled(current), lesson: current.sched.state === 0 } : undefined;
     }
+    // A tense card asks the learner's verbs, missed forms first; with too few (a deck edited since it was released) it shows as a plain card.
+    if (found?.step.group === 'tenses') {
+      if (!cards) return undefined;
+      const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
+      return tenseVerbCount(found.language, (found.step as TenseStep).tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice } : undefined;
+    }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
-  }, [note, notes, cards, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [note, notes, cards, current?.id, forms.practice]); // eslint-disable-line react-hooks/exhaustive-deps
   const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);

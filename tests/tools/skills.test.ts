@@ -55,7 +55,8 @@ describe('skill drills', () => {
   });
 
   it('never asks the same question twice in a row', () => {
-    for (const step of DRILL_STEPS) {
+    // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
+    for (const step of DRILL_STEPS.filter((s) => s.group !== 'tenses')) {
       let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
         const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, FRAME_FILLERS);
@@ -133,9 +134,18 @@ describe('frame steps', () => {
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'grammar', 'frames-grammar']);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'grammar', 'frames-grammar']);
+    expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
+  });
+
+  it('writes one tense card per tense, each waiting for verbs and the tense before it', () => {
+    const drafts = skillDrafts('es', 'Spanish', ['tenses']);
+    expect(drafts.map((d) => d.tags[1])).toEqual(['present', 'preterite', 'imperfect', 'perfect', 'imperative', 'future', 'progressive', 'conditional', 'present-subjunctive'].map((t) => `skill::drill::tense-es-${t}`));
+    expect(drafts.every((d) => d.suspended)).toBe(true);
+    expect(drafts[1].fields.Front).toContain('Spanish · Tenses: Preterite');
+    expect(drillStep('tense-es-preterite')?.after).toBe('tense-es-present');
   });
 
   it('writes one drill card per step, each suspended until its step before settles or its words are studied', () => {
@@ -539,16 +549,16 @@ describe('skill steps that wait for words', () => {
     const ordinals = ['første', 'andre', 'tredje', 'fjerde', 'femte', 'sjette', 'sjuende', 'åttende', 'niende', 'tiende'];
     const numberWords = ['en', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti'];
     const yearWords = ['elleve', 'tolv', 'tretten', 'fjorten', 'femten', 'seksten', 'sytten', 'atten', 'nitten', 'tjue', 'tretti', 'førti', 'femti', 'seksti', 'sytti', 'åtti', 'nitti', 'hundre', 'tusen', 'og'];
-    expect(missingByCard(cards, notes, known(['januar']), () => [])).toEqual(new Map([
+    expect(missingByCard(cards, notes, known(['januar']), () => [], () => [])).toEqual(new Map([
       ['c1', ['2 more month names', 'number words', '10 more day ordinals']],
       ['c2', ['2 more month names', 'weekday names', 'hundre', 'tusen', 'numbers 11 to 19', 'tens', 'og']],
     ]));
     expect(asks[0]).toBe('Norsk');
-    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals.slice(0, 4)]), () => [])).toEqual(new Map([
+    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals.slice(0, 4)]), () => [], () => [])).toEqual(new Map([
       ['c1', ['6 more day ordinals']],
       ['c2', ['weekday names', 'hundre', 'tusen', 'numbers 11 to 19', 'tens', 'og']],
     ]));
-    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals, ...weekdays, ...yearWords]), () => [])).toEqual(new Map());
+    expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals, ...weekdays, ...yearWords]), () => [], () => [])).toEqual(new Map());
   });
 
   it('never count a word known in another language\'s deck, or one seen only once', () => {
@@ -562,7 +572,7 @@ describe('skill steps that wait for words', () => {
     const norwegian = knownHeadwords(all as never, cards, skillLanguageDeck('Norsk::Skills'));
     expect(norwegian).toEqual(['januar']);
     const skillNote = note('k', 'Norsk::Skills', '', ['skill', 'skill::drill::dates-day', 'skill::lang::nb']);
-    expect(missingByCard([{ id: 'c', noteId: 'k' }], new Map([['k', skillNote]]), knownIn(all as never, cards), () => [])).toEqual(new Map([['c', ['2 more month names', 'number words', '10 more day ordinals']]]));
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], new Map([['k', skillNote]]), knownIn(all as never, cards), () => [], () => [])).toEqual(new Map([['c', ['2 more month names', 'number words', '10 more day ordinals']]]));
     expect(skillLanguageDeck('A::B::Skills')).toBe('A::B');
     expect(skillLanguageDeck('A::B')).toBe('A::B');
   });
@@ -823,9 +833,9 @@ describe('Sentence frames skill cards', () => {
     const few = [place('1', 'ธนาคาร', 'bank'), place('2', 'ตลาด', 'market')];
     for (const n of few) all.set(n.id, n);
     const cs = few.map((n) => settled(n.id));
-    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(few as never, cs as never))).toEqual(new Map([['c', ['3 more place words']]]));
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(few as never, cs as never), () => [])).toEqual(new Map([['c', ['3 more place words']]]));
     const more = [...few, ...['3', '4', '5'].map((i) => place(i, `w${i}`, `m${i}`))];
-    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(more as never, more.map((n) => settled(n.id)) as never)).size).toBe(0);
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(more as never, more.map((n) => settled(n.id)) as never), () => []).size).toBe(0);
   });
 
   it('releases frames a couple at a time, in order, as the ones started take their place', () => {
@@ -872,7 +882,7 @@ describe('Sentence frames skill cards', () => {
     const two = four.slice(0, 2);
     const run = (words: typeof four, suspended: boolean | undefined) => {
       const all = new Map<string, unknown>([['k', skill], ...words.map((n) => [n.id, n] as [string, unknown])]);
-      return missingByCard([{ id: 'c', noteId: 'k', suspended }], all as never, () => [], fillersIn(words as never, words.map((n) => settled(n.id)) as never));
+      return missingByCard([{ id: 'c', noteId: 'k', suspended }], all as never, () => [], fillersIn(words as never, words.map((n) => settled(n.id)) as never), () => []);
     };
     // Four words: a waiting card needs five, a running one keeps going.
     expect(run(four, true)).toEqual(new Map([['c', ['1 more place words']]]));

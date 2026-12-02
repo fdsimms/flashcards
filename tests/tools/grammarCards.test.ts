@@ -286,8 +286,8 @@ describe('when a grammar card starts and what it sets aside', () => {
     const drillNote = (id: string, step: string): Note => ({ id, deck: 'Japanese::Skills', model: 'Basic', fields: {}, tags: ['skill', `skill::drill::${step}`, 'skill::lang::ja'] } as unknown as Note);
     const notes = new Map([['n1', drillNote('n1', 'grammar-ja.tai')]]);
     const cards = [{ id: 'c1', noteId: 'n1', suspended: true }];
-    expect(missingByCard(cards, notes, () => [], () => VERBS.slice(0, 1)).get('c1')).toEqual(['4 more action or task words']);
-    expect(missingByCard(cards, notes, () => [], () => VERBS).has('c1')).toBe(false);
+    expect(missingByCard(cards, notes, () => [], () => VERBS.slice(0, 1), () => []).get('c1')).toEqual(['4 more action or task words']);
+    expect(missingByCard(cards, notes, () => [], () => VERBS, () => []).has('c1')).toBe(false);
   });
 });
 

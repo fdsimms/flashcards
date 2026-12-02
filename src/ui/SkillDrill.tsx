@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, type GrammarStep,
+  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, type GrammarStep, type TenseStep,
 } from '../tools/skills';
 import { loadParticle } from '../reader/lessonStorage';
 import type { Particle } from '../reader/lessons';
@@ -17,7 +17,7 @@ import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
-import { Button, Icon, SectionTitle, Tag, Tappable, TextButton } from './kit';
+import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, TextButton } from './kit';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
@@ -26,6 +26,8 @@ import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/
 import { contrastSet, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundScore } from './RoundScore';
+import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
+import type { PracticeRecord, Verdict } from '../core/forms';
 
 /**
  * A skill card's drill in Review (src/tools/skills.ts): a few questions from its step, each shown,
@@ -37,7 +39,12 @@ import { RoundScore } from './RoundScore';
  */
 
 /** A drill's step and language, and for dates the months (1 to 12) and days of the month whose words the deck knows: only those are asked about. */
-export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card not yet answered: it opens with the point's lesson. */ lesson?: boolean }
+export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card not yet answered: it opens with the point's lesson. */ lesson?: boolean;
+  /** A tense card: the learner's verbs (`tenseVerbs`), their forms practice, and where each typed answer is kept. */
+  verbs?: readonly TenseVerb[];
+  practice?: readonly PracticeRecord[];
+  onPractice?: (record: PracticeRecord) => void;
+}
 
 /**
  * The polite ending Thai lessons use (Settings, Lessons), which Sentence frames follow. Read from the phone once when a
@@ -47,7 +54,7 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed'> = { grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam'> = { tenses: 'character.cursor.ibeam', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
 
 /**
  * What each card's carried misses were before its latest answers, newest last, so an undo puts them
@@ -75,6 +82,10 @@ interface DrillState {
   heard?: { text: string; right: boolean };
   /** Which word fits: the word tapped (its index in the set), which is the answer to the question. */
   picked?: number;
+  /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
+  typed?: { given: string; verdict: Verdict; counted?: boolean };
+  /** Each marked question's verdict, with `results`: a tense card's accent slips outline Hard. */
+  verdicts: Verdict[];
   /** The state at each earlier mark, newest last, so Back can return to a marked question to look at it again. */
   trail: DrillState[];
 }
@@ -93,7 +104,11 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     const day = studyDayKey(new Date(), dayStartsAtHour);
     const kept = cardId ? drillRoundFor(cardId, day, drill.step.id) : undefined;
     if (kept) return { questions: questionsToAsk(kept), at: Date.now() };
-    const questions = drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
+    // A tense card's round is its verbs' forms, the ones missed lately first (`tenseQuestions`).
+    const questions = drill.step.group === 'tenses'
+      ? tenseQuestions(drill.language, (drill.step as TenseStep).tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
+    if (!questions.length) return undefined;
     if (cardId) keepDrillRound(cardId, day, drill.step.id, questions);
     // Asked as far as the step's bag is concerned: the next card of the step leaves these for the others to come round first.
     for (const q of questions) noteDrillAsked(drill.language, drill.step.id, questionKey(q));
@@ -104,7 +119,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
   const lesson = !drill || !showing || drill.step.group !== 'grammar' ? 'off' : lessonState?.key === showing ? lessonState.mode : drill.lesson ? 'intro' : 'off';
   const examples = useMemo((): FrameQuestion[] => (drill && showing && drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
+  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
   const single = !!live && live.total === 1;
   const done = !!live && (live.results.length >= live.total || (single && live.shown));
@@ -129,7 +144,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     openLesson: () => { if (showing) setLesson({ key: showing, mode: 'again' }); },
     closeLesson: () => { if (showing) setLesson({ key: showing, mode: 'off' }); },
     /** Each question marked so far with how it went, oldest first. */
-    asked: live ? live.trail.map((t, i) => ({ question: t.question, right: live.results[i] })) : [],
+    asked: live ? live.trail.map((t, i) => ({ question: t.question, right: live.results[i], typed: t.typed })) : [],
     question: live?.question,
     /** A drill of one question: no Missed it or Got it, no score, and no rating outlined. */
     single,
@@ -140,10 +155,26 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     results: live?.results ?? [],
     done,
     /** Right throughout but slow (`SLOW_MS`): the reason Hard is outlined. */
-    slow: !!drill && done && !single && isSlow(live!.times, drill.step.group, live!.spoken),
+    slow: !!drill && done && !single && drill.step.group !== 'tenses' && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done && !single ? suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken) : undefined,
+    suggested: drill && done && !single ? (drill.step.group === 'tenses' ? tenseRating(live!.verdicts, hardShown) : suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken)) : undefined,
+    /** A tense card: what was typed for the question on screen and how it was judged. */
+    typed: live?.typed,
+    /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
+    check: (text: string) => {
+      if (!live || live.shown || !drill || live.question.kind !== 'tense' || !text.trim()) return;
+      const verdict = checkTense(text, live.question);
+      drill.onPractice?.(tenseRecord(live.question, verdict, text.trim(), new Date()));
+      setState({ ...live, shown: true, typed: { given: text.trim(), verdict }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
+    },
+    /** A tense card's "almost" counted as right: the slip doesn't outline Hard. Its practice record already counts it as right. */
+    countIt: () => {
+      if (!live?.typed || live.typed.verdict !== 'almost') return;
+      setState({ ...live, typed: { ...live.typed, counted: true } });
+    },
+    /** Which of the verb's other forms a wrong typed answer was ("imperfect · yo"). */
+    typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? tenseGiven(live.typed.given, live.question) : undefined,
     show: () => { if (lesson === 'off') reveal(); },
     /** Which word fits: the word picked, by its index in the set. */
     picked: live?.picked,
@@ -160,11 +191,13 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     mark: (right: boolean): boolean => {
       if (!live || !drill || done) return false;
       const results = [...live.results, right];
+      const verdict: Verdict = live.typed ? (live.typed.counted ? 'right' : live.typed.verdict) : right ? 'right' : 'wrong';
+      const verdicts = [...live.verdicts, verdict];
       const last = results.length >= live.total;
       // A dates drill's next round asks a month missed here first, until it's had right (`nextMonth`).
       if (live.question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, live.question.date.month, right);
       const missed = right ? live.missed : [...live.missed, live.question];
-      setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
+      setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
       return last;
     },
     /** Whether an earlier question can be gone back to. */
@@ -222,12 +255,14 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || !!skill.lesson || question.kind === 'contrast'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || !!skill.lesson || question.kind === 'contrast' || question.kind === 'tense'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.l, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       {skill.lesson ? null : (
         <View style={{ alignSelf: 'center' }}>
           {drill.step.group === 'grammar'
             ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+            : drill.step.group === 'tenses'
+            ? <Tag text={`${LANGUAGES[drill.language].name} · ${(drill.step as TenseStep).tense}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.tenses} />
             : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
         </View>
       )}
@@ -237,23 +272,25 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
           <Dots results={skill.results} total={skill.total} />
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
             {right === skill.total
-              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : 'All correct.'
+              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : drill.step.group === 'tenses' && skill.suggested === 2 ? 'All correct, with an accent or a mark missed.' : 'All correct.'
               : skill.total - right === 1 ? 'One miss.' : 'More than one miss.'}
             {'\n'}Tap the rating that fits.
           </Text>
           {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
           {drill.step.group === 'grammar' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
+          {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} question={a.question} given={a.typed!.given} />)}
         </Reveal>
       ) : (
         <Reveal key={`${skill.results.length}`} rise={6} duration={140} style={{ alignItems: 'center', gap: space.l }}>
           {skill.single ? null : <Dots results={skill.results} total={skill.total} at={skill.results.length} />}
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
-          {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
+          {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
-          {answer && question.kind !== 'contrast' && question.kind !== 'frame' ? (
+          {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
               <View style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
               {skill.heard ? (
@@ -398,6 +435,61 @@ function ContrastFace({ skill }: { skill: SkillDrillState }) {
   return <ContrastSentenceView speech={LANGUAGES[found.language].speech} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === found.set.sentences[q.index].answer} answer={shown.answer.word} /> : undefined} />;
 }
 
+/**
+ * A tense question's sentence (the note's example with the form taken out, filled in once answered) and, once the typed
+ * answer is checked, what it was: right, almost (with Count it as right), or not quite, with the form it was instead.
+ */
+function TenseFace({ skill }: { skill: SkillDrillState }) {
+  const c = useTheme();
+  const q = skill.question;
+  if (q?.kind !== 'tense' || !skill.drill) return null;
+  const speech = LANGUAGES[skill.drill.language].speech;
+  const typed = skill.typed;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.m }}>
+      {q.sentence ? (
+        <View style={{ gap: space.xs }}>
+          <Text selectable accessibilityLanguage={speech} style={{ ...type.title, fontWeight: '400', color: c.text, textAlign: 'center' }}>
+            {q.sentence.before}
+            <Text style={{ fontWeight: '700', color: typed ? c.text : c.textTertiary }}>{typed ? q.answers[0] : '___'}</Text>
+            {q.sentence.after}
+          </Text>
+          {q.sentence.translation ? <Text selectable style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{q.sentence.translation}</Text> : null}
+        </View>
+      ) : null}
+      {typed ? (
+        <Card style={{ gap: space.xs }}>
+          {typed.verdict === 'right' ? <Text style={{ ...type.headline, color: c.goodInk }}>Right</Text> : typed.verdict === 'almost' ? (
+            <>
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{typed.counted ? `Counted as right: ${q.answers[0]}` : `Almost: ${q.answers[0]}`}</Text>
+              <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
+              {typed.counted ? null : <TextButton label="Count it as right" onPress={() => { haptic.select(); skill.countIt(); }} style={{ alignSelf: 'flex-start' }} />}
+            </>
+          ) : (
+            <>
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.danger }}>{`Not quite: ${q.answers[0]}`}</Text>
+              {skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
+            </>
+          )}
+          {typed.verdict !== 'right' && q.answers.length > 1 ? <Help>{`Also right: ${q.answers.slice(1).join(', ')}`}</Help> : null}
+        </Card>
+      ) : null}
+    </View>
+  );
+}
+
+/** A form missed in a tense card, with the answer and what was typed, on the card's back once the drill is done. */
+function MissedForm({ question, given }: { question: DrillQuestion; given: string }) {
+  const c = useTheme();
+  if (question.kind !== 'tense') return null;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}>
+      <Text selectable style={{ ...type.body, color: c.text }}>{`${questionText(question)}: `}<Text style={{ fontWeight: '700' }}>{question.answers[0]}</Text></Text>
+      <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`You typed ${given}`}</Text>
+    </View>
+  );
+}
+
 /** A sentence missed in this drill, filled in, on the card's back once the drill is done. */
 function MissedSentence({ question }: { question: DrillQuestion }) {
   const c = useTheme();
@@ -471,6 +563,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
       </View>
     );
   }
+  if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} />;
   if (!skill.shown) {
     return (
       <View style={{ gap: space.s }}>
@@ -512,6 +605,59 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
           <Text style={{ ...type.headline, color: c.text }}>{b.label}</Text>
         </Tappable>
       ))}
+    </View>
+  );
+}
+
+/** A tense card's footer: the answer typed and checked, then Next (See how it went on the last question). */
+function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished: () => void }) {
+  const [text, setText] = useState('');
+  const { drill, question } = skill;
+  // A new question starts with an empty field.
+  useEffect(() => { setText(''); }, [question]);
+  if (!drill || question?.kind !== 'tense') return null;
+  const check = () => {
+    if (!text.trim()) return;
+    const verdict = checkTense(text, question);
+    if (verdict === 'right') haptic.success(); else haptic.answer();
+    skill.check(text);
+  };
+  if (!skill.shown) {
+    return (
+      <View style={{ gap: space.s }}>
+        <Field
+          key={questionKey(question)}
+          label="Your answer"
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={check}
+          keyboardLanguage={LANGUAGES[drill.language].speech}
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          returnKeyType="done"
+          submitBehavior="submit"
+        />
+        <View style={{ flexDirection: 'row', gap: space.s }}>
+          <SkillBackButton skill={skill} />
+          <Button label="Check" style={{ flex: 1 }} disabled={!text.trim()} onPress={check} />
+        </View>
+      </View>
+    );
+  }
+  const last = skill.results.length + 1 >= skill.total;
+  return (
+    <View style={{ flexDirection: 'row', gap: space.s }}>
+      <SkillBackButton skill={skill} />
+      <Button
+        label={last ? 'See how it went' : 'Next'}
+        style={{ flex: 1 }}
+        onPress={() => {
+          haptic.select();
+          if (skill.mark(skill.typed?.verdict !== 'wrong')) onFinished();
+        }}
+      />
     </View>
   );
 }
