@@ -4,7 +4,7 @@ import { failureText } from '../../core/failure';
 import { withThaiLineHeight } from '../../core/script';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
-import { counts, droppedNotice, firstReady, isRetrying, isWorking, needsChoice } from '../../reader/noteQueue';
+import { droppedNotice, firstReady, isRetrying, isWorking, needsChoice, notWorthKeeping } from '../../reader/noteQueue';
 import type { DroppedWord } from '../../reader/noteQueueStore';
 import { haptic } from '../haptics';
 import type { Approval } from '../useApproveQueued';
@@ -32,7 +32,7 @@ const CHOOSE = { icon: 'questionmark.circle.fill', label: 'Choose a word' } as c
 /** A note "Approve all" has saved, while the list holds still until the approval ends. */
 const ADDED = { icon: 'checkmark.circle.fill', label: 'Added' } as const;
 
-function NoteRow({ note, first, refusal, added, locked, pending, onOpen, onRetry, onRemove }: {
+function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpen, onRetry, onRemove, onStopReviewing }: {
   note: QueuedNote;
   first: boolean;
   /** Why the deck refused this note the last time it was approved; it stays queued, marked, until it's opened or removed. */
@@ -43,12 +43,18 @@ function NoteRow({ note, first, refusal, added, locked, pending, onOpen, onRetry
   locked?: boolean;
   /** A retry or removal for this word is waiting on the server: its buttons show it and can't be tapped again. */
   pending?: boolean;
+  /** For a WaniKani word the collection already has a note for: what saving changes in that note (`adoptionLine`). */
+  adopting?: string;
   onOpen: () => void;
   onRetry: () => void;
   onRemove: () => void;
+  /** A WaniKani word judged not worth a card: skip it in WaniKani and take it off the queue. */
+  onStopReviewing?: () => void;
 }) {
   const c = useTheme();
   const choose = needsChoice(note);
+  // A word not worth keeping sits in its own section, which says so: no status beside it, and its two buttons below.
+  const unwanted = notWorthKeeping(note);
   const retrying = isRetrying(note);
   const { icon, label } = added ? ADDED : refusal ? REFUSED : choose ? CHOOSE : retrying ? RETRYING : STATUS[note.state];
   const color = refusal ? c.danger : choose ? c.warningInk : note.state === 'ready' ? c.good : note.state === 'failed' && !retrying ? c.danger : c.textSecondary;
@@ -61,7 +67,7 @@ function NoteRow({ note, first, refusal, added, locked, pending, onOpen, onRetry
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Tappable
           onPress={() => { haptic.tap(); onOpen(); }}
-          disabled={note.state === 'waiting' || retrying || locked || pending}
+          disabled={note.state === 'waiting' || retrying || locked || pending || unwanted}
           accessibilityRole="button"
           accessibilityLabel={`${note.spelling ? `${note.entry}, written ${note.spelling}` : note.entry}. ${meaning ? `${meaning}. ` : ''}${label}. ${note.state === 'ready' ? 'Review' : note.state === 'failed' && !retrying ? 'Fill in by hand' : ''}`}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + space.l, paddingVertical: space.m, paddingLeft: space.l }}
@@ -69,18 +75,33 @@ function NoteRow({ note, first, refusal, added, locked, pending, onOpen, onRetry
           <View style={{ flex: 1, gap: space.xs }}>
             <Text style={{ ...withThaiLineHeight(type.headline, word), color: c.text }}>{word}</Text>
             {meaning ? <Text numberOfLines={1} style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
-            <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.deck}</Text>
+            <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.wanikani_id ? `${note.deck} · WaniKani` : note.deck}</Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-            <Icon name={icon} size={16} color={color} />
-            <Text style={{ ...type.footnote, color }}>{label}</Text>
-          </View>
+          {unwanted ? null : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+              <Icon name={icon} size={16} color={color} />
+              <Text style={{ ...type.footnote, color }}>{label}</Text>
+            </View>
+          )}
         </Tappable>
         <CloseButton label={`Remove ${note.entry} from the queue`} onPress={onRemove} disabled={locked} busy={pending} />
       </View>
       {refusal ? (
         <View style={{ paddingHorizontal: space.l, paddingBottom: space.m }}>
           <Text style={{ ...type.footnote, color: c.danger }}>{refusal}</Text>
+        </View>
+      ) : null}
+      {note.state === 'ready' && (adopting || note.keep === 'kanji' || unwanted) ? (
+        <View style={{ paddingHorizontal: space.l, paddingBottom: space.m, gap: space.s, alignItems: 'flex-start' }}>
+          {adopting ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{adopting}</Text>
+            : note.keep === 'kanji' ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Kanji aid: gets its front card only.${note.keep_reason ? ` ${note.keep_reason}` : ''}`}</Text>
+              : note.keep_reason ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{note.keep_reason}</Text> : null}
+          {unwanted ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+              <HeaderAction label="Stop reviewing" onPress={() => { if (!locked) onStopReviewing?.(); }} busy={pending} />
+              <HeaderAction label="Keep it" onPress={() => { if (!locked && !pending) onOpen(); }} />
+            </View>
+          ) : null}
         </View>
       ) : null}
       {retrying ? (
@@ -120,7 +141,7 @@ function HeldRow({ entry, meaning, deck, first, onRemove }: { entry: string; mea
  * "Approve all" adds every ready note as written, after an alert naming how many. This screen writes
  * nothing to the deck itself: both ways save through its props (CLAUDE.md, Read & Listen).
  */
-export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview, onApproveAll, onRetry, onRemove, onRemoveHeld, onRefresh }: {
+export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems, onReview, onApproveAll, onRetry, onRemove, onStopReviewing, onRemoveHeld, onRefresh }: {
   /** Null until the server has answered. */
   queue: NoteQueue | null;
   /** The last problem reaching the server, if the last ask failed. */
@@ -129,6 +150,10 @@ export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview,
   dropped: DroppedWord[];
   /** Words added while offline, sent to the server when the connection comes back (useNoteQueue). */
   held: HeldWords[];
+  /** Queue id to what saving it changes in a note the collection already has, for a WaniKani word (`adoptionLine`). */
+  adopting: Record<number, string>;
+  /** A WaniKani word not worth keeping: left out of WaniKani's reviews on this phone, and off the queue. */
+  onStopReviewing: (note: QueuedNote) => Promise<void>;
   onRemoveHeld: (deck: string, entry: string) => void;
   /** The queue as it is now, since the screen's own copy is stale once an editor has closed. */
   getItems: () => QueuedNote[];
@@ -191,7 +216,8 @@ export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview,
 
   // The alert names how many notes are added, and its button is the approval (useApproveQueued).
   const approveAll = () => {
-    const ready = getItems().filter((x) => x.state === 'ready' && !(x.id in refused));
+    // A word judged not worth keeping is the owner's to decide on its row, like one that needs a choice.
+    const ready = getItems().filter((x) => x.state === 'ready' && !(x.id in refused) && !notWorthKeeping(x));
     // A word that could be more than one is the owner's to choose, so it's never approved unopened.
     const notes = ready.filter((x) => !needsChoice(x));
     const left = ready.length - notes.length;
@@ -202,9 +228,12 @@ export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview,
       if (left) Alert.alert(left === 1 ? 'This word needs a choice' : 'These words need a choice', leftLine);
       return;
     }
+    const updating = notes.filter((x) => x.id in adopting).length;
+    const updatingLine = updating === 1 ? ' 1 of them updates a note you already have, as its row says.'
+      : updating ? ` ${updating} of them update notes you already have, as their rows say.` : '';
     Alert.alert(
       notes.length === 1 ? 'Add 1 note to your deck?' : `Add ${notes.length} notes to your deck?`,
-      `They're saved as Claude wrote them, without opening each one. To change one first, open it from the list instead.${left ? ` ${leftLine}` : ''}`,
+      `They're saved as Claude wrote them, without opening each one. To change one first, open it from the list instead.${updatingLine}${left ? ` ${leftLine}` : ''}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -243,24 +272,24 @@ export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview,
   };
 
   const items = queue?.items ?? [];
-  const n = counts(items);
   // During an approval the ready section shows the notes as they were when it started, not the shrinking queue.
-  const readyRows = freeze ? freeze.notes : items.filter((x) => x.state === 'ready');
+  const readyRows = freeze ? freeze.notes : items.filter((x) => x.state === 'ready' && !notWorthKeeping(x));
   const sections = [
     { key: 'ready', title: 'Ready to review', rows: readyRows },
+    { key: 'unwanted', title: 'Not worth keeping', rows: freeze ? [] : items.filter(notWorthKeeping) },
     { key: 'waiting', title: 'Filling in', rows: items.filter(isWorking) },
     { key: 'failed', title: "Couldn't fill in", rows: items.filter((x) => x.state === 'failed' && !isRetrying(x)) },
   ].filter((s) => s.rows.length);
   const ready = freeze ? freeze.notes[0] : firstReady(items);
   // Approve all skips the notes the deck just refused; Review still opens them, to change the word.
-  const approvable = items.filter((x) => x.state === 'ready' && !(x.id in refused)).length;
+  const approvable = items.filter((x) => x.state === 'ready' && !(x.id in refused) && !notWorthKeeping(x)).length;
 
   return (
     <Screen
       title="Queued notes"
       footer={ready ? (
         <>
-          <Button label={(freeze ? freeze.notes.length : n.ready) === 1 ? 'Review 1 note' : `Review ${freeze ? freeze.notes.length : n.ready} notes`} onPress={() => review(ready, true)} disabled={approving} />
+          <Button label={readyRows.length === 1 ? 'Review 1 note' : `Review ${readyRows.length} notes`} onPress={() => review(ready, true)} disabled={approving} />
           {approvable || freeze ? <Button variant="secondary" label={approvable === 1 ? 'Approve 1 note' : `Approve all ${approvable}`} onPress={approveAll} busy={approving} busyLabel={freeze ? `Adding ${Math.min(freeze.done + 1, freeze.notes.length)} of ${freeze.notes.length}` : undefined} /> : null}
         </>
       ) : undefined}
@@ -298,12 +327,15 @@ export function ReadNoteQueue({ queue, error, dropped, held, getItems, onReview,
                   added={freeze?.added.includes(note.id)}
                   locked={approving}
                   pending={pending.includes(note.id)}
-                  onOpen={() => review(note, note.state === 'ready')}
+                  adopting={adopting[note.id]}
+                  onOpen={() => review(note, note.state === 'ready' && !notWorthKeeping(note))}
+                  onStopReviewing={() => act(note.id, `Couldn't stop reviewing ${note.entry}.`, () => onStopReviewing(note))}
                   onRetry={() => act(note.id, `Couldn't ask Claude again for ${note.entry}.`, () => onRetry(note.id))}
                   onRemove={() => act(note.id, `Couldn't remove ${note.entry} from the queue.`, () => onRemove(note.id))}
                 />
               ))}
             </Group>
+            {section.key === 'unwanted' ? <Help>{"Claude doesn't think these are worth a card, even to help with a kanji. Stop reviewing takes the word out of your WaniKani reviews. Keep it opens it in the note editor."}</Help> : null}
           </View>
         ))}
         {items.length ? <Help>Claude fills in new words in a few minutes. They only join your deck once you save them.</Help> : null}

@@ -30,6 +30,7 @@ from franki_reader.note_queue import (
     checked,
     claude_notes,
     fill_pending,
+    keep_of,
     request_message,
     retrying,
     spelled,
@@ -70,12 +71,18 @@ class Writer:
         self.billed = billed  # what a failed call was billed for, when Claude answered
         self.calls: list[tuple[str, list[tuple[str, str]]]] = []
         self.learners: list[str] = []  # whose Thai each call was asked for
+        self.wanikani: list[frozenset[str]] = []  # the WaniKani words each call was asked about
 
     async def __call__(
-        self, language: Any, asked: list[tuple[str, str]], learner: str = "male"
+        self,
+        language: Any,
+        asked: list[tuple[str, str]],
+        learner: str = "male",
+        wanikani: frozenset[str] = frozenset(),
     ) -> Any:
         self.calls.append((language, asked))
         self.learners.append(learner)
+        self.wanikani.append(wanikani)
         if self.fail:
             raise FillFailed(self.fail, self.billed)
         return self.answer(language, asked), COST
@@ -626,10 +633,14 @@ def test_a_word_removed_while_it_was_filled_keeps_the_cost_of_its_turn() -> None
 
     class RemovesOne(Writer):
         async def __call__(
-            self, language: Any, asked: list[tuple[str, str]], learner: str = "male"
+            self,
+            language: Any,
+            asked: list[tuple[str, str]],
+            learner: str = "male",
+            wanikani: frozenset[str] = frozenset(),
         ) -> Any:
             store.delete_queued(conn, store.queued_notes(conn)[0].id)  # removed mid-call
-            return await super().__call__(language, asked, learner)
+            return await super().__call__(language, asked, learner, wanikani)
 
     run(conn, RemovesOne())
     assert len(store.queued_notes(conn)) == 1
@@ -1025,3 +1036,149 @@ def test_a_failed_word_with_tries_left_is_marked_retrying_until_they_run_out() -
     for _ in range(MAX_ATTEMPTS):
         store.save_queue_result(c.conn, first["id"], "fr", None, "no", NOW, 0.0)  # type: ignore[attr-defined]
     assert items(c)[0]["retrying"] is False
+
+
+# ---- words handed off from WaniKani ----
+
+GIVEN = {
+    "Meaning": "boxed lunch; bento",
+    "KanaReading": "べんとう",
+    "Context": "<b>弁当</b>を持ってきた。",
+    "ContextTranslation": "I brought a boxed lunch.",
+    "Audio": "[sound:wanikani-2830-1.mp3]",
+}
+
+
+def japanese(entry: str, **over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "context": f"毎日<b>{entry}</b>を食べる。",
+        "transliteration": "べんとう",
+        "say": "yes",
+        "hear": "yes",
+    }
+    return filled(entry, **{**base, **over})
+
+
+def test_only_a_wanikani_word_is_asked_whether_its_worth_a_card() -> None:
+    plain = request_message("ja", [("弁当", "")])
+    assert "- keep:" not in plain and "from WaniKani" not in plain
+    message = request_message("ja", [("弁当", "boxed lunch"), ("自炊", "")], frozenset({"弁当"}))
+    assert "- keep:" in message and "- keep_reason:" in message
+    assert "1. 弁当 (the learner's meaning: boxed lunch) (from WaniKani)" in message
+    assert "2. 自炊\n" in message + "\n" and "2. 自炊 (from WaniKani)" not in message
+
+
+def test_a_wanikani_word_needs_a_verdict_and_another_word_doesnt() -> None:
+    asked = {"弁当": ""}
+    wk = frozenset({"弁当"})
+    assert checked(japanese("弁当"), asked, "ja", wk) == (
+        None,
+        "it didn't say whether the word is worth a card",
+    )
+    assert check(japanese("弁当", keep="maybe"), asked, "ja", wk) is None
+    assert check(japanese("弁当", keep="kanji"), asked, "ja", wk) is not None
+    assert check(japanese("弁当"), asked, "ja") is not None
+    assert keep_of({"keep": "No", "keep_reason": "Just 一億 and 円."}) == (
+        "no",
+        "Just 一億 and 円.",
+    )
+    assert keep_of({"keep": "word", "keep_reason": "x" * 400}) == ("word", "")
+
+
+def wanikani_queue(*entries: tuple[str, dict[str, str]]) -> sqlite3.Connection:
+    conn = store.connect(":memory:")
+    store.add_queued(
+        conn,
+        "ja",
+        "日本語",
+        [(e, given.get("Meaning", "")) for e, given in entries],
+        NOW,
+        wanikani=[store.QueuedWaniKani(2830 + i, given) for i, (_, given) in enumerate(entries)],
+    )
+    return conn
+
+
+def test_wanikanis_fields_win_and_the_verdict_decides_the_cards() -> None:
+    conn = wanikani_queue(("弁当", GIVEN), ("伯爵", {}), ("一億円", {}))
+    verdicts = {
+        "弁当": ("word", "An everyday word."),
+        "伯爵": ("kanji", "Rare, but the clearest word for 伯."),
+        "一億円": ("no", "Just 一億 and 円."),
+    }
+    writer = Writer(
+        lambda language, asked: [
+            japanese(e, keep=verdicts[e][0], keep_reason=verdicts[e][1]) for e, _ in asked
+        ]
+    )
+    assert run(conn, writer) == 3
+    assert writer.wanikani == [frozenset(verdicts)]
+    bento, count, oku = store.queued_notes(conn)
+    assert bento.wanikani == store.QueuedWaniKani(2830, GIVEN)
+    assert {k: bento.fields[k] for k in GIVEN} == GIVEN  # WaniKani's, not Claude's
+    assert bento.fields["GenerateReverse"] == bento.fields["GenerateAudioCard"] == "y"
+    assert (bento.keep, bento.keep_reason) == verdicts["弁当"]
+    # Kept for its kanji, or not worth keeping: the front card alone, if it's kept at all.
+    for note in (count, oku):
+        assert "GenerateReverse" not in note.fields and "GenerateAudioCard" not in note.fields
+        assert (note.keep, note.keep_reason) == verdicts[note.entry]
+
+
+def test_a_verdict_on_a_word_not_from_wanikani_is_ignored() -> None:
+    conn = conn_with(("自炊", ""), language="ja")
+    run(conn, Writer(lambda language, asked: [japanese(e, keep="no") for e, _ in asked]))
+    (note,) = store.queued_notes(conn)
+    assert (note.state, note.keep, note.wanikani) == ("ready", "", None)
+    assert note.fields["GenerateReverse"] == "y"
+
+
+def test_a_wanikani_word_already_queued_as_a_typed_one_takes_its_row_over() -> None:
+    conn = store.connect(":memory:")
+    (typed,) = store.add_queued(conn, "ja", "日本語", [("弁当", "")], NOW)
+    again = store.add_queued(
+        conn, "ja", "日本語", [("弁当", "")], NOW, wanikani=[store.QueuedWaniKani(2830)]
+    )
+    assert again == [typed]
+    (note,) = store.queued_notes(conn)
+    assert note.wanikani == store.QueuedWaniKani(2830)
+
+
+def test_the_queue_takes_a_wanikani_word_and_refuses_a_field_wanikani_doesnt_give() -> None:
+    c = queue_client(Writer(lambda language, asked: [japanese(e, keep="word") for e, _ in asked]))
+    body = {"language": "ja", "deck": "日本語"}
+    word = {
+        "entry": "弁当",
+        "meaning": "boxed lunch",
+        "wanikani": {"subject_id": 2830, "given": GIVEN},
+    }
+    assert (
+        c.post("/api/note-queue", headers=AUTH, json={**body, "entries": [word]}).status_code == 202
+    )
+    (got,) = items(c)
+    assert (got["wanikani_id"], got["keep"], got["fields"]["Audio"]) == (
+        2830,
+        "word",
+        GIVEN["Audio"],
+    )
+    bad = {**word, "wanikani": {"subject_id": 2830, "given": {"GenerateReverse": "y"}}}
+    r = c.post("/api/note-queue", headers=AUTH, json={**body, "entries": [bad]})
+    assert r.status_code == 422 and "GenerateReverse" in r.json()["detail"]
+
+
+def test_a_wanikani_words_ipa_follows_its_main_reading_not_a_guess() -> None:
+    four = {**GIVEN, "KanaReading": "よっか、よんにち"}
+    conn = wanikani_queue(("四日", four), ("ホテル", {"Meaning": "hotel"}))
+    # Claude guesses the counter-day wrong; WaniKani's reading wins, and the IPA follows it.
+    readings = {"四日": "よんにち", "ホテル": "ほてる"}
+    writer = Writer(
+        lambda language, asked: [
+            japanese(e, keep="word", transliteration=readings[e]) for e, _ in asked
+        ]
+    )
+    run(conn, writer)
+    day, hotel = store.queued_notes(conn)
+    assert (day.fields["KanaReading"], day.fields["Pronunciation"]) == (
+        "よっか、よんにち",
+        "/jokka/",
+    )
+    # A word written in kana has no reading from WaniKani, and is read as written.
+    assert hotel.fields["Pronunciation"] == "/hoteɾɯ/"

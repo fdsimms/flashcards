@@ -31,7 +31,7 @@ export function canSkip(subject: Pick<Subject, 'type'> | undefined): boolean {
 }
 
 /** The assignments (lessons or reviews) without those of skipped words. */
-export function withoutSkipped(assignments: Assignment[], skipped: readonly SkippedWord[]): Assignment[] {
+export function withoutSkipped<T extends Pick<Assignment, 'subjectId'>>(assignments: T[], skipped: readonly SkippedWord[]): T[] {
   if (!skipped.length) return assignments;
   const ids = new Set(skipped.map((w) => w.subjectId));
   return assignments.filter((a) => !ids.has(a.subjectId));

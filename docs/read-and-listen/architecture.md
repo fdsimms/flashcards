@@ -159,18 +159,7 @@ Franki's (Client, below).
   setting does. Nothing is graded or added to the deck. Not done:
   the check on a past text read again (its reading isn't logged), and questions for texts written
   before it.
-- **Use the lines yourself** (14 November 2026, the owner chose from a mock). Under the check, the
-  end view offers two ways to make the text's lines again, each in place of the end view until it's
-  done or stopped (`src/reader/lineDrill.ts`, pure and tested; `src/ui/reader/ReadLineDrill.tsx`): **Say it
-  back** shows a line's English (and who says it), to say aloud or type in the language, and **Write
-  what you hear** plays a line (at 0.7x to start, 1x a tap away) to type. Check shows the line with
-  what was typed against it, letter by letter (`src/core/typedCompare.ts`, shared with Review's Type
-  it), plays it, and offers Record yourself and the line's Explain; the reader then marks it Missed
-  it or Got it, and a missed line comes back at the end of the round, at most twice. Lines with
-  fewer than two words or no English are left out, and Write what you hear needs the line's
-  recording. Built from the text's own lines, English and audio, so it costs nothing (Explain asks
-  only when tapped, as in the reader), and nothing is logged, sent or graded: the score at the end
-  ("right the first time") is shown and forgotten.
+- **Use the lines yourself** was removed on 2 December 2026 (the owner's decision: they never expected to use it). It was a card in the end view, under the check, with two rounds over the text's own lines: **Say it back** (a line's English to say or type in the language) and **Write what you hear** (a line played to type). The round it ran, with a missed line coming back at the end, is still `src/reader/lineDrill.ts`, which Sentences uses.
 - **Listen only** (brief, design principle 6). The end view offers to play a finished text again with
   the Thai hidden (until 15 November 2026 only once it was rated "About right", and the rating is
   gone: below); the lines show who's speaking instead, and "Show the text" brings the words back. The
@@ -364,7 +353,7 @@ answers aren't kept.
   full snapshot for forms of a held word). Written in the background, ten words a call, two
   sentences a word, at most three calls a language a day; generate, then verify (the word used, at
   most one other word outside the known ones), never repaired. The round, with a missed sentence
-  coming back at the end, is the line drills' (`src/reader/lineDrill.ts`). Its cost is `sentences`.
+  coming back at the end, is `src/reader/lineDrill.ts`'s. Its cost is `sentences`.
 
 ## Journal
 
@@ -858,7 +847,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   `src/ui/useSpokenAnswer.ts`), never this server's. It runs with on-device required, which iOS keeps
   on the phone where it can for a language and otherwise sends to Apple; iOS reports on-device support
   only for the phone's own language, so the app says only whether a language can be heard at all.
-  Tap to start, stopping by itself on a pause (Review's Type it, Say it back, Sentences); hold to
+  Tap to start, stopping by itself on a pause (Review's Type it, Sentences); hold to
   talk in Situations. What's heard fills the box and is compared like typing, the recognizer's guess
   closest to the answer taken (`bestHeard`).
 - **Score it was removed** (16 November 2026, the owner's decision; don't bring it back without new
@@ -1317,6 +1306,22 @@ rather than `Transliteration` (`Language.translit_field`).
   A word with one sense, an answer that fails the check, Read & Listen off, or the server out of reach
   all give the note one line of glosses as before; it isn't asked about again. The cards are English
   to Japanese only, so a mixed line never asks for two meanings: this is the house style, not a fix.
+  (Since 1 December 2026 the senses go to the note queue with the word: the hand-off, below.)
+- **The hand-off at Guru** (1 December 2026, the owner's choice; `note_queue.py`, src/wanikani/
+  handoff.ts). A word at Guru goes to the note queue, not straight into the deck: WaniKani's meaning,
+  reading, sentences and recording go with it (`QueuedWaniKani.given`, kept over Claude's), Claude
+  fills in the rest and the cards it gets, and is asked whether it's worth a card at all: "word",
+  "kanji" (rarely met, but one of the clearest words for a kanji: its front card alone) or "no", which
+  the queue lists apart for the owner to stop reviewing or keep. Only WaniKani's words are asked, since
+  the owner didn't choose them. The IPA is written by rule from WaniKani's main reading
+  (`wanikani_ipa`), put first in KanaReading: Sudachi's guess for a counter-day (四日 as よんにち, not
+  よっか) gave a note an IPA that didn't match its recording. Saving is the approval, as for any queued
+  word. A word the collection already has a note for is adopted rather than duplicated: that note is
+  tagged for WaniKani and takes WaniKani's reading, IPA and recording where its own disagree. WaniKani
+  stops asking a word once its note's front card has been studied in Franki, and a radical once it has
+  passed Guru; kanji stay with WaniKani. An answer of Hard or better on any of the word's cards sends
+  WaniKani a correct review while one is up, so its stages and review count keep up; Again sends
+  nothing, since a miss would drop the word toward Apprentice and hold back lessons.
 - **Splitting a line** (`japanese.py`): Japanese has no spaces, so the server splits each line
   itself with SudachiPy (core dictionary, mode C), never by the model's `|`. A word is what's
   tapped: a verb or adjective with what conjugates it (行きました, 食べさせられた, 待って), a prefix
@@ -1377,8 +1382,7 @@ rather than `Transliteration` (`Language.translit_field`).
   yen. Reading the script has kana words (`script.ts`, 17 November 2026, the owner's decision; it was
   left to WaniKani before): small っ and ゃ, long vowels, ん on its own and katakana's small
   vowels, answered in Hepburn romaji.
-- **Answers in kana** (17 November 2026): Type it, Answer by speaking, Say it back, Write what you
-  hear and the form quiz take a word or line as its reading in kana, romaji read as kana and
+- **Answers in kana** (17 November 2026): Type it, Answer by speaking and the form quiz take a word or line as its reading in kana, romaji read as kana and
   katakana for hiragana (`compareTypedAnswer`, `src/core/kana.ts`). A missing ゛ or ゜ is a wrong
   letter, not a missing accent (`stripMarks`). Japanese text is drawn in Hiragino Sans
   (`japaneseFont`), so kanji keep their Japanese forms.
@@ -2694,7 +2698,7 @@ in the current language, with when one was last read to the end. Nothing else le
   plays at normal speed everywhere and the player shows no speed control (`speedFor`, `hasSlow`).
   Choosing the other speed while a line plays starts the line again. A speed saved
   below 1 is Slow (`toRate`). Re-recording a text for new voices drops its slow lines too. Situations'
-  clips are covered under Situations' voices below. The other screens that play a line (the check, Write what you hear) ask for the slow
+  clips are covered under Situations' voices below. The other screens that play a line (the check) ask for the slow
   recording too. "Play" runs the dialogue line by line; each line has its own
   replay button. Playback continues with the ringer on silent and the screen locked; the player
   keeps the audio session active between lines, or iOS could suspend the app in the gap. A line

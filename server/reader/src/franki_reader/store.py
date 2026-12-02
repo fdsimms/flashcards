@@ -841,6 +841,12 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # Where a word added from a text was heard (QueuedHeard, as JSON), empty for a typed one and
         # before 28 November 2026.
         conn.execute("ALTER TABLE note_queue ADD COLUMN heard TEXT NOT NULL DEFAULT ''")
+    if "wanikani" not in queue_columns:
+        # A word handed off from WaniKani at Guru (QueuedWaniKani, as JSON), and whether Claude thinks it's
+        # worth a card ("word", "kanji" or "no") and why; empty for any other word and before 1 December 2026.
+        conn.execute("ALTER TABLE note_queue ADD COLUMN wanikani TEXT NOT NULL DEFAULT ''")
+        conn.execute("ALTER TABLE note_queue ADD COLUMN keep TEXT NOT NULL DEFAULT ''")
+        conn.execute("ALTER TABLE note_queue ADD COLUMN keep_reason TEXT NOT NULL DEFAULT ''")
     video_columns = {r[1] for r in conn.execute("PRAGMA table_info(video_texts)")}
     if "title" not in video_columns:
         # What translating a video's subtitles was told (own_text.Context), empty before 29 November 2026.
@@ -3621,6 +3627,42 @@ def _heard_of(raw: str) -> QueuedHeard | None:
 
 
 @dataclass(frozen=True)
+class QueuedWaniKani:
+    """A word handed off from WaniKani: its subject id, which tags the saved note (`wanikani::<id>`), and
+    the fields WaniKani already gives (its meaning, reading, example sentences and recording), which win
+    over Claude's when the word is filled in."""
+
+    subject_id: int
+    given: dict[str, str] = field(default_factory=dict)
+
+
+def _wanikani_json(wanikani: QueuedWaniKani | None) -> str:
+    if wanikani is None:
+        return ""
+    return json.dumps(
+        {"subject_id": wanikani.subject_id, "given": wanikani.given}, ensure_ascii=False
+    )
+
+
+def _wanikani_of(raw: str) -> QueuedWaniKani | None:
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("subject_id"), int):
+        return None
+    given = data.get("given")
+    return QueuedWaniKani(
+        data["subject_id"],
+        {k: v for k, v in given.items() if isinstance(k, str) and isinstance(v, str)}
+        if isinstance(given, dict)
+        else {},
+    )
+
+
+@dataclass(frozen=True)
 class QueuedNote:
     id: int
     language: Code
@@ -3644,11 +3686,17 @@ class QueuedNote:
     category: str = ""
     # A Russian or Polish verb's aspect ("perfective" or "imperfective"), which tags the note; empty when Claude didn't say.
     aspect: str = ""
+    # A word handed off from WaniKani, else None.
+    wanikani: QueuedWaniKani | None = None
+    # For a WaniKani word, whether Claude thinks it's worth a card: "word", "kanji" (only as an aid for
+    # its kanji: the front card alone) or "no", and why in a sentence; empty for any other word.
+    keep: str = ""
+    keep_reason: str = ""
 
 
 _QUEUE_COLUMNS = (
     "id, language, deck, entry, meaning, state, fields, error, attempts, tried_at, spelling,"
-    " alternatives, learner, heard, category, aspect"
+    " alternatives, learner, heard, category, aspect, wanikani, keep, keep_reason"
 )
 
 
@@ -3670,6 +3718,9 @@ def _queued(row: tuple[Any, ...]) -> QueuedNote:
         _heard_of(row[13]),
         row[14],
         row[15],
+        _wanikani_of(row[16]),
+        row[17],
+        row[18],
     )
 
 
@@ -3681,29 +3732,38 @@ def add_queued(
     now: datetime,
     learner: Gender = "male",
     heard: Sequence[QueuedHeard | None] = (),
+    wanikani: Sequence[QueuedWaniKani | None] = (),
 ) -> list[int]:
     """Words to be filled in, as (entry, the owner's own meaning or ""), in the order given.
-    `learner` is whose Thai the sentences are written as (Thai only), and `heard` where each was
-    heard, entry for entry (shorter, or empty, for words typed in).
+    `learner` is whose Thai the sentences are written as (Thai only), `heard` where each was
+    heard, entry for entry (shorter, or empty, for words typed in), and `wanikani` the same for words
+    handed off from WaniKani.
 
     A word already in the queue for that deck with the same meaning isn't added again, and its
     row's id is returned: the app sends words it held while offline until it hears they arrived, so
     the same ones can come twice (an answer lost on the way back) and would each be a note to
-    review. The same word with another meaning is a row of its own."""
+    review. The same word with another meaning is a row of its own. A WaniKani word that's already
+    queued as a typed one takes that row over, so the saved note is still tagged for WaniKani."""
     ids: list[int] = []
     with conn:
         for i, (entry, meaning) in enumerate(entries):
+            from_wanikani = wanikani[i] if i < len(wanikani) else None
             there = conn.execute(
                 "SELECT id FROM note_queue WHERE language = ? AND deck = ? AND entry = ?"
                 " AND meaning = ? ORDER BY id LIMIT 1",
                 (language, deck, entry, meaning),
             ).fetchone()
             if there is not None:
+                if from_wanikani is not None:
+                    conn.execute(
+                        "UPDATE note_queue SET wanikani = ? WHERE id = ? AND wanikani = ''",
+                        (_wanikani_json(from_wanikani), there[0]),
+                    )
                 ids.append(there[0])
                 continue
             cursor = conn.execute(
-                "INSERT INTO note_queue (language, deck, entry, meaning, created_at, learner, heard)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO note_queue (language, deck, entry, meaning, created_at, learner, heard,"
+                " wanikani) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     language,
                     deck,
@@ -3712,6 +3772,7 @@ def add_queued(
                     now.isoformat(),
                     learner,
                     _heard_json(heard[i] if i < len(heard) else None),
+                    _wanikani_json(from_wanikani),
                 ),
             )
             assert cursor.lastrowid is not None
@@ -3771,6 +3832,8 @@ def save_queue_result(
     alternatives: list[dict[str, str]] | None = None,
     category: str = "",
     aspect: str = "",
+    keep: str = "",
+    keep_reason: str = "",
 ) -> None:
     """What came of one word's turn: its filled fields (ready), or why not (failed). A word still waiting
     or failed only: one the owner removed meanwhile is gone, and a ready one stays as it is. The
@@ -3778,8 +3841,8 @@ def save_queue_result(
     with conn:
         updated = conn.execute(
             "UPDATE note_queue SET state = ?, fields = ?, error = ?, attempts = attempts + 1,"
-            " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?, category = ?, aspect = ?"
-            " WHERE id = ? AND state IN ('waiting', 'failed')",
+            " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?, category = ?, aspect = ?,"
+            " keep = ?, keep_reason = ? WHERE id = ? AND state IN ('waiting', 'failed')",
             (
                 "ready" if fields is not None else "failed",
                 json.dumps(fields or {}, ensure_ascii=False),
@@ -3790,6 +3853,8 @@ def save_queue_result(
                 json.dumps(alternatives or [], ensure_ascii=False),
                 category,
                 aspect,
+                keep,
+                keep_reason,
                 note_id,
             ),
         ).rowcount

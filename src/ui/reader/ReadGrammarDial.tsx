@@ -6,6 +6,9 @@ import { haptic } from '../haptics';
 import { Button, ErrorNote, Help, Segments } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 
+/** What the dial keeps across a remount, owned by the reader and cleared when a new text loads. */
+export type GrammarMemory = { base: number | null; step: GrammarStep };
+
 /**
  * The Grammar row of the end view's "For the next ones" card, beside Length: Simpler or Harder
  * changes how many times the texts written from now on may use grammar not marked yet. Harder
@@ -14,11 +17,11 @@ import { radius, smooth, space, type, useTheme } from '../theme';
  * view opened, as Length does, and shows nothing when the server can't be reached or is older
  * than the dial.
  */
-export function ReadGrammarDial({ api }: { api: Api }) {
+export function ReadGrammarDial({ api, memory }: { api: Api; memory: React.MutableRefObject<GrammarMemory> }) {
   const c = useTheme();
   const [list, setList] = useState<GrammarList | null>(null);
-  const base = useRef<number | null>(null);
-  const [step, setStep] = useState<GrammarStep>('same');
+  const base = useRef<number | null>(memory.current.base);
+  const [step, setStep] = useState<GrammarStep>(memory.current.step);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The point just set to Practice, named in place of the suggestion.
@@ -30,7 +33,12 @@ export function ReadGrammarDial({ api }: { api: Api }) {
     let alive = true;
     api.grammar().then((l) => {
       if (!alive) return;
-      base.current = l.stretch?.uses ?? null;
+      // After a drill this remounts: the allowance from when the end view first opened stays the
+      // base, since the list now holds the one already chosen.
+      if (base.current === null) {
+        base.current = l.stretch?.uses ?? null;
+        memory.current.base = base.current;
+      }
       setList(l);
     }).catch(() => undefined);
     return () => { alive = false; };
@@ -45,6 +53,7 @@ export function ReadGrammarDial({ api }: { api: Api }) {
     const before = step;
     const mine = ++seq.current;
     setStep(next);
+    memory.current.step = next;
     setError(null);
     try {
       const updated = await api.setGrammarStretch(stepGrammarUses(from, next));
@@ -52,6 +61,7 @@ export function ReadGrammarDial({ api }: { api: Api }) {
     } catch (e) {
       if (mine !== seq.current) return;
       setStep(before);
+      memory.current.step = before;
       setError(e instanceof ApiError ? e.message : "Couldn't change that. Try again.");
     }
   };

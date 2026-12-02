@@ -59,7 +59,8 @@ function schedule() {
  * off stays, and Approve all refuses it with the reason, as before.
  */
 async function dropDuplicates(api: Api, repo: Repo, queue: NoteQueue): Promise<NoteQueue> {
-  const fresh = queue.items.filter((n) => n.state === 'ready' && !checked.has(n.id));
+  // A word from WaniKani the deck already has stays: saving it adopts that note instead (adoptionFor).
+  const fresh = queue.items.filter((n) => n.state === 'ready' && !checked.has(n.id) && !n.wanikani_id);
   if (!fresh.length) return queue;
   let found: ReturnType<typeof alreadyInDeck>;
   try {

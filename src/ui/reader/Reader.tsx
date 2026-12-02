@@ -36,11 +36,9 @@ import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ReadChoices } from './ReadChoices';
 import { CheckCard, ReaderCheck } from './ReaderCheck';
-import { LineDrillCard, ReadLineDrill } from './ReadLineDrill';
-import type { LineDrillKind } from '../../reader/lineDrill';
 import { usePhraseDrag } from './usePhraseDrag';
-import { ReadGrammarDial } from './ReadGrammarDial';
-import { ReadNewWordsDial } from './ReadNewWordsDial';
+import { ReadGrammarDial, type GrammarMemory } from './ReadGrammarDial';
+import { ReadNewWordsDial, type NewWordsMemory } from './ReadNewWordsDial';
 import { ReaderFormQuiz } from './ReaderFormQuiz';
 import { useFormQuiz } from './useFormQuiz';
 import { PracticeWordPill, TintPill } from './PracticeWordPill';
@@ -59,7 +57,7 @@ import type { ReaderPlayerHost } from '../useReaderPlayer';
 import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, TextButton } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { textSteps } from '../../reader/making';
-import { hairline, lift, radius, smooth, space, type, useTheme, readable } from '../theme';
+import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { PlayerBar } from './PlayerBar';
 import { ChipRow, RoundButton, Stat, ToggleRow } from './ReaderParts';
@@ -198,8 +196,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const [check, setCheck] = useState<CheckQuestion[]>([]);
   const [checkPicks, setCheckPicks] = useState<CheckPicks | null>(null);
   const [checking, setChecking] = useState(false);
-  // Say it back or Write what you hear (ReadLineDrill), in place of the end view while it runs.
-  const [drilling, setDrilling] = useState<LineDrillKind | null>(null);
   // Which way the screen is being left while the reading is logged, for that button's spinner.
   const [leaving, setLeaving] = useState<'next' | 'back' | null>(null);
   const [writing, setWriting] = useState(false);
@@ -209,6 +205,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   // (reader/offlineApi.ts); what needs the server is left out of the end view.
   const problem = useConnectionProblem();
   const [lengthStep, setLengthStep] = useState<LengthStep>('same');
+  // The New words and Grammar dials remount when a drill replaces the end view; these keep theirs.
+  const newWordsMemory = useRef<NewWordsMemory>({ base: null, step: 'same' });
+  const grammarMemory = useRef<GrammarMemory>({ base: null, step: 'same' });
   const [steerError, setSteerError] = useState<string | null>(null);
   // A story episode's pick for what happens next (an index into text.choices), and why saving it failed.
   const [chosen, setChosen] = useState<number | null>(null);
@@ -307,7 +306,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setCheck([]);
     setCheckPicks(null);
     setChecking(false);
-    setDrilling(null);
     setWriting(false);
     setWriteStage(undefined);
     setLineEnglish([]);
@@ -318,6 +316,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setPhrase(null);
     setListenOnly(false);
     setLengthStep('same');
+    newWordsMemory.current = { base: null, step: 'same' };
+    grammarMemory.current = { base: null, step: 'same' };
     setSteerError(null);
     setChosen(null);
     setChoiceError(null);
@@ -741,7 +741,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           ref={scroller}
           contentInsetAdjustmentBehavior="automatic"
           style={wordPanel ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
-          contentContainerStyle={{ ...readable, paddingBottom: space.l }}
+          // Room under the last control for the jump-to-line pill (ReaderJumpToLine), which floats over the bottom edge.
+          contentContainerStyle={{ ...readable, paddingBottom: space.l + space.m + MIN_TAP }}
           onLayout={(e) => {
             viewHeight.current = e.nativeEvent.layout.height;
             scroller.current?.measureInWindow((_x, y) => { viewTop.current = y; });
@@ -971,7 +972,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           ) : null}
           {review ? null : (
             <View style={{ padding: space.l }}>
-              <Button label="Done" onPress={() => {
+              {/* With the words hidden, nothing has been read, so Done waits for some audio to have played. */}
+              <Button label="Done" disabled={listenOnly && session.audioSpeed === null} onPress={() => {
                 const end = () => { player.pause(); setCheck(buildCheck(text, session)); setEnded(true); };
                 // Finishing a story's episode logs it as read, and the server then writes the next
                 // one, so a stray tap on Done is asked about first.
@@ -991,7 +993,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         <ReaderJumpToLine line={current + 1} side={lineOff} dock={wordPanel ? SIDE_PANEL_WIDTH : 0} onPress={followCurrent} />
       ) : null}
 
-      {text && session && ended && checking && !drilling ? (
+      {text && session && ended && checking ? (
         <ReaderCheck
           api={api}
           text={text}
@@ -1004,24 +1006,12 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         />
       ) : null}
 
-      {text && session && ended && drilling ? (
-        <ReadLineDrill
-          api={api}
-          text={text}
-          kind={drilling}
-          textStyle={readStyle(text, readingFont, textSize)}
-          explain={(line) => <LineExplanation api={api} textId={text.id} line={line} grammarChosen={grammarChosen} onGrammarChosen={chooseGrammar} onOpenGrammar={onOpenGrammar} />}
-          onDone={() => setDrilling(null)}
-        />
-      ) : null}
-
-      {text && session && ended && !checking && !drilling ? (
+      {text && session && ended && !checking ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l }}>
           <Reveal style={{ gap: space.m }}>
             {check.length ? (
               <CheckCard text={text} questions={check} picks={checkPicks} onStart={() => { setCheckPicks((prev) => prev ?? {}); setChecking(true); }} />
             ) : null}
-            <LineDrillCard text={text} onStart={(kind) => { player.pause(); setDrilling(kind); }} />
             <View style={{ flexDirection: 'row', gap: space.s }}>
               <Stat value={`${Math.round(text.coverage * 100)}%`} label="Words you know" />
               <Stat value={String(session.glossed.length)} label="Words looked up" />
@@ -1058,8 +1048,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                     onChange={chooseLength}
                   />
                 </View>
-                <ReadNewWordsDial api={api} />
-                <ReadGrammarDial api={api} />
+                <ReadNewWordsDial api={api} memory={newWordsMemory} />
+                <ReadGrammarDial api={api} memory={grammarMemory} />
                 {steerError ? <ErrorNote message={steerError} /> : null}
               </Card>
             ) : null}

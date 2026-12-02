@@ -52,6 +52,12 @@ def _fold(text: str) -> str:
     return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in text)
 
 
+def first_reading(kana_reading: str) -> str:
+    """The reading a KanaReading is read as: the first, where a note lists several (よっか、よんにち,
+    WaniKani's main reading first). The rule reads only kana, so the whole list gave a note no IPA."""
+    return re.split(r"[、,，/／]", kana_reading)[0].strip()
+
+
 def ipa_of_reading(reading: str) -> str | None:
     """IPA for a reading in kana, as /…/, or None when it has anything else in it (or is empty).
 

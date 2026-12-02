@@ -3835,6 +3835,7 @@ export interface components {
              */
             meaning: string;
             heard?: components["schemas"]["HeardIn"] | null;
+            wanikani?: components["schemas"]["WaniKaniIn"] | null;
         };
         /** RanksIn */
         RanksIn: {
@@ -4418,6 +4419,18 @@ export interface components {
             lines: number;
             /** Cost Usd */
             cost_usd: number;
+        };
+        /**
+         * WaniKaniIn
+         * @description A word handed off from WaniKani at Guru (store.QueuedWaniKani).
+         */
+        WaniKaniIn: {
+            /** Subject Id */
+            subject_id: number;
+            /** Given */
+            given?: {
+                [key: string]: string;
+            };
         };
         /** WeekOut */
         WeekOut: {

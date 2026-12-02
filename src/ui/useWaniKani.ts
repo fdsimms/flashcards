@@ -8,10 +8,12 @@ import { offlineData, wantedAudio, type OfflineData, type Snapshot } from '../wa
 import { makeSnapshot } from '../wanikani/offlineService';
 import { DEFAULT_PREFS, flushOutbox, lessonsToday, type WaniKaniPrefs } from '../wanikani/prefs';
 import { audioFileName, audioFor, suggestedDeck } from '../wanikani/production';
+import { creditFor, handedOffSubjects, withoutHandedOff } from '../wanikani/handoff';
 import { makeProductionNotes } from '../wanikani/productionService';
 import type { Outcome } from '../wanikani/session';
 import { skipWord, unskipWord, withoutSkipped, type SkippedWord } from '../wanikani/skipped';
 import type { Assignment, Subject } from '../wanikani/subjects';
+import type { Note } from '../core/types';
 import { DEFAULT_SRS, type SrsSystem } from '../wanikani/srs';
 import { clearOffline, clearToken, keepAudio, loadPrefs, loadSnapshot, loadState, loadToken, savePrefs, saveSnapshot, saveState, saveToken } from '../wanikani/storage';
 import type { WaniKaniStats } from '../wanikani/stats';
@@ -24,7 +26,7 @@ import { FORCED_AGAIN_MS, useWaniKaniStats } from './useWaniKaniStats';
 const COUNTS_EVERY_MS = 60_000;
 /** The offline copy is made again at most this often, unless a session just closed or the app just opened. */
 const COPY_EVERY_MS = 10 * 60_000;
-/** Production notes are looked for at most this often. */
+/** Words at Guru are looked for, to hand off, at most this often. */
 const PRODUCTION_EVERY_MS = 10 * 60_000;
 
 export interface WaniKaniState {
@@ -47,7 +49,7 @@ export interface WaniKaniState {
   /** Checks the token with WaniKani and saves it. Throws a WaniKaniError when it doesn't work. */
   signIn: (token: string) => Promise<void>;
   signOut: () => void;
-  /** Reads the counts again (at most once a minute unless `force`), sends any waiting answers, and makes production notes. */
+  /** Reads the counts again (at most once a minute unless `force`), sends any waiting answers, and hands off words at Guru. */
   refresh: (force?: boolean) => Promise<void>;
   /** WaniKani's SRS systems by id, for the intervals over the answer buttons. */
   srs: Map<number, SrsSystem>;
@@ -63,10 +65,10 @@ export interface WaniKaniState {
   unsentAssignments: () => Set<number>;
   /** Answers given here over the last year, for Stats (log.ts). */
   log: LogEntry[];
-  /** The deck production cards go in: the one chosen, or the Japanese deck. */
+  /** The deck handed-off words go in: the one chosen, or the Japanese deck. */
   productionDeck?: string;
-  /** Production notes: how many words still wait for one, and why none could be made. */
-  production: { waiting: number; refused?: string; skipped?: string[] };
+  /** The hand-off at Guru: how many words still wait to be sent to the note queue, and why none could be. */
+  production: { waiting: number; refused?: string };
   /** WaniKani couldn't be reached and the offline copy is standing in for it. */
   offline: boolean;
   /** The offline copy as it stands now (answers since removed), or null when none has been made. */
@@ -84,15 +86,24 @@ export interface WaniKaniState {
   skipped: SkippedWord[];
   /** Skips a word for good; `assignmentId` is the lesson or review it came up in. */
   skip: (subject: Subject, assignmentId: number, lesson: boolean) => void;
+  /** Skips a handed-off word Claude judged not worth keeping, from the note queue, where there's no assignment at hand. */
+  skipQueued: (subjectId: number, characters: string, meaning: string) => void;
   unskip: (subjectId: number) => void;
+  /**
+   * Lessons or reviews as this phone studies them: without skipped words, and without what's been handed
+   * off to Franki (handoff.ts). Study screens and counts go through this, so they agree.
+   */
+  shown: <T extends Assignment>(assignments: T[]) => T[];
+  /** After an answer in Franki on a handed-off word's card: sends WaniKani its review when one is up (`creditFor`). */
+  credit: (note: Pick<Note, 'tags'>, rating: number) => void;
 }
 
 /**
  * WaniKani's side of the app-wide state, called in one line by AppContext: the token and options,
- * the deck list's counts, answers waiting to be sent, and production notes. Off, and silent on
+ * the deck list's counts, answers waiting to be sent, and the hand-off at Guru. Off, and silent on
  * the network, until a token is entered in WaniKani's settings.
  */
-/** `readerApi` is Read & Listen's, while it's on: production notes ask it which glosses are different senses. */
+/** `readerApi` is Read & Listen's, while it's on: words at Guru go to its note queue, and it says which glosses are different senses. */
 export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, readerApi: ReaderApi | null): WaniKaniState {
   // Read through a ref, so `produce` keeps its identity when Read & Listen signs in or out.
   const readerApiRef = useRef(readerApi);
@@ -105,7 +116,10 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
   const [problem, setProblem] = useState<WaniKaniProblem | null>(null);
   const [srs, setSrs] = useState<Map<number, SrsSystem>>(DEFAULT_SRS);
   const [unsent, setUnsent] = useState(0);
-  const [production, setProduction] = useState<{ waiting: number; refused?: string; skipped?: string[] }>({ waiting: 0 });
+  const [production, setProduction] = useState<{ waiting: number; refused?: string }>({ waiting: 0 });
+  // The words handed off to Franki (handoff.ts), read from the collection at each refresh.
+  const [handedOff, setHandedOff] = useState<ReadonlySet<number>>(new Set());
+  const handedOffRef = useRef<ReadonlySet<number>>(handedOff);
   const [decks, setDecks] = useState<string[]>([]);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [offline, setOffline] = useState(false);
@@ -235,14 +249,19 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
         backlog.current = { api, at: Date.now(), list };
         return list;
       };
+      const reader = readerApiRef.current;
+      // The WaniKani words already waiting in the queue count against the batch, so an unread queue stops growing.
+      const inQueue = reader ? (await reader.noteQueue()).items.filter((n) => n.wanikani_id != null).length : 0;
       const result = await makeProductionNotes({
-        store: repo, api: { passedVocabulary, subjects: api.subjects, download: api.download },
+        api: { passedVocabulary, subjects: api.subjects, download: api.download },
+        notes: () => repo.listNotes(),
         media: { exists: hasMedia, read: readMedia, write: writeMedia, recorded: (n) => media.recorded(n), setPending: (n, s) => media.setPending(n, s) },
-        senses: readerApiRef.current ? readerApiRef.current.wanikaniSenses : undefined,
-      }, { deck, maxLevel, made: stored.current.made });
+        queue: reader ? async (entries) => { await reader.queueNotes('ja', deck, entries); } : undefined,
+        senses: reader ? reader.wanikaniSenses : undefined,
+      }, { maxLevel, made: stored.current.made, inQueue });
       for (const id of result.made) stored.current.made.add(id);
       if (result.made.length) persist();
-      setProduction({ waiting: result.waiting, refused: result.refused, skipped: result.skipped?.length ? result.skipped : undefined });
+      setProduction({ waiting: result.waiting, refused: result.refused });
       // More words than one batch: the next refresh makes the next lot, from the same list.
       if (result.waiting && !result.refused) lastProduction.current = 0;
       else backlog.current = null;
@@ -278,6 +297,18 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
     setCounts((c) => (c ? (lesson ? { ...c, available: Math.max(0, c.available - 1) } : { ...c, reviews: Math.max(0, c.reviews - 1) }) : c));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const skipQueued = useCallback((subjectId: number, characters: string, meaning: string) => {
+    const s = stored.current;
+    if (!s || s.skipped.some((w) => w.subjectId === subjectId)) return;
+    // No assignment at hand: `assignmentId` only took one word out of the counts at once, which the next refresh does.
+    s.skipped = [...s.skipped, { subjectId, assignmentId: 0, characters, meaning }];
+    persist();
+    setSkipped(s.skipped);
+    lastCounts.current = 0;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shown = useCallback(<T extends Assignment>(assignments: T[]) => withoutHandedOff(withoutSkipped(assignments, skipped), handedOff), [skipped, handedOff]);
+
   const unskip = useCallback((subjectId: number) => {
     const s = stored.current;
     if (!s) return;
@@ -296,6 +327,13 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
     const s = stored.current;
     return copy && s ? offlineData(copy, [...s.sent, ...s.outbox], new Date(), dayStartsAtHour) : null;
   }, [dayStartsAtHour]);
+
+  // The reviews up are the offline copy's (answers since it was made left out), so this works offline too: the review waits in the outbox.
+  const credit = useCallback((note: Pick<Note, 'tags'>, rating: number) => {
+    const up = copyData()?.reviews ?? [];
+    const outcome = creditFor(note, rating, up, unsentAssignments(), new Date());
+    if (outcome) send([outcome]);
+  }, [copyData, unsentAssignments, send]);
 
   /** Reads what a session needs and keeps it, so one can be studied with no connection. Recordings follow, in the background. */
   // Bumped by signOut: a copy or a refresh begun before it must not write what it read after it.
@@ -347,15 +385,18 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
         api.counts(u.maxLevel),
         api.lessonsStartedSince(studyDayStart(new Date(), dayStartsAtHour)),
       ]);
-      // The counts are of what's up on WaniKani; skipped words are left out, as the study screen leaves them out.
+      // The counts are of what's up on WaniKani; skipped and handed-off words are left out, as the study screen leaves them out.
       const skippedNow = stored.current?.skipped ?? [];
+      const handed = repo ? await readHandedOff(repo) : new Set<number>();
+      handedOffRef.current = handed;
+      setHandedOff(handed);
+      const leaveOut = <T extends Assignment>(list: T[]) => withoutHandedOff(withoutSkipped(list, skippedNow), handed);
       let held = 0;
       let heldLessons = 0;
-      if (skippedNow.length) {
-        const [up, lessonsUp] = await Promise.all([api.reviewsAvailable(u.maxLevel), api.lessonsAvailable(u.maxLevel)]);
-        held = up.length - withoutSkipped(up, skippedNow).length;
-        heldLessons = lessonsUp.length - withoutSkipped(lessonsUp, skippedNow).length;
-      }
+      // Radicals past Guru are always left out, so the reviews up are read whenever there's anything to leave out.
+      const [up, lessonsUp] = await Promise.all([api.reviewsAvailable(u.maxLevel), api.lessonsAvailable(u.maxLevel)]);
+      held = up.length - leaveOut(up).length;
+      heldLessons = lessonsUp.length - leaveOut(lessonsUp).length;
       if (gen !== generation.current) return;
       setUser(u);
       setCounts({ available: Math.max(0, c.lessons - heldLessons), reviews: Math.max(0, c.reviews - held), apprentice: c.apprentice });
@@ -381,7 +422,8 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
       setOffline(!!copy);
       if (copy) {
         setUser((before) => before ?? copy.user);
-        setCounts({ available: withoutSkipped(copy.lessons, stored.current?.skipped ?? []).length, reviews: withoutSkipped(copy.reviews, stored.current?.skipped ?? []).length, apprentice: copy.apprentice });
+        const leaveOut = <T extends Assignment>(list: T[]) => withoutHandedOff(withoutSkipped(list, stored.current?.skipped ?? []), handedOffRef.current);
+        setCounts({ available: leaveOut(copy.lessons).length, reviews: leaveOut(copy.reviews).length, apprentice: copy.apprentice });
         setStartedToday(copy.started);
       }
     }
@@ -425,6 +467,12 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
     apprentice: counts ? counts.apprentice : null,
     stats, refreshStats,
     problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsent, unsentAssignments, log, productionDeck, production, startedToday, dayStartsAtHour,
-    offline, offlineData: copyData, offlineSavedAt, dropped, seenDropped, skipped, skip, unskip,
-  }), [token, api, user, counts, stats, refreshStats, problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsent, unsentAssignments, log, productionDeck, production, startedToday, dayStartsAtHour, offline, copyData, offlineSavedAt, dropped, seenDropped, skipped, skip, unskip]);
+    offline, offlineData: copyData, offlineSavedAt, dropped, seenDropped, skipped, skip, skipQueued, unskip, shown, credit,
+  }), [token, api, user, counts, stats, refreshStats, problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsent, unsentAssignments, log, productionDeck, production, startedToday, dayStartsAtHour, offline, copyData, offlineSavedAt, dropped, seenDropped, skipped, skip, skipQueued, unskip, shown, credit]);
+}
+
+/** The words handed off to Franki (handoff.ts), from the collection's notes and cards. Once a review's write has landed, so an answer just given counts. */
+async function readHandedOff(repo: AppRepo): Promise<Set<number>> {
+  const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
+  return handedOffSubjects(notes, cards);
 }

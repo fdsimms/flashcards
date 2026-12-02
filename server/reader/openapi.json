@@ -12483,6 +12483,16 @@
                 "type": "null"
               }
             ]
+          },
+          "wanikani": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaniKaniIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14419,6 +14429,29 @@
         ],
         "title": "VideoPreviewOut",
         "description": "What adding a video would give, before it's added."
+      },
+      "WaniKaniIn": {
+        "properties": {
+          "subject_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Subject Id"
+          },
+          "given": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 8,
+            "title": "Given"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id"
+        ],
+        "title": "WaniKaniIn",
+        "description": "A word handed off from WaniKani at Guru (store.QueuedWaniKani)."
       },
       "WeekOut": {
         "properties": {

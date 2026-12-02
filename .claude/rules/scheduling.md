@@ -270,7 +270,7 @@ exactly (mod and usn too), deletes the Manual review log row and restores `nextP
 
 **Producing an answer is practice, never a rating.** Type it on a reverse card and the hook asked
 on a new word's first answer (`src/core/activeRecall.ts`), Similar words (`src/tools/mixups.ts`)
-Read & Listen's Say it back and Write what you hear, and what Claude checks (Sentences,
+Sentences, and what Claude checks (Sentences,
 Situations: `server/reader/.../production.py`, `situations.py`) compare what was typed
 (`src/core/typedCompare.ts`) or correct it, but leave the rating to the learner: nothing feeds FSRS
 but the answer button pressed (or a rating chosen ahead: Grade now, and Auto Advance's Again, Hard or Good,

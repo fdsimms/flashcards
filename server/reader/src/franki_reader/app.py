@@ -167,7 +167,11 @@ marked words, ideas) is in the current language, the `language` setting.
                                       way it sounds (else empty), and `alternatives`, the other words
                                       it could be ([{spelling, meaning}]), and `category`, which
                                       sentence-frame slot a noun or verb fits (note_queue.CATEGORIES;
-                                      "none" when no frame takes it, else empty)
+                                      "none" when no frame takes it, else empty). An entry handed off
+                                      from WaniKani carries `wanikani: {subject_id, given}`, the fields
+                                      WaniKani already gives (kept over Claude's); its item comes back
+                                      with `wanikani_id`, and once ready, `keep` ("word", "kanji" or
+                                      "no": whether it's worth a card) and `keep_reason`
     POST  /api/word-lookup            {language, meaning}: words for a meaning typed in English
                                       (word_lookup.py, Quick add's "Don't know the word?"): {words:
                                       [{entry, meaning, note}]}; 503 without a Claude key
@@ -408,7 +412,7 @@ marked words, ideas) is in the current language, the `language` setting.
                                       cost is kept in `call_costs` (feature "fix_card")
     POST  /api/wanikani-senses        {words: [{id, characters, glosses, sentences: [{ja, en}]}]} which of a
                                       WaniKani word's glosses are different senses, asked by the app
-                                      before it saves a batch of production notes (wanikani_senses.py):
+                                      before it queues a batch of words handed off at Guru (wanikani_senses.py):
                                       {words: [{id, glosses: [[index]], sentences: [index], labels}]},
                                       only the words with two or three senses. It writes nothing. 503
                                       without Claude. Its cost is kept in `call_costs` (feature

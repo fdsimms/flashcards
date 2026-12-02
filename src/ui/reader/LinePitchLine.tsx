@@ -8,7 +8,7 @@ import type { SelfRecording } from '../useSelfRecording';
 import { useLineFile } from './useLineFile';
 
 /**
- * Record yourself's pitch line on a Read & Listen line (the reader's player, a line drill's Say it):
+ * Record yourself's pitch line on a Read & Listen line (the reader's player):
  * once a take is made, its pitch over the line's own recording (useLineFile), in the languages the
  * cards show it in (`showsPitch`: Thai, Japanese and Norwegian, or every language with Settings,
  * Speaking's setting). The tone and accent checks stay on cards, where a single word can be read.

@@ -3,15 +3,16 @@ import type { Assignment, PronunciationAudio, Subject } from './subjects';
 import { otherMeanings, primaryMeaning } from './subjects';
 
 /**
- * Production cards for WaniKani's vocabulary: English to Japanese, which WaniKani never asks. Each
- * word that reaches Guru gets an Omnilanguage note in the chosen Anki deck with only its Reverse
- * card (SuppressFrontCard, GenerateReverse), so it's scheduled by FSRS and syncs like any card.
+ * The hand-off at Guru: each WaniKani word that reaches Guru goes to the note queue (Read & Listen's
+ * server) with what WaniKani already says about it (`givenFields`: its meaning, reading, example
+ * sentences and recording), for Claude to fill in the rest and say whether it's worth a card. Saving
+ * it, like any queued word, is the owner's approval; from then on its cards are scheduled by FSRS and
+ * sync like any card (handoff.ts says when WaniKani stops asking it).
  *
  * A note is found again by its tag `wanikani::<subject id>` (the Entry can be edited), and a word
- * already given one is remembered (`made`), so a note deleted on purpose isn't made again.
+ * already sent is remembered (`made`), so a note deleted or a word removed on purpose isn't sent again.
  */
 
-export const NOTE_TYPE = 'Omnilanguage';
 export const WANIKANI_TAG = 'wanikani';
 const SUBJECT_TAG = /^wanikani::(\d+)$/;
 
@@ -29,8 +30,8 @@ export function subjectOfNote(note: Pick<Note, 'tags'>): number | undefined {
 }
 
 /**
- * Words at Guru or above that have no production note yet and never had one, the earliest to
- * reach Guru first (Anki shows new cards in the order they were added), at most `limit`.
+ * Words at Guru or above that have no note yet and were never sent, the earliest to reach Guru
+ * first (the queue lists them in the order they were sent), at most `limit`.
  */
 export function productionNeeded(passed: Assignment[], notes: Iterable<Pick<Note, 'tags'>>, made: ReadonlySet<number>, limit: number): Assignment[] {
   const have = new Set<number>();
@@ -139,14 +140,21 @@ function fits(s: Subject, glosses: string[], senses: Senses): boolean {
 }
 
 /**
- * The note's fields: the word, its meanings to ask by (lowercase, joined with "; "), its reading, a
- * sentence with the word in bold, its part of speech and register, and the recording when there is one. Given `senses` that fit, the meanings are numbered,
+ * What WaniKani gives a handed-off word, which the server keeps over what Claude writes (only these
+ * field names: `WANIKANI_GIVEN` in server/reader/.../routes/note_queue.py): its meanings (lowercase,
+ * joined with "; "), its reading, a sentence with the word in bold, its part of speech, and the
+ * recording when there is one. Which cards it gets, its register and the rest are Claude's.
+ *
+ * The reading WaniKani asks for comes first, the other accepted ones after a 、: the server writes the
+ * IPA from the first, so it says what the recording says (a counter-day guessed by Sudachi, 四日 as
+ * よんにち rather than よっか, was a different word). Given `senses` that fit, the meanings are numbered,
  * one sense to a line, each with its own sentence and label, as the house style writes a word with
  * different senses (月: "1. moon<br>2. month"); senses that don't fit are ignored.
  */
-export function productionFields(s: Subject, audioFile?: string, senses?: Senses): Record<string, string> {
+export function givenFields(s: Subject, audioFile?: string, senses?: Senses): Record<string, string> {
   const glosses = glossesOf(s);
-  const readings = s.readings.filter((r) => r.accepted).map((r) => r.reading);
+  const accepted = s.readings.filter((r) => r.accepted);
+  const readings = [...accepted.filter((r) => r.primary), ...accepted.filter((r) => !r.primary)].map((r) => r.reading);
   const sentence = s.contextSentences[0];
   const split = senses && fits(s, glosses, senses) ? senses : undefined;
   const examples: Record<string, string> = split
@@ -157,26 +165,26 @@ export function productionFields(s: Subject, audioFile?: string, senses?: Senses
       }
     : sentence ? { Context: withWordBold(sentence.ja, s.characters ?? ''), ContextTranslation: escape(sentence.en) } : {};
   return {
-    Entry: escape(s.characters ?? ''),
     Meaning: split
       ? split.glosses.map((g, i) => `${i + 1}. ${g.map((j) => escape(glosses[j])).join('; ')}`).join('<br>')
       : escape(glosses.join('; ')),
     ...(readings.length ? { KanaReading: escape(readings.join('、')) } : {}),
     ...examples,
     ...partOfSpeech(s.partsOfSpeech),
-    Register: 'neutral',
     ...(audioFile ? { Audio: `[sound:${audioFile}]` } : {}),
-    Language: 'Japanese',
-    SuppressFrontCard: 'y',
-    GenerateReverse: 'y',
   };
+}
+
+/** The meaning a handed-off word is queued with: its glosses on one line, so Claude repeats it and offers no other word. */
+export function queuedMeaning(s: Subject): string {
+  return glossesOf(s).join('; ');
 }
 
 export function productionTags(subjectId: number): string[] {
   return [WANIKANI_TAG, subjectTag(subjectId)];
 }
 
-/** The deck to suggest for production cards: the first whose own name is Japanese's. */
+/** The deck to suggest for handed-off words: the first whose own name is Japanese's. */
 export function suggestedDeck(decks: string[]): string | undefined {
   return decks.find((d) => /(日本語|japanese|nihongo)\s*$/i.test(d.split('::').pop() ?? ''));
 }

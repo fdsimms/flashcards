@@ -16,6 +16,13 @@ in an inflected form (ταξιδέψουμε): Claude gives the word it most lik
 form (`languages.citation_form`), as its `spelling`, which the fields are written for, and the other
 words it could be as `alternatives`, so the app can ask which one was meant (`Spelled`).
 
+A word handed off from WaniKani at Guru (src/wanikani/production.ts) comes with the fields WaniKani
+already gives (its meaning, reading, example sentences and recording), which win over Claude's
+(`wanikani_fields`), and is also asked whether it's worth a card at all (`keep_of`): "word", "kanji"
+(rarely met, but one of the clearest words for a kanji, so it gets its front card alone) or "no", which
+the app shows apart for the owner to confirm or overrule. The owner didn't choose these words, which is
+why only they are asked.
+
 Generate, then verify: a word is kept only if it was asked for and its fields pass the checks below.
 Anything else is marked failed with the reason, never repaired. Words go to Claude a batch at a time,
 never one call per word.
@@ -28,7 +35,7 @@ import sqlite3
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
@@ -38,6 +45,7 @@ from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wr
 from franki_reader import store
 from franki_reader.claude_errors import didnt_answer
 from franki_reader.generator import MODEL, Usage, usage_of
+from franki_reader.kana_ipa import first_reading, ipa_of_reading
 from franki_reader.languages import LANGUAGES, Code, Gender, citation_form
 
 log = logging.getLogger(__name__)
@@ -386,10 +394,22 @@ trees are not a park). An empty string when no icon is exactly it, for an action
 idea, and when `icon` has an emoji. A name that is not a Tabler icon is dropped
 - hear: "yes" if they would plausibly hear it said to them or around them in everyday speech; "no" if \
 it is met almost only in writing
-{extras}{aspect}
+{extras}{aspect}{keep}
 Leave any field not described for {language} as an empty string. Plain text apart from the <b> tags: \
 no `|`, no asterisks, no em dashes. Entries:
 {entries}"""
+
+# Asked only when a batch has words from WaniKani, which the learner didn't choose: whether each is worth
+# a card (the owner's rule, 1 December 2026: a rare word can still earn its place as an aid for its kanji).
+_KEEP_ASK = """\
+- keep: only for an entry marked "from WaniKani", whether it is worth a flashcard: "word" if the learner \
+would plausibly meet it in conversation, reading, shows or games; "kanji" if it is rarely met but is one \
+of the clearest or most common words for one of its kanji, so it helps remember that kanji's meaning or \
+reading; "no" if neither: a transparent combination of words they already know from its parts (一億円, \
+三月), or a word so rare it helps with no kanji either. An empty string for an entry not from WaniKani
+- keep_reason: for an entry from WaniKani, one short plain sentence saying why; an empty string otherwise
+"""
+KEEPS = ("word", "kanji", "no")
 
 # The languages whose verbs come in aspect pairs (aspect.py has the same list for Add to deck's lookup).
 ASPECT_LANGUAGES: tuple[Code, ...] = ("ru", "pl")
@@ -437,6 +457,8 @@ SCHEMA: dict[str, Any] = {
                     "say": {"type": "string", "enum": ["yes", "no"]},
                     "hear": {"type": "string", "enum": ["yes", "no"]},
                     "aspect": {"type": "string", "enum": [*ASPECTS, ""]},
+                    "keep": {"type": "string", "enum": [*KEEPS, ""]},
+                    "keep_reason": {"type": "string"},
                     **{key: {"type": "string"} for key in _EXTRA_KEYS},
                 },
                 "required": [
@@ -457,6 +479,8 @@ SCHEMA: dict[str, Any] = {
                     "say",
                     "hear",
                     "aspect",
+                    "keep",
+                    "keep_reason",
                     *_EXTRA_KEYS,
                 ],
                 "additionalProperties": False,
@@ -477,12 +501,23 @@ class FillFailed(Exception):
         self.usage = usage or Usage()
 
 
-# Writes the fields for (entry, the owner's meaning or "") pairs in a language, and what that cost.
-# `learner` is whose Thai the sentences are written as, and only Thai reads it.
-WriteNotes = Callable[[Code, list[tuple[str, str]], Gender], Awaitable[tuple[list[Any], Usage]]]
+class WriteNotes(Protocol):
+    """Writes the fields for (entry, the owner's meaning or "") pairs in a language, and what that cost.
+    `learner` is whose Thai the sentences are written as, and only Thai reads it; `wanikani` is the
+    entries handed off from WaniKani, which are also asked whether they're worth a card."""
+
+    def __call__(
+        self,
+        language: Code,
+        asked: list[tuple[str, str]],
+        learner: Gender,
+        wanikani: frozenset[str] = frozenset(),
+    ) -> Awaitable[tuple[list[Any], Usage]]: ...
 
 
-def request_message(language: Code, asked: list[tuple[str, str]]) -> str:
+def request_message(
+    language: Code, asked: list[tuple[str, str]], wanikani: frozenset[str] = frozenset()
+) -> str:
     name = LANGUAGES[language].name
     romanized = language in ROMANIZED
     if language == "th":
@@ -513,9 +548,12 @@ def request_message(language: Code, asked: list[tuple[str, str]]) -> str:
         ),
         extras="".join(f"- {x.key}: {x.ask}\n" for x in EXTRAS.get(language, ())),
         aspect=_ASPECT_ASK if language in ASPECT_LANGUAGES else "",
+        keep=_KEEP_ASK if any(entry in wanikani for entry, _ in asked) else "",
         transliteration=transliteration,
         entries="\n".join(
-            f"{i}. {entry}" + (f" (the learner's meaning: {meaning})" if meaning else "")
+            f"{i}. {entry}"
+            + (f" (the learner's meaning: {meaning})" if meaning else "")
+            + (" (from WaniKani)" if entry in wanikani else "")
             for i, (entry, meaning) in enumerate(asked, 1)
         ),
     )
@@ -566,15 +604,18 @@ def _bolded(context: str, words: list[str], language: Code) -> str:
     return context
 
 
-def check(raw: object, asked: dict[str, str], language: Code) -> tuple[str, dict[str, str]] | None:
+def check(
+    raw: object, asked: dict[str, str], language: Code, wanikani: frozenset[str] = frozenset()
+) -> tuple[str, dict[str, str]] | None:
     """One word Claude filled, as (entry, fields by Anki field name), or None unless it was asked for
     and its fields are usable. The owner's own meaning is always kept; a field that doesn't apply (a
-    romanization in Latin-letter languages) is left out rather than written empty."""
-    return checked(raw, asked, language)[0]
+    romanization in Latin-letter languages) is left out rather than written empty. A word from
+    WaniKani (`wanikani`) also needs its verdict (`keep_of`)."""
+    return checked(raw, asked, language, wanikani)[0]
 
 
 def checked(
-    raw: object, asked: dict[str, str], language: Code
+    raw: object, asked: dict[str, str], language: Code, wanikani: frozenset[str] = frozenset()
 ) -> tuple[tuple[str, dict[str, str]] | None, str]:
     """`check`'s answer and, when it is None, which check failed in words the owner can read."""
     if not isinstance(raw, dict):
@@ -582,6 +623,8 @@ def checked(
     entry = raw.get("entry")
     if not isinstance(entry, str) or entry not in asked:
         return None, "it named a different word"
+    if entry in wanikani and not keep_of(raw)[0]:
+        return None, "it didn't say whether the word is worth a card"
     meaning = asked[entry] or _plain(raw.get("meaning"), MAX_MEANING)
     if not meaning:
         return None, "the meaning was missing or too long"
@@ -682,6 +725,15 @@ def aspect_of(raw: dict[str, Any]) -> str:
     return value if part == "verb" and value in ASPECTS else ""
 
 
+def keep_of(raw: dict[str, Any]) -> tuple[str, str]:
+    """A WaniKani word's verdict in one answer, one of `KEEPS`, and its reason (empty when it gave none or
+    one that doesn't pass); ("", "") when there's no verdict, which fails a WaniKani word (`checked`)."""
+    value = (_plain(raw.get("keep"), MAX_REGISTER) or "").casefold()
+    if value not in KEEPS:
+        return "", ""
+    return value, _plain(raw.get("keep_reason"), MAX_NOTES) or ""
+
+
 @dataclass(frozen=True)
 class Spelled:
     """What a typed entry stands for: its spelling when that isn't the entry as typed (a word typed in
@@ -758,20 +810,22 @@ async def fill_pending(
         asked: dict[str, str] = {}
         for n in batch:
             asked.setdefault(n.entry, n.meaning)
+        wanikani = frozenset(n.entry for n in batch if n.wanikani is not None)
         try:
-            raw, used = await write(language, list(asked.items()), learner)
+            raw, used = await write(language, list(asked.items()), learner, wanikani)
         except FillFailed as e:
             log.warning("Couldn't fill in %s notes: %s", language, e)
             failed_cost = e.usage.cost_usd() / len(batch)
             for n in batch:
                 store.save_queue_result(conn, n.id, language, None, str(e), now(), failed_cost)
             continue
-        results: dict[str, tuple[dict[str, str], Spelled]] = {}
+        results: dict[str, tuple[dict[str, str], Spelled, tuple[str, str]]] = {}
         why: dict[str, str] = {}
         for x in raw:
-            r, reason = checked(x, asked, language)
+            r, reason = checked(x, asked, language, wanikani)
             if r is not None:
-                results[r[0]] = (r[1], spelled(x, r[0], language))
+                verdict = keep_of(x) if r[0] in wanikani else ("", "")
+                results[r[0]] = (r[1], spelled(x, r[0], language), verdict)
             elif isinstance(x, dict) and isinstance(x.get("entry"), str):
                 why[x["entry"]] = reason
                 log.warning("Rejected %s note %r: %s", language, x["entry"], reason)
@@ -789,9 +843,13 @@ async def fill_pending(
                     cost,
                 )
             else:
-                fields, found = result
+                fields, found, (keep, keep_reason) = result
                 # The owner's meaning for this copy of the word, when two were queued with different ones.
                 fields = {**fields, "Meaning": n.meaning or fields["Meaning"]}
+                if n.wanikani is not None:
+                    fields = wanikani_fields(fields, n.wanikani.given, keep, n.entry)
+                else:
+                    keep, keep_reason = "", ""
                 # A word added from a text keeps the line it was heard in, as the app wrote it.
                 if n.heard is not None:
                     fields["Source"] = n.heard.source
@@ -809,8 +867,35 @@ async def fill_pending(
                     others,
                     found.category,
                     found.aspect,
+                    keep,
+                    keep_reason,
                 )
                 filled += 1
+
+
+def wanikani_fields(
+    fields: dict[str, str], given: dict[str, str], keep: str, entry: str = ""
+) -> dict[str, str]:
+    """A WaniKani word's fields: what WaniKani gives (its meaning, reading, example sentences, recording)
+    over what Claude wrote, and the cards the verdict allows. A word kept only for its kanji, or one not
+    worth keeping that the owner keeps anyway, gets its front card alone: it's there to be recognized.
+
+    Its IPA is written here, by rule from WaniKani's main reading (`wanikani_ipa`), so it says what the
+    recording says: left to the MCP's fill, a reading it can't read became Sudachi's guess, which for
+    a counter-day (四日: よっか, guessed よんにち) is a different word."""
+    merged = {**fields, **{k: v for k, v in given.items() if v}}
+    if keep != "word":
+        merged.pop("GenerateReverse", None)
+        merged.pop("GenerateAudioCard", None)
+    if ipa := wanikani_ipa(merged.get("KanaReading", ""), entry):
+        merged["Pronunciation"] = ipa
+    return merged
+
+
+def wanikani_ipa(kana_reading: str, entry: str) -> str | None:
+    """The IPA for a WaniKani word: from the first of its readings (the app puts WaniKani's main one first,
+    the rest after a 、), or from the word itself when it is kana and has no reading of its own."""
+    return ipa_of_reading(first_reading(kana_reading) or entry)
 
 
 def _rejected(reason: str | None) -> str:
@@ -826,9 +911,12 @@ def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
     }
 
     async def write(
-        language: Code, asked: list[tuple[str, str]], learner: Gender
+        language: Code,
+        asked: list[tuple[str, str]],
+        learner: Gender,
+        wanikani: frozenset[str] = frozenset(),
     ) -> tuple[list[Any], Usage]:
-        messages = [{"role": "user", "content": request_message(language, asked)}]
+        messages = [{"role": "user", "content": request_message(language, asked, wanikani)}]
         try:
             response = await client.beta.messages.create(
                 model=MODEL,

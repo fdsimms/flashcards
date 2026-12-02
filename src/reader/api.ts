@@ -702,6 +702,14 @@ export type QueuedNote = {
   category?: string;
   /** A Russian or Polish verb's aspect ("perfective" or "imperfective"), which tags its note; empty when Claude didn't say, absent from a server before it. */
   aspect?: string;
+  /** The WaniKani subject a word handed off at Guru is (src/wanikani/production.ts); null for any other word, absent from a server before it. */
+  wanikani_id?: number | null;
+  /**
+   * A WaniKani word's verdict once ready: "word" (worth its cards), "kanji" (only as an aid for its kanji: the
+   * front card alone) or "no" (not worth a card, for the owner to confirm), and Claude's reason; empty for any other word.
+   */
+  keep?: '' | 'word' | 'kanji' | 'no';
+  keep_reason?: string;
 };
 
 /**
@@ -711,8 +719,11 @@ export type QueuedNote = {
  */
 export type QueuedHeard = { source: string; text_id: number | null; line: number | null; tag: string };
 
-/** A word sent to the note queue: the owner's own meaning ('' to leave it to Claude), and where it was heard. */
-export type QueueEntry = { entry: string; meaning: string; heard?: QueuedHeard };
+/** A word sent to the note queue: the owner's own meaning ('' to leave it to Claude), where it was heard, and the WaniKani subject it was handed off from. */
+export type QueueEntry = { entry: string; meaning: string; heard?: QueuedHeard; wanikani?: QueuedWaniKani };
+
+/** A word handed off from WaniKani: its subject, and the fields WaniKani already gives, which win over Claude's (the server allows only those). */
+export type QueuedWaniKani = { subject_id: number; given: Record<string, string> };
 
 /** A book on the shelf: how many of its chapters are read, and the next one to read (null once all are). */
 export type BookListItem = { id: number; title: string; author: string; chapters: number; read: number; next: number | null };

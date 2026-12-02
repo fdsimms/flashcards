@@ -8,9 +8,11 @@ import { readerLanguageOf } from '../core/leechHint';
 import type { Note } from '../core/types';
 import type { QueuedNote } from '../reader/api';
 import { hasClip, type Heard } from '../reader/heardLine';
-import { approvalDraft, queuedFieldNames } from '../reader/noteQueue';
+import { adoptionFor, approvalDraft, queuedFieldNames } from '../reader/noteQueue';
+import { adoptionLine } from '../wanikani/handoff';
 import { useApp } from './AppContext';
 import { afterSave, useVoiceSettings } from './RecordAudio';
+import { deckShortName } from './deckShortName';
 import { cramsNow, loadCrams } from './useCrams';
 import { usePairFollowUps } from './usePairFollowUps';
 import { useRecorder } from './useRecorder';
@@ -25,7 +27,8 @@ export type Approval = { saved: number; refused: { id: number; entry: string; re
  * `onProgress` hears after each note is dealt with, so the screen can show how far along it is.
  * A note the deck refuses (a duplicate) stays queued with its reason, and the rest are still saved.
  * New notes are recorded afterward one at a time, in the background, with one alert if any fail, and a
- * word heard in a text then gets its line's clip the same way (src/reader/heardLine.ts).
+ * word heard in a text then gets its line's clip the same way (src/reader/heardLine.ts). A word from
+ * WaniKani the collection already has a note for updates that note (`adoptionFor`) instead.
  */
 export function useApproveQueued(remove: (id: number) => Promise<void>): (notes: QueuedNote[], onProgress?: (done: number, id: number, saved: boolean) => void) => Promise<Approval> {
   const { repo, reader } = useApp();
@@ -39,7 +42,8 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
     const { dayStartsAtHour } = await repo.collectionSettings();
     const allCrams = await loadCrams(repo).catch(() => cramsNow());
     // Only crams in each note's own language take it (runningCramTags): a batch is often several languages.
-    const allNotes = allCrams.length ? await repo.listNotes() : [];
+    // Read always: a WaniKani word may already have a note to adopt.
+    const allNotes = await repo.listNotes();
     const result: Approval = { saved: 0, refused: [], stuck: [] };
     const savedNotes: Note[] = [];
     const heardNotes: { saved: Note; heard: Heard & { text_id: number; line: number } }[] = [];
@@ -47,6 +51,14 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
     for (const note of notes) {
       const names = queuedFieldNames(note, noteTypes);
       try {
+        const adopt = adoptionFor(note, allNotes, noteTypes);
+        if (adopt) {
+          await saveNote(repo, { id: adopt.existing.id, deck: adopt.existing.deck, model: adopt.existing.model, fields: adopt.adoption.fields, tags: adopt.adoption.tags });
+          result.saved++;
+          try { await remove(note.id); } catch { result.stuck.push(note.entry); }
+          onProgress?.(++done, note.id, true);
+          continue;
+        }
         const draft = approvalDraft(note, names, []);
         const crams = runningCramTags(allCrams, allNotes, readerLanguageOf({ id: '', ...draft }), new Date(), dayStartsAtHour);
         const saved = await saveNote(repo, approvalDraft(note, names, crams));
@@ -95,4 +107,42 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
     })();
     return result;
   }, [repo, recorder, settings, remove, api, followUps]);
+}
+
+/**
+ * Opening a queued WaniKani word that the collection already has a note for: an alert saying what saving
+ * changes in that note (`adoptionLine`), and its button is the approval, as Approve all's is. Resolves
+ * true once the note is updated and the word is off the queue. The note editor can't open an existing
+ * note with changes waiting in it, so the alert stands in for it; the note can still be edited after.
+ */
+export function useAdoptQueued(remove: (id: number) => Promise<void>): (note: QueuedNote) => Promise<boolean | undefined> {
+  const { repo } = useApp();
+  return useCallback(async (note) => {
+    const [notes, noteTypes] = await Promise.all([repo.listNotes(), repo.listNoteTypes()]);
+    const adopt = adoptionFor(note, notes, noteTypes);
+    // Not a word to adopt (or its note is gone): the caller opens it in the note editor as usual.
+    if (!adopt) return undefined;
+    const entry = note.entry;
+    return new Promise<boolean>((resolve) => Alert.alert(
+      `Update your note for ${entry}?`,
+      adoptionLine(entry, deckShortName(adopt.existing.deck), adopt.adoption.changes),
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        {
+          text: 'Update',
+          onPress: async () => {
+            try {
+              await saveNote(repo, { id: adopt.existing.id, deck: adopt.existing.deck, model: adopt.existing.model, fields: adopt.adoption.fields, tags: adopt.adoption.tags });
+            } catch (e) {
+              Alert.alert(`Couldn't update ${entry}`, failureText(e, { next: 'Try again.' }));
+              resolve(false);
+              return;
+            }
+            try { await remove(note.id); } catch { /* Updated; the row leaves at the next look, or the owner removes it. */ }
+            resolve(true);
+          },
+        },
+      ],
+    ));
+  }, [repo, remove]);
 }
