@@ -230,6 +230,14 @@ describe('tune for a goal in minutes', () => {
     expect(peak(minutesAtNewLimit(input, r.value + 1, 2, 14))).toBeGreaterThan(20);
   });
 
+  it('also counts the cards behind each day of a minutes goal, and leaves them off a cards goal', () => {
+    const input = minutesFor(timedAnswers(cards, 2, 14));
+    const r = tune(input);
+    const f = forecast({ ...input, roots: [input.deck], passRate: passRate(input.answers, NOW, H), days: GOAL_DAYS, limits: new Map([[input.deck, { newPerDay: r.value }]]) });
+    expect(r.cardLoads).toEqual(f.days.map((d) => d.scheduled + d.expected));
+    expect(tune({ ...input, unit: 'cards', goal: 40 }).cardLoads).toBeUndefined();
+  });
+
   it('gives a deck whose answers take longer fewer new cards for the same minutes', () => {
     const quick = tune(minutesFor(timedAnswers(cards, 2, 14)));
     const slow = tune(minutesFor(timedAnswers(cards, 8, 40)));

@@ -1,6 +1,6 @@
 import { studyDayKey } from './day';
 import { isInDeck } from './deckTree';
-import { answerTimes, deckSlice, goalSeconds, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalResult } from './dailyGoal';
+import { answerTimes, deckSlice, goalSeconds, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalResult, type GoalRun } from './dailyGoal';
 import { passRate } from './forecast';
 import type { Answer } from './stats';
 import type { DeckSettings } from './types';
@@ -88,6 +88,13 @@ export function budgetLoads(results: GoalResult[]): number[] {
   return Array.from({ length: days }, (_, i) => Math.round(results.reduce((n, r) => n + (r.loads[i] ?? 0), 0) * 10) / 10);
 }
 
+/** The cards a day the decks' tunings expect together, today first; undefined when any tuning predates card counts. */
+export function budgetCardLoads(results: GoalResult[]): number[] | undefined {
+  if (results.some((r) => !r.cardLoads)) return undefined;
+  const days = Math.max(0, ...results.map((r) => r.cardLoads!.length));
+  return Array.from({ length: days }, (_, i) => results.reduce((n, r) => n + (r.cardLoads![i] ?? 0), 0));
+}
+
 /**
  * The decks that could join the budget, in the deck list's order: ones the budget can set (`canSet`, an Anki
  * deck that isn't filtered) with something in them, that aren't in it already, and don't overlap one that
@@ -126,7 +133,7 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
   const results = new Map<string, GoalResult>();
   if (!members.length) return results;
 
-  type Run = { loads: number[]; newToday: number };
+  type Run = GoalRun;
   const runs = new Map<string, Run>();
   function* run(m: (typeof members)[number], newPerDay: number): Generator<void, Run> {
     const id = `${m.deck}\u0000${newPerDay}`;
@@ -159,7 +166,7 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
       const r = each.get(m.deck)!;
       results.set(m.deck, {
         unit: 'minutes', seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
-        newToday: r.newToday, loads: r.loads.map((v) => Math.round(v * 10) / 10), over,
+        newToday: r.newToday, loads: r.loads.map((v) => Math.round(v * 10) / 10), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over,
       });
     }
     return results;

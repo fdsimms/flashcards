@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { goalTarget, type GoalResult } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
-import { BUDGET_LEVELS, BUDGET_WEIGHTS, budgetCandidates, budgetKey, budgetLoads, DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, levelOf, parseBudgetMinutes, type BudgetLevel, type TimeBudget as Budget } from '../core/timeBudget';
+import { BUDGET_LEVELS, BUDGET_WEIGHTS, budgetCandidates, budgetCardLoads, budgetKey, budgetLoads, DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, levelOf, parseBudgetMinutes, type BudgetLevel, type TimeBudget as Budget } from '../core/timeBudget';
 import type { DeckParams, DeckSettings } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -74,7 +74,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
   // The decks together as one tuning, for the same chart a deck's own goal shows.
   const together: GoalResult | undefined = tunedAll && budget ? {
     unit: 'minutes', day: tunings[0].day, goal: budget.minutes, value: 0, over: tunings.some((t) => t.over),
-    newToday: tunings.reduce((n, t) => n + t.newToday, 0), loads: budgetLoads(tunings),
+    newToday: tunings.reduce((n, t) => n + t.newToday, 0), loads: budgetLoads(tunings), cardLoads: budgetCardLoads(tunings),
   } : undefined;
   const borrowed = tunings.filter((t) => t.seconds?.borrowed).length;
   const candidates = budget ? budgetCandidates(decks, budget, (d) => goalTarget(d, settings.get(d), params) === 'anki') : [];
@@ -127,10 +127,11 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                   const t = settings.get(deck)?.goalTuned;
                   const mine = t && t.budget === budgetKey(budget) ? t : undefined;
                   const average = mine ? Math.round(mine.loads.reduce((n, v) => n + v, 0) / Math.max(1, mine.loads.length)) : undefined;
+                  const cardsAverage = mine?.cardLoads?.length ? Math.round(mine.cardLoads.reduce((n, v) => n + v, 0) / mine.cardLoads.length) : undefined;
                   return (
                     <View key={deck} style={{ paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s, ...(i > 0 ? { borderTopWidth: 1, borderTopColor: c.border } : {}) }}>
                       <Text style={{ ...type.body, color: c.text }}>{deckName(deck)}</Text>
-                      {mine ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{plural(mine.newToday, 'new card', 'new cards')} today, about {plural(average ?? 0, 'minute', 'minutes')} a day</Text> : null}
+                      {mine ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{plural(mine.newToday, 'new card', 'new cards')} today, about {plural(average ?? 0, 'minute', 'minutes')}{cardsAverage !== undefined ? ` (${plural(cardsAverage, 'card', 'cards')})` : ''} a day</Text> : null}
                       <Segments<BudgetLevel>
                         options={BUDGET_LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] }))}
                         value={levelOf(weight)}

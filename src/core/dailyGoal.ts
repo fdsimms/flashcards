@@ -74,6 +74,8 @@ export interface GoalResult {
   newToday: number;
   /** Cards (or, for a minutes goal, minutes) expected each day, reviews and new together, today first. */
   loads: number[];
+  /** For a minutes goal: the cards (reviews and new together) behind each day of `loads`, so the screen can say both. Absent for a cards goal, whose `loads` already are cards, and in a tuning saved before this. */
+  cardLoads?: number[];
   /** Even with no new cards, some day goes over the goal: new cards are off. */
   over: boolean;
 }
@@ -186,20 +188,25 @@ export function deckSlice(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string
   return { notes, cards, own: new Set(cards.map((c) => c.id)) };
 }
 
+/** One forecast of a deck at a daily new card limit: each day priced in the goal's unit, and for minutes also counted in cards. */
+export interface GoalRun { loads: number[]; cardLoads?: number[]; newToday: number }
+
 /**
  * Plays a deck forward `GOAL_DAYS` at a daily new card limit and prices each day: in cards, or in minutes
  * where `seconds` is given. A forecast day a time, so a screen can hand the thread back between days.
  * `base` is the deck's own slice (`deckSlice`), `rate` its pass rate.
  */
-export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: GoalSeconds | undefined, newPerDay: number): Generator<void, { loads: number[]; newToday: number }> {
+export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: GoalSeconds | undefined, newPerDay: number): Generator<void, GoalRun> {
   const trial: ForecastInput = { ...base, roots: [deck], passRate: rate, days: GOAL_DAYS, limits: new Map([[deck, { newPerDay }]]) };
   const steps = forecastSteps(trial);
   let step = steps.next();
   while (!step.done) { yield; step = steps.next(); }
   // `introduced` is part of `expected`, so the reviews of a day are the rest of it.
+  const cards = (d: { scheduled: number; expected: number }) => d.scheduled + d.expected;
   const load = (d: { scheduled: number; expected: number; introduced: number }) =>
-    seconds ? (d.introduced * seconds.new + (d.scheduled + d.expected - d.introduced) * seconds.review) / 60 : d.scheduled + d.expected;
-  return { loads: step.value.days.map(load), newToday: step.value.days[0]?.introduced ?? 0 };
+    seconds ? (d.introduced * seconds.new + (cards(d) - d.introduced) * seconds.review) / 60 : cards(d);
+  const days = step.value.days;
+  return { loads: days.map(load), ...(seconds ? { cardLoads: days.map(cards) } : {}), newToday: days[0]?.introduced ?? 0 };
 }
 
 /** The most new cards a day a deck can use in the window: what it has left to start, and no more than its minutes could pay for. */
@@ -227,8 +234,8 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
   const lo = 0;
   const hi = newCardCeiling(cards, goal, seconds, goal);
 
-  const runs = new Map<number, { loads: number[]; newToday: number }>();
-  function* run(value: number): Generator<void, { loads: number[]; newToday: number }> {
+  const runs = new Map<number, GoalRun>();
+  function* run(value: number): Generator<void, GoalRun> {
     const done = runs.get(value);
     if (done) return done;
     const r = yield* playDeck(base, deck, rate, seconds, value);
@@ -240,8 +247,8 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
   };
   // Minutes are shown to a tenth, which is as fine as the seconds they come from.
   const shown = (loads: number[]) => (seconds ? loads.map((v) => Math.round(v * 10) / 10) : loads);
-  const result = (value: number, r: { loads: number[]; newToday: number }, over: boolean): GoalResult =>
-    ({ unit: input.unit, ...(seconds ? { seconds } : {}), day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: shown(r.loads), over });
+  const result = (value: number, r: GoalRun, over: boolean): GoalResult =>
+    ({ unit: input.unit, ...(seconds ? { seconds } : {}), day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: shown(r.loads), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over });
 
   if (!(yield* fits(lo))) {
     // Nothing fits, so no new cards.
