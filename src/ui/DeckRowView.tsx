@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, LayoutAnimation, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 import { leadingEmoji } from '../core/deckBadge';
+import { sameShownRow } from '../core/deckTree';
 import { tapGuard } from '../core/tapGuard';
 import { totalsChips, totalsLine } from '../core/deckTotals';
 import { useDeckTint } from './useDeckTint';
@@ -230,29 +231,32 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
  * (the Decks tab on a wide screen) a tap picks the deck to show beside the list instead, and the
  * panel's Study button studies it.
  */
-export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOpenChange, onOptions, onMenu, onAction, onToggle, onStep }: {
+export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOpenChange, onOptions, onMenu, onAction, onToggle, onStep }: {
   row: ShownRow;
   first: boolean;
   picked?: boolean;
-  onPick?: () => void;
+  /** Present only on a wide screen. */
+  onPick?: (deck: string) => void;
   toggleSlot: boolean;
   /** Slid open on its Options action; one row at a time, so the list holds which. */
   open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onOptions: () => void;
-  onMenu: () => void;
-  onAction: (action: DeckAction) => void;
-  onToggle?: () => void;
-  onStep?: (by: -1 | 1) => void;
+  /** Every callback takes the row's deck and must keep its identity between renders (`useStableCallback`), so a tap on one row doesn't redraw the rest. */
+  onOpenChange: (deck: string, open: boolean) => void;
+  onOptions: (deck: string) => void;
+  onMenu: (deck: string) => void;
+  onAction: (deck: string, action: DeckAction) => void;
+  onToggle?: (deck: string) => void;
+  onStep?: (deck: string, by: -1 | 1) => void;
 }) {
   const reduce = useReduceMotion();
   const ok = useMemo(() => tapGuard(), []);
+  const deck = row.deck;
   return (
     <SwipeToReveal
       open={open}
-      onOpenChange={onOpenChange}
-      onFullSwipe={onOptions}
-      action={<SwipeAction icon="gearshape" label="Options" accessibilityLabel={`Options for ${row.name}`} onPress={() => { onOpenChange(false); onOptions(); }} />}
+      onOpenChange={(o) => onOpenChange(deck, o)}
+      onFullSwipe={() => onOptions(deck)}
+      action={<SwipeAction icon="gearshape" label="Options" accessibilityLabel={`Options for ${row.name}`} onPress={() => { onOpenChange(deck, false); onOptions(deck); }} />}
     >
       {/* The row takes the link's press itself. */}
       <Link
@@ -260,8 +264,8 @@ export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOp
         asChild
         // Tapping a row that's slid open closes it, rather than opening the deck.
         onPress={(e) => {
-          if (open) { e.preventDefault(); onOpenChange(false); }
-          else if (onPick) { e.preventDefault(); onPick(); }
+          if (open) { e.preventDefault(); onOpenChange(deck, false); }
+          else if (onPick) { e.preventDefault(); onPick(deck); }
           else if (!ok()) e.preventDefault();
         }}
       >
@@ -271,40 +275,41 @@ export function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOp
             first={first}
             picked={picked}
             toggleSlot={toggleSlot}
-            onMenu={onMenu}
+            onMenu={() => onMenu(deck)}
             onToggle={onToggle ? () => {
               // The rows below slide into place instead of jumping.
               if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
-              onToggle();
+              onToggle(deck);
             } : undefined}
-            onStep={onStep}
+            onStep={onStep ? (by) => onStep(deck, by) : undefined}
           />
         </Link.Trigger>
         {row.filtered ? (
           // A filtered deck borrows cards from other decks: no notes of its own to add or export.
           <Link.Menu title={row.name}>
-            <Link.MenuAction icon="rectangle.stack" onPress={() => onAction('overview')}>Overview</Link.MenuAction>
-            <Link.MenuAction icon="arrow.clockwise" onPress={() => onAction('rebuild')}>Rebuild</Link.MenuAction>
-            <Link.MenuAction icon="tray.and.arrow.up" onPress={() => onAction('empty')}>Empty</Link.MenuAction>
-            <Link.MenuAction icon="gearshape" onPress={() => onAction('options')}>Options</Link.MenuAction>
-            <Link.MenuAction icon="pencil" onPress={() => onAction('rename')}>Rename</Link.MenuAction>
-            <Link.MenuAction icon="trash" destructive onPress={() => onAction('delete')}>Delete</Link.MenuAction>
+            <Link.MenuAction icon="rectangle.stack" onPress={() => onAction(deck, 'overview')}>Overview</Link.MenuAction>
+            <Link.MenuAction icon="arrow.clockwise" onPress={() => onAction(deck, 'rebuild')}>Rebuild</Link.MenuAction>
+            <Link.MenuAction icon="tray.and.arrow.up" onPress={() => onAction(deck, 'empty')}>Empty</Link.MenuAction>
+            <Link.MenuAction icon="gearshape" onPress={() => onAction(deck, 'options')}>Options</Link.MenuAction>
+            <Link.MenuAction icon="pencil" onPress={() => onAction(deck, 'rename')}>Rename</Link.MenuAction>
+            <Link.MenuAction icon="trash" destructive onPress={() => onAction(deck, 'delete')}>Delete</Link.MenuAction>
           </Link.Menu>
         ) : (
           <Link.Menu title={row.name}>
-            <Link.MenuAction icon="rectangle.stack" onPress={() => onAction('overview')}>Overview</Link.MenuAction>
-            <Link.MenuAction icon="text.badge.plus" onPress={() => onAction('quick')}>{`Quick add to ${row.name}`}</Link.MenuAction>
-            <Link.MenuAction icon="plus" onPress={() => onAction('note')}>Add note</Link.MenuAction>
-            <Link.MenuAction icon="pencil" onPress={() => onAction('rename')}>Rename</Link.MenuAction>
-            <Link.MenuAction icon="gearshape" onPress={() => onAction('options')}>Deck options</Link.MenuAction>
-            <Link.MenuAction icon="square.and.arrow.up" onPress={() => onAction('export')}>Export</Link.MenuAction>
-            <Link.MenuAction icon="chart.bar" onPress={() => onAction('counts')}>Deck counts</Link.MenuAction>
-            <Link.MenuAction icon="pause.circle" onPress={() => onAction('suspend')}>Suspend all</Link.MenuAction>
-            <Link.MenuAction icon="play.circle" onPress={() => onAction('unsuspend')}>Unsuspend all</Link.MenuAction>
-            <Link.MenuAction icon="trash" destructive onPress={() => onAction('delete')}>Delete</Link.MenuAction>
+            <Link.MenuAction icon="rectangle.stack" onPress={() => onAction(deck, 'overview')}>Overview</Link.MenuAction>
+            <Link.MenuAction icon="text.badge.plus" onPress={() => onAction(deck, 'quick')}>{`Quick add to ${row.name}`}</Link.MenuAction>
+            <Link.MenuAction icon="plus" onPress={() => onAction(deck, 'note')}>Add note</Link.MenuAction>
+            <Link.MenuAction icon="pencil" onPress={() => onAction(deck, 'rename')}>Rename</Link.MenuAction>
+            <Link.MenuAction icon="gearshape" onPress={() => onAction(deck, 'options')}>Deck options</Link.MenuAction>
+            <Link.MenuAction icon="square.and.arrow.up" onPress={() => onAction(deck, 'export')}>Export</Link.MenuAction>
+            <Link.MenuAction icon="chart.bar" onPress={() => onAction(deck, 'counts')}>Deck counts</Link.MenuAction>
+            <Link.MenuAction icon="pause.circle" onPress={() => onAction(deck, 'suspend')}>Suspend all</Link.MenuAction>
+            <Link.MenuAction icon="play.circle" onPress={() => onAction(deck, 'unsuspend')}>Unsuspend all</Link.MenuAction>
+            <Link.MenuAction icon="trash" destructive onPress={() => onAction(deck, 'delete')}>Delete</Link.MenuAction>
           </Link.Menu>
         )}
       </Link>
     </SwipeToReveal>
   );
-}
+}, (a, b) => sameShownRow(a.row, b.row) && a.first === b.first && a.toggleSlot === b.toggleSlot && a.open === b.open && a.picked === b.picked
+  && a.onPick === b.onPick && a.onOpenChange === b.onOpenChange && a.onOptions === b.onOptions && a.onMenu === b.onMenu && a.onAction === b.onAction && a.onToggle === b.onToggle && a.onStep === b.onStep);

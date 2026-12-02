@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { deckLimits, deckLineage, deckListTotals, withWaniKaniRow, deckRows, deckTree, earlierDeckToStudy, isInDeck, isTierDeck, nextDeckToStudy, queueInput, shownDeckRows, todayDeckRows, treeQueue, untiered, type TreeQueueInput } from '../../src/core/deckTree';
+import { deckLimits, deckLineage, deckListTotals, withWaniKaniRow, deckRows, deckTree, earlierDeckToStudy, isInDeck, isTierDeck, nextDeckToStudy, queueInput, sameShownRow, shownDeckRows, todayDeckRows, treeQueue, untiered, type TreeQueueInput } from '../../src/core/deckTree';
 import { buildExport, type CollectionRows } from '../../src/anki/collection';
 import { dueCounts, studiedToday } from '../../src/core/queue';
 import type { RevlogRow } from '../../src/core/stats';
@@ -450,6 +450,24 @@ describe('collapsed decks on the deck list', () => {
 
   it("ignores a collapsed flag on a deck with no subdecks to hide", () => {
     expect(shown(['E', 'A::D'])).toEqual(['A-', 'A::B-', 'A::B::C', 'A::D', 'E']);
+  });
+});
+
+describe('sameShownRow', () => {
+  const rows = ['A', 'A::B', 'E'].map((deck) => ({ deck, name: deck, depth: 0, totals: { new: 1 } }));
+  const find = (all: ReturnType<typeof shownDeckRows<(typeof rows)[number]>>, d: string) => all.find((r) => r.deck === d)!;
+
+  it('says a row a collapse did not touch is the same, though it is a new object', () => {
+    const before = shownDeckRows(rows, new Set());
+    const after = shownDeckRows(rows, new Set(['A']));
+    expect(find(after, 'E')).not.toBe(find(before, 'E'));
+    expect(sameShownRow(find(before, 'E'), find(after, 'E'))).toBe(true);
+  });
+
+  it('says a row whose own collapse or counts changed is different', () => {
+    const before = shownDeckRows(rows, new Set());
+    expect(sameShownRow(find(before, 'A'), find(shownDeckRows(rows, new Set(['A'])), 'A'))).toBe(false);
+    expect(sameShownRow(find(before, 'E'), { ...find(before, 'E'), totals: { new: 1 } })).toBe(false);
   });
 });
 

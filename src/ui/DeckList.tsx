@@ -12,6 +12,7 @@ import type { UndoState } from './useUndo';
 import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Tappable } from './kit';
 import { Reveal } from './motion';
 import { useHeaderInset } from './useHeaderInset';
+import { useStableCallback } from './useStableCallback';
 import { DeckPanel } from './DeckPanel';
 import { SIDE_PANEL_WIDTH, twoColumnsFit } from '../core/wide';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
@@ -141,10 +142,17 @@ export function DeckList(props: {
       return row ? <DeckChip row={row} /> : null;
     },
   });
-  const step = (deck: string, by: -1 | 1) => {
+  const step = useStableCallback((deck: string, by: -1 | 1) => {
     const move = siblingStep(allDecks, deck, by);
     if (move) props.onMoveDeck(move);
-  };
+  });
+  // Stable, so a tap on one row redraws that row and not the whole list (DeckRowLink is memoized).
+  const onOpenChange = useStableCallback((deck: string, open: boolean) => setOpenDeck(open ? deck : null));
+  const onPick = useStableCallback((deck: string) => { haptic.select(); setPicked(deck); });
+  const onOptions = useStableCallback((deck: string) => props.onOptions(deck));
+  const onMenu = useStableCallback((deck: string) => props.onDeckMenu(deck));
+  const onAction = useStableCallback((deck: string, action: DeckAction) => props.onDeckAction(deck, action));
+  const onToggle = useStableCallback((deck: string) => props.onToggleCollapsed?.(deck));
   return (
     <Screen
       title="Decks"
@@ -224,13 +232,13 @@ export function DeckList(props: {
                       toggleSlot={!!props.onToggleCollapsed}
                       open={openDeck === row.deck}
                       picked={pickedRow?.deck === row.deck}
-                      onPick={wide ? () => { haptic.select(); setPicked(row.deck); } : undefined}
-                      onOpenChange={(open) => setOpenDeck(open ? row.deck : null)}
-                      onOptions={() => props.onOptions(row.deck)}
-                      onMenu={() => props.onDeckMenu(row.deck)}
-                      onAction={(action) => props.onDeckAction(row.deck, action)}
-                      onToggle={props.onToggleCollapsed ? () => props.onToggleCollapsed!(row.deck) : undefined}
-                      onStep={(by) => step(row.deck, by)}
+                      onPick={wide ? onPick : undefined}
+                      onOpenChange={onOpenChange}
+                      onOptions={onOptions}
+                      onMenu={onMenu}
+                      onAction={onAction}
+                      onToggle={props.onToggleCollapsed ? onToggle : undefined}
+                      onStep={step}
                     />
                     )}
                   </View>
