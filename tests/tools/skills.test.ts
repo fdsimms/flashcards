@@ -2,7 +2,7 @@ import type { Card, Note } from '../../src/core/types';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
-  retiredGroupCards, isFormStep, CASE_STEPS,
+  retiredGroupCards, isOwnRound, CASE_STEPS,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
   countAsk, formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
@@ -58,7 +58,7 @@ describe('skill drills', () => {
 
   it('never asks the same question twice in a row', () => {
     // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
-    for (const step of DRILL_STEPS.filter((s) => !isFormStep(s) && s.group !== 'articles')) {
+    for (const step of DRILL_STEPS.filter((s) => !isOwnRound(s))) {
       let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
         const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, FRAME_FILLERS);
@@ -137,12 +137,13 @@ describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'grammar', 'frames-grammar']);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'frames-grammar']);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
     expect(skillGroups('de').find((g) => g.id === 'articles')?.count).toBe(5);
-    expect(skillGroups('pl').some((g) => g.id === 'articles')).toBe(false);
+    // Polish, Russian, Greek and Norwegian have two cards of adjectives with nouns, Japanese three of an adjective's forms.
+    expect(['pl', 'ru', 'el', 'nb', 'ja'].map((l) => skillGroups(l as Language).find((g) => g.id === 'articles')?.count)).toEqual([2, 2, 2, 2, 3]);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
   });
@@ -793,13 +794,17 @@ describe('Which word fits skill cards', () => {
     expect(first.fields.Front).toContain('Thai · Which word fits: จน / จนกว่า');
     expect(first.fields.Back).toContain('<b>จนกว่า</b> (jon-gwàa)');
     expect(skillGroups('th').find((g) => g.id === 'contrast')?.count).toBe(cards.length);
-    expect(skillDrafts('ru', 'Russian', ['contrast'])).toEqual([]);
+    expect(skillDrafts('nb', 'Norwegian', ['contrast'])).toEqual([]);
     expect(skillWordDrafts('th', ['contrast'])).toEqual([]);
   });
 
   it('waits for each of the set\'s words, and is released once they are known', () => {
     expect(stepNeeds(jon, 'th').map((n) => n.words)).toEqual([['จน'], ['จนกว่า']]);
     expect(stepNeeds(jon, 'ru')).toEqual([]);
+    // A set of particles waits for nothing: few decks have a note for は.
+    expect(stepNeeds('contrast-ja-wa-ga', 'ja')).toEqual([]);
+    expect(stepWaits(drillStep('contrast-ja-wa-ga')!, 'ja')).toBe(false);
+    expect(stepNeeds('contrast-es-be', 'es').map((n) => n.words)).toEqual([['ser'], ['estar']]);
     expect(stepWaits(drillStep(jon)!, 'th')).toBe(true);
     const state = { id: 'c1', stepId: jon, language: 'th' as const, suspended: true, settled: false };
     expect(releasable([{ ...state, missing: ['จนกว่า'] }])).toEqual([]);

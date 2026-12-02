@@ -250,8 +250,8 @@ describe("Similar words' modes", () => {
   });
 
   it('offers In a sentence only in a language with Which word fits sets', () => {
-    for (const l of ['th', 'de', 'fr', 'el', 'pl'] as const) expect(similarModeIn('sentence', l)).toBe(true);
-    for (const l of ['es', 'ja', 'nb', 'ru'] as const) expect(similarModeIn('sentence', l)).toBe(false);
+    for (const l of ['th', 'de', 'fr', 'el', 'pl', 'ru', 'es', 'ja'] as const) expect(similarModeIn('sentence', l)).toBe(true);
+    for (const l of ['nb'] as const) expect(similarModeIn('sentence', l)).toBe(false);
     // The modes asked from the decks come in every language.
     for (const m of ['meaning', 'ear', 'pairs'] as const) expect(similarModeIn(m, 'es')).toBe(true);
   });

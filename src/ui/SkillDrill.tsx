@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type GrammarStep,
+  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type GrammarStep,
 } from '../tools/skills';
 import { loadParticle } from '../reader/lessonStorage';
 import type { Particle } from '../reader/lessons';
@@ -23,14 +23,15 @@ import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
 import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
-import { contrastSet, showSentence } from '../tools/contrasts';
+import { contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundScore } from './RoundScore';
-import { articleQuestions, germanNouns, qualityWords } from '../tools/german/declension';
+import { adjectiveQuestions } from '../tools/adjectiveDrills';
+import { aspectRound } from '../tools/aspectExamples';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 
-/** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or German's articles and endings. */
+/** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles';
 import type { PracticeRecord, Verdict } from '../core/forms';
 
@@ -118,9 +119,12 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     // A case card's and a noun card's are the same, of nouns by case.
     const questions = isFormStep(drill.step)
       ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
-      // German's articles and endings: phrases of the learner's nouns (and adjectives) after a preposition.
+      // Articles and adjectives: phrases of the learner's nouns and adjectives (after a preposition), or a Japanese adjective's forms.
       : drill.step.group === 'articles'
-      ? articleQuestions((drill.step as ArticleStep).rung, germanNouns(drill.verbs ?? []), qualityWords(drill.fillers ?? [])).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      // Aspect in the learner's own examples: sentences of their verbs, each carrying its pair.
+      : (drill.step as ContrastStep).own
+      ? aspectRound(drill.language, drill.verbs ?? []).map((set): DrillQuestion => ({ kind: 'contrast', setId: set.id, index: 0, set }))
       : drill.step.group === 'verbs' || drill.step.group === 'nouns'
       ? (drill.verbs?.[0] ? verbCardQuestions(drill.language, drill.verbs[0], drill.tenses ?? [], drill.practice ?? [], dayStartsAtHour) : []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
@@ -446,7 +450,7 @@ function FrameAnswer({ question, language, heard }: { question: DrillQuestion; l
 function ContrastFace({ skill }: { skill: SkillDrillState }) {
   const q = skill.question;
   if (q?.kind !== 'contrast') return null;
-  const found = contrastSet(q.setId);
+  const found = contrastOf(q);
   const shown = found && showSentence(found.set, q.index, found.language);
   if (!shown) return null;
   const answered = skill.picked !== undefined;
@@ -513,7 +517,7 @@ function MissedForm({ question, given }: { question: DrillQuestion; given: strin
 function MissedSentence({ question }: { question: DrillQuestion }) {
   const c = useTheme();
   if (question.kind !== 'contrast') return null;
-  const found = contrastSet(question.setId);
+  const found = contrastOf(question);
   const shown = found && showSentence(found.set, question.index, found.language);
   if (!shown) return null;
   return (
@@ -557,7 +561,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   if (!drill || !question) return null;
   if (skill.lesson) return <Button label={`Practice ${skill.total} ${skill.total === 1 ? 'sentence' : 'sentences'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
   if (question.kind === 'contrast') {
-    const found = contrastSet(question.setId);
+    const found = contrastOf(question);
     if (!found) return null;
     const answer = found.set.sentences[question.index]?.answer ?? 0;
     const shownSentence = showSentence(found.set, question.index, found.language);

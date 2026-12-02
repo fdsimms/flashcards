@@ -4,6 +4,7 @@ import { htmlToText } from '../core/html';
 import { isSettled } from '../core/progress';
 import { SKILL_TAG } from '../core/skillTag';
 import { checkAnswer, formGiven, formsOf, headword, sentenceFor, weakForms, type FormPrompt, type PracticeRecord, type Verdict, type WordForm } from '../core/forms';
+import { isAdjective } from '../core/nounAnswer';
 import type { Card, Note } from '../core/types';
 import { FORM_LABELS } from './frames';
 
@@ -95,6 +96,11 @@ export interface TenseVerb {
   auxiliary?: string;
   /** The note, for its example sentence with the form taken out (`sentenceFor`). */
   note?: Note;
+  /**
+   * An adjective, whose Forms lines share their groups with a noun's or a verb's ("genitive · feminine", Japanese
+   * "negative · plain"): no tense, case or word card asks it (`verbQuestions`); the adjective drills do (adjectiveDrills.ts).
+   */
+  adjective?: true;
 }
 
 export interface TenseQuestion {
@@ -146,6 +152,7 @@ const NOT_ASKED = 'nominative · singular';
 
 /** Every question a verb (or a noun, by case: caseCards.ts) can be asked in `tense`. */
 export function verbQuestions(language: Language, verb: TenseVerb, tense: string): TenseQuestion[] {
+  if (verb.adjective) return [];
   return verb.forms.filter((f) => f.key !== NOT_ASKED).map((f) => questionOf(language, verb, f, tense)).filter((q): q is TenseQuestion => !!q);
 }
 
@@ -244,7 +251,7 @@ export function tenseVerbOf(n: Note): TenseVerb | undefined {
   const entry = headword(n);
   if (!forms.length || !entry) return undefined;
   const auxiliary = htmlToText(n.fields.Auxiliary ?? '').trim();
-  return { noteId: n.id, entry, meaning: htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(), forms, note: n, ...(auxiliary ? { auxiliary } : {}) };
+  return { noteId: n.id, entry, meaning: htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(), forms, note: n, ...(auxiliary ? { auxiliary } : {}), ...(isAdjective(n) ? { adjective: true as const } : {}) };
 }
 
 /** How many of `verbs` a tense card can ask in `tense`. */

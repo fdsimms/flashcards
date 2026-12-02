@@ -640,13 +640,14 @@ async def test_the_daily_fill_runs_only_once_turned_on(cm, desktop, tmp_path):
 
 
 def japanese_verbs(desktop) -> list[int]:
-    """Two Japanese verbs and a noun on the server."""
+    """Two Japanese verbs, an adjective and a noun on the server."""
     note = lambda **f: json.dumps(f)  # noqa: E731
     return desktop.run(
         "add-notetype", "Omnilanguage", OMNI_FIELDS + ",KanaReading",
         "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="帰る", Meaning="to go home", Language="japanese", PartOfSpeech="verb", KanaReading="かえる"),
         "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="食べた", Meaning="ate", Language="japanese", PartOfSpeech="verb"),
         "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="劇団", Meaning="theater company", Language="japanese", PartOfSpeech="noun"),
+        "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="静か", Meaning="quiet", Language="japanese", PartOfSpeech="adjective", KanaReading="しずか"),
         "+", "sync",
     )["notes"]
 
@@ -663,15 +664,18 @@ def reader_answering(answer):
 
 
 async def test_japanese_verbs_are_conjugated_by_read_and_listen(cm, desktop, tmp_path):
-    kaeru, tabeta, _ = japanese_verbs(desktop)
-    reader, asked = reader_answering([["past · plain: 帰った / かえった"], None])
+    kaeru, tabeta, _, shizuka = japanese_verbs(desktop)
+    reader, asked = reader_answering([["past · plain: 帰った / かえった"], None, ["past · plain: 静かだった / しずかだった"]])
     unimorph = forms.UniMorph(tmp_path / "unimorph", fetch=Files())
     async with Client(build_server(cm, unimorph=unimorph, reader=reader)) as c:
         done = await call(c, "fill_forms", dry_run=False)
-    assert asked == [{"verbs": [{"entry": "帰る", "reading": "かえる"}, {"entry": "食べた", "reading": ""}]}]
-    assert done["filled"] == [{"note_id": kaeru, "word": "帰る", "lines": ["past · plain: 帰った / かえった"]}]
+    # An adjective is asked for as a verb is: Read & Listen tells them apart.
+    assert asked == [{"verbs": [{"entry": "帰る", "reading": "かえる"}, {"entry": "食べた", "reading": ""}, {"entry": "静か", "reading": "しずか"}]}]
+    assert done["filled"] == [{"note_id": kaeru, "word": "帰る", "lines": ["past · plain: 帰った / かえった"]},
+                              {"note_id": shizuka, "word": "静か", "lines": ["past · plain: 静かだった / しずかだった"]}]
     assert done["not_found"] == ["食べた"] and done["other_languages"] == {"japanese nouns": 1}
     assert "past · plain: <form> / <reading>" in done["table"]["japanese"]
+    assert "adverb · plain: <form> / <reading>" in done["table"]["japanese adjectives"]
     fields = desktop.run("sync", "+", "fields", f"nid:{kaeru} OR nid:{tabeta}")["fields"]
     assert fields[str(kaeru)]["Forms"] == "past · plain: 帰った / かえった" and fields[str(tabeta)]["Forms"] == ""
 
@@ -682,7 +686,7 @@ async def test_without_read_and_listen_japanese_verbs_are_left_empty_and_it_says
     async with Client(build_server(cm, unimorph=forms.UniMorph(tmp_path / "unimorph", fetch=Files()), reader=reader)) as c:
         preview = await call(c, "fill_forms")
     assert preview["would_fill"] == [] and preview["not_found"] == []
-    assert preview["japanese_skipped"].startswith("2 Japanese verbs were left empty")
+    assert preview["japanese_skipped"].startswith("3 Japanese verbs and adjectives were left empty")
 
 
 def test_a_limit_counts_only_notes_with_lines_so_unfillable_ones_never_use_up_a_batch():
@@ -691,3 +695,89 @@ def test_a_limit_counts_only_notes_with_lines_so_unfillable_ones_never_use_up_a_
     cut = forms.cut(planned, 2)
     assert [p.note_id for p in cut.filled] == [0, 1] and cut.remaining == 3 and len(cut.not_found) == 30
     assert forms.cut(planned, None) is planned and forms.cut(planned, 9) is planned
+
+
+def test_an_adjective_gets_its_forms_by_case_gender_and_number(tmp_path):
+    u = forms.UniMorph(tmp_path, fetch=Files())
+    pl = polish()
+    found = u.forms_of("pol", ["nowy"], pos="ADJ")
+    lines = forms.adjective_lines_for(pl, "nowy (new)", found)
+    assert len(lines) == forms.rows_in(pl, pl.adjective_tables) == 23
+    assert lines[:5] == ["nominative · masculine: nowy", "nominative · feminine: nowa", "nominative · neuter: nowe",
+                         "nominative · virile plural: nowi", "nominative · plural: nowe"]
+    # A masculine that is alive takes the genitive's form; a group with a man in it takes its own plural.
+    assert "accusative · masculine animate: nowego" in lines and "accusative · masculine: nowy" in lines
+    assert "accusative · virile plural: nowych" in lines and "accusative · plural: nowe" in lines
+    assert "locative · feminine: nowej" in lines and "instrumental · plural: nowymi" in lines
+
+    ru = forms.TABLES["russian"]
+    lines = forms.adjective_lines_for(ru, "новый", u.forms_of("rus", ["новый"], pos="ADJ"))
+    assert len(lines) == forms.rows_in(ru, ru.adjective_tables) == 22
+    # The short forms (нов, нова) are no line's.
+    assert "nominative · masculine: новый" in lines and "accusative · plural animate: новых" in lines
+    assert "accusative · plural: новые" in lines and "prepositional · masculine: новом" in lines
+
+    el = forms.TABLES["greek"]
+    lines = forms.adjective_lines_for(el, "ωραίος", u.forms_of("ell", ["ωραίος"], pos="ADJ"))
+    # No comparative (ωραιότερος) takes a line: they are left out when the file is read.
+    assert len(lines) == 18 and lines[:3] == ["nominative · masculine: ωραίος", "nominative · feminine: ωραία", "nominative · neuter: ωραίο"]
+    assert "genitive · feminine: ωραίας" in lines and "accusative · masculine plural: ωραίους" in lines
+
+
+def test_a_norwegian_adjective_has_its_neuter_plural_and_definite(tmp_path):
+    u = forms.UniMorph(tmp_path, fetch=Files())
+    nb = forms.TABLES["norwegian"]
+    found = u.forms_of("nob", ["stor", "liten", "blå"], pos="ADJ")
+    # store is UniMorph's "DEF;SG+PL": the plural and the definite.
+    assert forms.adjective_lines_for(nb, "stor", found) == [
+        "indefinite · neuter: stort", "indefinite · plural: store", "definite · singular: store"]
+    # liten's definite isn't its plural, and its superlative (minste) is never taken for the definite.
+    assert forms.adjective_lines_for(nb, "liten", found) == [
+        "indefinite · neuter: lite", "indefinite · plural: små", "definite · singular: lille"]
+    assert forms.adjective_lines_for(nb, "blå", found)[1] == "indefinite · plural: blå"
+
+
+def test_a_norwegian_noun_has_its_definite_and_plurals(tmp_path):
+    u = forms.UniMorph(tmp_path, fetch=Files())
+    nb = forms.TABLES["norwegian"]
+    found = u.forms_of("nob", ["bil", "bok", "hus", "mann"], pos="N")
+    assert forms.noun_of(nb, "en bil") == ("bil", False)
+    assert forms.noun_lines_for(nb, "en bil", found, {}) == [
+        "definite · singular: bilen", "indefinite · plural: biler", "definite · plural: bilene"]
+    # A feminine's definite and a neuter's definite plural each have two forms: Bokmål's own is written.
+    assert forms.noun_lines_for(nb, "ei bok", found, {})[0] == "definite · singular: boken"
+    assert forms.noun_lines_for(nb, "et hus", found, {}) == [
+        "definite · singular: huset", "indefinite · plural: hus", "definite · plural: husene"]
+    assert forms.noun_lines_for(nb, "en mann", found, {})[1:] == ["indefinite · plural: menn", "definite · plural: mennene"]
+
+
+def test_an_adjective_from_kaikki_reads_each_languages_table():
+    page = lambda w: (KAIKKI / f"{w}.jsonl").read_text(encoding="utf-8")  # noqa: E731
+    pl = polish()
+    lines = forms.adjective_lines_for(pl, "duży", {"duży": forms.kaikki_adjective_forms(page("duży"))})
+    # The nominative column Wiktextract leaves unread is the nominative; the virile plural is duzi (UniMorph has duży).
+    assert len(lines) == 23 and lines[3] == "nominative · virile plural: duzi" and lines[4] == "nominative · plural: duże"
+    assert "accusative · masculine animate: dużego" in lines and "accusative · virile plural: dużych" in lines
+    ru = forms.TABLES["russian"]
+    lines = forms.adjective_lines_for(ru, "хороший", {"хороший": forms.kaikki_adjective_forms(page("хороший"), unstress=True)})
+    # Stress marks off, no short form (хорош), and the first of two feminine instrumentals.
+    assert len(lines) == 22 and lines[0] == "nominative · masculine: хороший"
+    assert "instrumental · feminine: хорошей" in lines and "accusative · plural animate: хороших" in lines
+    el = forms.TABLES["greek"]
+    lines = forms.adjective_lines_for(el, "μεγάλος", {"μεγάλος": forms.kaikki_adjective_forms(page("μεγάλος"))})
+    # Not the comparative's table (μεγαλύτερος), which the page lists after it.
+    assert len(lines) == 18 and "accusative · masculine plural: μεγάλους" in lines and not any("μεγαλύτερ" in x for x in lines)
+
+
+def test_the_plan_reads_an_adjective_from_kaikki_first_and_unimorph_after(tmp_path):
+    u = forms.UniMorph(tmp_path, fetch=Files())
+    survey = forms.Survey([forms.Candidate(1, "duży", "polish", forms.ADJECTIVE), forms.Candidate(2, "nowy (new)", "polish", forms.ADJECTIVE),
+                           forms.Candidate(3, "stor", "norwegian", forms.ADJECTIVE), forms.Candidate(4, "en bil", "norwegian", forms.NOUN)], {})
+    plan = forms.plan(survey, u, None)
+    by_word = {p.word: p.lines for p in plan.filled}
+    assert by_word["duży"][3] == "nominative · virile plural: duzi"
+    # nowy has no kaikki page here, so it comes from UniMorph's file; Norwegian is read from UniMorph alone.
+    assert by_word["nowy (new)"][0] == "nominative · masculine: nowy"
+    assert by_word["stor"] == ["indefinite · neuter: stort", "indefinite · plural: store", "definite · singular: store"]
+    assert by_word["en bil"][0] == "definite · singular: bilen"
+    assert not any("Norwegian" in url for url in u.fetch.fetched)  # type: ignore[attr-defined]

@@ -4,7 +4,9 @@ import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
-import { contrastKey, contrastSetsFor, contrastTitle, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
+import { aspectOwnId, aspectSentences } from '../../tools/aspectExamples';
+import { tenseVerbOf } from '../../tools/tenseCards';
+import { contrastKey, contrastSetsFor, contrastTitle, inScope, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
 import type { Retries } from '../../tools/retry';
 import { haptic } from '../haptics';
 import { Button, Card, Chip, ErrorNote, Help, Loading } from '../kit';
@@ -36,7 +38,8 @@ let left: {
 
 /**
  * Similar words' In a sentence (MixupsTool.tsx), Which word fits' sentences (src/tools/contrasts.ts):
- * a sentence with a gap from the sets whose words are all studied, the set's words to pick from, and
+ * a sentence with a gap from the sets whose words are all studied (and, in Russian and Polish, the learner's own aspect
+ * examples, aspectExamples.ts, under one chip), the set's words to pick from, and
  * the sentence filled in with the rule once one is picked. Chips above the card pick one set or all
  * of them. A miss comes back a few questions later (useRetries). The language and the header's menu
  * are Similar words'. Nothing here grades a card: the skill cards in Review are where a set is
@@ -60,8 +63,10 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
       const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
       // Studied: a card of the note has been answered, wherever (its state is past new), as Similar words counts it.
       const studied = new Set(cards.filter((card) => card.sched.state !== 0 && !card.retired).map((card) => card.noteId));
-      const words = notes.filter((n) => studied.has(n.id)).map(headword);
-      if (live) setSets(setsKnown(contrastSetsFor(language), words));
+      const known = notes.filter((n) => studied.has(n.id));
+      // Then the learner's own aspect examples (Russian, Polish), a set of one sentence each, under one chip.
+      const own = aspectSentences(language, known.flatMap((n) => tenseVerbOf(n) ?? []));
+      if (live) setSets([...setsKnown(contrastSetsFor(language), known.map(headword)), ...own]);
     })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't read your decks.", next: 'Try again.' })); });
     return () => { live = false; };
   }, [repo, language, loads]);
@@ -91,7 +96,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   };
   // A new question whenever the sets load or the set chosen changes.
   useEffect(() => {
-    if (only && sets && !sets.some((s) => s.id === only)) { setOnly(undefined); return; }
+    if (only && sets && !sets.some((s) => inScope(s.id, only))) { setOnly(undefined); return; }
     if (!sets) return;
     // Coming back to the question left on screen, while its set is still there.
     if (resuming.current) {
@@ -120,7 +125,12 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   const next = () => { if (sets) ask(sets, question); };
   const motion = useRef<CardMotion | null>(null);
   const answered = picked !== undefined;
-  const chips = useMemo(() => [{ id: undefined as string | undefined, label: 'All sets' }, ...(sets ?? []).map((s) => ({ id: s.id as string | undefined, label: contrastTitle(s) }))], [sets]);
+  const chips = useMemo(() => {
+    const ownId = aspectOwnId(language);
+    const written = (sets ?? []).filter((s) => !inScope(s.id, ownId));
+    const own = written.length < (sets ?? []).length ? [{ id: ownId as string | undefined, label: 'Your examples' }] : [];
+    return [{ id: undefined as string | undefined, label: 'All sets' }, ...written.map((s) => ({ id: s.id as string | undefined, label: contrastTitle(s) })), ...own];
+  }, [sets, language]);
 
   const footer = set && question ? (
     <View style={{ gap: space.s }}>

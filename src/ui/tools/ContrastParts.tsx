@@ -80,7 +80,7 @@ export function ContrastChoices({ set, language, answer, picked, onPick }: { set
             onPress={() => onPick(i)}
             disabled={picked !== undefined}
             accessibilityRole="button"
-            accessibilityLanguage={speech}
+            accessibilityLanguage={w.label ? 'en-US' : speech}
             accessibilityLabel={`${w.word}${isRight ? ', right' : isWrong ? ', your pick, incorrect' : ''}`}
             accessibilityState={{ selected: picked === i, disabled: picked !== undefined }}
             scaleTo={0.97}
@@ -89,7 +89,7 @@ export function ContrastChoices({ set, language, answer, picked, onPick }: { set
               paddingHorizontal: space.s, ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
             }}
           >
-            <Text accessibilityLanguage={speech} style={{ ...(thai ? { fontSize: 20, lineHeight: 30 } : type.headline), color: c.text, fontWeight: isRight ? '600' : '400' }}>{w.word}</Text>
+            <Text accessibilityLanguage={w.label ? 'en-US' : speech} style={{ ...(thai ? { fontSize: 20, lineHeight: 30 } : type.headline), color: c.text, fontWeight: isRight ? '600' : '400' }}>{w.word}</Text>
             {isRight ? <Icon name="checkmark.circle.fill" size={16} color={c.countDue} /> : null}
             {isWrong ? <Icon name="xmark.circle.fill" size={16} color={c.danger} /> : null}
           </Tappable>

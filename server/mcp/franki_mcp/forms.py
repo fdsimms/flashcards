@@ -1,6 +1,8 @@
 """
 Filling the Omnilanguage note type's Forms field, which Franki's forms practice reads: a verb's
-conjugations, and in a language with noun tables (`Language.noun_tables`) a noun's cases.
+conjugations, in a language with noun tables (`Language.noun_tables`) a noun's cases (Norwegian's
+definite and plurals), and in one with adjective tables (`Language.adjective_tables`) an adjective's
+forms by case, gender and number, which Franki's adjective drills put with a noun.
 
 A word's forms come from UniMorph (unimorph.github.io): Wiktionary's inflection tables, one form
 per line with its features (`esperar  esperé  V;IND;PST;PFV;1;SG`), under CC BY-SA 3.0. Each
@@ -21,8 +23,9 @@ request (tagged `forms-unverified`) or the user in Anki.
 
 Japanese verbs aren't in UniMorph's tables in a usable form: their lines are worked out by Read &
 Listen's server (/api/conjugations, conjugation.py there), from the verb's conjugation type as
-Sudachi gives it, each form with its reading in kana. Without Read & Listen they're left empty and
-the result says why.
+Sudachi gives it, each form with its reading in kana. Japanese adjectives are too, by whether Sudachi
+calls them an い-adjective or a な-adjective. Without Read & Listen they're left empty and the result
+says why.
 
 A noun is looked up without the demonstrative its Entry starts with ("ten ptak"). One whose Entry
 names a plural ("te buty", "ci rodzice") gets only the plural lines, from the noun UniMorph lists
@@ -125,6 +128,57 @@ def _cases(cases: list[tuple[str, str]]) -> tuple[Table, ...]:
 
 
 PLURAL = "plural"
+
+
+def _adjective_rows(*rows: tuple[str, str]) -> tuple[Row, ...]:
+    return tuple(Row.of(label, f"ADJ;{features}") for label, features in rows)
+
+
+# An adjective's lines are its case's forms by gender and number ("genitive · feminine: nowej"). A neuter that is the
+# masculine in a case (Polish and Russian outside the nominative and accusative) has no line of its own there: the
+# drills read the masculine's. "masculine animate" is the accusative a masculine noun that is alive takes (the
+# genitive's form), and Polish's "virile plural" the one a group with a man in it takes (nowi, dobrzy).
+POLISH_ADJECTIVES = (
+    Table("nominative", _adjective_rows(("masculine", "MASC;NOM;SG"), ("feminine", "FEM;NOM;SG"), ("neuter", "NEUT;NOM;SG"),
+                                        ("virile plural", "MASC;HUM;NOM;PL"), (PLURAL, "NOM;PL"))),
+    Table("genitive", _adjective_rows(("masculine", "MASC;GEN;SG"), ("feminine", "FEM;GEN;SG"), (PLURAL, "GEN;PL"))),
+    Table("dative", _adjective_rows(("masculine", "MASC;DAT;SG"), ("feminine", "FEM;DAT;SG"), (PLURAL, "DAT;PL"))),
+    Table("accusative", _adjective_rows(("masculine animate", "MASC;ANIM;ACC;SG"), ("masculine", "MASC;INAN;ACC;SG"),
+                                        ("feminine", "FEM;ACC;SG"), ("neuter", "NEUT;ACC;SG"),
+                                        ("virile plural", "MASC;HUM;ACC;PL"), (PLURAL, "ACC;PL"))),
+    Table("instrumental", _adjective_rows(("masculine", "MASC;INS;SG"), ("feminine", "FEM;INS;SG"), (PLURAL, "INS;PL"))),
+    Table("locative", _adjective_rows(("masculine", "MASC;ESS;SG"), ("feminine", "FEM;ESS;SG"), (PLURAL, "ESS;PL"))),
+)
+RUSSIAN_ADJECTIVES = (
+    Table("nominative", _adjective_rows(("masculine", "NOM;MASC;SG"), ("feminine", "NOM;FEM;SG"), ("neuter", "NOM;NEUT;SG"),
+                                        (PLURAL, "NOM;PL"))),
+    Table("genitive", _adjective_rows(("masculine", "GEN;MASC;SG"), ("feminine", "GEN;FEM;SG"), (PLURAL, "GEN;PL"))),
+    Table("dative", _adjective_rows(("masculine", "DAT;MASC;SG"), ("feminine", "DAT;FEM;SG"), (PLURAL, "DAT;PL"))),
+    Table("accusative", _adjective_rows(("masculine animate", "ANIM;ACC;MASC;SG"), ("masculine", "INAN;ACC;MASC;SG"),
+                                        ("feminine", "ACC;FEM;SG"), ("neuter", "ACC;NEUT;SG"),
+                                        ("plural animate", "ACC;ANIM;PL"), (PLURAL, "ACC;INAN;PL"))),
+    Table("instrumental", _adjective_rows(("masculine", "INS;MASC;SG"), ("feminine", "INS;FEM;SG"), (PLURAL, "INS;PL"))),
+    Table("prepositional", _adjective_rows(("masculine", "ESS;MASC;SG"), ("feminine", "ESS;FEM;SG"), (PLURAL, "ESS;PL"))),
+)
+GREEK_ADJECTIVES = tuple(
+    Table(case, _adjective_rows(*((f"{gender} plural" if number == "PL" else gender, f"{tag};{number};{g}")
+                                  for number in ("SG", "PL") for gender, g in (("masculine", "MASC"), ("feminine", "FEM"), ("neuter", "NEUT")))))
+    for case, tag in (("nominative", "NOM"), ("genitive", "GEN"), ("accusative", "ACC"))
+)
+# Bokmål's adjective has three forms: the word (en stor bil), the neuter (et stort hus), and one for the plural (store
+# biler) that is also the definite (den store bilen), except for liten (lille, små). UniMorph writes "SG+PL" for
+# a form that is both, which `UniMorph.forms_of` reads as each (`_alternatives`).
+NORWEGIAN_ADJECTIVES = (
+    Table("indefinite", _adjective_rows(("neuter", "NEUT;SG"), (PLURAL, "PL"))),
+    Table("definite", _adjective_rows(("singular", "DEF;SG"),)),
+)
+# A Bokmål noun has no cases: its lines are its definite (bilen) and its plurals (biler, bilene). A feminine has two
+# definites (boka, boken), and Bokmål's own -en is taken (`_norwegian_prefer`); Franki takes either.
+NORWEGIAN_NOUNS = (
+    Table("definite", (Row.of("singular", "N;DEF;SG"),)),
+    Table("indefinite", (Row.of(PLURAL, "N;INDF;PL"),)),
+    Table("definite", (Row.of(PLURAL, "N;DEF;PL"),)),
+)
 # UniMorph tags the locative ESS.
 POLISH_CASES = [("nominative", "NOM"), ("genitive", "GEN"), ("dative", "DAT"), ("accusative", "ACC"),
                 ("instrumental", "INS"), ("locative", "ESS"), ("vocative", "VOC")]
@@ -481,7 +535,8 @@ def _first(forms: list[str]) -> str:
 
 
 def _norwegian_prefer(forms: list[str]) -> str:
-    """Of a verb's two written pasts (ventet, venta), the -et one, which is the usual one in Bokmål; else the first listed."""
+    """Of a verb's two written pasts (ventet, venta), the -et one, which is the usual one in Bokmål; else the first listed.
+    The same holds a noun's definite (boken over boka, fjellene over fjella)."""
     return next((f for f in forms if not f.endswith("a")), forms[0])
 
 
@@ -501,6 +556,8 @@ class Language:
     lookups: Callable[[str], list[tuple[str, Transform]]] = lambda word: [(word, _same)]
     # A noun's cases. A language without them has its nouns reported as unsupported.
     noun_tables: tuple[Table, ...] = ()
+    # An adjective's forms by case, gender and number. A language without them has its adjectives reported as unsupported.
+    adjective_tables: tuple[Table, ...] = ()
     # Words a noun's Entry may start with ("ten ptak"), dropped to look it up, and those of them
     # that say the Entry names a plural ("te buty").
     determiners: frozenset[str] = frozenset()
@@ -550,7 +607,7 @@ TABLES: dict[str, Language] = {
             Row.of("oni", "V;PST;3;PL;MASC;HUM"), Row.of("one", "V;PST;3;PL"),
         )),
         _imperative("ty", "IMP;2;SG"),
-    ), noun_tables=_cases(POLISH_CASES),
+    ), noun_tables=_cases(POLISH_CASES), adjective_tables=POLISH_ADJECTIVES,
         determiners=frozenset({"ten", "ta", "to", "te", "ci"}), plural_determiners=frozenset({"te", "ci"}), kaikki="Polish",
         kaikki_verbs=("Polish", _kaikki_polish)),
     "russian": Language("rus", tables=(
@@ -560,7 +617,7 @@ TABLES: dict[str, Language] = {
         )),
         _persons("future", "FUT", SLAVIC_PERSONS_RU),
         _imperative("ты", "IMP;2;SG"),
-    ), noun_tables=_cases(RUSSIAN_CASES), kaikki="Russian", kaikki_unstress=True, kaikki_verbs=("Russian", _kaikki_russian)),
+    ), noun_tables=_cases(RUSSIAN_CASES), adjective_tables=RUSSIAN_ADJECTIVES, kaikki="Russian", kaikki_unstress=True, kaikki_verbs=("Russian", _kaikki_russian)),
     # A separable verb's forms come as UniMorph has them (umbringen: bringe um). A reflexive (sich erinnern) is looked up
     # without its sich (`_german_lookups`).
     # "die" is left out of the plural determiners (it is also the feminine singular); a plural-only
@@ -583,7 +640,7 @@ TABLES: dict[str, Language] = {
         # With their έχω and είχα, as UniMorph has them (έχω γράψει, είχα γράψει).
         _persons("perfect", "PRF;PRS", GREEK_PERSONS),
         _persons("pluperfect", "PRF;PST", GREEK_PERSONS),
-    ), noun_tables=_cases(GREEK_CASES), determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
+    ), noun_tables=_cases(GREEK_CASES), adjective_tables=GREEK_ADJECTIVES, determiners=frozenset({"ο", "η", "το", "οι", "τα"}),
                       plural_determiners=frozenset({"οι", "τα"}), kaikki="Greek", kaikki_verbs=("Greek", _kaikki_greek),
                       kaikki_passive=_kaikki_greek_passive),
     "french": Language("fra", prepositions=frozenset({"à", "de", "en", "sur", "avec", "pour", "contre", "par"}), lookups=_french_lookups, tables=(
@@ -601,15 +658,21 @@ TABLES: dict[str, Language] = {
         Table("past", (Row.of("jeg", "V;IND;PST"),)),
         PERFECT,
         _imperative("du", "IMP"),
-    ), kaikki_verbs=("Norwegian Bokmål", _kaikki_norwegian)),
+    ), noun_tables=NORWEGIAN_NOUNS, adjective_tables=NORWEGIAN_ADJECTIVES, determiners=frozenset({"en", "ei", "et"}),
+        kaikki_verbs=("Norwegian Bokmål", _kaikki_norwegian)),
 }
-# Japanese verbs are conjugated by Read & Listen's server, not read from UniMorph (`japanese_lines`).
+# Japanese verbs and adjectives are conjugated by Read & Listen's server, not read from UniMorph (`japanese_lines`).
 JAPANESE = "japanese"
 # The lines a Japanese verb gets (server/reader conjugation.ROWS), for writing a not_found one by hand.
 JAPANESE_TABLE = ["polite · present", "polite · past", "polite · negative", "polite · past negative", "past · plain",
                   "negative · plain", "negative · plain past", "te-form · plain", "potential · plain", "passive · plain",
                   "causative · plain", "volitional · plain", "volitional · polite", "conditional · ば", "conditional · たら",
                   "imperative · plain", "desire · plain"]
+# The lines a Japanese adjective gets (server/reader conjugation.ADJECTIVE_ROWS): an い-adjective has no "before a noun"
+# or "conditional · なら", a な-adjective no "conditional · ば".
+JAPANESE_ADJECTIVE_TABLE = ["polite · present", "polite · past", "polite · negative", "polite · past negative", "past · plain",
+                            "negative · plain", "negative · plain past", "te-form · plain", "adverb · plain",
+                            "before a noun · plain", "conditional · ば", "conditional · なら"]
 # What the Language field may say for each (Omnilanguage's own names, as `speechLangFor` reads them).
 LANGUAGE_NAMES = {"spanish": "spanish", "español": "spanish", "espanol": "spanish", "polish": "polish", "polski": "polish",
                   "russian": "russian", "русский": "russian", "german": "german", "deutsch": "german",
@@ -690,6 +753,24 @@ def noun_lines_for(language: Language, entry: str, found: dict[str, list[tuple[s
     return lines if lines and len(lines) * 2 >= rows_in(language, tables) else []
 
 
+def adjective_lines_for(language: Language, entry: str, found: dict[str, list[tuple[str, frozenset[str]]]]) -> list[str]:
+    """The Forms lines for an adjective's Entry (without a bracketed note), or none when its table is less than half full."""
+    word = re.sub(r"\s*\(.*?\)\s*$", "", entry).strip()
+    lines = form_lines(language, found.get(word, []), tables=language.adjective_tables)
+    return lines if lines and len(lines) * 2 >= rows_in(language, language.adjective_tables) else []
+
+
+# UniMorph's part of speech for an adjective.
+ADJECTIVE_POS = "ADJ"
+# An adjective's comparative and superlative (større, ωραιότερος) are words of their own, never a line.
+DEGREES = frozenset({"CMPR", "SPRL"})
+
+
+def _alternatives(features: frozenset[str]) -> frozenset[str]:
+    """A form's features with each "A+B" also read as A and as B: Bokmål's store is "DEF;SG+PL", the definite and the plural."""
+    return features | {part for f in features if "+" in f for part in f.split("+")}
+
+
 def _part(p: Path) -> Path:
     """Where a download into `p` is written before it's moved there: a name of its own, so the tool
     and the daily fill fetching the same file at once don't write into one file."""
@@ -719,11 +800,18 @@ class UniMorph:
         return p
 
     def forms_of(self, code: str, lemmas: Iterable[str], pos: str = "V") -> dict[str, list[tuple[str, frozenset[str]]]]:
-        """Each lemma's forms as a `pos` ("V", "N"), in file order. Lemmas the file doesn't have are missing from the result."""
+        """
+        Each lemma's forms as a `pos` ("V", "N", "ADJ"), in file order. Lemmas the file doesn't have are missing from the
+        result. An adjective's comparative and superlative are left out (`DEGREES`), and its "SG+PL" read as both (`_alternatives`).
+        """
         wanted = set(lemmas)
         out: dict[str, list[tuple[str, frozenset[str]]]] = {}
         for lemma, form, features in self._lines(code):
             if lemma in wanted and pos in features:
+                if pos == ADJECTIVE_POS:
+                    if features & DEGREES:
+                        continue
+                    features = _alternatives(features)
                 out.setdefault(lemma, []).append((form, features))
         return out
 
@@ -760,6 +848,15 @@ class UniMorph:
         out: dict[str, list[tuple[str, frozenset[str]]]] = {}
         for word in words:
             found = kaikki_noun_forms(self._kaikki_page(language, word), unstress)
+            if found:
+                out[word] = found
+        return out
+
+    def kaikki_adjectives(self, language: str, words: Iterable[str], unstress: bool = False) -> dict[str, list[tuple[str, frozenset[str]]]]:
+        """Each word's adjective forms from kaikki.org (`language` as it names it), for the words it has a table for."""
+        out: dict[str, list[tuple[str, frozenset[str]]]] = {}
+        for word in words:
+            found = kaikki_adjective_forms(self._kaikki_page(language, word), unstress)
             if found:
                 out[word] = found
         return out
@@ -844,6 +941,50 @@ def kaikki_noun_forms(page: str, unstress: bool = False) -> list[tuple[str, froz
     return best
 
 
+# Wiktextract's tags for an adjective's gender and animacy, as UniMorph's features. Polish's virile ("nowi") is a
+# masculine of people, which UniMorph writes MASC;HUM.
+KAIKKI_ADJECTIVE_FEATURES = {"masculine": ("MASC",), "feminine": ("FEM",), "neuter": ("NEUT",), "animate": ("ANIM",),
+                             "inanimate": ("INAN",), "virile": ("MASC", "HUM")}
+# An adjective's forms that are no line's: its comparative and superlative, Russian's short forms, and the rest of a page's head.
+KAIKKI_ADJECTIVE_SKIP = KAIKKI_SKIP | {"comparative", "superlative", "short-form", "canonical", "adverb", "abstract-noun", "class"}
+
+
+def kaikki_adjective_forms(page: str, unstress: bool = False) -> list[tuple[str, frozenset[str]]]:
+    """
+    The adjective on a kaikki.org page with the fullest declension table, as UniMorph-style forms (`dobrej`,
+    {ADJ, FEM, GEN, SG}), in the table's order. A form with a gender and no number is singular (Russian's table
+    names only the plural's number), and one with no case is Polish's nominative, which Wiktextract leaves unread
+    ("error-unrecognized-form"). With `unstress`, stress marks come off the forms.
+    """
+    best: list[tuple[str, frozenset[str]]] = []
+    for line in page.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or entry.get("pos") != "adj":
+            continue
+        out = []
+        for f in entry.get("forms", []):
+            tags = set(f.get("tags") or [])
+            form = str(f.get("form", "")).strip()
+            if not form or tags & KAIKKI_ADJECTIVE_SKIP or "⟐" in form:
+                continue
+            if unstress:
+                form = form.replace(STRESS_MARK, "")
+            features = {KAIKKI_FEATURES[t] for t in tags if t in KAIKKI_FEATURES}
+            features |= {x for t in tags if t in KAIKKI_ADJECTIVE_FEATURES for x in KAIKKI_ADJECTIVE_FEATURES[t]}
+            if not features & KAIKKI_CASES and "error-unrecognized-form" in tags:
+                features.add("NOM")
+            if "PL" not in features and features & {"MASC", "FEM", "NEUT"}:
+                features.add("SG")
+            if len(features & KAIKKI_CASES) == 1 and features & {"SG", "PL"}:
+                out.append((form, frozenset({ADJECTIVE_POS, *features})))
+        if len({f for _, f in out}) > len({f for _, f in best}):
+            best = out
+    return best
+
+
 def kaikki_verb_forms(page: str, read: Callable[[list[tuple[str, set[str]]]], Forms]) -> Forms:
     """
     The verb on a kaikki.org page with the fullest table, as `read` (a language's reader) turns its forms into
@@ -900,6 +1041,7 @@ def _plain(html: str) -> str:
 
 VERB = "verb"
 NOUN = "noun"
+ADJECTIVE = "adjective"
 
 
 @dataclass
@@ -907,7 +1049,7 @@ class Candidate:
     note_id: int
     word: str
     language: str  # a TABLES key, or JAPANESE
-    pos: str = VERB  # VERB or NOUN
+    pos: str = VERB  # VERB, NOUN or ADJECTIVE
     reading: str = ""  # a Japanese verb's KanaReading
     # The groups a verb's Forms field already has ("present", "preterite"), for one filled before its language's
     # table gained a group: only the groups it lacks are added (`groups_in`, `survey`). Empty for an empty field.
@@ -917,17 +1059,22 @@ class Candidate:
 @dataclass
 class Survey:
     candidates: list[Candidate]
-    # Verbs and nouns with an empty Forms field in a language there's no table for yet, by
-    # language ("thai") for verbs and "<language> nouns" for nouns.
+    # Verbs, nouns and adjectives with an empty Forms field in a language there's no table for yet, by
+    # language ("thai") for verbs, "<language> nouns" for nouns and "<language> adjectives" for adjectives.
     unsupported: dict[str, int]
 
 
 def _pos_of(note: Any) -> str:
-    """VERB or NOUN, by the PartOfSpeech field first, then the tags."""
+    """VERB, NOUN or ADJECTIVE, by the PartOfSpeech field first, then the tags."""
     said = _plain(note["PartOfSpeech"]).lower() if "PartOfSpeech" in note else ""
-    if said in (VERB, NOUN):
+    if said in (VERB, NOUN, ADJECTIVE):
         return said
-    return VERB if note.has_tag(VERB) else NOUN
+    return VERB if note.has_tag(VERB) else ADJECTIVE if note.has_tag(ADJECTIVE) else NOUN
+
+
+def tables_for(language: Language, pos: str) -> tuple[Table, ...]:
+    """A language's tables for a part of speech: none where it has no table for it yet."""
+    return language.tables if pos == VERB else language.noun_tables if pos == NOUN else language.adjective_tables
 
 
 _LINE_BREAK = re.compile(r"<br\s*/?>|\n")
@@ -958,12 +1105,13 @@ def lacks_groups(language: Language, field: str) -> frozenset[str] | None:
 
 
 def survey(col: Collection, query: str = "") -> Survey:
-    """Omnilanguage verbs and nouns with an empty Forms field, matching `query` (Anki's search syntax), and the verbs
+    """Omnilanguage verbs, nouns and adjectives with an empty Forms field, matching `query` (Anki's search syntax), and the verbs
     whose filled field lacks a group its language's table has since gained (`lacks_groups`)."""
     nt = col.models.by_name(NOTE_TYPE)
     if nt is None or FIELD not in col.models.field_names(nt):
         raise MissingField()
-    search = f'"note:{NOTE_TYPE}" "{FIELD}:" (PartOfSpeech:verb OR tag:verb OR PartOfSpeech:noun OR tag:noun)'
+    search = (f'"note:{NOTE_TYPE}" "{FIELD}:" (PartOfSpeech:verb OR tag:verb OR PartOfSpeech:noun OR tag:noun'
+              ' OR PartOfSpeech:adjective OR tag:adjective)')
     if query.strip():
         search += f" ({query})"
     candidates: list[Candidate] = []
@@ -975,14 +1123,14 @@ def survey(col: Collection, query: str = "") -> Survey:
         if not word:
             continue
         pos = _pos_of(note)
-        if lang == JAPANESE and pos == VERB:
+        if lang == JAPANESE and pos in (VERB, ADJECTIVE):
             reading = _plain(note["KanaReading"]) if "KanaReading" in note else ""
             candidates.append(Candidate(nid, word, lang, pos, reading))
-        elif lang in TABLES and (TABLES[lang].tables if pos == VERB else TABLES[lang].noun_tables):
+        elif lang in TABLES and tables_for(TABLES[lang], pos):
             candidates.append(Candidate(nid, word, lang, pos))
         else:
             name = (_plain(note["Language"]).lower() if "Language" in note else "") or "(no language)"
-            key = name if pos == VERB else f"{name} nouns"
+            key = name if pos == VERB else f"{name} {pos}s"
             unsupported[key] = unsupported.get(key, 0) + 1
     filled = f'"note:{NOTE_TYPE}" -"{FIELD}:" (PartOfSpeech:verb OR tag:verb)'
     if query.strip():
@@ -1054,8 +1202,16 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         found = unimorph.forms_of(language.code, (lemma for c in verbs for lemma in lemmas_for(language, c.word))) if verbs else {}
         plurals = unimorph.plurals_of(language.code, (w for w, plural in nouns if plural)) if any(p for _, p in nouns) else {}
         found_nouns = unimorph.forms_of(language.code, {w for w, _ in nouns} | set(plurals.values()), pos="N") if nouns else {}
+        adjectives = [re.sub(r"\s*\(.*?\)\s*$", "", c.word).strip() for c in cs if c.pos == ADJECTIVE]
+        # An adjective is read from kaikki.org first where it has one: UniMorph's older copy lacks common ones (хороший,
+        # μεγάλος) and has some wrong (duży's virile plural as duży). UniMorph's file is the fallback.
+        found_adjectives = unimorph.kaikki_adjectives(language.kaikki, adjectives, language.kaikki_unstress) if adjectives and language.kaikki else {}
+        lacking_adjectives = [a for a in adjectives if not adjective_lines_for(language, a, found_adjectives)]
+        if lacking_adjectives:
+            found_adjectives = {**found_adjectives, **unimorph.forms_of(language.code, lacking_adjectives, pos=ADJECTIVE_POS)}
         lines = {c.note_id: (added_lines(language, c.word, found, c.have) if c.have else lines_for(language, c.word, found)) if c.pos == VERB
-                 else noun_lines_for(language, c.word, found_nouns, plurals)
+                 else noun_lines_for(language, c.word, found_nouns, plurals) if c.pos == NOUN
+                 else adjective_lines_for(language, c.word, found_adjectives)
                  for c in cs}
         # Verbs UniMorph lacks, from kaikki.org, read into the same forms so the lines come out the same.
         lacking = [c for c in verbs if not lines[c.note_id]]
@@ -1245,8 +1401,8 @@ class FillResult:
 
 
 async def japanese_lines(reader: ReaderClient | None, verbs: list[Candidate], fill_: FillPlan) -> None:
-    """Adds the Japanese verbs' lines to `fill_`, from Read & Listen's /api/conjugations, or says
-    why it couldn't (`japanese_skipped`); a verb it can't conjugate is not found."""
+    """Adds the Japanese verbs' and adjectives' lines to `fill_`, from Read & Listen's /api/conjugations, or says
+    why it couldn't (`japanese_skipped`); a word it can't conjugate is not found."""
     if not verbs:
         return
     try:
@@ -1258,7 +1414,7 @@ async def japanese_lines(reader: ReaderClient | None, verbs: list[Candidate], fi
             body = {"verbs": [{"entry": c.word, "reading": c.reading} for c in batch]}
             found += (await reader.post("/api/conjugations", body))["forms"]
     except ToolError as e:
-        fill_.japanese_skipped = f"{len(verbs)} Japanese verbs were left empty: their forms come from Read & Listen. {e}"
+        fill_.japanese_skipped = f"{len(verbs)} Japanese verbs and adjectives were left empty: their forms come from Read & Listen. {e}"
         return
     for c, lines in zip(verbs, found, strict=True):
         if lines:
@@ -1303,11 +1459,13 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
     async def fill_forms(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
-        """Fills the Forms field of Omnilanguage verbs and nouns that have it empty, from Wiktionary's
+        """Fills the Forms field of Omnilanguage verbs, nouns and adjectives that have it empty, from Wiktionary's
         inflection tables (UniMorph), for Franki's forms practice: one line per form, like
-        "present · yo: espero" or "accusative · singular: ptaka". Verbs in Spanish, Polish, Russian, French, German, Greek
-        and Norwegian, nouns in Polish, Russian, German and Greek (a plural Entry like "te buty" gets the plural lines only). Japanese
-        verbs are conjugated by Read & Listen's server from their type as Sudachi gives it, each form
+        "present · yo: espero", "accusative · singular: ptaka" or "genitive · feminine: nowej". Verbs in Spanish, Polish, Russian,
+        French, German, Greek and Norwegian, nouns in Polish, Russian, German, Greek and Norwegian (its definite and plurals:
+        "definite · singular: bilen"; a plural Entry like "te buty" gets the plural lines only), and adjectives in Polish,
+        Russian, Greek and Norwegian ("indefinite · neuter: stort"). Japanese
+        verbs and adjectives are conjugated by Read & Listen's server from their type as Sudachi gives it, each form
         with its reading ("past · plain: 帰った / かえった"); without Read & Listen they're left empty
         and japanese_skipped says so. `query` narrows the notes (Anki's search syntax, e.g.
         "deck:Español"); `limit` is how many notes, up to 100. With dry_run (the default) nothing is
@@ -1347,13 +1505,16 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
                    for lang in sorted(TABLES) if TABLES[lang].tables},
                 **{f"{lang} nouns": [f"{t.group} · {r.label}: <form>" for t in TABLES[lang].noun_tables for r in t.rows]
                    for lang in sorted(TABLES) if TABLES[lang].noun_tables},
+                **{f"{lang} adjectives": [f"{t.group} · {r.label}: <form>" for t in TABLES[lang].adjective_tables for r in t.rows]
+                   for lang in sorted(TABLES) if TABLES[lang].adjective_tables},
                 JAPANESE: [f"{row}: <form> / <reading>" for row in JAPANESE_TABLE],
+                f"{JAPANESE} adjectives": [f"{row}: <form> / <reading>" for row in JAPANESE_ADJECTIVE_TABLE],
             },
         }
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False))
     async def set_forms_auto_fill(on: bool) -> dict[str, Any]:
-        """Turns the daily fill on or off: once a day, every Omnilanguage verb and noun with an empty Forms field
+        """Turns the daily fill on or off: once a day, every Omnilanguage verb, noun and adjective with an empty Forms field
         is filled as fill_forms would. Turn it on only after the user has checked a batch."""
         await cm.write(lambda col: col.set_config(AUTO_FILL_KEY, on))
         return {"auto_fill": on}

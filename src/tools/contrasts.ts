@@ -2,7 +2,10 @@ import type { Language } from '../reader/api';
 import { FRENCH_CONTRASTS } from './french/contrasts';
 import { GERMAN_CONTRASTS } from './german/contrasts';
 import { GREEK_CONTRASTS } from './greek/contrasts';
+import { JAPANESE_CONTRASTS } from './japanese/contrasts';
 import { POLISH_CONTRASTS } from './polish/contrasts';
+import { RUSSIAN_CONTRASTS } from './russian/contrasts';
+import { SPANISH_CONTRASTS } from './spanish/contrasts';
 import { THAI_CONTRASTS } from './thai/contrasts';
 import { knownAmong } from './knownWords';
 
@@ -36,6 +39,8 @@ export interface ContrastWord {
   roman?: string;
   /** When this word is the one: a line in plain English, shown once a sentence it fits is answered. */
   rule: string;
+  /** An English name for a choice rather than a word of the language ("preterite", "perfective"): read out in English, and never waited for in the deck. */
+  label?: true;
 }
 
 export interface ContrastSentence {
@@ -58,13 +63,20 @@ export interface ContrastSet {
   id: string;
   words: readonly ContrastWord[];
   sentences: readonly ContrastSentence[];
+  /**
+   * The deck's words the set waits for, where they aren't its words: none for a set of particles or endings, which a
+   * deck rarely has a note for and every learner meets in their first sentences. Its words when left out.
+   */
+  needs?: readonly string[];
 }
 
 /** How a set's skill step id starts (`contrast-th-jon`), in src/tools/skills.ts. */
 export const CONTRAST_STEP_PREFIX = 'contrast-';
 
 /** Each language's sets. A language with none has no Which word fits cards, and Similar words' In a sentence is off in it. */
-export const CONTRAST_SETS: Partial<Record<Language, readonly ContrastSet[]>> = { th: THAI_CONTRASTS, de: GERMAN_CONTRASTS, fr: FRENCH_CONTRASTS, el: GREEK_CONTRASTS, pl: POLISH_CONTRASTS };
+export const CONTRAST_SETS: Partial<Record<Language, readonly ContrastSet[]>> = {
+  th: THAI_CONTRASTS, de: GERMAN_CONTRASTS, fr: FRENCH_CONTRASTS, el: GREEK_CONTRASTS, pl: POLISH_CONTRASTS, ru: RUSSIAN_CONTRASTS, es: SPANISH_CONTRASTS, ja: JAPANESE_CONTRASTS,
+};
 
 export const contrastSetsFor = (language: Language): readonly ContrastSet[] => CONTRAST_SETS[language] ?? [];
 
@@ -116,15 +128,28 @@ export function showSentence(set: ContrastSet, index: number, language: Language
 }
 
 /** A sentence of a set, as a Practice question or a drill's. */
-export interface ContrastQuestion { setId: string; index: number }
+export interface ContrastQuestion {
+  setId: string;
+  index: number;
+  /** A set made for this question alone (aspectExamples.ts: a sentence of the learner's own), which `contrastSet` can't find by id. */
+  set?: ContrastSet;
+}
+
+/** A question's set and its language: its own set where it carries one, else the hand-written set it names. */
+export function contrastOf(q: ContrastQuestion): { set: ContrastSet; language: Language } | undefined {
+  return q.set ? { set: q.set, language: q.set.id.split('-')[0] as Language } : contrastSet(q.setId);
+}
 
 /** A question's key, so the same one isn't asked twice in a row (and for drillSeen's recent list). */
 export const contrastKey = (q: ContrastQuestion): string => `${q.setId}:${q.index}`;
 
+/** The deck's words a set waits for (`ContrastSet.needs`), the skill card and Practice alike. */
+export const waitsFor = (set: ContrastSet): readonly string[] => set.needs ?? set.words.map((w) => w.word);
+
 /** The words of `set` that `headwords` lack. */
 export function missingWords(set: ContrastSet, headwords: Iterable<string>): string[] {
   // Matched as the skill card's words are (`knownAmong`), so Practice offers the set the card already drills ("fragen nach" has "fragen").
-  const words = set.words.map((w) => w.word);
+  const words = waitsFor(set);
   const known = knownAmong(words, [...headwords]);
   return words.filter((_, i) => !known[i]);
 }
@@ -136,11 +161,17 @@ export function setsKnown(sets: readonly ContrastSet[], headwords: Iterable<stri
 }
 
 /**
- * The next question from `sets` (only the one with id `only`, when given): a sentence not among the
+ * Whether a set is among those `only` picks: all of them when it's undefined, else the set of that id, or every set made
+ * under it (`ru-aspect-own` picks each sentence of the learner's own, `ru-aspect-own:<note id>:<line>`, aspectExamples.ts).
+ */
+export const inScope = (id: string, only: string | undefined): boolean => !only || id === only || id.startsWith(`${only}:`);
+
+/**
+ * The next question from `sets` (only the one with id `only`, or those under it, when given): a sentence not among the
  * `recent` keys while the sets have others, never the last one asked. Undefined when there are no sentences.
  */
 export function nextContrast(sets: readonly ContrastSet[], only: string | undefined, recent: readonly string[], random: () => number = Math.random): ContrastQuestion | undefined {
-  const all = sets.filter((s) => !only || s.id === only).flatMap((s) => s.sentences.map((_, index) => ({ setId: s.id, index })));
+  const all = sets.filter((s) => inScope(s.id, only)).flatMap((s) => s.sentences.map((_, index) => ({ setId: s.id, index })));
   if (!all.length) return undefined;
   const last = recent[recent.length - 1];
   // The recent ones held back, keeping at least one question to ask; the very last is held back whenever there's another.

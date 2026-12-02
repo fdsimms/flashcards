@@ -13,8 +13,10 @@ import type { Note } from './types';
  * on its own (`checkNounTyped`), so a word recalled with a missed plural outlines Hard, not Again.
  *
  * Fixed per language, so the learner never has to know the answer to know what's asked:
- * - German: the article and the plural. Spanish, Greek, Norwegian: the article. French: un or une,
- *   which never elide, so a vowel doesn't hide the gender (des for a noun with only a plural).
+ * - German: the article and the plural. Spanish, Greek: the article. French: un or une, which never
+ *   elide, so a vowel doesn't hide the gender (des for a noun with only a plural).
+ * - Norwegian: the article, the definite form and the plural (en bil, bilen, biler). A feminine's
+ *   definite is taken in either spelling (boka, boken), as its article is (ei, en).
  * - Polish: the genitive and the genitive plural, always. Russian: the genitive. Their ten/ta/to and
  *   этот stay as the card already shows them, never asked (the owner's choice, 2 December 2026).
  * - Thai: the classifier.
@@ -74,6 +76,16 @@ export function isNoun(note: Note): boolean {
   return pos === 'noun' || (!pos && !!plain(note, 'Gender'));
 }
 
+/** Whether the note is an adjective: its PartOfSpeech says so, or it has none and is tagged as one (as the MCP's forms fill reads it). */
+export function isAdjective(note: Note): boolean {
+  const pos = plain(note, 'PartOfSpeech').toLowerCase();
+  return pos === 'adjective' || (!pos && note.tags.some((t) => t.toLowerCase() === 'adjective'));
+}
+
+/** Bokmål writes a feminine noun's definite two ways (boka, boken): the Forms field has one, and either is right. */
+export const feminineDefinites = (d: string): string[] =>
+  [...new Set([d, d.endsWith('en') ? `${d.slice(0, -2)}a` : d.endsWith('a') ? `${d.slice(0, -1)}en` : d])];
+
 /** What the meaning → word card asks of this noun, or undefined: not a noun, or a language that asks nothing more. `lang` is the two-letter code. */
 export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
   if (!isNoun(note)) return undefined;
@@ -113,6 +125,13 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
       const genitivePlural = caseForm(note, ['genitive plural'], 'genitive · plural');
       if (genitivePlural.length) extras.push({ label: 'genitive plural', answers: genitivePlural });
     }
+  } else if (lang === 'nb' && !pluralOnly) {
+    const definite = caseForm(note, ['definite', 'definite singular'], 'definite · singular');
+    const both = gender === 'f' ? definite.flatMap(feminineDefinites) : definite;
+    if (definite.length) extras.push({ label: 'definite', answers: [...new Set(both)] });
+    const written = spellings(plain(note, 'Plural'));
+    const plural = written.length ? written : caseForm(note, ['plural', 'indefinite plural'], 'indefinite · plural');
+    if (plural.length) extras.push({ label: 'plural', answers: plural });
   } else if (lang === 'th') {
     const classifiers = plain(note, 'Classifier').split(/[,;、/\n]+/).map((w) => w.trim()).filter((w) => w && !isNoForm(w));
     if (classifiers.length) extras.push({ label: 'classifier', answers: classifiers });
@@ -132,6 +151,9 @@ function cueFor(lang: string, article: string | undefined, extras: NounExtra[], 
   }
   if (!article) return undefined;
   const articles = lang === 'fr' && pluralOnly ? 'des' : ARTICLE_CUES[lang];
+  if (labels.includes('definite')) {
+    return labels.includes('plural') ? `With ${articles}, the definite form and the plural` : `With ${articles}, and the definite form`;
+  }
   return labels.includes('plural') ? `With ${articles}, and the plural` : `With ${articles}`;
 }
 
