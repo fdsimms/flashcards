@@ -26,7 +26,8 @@ export const MIN_MONTHS = 3;
 /** How many day ordinals (the first to the tenth, in any order) must be known before the first dates step opens: it then asks only about the days known. */
 export const MIN_ORDINALS = 10;
 
-export interface SkillWord { entry: string; meaning: string; /** Omnilanguage's PartOfSpeech; a noun unless said. */ pos?: string }
+export interface SkillWord { entry: string; meaning: string; /** Omnilanguage's PartOfSpeech; a noun unless said. */ pos?: string;
+  /** Japanese's KanaReading, for a word the reader would otherwise guess wrong (四日 is よっか, not よんにち). */ reading?: string }
 
 /** A set of words some drill steps wait for: how many must be studied, and the words in each language. */
 export interface WordSet {
@@ -41,7 +42,8 @@ export interface WordSet {
   words: Partial<Record<Language, readonly SkillWord[]>>;
 }
 
-const zip = (entries: readonly string[], meanings: readonly string[], pos?: string): SkillWord[] => entries.map((entry, i) => ({ entry, meaning: meanings[i], pos }));
+const zip = (entries: readonly string[], meanings: readonly string[], pos?: string, readings?: readonly string[]): SkillWord[] =>
+  entries.map((entry, i) => ({ entry, meaning: meanings[i], pos, ...(readings ? { reading: readings[i] } : {}) }));
 const one = (entry: string, meaning: string, pos?: string): SkillWord[] => [{ entry, meaning, pos }];
 
 export const MONTH_MEANINGS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
@@ -125,6 +127,8 @@ const VEINTI_WORDS = ['veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 
 const VEINTI_MEANINGS = ['twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine'] as const;
 /** Japanese says the days 1 to 10, 14, 20 and 24 with readings of their own (ふつか, はつか), written as the numeral and 日. */
 const JA_SPECIAL_DAYS = ['一日', '二日', '三日', '四日', '五日', '六日', '七日', '八日', '九日', '十日', '十四日', '二十日', '二十四日'] as const;
+/** Each of `JA_SPECIAL_DAYS`' readings, in order. Written on the note, since a reading guessed from the kanji says 二十日 as にとおか. */
+const JA_SPECIAL_DAY_READINGS = ['ついたち', 'ふつか', 'みっか', 'よっか', 'いつか', 'むいか', 'なのか', 'ようか', 'ここのか', 'とおか', 'じゅうよっか', 'はつか', 'にじゅうよっか'] as const;
 const JA_SPECIAL_DAY_MEANINGS = ['first of the month', 'second of the month', 'third of the month', 'fourth of the month', 'fifth of the month', 'sixth of the month', 'seventh of the month', 'eighth of the month', 'ninth of the month', 'tenth of the month', 'fourteenth of the month', 'twentieth of the month', 'twenty-fourth of the month'] as const;
 
 /** The words for a hundred and a thousand, which the hundreds and thousands steps can't be said without. */
@@ -242,7 +246,7 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'cent', min: 'all', steps: ['money-100'], words: { el: one('λεπτό', 'cent, minute (plural λεπτά)', 'noun') } },
 
   // ---- Japanese ----
-  { label: 'special day readings', min: MIN_ORDINALS, steps: ['dates-day'], words: { ja: zip(JA_SPECIAL_DAYS, JA_SPECIAL_DAY_MEANINGS, 'noun') } },
+  { label: 'special day readings', min: MIN_ORDINALS, steps: ['dates-day'], words: { ja: zip(JA_SPECIAL_DAYS, JA_SPECIAL_DAY_MEANINGS, 'noun', JA_SPECIAL_DAY_READINGS) } },
   { label: 'day', min: 'all', steps: ['dates-day'], words: { ja: one('日', 'day (counter for days of the month)', 'classifier') } },
   { label: 'hour', min: 'all', steps: ['time-hours'], words: { ja: one('時', "o'clock, hour", 'classifier') } },
   { label: 'minute', min: 'all', steps: ['time-quarters'], words: { ja: one('分', 'minute', 'classifier') } },
@@ -448,7 +452,7 @@ export interface SkillWordDraft {
 /** The note for one word: the fields Read & Listen's mined words start with, and the language the deck's notes name. */
 function wordDraft(language: Language, word: SkillWord): SkillWordDraft {
   return {
-    fields: { Entry: word.entry, Meaning: word.meaning, Language: LANGUAGES[language].name.toLowerCase(), PartOfSpeech: word.pos ?? 'noun', GenerateReverse: 'y' },
+    fields: { Entry: word.entry, Meaning: word.meaning, Language: LANGUAGES[language].name.toLowerCase(), PartOfSpeech: word.pos ?? 'noun', GenerateReverse: 'y', ...(word.reading ? { KanaReading: word.reading } : {}) },
     tags: [SKILL_WORDS_TAG],
   };
 }
