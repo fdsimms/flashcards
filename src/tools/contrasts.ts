@@ -128,7 +128,17 @@ export function showSentence(set: ContrastSet, index: number, language: Language
 }
 
 /** A sentence of a set, as a Practice question or a drill's. */
-export interface ContrastQuestion { setId: string; index: number }
+export interface ContrastQuestion {
+  setId: string;
+  index: number;
+  /** A set made for this question alone (aspectExamples.ts: a sentence of the learner's own), which `contrastSet` can't find by id. */
+  set?: ContrastSet;
+}
+
+/** A question's set and its language: its own set where it carries one, else the hand-written set it names. */
+export function contrastOf(q: ContrastQuestion): { set: ContrastSet; language: Language } | undefined {
+  return q.set ? { set: q.set, language: q.set.id.split('-')[0] as Language } : contrastSet(q.setId);
+}
 
 /** A question's key, so the same one isn't asked twice in a row (and for drillSeen's recent list). */
 export const contrastKey = (q: ContrastQuestion): string => `${q.setId}:${q.index}`;

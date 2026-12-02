@@ -91,8 +91,9 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillCapped, drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep } from '../tools/skills';
 import { adjectiveMissing } from '../tools/adjectiveDrills';
+import { aspectMissing } from '../tools/aspectExamples';
 import type { PracticeRecord } from '../core/forms';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../tools/tenseCards';
 import { useVerbCards } from './useVerbCards';
@@ -543,6 +544,12 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const verbs = tenseVerbs(notes.values(), cards, deck);
       const fillers = frameFillers(notes.values(), cards, deck);
       return adjectiveMissing(found.language, (found.step as ArticleStep).rung, verbs, fillers, true) ? undefined : { ...found, verbs, fillers };
+    }
+    // Aspect in the learner's own examples asks their verbs' labeled sentences; with too few it shows as a plain card.
+    if (found && (found.step as ContrastStep).own) {
+      if (!cards) return undefined;
+      const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
+      return aspectMissing(found.language, verbs, true) ? undefined : { ...found, verbs };
     }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));

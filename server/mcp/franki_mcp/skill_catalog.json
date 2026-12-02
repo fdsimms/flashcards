@@ -50,6 +50,8 @@
   "contrast-ru-walk",
   "contrast-ru-ride",
   "contrast-es-be",
+  "contrast-ru-aspect-own",
+  "contrast-pl-aspect-own",
   "tense-es-present",
   "tense-es-preterite",
   "tense-es-imperfect",
@@ -18948,6 +18950,16 @@
         "skill::lang::pl"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Which word fits: Aspect in your own examples</b></div><div>Read the examples of a verb with its aspect partner aloud, and say why each takes the aspect it does.</div>",
+       "back": "<div>Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a \"don't\" command.</div><div>Perfective: one whole action, done, with its result. Its present forms mean the future.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-pl-aspect-own",
+        "skill::lang::pl"
+       ],
+       "suspended": true
       }
      ],
      "words": []
@@ -22201,6 +22213,16 @@
        "tags": [
         "skill",
         "skill::drill::contrast-ru-ride",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Which word fits: Aspect in your own examples</b></div><div>Read the examples of a verb with its aspect partner aloud, and say why each takes the aspect it does.</div>",
+       "back": "<div>Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a \"don't\" command.</div><div>Perfective: one whole action, done, with its result. Its present forms mean the future.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-ru-aspect-own",
         "skill::lang::ru"
        ],
        "suspended": true

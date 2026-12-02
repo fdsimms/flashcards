@@ -27,7 +27,9 @@ import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointF
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
-import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
+import { ASPECT_LANGUAGES, aspectMissing, aspectOwnId } from './aspectExamples';
+import { IMPERFECTIVE_RULE, PERFECTIVE_RULE } from './contrastBuild';
+import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastOf, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
  * Skill cards' drills: a skill with endless questions (any time, any number) as a ladder of steps,
@@ -62,8 +64,11 @@ interface DateStep extends DrillStep { group: 'dates'; parts: DateParts }
 interface MoneyStep extends DrillStep { group: 'money'; max: MoneyMax }
 /** `ending` is which numbers the step draws: one noun form each, or any number to 100 (the last digits then decide the form). */
 interface CountStep extends DrillStep { group: 'counting'; ending: 'one' | 'few' | 'many' | 'any' }
-/** One set of Which word fits (contrasts.ts): its own language, and a card of its own, waiting for the set's words. */
-export interface ContrastStep extends DrillStep { group: 'contrast'; language: Language; set: string }
+/**
+ * One set of Which word fits (contrasts.ts): its own language, and a card of its own, waiting for the set's words. `own` is
+ * aspect in the learner's own examples (aspectExamples.ts), whose sentences come from the deck's verbs, not a set.
+ */
+export interface ContrastStep extends DrillStep { group: 'contrast'; language: Language; set: string; own?: true }
 /** One frame (frames.ts) in one language, and a card of its own: its slot takes the learner's words of the frame's categories. */
 export interface FramesStep extends DrillStep { group: 'frames'; language: Language; frame: string; theme: FrameThemeId }
 
@@ -116,6 +121,20 @@ export const CONTRAST_STEPS: ContrastStep[] = (Object.entries(CONTRAST_SETS) as 
   title: contrastTitle(set),
   selfCheck: 'Say a sentence aloud with each word, then check it against the rules on the back.',
 })));
+
+/** Whether a step's round is made whole from the learner's words, never drawn a question at a time (`drawQuestion`): typed forms, and aspect in their own examples. */
+export const isOwnRound = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || !!(step as ContrastStep).own;
+
+/** Aspect in the learner's own examples (aspectExamples.ts): after the hand-written sets, in Russian and Polish. */
+export const ASPECT_OWN_STEPS: ContrastStep[] = ASPECT_LANGUAGES.map((language): ContrastStep => ({
+  id: `${CONTRAST_STEP_PREFIX}${aspectOwnId(language)}`,
+  group: 'contrast',
+  language,
+  set: aspectOwnId(language),
+  own: true,
+  title: 'Aspect in your own examples',
+  selfCheck: 'Read the examples of a verb with its aspect partner aloud, and say why each takes the aspect it does.',
+}));
 
 /** What a frames card asks of the learner, with the label of the first kind of word its slot takes (`CATEGORY_LABELS`). */
 export const frameSelfCheck = (category: string): string => `Say it aloud with three different ${category} words from your deck.`;
@@ -215,7 +234,7 @@ const grammarSteps = (): GrammarStep[] => (Object.keys(FRAME_PATTERNS) as Langua
 })));
 export const GRAMMAR_STEPS: GrammarStep[] = grammarSteps();
 
-const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS, ...TENSE_STEPS, ...CASE_STEPS, ...ARTICLE_STEPS];
+const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS, ...ASPECT_OWN_STEPS, ...TENSE_STEPS, ...CASE_STEPS, ...ARTICLE_STEPS];
 export const DRILL_STEPS: DrillStep[] = [...OTHER_STEPS, ...FRAMES_STEPS, ...GRAMMAR_STEPS];
 
 /** Whether a frames step's frame is a grammar point's in its language: the point's card asks it, so it gets no card of its own. */
@@ -338,6 +357,7 @@ export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: 
 
 function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined, later: boolean): DrillQuestion {
   if (isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles') throw new Error('A tense card\'s round is drawn from the learner\'s verbs by tenseQuestions, not one question at a time.');
+  if (isOwnRound(step)) throw new Error('Aspect in the learner\'s own examples is drawn from their verbs by aspectRound, not one question at a time.');
   if (step.group === 'grammar') {
     const s = step as GrammarStep;
     const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random);
@@ -457,7 +477,7 @@ export function questionText(q: DrillQuestion, language?: Language): string {
     case 'money': return (language && MONEY_SAYERS[language]?.(q.amount).written.text) ?? String(q.amount);
     case 'count': return `${q.question.n} ${(language && COUNTING[language]?.nouns[q.question.noun]?.cue.text) ?? ''}`.trim();
     case 'contrast': {
-      const found = contrastSet(q.setId);
+      const found = contrastOf(q);
       const shown = found && showSentence(found.set, q.index, found.language);
       return shown ? `${shown.before}${GAP_SHOWN}${shown.after}` : '';
     }
@@ -493,7 +513,7 @@ export function drillAnswer(q: DrillQuestion, language: Language, particle?: Par
     return s && { everyday: s.everyday, also: s.also };
   }
   if (q.kind === 'contrast') {
-    const found = contrastSet(q.setId);
+    const found = contrastOf(q);
     const shown = found && showSentence(found.set, q.index, found.language);
     return shown && { everyday: { text: shown.filled, roman: shown.roman }, also: [], last: { title: shown.answer.word, phrase: { text: shown.answer.rule } } };
   }
@@ -597,7 +617,7 @@ export function heardRight(q: DrillQuestion, heard: string, language: Language, 
 // ==== Waiting for vocabulary ====
 
 /** Whether a step is added suspended and released later: it comes after another step, or waits for words. A grammar point's and a tense's always are: they wait for words (a tense for verbs). */
-export const stepWaits = (step: DrillStep, language: Language): boolean => !!step.after || step.group === 'grammar' || isFormStep(step) || step.group === 'articles' || stepNeeds(step.id, language).length > 0;
+export const stepWaits = (step: DrillStep, language: Language): boolean => !!step.after || step.group === 'grammar' || isFormStep(step) || step.group === 'articles' || !!(step as ContrastStep).own || stepNeeds(step.id, language).length > 0;
 
 // ==== Skill cards in the collection ====
 
@@ -681,7 +701,7 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   if (counting && cls && !RETIRED_GROUPS[language]?.includes('classifiers')) out.push({ id: 'classifiers', title: cls.title, detail: `${counting.nouns.length} cards, one per noun, asking its ${cls.one}`, count: counting.nouns.length });
   const cases = CASE_LANGUAGES[language];
   if (cases) out.push({ id: 'cases', title: 'Which case', detail: `${cases.governors.length} cards, one per preposition or verb`, count: cases.governors.length });
-  const contrasts = CONTRAST_STEPS.filter((s) => s.language === language);
+  const contrasts = [...CONTRAST_STEPS, ...ASPECT_OWN_STEPS].filter((s) => s.language === language);
   if (contrasts.length) out.push({ id: 'contrast', title: GROUP_TITLES.contrast, detail: `${contrasts.length} cards, one per set of words easily mixed up`, count: contrasts.length });
   const tenses = TENSE_STEPS.filter((s) => s.language === language);
   if (tenses.length) out.push({ id: 'tenses', title: GROUP_TITLES.tenses, detail: `${tenses.length} cards, one per tense, each asking ${TENSE_QUESTIONS} forms of verbs you know, typed`, count: tenses.length });
@@ -780,6 +800,7 @@ const pill = (text: string, color?: string) => {
 /** A Which word fits card's back on Anki on the computer, where there's no drill: each word's rule, to check a sentence against. Nothing for another step. */
 function contrastRules(step: DrillStep): string {
   if (step.group !== 'contrast') return '';
+  if ((step as ContrastStep).own) return [IMPERFECTIVE_RULE, PERFECTIVE_RULE].map((r) => `<div>${esc(r)}</div>`).join('');
   const set = contrastSet((step as ContrastStep).set)?.set;
   return set ? set.words.map((w) => `<div><b>${esc(w.word)}</b>${w.roman ? ` (${esc(w.roman)})` : ''}: ${esc(w.rule)}</div>`).join('') : '';
 }
@@ -1450,6 +1471,12 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
       // An article or adjective card waits for nouns with their forms filled in, and for adjectives.
       const deck = skillLanguageDeck(n.deck);
       const missing = adjectiveMissing(drill.language, (drill.step as ArticleStep).rung, verbs(deck), fillers(deck), c.suspended === false);
+      if (missing) out.set(c.id, [missing]);
+      continue;
+    }
+    if ((drill.step as ContrastStep).own) {
+      // Aspect in the learner's own examples waits for verbs with labeled examples of both aspects.
+      const missing = aspectMissing(drill.language, verbs(skillLanguageDeck(n.deck)), c.suspended === false);
       if (missing) out.set(c.id, [missing]);
       continue;
     }

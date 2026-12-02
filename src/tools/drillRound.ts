@@ -43,6 +43,11 @@ export function withCarry(rounds: CardRounds, cardId: string, carry: DrillQuesti
   return record ? { ...rounds, [cardId]: { ...record, carry } } : rounds;
 }
 
+/** A set kept whole in a stored question (aspectExamples.ts): its words and its sentence, in the shape `showSentence` reads. */
+const isOwnSet = (v: unknown, index: number): boolean => isObject(v) && typeof v.id === 'string' && Array.isArray(v.words) && v.words.length >= 2
+  && v.words.every((w) => isObject(w) && typeof w.word === 'string' && typeof w.rule === 'string')
+  && Array.isArray(v.sentences) && isObject(v.sentences[index]) && Array.isArray(v.sentences[index].tokens) && isNumber(v.sentences[index].answer) && !!v.words[v.sentences[index].answer as number];
+
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -56,7 +61,8 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
     case 'money': return isNumber(v.amount);
     case 'count': return isObject(v.question) && isNumber(v.question.noun) && isNumber(v.question.n);
     // A sentence of a set this version still has: one edited out since is dropped.
-    case 'contrast': return typeof v.setId === 'string' && isNumber(v.index) && !!contrastSet(v.setId)?.set.sentences[v.index];
+    // A sentence of the learner's own carries its set, kept whole in the round.
+    case 'contrast': return typeof v.setId === 'string' && isNumber(v.index) && (v.set === undefined ? !!contrastSet(v.setId)?.set.sentences[v.index] : isOwnSet(v.set, v.index));
     // A word of the learner's, kept whole in the round: a frame this version still has.
     case 'frame': return typeof v.frame === 'string' && !!frameById(v.frame) && isObject(v.filler) && typeof v.filler.id === 'string' && typeof v.filler.text === 'string' && typeof v.filler.meaning === 'string' && Array.isArray(v.filler.categories);
     // A verb form of the learner's, kept whole in the round.
