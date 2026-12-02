@@ -221,6 +221,15 @@ the queue, through `held`, until the note's forward card is a review scheduled `
 Each deck sets the wait for reverse cards (`reverseWaitDays`, default 7, the progress gate's line) and for listening cards
 (`audioWaitDays`, default 3, since hearing a word is recognition) on Deck options, inherited by subdecks (`waitSettings`);
 0 turns a wait off. Nothing is written, so Anki still offers the card, and Deck counts says how many wait (`waitingForWord`).
+**A word in a series waits for the one before it** (`heldSeriesCards`, `src/core/seriesHold.ts`): months, the days of the week (Monday first),
+the numbers (one to ten, the teens, the tens, a hundred, the hundreds, a thousand) and the ordinals are learned in their own order,
+since frequency tiers and new-card positions order them by how common each word is ("eighty" and "eight hundred" came before "seventy").
+The series are the skills' own word tables (`WORD_SETS` labels in `src/tools/skillWords.ts`), so there is one list of what comes
+after what. A new card of a word with nothing started is held while an earlier word of its series is still unstarted in the same
+top-level deck and language, which leaves the earliest one in, and the next the moment it's answered (`holdsAfter` in `ReviewForms`).
+A word not in the deck, suspended, retired or with no forward card never blocks, so suspending a word skips it. It enters through
+`held` like the other holds, in `loadHeld` and Review alike, and Deck counts shows what waits (`waitingForSeries`). It has no setting.
+
 **Once released, a word's new reverse and listening cards are gathered first** (`releasedReverseCards`, `RELEASED_FIRST_PERCENT`
 in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
 half of the day's new room, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
