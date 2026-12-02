@@ -98,6 +98,10 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
     if (parsed.goal !== settings.dailyGoal) work({ dailyGoal: parsed.goal });
   };
 
+  // The reason is for the text it was worked out for. The field can be rewritten from the saved goal
+  // (the effect above) without going through onChangeText, which would leave a stale reason under a valid number.
+  const shownError = error && 'error' in parseDailyGoal(text, unit) ? error : undefined;
+
   const tuned = mode === 'shared'
     ? (settings.goalTuned?.budget !== undefined ? settings.goalTuned : undefined)
     : settings.goalTuned && settings.goalTuned.goal === settings.dailyGoal && (settings.goalTuned.unit ?? 'cards') === unit ? settings.goalTuned : undefined;
@@ -132,9 +136,9 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
                 onEndEditing={commit}
                 keyboardType="number-pad"
                 returnKeyType="done"
-                error={!!error}
+                error={!!shownError}
               />
-              {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
+              {shownError ? <Text style={{ ...type.subhead, color: c.danger }}>{shownError}</Text> : null}
               {busy ? <WorkingLine text="Working out today's value" />
                 : problem ? <ErrorNote message={problem} />
                 : tuned ? <Outcome result={tuned} /> : null}
