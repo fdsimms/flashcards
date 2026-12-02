@@ -459,7 +459,12 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                 <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : type.cardFront, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
                   {b.prefix ? <Text style={{ color: b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
                   <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} stress={b.stress} c={c} />
-                  {b.toneMark && (which === 'back' || revealed) ? <Text style={{ color: c.accentInk }}>{b.toneMark}</Text> : null}
+                  {b.toneMark && (which === 'back' || revealed) ? (
+                    // "¹/²": the slash is set smaller, so it doesn't tower over the superscript figures.
+                    <Text style={{ color: c.accentInk }}>
+                      {b.toneMark.split('/').map((part, k) => (k === 0 ? part : <Text key={k}>{' '}<Text style={{ fontSize: 18, fontWeight: '400' }}>/</Text>{' '}{part}</Text>))}
+                    </Text>
+                  ) : null}
                 </Text>
               ) : (
                 // A field can hold Thai and its romanization on separate lines; the Thai lines get the
