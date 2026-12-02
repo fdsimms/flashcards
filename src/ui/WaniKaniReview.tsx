@@ -281,8 +281,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
         const offered = lessonsToday(lessons.length, prefs.newPerDay, src.started);
         const count = lessonsToday(lessons.length, prefs.newPerDay, src.started, src.apprentice, prefs.maxApprentice);
         if (!mounted.current) return;
+        // The done screen offers them (Start lessons); they don't begin on their own.
         setNext({ lessons: count, held: count === 0 && offered > 0, apprentice: src.apprentice });
-        if (count > 0) setLessonsOnly(true);
       } catch {
         // Not reached: the done screen stays, and the next visit reads the counts again.
       }
@@ -704,7 +704,14 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     const done = study.session.finished.length;
     // While the counts are read again for the lessons that follow, there is nothing to tap.
     const checking = kind === 'reviews' && !advanced;
-    const footer = checking ? undefined : <Button label="Back to decks" onPress={onDone} />;
+    // Lessons are offered once the reviews are done; they begin on a tap, and the screen stays until they're loaded.
+    const lessonsNext = kind === 'reviews' && advanced && next.lessons > 0;
+    const footer = checking ? undefined : lessonsNext ? (
+      <>
+        <Button label="Start lessons" busy={lessonsOnly} onPress={() => setLessonsOnly(true)} />
+        <Button label="Back to decks" variant="secondary" onPress={onDone} />
+      </>
+    ) : <Button label="Back to decks" onPress={onDone} />;
     return (
       <Screen title={title} largeTitle={false} toolbar={toolbar} footer={footer}>
         <Reveal style={{ flex: 1 }}>
@@ -714,6 +721,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>
             {done ? `${done} ${done === 1 ? 'item' : 'items'} this session` : 'Nothing due right now'}
           </Text>
+          {lessonsNext ? <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{`${next.lessons} ${next.lessons === 1 ? 'lesson' : 'lessons'} next`}</Text> : null}
           {droppedNote()}
           {next.held && prefs.maxApprentice !== null ? <LessonsPausedNote apprentice={next.apprentice} limit={prefs.maxApprentice} /> : null}
           <WaniKaniMissList missed={missedItems(study.session)} subjects={subjects} />
@@ -818,6 +826,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
         {droppedNote()}
         <ProgressBar value={sessionProgress(study.session)} style={{ marginHorizontal: space.l, marginTop: space.s }} />
         {/* Tapping the card shows the answer where the footer says Show answer (not a typed question, a lesson or the rating step). Not an accessibility element itself: Show answer is the control VoiceOver uses. */}
+        <Reveal key={kind} style={{ flex: 1 }}>
         <Pressable accessible={false} disabled={!tapToShow} onPress={() => { haptic.select(); reveal(); }} style={{ flex: 1 }}>
         <CardSurface color={subjectColor(c, subject.type)} top={cardTop}>
           <CardContent
@@ -848,6 +857,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           {popups.stack.map((e, i) => <StagePopup key={e.id} change={e.change} slot={slots[i]} animate={prefs.stageAnimation} />)}
         </View>
         </Pressable>
+        </Reveal>
       </Screen>
     </View>
   );
