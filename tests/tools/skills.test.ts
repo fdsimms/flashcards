@@ -203,8 +203,8 @@ describe('skill cards in the collection', () => {
     expect(dek.fields.Front).toContain('How do you say 3 of these?');
     expect(dek.fields.Front).not.toContain('Say three of them');
     expect(dek.fields.Back).toContain('[anki:tts lang=th_TH]');
-    // Japanese counters have no Thai voice to read them.
-    expect(skillDrafts('ja', 'Japanese', ['classifiers']).every((d) => !d.fields.Front.includes('[anki:tts'))).toBe(true);
+    // A Japanese counter card is read in the Japanese voice, not the Thai one.
+    expect(skillDrafts('ja', 'Japanese', ['classifiers']).every((d) => d.fields.Front.includes('[anki:tts lang=ja_JP]') && !d.fields.Front.includes('th_TH'))).toBe(true);
   });
 
   it('gives each language its own first field, so the same step in two languages is two notes', () => {
@@ -429,6 +429,21 @@ describe('dates and money drills', () => {
     expect(cases[0].fields.Back).toContain('takes the');
     expect(cases[0].fields.Front).toContain('Which case does it take?');
     expect(skillDrafts('th', 'Thai', ['cases'])).toEqual([]);
+  });
+
+  it('reads every counter card aloud in its language, a Japanese one from its kana', () => {
+    for (const language of ['th', 'ja'] as const) {
+      const cards = skillDrafts(language, language, ['classifiers']);
+      expect(cards.length, language).toBeGreaterThan(0);
+      for (const d of cards) {
+        expect(d.face!.frontSpeak, language).toBeTruthy();
+        expect(d.face!.backSpeak, language).toBeTruthy();
+        expect(d.fields.Front + d.fields.Back, language).toContain('[anki:tts lang=');
+      }
+    }
+    const umbrella = skillDrafts('ja', 'Japanese', ['classifiers']).find((d) => d.fields.Front.includes('傘'))!;
+    expect(umbrella.face).toMatchObject({ frontSpeak: 'かさ', backSpeak: 'かさがさんぼん' });
+    expect(umbrella.fields.Back).toContain('[anki:tts lang=ja_JP]かさがさんぼん[/anki:tts]');
   });
 
   it("gives each case card an example sentence with its translation and audio, in the language's own voice", () => {
