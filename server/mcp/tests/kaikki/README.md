@@ -21,3 +21,7 @@ mieć, iść and wypić are Polish verbs UniMorph lacks, without their condition
 The adjective pages (duży, хороший, μεγάλος) are whole adjective entries: the words UniMorph lacks or has wrong. They keep the
 head's comparatives and adverbs, Russian's short forms and second feminine instrumental (хорошею), Polish's nominative
 column that Wiktextract tags "error-unrecognized-form", and Greek's comparative tables, all of which the code has to skip.
+
+The rare-plural pages (mleko, мясо, υγεία, ζάχαρη) also keep each sense's tags, which say whether the noun is
+uncountable: mleko is in five of its six senses, мясо's plural is written with * and ⟐, υγεία's table has a dash for its
+genitive plural, and ζάχαρη's head says its plural is rare.

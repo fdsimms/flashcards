@@ -5,6 +5,11 @@ verbs like it take, so Franki's verb cards ask them (src/core/forms.ts reads the
 A form is marked in the Forms field by wrapping its answer in `<span class="irregular">`: an app built before the mark
 existed reads a field through `htmlToText`, which drops the tag, so it sees the same line as before.
 
+A form the learner has decided isn't to be asked (a plural of a mass noun, мяса) is wrapped in `<span class="regular">`
+instead (`keep_regular`, by `unmark_irregular_forms`): every Franki reads past it as it reads past the mark (the app looks
+only for class="irregular", src/core/forms.ts), and nothing here marks a line that has it, so the choice stays with the
+form in the note itself, through syncs and on every device, with no record kept anywhere else.
+
 What's regular is learned from UniMorph's file for the language, not written by hand. Each verb's form for a line
 ("preterite · yo") is compared with its infinitive's last one to four letters (its ending, "ar", "car"): with the
 ending taken off, what's added in its place (esperar: esper + é). Verbs are grouped by ending, longest first, and a
@@ -46,6 +51,9 @@ LONGEST_ENDING = 4
 MARK_OPEN = '<span class="irregular">'
 MARK_CLOSE = "</span>"
 _MARKED = re.compile(r'<span class="irregular">(.*?)</span>', re.S)
+# A form the learner keeps unmarked (`keep_regular`).
+REGULAR_OPEN = '<span class="regular">'
+_REGULAR = re.compile(r'<span class="regular">(.*?)</span>', re.S)
 VERBISH = frozenset({"V", "V.PTCP", "V.CVB"})
 NOUNISH = frozenset({"N"})
 # The line a noun's classes are narrowed by (`Analogy.condition`): its genitive says which kind of noun it is.
@@ -67,6 +75,20 @@ def mark(answer: str) -> str:
 
 def is_marked(line: str) -> bool:
     return bool(_MARKED.search(line))
+
+
+def keep_regular(answer: str) -> str:
+    """An answer with its irregular mark taken off and kept unmarked from now on."""
+    return REGULAR_OPEN + _MARKED.sub(r"\1", answer) + MARK_CLOSE
+
+
+def is_kept_regular(line: str) -> bool:
+    return bool(_REGULAR.search(line))
+
+
+def forget_regular(answer: str) -> str:
+    """An answer no longer kept unmarked, so marking judges it again."""
+    return _REGULAR.sub(r"\1", answer)
 
 
 def _fold(text: str) -> str:
@@ -192,11 +214,11 @@ def _split(line: str) -> tuple[str, str] | None:
 
 
 def marked_lines(lines: list[str], irregular: Callable[[str, str], bool]) -> list[str]:
-    """`lines` with each irregular form's answer marked; a line already marked, or in a shape of its own, as it is."""
+    """`lines` with each irregular form's answer marked; a line already marked, kept unmarked, or in a shape of its own, as it is."""
     out = []
     for line in lines:
         parts = _split(line)
-        if parts is None or is_marked(line) or not irregular(*parts):
+        if parts is None or is_marked(line) or is_kept_regular(line) or not irregular(*parts):
             out.append(line)
         else:
             out.append(f"{parts[0]}: {mark(parts[1])}")
