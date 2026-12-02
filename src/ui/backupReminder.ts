@@ -7,6 +7,7 @@ import { backupReminderPlan, oldestAdded } from '../db/backup';
 import { noteAddedAt } from '../core/cram';
 import type { AppRepo } from './AppContext';
 import { landInstantly } from '../core/linkLanding';
+import { launchSplash } from './launchSplash';
 
 /**
  * The backup reminder's phone side (src/db/backup.ts, `backupReminderPlan`, has the rules): the
@@ -88,12 +89,20 @@ export function useBackupReminder(repo: AppRepo | undefined, decks: DeckRow[], d
   const tap = Notifications.useLastNotificationResponse();
   const opened = useRef<string>(undefined);
   useEffect(() => {
-    if (!repo || !tap || tap.notification.request.content.data?.route !== ROUTE) return;
+    // `undefined` while expo-notifications is still finding out. A tap that isn't a backup reminder's
+    // has nothing for this to open, so the launch splash needn't wait on it (launchSplash.ts).
+    if (tap === undefined) return;
+    if (!tap || tap.notification.request.content.data?.route !== ROUTE) {
+      launchSplash.done('notification');
+      return;
+    }
+    if (!repo) return;
     // The same response is still "last" on every later render: open Backup once for it.
     const id = `${tap.notification.request.identifier}@${tap.notification.date}`;
     if (opened.current === id) return;
     opened.current = id;
-    // Without sliding, like a link from outside, so the screen it was left on isn't seen first.
-    void landInstantly(() => router.push(ROUTE));
+    // Without sliding, like a link from outside, so the screen it was left on isn't seen first. On a
+    // launch the splash stays up until Backup is on screen.
+    void landInstantly(() => router.push(ROUTE)).finally(() => launchSplash.done('notification'));
   }, [repo, tap]); // eslint-disable-line react-hooks/exhaustive-deps
 }

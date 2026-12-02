@@ -19,6 +19,7 @@ import { useCramsReport } from './useCramsReport';
 import { useAutoBackup } from './autoBackup';
 import { useBackupReminder } from './backupReminder';
 import { useStudyReminder } from './studyReminder';
+import { useCollectionSplash } from './launchSplash';
 import { useDeckRows } from './useDeckRows';
 import { Loading } from './kit';
 import { useLoadProblem } from './useLoadProblem';
@@ -122,6 +123,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     repo, decks, backup, ankiUnsent, syncSettings, syncing,
     sync, reloadSync, refresh, loadProblem: load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo,
   }, [repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, reloadSync, refresh, load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo]);
+
+  useCollectionSplash(!!value, opened.error);
 
   if (!value) {
     return (

@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppFontScope } from '../ui/AppFont';
 import { AppProvider, useApp } from '../ui/AppContext';
 import { HeldWork } from '../ui/HeldWork';
+import '../ui/launchSplash';
 import { ShelfDownloads } from '../ui/reader/ShelfDownloads';
 import { ReaderPlayerProvider } from '../ui/useReaderPlayer';
 import { AudioQueueProvider } from '../ui/useAudioQueue';
