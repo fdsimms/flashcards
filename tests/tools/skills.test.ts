@@ -794,13 +794,17 @@ describe('Which word fits skill cards', () => {
     expect(first.fields.Front).toContain('Thai · Which word fits: จน / จนกว่า');
     expect(first.fields.Back).toContain('<b>จนกว่า</b> (jon-gwàa)');
     expect(skillGroups('th').find((g) => g.id === 'contrast')?.count).toBe(cards.length);
-    expect(skillDrafts('ru', 'Russian', ['contrast'])).toEqual([]);
+    expect(skillDrafts('nb', 'Norwegian', ['contrast'])).toEqual([]);
     expect(skillWordDrafts('th', ['contrast'])).toEqual([]);
   });
 
   it('waits for each of the set\'s words, and is released once they are known', () => {
     expect(stepNeeds(jon, 'th').map((n) => n.words)).toEqual([['จน'], ['จนกว่า']]);
     expect(stepNeeds(jon, 'ru')).toEqual([]);
+    // A set of particles waits for nothing: few decks have a note for は.
+    expect(stepNeeds('contrast-ja-wa-ga', 'ja')).toEqual([]);
+    expect(stepWaits(drillStep('contrast-ja-wa-ga')!, 'ja')).toBe(false);
+    expect(stepNeeds('contrast-es-be', 'es').map((n) => n.words)).toEqual([['ser'], ['estar']]);
     expect(stepWaits(drillStep(jon)!, 'th')).toBe(true);
     const state = { id: 'c1', stepId: jon, language: 'th' as const, suspended: true, settled: false };
     expect(releasable([{ ...state, missing: ['จนกว่า'] }])).toEqual([]);

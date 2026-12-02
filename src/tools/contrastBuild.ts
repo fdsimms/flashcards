@@ -5,12 +5,21 @@ import type { ContrastSet, ContrastWord } from './contrasts';
  * then each sentence as [text, the index of the word that fits, its English, and the form the gap takes
  * when it isn't the word itself (gefragt for fragen)]. The text has `_` for the gap, punctuation right
  * after it written on (`_,`). Thai builds its own (thai/contrasts.ts), with a romanization per word.
+ * `needs` is the deck's words the set waits for, where they aren't its words (`ContrastSet.needs`).
  * Its own file, with types only from contrasts.ts, so a language's sets can use it without an import cycle.
  */
-export function plainSet(id: string, words: ContrastWord[], sentences: [text: string, answer: number, english: string, form?: string][]): ContrastSet {
+export function plainSet(id: string, words: ContrastWord[], sentences: [text: string, answer: number, english: string, form?: string][], needs?: readonly string[]): ContrastSet {
   return {
     id,
     words,
+    ...(needs ? { needs } : {}),
     sentences: sentences.map(([text, answer, english, form]) => ({ tokens: text.split(' ').filter(Boolean), answer, english, ...(form ? { form } : {}) })),
   };
 }
+
+/** What tells a Russian or Polish aspect pair apart, said the same way for every pair, its own sentences' and the learner's (aspectExamples.ts). */
+export const IMPERFECTIVE_RULE = 'Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a "don\'t" command.';
+export const PERFECTIVE_RULE = 'Perfective: one whole action, done, with its result. Its present forms mean the future.';
+
+/** An aspect pair as a set's words: the imperfective first. */
+export const aspectPair = (imperfective: string, perfective: string): ContrastWord[] => [{ word: imperfective, rule: IMPERFECTIVE_RULE }, { word: perfective, rule: PERFECTIVE_RULE }];

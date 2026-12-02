@@ -41,6 +41,15 @@
   "contrast-pl-know",
   "contrast-pl-hear",
   "contrast-pl-because",
+  "contrast-pl-aspect-do",
+  "contrast-pl-aspect-buy",
+  "contrast-pl-walk",
+  "contrast-pl-ride",
+  "contrast-ru-aspect-do",
+  "contrast-ru-aspect-buy",
+  "contrast-ru-walk",
+  "contrast-ru-ride",
+  "contrast-es-be",
   "tense-es-present",
   "tense-es-preterite",
   "tense-es-imperfect",
@@ -5372,6 +5381,53 @@
      ]
     },
     {
+     "id": "contrast",
+     "title": "Which word fits",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Which word fits: ser / estar</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>ser</b>: What something is (quiero ser médico): who or what it is, where it is from, what it is made of, the time, and where an event takes place.</div><div><b>estar</b>: How or where something is right now: a place, a state or mood, and with -ando or -iendo for what is happening.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-es-be",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Which word fits: por / para</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>por</b>: Through or along, because of, in exchange for, by whom, by what means, or for how long.</div><div><b>para</b>: For a purpose or a person who gets something, toward a place, or by a deadline. Also \"in my opinion\": para mí.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-es-for",
+        "skill::lang::es"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Spanish · Which word fits: preterite / imperfect</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>preterite</b>: One finished event in the past, or one that interrupted another: fui, llamó, empezó.</div><div><b>imperfect</b>: What used to happen, what was going on at the time, or how things were: iba, dormía, era.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-es-past",
+        "skill::lang::es"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Spanish · Which word fits: lo / la / le</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>lo</b>: Him, or it for a masculine thing: the one the action is done to.</div><div><b>la</b>: Her, or it for a feminine thing: the one the action is done to.</div><div><b>le</b>: To him or to her: the person something is given, said, shown or asked to.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-es-object",
+        "skill::lang::es"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
      "id": "tenses",
      "title": "Tenses",
      "notes": [
@@ -7146,6 +7202,26 @@
         "skill::lang::fr"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>French · Which word fits: du / de la / de / des</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>du</b>: Some of a masculine thing you can't count: du pain, du café. Also du sport.</div><div><b>de la</b>: Some of a feminine thing you can't count: de la soupe, de la chance.</div><div><b>de</b>: After a \"not\" (pas de, plus de) or an amount (beaucoup de, un peu de), in place of du, de la or des.</div><div><b>des</b>: Some, of things you count: des pommes, des enfants.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-fr-some",
+        "skill::lang::fr"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>French · Which word fits: y / en</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>y</b>: There, or it after à: in place of à and a place or a thing (nous y allons, elle y pense). Also il y a.</div><div><b>en</b>: Some, of it, or from there: in place of de and a thing, an amount or a place left (ils en ont trois, nous en revenons).</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-fr-y-en",
+        "skill::lang::fr"
+       ],
+       "suspended": false
       }
      ],
      "words": []
@@ -11941,6 +12017,16 @@
         "skill::lang::el"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Which word fits: imperfective / perfective</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>imperfective</b>: After να or θα, the present stem: something ongoing, repeated or habitual. θα γράφω: I'll be writing, I'll write regularly.</div><div><b>perfective</b>: After να or θα, the perfective stem: one whole action, done. θα γράψω: I'll write it.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-el-aspect",
+        "skill::lang::el"
+       ],
+       "suspended": false
       }
      ],
      "words": []
@@ -13452,6 +13538,33 @@
        "tags": [
         "skill",
         "skill::classifiers",
+        "skill::lang::ja"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "contrast",
+     "title": "Which word fits",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Which word fits: は / が</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>は</b> (wa): The topic: what the sentence is about, often something already known, or set against something else.</div><div><b>が</b> (ga): The subject when it is new: after a question word and in its answer, inside a description (私が作ったケーキ), and with 好き, ある, いる, わかる and 痛い.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-ja-wa-ga",
+        "skill::lang::ja"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Japanese · Which word fits: に / で</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>に</b> (ni): Where something is (with ある, いる, 住む), where it goes or arrives, a time, or who gets something.</div><div><b>で</b> (de): Where an action happens, or what it is done with: by bus, in Japanese, with chopsticks.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-ja-ni-de",
         "skill::lang::ja"
        ],
        "suspended": false
@@ -18795,6 +18908,46 @@
         "skill::lang::pl"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Which word fits: robić / zrobić</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>robić</b>: Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a \"don't\" command.</div><div><b>zrobić</b>: Perfective: one whole action, done, with its result. Its present forms mean the future.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-pl-aspect-do",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Which word fits: kupować / kupić</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>kupować</b>: Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a \"don't\" command.</div><div><b>kupić</b>: Perfective: one whole action, done, with its result. Its present forms mean the future.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-pl-aspect-buy",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Which word fits: iść / chodzić</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>iść</b>: To go on foot in one direction, now or at the moment told about: idę do domu, muszę już iść. Also how something is going: jak ci idzie?</div><div><b>chodzić</b>: To go on foot there and back, again and again, or in general: chodzę na siłownię, dziecko już chodzi. Also a watch working.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-pl-walk",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Which word fits: jechać / jeździć</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>jechać</b>: To go by car, bus or train in one direction, now or at the moment told about: jadę do domu.</div><div><b>jeździć</b>: To go by car, bus or train there and back, again and again, or in general: co roku jeździmy nad morze.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-pl-ride",
+        "skill::lang::pl"
+       ],
+       "suspended": true
       }
      ],
      "words": []
@@ -22004,6 +22157,53 @@
         "skill::lang::ru"
        ],
        "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "contrast",
+     "title": "Which word fits",
+     "notes": [
+      {
+       "front": "<div><b>Russian · Which word fits: делать / сделать</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>делать</b>: Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a \"don't\" command.</div><div><b>сделать</b>: Perfective: one whole action, done, with its result. Its present forms mean the future.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-ru-aspect-do",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Which word fits: покупать / купить</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>покупать</b>: Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a \"don't\" command.</div><div><b>купить</b>: Perfective: one whole action, done, with its result. Its present forms mean the future.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-ru-aspect-buy",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Which word fits: идти / ходить</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>идти</b>: To go on foot in one direction, now or at the moment told about: я иду домой, мне пора идти. Also rain falling and a movie playing.</div><div><b>ходить</b>: To go on foot there and back, again and again, or in general: я хожу в спортзал, ребёнок уже ходит.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-ru-walk",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Which word fits: ехать / ездить</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>ехать</b>: To go by car, bus or train in one direction, now or at the moment told about: я еду домой.</div><div><b>ездить</b>: To go by car, bus or train there and back, again and again, or in general: мы ездим на море каждое лето.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-ru-ride",
+        "skill::lang::ru"
+       ],
+       "suspended": true
       }
      ],
      "words": []

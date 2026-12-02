@@ -18,4 +18,21 @@ export const GREEK_CONTRASTS: readonly ContrastSet[] = [
     ['Τα παιδιά _ τηλεόραση.', 0, 'The kids are watching TV.', 'βλέπουν'],
     ['Μην _ το κινητό σου στο τραπέζι.', 1, "Don't look at your phone at the table.", 'κοιτάς'],
   ]),
+  plainSet('el-aspect', [
+    { word: 'imperfective', label: true, rule: 'After να or θα, the present stem: something ongoing, repeated or habitual. θα γράφω: I\'ll be writing, I\'ll write regularly.' },
+    { word: 'perfective', label: true, rule: 'After να or θα, the perfective stem: one whole action, done. θα γράψω: I\'ll write it.' },
+  ], [
+    ['Αύριο θα _ στη γιαγιά μου.', 1, "Tomorrow I'll call my grandmother.", 'τηλεφωνήσω'],
+    ['Από τώρα και πέρα θα _ κάθε μέρα.', 0, "From now on I'll exercise every day.", 'γυμνάζομαι'],
+    ['Θέλω να _ ένα γράμμα.', 1, 'I want to write a letter.', 'γράψω'],
+    ['Μου αρέσει να _ βιβλία.', 0, 'I like reading books.', 'διαβάζω'],
+    ['Μπορείς να μου _ το αλάτι;', 1, 'Can you pass me the salt?', 'δώσεις'],
+    ['Όταν μεγαλώσω, θα _ σε ένα μεγάλο σπίτι.', 0, "When I grow up, I'll live in a big house.", 'μένω'],
+    ['Πρέπει να _ αμέσως.', 1, 'I have to leave right away.', 'φύγω'],
+    ['Θα σε _ όλη την ώρα.', 0, "I'll be thinking of you all the time.", 'σκέφτομαι'],
+    ['Θα _ στις οκτώ.', 1, "I'll arrive at eight.", 'φτάσω'],
+    ['Συνήθιζε να _ καφέ το πρωί.', 0, 'He used to drink coffee in the morning.', 'πίνει'],
+    ['Θέλεις να _ μια ταινία απόψε;', 1, 'Do you want to watch a movie tonight?', 'δούμε'],
+    ['Τα παιδιά θέλουν να _ στον κήπο όλη μέρα.', 0, 'The kids want to play in the yard all day.', 'παίζουν'],
+  ], []),
 ];

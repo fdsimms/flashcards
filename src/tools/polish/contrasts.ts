@@ -1,4 +1,4 @@
-import { plainSet } from '../contrastBuild';
+import { aspectPair, plainSet } from '../contrastBuild';
 import type { ContrastSet } from '../contrasts';
 
 /** Polish's Which word fits sets (src/tools/contrasts.ts). Hand-written; a Polish speaker's check is worth more than the tests. */
@@ -47,5 +47,61 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['Uczę się polskiego, _ mam rodzinę w Polsce.', 0, "I'm learning Polish because I have family in Poland."],
     ['Sklep był zamknięty, _ wróciliśmy do domu.', 1, 'The store was closed, so we went back home.'],
     ['Spóźniłem się, _ autobus nie przyjechał.', 0, "I was late because the bus didn't come."],
+  ]),
+  plainSet('pl-aspect-do', aspectPair('robić', 'zrobić'), [
+    ['Co _ wczoraj wieczorem?', 0, 'What were you doing last night?', 'robiłeś'],
+    ['Już _ zadanie domowe.', 1, "I've already done my homework.", 'zrobiłem'],
+    ['Codziennie rano _ ćwiczenia.', 0, 'Every morning I do my exercises.', 'robię'],
+    ['Jutro to _, obiecuję.', 1, "I'll do it tomorrow, I promise.", 'zrobię'],
+    ['Nie przeszkadzaj, _ obiad.', 0, "Don't bother me, I'm making dinner.", 'robię'],
+    ['Kto _ ten tort? Pyszny!', 1, 'Who made this cake? It tastes great!', 'zrobił'],
+    ['Czy _ wszystko, o co prosiłem?', 1, 'Did you do everything I asked?', 'zrobiłeś'],
+    ['Lubię _ zdjęcia.', 0, 'I like taking photos.', 'robić'],
+    ['Często _ przerwy w pracy.', 0, 'We often take breaks at work.', 'robimy'],
+    ['_ błąd i od razu go poprawił.', 1, 'He made a mistake and fixed it right away.', 'Zrobił'],
+  ]),
+  plainSet('pl-aspect-buy', aspectPair('kupować', 'kupić'), [
+    ['Zawsze _ chleb w tym sklepie.', 0, 'I always buy bread at this store.', 'kupuję'],
+    ['Wczoraj _ nowy telefon.', 1, 'Yesterday I bought a new phone.', 'kupiłem'],
+    ['_ mleko, proszę.', 1, 'Buy some milk, please.', 'Kup'],
+    ['Kiedyś _ gazety codziennie.', 0, 'We used to buy newspapers every day.', 'kupowaliśmy'],
+    ['Jutro _ bilety.', 1, "Tomorrow I'll buy the tickets.", 'kupię'],
+    ['Nie _ tego, to za drogie.', 0, "Don't buy that, it's too expensive.", 'kupuj'],
+    ['Gdzie _ tę kurtkę?', 1, 'Where did you buy this jacket?', 'kupiłaś'],
+    ['Ona często _ kwiaty.', 0, 'She often buys flowers.', 'kupuje'],
+    ['Właśnie _ prezent, kiedy zadzwoniłeś.', 0, 'I was just buying a present when you called.', 'kupowałam'],
+    ['W końcu _ samochód!', 1, 'I finally bought a car!', 'kupiłem'],
+  ]),
+  plainSet('pl-walk', [
+    { word: 'iść', rule: 'To go on foot in one direction, now or at the moment told about: idę do domu, muszę już iść. Also how something is going: jak ci idzie?' },
+    { word: 'chodzić', rule: 'To go on foot there and back, again and again, or in general: chodzę na siłownię, dziecko już chodzi. Also a watch working.' },
+  ], [
+    ['Dokąd _?', 0, 'Where are you going?', 'idziesz'],
+    ['Codziennie _ na siłownię.', 1, 'I go to the gym every day.', 'chodzę'],
+    ['Teraz _ do domu.', 0, "I'm walking home now.", 'idę'],
+    ['Dziecko już _.', 1, 'The baby is already walking.', 'chodzi'],
+    ['Lubię _ po górach.', 1, 'I like hiking in the mountains.', 'chodzić'],
+    ['Kiedy _ do pracy, spotkałem kolegę.', 0, 'When I was walking to work, I met a friend.', 'szedłem'],
+    ['Moja córka _ do szkoły.', 1, 'My daughter goes to school.', 'chodzi'],
+    ['Uważaj, ktoś _ za nami.', 0, 'Careful, someone is walking behind us.', 'idzie'],
+    ['Często _ do lekarza?', 1, 'Do you often go to the doctor?', 'chodzisz'],
+    ['_ szybko, bo padał deszcz.', 0, 'We walked fast because it was raining.', 'Szliśmy'],
+    ['Ten zegarek nie _.', 1, "This watch doesn't work.", 'chodzi'],
+    ['Jak ci _ nauka?', 0, 'How is your studying going?', 'idzie'],
+  ]),
+  plainSet('pl-ride', [
+    { word: 'jechać', rule: 'To go by car, bus or train in one direction, now or at the moment told about: jadę do domu.' },
+    { word: 'jeździć', rule: 'To go by car, bus or train there and back, again and again, or in general: co roku jeździmy nad morze.' },
+  ], [
+    ['Jutro _ do Krakowa.', 0, "Tomorrow I'm going to Kraków.", 'jadę'],
+    ['Co roku _ nad morze.', 1, 'Every year we go to the seaside.', 'jeździmy'],
+    ['Dokąd _ ten pociąg?', 0, 'Where is this train going?', 'jedzie'],
+    ['Nie umiem _ na rowerze.', 1, "I can't ride a bike.", 'jeździć'],
+    ['Ona _ do pracy tramwajem.', 1, 'She takes the streetcar to work.', 'jeździ'],
+    ['Uważaj, _ samochód!', 0, 'Careful, a car is coming!', 'jedzie'],
+    ['Kiedy _ do domu, zaczęło padać.', 0, 'When we were driving home, it started to rain.', 'jechaliśmy'],
+    ['Często _ za granicę?', 1, 'Do you often travel abroad?', 'jeździsz'],
+    ['Już godzinę _, a miasta wciąż nie widać.', 0, "We've been driving for an hour and there's still no town in sight.", 'jedziemy'],
+    ['Lubię _ autem nocą.', 1, 'I like driving at night.', 'jeździć'],
   ]),
 ];

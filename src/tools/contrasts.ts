@@ -2,7 +2,10 @@ import type { Language } from '../reader/api';
 import { FRENCH_CONTRASTS } from './french/contrasts';
 import { GERMAN_CONTRASTS } from './german/contrasts';
 import { GREEK_CONTRASTS } from './greek/contrasts';
+import { JAPANESE_CONTRASTS } from './japanese/contrasts';
 import { POLISH_CONTRASTS } from './polish/contrasts';
+import { RUSSIAN_CONTRASTS } from './russian/contrasts';
+import { SPANISH_CONTRASTS } from './spanish/contrasts';
 import { THAI_CONTRASTS } from './thai/contrasts';
 import { knownAmong } from './knownWords';
 
@@ -36,6 +39,8 @@ export interface ContrastWord {
   roman?: string;
   /** When this word is the one: a line in plain English, shown once a sentence it fits is answered. */
   rule: string;
+  /** An English name for a choice rather than a word of the language ("preterite", "perfective"): read out in English, and never waited for in the deck. */
+  label?: true;
 }
 
 export interface ContrastSentence {
@@ -58,13 +63,20 @@ export interface ContrastSet {
   id: string;
   words: readonly ContrastWord[];
   sentences: readonly ContrastSentence[];
+  /**
+   * The deck's words the set waits for, where they aren't its words: none for a set of particles or endings, which a
+   * deck rarely has a note for and every learner meets in their first sentences. Its words when left out.
+   */
+  needs?: readonly string[];
 }
 
 /** How a set's skill step id starts (`contrast-th-jon`), in src/tools/skills.ts. */
 export const CONTRAST_STEP_PREFIX = 'contrast-';
 
 /** Each language's sets. A language with none has no Which word fits cards, and Similar words' In a sentence is off in it. */
-export const CONTRAST_SETS: Partial<Record<Language, readonly ContrastSet[]>> = { th: THAI_CONTRASTS, de: GERMAN_CONTRASTS, fr: FRENCH_CONTRASTS, el: GREEK_CONTRASTS, pl: POLISH_CONTRASTS };
+export const CONTRAST_SETS: Partial<Record<Language, readonly ContrastSet[]>> = {
+  th: THAI_CONTRASTS, de: GERMAN_CONTRASTS, fr: FRENCH_CONTRASTS, el: GREEK_CONTRASTS, pl: POLISH_CONTRASTS, ru: RUSSIAN_CONTRASTS, es: SPANISH_CONTRASTS, ja: JAPANESE_CONTRASTS,
+};
 
 export const contrastSetsFor = (language: Language): readonly ContrastSet[] => CONTRAST_SETS[language] ?? [];
 
@@ -121,10 +133,13 @@ export interface ContrastQuestion { setId: string; index: number }
 /** A question's key, so the same one isn't asked twice in a row (and for drillSeen's recent list). */
 export const contrastKey = (q: ContrastQuestion): string => `${q.setId}:${q.index}`;
 
+/** The deck's words a set waits for (`ContrastSet.needs`), the skill card and Practice alike. */
+export const waitsFor = (set: ContrastSet): readonly string[] => set.needs ?? set.words.map((w) => w.word);
+
 /** The words of `set` that `headwords` lack. */
 export function missingWords(set: ContrastSet, headwords: Iterable<string>): string[] {
   // Matched as the skill card's words are (`knownAmong`), so Practice offers the set the card already drills ("fragen nach" has "fragen").
-  const words = set.words.map((w) => w.word);
+  const words = waitsFor(set);
   const known = knownAmong(words, [...headwords]);
   return words.filter((_, i) => !known[i]);
 }

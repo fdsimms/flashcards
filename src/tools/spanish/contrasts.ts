@@ -1,0 +1,75 @@
+import { plainSet } from '../contrastBuild';
+import type { ContrastSet } from '../contrasts';
+
+/** Spanish's Which word fits sets (src/tools/contrasts.ts). Hand-written; a Spanish speaker's check is worth more than the tests. */
+export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
+  plainSet('es-be', [
+    { word: 'ser', rule: 'What something is (quiero ser médico): who or what it is, where it is from, what it is made of, the time, and where an event takes place.' },
+    { word: 'estar', rule: 'How or where something is right now: a place, a state or mood, and with -ando or -iendo for what is happening.' },
+  ], [
+    ['Mi hermana _ médica.', 0, 'My sister is a doctor.', 'es'],
+    ['¿Dónde _ el baño?', 1, 'Where is the bathroom?', 'está'],
+    ['Hoy _ muy cansado.', 1, "I'm very tired today.", 'estoy'],
+    ['La fiesta _ en mi casa.', 0, 'The party is at my house.', 'es'],
+    ['_ de México.', 0, "I'm from Mexico.", 'Soy'],
+    ['La sopa _ fría, caliéntala.', 1, 'The soup is cold, heat it up.', 'está'],
+    ['_ las tres de la tarde.', 0, "It's three in the afternoon.", 'Son'],
+    ['Mis padres _ de vacaciones.', 1, 'My parents are on vacation.', 'están'],
+    ['La mesa _ de madera.', 0, 'The table is made of wood.', 'es'],
+    ['¿Ya _ listo?', 1, 'Are you ready yet?', 'estás'],
+    ['Ella _ hablando por teléfono.', 1, "She's talking on the phone.", 'está'],
+    ['Este libro _ muy interesante.', 0, 'This book is very interesting.', 'es'],
+  ]),
+  plainSet('es-for', [
+    { word: 'por', rule: 'Through or along, because of, in exchange for, by whom, by what means, or for how long.' },
+    { word: 'para', rule: 'For a purpose or a person who gets something, toward a place, or by a deadline. Also "in my opinion": para mí.' },
+  ], [
+    ['Este regalo es _ ti.', 1, 'This gift is for you.'],
+    ['Gracias _ todo.', 0, 'Thanks for everything.'],
+    ['Estudio _ ser médico.', 1, 'I study to become a doctor.'],
+    ['Caminamos _ el parque.', 0, 'We walked through the park.'],
+    ['Necesito el informe _ el lunes.', 1, 'I need the report by Monday.'],
+    ['Pagué veinte euros _ los zapatos.', 0, 'I paid twenty euros for the shoes.'],
+    ['Mañana salgo _ Madrid.', 1, "Tomorrow I'm leaving for Madrid."],
+    ['Te llamo _ teléfono.', 0, "I'll call you on the phone."],
+    ['Viví en Chile _ dos años.', 0, 'I lived in Chile for two years.'],
+    ['_ mí, está bien.', 1, "As far as I'm concerned, it's fine.", 'Para'],
+    ['El libro fue escrito _ Cervantes.', 0, 'The book was written by Cervantes.'],
+    ['Compré flores _ mi madre.', 1, 'I bought flowers for my mom.'],
+  ], []),
+  plainSet('es-past', [
+    { word: 'preterite', label: true, rule: 'One finished event in the past, or one that interrupted another: fui, llamó, empezó.' },
+    { word: 'imperfect', label: true, rule: 'What used to happen, what was going on at the time, or how things were: iba, dormía, era.' },
+  ], [
+    ['Ayer _ al cine con mis amigos.', 0, 'Yesterday I went to the movies with my friends.', 'fui'],
+    ['De niño, _ al parque todos los días.', 1, 'As a kid, I went to the park every day.', 'iba'],
+    ['Cuando _ pequeña, vivía en Sevilla.', 1, 'When I was little, I lived in Seville.', 'era'],
+    ['Mientras yo cocinaba, mi hermano _ a la puerta.', 0, 'While I was cooking, my brother knocked at the door.', 'llamó'],
+    ['_ las ocho cuando llegamos.', 1, 'It was eight when we arrived.', 'Eran'],
+    ['El año pasado _ a Japón.', 0, 'Last year I traveled to Japan.', 'viajé'],
+    ['La casa _ grande y tenía un jardín.', 1, 'The house was big and had a yard.', 'era'],
+    ['De repente, _ a llover.', 0, 'Suddenly, it started to rain.', 'empezó'],
+    ['Siempre _ café por la mañana.', 1, 'I always used to drink coffee in the morning.', 'tomaba'],
+    ['Anoche _ ocho horas.', 0, 'Last night I slept eight hours.', 'dormí'],
+    ['Mientras ella _, yo leía.', 1, 'While she was sleeping, I was reading.', 'dormía'],
+    ['En 2010 _ a Madrid.', 0, 'In 2010 we moved to Madrid.', 'nos mudamos'],
+  ], []),
+  plainSet('es-object', [
+    { word: 'lo', rule: 'Him, or it for a masculine thing: the one the action is done to.' },
+    { word: 'la', rule: 'Her, or it for a feminine thing: the one the action is done to.' },
+    { word: 'le', rule: 'To him or to her: the person something is given, said, shown or asked to.' },
+  ], [
+    ['¿El libro? Ya _ leí.', 0, 'The book? I already read it.'],
+    ['¿La película? No _ he visto.', 1, "The movie? I haven't seen it."],
+    ['_ dije la verdad a Juan.', 2, 'I told Juan the truth.', 'Le'],
+    ['Ana está aquí. ¿Tú _ conoces?', 1, 'Ana is here. Do you know her?'],
+    ['_ di un regalo a mi madre.', 2, 'I gave my mom a present.', 'Le'],
+    ['Compré pan y _ puse en la mesa.', 0, 'I bought bread and put it on the table.'],
+    ['¿Qué _ pasa a tu hermano?', 2, "What's wrong with your brother?"],
+    ['La carta está aquí. _ escribí ayer.', 1, 'The letter is here. I wrote it yesterday.', 'La'],
+    ['Mi coche está roto. _ voy a vender.', 0, "My car is broken. I'm going to sell it.", 'Lo'],
+    ['_ pregunté a la profesora.', 2, 'I asked the teacher.', 'Le'],
+    ['Esta canción me encanta. ¿Ya _ conocías?', 1, 'I love this song. Did you know it already?'],
+    ['No encuentro mi teléfono. ¿Tú _ has visto?', 0, "I can't find my phone. Have you seen it?"],
+  ], []),
+];
