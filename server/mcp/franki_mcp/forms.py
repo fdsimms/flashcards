@@ -74,9 +74,11 @@ from anki.errors import NotFoundError
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field
 
 from .collection import CollectionManager
-from .irregular import NOUN_CONDITION, NOUNISH, Analogy, japanese_irregular, marked_lines, noun_irregular
+from .irregular import (NOUN_CONDITION, NOUNISH, Analogy, forget_regular, is_kept_regular, japanese_irregular, keep_regular, marked_lines,
+                        noun_irregular)
 from .reader import ReaderClient
 
 log = logging.getLogger(__name__)
@@ -96,6 +98,8 @@ KAIKKI_CASES = frozenset({"NOM", "GEN", "DAT", "ACC", "INS", "ESS", "VOC"})
 # Forms a table lists that aren't the word's own standard ones (a diminutive, a dialect's).
 KAIKKI_SKIP = frozenset({"dialectal", "obsolete", "archaic", "dated", "rare", "diminutive", "augmentative", "alternative",
                          "adjective", "romanization", "table-tags", "inflection-template"})
+# What a table's cell holds when the word has no such form (υγεία's genitive plural): nothing, or a dash.
+EMPTY_CELLS = frozenset({"", "-", "—", "–"})
 # Russian pages mark the stress with a combining acute (молоко́); Franki's answers are written without it.
 STRESS_MARK = "\u0301"
 
@@ -877,8 +881,12 @@ class UniMorph:
                 out[word] = found
         return out
 
-    def _kaikki_page(self, language: str, word: str) -> str:
-        """A word's kaikki.org page, from the cache while it's fresh; empty when there's none, or it couldn't be fetched."""
+    def kaikki_page_checked(self, language: str, word: str) -> str:
+        """`kaikki_page`, raising OSError when kaikki.org couldn't be reached (its having no page is still empty)."""
+        return self._kaikki_page(language, word, strict=True)
+
+    def _kaikki_page(self, language: str, word: str, strict: bool = False) -> str:
+        """A word's kaikki.org page, from the cache while it's fresh; empty when there's none, or (unless `strict`) it couldn't be fetched."""
         q = lambda part: urllib.parse.quote(part, safe="")  # noqa: E731
         p = self.folder / "kaikki" / q(language) / f"{q(word)}.jsonl"
         if p.exists() and time.time() - p.stat().st_mtime < KAIKKI_FRESH:
@@ -891,11 +899,15 @@ class UniMorph:
             if e.code != 404:
                 log.warning("kaikki.org answered %s for %s", e.code, word)
                 tmp.unlink(missing_ok=True)
+                if strict:
+                    raise
                 return ""
             tmp.write_text("", encoding="utf-8")  # kept, so a word it doesn't have isn't asked for daily
         except OSError as e:
             log.warning("couldn't reach kaikki.org for %s: %s", word, e)
             tmp.unlink(missing_ok=True)
+            if strict:
+                raise
             return ""  # not kept: asked for again next time
         tmp.replace(p)
         return p.read_text(encoding="utf-8")
@@ -929,7 +941,7 @@ def kaikki_noun_forms(page: str, unstress: bool = False) -> list[tuple[str, froz
         for f in entry.get("forms", []):
             tags = set(f.get("tags") or [])
             form = str(f.get("form", "")).strip()
-            if not form or tags & KAIKKI_SKIP or "⟐" in form:
+            if form in EMPTY_CELLS or tags & KAIKKI_SKIP or "⟐" in form:
                 continue
             if unstress:
                 form = form.replace(STRESS_MARK, "")
@@ -939,6 +951,60 @@ def kaikki_noun_forms(page: str, unstress: bool = False) -> list[tuple[str, froz
         if len({f for _, f in out}) > len({f for _, f in best}):
             best = out
     return best
+
+
+# Wiktextract's tags saying a sense of a noun has no plural, or hardly uses one (mleko, мясо: "uncountable, usually").
+UNCOUNTABLE = frozenset({"uncountable", "singular-only", "singulare-tantum", "no-plural"})
+
+
+def kaikki_rare_plural(page: str) -> tuple[bool, dict[frozenset[str], str]]:
+    """
+    What a kaikki.org page says about a noun's plural: whether the noun is uncountable, and the cells of its table with
+    no form in use, by case and number as UniMorph's features ({N, GEN, PL}), each EMPTY (υγεία's genitive plural is a
+    dash) or RARE (a form with Wiktionary's * or ⟐, which mark one hardly anyone uses: мясо's whole plural). Uncountable
+    is every noun on the page with a table being so: most of its senses tagged uncountable (mleko: five of six), its
+    plural said to be rare (ζάχαρη), or no plural in its table at all. A page with a countable noun of the same spelling
+    beside it (para: "steam" and "couple") is not, and a cell counts only when no noun on the page has a form for it.
+    """
+    uncountable: list[bool] = []
+    unused: dict[frozenset[str], str] = {}
+    filled: set[frozenset[str]] = set()
+    for line in page.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or entry.get("pos") != "noun":
+            continue
+        cells = plural = rare = False
+        for f in entry.get("forms", []):
+            tags = set(f.get("tags") or [])
+            form = str(f.get("form", "")).strip()
+            features = frozenset({KAIKKI_FEATURES[t] for t in tags if t in KAIKKI_FEATURES})
+            if "plural" in tags and not features & KAIKKI_CASES and ("rare" in tags or "rare" in form.split()):
+                rare = True  # the head's "plural ζάχαρες (is rare)"
+            if tags & KAIKKI_SKIP or len(features & KAIKKI_CASES) != 1 or len(features - KAIKKI_CASES) != 1:
+                continue
+            cells = True
+            cell = frozenset({"N", *features})
+            if form in EMPTY_CELLS:
+                unused.setdefault(cell, EMPTY)
+            elif "⟐" in form or form.startswith("*"):
+                unused[cell] = RARE
+            else:
+                filled.add(cell)
+                plural = plural or "PL" in features
+        if not cells:
+            continue  # a page's noun with no table (a form of another word) says nothing about this one
+        senses = [set(s.get("tags") or []) for s in entry.get("senses", []) if isinstance(s, dict)]
+        mostly = bool(senses) and sum(1 for t in senses if t & UNCOUNTABLE) * 2 > len(senses)
+        uncountable.append(mostly or rare or not plural or bool(set(entry.get("tags") or []) & UNCOUNTABLE))
+    return bool(uncountable) and all(uncountable), {cell: kind for cell, kind in unused.items() if cell not in filled}
+
+
+# What `kaikki_rare_plural` says of a cell: left empty, or holding a form marked as hardly used.
+EMPTY = "empty"
+RARE = "rare"
 
 
 # Wiktextract's tags for an adjective's gender and animacy, as UniMorph's features. Polish's virile ("nowi") is a
@@ -968,7 +1034,7 @@ def kaikki_adjective_forms(page: str, unstress: bool = False) -> list[tuple[str,
         for f in entry.get("forms", []):
             tags = set(f.get("tags") or [])
             form = str(f.get("form", "")).strip()
-            if not form or tags & KAIKKI_ADJECTIVE_SKIP or "⟐" in form:
+            if form in EMPTY_CELLS or tags & KAIKKI_ADJECTIVE_SKIP or "⟐" in form:
                 continue
             if unstress:
                 form = form.replace(STRESS_MARK, "")
@@ -1164,6 +1230,8 @@ class Planned:
     lines: list[str]
     # Lines to add after the ones a filled field already has (a group its table gained), never in their place.
     added: bool = False
+    # A noun's plural forms written unmarked though irregular, as too rare to ask, each with why (`RarePlurals`).
+    rare: dict[str, str] = field(default_factory=dict)
 
 
 def added_lines(language: Language, entry: str, found: dict[str, list[tuple[str, frozenset[str]]]], have: frozenset[str]) -> list[str]:
@@ -1193,6 +1261,7 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         by_lang.setdefault(c.language, []).append(c)
     filled: list[Planned] = []
     not_found: list[str] = []
+    rare = RarePlurals(unimorph)
     for lang, cs in by_lang.items():
         if lang == JAPANESE:
             continue  # conjugated by Read & Listen's server (`japanese_lines`)
@@ -1231,14 +1300,16 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
             for c in missing:
                 lines[c.note_id] = noun_lines_for(language, c.word, pages, {})
         # A noun's irregular forms are marked, for Franki's noun cards, in the languages with case cards (`NOUN_MARKS`).
+        # A rare plural (a mass noun's) is left unmarked and said (`RarePlurals`).
+        held: dict[int, dict[str, str]] = {}
         if lang in NOUN_MARKS and any(c.pos == NOUN and lines[c.note_id] for c in cs):
             noun_analogy = unimorph.noun_analogy(language)
             for c in cs:
                 if c.pos == NOUN and lines[c.note_id]:
-                    lines[c.note_id] = mark_noun(language, noun_analogy, c.word, lines[c.note_id])
+                    lines[c.note_id], held[c.note_id] = mark_noun(language, noun_analogy, c.word, lines[c.note_id], rare)
         for c in cs:
             if lines[c.note_id]:
-                filled.append(Planned(c.note_id, c.word, lines[c.note_id], added=bool(c.have)))
+                filled.append(Planned(c.note_id, c.word, lines[c.note_id], added=bool(c.have), rare=held.get(c.note_id, {})))
             elif not c.have:
                 # A filled verb UniMorph has nothing more for is not "not found": it has its forms.
                 not_found.append(c.word)
@@ -1261,13 +1332,77 @@ def mark_verb(language: Language, analogy: Analogy, entry: str, lines: list[str]
 NOUN_MARKS = frozenset({"polish", "russian", "greek"})
 
 
-def mark_noun(language: Language, analogy: Analogy, entry: str, lines: list[str]) -> list[str]:
-    """A noun's Forms lines with its irregular forms marked (irregular.py). A noun with only a plural is left as it is:
-    its forms aren't made from a nominative singular."""
+# Why a plural form that would be marked is left unmarked (`RarePlurals`), for the tools' rare_plural_skipped.
+RARE_STAR = "Wiktionary writes this plural with *: hardly anyone uses it"
+RARE_UNCOUNTABLE = "Wiktionary gives {word} as uncountable, so its plural is rarely used"
+RARE_EMPTY = "Wiktionary's table for {word} has no {form}"
+RARE_CELL = "Wiktionary's table for {word} marks its {form} as hardly used"
+RARE_UNCHECKED = "kaikki.org couldn't be reached to check whether {word}'s plural is in use. It is checked again next time"
+
+
+@dataclass
+class RarePlurals:
+    """
+    Which of a noun's plural forms are too rare to mark (a mass noun's: mleko's mlek, мясо's мяс), from the form's own *
+    and the noun's kaikki.org page (`kaikki_rare_plural`). Once one page can't be fetched the rest aren't tried, so a
+    run with kaikki.org down doesn't wait out a timeout per noun; those nouns' plurals are held back too, and checked
+    again next time.
+    """
+
+    unimorph: UniMorph
+    unreachable: bool = False
+
+    def reasons(self, language: Language, word: str, answers: dict[str, str], keys: list[str]) -> dict[str, str]:
+        """Why each of `keys` (plural lines that would be marked) is left unmarked, for the ones that are."""
+        out = {k: RARE_STAR for k in keys if answers.get(k, "").startswith("*")}
+        rest = [k for k in keys if k not in out]
+        if not rest or not language.kaikki:
+            return out
+        page = None
+        if not self.unreachable:
+            try:
+                page = self.unimorph.kaikki_page_checked(language.kaikki, word)
+            except OSError:
+                self.unreachable = True
+        if page is None:
+            return {**out, **dict.fromkeys(rest, RARE_UNCHECKED.format(word=word))}
+        uncountable, cells = kaikki_rare_plural(page)
+        kinds = {f"{t.group} · {r.label}": cells[r.features] for t in language.noun_tables for r in t.rows if r.features in cells}
+        for k in rest:
+            if uncountable:
+                out[k] = RARE_UNCOUNTABLE.format(word=word)
+            elif k in kinds:
+                out[k] = (RARE_EMPTY if kinds[k] == EMPTY else RARE_CELL).format(word=word, form=k.replace(" · ", " "))
+        return out
+
+
+def mark_noun(language: Language, analogy: Analogy, entry: str, lines: list[str], rare: RarePlurals | None,
+              skip: frozenset[str] = frozenset()) -> tuple[list[str], dict[str, str]]:
+    """
+    A noun's Forms lines with its irregular forms marked (irregular.py), and the plural forms left unmarked as too rare
+    to ask (`RarePlurals`; none checked without one), each with why. A noun with only a plural is left as it is: its
+    forms aren't made from a nominative singular. A line holding HTML of its own, or keyed in `skip`, is left alone.
+    """
     word, plural = noun_of(language, entry)
-    if plural or not any(" · singular:" in line for line in lines):
-        return lines
-    return marked_lines(lines, noun_irregular(analogy, word, lines))
+    plain = [_plain(line) for line in lines]
+    if plural or not any(" · singular:" in line for line in plain):
+        return lines, {}
+    judge = noun_irregular(analogy, word, plain)
+    answers = {k: a for k, _, a in (line.partition(": ") for line in plain)}
+
+    def wanted(key: str, answer: str) -> bool:
+        return _label(key) not in skip and not TAG.search(answer) and judge(key, answer)
+    after = marked_lines(lines, wanted)
+    plurals = [k for k in changed_keys(lines, after) if k.endswith(f" · {PLURAL}")]
+    held = rare.reasons(language, word, answers, plurals) if rare and plurals else {}
+    if held:
+        after = marked_lines(lines, lambda key, answer: key not in held and wanted(key, answer))
+    return after, held
+
+
+def changed_keys(before: list[str], after: list[str]) -> list[str]:
+    """The keys ("genitive · plural") of the lines that differ between two versions of a field's lines."""
+    return [_plain(line).partition(": ")[0] for line, was in zip(after, before, strict=True) if line != was]
 
 
 def cut(fill_: FillPlan, limit: int | None) -> FillPlan:
@@ -1319,6 +1454,9 @@ class Marking:
     after: str
     # The lines newly marked, by key ("preterite · yo").
     marked: list[str]
+    # Plural forms left unmarked as too rare to ask, each with why (`RarePlurals`), and the forms the call said to skip.
+    rare: dict[str, str] = field(default_factory=dict)
+    skipped: list[str] = field(default_factory=list)
 
 
 def mark_survey(col: Collection, query: str = "") -> list[tuple[int, str, str, str]]:
@@ -1347,34 +1485,46 @@ def mark_survey(col: Collection, query: str = "") -> list[tuple[int, str, str, s
 NOUN_SUFFIX = ":noun"
 
 
-def plan_marks(found: list[tuple[int, str, str, str]], unimorph: UniMorph) -> list[Marking]:
-    """The verbs and nouns whose field gains a mark, each with its field as it would be. A line holding HTML of its own is left as it is."""
+def plan_marks(found: list[tuple[int, str, str, str]], unimorph: UniMorph, skip: dict[int, frozenset[str]] | None = None,
+               rare_ok: frozenset[int] = frozenset()) -> list[Marking]:
+    """
+    The verbs and nouns whose field gains a mark, each with its field as it would be, and the nouns whose only would-be
+    marks are rare plurals (`RarePlurals`), with nothing to write. A line holding HTML of its own is left as it is, as
+    is one `skip` names for its note (`skipped`). A noun in `rare_ok` has its rare plurals marked like any other form.
+    """
+    skip = skip or {}
+    rare = RarePlurals(unimorph)
     out = []
     for nid, word, lang, field_ in found:
         lines = _LINE_BREAK.split(field_)
+        skipping = skip.get(nid, frozenset())
+        held: dict[str, str] = {}
         if lang.endswith(NOUN_SUFFIX):
             language = TABLES[lang.removesuffix(NOUN_SUFFIX)]
-            noun_word, plural = noun_of(language, word)
-            if plural or not any(" · singular:" in _plain(line) for line in lines):
-                continue
-            irregular = noun_irregular(unimorph.noun_analogy(language), noun_word, [_plain(line) for line in lines])
-        elif lang == JAPANESE:
-            irregular = japanese_irregular(word)
+            after, held = mark_noun(language, unimorph.noun_analogy(language), word, lines, None if nid in rare_ok else rare, skipping)
+            whole, _ = mark_noun(language, unimorph.noun_analogy(language), word, lines, None if nid in rare_ok else rare) if skipping else (after, {})
         else:
-            language, lemma = TABLES[lang], base_lemma(TABLES[lang], word)
-            analogy = unimorph.analogy(language)
-            irregular = lambda key, answer, a=analogy, w=lemma: a.irregular(key, w, answer)  # noqa: E731
-        after = marked_lines(lines, lambda key, answer, f=irregular: not TAG.search(answer) and f(key, answer))
-        marked = [_plain(line).partition(": ")[0] for line, was in zip(after, lines, strict=True) if line != was]
-        if marked:
-            out.append(Marking(nid, word, field_, "<br>".join(after), marked))
+            if lang == JAPANESE:
+                irregular = japanese_irregular(word)
+            else:
+                language, lemma = TABLES[lang], base_lemma(TABLES[lang], word)
+                analogy = unimorph.analogy(language)
+                irregular = lambda key, answer, a=analogy, w=lemma: a.irregular(key, w, answer)  # noqa: E731
+            after = marked_lines(lines, lambda key, answer, f=irregular: _label(key) not in skipping and not TAG.search(answer) and f(key, answer))
+            whole = marked_lines(lines, lambda key, answer, f=irregular: not TAG.search(answer) and f(key, answer)) if skipping else after
+        marked = changed_keys(lines, after)
+        skipped = [k for k in changed_keys(lines, whole) if _label(k) in skipping]
+        if marked or held or skipped:
+            out.append(Marking(nid, word, field_, "<br>".join(after), marked, held, skipped))
     return out
 
 
 def apply_marks(col: Collection, marks: list[Marking]) -> int:
-    """Writes the marked fields, each only if it still holds what was read."""
+    """Writes the marked fields, each only if it still holds what was read (and differs from it)."""
     notes = []
     for m in marks:
+        if m.after == m.before:
+            continue
         try:
             note = col.get_note(m.note_id)
         except NotFoundError:
@@ -1385,6 +1535,58 @@ def apply_marks(col: Collection, marks: list[Marking]) -> int:
     if notes:
         col.update_notes(notes)
     return len(notes)
+
+
+# ---- keeping forms unmarked ----
+
+
+def _label(text: str) -> str:
+    """A form's key as a caller may write it ("genitive · plural", "Genitive  ·  plural"), in the field's spelling."""
+    return " · ".join(part.strip() for part in re.sub(r"\s+", " ", text).lower().split("·"))
+
+
+def plan_unmarks(col: Collection, wanted: dict[int, list[str]], forget: bool) -> tuple[list[Marking], list[dict[str, Any]]]:
+    """
+    The Forms fields of the notes in `wanted` (note id: keys) with each named form kept unmarked (`keep_regular`: its
+    irregular mark taken off, and no later run marks it), or with `forget`, no longer kept so marking judges it again;
+    and each form that couldn't be, with why. A form already as asked is left as it is and reported.
+    """
+    changes: list[Marking] = []
+    problems: list[dict[str, Any]] = []
+    for nid, keys in wanted.items():
+        try:
+            note = col.get_note(nid)
+        except NotFoundError:
+            problems.append({"note_id": nid, "reason": "No note has this id."})
+            continue
+        if FIELD not in note or not _plain(note[FIELD]):
+            problems.append({"note_id": nid, "reason": "This note has no Forms to unmark."})
+            continue
+        lines = _LINE_BREAK.split(note[FIELD])
+        index = {_label(_plain(line).partition(": ")[0]): i for i, line in enumerate(lines) if ": " in _plain(line)}
+        after = list(lines)
+        done: list[str] = []
+        for key in keys:
+            i = index.get(_label(key))
+            if i is None:
+                problems.append({"note_id": nid, "form": key, "reason": "Forms has no line with this label (labels look like \"genitive · plural\")."})
+                continue
+            head, colon, answer = after[i].partition(": ")
+            if forget:
+                if not is_kept_regular(answer):
+                    problems.append({"note_id": nid, "form": key, "reason": "This form isn't kept unmarked."})
+                    continue
+                after[i] = f"{head}{colon}{forget_regular(answer)}"
+            else:
+                if is_kept_regular(answer):
+                    problems.append({"note_id": nid, "form": key, "reason": "This form is already kept unmarked."})
+                    continue
+                after[i] = f"{head}{colon}{keep_regular(answer)}"
+            done.append(_plain(lines[i]).partition(": ")[0])
+        if done:
+            word = _plain(note["Entry"]) if "Entry" in note else ""
+            changes.append(Marking(nid, word, note[FIELD], "<br>".join(after), done))
+    return changes, problems
 
 
 # ---- running it: the tools, and the daily fill ----
@@ -1469,8 +1671,10 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         with its reading ("past · plain: 帰った / かえった"); without Read & Listen they're left empty
         and japanese_skipped says so. `query` narrows the notes (Anki's search syntax, e.g.
         "deck:Español"); `limit` is how many notes, up to 100. With dry_run (the default) nothing is
-        written: show the user the lines first. A verb's irregular forms come marked (<span class="irregular">, see
-        mark_irregular_forms). A line already in a field is never changed. A verb filled before its
+        written: show the user the lines first. A verb's or noun's irregular forms come marked (<span class="irregular">, see
+        mark_irregular_forms), except a noun's rarely used plurals, which are written unmarked and listed in
+        rare_plural_skipped. A line already in a field is never changed, so a form kept unmarked
+        (unmark_irregular_forms) stays so. A verb filled before its
         language's table gained a tense (Spanish's participle and gerund, Greek's perfect) gets that tense's lines added
         after the ones it has (`added`), as long as the field still holds most of its table.
         Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are verbs. Words neither has come back in not_found and are left empty. Fill those only if
@@ -1497,6 +1701,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
             "other_languages": p.unsupported,
             "remaining": p.remaining,
             **({"japanese_skipped": p.japanese_skipped} if p.japanese_skipped else {}),
+            **({"rare_plural_skipped": rare} if (rare := rare_plural_list(p.filled)) else {}),
             "auto_fill": auto,
             "source": "Wiktionary via UniMorph and kaikki.org, CC BY-SA; Japanese conjugated from Sudachi's verb types",
             # The lines a Forms field holds, per language: for writing a not_found word's by hand.
@@ -1520,17 +1725,29 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         return {"auto_fill": on}
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
-    async def mark_irregular_forms(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
+    async def mark_irregular_forms(query: str = "", limit: int = 20, dry_run: bool = True, skip: list[NoteForms] | None = None,
+                                   rare_plurals: list[int] | None = None) -> dict[str, Any]:
         """Marks the irregular forms in Omnilanguage verbs' and Polish, Russian and Greek nouns' filled Forms fields, the
         ones a learner can't make from the infinitive or the nominative the way most words like it make theirs (tuve, ging,
         piszę; psa, ludzie, дочери), so Franki's verb and noun cards know which to ask. A
         form is marked by wrapping it in <span class="irregular">, which every Franki reads past. fill_forms marks a verb it
         fills; this is for fields filled before. What's regular is learned from Wiktionary's tables (UniMorph) for the
         language; Japanese marks する, 来る and the few others listed. `query` narrows the notes (e.g. "deck:Español"),
-        `limit` is how many notes, up to 100. With dry_run (the default) nothing is written: show the user a batch first
-        (each verb and the lines it would mark). A line the user formatted, or wrote in a shape of their own, is left alone."""
+        `limit` is how many notes to mark, up to 100. With dry_run (the default) nothing is written: show the user a batch
+        first (each word and the lines it would mark), then write the same batch with the forms they turned down in
+        `skip` (note id and labels, e.g. {"note_id": 123, "forms": ["genitive · plural"]}): those are left unmarked this
+        time (`skipped`). To keep a form unmarked for good, use unmark_irregular_forms. A line the user formatted, wrote in a
+        shape of their own, or kept unmarked is left alone.
+        A noun's plural forms are not marked when the plural is rarely used: the form is written with * (as Wiktionary
+        writes a plural hardly anyone uses), or Wiktionary (kaikki.org) gives the noun as uncountable or leaves that
+        form's cell empty. Those come back in rare_plural_skipped with the reason, for every note the search finds,
+        and are never written. Show them to the user: to mark a noun's anyway, pass its note id in `rare_plurals`; to stop
+        seeing one, keep it unmarked with unmark_irregular_forms. A mass noun Wiktionary doesn't call uncountable (κρέας,
+        кашель) is marked like any other: drop its plural forms with `skip` or unmark_irregular_forms."""
         if not 1 <= limit <= MAX_PER_CALL:
             raise ToolError(f"limit must be between 1 and {MAX_PER_CALL}.")
+        skipping = _by_note(skip)
+        rare_ok = frozenset(rare_plurals or [])
         try:
             found = await cm.read(lambda col: mark_survey(col, query))
         except MissingField as e:
@@ -1538,13 +1755,83 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         except Exception as e:  # noqa: BLE001 - Anki's search errors
             raise ToolError(f"Anki couldn't read the search: {e}") from e
         try:
-            planned = await anyio.to_thread.run_sync(plan_marks, found, unimorph)
+            planned = await anyio.to_thread.run_sync(plan_marks, found, unimorph, skipping, rare_ok)
         except OSError as e:
             raise ToolError(f"Couldn't download Wiktionary's inflection tables (UniMorph): {e}. Try again later.") from e
-        batch = planned[:limit]
+        marking = [m for m in planned if m.marked]
+        batch = marking[:limit]
         written = 0 if dry_run or not batch else await cm.write(lambda col: apply_marks(col, batch))
+        # A note whose every would-be mark was skipped has nothing to write, so it's answered for here too.
+        in_batch = {m.note_id for m in batch} | {m.note_id for m in planned if not m.marked}
         return {
             "would_mark" if dry_run else "marked": [{"note_id": m.note_id, "word": m.word, "irregular": m.marked} for m in batch],
             "written": written,
-            "remaining": len(planned) - len(batch),
+            "remaining": len(marking) - len(batch),
+            "rare_plural_skipped": rare_plural_list(planned),
+            **({"skipped": [{"note_id": m.note_id, "word": m.word, "forms": m.skipped} for m in planned if m.skipped and m.note_id in in_batch]}
+               if skipping else {}),
+            **_unused(skipping, rare_ok, planned, in_batch),
         }
+
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False))
+    async def unmark_irregular_forms(forms: list[NoteForms], dry_run: bool = True, forget: bool = False) -> dict[str, Any]:
+        """Keeps forms in Omnilanguage notes' Forms fields unmarked for good: takes the irregular mark off each named form
+        and wraps it in <span class="regular"> instead, which every Franki reads past and which mark_irregular_forms and
+        fill_forms never mark, so a later run leaves it alone. Use it for a form the user doesn't want asked on Franki's
+        verb or noun cards (a rare plural of a mass noun: γάλα's genitive plural, кашель's plurals). It works on a form
+        that isn't marked yet too, so it stays that way. `forms` names the note and the forms' labels as the field writes
+        them, e.g. [{"note_id": 123, "forms": ["genitive · plural", "nominative · plural"]}]. With dry_run (the default)
+        nothing is written: show the user the forms first. With `forget`, the named forms are no longer kept unmarked,
+        so the next mark_irregular_forms judges them again. A form that couldn't be changed comes back in not_changed
+        with the reason."""
+        wanted: dict[int, list[str]] = {}
+        for n in forms:
+            wanted.setdefault(n.note_id, []).extend(n.forms)
+        if not wanted:
+            raise ToolError("Name at least one note and form, e.g. [{\"note_id\": 123, \"forms\": [\"genitive · plural\"]}].")
+        changes, problems = await cm.read(lambda col: plan_unmarks(col, wanted, forget))
+        written = 0 if dry_run or not changes else await cm.write(lambda col: apply_marks(col, changes))
+        verb = ("would_forget" if dry_run else "forgotten") if forget else ("would_keep_unmarked" if dry_run else "kept_unmarked")
+        return {
+            verb: [{"note_id": m.note_id, "word": m.word, "forms": m.marked} for m in changes],
+            "written": written,
+            **({"not_changed": problems} if problems else {}),
+            **({} if dry_run or written == len(changes) else
+               {"note": "A note's Forms changed while this ran (on another device), so it wasn't written. Run it again."}),
+        }
+
+
+class NoteForms(BaseModel):
+    note_id: int = Field(description="The note's id.")
+    forms: list[str] = Field(description='The forms\' labels as its Forms field writes them, e.g. "genitive · plural".')
+
+
+def _by_note(choices: list[NoteForms] | None) -> dict[int, frozenset[str]]:
+    out: dict[int, set[str]] = {}
+    for n in choices or []:
+        out.setdefault(n.note_id, set()).update(_label(f) for f in n.forms)
+    return {nid: frozenset(keys) for nid, keys in out.items()}
+
+
+def rare_plural_list(planned: Iterable[Planned] | Iterable[Marking]) -> list[dict[str, Any]]:
+    """The rare plurals left unmarked, one entry per note and reason."""
+    out = []
+    for p in planned:
+        by_reason: dict[str, list[str]] = {}
+        for key, reason in p.rare.items():
+            by_reason.setdefault(reason, []).append(key)
+        out += [{"note_id": p.note_id, "word": p.word, "forms": keys, "reason": reason} for reason, keys in by_reason.items()]
+    return out
+
+
+def _unused(skipping: dict[int, frozenset[str]], rare_ok: frozenset[int], planned: list[Marking], in_batch: set[int]) -> dict[str, Any]:
+    """The skip and rare_plurals entries that did nothing, so a mistyped label or id isn't dropped without a word."""
+    by_id = {m.note_id: m for m in planned}
+    out = []
+    for nid, keys in skipping.items():
+        m = by_id.get(nid)
+        used = {_label(k) for k in m.skipped} if m and nid in in_batch else set()
+        out += [{"note_id": nid, "form": k, "reason": "This call wouldn't mark it (or the note isn't in this batch)."} for k in sorted(keys - used)]
+    out += [{"note_id": nid, "reason": "This note has no rare plural to mark (or isn't in this batch)."}
+            for nid in sorted(rare_ok) if nid not in in_batch]
+    return {"unused": out} if out else {}

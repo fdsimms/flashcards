@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
+import urllib.error
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -159,3 +162,158 @@ async def test_the_tool_marks_a_nouns_genitive_that_drops_its_stem_and_skips_a_p
     async with Client(build_server(cm, unimorph=forms.UniMorph(tmp_path / "unimorph", fetch=lambda url, dest: Path(dest).write_text("")))) as c:
         preview = await call(c, "mark_irregular_forms")
     assert preview["would_mark"] == [{"note_id": pies, "word": "pies", "irregular": ["genitive · singular"]}]
+
+
+# ---- rare plurals and forms kept unmarked ----
+
+KAIKKI = Path(__file__).parent / "kaikki"
+
+
+def page(word: str) -> str:
+    return (KAIKKI / f"{word}.jsonl").read_text(encoding="utf-8")
+
+
+def test_wiktionary_says_which_nouns_are_uncountable_and_which_plural_cells_are_unused():
+    gen_pl, nom_pl = frozenset({"N", "GEN", "PL"}), frozenset({"N", "NOM", "PL"})
+    # mleko: five of its six senses are uncountable. мясо: its plural is written with * and ⟐, hardly used.
+    assert forms.kaikki_rare_plural(page("mleko"))[0]
+    uncountable, cells = forms.kaikki_rare_plural(page("мясо"))
+    assert uncountable and cells[gen_pl] == forms.RARE and cells[nom_pl] == forms.RARE
+    # υγεία has a plural, but its table has no genitive plural; ζάχαρη's plural is said to be rare.
+    assert forms.kaikki_rare_plural(page("υγεία")) == (False, {gen_pl: forms.EMPTY})
+    assert forms.kaikki_rare_plural(page("ζάχαρη"))[0]
+    # тьма's plural is in use as far as Wiktionary says; para is also "couple", and воздух has a countable entry too.
+    for word in ("тьма", "para", "воздух", "czas"):
+        assert forms.kaikki_rare_plural(page(word)) == (False, {}), word
+
+
+class Pages:
+    """kaikki.org's pages as the tests have them (tests/kaikki), counting what's asked for; `down` makes every fetch fail."""
+
+    def __init__(self, down: bool = False):
+        self.down = down
+        self.fetched: list[str] = []
+
+    def __call__(self, url: str, dest: Path) -> None:
+        self.fetched.append(url)
+        if self.down:
+            raise OSError("no route to host")
+        if "kaikki.org" in url:
+            word = KAIKKI / urllib.parse.unquote(url.rsplit("/", 1)[1])
+            if not word.exists():
+                raise urllib.error.HTTPError(url, 404, "Not Found", {}, io.BytesIO())  # type: ignore[arg-type]
+            dest.write_text(word.read_text(encoding="utf-8"), encoding="utf-8")
+        else:
+            dest.write_text("", encoding="utf-8")
+
+
+def every_plural_irregular(_analogy, _word, _lines):
+    """A noun analogy that calls every plural irregular, so each test says which of them stay unmarked."""
+    return lambda key, _answer: key.endswith(" · plural")
+
+
+def noun_lines(nom_pl: str, gen_pl: str, gen_sg: str = "x") -> list[str]:
+    return [f"genitive · singular: {gen_sg}", f"nominative · plural: {nom_pl}", f"genitive · plural: {gen_pl}"]
+
+
+def test_a_rare_plural_is_left_unmarked_with_the_reason(monkeypatch, tmp_path):
+    monkeypatch.setattr(forms, "noun_irregular", every_plural_irregular)
+    unimorph = forms.UniMorph(tmp_path, fetch=Pages())
+    rare = forms.RarePlurals(unimorph)
+    analogy = Analogy()
+    # mleko is uncountable: both its plurals stay unmarked.
+    lines, held = forms.mark_noun(forms.TABLES["polish"], analogy, "mleko", noun_lines("mleka", "mlek", "mleka"), rare)
+    assert lines == noun_lines("mleka", "mlek", "mleka")
+    assert held == dict.fromkeys(["nominative · plural", "genitive · plural"], forms.RARE_UNCOUNTABLE.format(word="mleko"))
+    # υγεία has a plural, so only the genitive plural its table leaves empty stays unmarked.
+    lines, held = forms.mark_noun(forms.TABLES["greek"], analogy, "η υγεία", noun_lines("υγείες", "υγειών"), rare)
+    assert lines == noun_lines(mark("υγείες"), "υγειών")
+    assert held == {"genitive · plural": forms.RARE_EMPTY.format(word="υγεία", form="genitive plural")}
+    # A form already written with * needs no page: it says so itself (мясо's Forms field).
+    lines, held = forms.mark_noun(forms.TABLES["russian"], analogy, "мясо", noun_lines("*мяса", "*мяс"), forms.RarePlurals(forms.UniMorph(tmp_path, fetch=Pages(down=True))))
+    assert lines == noun_lines("*мяса", "*мяс") and set(held.values()) == {forms.RARE_STAR}
+    # тьма: Wiktionary has nothing against тем, so it's marked like any other form (unmark_irregular_forms is for that).
+    lines, held = forms.mark_noun(forms.TABLES["russian"], analogy, "тьма", noun_lines("тьмы", "тем"), rare)
+    assert lines == noun_lines(mark("тьмы"), mark("тем")) and held == {}
+    # Without a check (the learner opted in), a rare plural is marked like any other.
+    lines, held = forms.mark_noun(forms.TABLES["polish"], analogy, "mleko", noun_lines("mleka", "mlek", "mleka"), None)
+    assert lines == noun_lines(mark("mleka"), mark("mlek"), "mleka") and held == {}
+
+
+def test_with_kaikki_out_of_reach_plurals_are_held_back_and_only_one_page_is_tried(monkeypatch, tmp_path):
+    monkeypatch.setattr(forms, "noun_irregular", every_plural_irregular)
+    pages = Pages(down=True)
+    rare = forms.RarePlurals(forms.UniMorph(tmp_path, fetch=pages))
+    for word in ("mleko", "kot"):
+        lines, held = forms.mark_noun(forms.TABLES["polish"], Analogy(), word, noun_lines("a", "b"), rare)
+        assert lines == noun_lines("a", "b") and set(held.values()) == {forms.RARE_UNCHECKED.format(word=word)}
+    assert len(pages.fetched) == 1
+
+
+def test_a_form_kept_unmarked_is_never_marked_and_forgetting_it_lets_it_be_judged_again():
+    kept = f"genitive · plural: {irregular.keep_regular(mark('тем'))}"
+    assert kept == 'genitive · plural: <span class="regular">тем</span>'
+    assert marked_lines([kept], lambda _k, _a: True) == [kept]
+    assert irregular.forget_regular('<span class="regular">тем</span>') == "тем"
+
+
+async def test_the_tools_skip_rare_plurals_skip_forms_and_keep_unmarked_forms_unmarked(cm, desktop, tmp_path, monkeypatch):
+    monkeypatch.setattr(forms, "noun_irregular", every_plural_irregular)
+    note = lambda **f: json.dumps(f)  # noqa: E731
+    fields = lambda entry, language, gender, lines: note(Entry=entry, Meaning="m", Language=language, PartOfSpeech="noun", Gender=gender,  # noqa: E731
+                                                          Forms="<br>".join(lines))
+    out = desktop.run(
+        "add-notetype", "Omnilanguage", "Entry,Meaning,Language,PartOfSpeech,Gender,Forms",
+        "+", "add-fields-note", "Omnilanguage", "Polski", fields("mleko", "polish", "n", noun_lines("mleka", "mlek", "mleka")),
+        "+", "add-fields-note", "Omnilanguage", "Ελληνικά", fields("η υγεία", "greek", "f", noun_lines("υγείες", "υγειών")),
+        "+", "add-fields-note", "Omnilanguage", "Русский", fields("тьма", "russian", "f", noun_lines("тьмы", "тем")),
+        "+", "add-fields-note", "Omnilanguage", "Ελληνικά", fields("το γάλα", "greek", "n", noun_lines("γάλατα", "γαλάτων")),
+        "+", "sync",
+    )
+    mleko, ygeia, tma, gala = out["notes"]
+    async with Client(build_server(cm, unimorph=forms.UniMorph(tmp_path / "unimorph", fetch=Pages()))) as c:
+        preview = await call(c, "mark_irregular_forms")
+        assert preview["would_mark"] == [
+            {"note_id": ygeia, "word": "η υγεία", "irregular": ["nominative · plural"]},
+            {"note_id": tma, "word": "тьма", "irregular": ["nominative · plural", "genitive · plural"]},
+            {"note_id": gala, "word": "το γάλα", "irregular": ["nominative · plural", "genitive · plural"]},
+        ]
+        assert preview["rare_plural_skipped"] == [
+            {"note_id": mleko, "word": "mleko", "forms": ["nominative · plural", "genitive · plural"],
+             "reason": forms.RARE_UNCOUNTABLE.format(word="mleko")},
+            {"note_id": ygeia, "word": "η υγεία", "forms": ["genitive · plural"], "reason": forms.RARE_EMPTY.format(word="υγεία", form="genitive plural")},
+        ]
+        # γάλα's plurals are turned down for this write only, and one label names nothing.
+        done = await call(c, "mark_irregular_forms", dry_run=False, skip=[{"note_id": gala, "forms": ["Genitive · plural", "nominative · plural"]},
+                                                                           {"note_id": tma, "forms": ["vocative · plural"]}])
+        assert done["written"] == 2 and done["skipped"] == [{"note_id": gala, "word": "το γάλα", "forms": ["nominative · plural", "genitive · plural"]}]
+        assert done["unused"] == [{"note_id": tma, "form": "vocative · plural", "reason": "This call wouldn't mark it (or the note isn't in this batch)."}]
+        # A later run would mark γάλα's again: keeping them unmarked is what makes it last. тем is marked, so it comes off.
+        unmark = await call(c, "unmark_irregular_forms", forms=[{"note_id": gala, "forms": ["nominative · plural", "genitive · plural"]},
+                                                                {"note_id": tma, "forms": ["genitive · plural", "dative · plural"]}])
+        assert unmark["would_keep_unmarked"] == [{"note_id": gala, "word": "το γάλα", "forms": ["nominative · plural", "genitive · plural"]},
+                                                 {"note_id": tma, "word": "тьма", "forms": ["genitive · plural"]}]
+        assert unmark["not_changed"][0]["form"] == "dative · plural" and unmark["written"] == 0
+        assert (await call(c, "unmark_irregular_forms", dry_run=False, forms=[{"note_id": gala, "forms": ["nominative · plural", "genitive · plural"]},
+                                                                               {"note_id": tma, "forms": ["genitive · plural"]}]))["written"] == 2
+        again = await call(c, "mark_irregular_forms")
+        assert again["would_mark"] == [] and len(again["rare_plural_skipped"]) == 2
+        # Opting in marks mleko's rare plurals.
+        opted = await call(c, "mark_irregular_forms", rare_plurals=[mleko])
+        assert opted["would_mark"] == [{"note_id": mleko, "word": "mleko", "irregular": ["nominative · plural", "genitive · plural"]}]
+        # Forgetting lets the next run judge тем again.
+        await call(c, "unmark_irregular_forms", dry_run=False, forget=True, forms=[{"note_id": tma, "forms": ["genitive · plural"]}])
+        assert (await call(c, "mark_irregular_forms"))["would_mark"] == [{"note_id": tma, "word": "тьма", "irregular": ["genitive · plural"]}]
+    got = desktop.run("sync", "+", "fields", f"nid:{gala} OR nid:{tma}")["fields"]
+    assert got[str(gala)]["Forms"] == "<br>".join(noun_lines('<span class="regular">γάλατα</span>', '<span class="regular">γαλάτων</span>'))
+    assert got[str(tma)]["Forms"] == "<br>".join(noun_lines(mark("тьмы"), "тем"))
+
+
+def test_fill_forms_writes_a_rare_plural_unmarked_and_says_so(monkeypatch, tmp_path):
+    monkeypatch.setattr(forms, "noun_irregular", every_plural_irregular)
+    # mleko isn't in the test's (empty) UniMorph file, so its lines come from its kaikki.org page, as for a noun UniMorph lacks.
+    planned = forms.plan(forms.Survey([forms.Candidate(1, "mleko", "polish", forms.NOUN)], {}), forms.UniMorph(tmp_path, fetch=Pages()), None)
+    [mleko] = planned.filled
+    assert "genitive · plural: mlek" in mleko.lines and not any(irregular.is_marked(line) for line in mleko.lines)
+    assert set(mleko.rare) >= {"genitive · plural", "nominative · plural"}
+    assert forms.rare_plural_list(planned.filled)[0]["reason"] == forms.RARE_UNCOUNTABLE.format(word="mleko")
