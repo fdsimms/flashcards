@@ -79,6 +79,10 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   marks what it fills, and `mark_irregular_forms` marks fields filled before. Polish, Russian and Greek nouns are marked
   the same way (`NOUN_MARKS`, `noun_irregular`), for the app's noun cards. The mark is HTML so an older app reads past it.
   A group added to a language's table reaches the verbs already filled (`lacks_groups`: the field must still hold most of its table), added after their lines and never in place of one.
+  Adjectives are filled too, for the app's adjective drills (`adjective_tables`; Polish, Russian, Greek and Norwegian): Polish,
+  Russian and Greek from kaikki.org's Wiktionary data first, since UniMorph lacks common adjectives and has wrong forms
+  (`kaikki_adjective_forms`, comparatives left out), Japanese い and な adjectives by Read & Listen's conjugator (`adjective_lines`).
+  Norwegian nouns get their definite and plural lines (`NORWEGIAN_NOUNS`), which the meaning card asks.
   The frame tools never add a frame's card: Add now does, or `skills.py`'s hourly job for a deck with automatic adding on.
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
   to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it

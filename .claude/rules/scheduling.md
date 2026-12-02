@@ -143,6 +143,17 @@ an adjective after der, after ein, with none), each asking a preposition from Wh
 (their Forms lines give the noun's own case form) and `cat::quality` adjectives, typed in the preposition's case; endings are
 worked out by rule (`adjectiveStem` holds the exceptions). A wrong answer says which case the preposition takes and which case
 was typed. It writes no practice records.
+**The same group asks adjectives in the other languages** (`src/tools/adjectiveDrills.ts`, `ADJECTIVE_RUNGS`): Polish, Russian
+and Greek a phrase of a `cat::quality` adjective and a noun after a preposition, typed in its case (singular, then plural; the
+adjective's line is picked by the noun's gender, animacy and Polish's virile plural), Norwegian the indefinite (et stort hus, mange
+store biler) and the definite with double definiteness (den store bilen), and Japanese an adjective's negative, polite and
+linking forms. The forms come from the adjective's Forms lines (`forms.py`); an adjective is never a tense, case or word
+card's word (`TenseVerb.adjective`).
+**Which word fits waits for its set's words, or for `needs`** (`ContrastSet.needs`, `waitsFor`): a set of particles or endings
+(は and が, por and para, preterite and imperfect) waits for none, and a choice that is an English name is a `label`. **Aspect in
+the learner's own examples** (`src/tools/aspectExamples.ts`, `ASPECT_OWN_STEPS`, Russian and Polish) is a Which word fits card
+whose sentences are the Context lines of their verbs with an AspectPartner, labeled imperfective or perfective, the bold verb
+taken out; each question carries its own pair (`ContrastQuestion.set`), and the card waits for `ASPECT_MIN_SENTENCES` of them.
 
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its
