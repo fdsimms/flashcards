@@ -4,11 +4,11 @@ import { deckOf } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
 import { leaveScreen } from '../ui/leaveScreen';
 import { ReadWatch } from '../ui/reader/ReadWatch';
-import { READ_PATH } from '../ui/tabPaths';
+import { LESSONS_PATH } from '../ui/tabPaths';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
 import { useWordAudio } from '../ui/useWordAudio';
 
-/** Watch: a video's text read under the video, from its cover in the shelf's Your texts row. */
+/** Watch: a video's or an episode's text read under it as it plays, from its cover on Listen (or today's plan). */
 export default function WatchRoute() {
   const router = useRouter();
   const { reader, repo } = useApp();
@@ -16,7 +16,7 @@ export default function WatchRoute() {
   const playWord = useWordAudio(repo);
   const { text } = useLocalSearchParams<{ text?: string }>();
   const textId = Number(text);
-  if (!reader.api || !Number.isInteger(textId)) return <Redirect href={reader.api ? '/read' : '/read-settings'} />;
+  if (!reader.api || !Number.isInteger(textId)) return <Redirect href={reader.api ? LESSONS_PATH : '/read-settings'} />;
   // `decks` is missing from a server older than the deck setting.
   const language = reader.settings?.language;
   const deck = language && reader.settings?.decks ? deckOf(reader.settings, language) ?? null : null;
@@ -26,7 +26,7 @@ export default function WatchRoute() {
       textId={textId}
       onPlayWord={playWord}
       mining={language && deck ? { language, onAdd: (entry, meaning, pronunciation, heard) => addWord({ word: entry, meaning, deck, language, pronunciation, heard }) } : undefined}
-      onDone={() => leaveScreen(router, READ_PATH)}
+      onDone={() => leaveScreen(router, LESSONS_PATH)}
     />
   );
 }

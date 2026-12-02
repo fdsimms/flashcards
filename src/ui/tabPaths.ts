@@ -5,9 +5,9 @@
 export const TODAY_PATH = '/';
 /** The Decks tab. */
 export const DECKS_PATH = '/decks';
-/** The Read & Listen tab. */
+/** The Read tab (Read & Listen's shelf). */
 export const READ_PATH = '/read';
-/** The Lessons tab. */
+/** The Listen tab: videos, podcasts, audio lessons. Still `/lessons`, its name before it was Listen, so links to it keep working. */
 export const LESSONS_PATH = '/lessons';
 /** The Practice tab. */
 export const PRACTICE_PATH = '/practice';

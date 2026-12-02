@@ -27,8 +27,8 @@ export function ReadFromZero({ language }: { language: GlossLanguage }) {
       <Text style={{ ...type.overline, color: c.textSecondary }}>{`${glossInfo(language).name} from zero`}</Text>
       <Text style={{ ...type.body, color: c.text }}>{`Texts start once you've studied about ${TEXTS_AT} words.`}</Text>
       <Meter value={studied / TEXTS_AT} color={c.accent} />
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{`You've studied ${studied}. Until then, the lessons made from your first words are in Lessons.`}</Text>
-      <Button label="Go to Lessons" variant="secondary" onPress={() => router.push(LESSONS_PATH)} />
+      <Text style={{ ...type.footnote, color: c.textSecondary }}>{`You've studied ${studied}. Until then, the lessons made from your first words are on Listen.`}</Text>
+      <Button label="Go to Listen" variant="secondary" onPress={() => router.push(LESSONS_PATH)} />
     </Card>
   );
 }

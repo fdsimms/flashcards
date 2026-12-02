@@ -7,9 +7,10 @@ import { useHomeShortcuts } from '../../ui/useHomeShortcuts';
 import { useShareInbox } from '../../ui/useShareInbox';
 
 /**
- * The bottom tab bar: Today (the first screen: only what's for today), Decks (every deck), Read &
- * Listen once it's signed in (or needs its passphrase again, as the deck list's row used to),
- * Lessons (Read & Listen's audio lessons, while it's signed in), and Practice (src/tools/). Everything else (Review, Settings, the reader...) is pushed on
+ * The bottom tab bar: Today (the first screen: only what's for today), Decks (every deck), Read
+ * (Read & Listen's shelf, once it's signed in or needs its passphrase again, as the deck list's row
+ * used to), Listen (videos, podcasts and audio lessons, while it's signed in; the `(lessons)` group,
+ * its name before it was Listen), and Practice (src/tools/). Everything else (Review, Settings, the reader...) is pushed on
  * the root stack, over the bar.
  */
 export default function TabsLayout() {
@@ -34,12 +35,12 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'rectangle.stack', selected: 'rectangle.stack.fill' }} md="style" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(read)" hidden={!reader.api && !reader.notice}>
-        <NativeTabs.Trigger.Label>Read & Listen</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Read</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} md="menu_book" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(lessons)" hidden={!reader.api}>
-        <NativeTabs.Trigger.Label>Lessons</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'waveform', selected: 'waveform' }} md="record_voice_over" />
+        <NativeTabs.Trigger.Label>Listen</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'headphones', selected: 'headphones' }} md="headphones" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(practice)">
         <NativeTabs.Trigger.Label>Practice</NativeTabs.Trigger.Label>

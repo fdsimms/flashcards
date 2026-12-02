@@ -250,7 +250,7 @@ export function useTodayPlan() {
           reader.setSettings(await api.updateSettings({ language }));
         } catch (e) {
           openedAt.current = 0;
-          return e instanceof ApiError ? e.message : "Couldn't open Lessons. Try again.";
+          return e instanceof ApiError ? e.message : "Couldn't open Listen. Try again.";
         }
         router.navigate('/lessons');
         return undefined;

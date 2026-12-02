@@ -55,7 +55,7 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
 }
 
 /**
- * The polite ending Thai lessons use (Settings, Lessons), which Sentence frames follow. Read from the phone once when a
+ * The polite ending Thai lessons use (Settings, Audio lessons), which Sentence frames follow. Read from the phone once when a
  * drill starts and held here: it is loaded long before an answer is shown, and a change reaches the next card.
  */
 let particle: Particle = 'khrap';

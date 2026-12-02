@@ -101,7 +101,7 @@ export function AppFontSettings() {
           title="By language"
           footer={(
             <Help>
-              A font for the text of one language, wherever it's shown: cards, Read & Listen, Cram, Lessons and Practice. The Text menu on those screens sets the same choice. A deck with its own card font keeps it. Only fonts that can draw the language and are downloaded are listed.
+              A font for the text of one language, wherever it's shown: cards, Read, Listen, Cram and Practice. The Text menu on those screens sets the same choice. A deck with its own card font keeps it. Only fonts that can draw the language and are downloaded are listed.
             </Help>
           )}
         >

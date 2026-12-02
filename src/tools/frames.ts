@@ -350,7 +350,7 @@ export const builtinFrames = (): { frames: Frame[]; patterns: Partial<Record<Lan
 export interface Ending { text: string; roman: string }
 
 /**
- * The polite endings a language has, by the learner's choice in Settings, Lessons (`Particle`: ครับ or ค่ะ), which Lessons,
+ * The polite endings a language has, by the learner's choice in Settings, Audio lessons (`Particle`: ครับ or ค่ะ), which Lessons,
  * Situations and Cram already follow. Said differently after a question and after a statement. A language not here has none.
  */
 export const ENDINGS: Partial<Record<Language, Record<Particle, { statement: Ending; question: Ending }>>> = { th: THAI_ENDINGS };
