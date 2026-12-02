@@ -40,6 +40,9 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
   const keyboardLang = useKeyboardLanguage(LANGUAGES[language].speech);
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<FormCheck | null>(null);
+  // The text the last Check graded, drawn in the field and the sentence once checked, so what the
+  // screen shows is always what was marked, even if `typed` and the ref `check` reads ever disagree.
+  const [graded, setGraded] = useState('');
   const checked = result !== null && result !== 'empty';
   const right = result === 'right';
   const tint = right ? c.countDue : checked ? c.danger : c.accent;
@@ -66,11 +69,16 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
   const check = () => {
     const found = checkForm(latest.current, word, language);
     if (found === 'empty') input.current?.focus();
-    else setResult(found);
+    else {
+      setGraded(latest.current);
+      setResult(found);
+    }
   };
   const again = () => {
     setResult(null);
     setWhy(null);
+    setTyped(graded);
+    latest.current = graded;
     input.current?.focus();
   };
   const reason = formReason(word);
@@ -116,7 +124,7 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
           <TextInput
             ref={input}
             {...keyboardLang}
-            value={typed}
+            value={checked ? graded : typed}
             onChangeText={(t) => { latest.current = t; setTyped(t); if (result) setResult(null); }}
             editable={!checked}
             autoFocus
