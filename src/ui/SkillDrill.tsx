@@ -179,7 +179,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     rated: (rating: number) => {
       if (!cardId || !drill) return;
       carryBefore.set(cardId, [...(carryBefore.get(cardId) ?? []), drillCarryOf(cardId)]);
-      keepDrillCarry(cardId, missesToCarry(rating, live?.missed ?? []));
+      keepDrillCarry(cardId, missesToCarry(rating, live?.missed ?? [], live && live.total === 1 ? [live.question] : []));
     },
     /** A card's answer was changed to `rating` in place (Review's Change to Good or Again): what it carried goes as for a rating, though what was missed isn't known here. */
     redone: (redoneId: string, rating: number) => {

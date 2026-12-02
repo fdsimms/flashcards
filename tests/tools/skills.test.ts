@@ -82,6 +82,10 @@ describe('skill drills', () => {
     expect(missesToCarry(3, [q])).toEqual([]);
     expect(missesToCarry(4, [q])).toEqual([]);
     expect(missesToCarry(1, [])).toEqual([]);
+    // A one-question showing has no marks: Again or Hard keeps that question, Good lets it go.
+    expect(missesToCarry(1, [], [q])).toEqual([q]);
+    expect(missesToCarry(2, [], [q])).toEqual([q]);
+    expect(missesToCarry(3, [], [q])).toEqual([]);
   });
 
   it('answers in the language, with the formal form for a time', () => {
