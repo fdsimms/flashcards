@@ -59,7 +59,7 @@ import type { ReaderPlayerHost } from '../useReaderPlayer';
 import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, TextButton } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { textSteps } from '../../reader/making';
-import { hairline, lift, radius, smooth, space, type, useTheme, readable } from '../theme';
+import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { PlayerBar } from './PlayerBar';
 import { ChipRow, RoundButton, Stat, ToggleRow } from './ReaderParts';
@@ -741,7 +741,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           ref={scroller}
           contentInsetAdjustmentBehavior="automatic"
           style={wordPanel ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
-          contentContainerStyle={{ ...readable, paddingBottom: space.l }}
+          // Room under the last control for the jump-to-line pill (ReaderJumpToLine), which floats over the bottom edge.
+          contentContainerStyle={{ ...readable, paddingBottom: space.l + space.m + MIN_TAP }}
           onLayout={(e) => {
             viewHeight.current = e.nativeEvent.layout.height;
             scroller.current?.measureInWindow((_x, y) => { viewTop.current = y; });
