@@ -705,6 +705,12 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
 
   // When the card came up, for the time Anki records against each answer.
   const shownAt = useRef(Date.now());
+  // The frame waiting to start the answer's sound (`reveal`), and the showing on screen now, so a sound that comes
+  // due after an answer or a new card isn't played over the next one.
+  const answerSound = useRef(0);
+  const showingNow = useRef(showing);
+  showingNow.current = showing;
+  useEffect(() => () => cancelAnimationFrame(answerSound.current), []);
   // One warning per session if answers can't be written into the Anki collection.
   const warnedAnki = useRef(false);
   useEffect(() => { shownAt.current = Date.now(); leftApp.current = false; }, [showing]);
@@ -1444,7 +1450,15 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
     // The answer's own side: held if the volume is too loud now, whatever the question's side did.
-    if (rendered) speak(autoplayFor(rendered, true, presetAutoplay && !holdSound));
+    // Started after the back has painted: setting up the player runs on the JS thread and held the flip up.
+    if (rendered) {
+      const what = autoplayFor(rendered, true, presetAutoplay && !holdSound);
+      const from = showing;
+      cancelAnimationFrame(answerSound.current);
+      answerSound.current = requestAnimationFrame(() => {
+        answerSound.current = requestAnimationFrame(() => { if (showingNow.current === from) speak(what); });
+      });
+    }
   };
   revealSkill.current = reveal;
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
