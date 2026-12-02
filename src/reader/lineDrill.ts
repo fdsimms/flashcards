@@ -1,44 +1,9 @@
-// Using a text's lines yourself, after reading it (docs/read-and-listen/architecture.md, Client, Use
-// the lines yourself): Say it back shows a line's English to say or type in the language, and Write
-// what you hear plays a line to type. Each is compared with the line (core/typedCompare.ts) and
-// marked Missed it or Got it by the reader; a missed line comes back at the end of the round. Built
-// from the text's own lines, English and audio, so it costs nothing, and nothing is logged or
-// graded. Pure, so it's tested; ReaderLineDrill.tsx shows it.
-import type { GlossLanguage, ReaderText, TextLine } from './api';
-import { choiceText } from './choices';
+// A round of lines asked one at a time (Sentences, src/ui/tools/SentencesTool.tsx): each is marked
+// Missed it or Got it by the learner, and a missed line comes back at the end of the round. Nothing
+// is logged or graded. Pure, so it's tested.
 
-export type LineDrillKind = 'say' | 'hear';
-
-/** A line asked has at least this many words, so it isn't a lone "Yes." */
-export const MIN_WORDS = 2;
 /** How many times a missed line comes back in one round. */
 export const MAX_RETURNS = 2;
-
-const wordy = (text: string) => /[\p{L}\p{N}]/u.test(text);
-
-/** A line's text as written, its words joined as the reader shows them. */
-export function lineText(line: TextLine): string {
-  return choiceText(line);
-}
-
-/**
- * Every way a line can be written back that counts as right: the line, and in Japanese the line in
- * kana too, each word read as the text reads it (its `translit`), so a line typed without
- * converting to kanji is checked against what it spells.
- */
-export function lineAnswers(line: TextLine, language: GlossLanguage): string[] {
-  const text = lineText(line);
-  if (language !== 'ja') return [text];
-  const reading = line.words.map((w) => w.translit || w.text).join('').trim();
-  return reading && reading !== text ? [text, reading] : [text];
-}
-
-/** The lines a round asks, in the text's order: ones with their English and enough words, and for Write what you hear, a recording. */
-export function drillLines(text: ReaderText, kind: LineDrillKind): number[] {
-  return text.lines.flatMap((line, i) => (
-    line.english.trim() && line.words.filter((w) => wordy(w.text)).length >= MIN_WORDS && (kind === 'say' || line.audio) ? [i] : []
-  ));
-}
 
 export interface LineRound {
   /** Lines to ask, in order; a missed one is added again at the end. */

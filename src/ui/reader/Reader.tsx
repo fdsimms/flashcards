@@ -36,8 +36,6 @@ import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ReadChoices } from './ReadChoices';
 import { CheckCard, ReaderCheck } from './ReaderCheck';
-import { LineDrillCard, ReadLineDrill } from './ReadLineDrill';
-import type { LineDrillKind } from '../../reader/lineDrill';
 import { usePhraseDrag } from './usePhraseDrag';
 import { ReadGrammarDial } from './ReadGrammarDial';
 import { ReadNewWordsDial } from './ReadNewWordsDial';
@@ -198,8 +196,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const [check, setCheck] = useState<CheckQuestion[]>([]);
   const [checkPicks, setCheckPicks] = useState<CheckPicks | null>(null);
   const [checking, setChecking] = useState(false);
-  // Say it back or Write what you hear (ReadLineDrill), in place of the end view while it runs.
-  const [drilling, setDrilling] = useState<LineDrillKind | null>(null);
   // Which way the screen is being left while the reading is logged, for that button's spinner.
   const [leaving, setLeaving] = useState<'next' | 'back' | null>(null);
   const [writing, setWriting] = useState(false);
@@ -307,7 +303,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setCheck([]);
     setCheckPicks(null);
     setChecking(false);
-    setDrilling(null);
     setWriting(false);
     setWriteStage(undefined);
     setLineEnglish([]);
@@ -991,7 +986,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         <ReaderJumpToLine line={current + 1} side={lineOff} dock={wordPanel ? SIDE_PANEL_WIDTH : 0} onPress={followCurrent} />
       ) : null}
 
-      {text && session && ended && checking && !drilling ? (
+      {text && session && ended && checking ? (
         <ReaderCheck
           api={api}
           text={text}
@@ -1004,24 +999,12 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         />
       ) : null}
 
-      {text && session && ended && drilling ? (
-        <ReadLineDrill
-          api={api}
-          text={text}
-          kind={drilling}
-          textStyle={readStyle(text, readingFont, textSize)}
-          explain={(line) => <LineExplanation api={api} textId={text.id} line={line} grammarChosen={grammarChosen} onGrammarChosen={chooseGrammar} onOpenGrammar={onOpenGrammar} />}
-          onDone={() => setDrilling(null)}
-        />
-      ) : null}
-
-      {text && session && ended && !checking && !drilling ? (
+      {text && session && ended && !checking ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l }}>
           <Reveal style={{ gap: space.m }}>
             {check.length ? (
               <CheckCard text={text} questions={check} picks={checkPicks} onStart={() => { setCheckPicks((prev) => prev ?? {}); setChecking(true); }} />
             ) : null}
-            <LineDrillCard text={text} onStart={(kind) => { player.pause(); setDrilling(kind); }} />
             <View style={{ flexDirection: 'row', gap: space.s }}>
               <Stat value={`${Math.round(text.coverage * 100)}%`} label="Words you know" />
               <Stat value={String(session.glossed.length)} label="Words looked up" />

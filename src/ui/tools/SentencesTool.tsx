@@ -33,7 +33,7 @@ const ROUND = 10;
  * what was written differs, Show asks first (`checksBeforeShowing`): Claude can check it before the
  * sentence gives the answer away, with hints and another try on the first check with mistakes
  * (`asksAnotherTry`). Check mine still asks after the sentence is shown. Missed it brings a sentence back
- * at the end of the round (the round is Read & Listen's line drill's, reader/lineDrill.ts). Results stay
+ * at the end of the round (the round is reader/lineDrill.ts). Results stay
  * here; nothing grades a card, and a word waiting for its review is never asked.
  */
 export function SentencesTool({ tool, repo, readerApi }: ToolScreenProps) {
