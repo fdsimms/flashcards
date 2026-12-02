@@ -87,6 +87,12 @@ write the answer or the issue number instead. A known bug never ships as a line 
 that changes what a screen looks like or how it moves says `Mock: <shown and picked>` or
 `Mock: skipped, <why it's too small to need one>`.
 
+**A step left for the owner gets a dundundun task.** A tool to run once (`mark_irregular_forms` over notes
+already there), a server step (a new `.env` setting) or a rebuild (`npm run ios:device`) is forgotten as a
+line in a PR or a chat. Create it with the `dundundun` MCP's `create_task` (then `confirm_change`), due
+today in Reminders: the action as its title, and in its notes what to run, why, and what it waits for (the
+merge, the deploy). Say in the PR you made it; without the MCP, ask the owner.
+
 **Batch pushes.** Each push reruns CI, and Actions minutes are a fixed allowance. When several
 review comments or failures land together, fix them all locally, run the loop, and push once. Push
 and wait only when the next fix depends on seeing this one's CI result.
@@ -239,7 +245,7 @@ A few of those rules apply far from their own folder, so they're repeated here:
   motion, gestures and native controls included, and say in the PR that you did.
 - **A merge to `main` that touches `server/` deploys itself** (`server/update.sh`, on a timer, within
   about 15 minutes), rebuilding and restarting whichever of sync, the MCP and Read & Listen changed. A server change must work with nothing done by
-  hand on the server; if one truly needs a step there (a new `.env` setting), the PR says so plainly.
+  hand on the server; if one truly needs a step there (a new `.env` setting), the PR says so plainly and makes it a dundundun task (PR workflow).
 
 ## Architecture and the rules that come with it
 
