@@ -4,7 +4,7 @@ import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
 import { goalTurnedOff, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, withoutGateUnderGoal, type GoalResult } from '../../src/core/dailyGoal';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Answer } from '../../src/core/stats';
-import { budgetCandidates, budgetKey, budgetLoads, budgetTunedToday, BUDGET_WEIGHTS, hasGoal, inBudget, levelOf, parseBudgetMinutes, tuneBudget, MAX_BUDGET_MINUTES, type BudgetInput, type TimeBudget } from '../../src/core/timeBudget';
+import { budgetCandidates, budgetCardLoads, budgetKey, budgetLoads, budgetTunedToday, BUDGET_WEIGHTS, hasGoal, inBudget, levelOf, parseBudgetMinutes, tuneBudget, MAX_BUDGET_MINUTES, type BudgetInput, type TimeBudget } from '../../src/core/timeBudget';
 import type { Card, DeckSettings, Note } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
 
@@ -134,6 +134,9 @@ describe('the budget as settings and keys', () => {
   it('adds each deck’s days up for the budget’s own chart', () => {
     expect(budgetLoads([tuned({ loads: [10, 12.5] }), tuned({ loads: [20, 7.5] })])).toEqual([30, 20]);
     expect(budgetLoads([])).toEqual([]);
+    expect(budgetCardLoads([tuned({ cardLoads: [10, 12] }), tuned({ cardLoads: [20, 7] })])).toEqual([30, 19]);
+    // One tuning saved before card counts leaves the total unknown rather than short.
+    expect(budgetCardLoads([tuned({ cardLoads: [10] }), tuned()])).toBeUndefined();
   });
 
   it('counts a deck in the budget as having a goal, which a gate can’t be set beside', () => {

@@ -152,11 +152,14 @@ export function Outcome({ result }: { result: GoalResult }) {
   const minutes = result.unit === 'minutes';
   const average = Math.round(result.loads.reduce((n, v) => n + v, 0) / Math.max(1, result.loads.length));
   const worst = Math.round(Math.max(...result.loads));
+  // A minutes goal also says how many cards that is, since minutes alone don't say how big a session is.
+  const cardsAverage = minutes && result.cardLoads?.length ? Math.round(result.cardLoads.reduce((n, v) => n + v, 0) / result.cardLoads.length) : undefined;
   return (
     <View style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.s }}>
         <Figure value={result.newToday} label="new today" color={c.countNew} />
         <Figure value={average} label={minutes ? 'minutes a day expected' : 'cards a day expected'} color={c.countDue} approximate />
+        {cardsAverage !== undefined ? <Figure value={cardsAverage} label="cards a day expected" color={c.countDue} approximate /> : null}
       </View>
       {result.over ? (
         <Text style={{ ...type.subhead, color: c.warningInk, backgroundColor: c.warningFill, borderRadius: radius.m, padding: space.m, overflow: 'hidden' }}>
@@ -167,7 +170,7 @@ export function Outcome({ result }: { result: GoalResult }) {
       ) : null}
       <Bars
         bars={result.loads.map((value) => ({ value }))}
-        describe={(d, i) => [i === 0 ? 'Today' : `In ${plural(i, 'day', 'days')}`, minutes ? `about ${plural(Math.round(d.value), 'minute', 'minutes')}` : `about ${plural(d.value, 'card', 'cards')}`]}
+        describe={(d, i) => [i === 0 ? 'Today' : `In ${plural(i, 'day', 'days')}`, minutes ? `about ${plural(Math.round(d.value), 'minute', 'minutes')}${result.cardLoads?.[i] !== undefined ? `, ${plural(result.cardLoads[i], 'card', 'cards')}` : ''}` : `about ${plural(d.value, 'card', 'cards')}`]}
         first="Today"
         last={`In ${GOAL_DAYS - 1} days`}
         goal={result.goal}
