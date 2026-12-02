@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from 'react';
+import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
+import { skillSettingsIn } from '../anki/skillSettings';
+import { SKILL_LEARNED_TAG } from '../core/skillTag';
+import type { Card, Note, ReviewLogEntry } from '../core/types';
+import { reviewWrites } from '../core/writeQueue';
+import type { AnkiLink } from '../db/ankiLink';
+import type { Repo } from '../db/repo';
+import { languageOfDeck, SKILL_NOTE_TYPE, verbsIn } from '../tools/skills';
+import { learnedCandidates, planVerbCards, verbCardDraft } from '../tools/verbCards';
+
+/**
+ * Verb cards (src/tools/verbCards.ts), once when a review session's cards are first loaded, behind any answer being
+ * written: adds the ones a deck with automatic skill cards and Tenses on wants (a verb missed on an irregular form, or a
+ * first-tier verb with irregular forms), releases the waiting ones a couple a day, and sets aside the ones done with
+ * (`skill::learned`, suspended). Notes go through `saveNote` and suspension through `setCardStates`, so Anki and sync
+ * carry them. `onSaved` gets the cards and notes as written, new ones included, for the open session to take them in.
+ * Returns the language decks that add verb cards on their own (skill cards on, automatic, Tenses on), so a tense card's
+ * miss can say its verb gets a card.
+ */
+export function useVerbCards(
+  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings'> & Pick<Repo, 'listPractice' | 'listReviews'>,
+  cards: Card[] | null, notes: Map<string, Note>, dayStartsAtHour: number,
+  onSaved: (cards: Card[], notes: Note[]) => void,
+) {
+  const saved = useRef(onSaved);
+  saved.current = onSaved;
+  const done = useRef(false);
+  const [autoDecks, setAutoDecks] = useState<(deck: string) => boolean>(() => () => false);
+  useEffect(() => {
+    if (done.current || !cards || !notes.size) return;
+    done.current = true;
+    void (async () => {
+      let settings;
+      try { settings = await repo.ankiSkillSettings(); } catch { return; }
+      const s = settings;
+      setAutoDecks(() => (deck: string) => { const x = skillSettingsIn(deck, s); return x.on && x.auto && !x.off.includes('tenses'); });
+      const practice = await repo.listPractice();
+      // The review log only for verb cards that could be learned by now, so most sessions read none of it.
+      const candidates = new Set(learnedCandidates(notes, cards));
+      const logs = new Map<string, Pick<ReviewLogEntry, 'rating' | 'reviewedAt'>[]>();
+      if (candidates.size) {
+        const since = new Date();
+        since.setFullYear(since.getFullYear() - 2);
+        for (const r of await repo.listReviews(since)) if (candidates.has(r.cardId)) logs.set(r.cardId, [...(logs.get(r.cardId) ?? []), r]);
+      }
+      const now = new Date();
+      const plan = planVerbCards({
+        notes, cards, practice, now, dayStartsAtHour,
+        settingsOf: (deck) => skillSettingsIn(deck, settings),
+        logOf: (id) => logs.get(id) ?? [],
+        verbsIn: verbsIn(notes.values(), cards),
+        languageOf: (deck) => languageOfDeck(deck)?.language,
+      });
+      if (!plan.add.length && !plan.release.length && !plan.learned.length) return;
+      reviewWrites.add(async () => {
+        const written = new Map<string, Card>();
+        const savedNotes: Note[] = [];
+        try {
+          const basic = (await repo.listNoteTypes()).get(SKILL_NOTE_TYPE);
+          const added = new Set<string>();
+          if (basic) {
+            for (const a of plan.add) {
+              const d = verbCardDraft(a.language, languageOfDeck(a.skillsDeck)?.name ?? a.language, a.verb);
+              const fields = { ...Object.fromEntries(basic.fields.map((f) => [f, ''])), ...d.fields };
+              try {
+                const note = await saveNote(repo, { deck: a.skillsDeck, model: SKILL_NOTE_TYPE, fields, tags: d.tags }, now);
+                savedNotes.push(note);
+                added.add(note.id);
+              } catch {
+                // Refused (another phone added the same card first): the next pass sees it.
+              }
+            }
+          }
+          const all = added.size ? await repo.listCards() : cards;
+          const fresh = all.filter((c) => added.has(c.noteId));
+          if (fresh.length) for (const c of (await setCardStates(repo, fresh, (s) => ({ ...s, suspended: true }), now, dayStartsAtHour)).cards) written.set(c.id, c);
+          for (const l of plan.learned) {
+            const n = notes.get(l.noteId);
+            if (n && !n.tags.includes(SKILL_LEARNED_TAG)) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: n.fields, tags: [...n.tags, SKILL_LEARNED_TAG] }, now));
+          }
+          const learnedCards = cards.filter((c) => plan.learned.some((l) => l.cardIds.includes(c.id)) && !c.suspended);
+          if (learnedCards.length) for (const c of (await setCardStates(repo, learnedCards, (s) => ({ ...s, suspended: true }), now, dayStartsAtHour)).cards) written.set(c.id, c);
+          const release = cards.filter((c) => plan.release.includes(c.id));
+          if (release.length) for (const c of (await setCardStates(repo, release, (s) => ({ ...s, suspended: false }), now, dayStartsAtHour)).cards) written.set(c.id, c);
+        } finally {
+          if (written.size || savedNotes.length) saved.current([...written.values()], savedNotes);
+        }
+      }).catch(() => undefined); // Nothing to show: what didn't happen is worked out again at the next session.
+    })().catch(() => undefined);
+  }, [repo, cards, notes, dayStartsAtHour]);
+  return autoDecks;
+}

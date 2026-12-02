@@ -7,7 +7,7 @@ import { setDueDates } from '../anki/rescheduleService';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
-import { coverable, drillCapped, drillOfTags, fillersIn, holdable, knownIn, missingByCard, releasable, uncoverable } from '../tools/skills';
+import { coverable, drillCapped, drillOfTags, fillersIn, verbsIn, holdable, knownIn, missingByCard, releasable, uncoverable } from '../tools/skills';
 
 /**
  * Releases a skill card's next drill step (src/tools/skills.ts) once the step before has settled:
@@ -36,7 +36,7 @@ export function useSkillRelease(
       // Without the pause switches nothing is released: a paused deck's cards must stay as they are.
       let settings;
       try { settings = await repo.ankiSkillSettings(); } catch { return; }
-      const missing = missingByCard(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards));
+      const missing = missingByCard(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards), verbsIn(notes.values(), cards));
       const skill = cards.flatMap((card) => {
         const note = notes.get(card.noteId);
         const drill = note && drillOfTags(note.tags);

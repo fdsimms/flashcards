@@ -5,6 +5,7 @@ import {
   DIGIT_WORDS, groupWords, knownDays, knownMonths, MIN_MONTHS, MIN_ORDINALS, MONTH_MEANINGS, MONTH_WORDS, ORDINAL_DAY_WORDS, SKILL_WORD_NOTE_TYPE, stepNeeds, stillNeeded, WEEKDAY_MEANINGS, WEEKDAY_WORDS, WORD_SETS, wordDrafts,
 } from '../../src/tools/skillWords';
 import { weekdayOf } from '../../src/tools/date';
+import { nichiWord } from '../../src/tools/japanese/numbers';
 import { DATE_SAYERS } from '../../src/tools/tools';
 
 const LANGUAGES = Object.keys(DATE_SAYERS) as Language[];
@@ -84,8 +85,8 @@ function answersOf(step: DrillStep, language: Language): string {
 
 describe('the words every drill step waits for', () => {
   const steps = DRILL_STEPS.flatMap((step) => (Object.keys(DATE_SAYERS) as Language[]).filter((l) => hasDrills(step.group, l)).map((l) => [step, l] as const))
-    // A frames step, and a grammar point's, waits for the learner's own tagged words, which no drill says by name.
-    .filter(([step]) => step.group !== 'frames' && step.group !== 'grammar');
+    // A frames step, a grammar point's and a tense's wait for the learner's own words, which no drill says by name.
+    .filter(([step]) => step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'tenses');
 
   it('are said in that step\'s answers, in every language (so no step waits for a word it never says)', { timeout: 60_000 }, () => {
     let checked = 0;
@@ -168,6 +169,17 @@ describe('writing the words as notes', () => {
     expect(drafts[12].fields).toMatchObject({ Entry: 'søndag', Meaning: 'Sunday' });
     expect(SKILL_WORD_NOTE_TYPE).toBe('Omnilanguage');
     expect(wordDrafts('en', ['dates'])).toEqual([]);
+  });
+
+  it("writes a Japanese special day's reading, the one the drills say, so it isn't guessed from the kanji (二十日 is はつか)", () => {
+    const days = wordDrafts('ja', ['dates']).filter((d) => d.fields.Meaning.endsWith('of the month'));
+    expect(days).toHaveLength(13);
+    for (const d of days) {
+      const [written, reading] = nichiWord(Number(Object.entries({ 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十四: 14, 二十: 20, 二十四: 24 }).find(([k]) => `${k}日` === d.fields.Entry)![1]));
+      expect(d.fields.Entry).toBe(written);
+      expect(d.fields.KanaReading).toBe(reading);
+    }
+    expect(wordDrafts('nb', ['dates'])[0].fields).not.toHaveProperty('KanaReading');
   });
 
   it('writes a word two skills need once, with the part of speech it has', () => {

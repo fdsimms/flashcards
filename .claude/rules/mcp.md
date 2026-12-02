@@ -74,6 +74,9 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   (`frame_groups` skips it, after counting its title as taken, as the app does). The points and each language's `form` labels
   are in frames_catalog.json (`points`, `formLabels`), and `test_frames.py` holds the labels to the forms tables.
   A language given verb tables in `forms.py` (`TABLES`) gets its lines in the app's `FORM_LABELS` too, or a pattern can't ask for them.
+  A verb's irregular forms are marked in its Forms field (`<span class="irregular">`, `irregular.py`), learned by analogy from
+  UniMorph's file rather than listed by hand (Japanese excepted), so the app's verb cards know which forms to ask; `fill_forms`
+  marks what it fills, and `mark_irregular_forms` marks fields filled before. The mark is HTML so an older app reads past it.
   A group added to a language's table reaches the verbs already filled (`lacks_groups`: the field must still hold most of its table), added after their lines and never in place of one.
   The frame tools never add a frame's card: Add now does, or `skills.py`'s hourly job for a deck with automatic adding on.
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id

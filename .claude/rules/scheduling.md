@@ -125,6 +125,15 @@ its word as written asks one sentence** (`drillQuestions`) and is answered like 
 before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 
+**Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
+tense card (one per tense, a ladder by `after`) asks `TENSE_QUESTIONS` forms of the learner's settled verbs, missed forms
+first and always one regular one, and waits for `TENSE_MIN_VERBS` verbs with the tense filled in (`tenseMissing`); it keeps
+the weekly cap. A verb card (`skill::verb::<note id>`, not a drill step) asks its verb's irregular forms (marked
+`<span class="irregular">` in Forms by the MCP) in the tenses its language's tense cards have reached, has no cap, and is
+added and released by `useVerbCards` (`planVerbCards`): only in a deck with automatic skill cards and Tenses on, at most
+`VERB_CARDS_A_DAY` waiting or started a day, and set aside as `skill::learned` once done (`verbLearned`). Each typed answer
+is written as a `PracticeRecord`; the outlined rating is `tenseRating` (an accent slip is Hard), and only the tap rates.
+
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its
 subdecks, and never more in a day than the gated deck's own daily new limit (`gateBudget`, so
@@ -221,6 +230,15 @@ the queue, through `held`, until the note's forward card is a review scheduled `
 Each deck sets the wait for reverse cards (`reverseWaitDays`, default 7, the progress gate's line) and for listening cards
 (`audioWaitDays`, default 3, since hearing a word is recognition) on Deck options, inherited by subdecks (`waitSettings`);
 0 turns a wait off. Nothing is written, so Anki still offers the card, and Deck counts says how many wait (`waitingForWord`).
+**A word in a series waits for the one before it** (`heldSeriesCards`, `src/core/seriesHold.ts`): months, the days of the week (Monday first),
+the numbers (one to ten, the teens, the tens, a hundred, the hundreds, a thousand) and the ordinals are learned in their own order,
+since frequency tiers and new-card positions order them by how common each word is ("eighty" and "eight hundred" came before "seventy").
+The series are the skills' own word tables (`WORD_SETS` labels in `src/tools/skillWords.ts`), so there is one list of what comes
+after what. A new card of a word with nothing started is held while an earlier word of its series is still unstarted in the same
+top-level deck and language, which leaves the earliest one in, and the next the moment it's answered (`holdsAfter` in `ReviewForms`).
+A word not in the deck, suspended, retired or with no forward card never blocks, so suspending a word skips it. It enters through
+`held` like the other holds, in `loadHeld` and Review alike, and Deck counts shows what waits (`waitingForSeries`). It has no setting.
+
 **Once released, a word's new reverse and listening cards are gathered first** (`releasedReverseCards`, `RELEASED_FIRST_PERCENT`
 in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
 half of the day's new room, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits

@@ -265,7 +265,7 @@ const THAI_TWO = 'สอง';
  * counts itself (ครั้ง, วัน, ชั่วโมง) leaves the noun off, since "สองครั้ง" is the phrase and
  * "ครั้งสองครั้ง" is not.
  */
-/** The line under a counter's front: which kind of word the card asks for. */
+/** The line under a counter's front, on both the forward and the reverse card: which kind of word the card asks for. */
 export const COUNTER_CUE = 'Counter word';
 
 export function countedExample(entry: string, counter: string): string {
@@ -420,6 +420,8 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
       pushIf(front, asked, undefined, undefined, SHOW_MEANING, genderCue);
     } else pushIf(front, asked, undefined, true, undefined, genderCue);
     pushIf(front, maskWord(t(note, 'Sense'), entry), undefined, undefined, undefined, { role: 'sense' });
+    // "year" could be asked as とし or as the counter 年; the answer is a counter only if the front says so.
+    if (t(note, 'PartOfSpeech').toLowerCase() === 'classifier') pushIf(front, COUNTER_CUE, undefined, undefined, undefined, { role: 'sense' });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.
     pushIf(front, wanted ?? '', undefined, undefined, undefined, { role: 'wanted' });
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);

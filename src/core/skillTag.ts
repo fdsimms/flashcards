@@ -73,13 +73,16 @@ export function answerParams(params: DeckParams | undefined, note: Pick<Note, 't
  */
 export const SKILL_STOPPED_TAG = `${SKILL_TAG}::stopped`;
 export const SKILL_COVERED_TAG = `${SKILL_TAG}::covered`;
+/** A verb card (src/tools/verbCards.ts) whose verb's irregular forms are known well: set aside like a covered step. */
+export const SKILL_LEARNED_TAG = `${SKILL_TAG}::learned`;
 
-export type SetAside = 'stopped' | 'covered';
+export type SetAside = 'stopped' | 'covered' | 'learned';
 
 /** Why a skill note's step is set aside, or undefined when it isn't. Stopped wins: it's the learner's own choice. */
 export function setAsideOf(tags: readonly string[]): SetAside | undefined {
   if (tags.includes(SKILL_STOPPED_TAG)) return 'stopped';
   if (tags.includes(SKILL_COVERED_TAG)) return 'covered';
+  if (tags.includes(SKILL_LEARNED_TAG)) return 'learned';
   return undefined;
 }
 

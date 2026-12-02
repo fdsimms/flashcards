@@ -73,6 +73,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from .collection import CollectionManager
+from .irregular import Analogy, japanese_irregular, marked_lines
 from .reader import ReaderClient
 
 log = logging.getLogger(__name__)
@@ -143,6 +144,14 @@ GERMAN_PERSONS = [("ich", "1;SG"), ("du", "2;SG"), ("er", "3;SG"), ("wir", "1;PL
 GREEK_PERSONS = [("εγώ", "1;SG"), ("εσύ", "2;SG"), ("αυτός", "3;SG"), ("εμείς", "1;PL"), ("εσείς", "2;PL"), ("αυτοί", "3;PL")]
 # A verb's past participle, the form its perfect is made with (j'ai parlé, jeg har spist, ich habe gesagt): one line, under "perfect".
 PERFECT = Table("perfect", (Row.of("participle", "V.PTCP;PST"),))
+# The command to one person (¡ven!, geh!, idź!): one line, under "imperative". Greek has none, as UniMorph doesn't say
+# which of its two imperatives a form is (λέγε, πες). A reflexive's line is given its pronoun by its lookup's transform,
+# which is told it's this row by `IMPERATIVE` (`form_lines`).
+IMPERATIVE = "imperative"
+
+
+def _imperative(label: str, features: str) -> Table:
+    return Table(IMPERATIVE, (Row.of(label, f"V;{features}"),))
 
 
 Forms = list[tuple[str, frozenset[str]]]  # a word's forms as UniMorph has them: (form, features)
@@ -158,11 +167,15 @@ def _kaikki_person(tags: set[str]) -> set[str] | None:
 
 
 def _kaikki_french(forms: list[tuple[str, set[str]]]) -> Forms:
-    """A French verb's kaikki table as UniMorph's forms: the five tenses the table has, and the past participle."""
+    """A French verb's kaikki table as UniMorph's forms: the five tenses the table has, the past participle and the command to tu."""
     out: Forms = []
     for form, all_tags in forms:
         tags = all_tags - {"reflexive"}  # se souvenir's page gives its forms with their pronoun (me souviens)
-        if "multiword-construction" in tags or "historic" in tags or "imperative" in tags:
+        if "multiword-construction" in tags or "historic" in tags:
+            continue
+        if "imperative" in tags:
+            if tags == {"imperative", "second-person", "singular"}:
+                out.append((form, frozenset({"V", "POS", "IMP", "2", "SG"})))
             continue
         if tags == {"participle", "past"}:
             out.append((form, frozenset({"V.PTCP", "PST"})))
@@ -184,10 +197,14 @@ def _kaikki_french(forms: list[tuple[str, set[str]]]) -> Forms:
 
 
 def _kaikki_german(forms: list[tuple[str, set[str]]]) -> Forms:
-    """A German verb's kaikki table as UniMorph's forms, in main-clause order (frage nach, not nachfrage)."""
+    """A German verb's kaikki table as UniMorph's forms, in main-clause order (frage nach, not nachfrage), with the command to du."""
     out: Forms = []
     for form, tags in forms:
-        if "multiword-construction" in tags or "subordinate-clause" in tags or "imperative" in tags:
+        if "multiword-construction" in tags or "subordinate-clause" in tags:
+            continue
+        if "imperative" in tags:
+            if tags == {"imperative", "second-person", "singular"}:
+                out.append((form, frozenset({"V", "IMP", "SG", "2"})))
             continue
         if tags == {"participle", "past"}:
             out.append((form, frozenset({"V.PTCP", "PST"})))
@@ -203,16 +220,19 @@ def _kaikki_german(forms: list[tuple[str, set[str]]]) -> Forms:
 
 
 def _kaikki_norwegian(forms: list[tuple[str, set[str]]]) -> Forms:
-    """A Norwegian verb's kaikki forms as UniMorph's: one present, its pasts and its past participles."""
+    """A Norwegian verb's kaikki forms as UniMorph's: one present, its pasts, its past participles and its imperative."""
     features = {frozenset({"present"}): frozenset({"V", "IND", "PRS"}), frozenset({"past"}): frozenset({"V", "IND", "PST"}),
-                frozenset({"participle", "past"}): frozenset({"V.PTCP", "PST"})}
+                frozenset({"participle", "past"}): frozenset({"V.PTCP", "PST"}), frozenset({"imperative"}): frozenset({"V", "IMP"})}
     return [(form, features[frozenset(tags)]) for form, tags in forms if frozenset(tags) in features]
 
 
 def _kaikki_spanish(forms: list[tuple[str, set[str]]]) -> Forms:
-    """A Spanish verb's kaikki table as UniMorph's forms: the six tenses the table has, the participle and the gerund."""
+    """A Spanish verb's kaikki table as UniMorph's forms: the six tenses the table has, the participle, the gerund and the command to tú."""
     out: Forms = []
     for form, tags in forms:
+        if tags == {"imperative", "informal", "second-person", "singular"}:
+            out.append((form, frozenset({"V", "POS", "IMP", "2", "SG", "INFM"})))
+            continue
         if tags & {"combined-form", "imperative", "vos-form", "imperfect-se", "multiword-construction"}:
             continue
         if tags == {"masculine", "participle", "past", "singular"}:
@@ -255,6 +275,10 @@ def _kaikki_polish(forms: list[tuple[str, set[str]]]) -> Forms:
     out: Forms = []
     seen: dict[tuple[str, ...], int] = {}
     for form, tags in forms:
+        # The command to ty is the singular one with no person and no niech (miej, not niech mam).
+        if tags == {"imperative", "singular"} and not form.startswith("niech ") and not any("IMP" in feats for _, feats in out):
+            out.append((form, frozenset({"V", "IMP", "2", "SG"})))
+            continue
         if tags & {"impersonal", "conditional", "imperative", "future", "infinitive", "participle", "neuter"} or form.startswith("-"):
             continue
         if "present" in tags:
@@ -289,6 +313,9 @@ def _kaikki_russian(forms: list[tuple[str, set[str]]]) -> Forms:
     """
     out: Forms = []
     for form, tags in forms:
+        if tags == {"imperative", "second-person", "singular"} and form != "-":
+            out.append((form.replace(STRESS_MARK, ""), frozenset({"V", "IMP", "2", "SG"})))
+            continue
         if tags & {"dated", "imperative", "participle", "infinitive"} or form == "-":
             continue
         form = form.replace(STRESS_MARK, "")
@@ -369,8 +396,10 @@ def _spanish_lookups(word: str) -> list[tuple[str, Transform]]:
     """esperar as it is; a reflexive (vengarse) also as its base verb, with the pronoun put back."""
     out: list[tuple[str, Transform]] = [(word, _same)]
     if word.endswith("se") and len(word) > 4:
-        # A line with no person (the participle, the gerund) is the base verb's as it is.
-        out.append((word[:-2], lambda label, form: f"{SPANISH_PRONOUNS[label]} {form}" if label in SPANISH_PRONOUNS else form))
+        # A line with no person (the participle, the gerund) is the base verb's as it is. A command takes its pronoun on
+        # the end with an accent moved (véngate), which isn't worked out here, so a reflexive has no imperative line.
+        out.append((word[:-2], lambda label, form: "" if label.startswith(f"{IMPERATIVE}:")
+                    else f"{SPANISH_PRONOUNS[label]} {form}" if label in SPANISH_PRONOUNS else form))
     return out
 
 
@@ -396,6 +425,9 @@ def _french_reflexive(verb: str, en: bool) -> Transform:
     for souvenir gives "me souviens") and a line with no person (the participle) are left as they are.
     """
     def put(label: str, form: str) -> str:
+        if label.startswith(f"{IMPERATIVE}:"):
+            # A command takes its pronoun after it (souviens-toi); va-t'en's shape isn't worked out, so an en verb has none.
+            return "" if en else f"{form}-toi"
         pronoun = FRENCH_PRONOUNS.get(label)
         if pronoun is None or re.match(r"(?:me|te|se|nous|vous) |[mts]'", form):
             return form
@@ -434,6 +466,7 @@ def _german_lookups(word: str) -> list[tuple[str, Transform]]:
         dative = {"ich": "mir", "du": "dir"} if verb in GERMAN_DATIVE_REFLEXIVES else {}
 
         def put(label: str, form: str) -> str:
+            label = label.removeprefix(f"{IMPERATIVE}:")  # a command takes its pronoun as du does: erinnere dich
             pronoun = dative.get(label) or GERMAN_REFLEXIVE.get(label)
             if pronoun is None:
                 return form
@@ -483,6 +516,8 @@ class Language:
     kaikki_passive: Callable[[list[tuple[str, set[str]]]], Forms] | None = None
     # Which of several forms that fit a row equally is written, in file order: the first, unless the language says otherwise.
     prefer: Callable[[list[str]], str] = _first
+    # Whether a verb's prefix comes off and goes after it (stehe auf), which the irregular forms' analogy undoes (irregular.py).
+    separable: bool = False
 
     def lemma(self, entry: str) -> str:
         """The verb an Entry names: without a bracketed note or a trailing preposition."""
@@ -505,6 +540,7 @@ TABLES: dict[str, Language] = {
         # The participle as haber takes it (he comido), and the gerund estar takes (estoy comiendo).
         Table("perfect", (Row.of("participle", "V.PTCP;PST;MASC;SG"),)),
         Table("progressive", (Row.of("gerund", "V.CVB;PRS"),)),
+        _imperative("tú", "POS;IMP;2;SG;INFM"),
     )),
     "polish": Language("pol", lookups=_polish_lookups, tables=(
         _persons("present", "PRS", SLAVIC_PERSONS_PL),
@@ -513,6 +549,7 @@ TABLES: dict[str, Language] = {
             Row.of("on", "V;PST;3;SG;MASC"), Row.of("ona", "V;PST;3;SG;FEM"),
             Row.of("oni", "V;PST;3;PL;MASC;HUM"), Row.of("one", "V;PST;3;PL"),
         )),
+        _imperative("ty", "IMP;2;SG"),
     ), noun_tables=_cases(POLISH_CASES),
         determiners=frozenset({"ten", "ta", "to", "te", "ci"}), plural_determiners=frozenset({"te", "ci"}), kaikki="Polish",
         kaikki_verbs=("Polish", _kaikki_polish)),
@@ -522,6 +559,7 @@ TABLES: dict[str, Language] = {
             Row.of("он", "V;PST;SG;MASC"), Row.of("она", "V;PST;SG;FEM"), Row.of("оно", "V;PST;SG;NEUT"), Row.of("они", "V;PST;PL"),
         )),
         _persons("future", "FUT", SLAVIC_PERSONS_RU),
+        _imperative("ты", "IMP;2;SG"),
     ), noun_tables=_cases(RUSSIAN_CASES), kaikki="Russian", kaikki_unstress=True, kaikki_verbs=("Russian", _kaikki_russian)),
     # A separable verb's forms come as UniMorph has them (umbringen: bringe um). A reflexive (sich erinnern) is looked up
     # without its sich (`_german_lookups`).
@@ -532,8 +570,9 @@ TABLES: dict[str, Language] = {
         _persons("past", "IND;PST", GERMAN_PERSONS),
         _persons("subjunctive II", "SBJV;PST", GERMAN_PERSONS),
         PERFECT,
+        _imperative("du", "IMP;SG;2"),
     ), noun_tables=_cases(GERMAN_CASES), determiners=frozenset({"der", "die", "das"}), kaikki="German",
-        kaikki_verbs=("German", _kaikki_german)),
+        kaikki_verbs=("German", _kaikki_german), separable=True),
     # The past is the aorist (έγραψα), and the future and subjunctive are the ones made from its stem (θα γράψω, να γράψω),
     # written with their θα and να as UniMorph has them. UniMorph has about a thousand Greek verbs.
     "greek": Language("ell", tables=(
@@ -554,12 +593,14 @@ TABLES: dict[str, Language] = {
         _persons("conditional", "COND", FRENCH_PERSONS),
         _persons("subjunctive", "SBJV;PRS", FRENCH_PERSONS),
         PERFECT,
+        _imperative("tu", "POS;IMP;2;SG"),
     ), kaikki_verbs=("French", _kaikki_french)),
     # A Norwegian verb has one form for every person, so each tense is one line, under jeg.
     "norwegian": Language("nob", lookups=_norwegian_lookups, prefer=_norwegian_prefer, tables=(
         Table("present", (Row.of("jeg", "V;IND;PRS"),)),
         Table("past", (Row.of("jeg", "V;IND;PST"),)),
         PERFECT,
+        _imperative("du", "IMP"),
     ), kaikki_verbs=("Norwegian Bokmål", _kaikki_norwegian)),
 }
 # Japanese verbs are conjugated by Read & Listen's server, not read from UniMorph (`japanese_lines`).
@@ -592,7 +633,10 @@ def form_lines(language: Language, forms: list[tuple[str, frozenset[str]]], tran
                 continue
             fewest = min(n for n, _ in matches)
             form = language.prefer([form for n, form in matches if n == fewest])
-            lines.append(f"{table.group} · {row.label}: {transform(row.label, form)}")
+            # A reflexive's transform puts a command's pronoun where a command takes it, or gives nothing when it can't.
+            shown = transform(f"{IMPERATIVE}:{row.label}" if table.group == IMPERATIVE else row.label, form)
+            if shown:
+                lines.append(f"{table.group} · {row.label}: {shown}")
     return lines
 
 
@@ -658,6 +702,8 @@ class UniMorph:
 
     folder: Path
     fetch: Callable[[str, Path], None] = field(default=lambda url, dest: _download(url, dest))
+    # Each language's analogy for its irregular forms, learned once from its file (`analogy`).
+    _analogies: dict[str, Analogy] = field(default_factory=dict)
 
     def path(self, code: str) -> Path:
         p = self.folder / code
@@ -680,6 +726,13 @@ class UniMorph:
             if lemma in wanted and pos in features:
                 out.setdefault(lemma, []).append((form, features))
         return out
+
+    def analogy(self, language: Language) -> Analogy:
+        """What's regular for each of a language's verb lines (irregular.py), learned from its whole file the first time it's asked for."""
+        if language.code not in self._analogies:
+            rows = [(f"{t.group} · {r.label}", r.features) for t in language.tables for r in t.rows]
+            self._analogies[language.code] = Analogy.build(rows, self._lines(language.code), language.prefer, language.separable)
+        return self._analogies[language.code]
 
     def plurals_of(self, code: str, words: Iterable[str]) -> dict[str, str]:
         """The noun each word is the nominative plural of (buty: but), for the words the file has as one."""
@@ -1002,6 +1055,11 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
             pages = unimorph.kaikki_verbs(language, {lemma for c in lacking for lemma in lemmas_for(language, c.word)})
             for c in lacking:
                 lines[c.note_id] = added_lines(language, c.word, pages, c.have) if c.have else lines_for(language, c.word, pages)
+        # A verb's irregular forms are marked, for Franki's verb cards (irregular.py).
+        if verbs:
+            analogy = unimorph.analogy(language)
+            for c in verbs:
+                lines[c.note_id] = mark_verb(language, analogy, c.word, lines[c.note_id])
         # Nouns UniMorph lacks, from kaikki.org: a plural Entry as the word itself (drzwi's page is its plural).
         missing = [c for c in cs if c.pos == NOUN and not lines[c.note_id]]
         if missing and language.kaikki:
@@ -1015,6 +1073,17 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
                 # A filled verb UniMorph has nothing more for is not "not found": it has its forms.
                 not_found.append(c.word)
     return cut(FillPlan(filled, not_found, survey_.unsupported, 0), limit)
+
+
+def base_lemma(language: Language, entry: str) -> str:
+    """The verb an Entry's forms are compared with: its last lookup, the base verb of a reflexive (vengar for vengarse)."""
+    return lemmas_for(language, entry)[-1]
+
+
+def mark_verb(language: Language, analogy: Analogy, entry: str, lines: list[str]) -> list[str]:
+    """A verb's Forms lines with its irregular forms marked (irregular.py)."""
+    lemma = base_lemma(language, entry)
+    return marked_lines(lines, lambda key, answer: analogy.irregular(key, lemma, answer))
 
 
 def cut(fill_: FillPlan, limit: int | None) -> FillPlan:
@@ -1054,6 +1123,72 @@ def apply(col: Collection, fill: FillPlan) -> int:
     return len(notes)
 
 
+# ---- marking the irregular forms of verbs filled before marks existed ----
+
+
+@dataclass
+class Marking:
+    note_id: int
+    word: str
+    # The field as it was read, so a field changed meanwhile isn't written over.
+    before: str
+    after: str
+    # The lines newly marked, by key ("preterite · yo").
+    marked: list[str]
+
+
+def mark_survey(col: Collection, query: str = "") -> list[tuple[int, str, str, str]]:
+    """Omnilanguage verbs with a filled Forms field in a language whose forms are marked: (note id, Entry, language, field)."""
+    nt = col.models.by_name(NOTE_TYPE)
+    if nt is None or FIELD not in col.models.field_names(nt):
+        raise MissingField()
+    search = f'"note:{NOTE_TYPE}" -"{FIELD}:" (PartOfSpeech:verb OR tag:verb)'
+    if query.strip():
+        search += f" ({query})"
+    out = []
+    for nid in col.find_notes(search):
+        note = col.get_note(nid)
+        lang = LANGUAGE_NAMES.get(_plain(note["Language"]).lower(), "") if "Language" in note else ""
+        word = _plain(note["Entry"]) if "Entry" in note else ""
+        if word and (lang == JAPANESE or (lang in TABLES and TABLES[lang].tables)) and _pos_of(note) == VERB:
+            out.append((nid, word, lang, note[FIELD]))
+    return out
+
+
+def plan_marks(found: list[tuple[int, str, str, str]], unimorph: UniMorph) -> list[Marking]:
+    """The verbs whose field gains a mark, each with its field as it would be. A line holding HTML of its own is left as it is."""
+    out = []
+    for nid, word, lang, field_ in found:
+        if lang == JAPANESE:
+            irregular = japanese_irregular(word)
+        else:
+            language, lemma = TABLES[lang], base_lemma(TABLES[lang], word)
+            analogy = unimorph.analogy(language)
+            irregular = lambda key, answer, a=analogy, w=lemma: a.irregular(key, w, answer)  # noqa: E731
+        lines = _LINE_BREAK.split(field_)
+        after = marked_lines(lines, lambda key, answer, f=irregular: not TAG.search(answer) and f(key, answer))
+        marked = [_plain(line).partition(": ")[0] for line, was in zip(after, lines, strict=True) if line != was]
+        if marked:
+            out.append(Marking(nid, word, field_, "<br>".join(after), marked))
+    return out
+
+
+def apply_marks(col: Collection, marks: list[Marking]) -> int:
+    """Writes the marked fields, each only if it still holds what was read."""
+    notes = []
+    for m in marks:
+        try:
+            note = col.get_note(m.note_id)
+        except NotFoundError:
+            continue
+        if FIELD in note and note[FIELD] == m.before:
+            note[FIELD] = m.after
+            notes.append(note)
+    if notes:
+        col.update_notes(notes)
+    return len(notes)
+
+
 # ---- running it: the tools, and the daily fill ----
 
 MAX_PER_CALL = 100
@@ -1085,7 +1220,7 @@ async def japanese_lines(reader: ReaderClient | None, verbs: list[Candidate], fi
         return
     for c, lines in zip(verbs, found, strict=True):
         if lines:
-            fill_.filled.append(Planned(c.note_id, c.word, lines))
+            fill_.filled.append(Planned(c.note_id, c.word, marked_lines(lines, japanese_irregular(c.word))))
         else:
             fill_.not_found.append(c.word)
 
@@ -1134,7 +1269,8 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         with its reading ("past · plain: 帰った / かえった"); without Read & Listen they're left empty
         and japanese_skipped says so. `query` narrows the notes (Anki's search syntax, e.g.
         "deck:Español"); `limit` is how many notes, up to 100. With dry_run (the default) nothing is
-        written: show the user the lines first. A line already in a field is never changed. A verb filled before its
+        written: show the user the lines first. A verb's irregular forms come marked (<span class="irregular">, see
+        mark_irregular_forms). A line already in a field is never changed. A verb filled before its
         language's table gained a tense (Spanish's participle and gerund, Greek's perfect) gets that tense's lines added
         after the ones it has (`added`), as long as the field still holds most of its table.
         Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are verbs. Words neither has come back in not_found and are left empty. Fill those only if
@@ -1179,3 +1315,32 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         is filled as fill_forms would. Turn it on only after the user has checked a batch."""
         await cm.write(lambda col: col.set_config(AUTO_FILL_KEY, on))
         return {"auto_fill": on}
+
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
+    async def mark_irregular_forms(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
+        """Marks the irregular forms in Omnilanguage verbs' filled Forms fields, the ones a learner can't make from the
+        infinitive the way most verbs like it make theirs (tuve, ging, piszę), so Franki's verb cards know which to ask. A
+        form is marked by wrapping it in <span class="irregular">, which every Franki reads past. fill_forms marks a verb it
+        fills; this is for fields filled before. What's regular is learned from Wiktionary's tables (UniMorph) for the
+        language; Japanese marks する, 来る and the few others listed. `query` narrows the notes (e.g. "deck:Español"),
+        `limit` is how many notes, up to 100. With dry_run (the default) nothing is written: show the user a batch first
+        (each verb and the lines it would mark). A line the user formatted, or wrote in a shape of their own, is left alone."""
+        if not 1 <= limit <= MAX_PER_CALL:
+            raise ToolError(f"limit must be between 1 and {MAX_PER_CALL}.")
+        try:
+            found = await cm.read(lambda col: mark_survey(col, query))
+        except MissingField as e:
+            raise ToolError(MissingField.MESSAGE) from e
+        except Exception as e:  # noqa: BLE001 - Anki's search errors
+            raise ToolError(f"Anki couldn't read the search: {e}") from e
+        try:
+            planned = await anyio.to_thread.run_sync(plan_marks, found, unimorph)
+        except OSError as e:
+            raise ToolError(f"Couldn't download Wiktionary's inflection tables (UniMorph): {e}. Try again later.") from e
+        batch = planned[:limit]
+        written = 0 if dry_run or not batch else await cm.write(lambda col: apply_marks(col, batch))
+        return {
+            "would_mark" if dry_run else "marked": [{"note_id": m.note_id, "word": m.word, "irregular": m.marked} for m in batch],
+            "written": written,
+            "remaining": len(planned) - len(batch),
+        }

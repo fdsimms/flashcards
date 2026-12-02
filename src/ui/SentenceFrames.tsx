@@ -9,7 +9,7 @@ import { retrievability } from '../core/order';
 import { isInProgress } from '../core/progress';
 import { paramsForDeck } from '../core/scheduler';
 import { categoryTag, framesIn, MIN_FILLERS } from '../tools/frames';
-import { fillersIn, frameSections, knownIn, languageOfDeck, missingByCard, SKILL_TAG, type FrameThemeSection } from '../tools/skills';
+import { fillersIn, verbsIn, frameSections, knownIn, languageOfDeck, missingByCard, SKILL_TAG, type FrameThemeSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
 import { SkillRowView } from './SkillRowView';
@@ -43,7 +43,7 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
       const now = new Date();
       const H = collection.dayStartsAtHour;
       const today = studyDayStart(now, H).getTime();
-      const missing = missingByCard(cards, new Map(notes.map((n) => [n.id, n])), knownIn(notes, cards), fillersIn(notes, cards));
+      const missing = missingByCard(cards, new Map(notes.map((n) => [n.id, n])), knownIn(notes, cards), fillersIn(notes, cards), verbsIn(notes, cards));
       const skillNotes = new Map(notes.filter((n) => n.tags.includes(SKILL_TAG) && (n.deck === deck || n.deck.startsWith(`${deck}::`))).map((n) => [n.id, n]));
       const info = cards.filter((cd) => skillNotes.has(cd.noteId) && !cd.retired).map((cd) => {
         const n = skillNotes.get(cd.noteId)!;

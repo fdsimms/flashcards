@@ -33,6 +33,8 @@ export interface Governor {
   person?: true;
   /** The word as the deck writes it when that isn't `word` ("dzwonić" for "dzwonić do"). */
   entry?: string;
+  /** A sentence using the word in that case, and its English: shown on the answer and read aloud. Required, so a new word can't ship without one. */
+  example: { text: string; translation: string };
 }
 
 export interface CaseLanguage {
