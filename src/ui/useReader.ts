@@ -77,7 +77,8 @@ export function useReader(server: string | undefined, dayStartsAtHour: number): 
     index: downloads.get,
     file: downloads.file,
     held: heldReader.get,
-    hold: (action) => heldReader.update((list) => [...list, action]),
+    // Only the last language switch matters, so an earlier one waiting is dropped, not sent after it.
+    hold: (action) => heldReader.update((list) => [...(action.kind === 'language' ? list.filter((a) => a.kind !== 'language') : list), action]),
     shelfRead: downloads.setShelf,
     stale: (id) => downloads.dropTexts([id]),
     lessonsRead: (language, lessons) => { downloads.dropLessons(lessonsGone(language, lessons, downloads.get())); downloads.refreshLessons(lessons); },

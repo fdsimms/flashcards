@@ -49,6 +49,7 @@ from franki_reader.difficulty import DEFAULT_FLOOR
 from franki_reader.gender import (
     GENDERS,
     gender_problems,
+    kha_problems,
     polite_i_problems,
     quote_gender_problems,
 )
@@ -1306,6 +1307,7 @@ def _assess(
         polite_said += quotations
     problems += gender_issues
     problems += polite_i_problems(request.language, polite_said)
+    problems += kha_problems(request.language, [ln.text for ln in lines])
     name_issues = name_problems(coverage, lexicon.spaced)
     problems += name_issues
     grammar_issues, grammar_misses = grammar_problems([ln.text for ln in lines], lexicon, request)

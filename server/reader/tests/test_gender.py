@@ -1,4 +1,10 @@
-from franki_reader.gender import full_voices, gender_problems, polite_i_problems, voice_for
+from franki_reader.gender import (
+    full_voices,
+    gender_problems,
+    kha_problems,
+    polite_i_problems,
+    voice_for,
+)
 from franki_reader.languages import (
     LANGUAGES,
     SPEAKING_LANGUAGES,
@@ -119,3 +125,14 @@ def test_a_man_who_ends_with_khrap_is_sent_back_for_saying_chan() -> None:
         == []
     )
     assert polite_i_problems("fr", [("Speaker A", "male", "ฉัน|ครับ")]) == []
+
+
+def test_kha_after_a_question_or_na_si_is_sent_back() -> None:
+    # The misspellings texts made: นะค่ะ, สิค่ะ as one word or two, and ค่ะ on a question.
+    for line in ("แต่|รีบ|หน่อย|นะค่ะ", "ไป|สิ|ค่ะ", "~มะลิ~|พูด|ว่า|«ไป|ไหน|ค่ะ?»", "หิว|ไหม|ค่ะ"):
+        [problem] = kha_problems("th", [line])
+        assert "คะ" in problem and line in problem
+    # A statement's ค่ะ is right, and so is นะคะ; ชนะ only ends like นะ, and ไม่มีอะไร is a statement.
+    fine = ["ได้|ค่ะ", "ไม่|เป็นไร|นะคะ", "หนู|ชนะ|ค่ะ", "ไม่มี|อะไร|ค่ะ", "ไม่|หรอก|ค่ะ"]
+    assert kha_problems("th", fine) == []
+    assert kha_problems("es", ["นะค่ะ"]) == []

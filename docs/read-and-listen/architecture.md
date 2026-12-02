@@ -2609,7 +2609,13 @@ in the current language, with when one was last read to the end. Nothing else le
   vocabulary check. ฉัน alone isn't checked (men say it too), and ผม counts only as a whole word,
   since it also means "hair". A man's line with both ฉัน and ครับ goes back to be rewritten with
   ผม (`gender.polite_i_problems`, 28 November 2026, the owner), but isn't a reason to drop a draft.
-  So that ครับ ending one sentence and ผม starting the next count as two known words, the segmenter
+  A line with ค่ะ after ไหม, หรือเปล่า, เหรอ, นะ, สิ or ล่ะ, or before a question mark, goes back to
+  be rewritten with คะ the same way (`gender.kha_problems`, 2 December 2026, the owner, after an
+  audit of the Thai series found นะค่ะ and ไปสิค่ะ). It reads the model's `|` words, so ชนะ ("to
+  win") isn't taken for นะ, and lists particles only, not question words, since ไม่มีอะไรค่ะ is a
+  statement. A missing classifier (แหวนนั้น for แหวนวงนั้น) was considered and not checked: noun
+  plus นี้ or นั้น with no classifier is ordinary spoken Thai (ร้านนี้), so a check would flag
+  correct lines. So that ครับ ending one sentence and ผม starting the next count as two known words, the segmenter
   always splits ครับผม ("yes, sir" to newmm) into them (`coverage._TWO_WORDS`). A draft that fails is never kept, however good its coverage: if every attempt
   fails, the text is stored as dropped. The other languages mark gender in verb endings and
   adjectives, which code can't check reliably, so they rest on the prompt.

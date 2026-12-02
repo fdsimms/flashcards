@@ -357,7 +357,9 @@ other words it could be, most likely first, at most three, each with its spellin
 meaning in English. An empty list otherwise, and always when the entry came with a meaning from the \
 learner
 - meaning: the spelling's most common meaning in English, in as few words as will do (a verb as "to \
-go"). If the entry came with a meaning from the learner, repeat it unchanged
+go"). If the entry came with a meaning from the learner, repeat it unchanged, unless the entry is a \
+form of the spelling and that meaning is worded for the form (shouts for a form meaning "he shouts"): \
+then give the same sense worded for the spelling (to shout)
 - context: one natural {language} sentence of 5 to 12 words using the spelling, with the word as it is \
 spelled in the sentence in <b></b> tags (both parts of a split verb), and no other markup
 - translation: the sentence in natural English
@@ -604,11 +606,25 @@ def _bolded(context: str, words: list[str], language: Code) -> str:
     return context
 
 
+def meaning_for(raw: dict[str, Any], entry: str, own: str) -> str | None:
+    """The note's Meaning: the owner's own when they gave one, else Claude's. A word queued in an
+    inflected form is the exception: its note is written for the dictionary form (`spelling`), and
+    the meaning that came with it is the form's (Add to deck in a text sends the gloss there,
+    "shouts" for φωνάζει), so Claude's wording for the dictionary form wins when it gave one. A word
+    typed in Latin letters for one that has none (byt for быть) was typed by the owner with the
+    meaning they meant, so theirs stays."""
+    written = _plain(raw.get("meaning"), MAX_MEANING)
+    spelling = _plain(raw.get("spelling"), MAX_MEANING) or entry
+    if spelling != entry and spelling.isascii() == entry.isascii():
+        return written or own or None
+    return own or written
+
+
 def check(
     raw: object, asked: dict[str, str], language: Code, wanikani: frozenset[str] = frozenset()
 ) -> tuple[str, dict[str, str]] | None:
     """One word Claude filled, as (entry, fields by Anki field name), or None unless it was asked for
-    and its fields are usable. The owner's own meaning is always kept; a field that doesn't apply (a
+    and its fields are usable. The owner's own meaning is kept (`meaning_for`); a field that doesn't apply (a
     romanization in Latin-letter languages) is left out rather than written empty. A word from
     WaniKani (`wanikani`) also needs its verdict (`keep_of`)."""
     return checked(raw, asked, language, wanikani)[0]
@@ -625,7 +641,7 @@ def checked(
         return None, "it named a different word"
     if entry in wanikani and not keep_of(raw)[0]:
         return None, "it didn't say whether the word is worth a card"
-    meaning = asked[entry] or _plain(raw.get("meaning"), MAX_MEANING)
+    meaning = meaning_for(raw, entry, asked[entry])
     if not meaning:
         return None, "the meaning was missing or too long"
     context = _plain(raw.get("context"), MAX_SENTENCE, markup=True)
@@ -845,7 +861,9 @@ async def fill_pending(
             else:
                 fields, found, (keep, keep_reason) = result
                 # The owner's meaning for this copy of the word, when two were queued with different ones.
-                fields = {**fields, "Meaning": n.meaning or fields["Meaning"]}
+                # A word written in another form (`spelling`) keeps the meaning written for that form.
+                if not found.spelling or found.spelling.isascii() != n.entry.isascii():
+                    fields = {**fields, "Meaning": n.meaning or fields["Meaning"]}
                 if n.wanikani is not None:
                     fields = wanikani_fields(fields, n.wanikani.given, keep, n.entry)
                 else:
