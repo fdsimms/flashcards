@@ -89,9 +89,10 @@ that changes what a screen looks like or how it moves says `Mock: <shown and pic
 
 **A step left for the owner gets a dundundun task.** A tool to run once (`mark_irregular_forms` over notes
 already there), a server step (a new `.env` setting) or a rebuild (`npm run ios:device`) is forgotten as a
-line in a PR or a chat. Create it with the `dundundun` MCP's `create_task` (then `confirm_change`), due
-today in Reminders: the action as its title, and in its notes what to run, why, and what it waits for (the
-merge, the deploy). Say in the PR you made it; without the MCP, ask the owner.
+line in a PR or a chat. Create it in the owner's Inbox with the `dundundun` MCP's `create_task` with
+`inbox: true` (then `confirm_change`), so they choose when: the action as its title, and in its notes what
+to run, why, and what it waits for (the merge, the deploy). Say in the PR you made it; without the MCP, ask
+the owner.
 
 **Batch pushes.** Each push reruns CI, and Actions minutes are a fixed allowance. When several
 review comments or failures land together, fix them all locally, run the loop, and push once. Push
