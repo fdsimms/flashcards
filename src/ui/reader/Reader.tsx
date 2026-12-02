@@ -39,8 +39,8 @@ import { CheckCard, ReaderCheck } from './ReaderCheck';
 import { LineDrillCard, ReadLineDrill } from './ReadLineDrill';
 import type { LineDrillKind } from '../../reader/lineDrill';
 import { usePhraseDrag } from './usePhraseDrag';
-import { ReadGrammarDial } from './ReadGrammarDial';
-import { ReadNewWordsDial } from './ReadNewWordsDial';
+import { ReadGrammarDial, type GrammarMemory } from './ReadGrammarDial';
+import { ReadNewWordsDial, type NewWordsMemory } from './ReadNewWordsDial';
 import { ReaderFormQuiz } from './ReaderFormQuiz';
 import { useFormQuiz } from './useFormQuiz';
 import { PracticeWordPill, TintPill } from './PracticeWordPill';
@@ -209,6 +209,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   // (reader/offlineApi.ts); what needs the server is left out of the end view.
   const problem = useConnectionProblem();
   const [lengthStep, setLengthStep] = useState<LengthStep>('same');
+  // The New words and Grammar dials remount when a drill replaces the end view; these keep theirs.
+  const newWordsMemory = useRef<NewWordsMemory>({ base: null, step: 'same' });
+  const grammarMemory = useRef<GrammarMemory>({ base: null, step: 'same' });
   const [steerError, setSteerError] = useState<string | null>(null);
   // A story episode's pick for what happens next (an index into text.choices), and why saving it failed.
   const [chosen, setChosen] = useState<number | null>(null);
@@ -318,6 +321,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setPhrase(null);
     setListenOnly(false);
     setLengthStep('same');
+    newWordsMemory.current = { base: null, step: 'same' };
+    grammarMemory.current = { base: null, step: 'same' };
     setSteerError(null);
     setChosen(null);
     setChoiceError(null);
@@ -1058,8 +1063,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                     onChange={chooseLength}
                   />
                 </View>
-                <ReadNewWordsDial api={api} />
-                <ReadGrammarDial api={api} />
+                <ReadNewWordsDial api={api} memory={newWordsMemory} />
+                <ReadGrammarDial api={api} memory={grammarMemory} />
                 {steerError ? <ErrorNote message={steerError} /> : null}
               </Card>
             ) : null}
