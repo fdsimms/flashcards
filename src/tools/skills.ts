@@ -24,7 +24,7 @@ import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_S
 import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointFrames, pointMissing } from './grammarCards';
-import { TENSE_LADDERS, TENSE_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
+import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -35,7 +35,7 @@ import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSe
  * outline (src/ui/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
  */
 
-export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses';
+export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs';
 
 export interface DrillStep {
   /** Stable across versions: it's written into the card (`SkillId`) and read back to find the drill. */
@@ -193,7 +193,7 @@ onFramesChanged(() => {
 /** Whether `step` is asked in `language`: every step is, but one of a language's own (a Which word fits set, a tense) only in its own. */
 export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'tenses') || (step as ContrastStep | FramesStep | GrammarStep | TenseStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -210,6 +210,8 @@ export function hasDrills(group: DrillGroup, language: Language): boolean {
   if (group === 'frames') return framesIn(language).length > 0;
   if (group === 'grammar') return GRAMMAR_STEPS.some((s) => s.language === language);
   if (group === 'tenses') return TENSE_STEPS.some((s) => s.language === language);
+  // Verb cards come one per verb (verbCards.ts), not as a group of their own: Tenses switches them on and off.
+  if (group === 'verbs') return false;
   return !!MONEY_SAYERS[language] && !!CURRENCY_OF[language];
 }
 
@@ -224,6 +226,7 @@ export const DRILL_QUESTIONS = 3;
 export function drillQuestions(step: DrillStep): number {
   if (step.group === 'grammar') return GRAMMAR_QUESTIONS;
   if (step.group === 'tenses') return TENSE_QUESTIONS;
+  if (step.group === 'verbs') return VERB_QUESTIONS;
   if (step.group === 'frames') return frameSaying((step as FramesStep).language, (step as FramesStep).frame)?.form ? DRILL_QUESTIONS : 1;
   return DRILL_QUESTIONS;
 }
@@ -288,7 +291,7 @@ export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: 
 }
 
 function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined, later: boolean): DrillQuestion {
-  if (step.group === 'tenses') throw new Error('A tense card\'s round is drawn from the learner\'s verbs by tenseQuestions, not one question at a time.');
+  if (step.group === 'tenses' || step.group === 'verbs') throw new Error('A tense card\'s round is drawn from the learner\'s verbs by tenseQuestions, not one question at a time.');
   if (step.group === 'grammar') {
     const s = step as GrammarStep;
     const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random);
@@ -484,7 +487,7 @@ export function suggestedRating(results: readonly boolean[], thinkMs: readonly n
  * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
  * (the owner's choice, 28 November 2026, #684).
  */
-export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000 };
+export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000 };
 export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
@@ -1151,6 +1154,17 @@ export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
   for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast', 'tenses', 'grammar'] as DrillGroup[]) {
     const rows = DRILL_STEPS.filter((s) => s.group === group).flatMap((step) => stepRow(step, cards) ?? []);
     if (rows.length) sections.push({ title: GROUP_TITLES[group], rows });
+  }
+  // Verb cards (verbCards.ts): one per verb, counted under Tenses rather than listed.
+  const verbCards = cards.filter((c) => c.tags.some((t) => t.startsWith(`${SKILL_TAG}::verb::`)));
+  if (verbCards.length) {
+    const learned = verbCards.filter((c) => setAsideOf(c.tags) === 'learned').length;
+    const waiting = verbCards.filter((c) => c.suspended && !setAsideOf(c.tags)).length;
+    const running = verbCards.length - learned - waiting;
+    const detail = [`${running} practicing`, ...(waiting ? [`${waiting} waiting`] : []), ...(learned ? [`${learned} learned`] : [])].join(' · ');
+    const row: SkillRow = { title: 'Verb cards', detail, locked: false };
+    const into = sections.find((x) => x.title === GROUP_TITLES.tenses);
+    if (into) into.rows.push(row); else sections.push({ title: GROUP_TITLES.tenses, rows: [row] });
   }
   const sets: { section: string; tag: string; title: string }[] = [
     { section: 'Letters', tag: 'consonants', title: 'Consonant classes' },

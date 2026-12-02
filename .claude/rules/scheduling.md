@@ -125,6 +125,15 @@ its word as written asks one sentence** (`drillQuestions`) and is answered like 
 before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 
+**Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
+tense card (one per tense, a ladder by `after`) asks `TENSE_QUESTIONS` forms of the learner's settled verbs, missed forms
+first and always one regular one, and waits for `TENSE_MIN_VERBS` verbs with the tense filled in (`tenseMissing`); it keeps
+the weekly cap. A verb card (`skill::verb::<note id>`, not a drill step) asks its verb's irregular forms (marked
+`<span class="irregular">` in Forms by the MCP) in the tenses its language's tense cards have reached, has no cap, and is
+added and released by `useVerbCards` (`planVerbCards`): only in a deck with automatic skill cards and Tenses on, at most
+`VERB_CARDS_A_DAY` waiting or started a day, and set aside as `skill::learned` once done (`verbLearned`). Each typed answer
+is written as a `PracticeRecord`; the outlined rating is `tenseRating` (an accent slip is Hard), and only the tap rates.
+
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its
 subdecks, and never more in a day than the gated deck's own daily new limit (`gateBudget`, so

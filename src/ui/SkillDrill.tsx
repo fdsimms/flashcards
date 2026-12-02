@@ -27,6 +27,10 @@ import { contrastSet, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundScore } from './RoundScore';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
+import { verbCardQuestions } from '../tools/verbCards';
+
+/** A drill whose answers are typed forms of verbs: a tense card or a verb card. */
+const isTyped = (step: DrillStep): boolean => step.group === 'tenses' || step.group === 'verbs';
 import type { PracticeRecord, Verdict } from '../core/forms';
 
 /**
@@ -40,8 +44,12 @@ import type { PracticeRecord, Verdict } from '../core/forms';
 
 /** A drill's step and language, and for dates the months (1 to 12) and days of the month whose words the deck knows: only those are asked about. */
 export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card not yet answered: it opens with the point's lesson. */ lesson?: boolean;
-  /** A tense card: the learner's verbs (`tenseVerbs`), their forms practice, and where each typed answer is kept. */
+  /** A tense card: the learner's verbs (`tenseVerbs`), their forms practice, and where each typed answer is kept. A verb card: its one verb. */
   verbs?: readonly TenseVerb[];
+  /** A tense card: whether a verb missed on an irregular form gets a verb card of its own (the deck adds them, and it has none). */
+  newVerbCard?: (verbNoteId: string) => boolean;
+  /** A verb card: the tenses it asks (`verbCardTenses`). */
+  tenses?: readonly string[];
   practice?: readonly PracticeRecord[];
   onPractice?: (record: PracticeRecord) => void;
 }
@@ -54,7 +62,7 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam'> = { tenses: 'character.cursor.ibeam', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc'> = { verbs: 'textformat.abc', tenses: 'character.cursor.ibeam', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
 
 /**
  * What each card's carried misses were before its latest answers, newest last, so an undo puts them
@@ -105,8 +113,11 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     const kept = cardId ? drillRoundFor(cardId, day, drill.step.id) : undefined;
     if (kept) return { questions: questionsToAsk(kept), at: Date.now() };
     // A tense card's round is its verbs' forms, the ones missed lately first (`tenseQuestions`).
+    // A verb card's is its verb's irregular forms, missed ones first (`verbCardQuestions`).
     const questions = drill.step.group === 'tenses'
       ? tenseQuestions(drill.language, (drill.step as TenseStep).tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      : drill.step.group === 'verbs'
+      ? (drill.verbs?.[0] ? verbCardQuestions(drill.language, drill.verbs[0], drill.tenses ?? [], drill.practice ?? [], dayStartsAtHour) : []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
     if (!questions.length) return undefined;
     if (cardId) keepDrillRound(cardId, day, drill.step.id, questions);
@@ -155,10 +166,10 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     results: live?.results ?? [],
     done,
     /** Right throughout but slow (`SLOW_MS`): the reason Hard is outlined. */
-    slow: !!drill && done && !single && drill.step.group !== 'tenses' && isSlow(live!.times, drill.step.group, live!.spoken),
+    slow: !!drill && done && !single && !isTyped(drill.step) && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done && !single ? (drill.step.group === 'tenses' ? tenseRating(live!.verdicts, hardShown) : suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken)) : undefined,
+    suggested: drill && done && !single ? (isTyped(drill.step) ? tenseRating(live!.verdicts, hardShown) : suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken)) : undefined,
     /** A tense card: what was typed for the question on screen and how it was judged. */
     typed: live?.typed,
     /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
@@ -261,6 +272,8 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
         <View style={{ alignSelf: 'center' }}>
           {drill.step.group === 'grammar'
             ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+            : drill.step.group === 'verbs'
+            ? <Tag text={`Verb · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.verbs} />
             : drill.step.group === 'tenses'
             ? <Tag text={`${LANGUAGES[drill.language].name} · ${(drill.step as TenseStep).tense}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.tenses} />
             : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
@@ -272,7 +285,7 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
           <Dots results={skill.results} total={skill.total} />
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
             {right === skill.total
-              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : drill.step.group === 'tenses' && skill.suggested === 2 ? 'All correct, with an accent or a mark missed.' : 'All correct.'
+              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : isTyped(drill.step) && skill.suggested === 2 ? 'All correct, with an accent or a mark missed.' : 'All correct.'
               : skill.total - right === 1 ? 'One miss.' : 'More than one miss.'}
             {'\n'}Tap the rating that fits.
           </Text>
@@ -469,6 +482,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.danger }}>{`Not quite: ${q.answers[0]}`}</Text>
               {skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
+              {q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
             </>
           )}
           {typed.verdict !== 'right' && q.answers.length > 1 ? <Help>{`Also right: ${q.answers.slice(1).join(', ')}`}</Help> : null}

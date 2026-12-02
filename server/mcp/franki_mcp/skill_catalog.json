@@ -337,7 +337,8 @@
  ],
  "setAsideTags": [
   "skill::stopped",
-  "skill::covered"
+  "skill::covered",
+  "skill::learned"
  ],
  "deckKeys": [
   [

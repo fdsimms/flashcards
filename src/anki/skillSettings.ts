@@ -54,6 +54,15 @@ export function skillsPausedIn(deck: string, settings: ReadonlyMap<string, Pick<
   return false;
 }
 
+/** A deck's settings: those of the nearest deck at or above it that has any, else the defaults (as `skillsPausedIn` reads them). */
+export function skillSettingsIn(deck: string, settings: ReadonlyMap<string, SkillSettings>): SkillSettings {
+  for (const d of deckLineage(deck).reverse()) {
+    const s = settings.get(d);
+    if (s) return s;
+  }
+  return DEFAULT_SKILL_SETTINGS;
+}
+
 /** The settings in a config value, by deck id. */
 export function skillSettingsFromConfig(val: Uint8Array | string | null | undefined): Map<number, SkillSettings> {
   const out = new Map<number, SkillSettings>();

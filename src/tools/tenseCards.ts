@@ -18,6 +18,8 @@ import { FORM_LABELS } from './frames';
 
 export const TENSE_STEP_PREFIX = 'tense-';
 export const TENSE_QUESTIONS = 4;
+/** How many forms a verb card asks (verbCards.ts). Here, beside the tense card's, so skills.ts needn't import verbCards. */
+export const VERB_QUESTIONS = 3;
 
 /** The group in a Forms line's key ("preterite · yo": preterite), which a tense card is named for. */
 export const groupOf = (key: string): string => key.split(' · ')[0];
@@ -221,14 +223,21 @@ export function tenseVerbs(notes: Iterable<Note>, cards: Iterable<KnownCard>, de
   for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
   const out: TenseVerb[] = [];
   for (const n of notes) {
-    if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck) || !n.fields.Forms) continue;
-    const forms = formsOf(n).forms.filter((f) => !f.key.startsWith('field:') && f.group);
-    const entry = headword(n);
-    if (!forms.length || !entry) continue;
-    const auxiliary = htmlToText(n.fields.Auxiliary ?? '').trim();
-    out.push({ noteId: n.id, entry, meaning: htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(), forms, note: n, ...(auxiliary ? { auxiliary } : {}) });
+    if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
+    const verb = tenseVerbOf(n);
+    if (verb) out.push(verb);
   }
   return out;
+}
+
+/** A note as a verb a tense or verb card asks: undefined for a skill card or a note with no Forms lines a card can ask. */
+export function tenseVerbOf(n: Note): TenseVerb | undefined {
+  if (n.tags.includes(SKILL_TAG) || !n.fields.Forms) return undefined;
+  const forms = formsOf(n).forms.filter((f) => !f.key.startsWith('field:') && f.group);
+  const entry = headword(n);
+  if (!forms.length || !entry) return undefined;
+  const auxiliary = htmlToText(n.fields.Auxiliary ?? '').trim();
+  return { noteId: n.id, entry, meaning: htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(), forms, note: n, ...(auxiliary ? { auxiliary } : {}) };
 }
 
 /** How many of `verbs` a tense card can ask in `tense`. */
