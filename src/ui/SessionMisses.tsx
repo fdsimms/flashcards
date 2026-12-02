@@ -10,6 +10,7 @@ import type { Card, Note, NoteType } from '../core/types';
 import type { Language } from '../reader/api';
 import { hearingFromMisses, hearingPracticeLabel } from '../tools/hearing';
 import { missedPracticeLabel, mixupLanguage, mixupSet, practiceFromMisses, type MixupMode } from '../tools/mixups';
+import { isSkillNote } from '../core/skillTag';
 import { drillOfTags } from '../tools/skills';
 import { haptic } from './haptics';
 import { Icon, Tag } from './kit';
@@ -30,6 +31,16 @@ function firstText(note: Note): string {
 function drillRow(note: Note, selfCheck: string): { word: string; meaning: string } {
   const title = htmlToText((note.fields.Front ?? '').split('</div>')[0]).replace(/\s+/g, ' ').trim();
   return { word: title || firstText(note), meaning: selfCheck };
+}
+
+/**
+ * A skill card with no drill step (a native card, such as which case a word takes): its Front's
+ * blocks are the key (the first) and what it shows and asks, so the row reads "po" over
+ * "after · Which case does it take?" and not every block run together on one line.
+ */
+function skillCardRow(note: Note): { word: string; meaning: string } {
+  const parts = (note.fields.Front ?? '').split('</div>').map((h) => htmlToText(h).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return { word: parts[0] ?? firstText(note), meaning: parts.slice(1).join(' · ') };
 }
 
 export interface MixupRequest {
@@ -69,7 +80,7 @@ export function useSessionMisses(history: AnswerRecord[], notes: Map<string, Not
       if (!note) return [];
       const reason = m.miss ? missReasonsFor(note).find((r) => r.key === m.miss)?.label : undefined;
       const drill = drillOfTags(note.tags);
-      const { word, meaning } = drill ? drillRow(note, drill.step.selfCheck) : { word: headword(note) || firstText(note), meaning: htmlToText(note.fields.Meaning ?? '').replace(/\s+/g, ' ').trim() };
+      const { word, meaning } = drill ? drillRow(note, drill.step.selfCheck) : isSkillNote(note) ? skillCardRow(note) : { word: headword(note) || firstText(note), meaning: htmlToText(note.fields.Meaning ?? '').replace(/\s+/g, ' ').trim() };
       return [{ key, noteId: m.noteId, word, meaning, card: m.card, reason }];
     });
   }, [missed, notes, noteTypes]);
