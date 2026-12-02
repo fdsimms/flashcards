@@ -86,12 +86,12 @@ export function tonesOf(dictionary: NorwegianTones, word: string): WordTone[] {
 export const toneChip = (tones: readonly WordTone[]): string =>
   tones.length ? `Tone ${[...tones].sort().join(' or ')}` : '';
 
-/** A card side's blocks with the word's tone added to its chips (a chips block of its own when there are none). */
-export function withToneChip<B extends { role?: string; text: string; chips?: string[] }>(blocks: readonly B[], chip: string): B[] {
+/** A card side's blocks with the word's tone added to its chips (a chips block of its own when there are none), marked as the chip that opens the tone help. */
+export function withToneChip<B extends { role?: string; text: string; chips?: string[]; toneChip?: string }>(blocks: readonly B[], chip: string): B[] {
   if (!chip) return [...blocks];
   const at = blocks.findIndex((b) => b.role === 'chips');
-  if (at < 0) return [...blocks, { text: chip, role: 'chips', chips: [chip] } as B];
-  return blocks.map((b, i) => (i === at ? { ...b, text: `${b.text} · ${chip}`, chips: [...(b.chips ?? []), chip] } : b));
+  if (at < 0) return [...blocks, { text: chip, role: 'chips', chips: [chip], toneChip: chip } as B];
+  return blocks.map((b, i) => (i === at ? { ...b, text: `${b.text} · ${chip}`, chips: [...(b.chips ?? []), chip], toneChip: chip } : b));
 }
 
 /** The superscript figures a tone is written with after a word, as Norwegian dictionaries do: bønner². */

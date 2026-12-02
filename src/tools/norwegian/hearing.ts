@@ -46,6 +46,9 @@ export const NORWEGIAN_HEARING: HearingLanguage = {
   ],
 };
 
+/** The two tone pairs the word tone help sheet plays (src/ui/NorwegianTonesSheet.tsx): the first two tone sets above, already checked against the dictionary. */
+export const TONE_HELP_PAIRS: readonly HearingSet[] = NORWEGIAN_HEARING.sets.filter((s) => s.sound === 'tone').slice(0, 2);
+
 /** The Your words group's id. */
 export const YOUR_WORDS = 'yours';
 

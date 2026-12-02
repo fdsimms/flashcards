@@ -33,8 +33,8 @@ describe('the Norwegian tone dictionary', () => {
     expect(toneChip([2, 1])).toBe('Tone 1 or 2');
     expect(toneChip([])).toBe('');
     const blocks = [{ text: 'beans', role: 'meaning' }, { text: 'noun · feminine', role: 'chips', chips: ['noun', 'feminine'] }];
-    expect(withToneChip(blocks, 'Tone 2')[1]).toEqual({ text: 'noun · feminine · Tone 2', role: 'chips', chips: ['noun', 'feminine', 'Tone 2'] });
-    expect(withToneChip([{ text: 'beans', role: 'meaning' }], 'Tone 2')).toEqual([{ text: 'beans', role: 'meaning' }, { text: 'Tone 2', role: 'chips', chips: ['Tone 2'] }]);
+    expect(withToneChip(blocks, 'Tone 2')[1]).toEqual({ text: 'noun · feminine · Tone 2', role: 'chips', chips: ['noun', 'feminine', 'Tone 2'], toneChip: 'Tone 2' });
+    expect(withToneChip([{ text: 'beans', role: 'meaning' }], 'Tone 2')).toEqual([{ text: 'beans', role: 'meaning' }, { text: 'Tone 2', role: 'chips', chips: ['Tone 2'], toneChip: 'Tone 2' }]);
     expect(withToneChip(blocks, '')).toEqual(blocks);
   });
 

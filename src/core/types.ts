@@ -233,6 +233,8 @@ export interface RenderedSide {
     /** A `reading` block's kana and its pitch accents from the accent dictionary (accentDictionary.ts), which the screen draws over the morae. */
     pitch?: { reading: string; accents: number[] };
     chips?: string[];
+    /** The chip in `chips` that opens the Norwegian word tone help (`withToneChip`), tapped on the back. */
+    toneChip?: string;
     /** A `grammar` block's top line: what kind of word it is ("Strong verb. The prefix ab splits off."). */
     pattern?: string;
     /** A `grammar` block's forms, each under the name of what it is ("genitive", "past", "takes"). */
