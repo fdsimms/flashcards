@@ -640,13 +640,14 @@ async def test_the_daily_fill_runs_only_once_turned_on(cm, desktop, tmp_path):
 
 
 def japanese_verbs(desktop) -> list[int]:
-    """Two Japanese verbs and a noun on the server."""
+    """Two Japanese verbs, an adjective and a noun on the server."""
     note = lambda **f: json.dumps(f)  # noqa: E731
     return desktop.run(
         "add-notetype", "Omnilanguage", OMNI_FIELDS + ",KanaReading",
         "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="帰る", Meaning="to go home", Language="japanese", PartOfSpeech="verb", KanaReading="かえる"),
         "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="食べた", Meaning="ate", Language="japanese", PartOfSpeech="verb"),
         "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="劇団", Meaning="theater company", Language="japanese", PartOfSpeech="noun"),
+        "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="静か", Meaning="quiet", Language="japanese", PartOfSpeech="adjective", KanaReading="しずか"),
         "+", "sync",
     )["notes"]
 
@@ -663,15 +664,18 @@ def reader_answering(answer):
 
 
 async def test_japanese_verbs_are_conjugated_by_read_and_listen(cm, desktop, tmp_path):
-    kaeru, tabeta, _ = japanese_verbs(desktop)
-    reader, asked = reader_answering([["past · plain: 帰った / かえった"], None])
+    kaeru, tabeta, _, shizuka = japanese_verbs(desktop)
+    reader, asked = reader_answering([["past · plain: 帰った / かえった"], None, ["past · plain: 静かだった / しずかだった"]])
     unimorph = forms.UniMorph(tmp_path / "unimorph", fetch=Files())
     async with Client(build_server(cm, unimorph=unimorph, reader=reader)) as c:
         done = await call(c, "fill_forms", dry_run=False)
-    assert asked == [{"verbs": [{"entry": "帰る", "reading": "かえる"}, {"entry": "食べた", "reading": ""}]}]
-    assert done["filled"] == [{"note_id": kaeru, "word": "帰る", "lines": ["past · plain: 帰った / かえった"]}]
+    # An adjective is asked for as a verb is: Read & Listen tells them apart.
+    assert asked == [{"verbs": [{"entry": "帰る", "reading": "かえる"}, {"entry": "食べた", "reading": ""}, {"entry": "静か", "reading": "しずか"}]}]
+    assert done["filled"] == [{"note_id": kaeru, "word": "帰る", "lines": ["past · plain: 帰った / かえった"]},
+                              {"note_id": shizuka, "word": "静か", "lines": ["past · plain: 静かだった / しずかだった"]}]
     assert done["not_found"] == ["食べた"] and done["other_languages"] == {"japanese nouns": 1}
     assert "past · plain: <form> / <reading>" in done["table"]["japanese"]
+    assert "adverb · plain: <form> / <reading>" in done["table"]["japanese adjectives"]
     fields = desktop.run("sync", "+", "fields", f"nid:{kaeru} OR nid:{tabeta}")["fields"]
     assert fields[str(kaeru)]["Forms"] == "past · plain: 帰った / かえった" and fields[str(tabeta)]["Forms"] == ""
 
@@ -682,7 +686,7 @@ async def test_without_read_and_listen_japanese_verbs_are_left_empty_and_it_says
     async with Client(build_server(cm, unimorph=forms.UniMorph(tmp_path / "unimorph", fetch=Files()), reader=reader)) as c:
         preview = await call(c, "fill_forms")
     assert preview["would_fill"] == [] and preview["not_found"] == []
-    assert preview["japanese_skipped"].startswith("2 Japanese verbs were left empty")
+    assert preview["japanese_skipped"].startswith("3 Japanese verbs and adjectives were left empty")
 
 
 def test_a_limit_counts_only_notes_with_lines_so_unfillable_ones_never_use_up_a_batch():

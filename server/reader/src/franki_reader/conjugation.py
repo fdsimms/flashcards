@@ -1,4 +1,4 @@
-"""A Japanese verb's forms, for the Forms field Franki's forms practice reads: worked out from the
+"""A Japanese verb's and adjective's forms, for the Forms field Franki's forms practice reads: a verb's worked out from the
 verb's conjugation type as Sudachi gives it (五段-ラ行 for 帰る, 下一段-バ行 for 食べる), so a る verb
 that conjugates like a godan one (帰る, 切る, 入る) is never guessed wrong from its ending. The MCP's
 fill_forms asks for them (/api/conjugations), as it has no Sudachi of its own.
@@ -7,6 +7,11 @@ Each line is `group · label: form / reading`, the format src/core/forms.ts read
 and its reading in kana as a second spelling, so practice takes either. A group is the form's name
 as Read & Listen's form quiz and the grammar catalog call it (data/forms/ja.json, the points'
 `forms`), and a label says plain or polite.
+
+An adjective's are worked out by its kind, as Sudachi tells them apart: an い-adjective (形容詞:
+高い, 高くない) or a な-adjective (形状詞: 静か, 静かじゃない), which can end in い too (きれい). A
+negative is written both ways it's said (静かじゃない, 静かではない; 高くないです, 高くありません),
+the first shown. いい takes its forms from よい (よくない, よかった).
 """
 
 from __future__ import annotations
@@ -113,6 +118,99 @@ def _forms(verb: str, kind: str) -> dict[str, str] | None:
     }
 
 
+# An adjective's lines, in order: (group, label, the key `_adjective_forms` gives the form under). A key one kind of
+# adjective hasn't is left out (an い-adjective has no "before a noun" line: it is the word itself).
+ADJECTIVE_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("polite", "present", "desu"),
+    ("polite", "past", "deshita"),
+    ("polite", "negative", "polite_nai"),
+    ("polite", "past negative", "polite_nakatta"),
+    ("past", "plain", "ta"),
+    ("negative", "plain", "nai"),
+    ("negative", "plain past", "nakatta"),
+    ("te-form", "plain", "te"),
+    ("adverb", "plain", "adverb"),
+    ("before a noun", "plain", "attributive"),
+    ("conditional", "ば", "ba"),
+    ("conditional", "なら", "nara"),
+)
+
+
+def _adjective_forms(word: str, na: bool) -> dict[str, list[str]]:
+    """Each form of one adjective as written (高い, 静か), by `ADJECTIVE_ROWS`' keys, each the ways it's said."""
+    if na:
+        return {
+            "desu": [word + "です"], "deshita": [word + "でした"],
+            "polite_nai": [word + "じゃないです", word + "ではありません"],
+            "polite_nakatta": [word + "じゃなかったです", word + "ではありませんでした"],
+            "ta": [word + "だった"], "nai": [word + "じゃない", word + "ではない"],
+            "nakatta": [word + "じゃなかった", word + "ではなかった"], "te": [word + "で"],
+            "adverb": [word + "に"], "attributive": [word + "な"], "nara": [word + "なら"],
+        }  # fmt: skip
+    # いい is said from よい in every form but its own (いい, いいです).
+    stem = word[:-2] + "よ" if word.endswith("いい") else word[:-1]
+    return {
+        "desu": [word + "です"], "deshita": [stem + "かったです"],
+        "polite_nai": [stem + "くないです", stem + "くありません"],
+        "polite_nakatta": [stem + "くなかったです", stem + "くありませんでした"],
+        "ta": [stem + "かった"], "nai": [stem + "くない"], "nakatta": [stem + "くなかった"],
+        "te": [stem + "くて"], "adverb": [stem + "く"], "ba": [stem + "ければ"],
+    }  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Adjective:
+    """An adjective Entry split for conjugating: what comes before it (背が for 背が高い), the adjective (高い, 静か)
+    without the な an Entry may write after it, and whether it is a な-adjective."""
+
+    before: str
+    word: str
+    na: bool
+
+
+def adjective_of(entry: str) -> Adjective | None:
+    """The adjective an Entry ends in, in its dictionary form: 高い, 静か, 静かな, 背が高い."""
+    word = re.sub(r"[（(]な[)）]$", "", entry.strip())
+    ms = [m for m in morphemes(word) if m.surface.strip()]
+    if len(ms) > 1 and ms[-1].surface == "な" and ms[-1].pos == "助動詞":
+        ms = ms[:-1]
+    if not ms:
+        return None
+    last = ms[-1]
+    before = "".join(m.surface for m in ms[:-1])
+    if last.pos == "形容詞" and last.surface == last.dictionary and last.surface.endswith("い"):
+        return Adjective(before, last.surface, na=False)
+    if last.pos == "形状詞":
+        return Adjective(before, last.surface, na=True)
+    return None
+
+
+def adjective_lines(entry: str, reading: str = "") -> list[str] | None:
+    """The Forms field's lines for an adjective Entry, each form followed by its reading in kana where the Entry has
+    kanji (the note's KanaReading where it ends as the adjective does, else Sudachi's). None for an Entry that isn't one."""
+    a = adjective_of(entry)
+    if a is None:
+        return None
+    written = _adjective_forms(a.word, a.na)
+    said = (
+        re.sub(r"[（(]?な[)）]?$", "", "".join(re.split(r"[、,/]", reading)[0].split()))
+        if reading
+        else ""
+    )
+    if not (said and said[-1] == hiragana(a.word)[-1:]):
+        found = [m for m in morphemes(a.before + a.word) if m.surface.strip()]
+        said = hiragana("".join(m.reading for m in found))
+    kana = _adjective_forms(said, a.na) if said else {}
+    lines = []
+    for group, label, key in ADJECTIVE_ROWS:
+        if key not in written:
+            continue
+        forms = [a.before + f for f in written[key]]
+        spoken = [f for f in kana.get(key, []) if f not in forms]
+        lines.append(f"{group} · {label}: {' / '.join(dict.fromkeys(forms + spoken))}")
+    return lines
+
+
 @dataclass(frozen=True)
 class Verb:
     """A verb Entry split for conjugating: what comes before its verb (約束を, 勉強), the verb in its
@@ -135,11 +233,11 @@ def verb_of(entry: str) -> Verb | None:
 def form_lines(entry: str, reading: str = "") -> list[str] | None:
     """The Forms field's lines for a verb Entry, each form followed by its reading in kana where the
     Entry has kanji. `reading` is the note's KanaReading (its first alternative); Sudachi's reading
-    stands in when it's empty or doesn't end the way the verb does. None when the Entry isn't a verb in its dictionary
-    form, or of a type this can't conjugate."""
+    stands in when it's empty or doesn't end the way the verb does. An adjective's are `adjective_lines`. None when
+    the Entry is neither in its dictionary form, or a verb of a type this can't conjugate."""
     v = verb_of(entry)
     if v is None:
-        return None
+        return adjective_lines(entry, reading)
     written = _forms(v.verb, v.kind)
     if written is None:
         return None

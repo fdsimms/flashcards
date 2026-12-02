@@ -5,7 +5,15 @@ import re
 from pathlib import Path
 
 import franki_reader
-from franki_reader.conjugation import ROWS, form_lines, verb_of
+from franki_reader.conjugation import (
+    ADJECTIVE_ROWS,
+    ROWS,
+    Adjective,
+    adjective_lines,
+    adjective_of,
+    form_lines,
+    verb_of,
+)
 
 
 def forms(entry: str, reading: str = "") -> dict[str, str]:
@@ -96,4 +104,43 @@ def test_the_mcps_list_of_japanese_lines_is_this_ones() -> None:
     assert listed is not None
     assert re.findall(r'"([^"]+)"', listed.group(1)) == [
         f"{group} · {label}" for group, label, _ in ROWS
+    ]
+
+
+def test_an_i_adjective_and_ii() -> None:
+    f = dict(line.split(": ", 1) for line in adjective_lines("高い", "たかい") or [])
+    assert f["negative · plain"] == "高くない / たかくない"
+    assert f["past · plain"] == "高かった / たかかった"
+    assert (
+        f["polite · negative"]
+        == "高くないです / 高くありません / たかくないです / たかくありません"
+    )
+    assert f["te-form · plain"] == "高くて / たかくて" and f["adverb · plain"] == "高く / たかく"
+    assert f["conditional · ば"] == "高ければ / たかければ" and "before a noun · plain" not in f
+    ii = dict(line.split(": ", 1) for line in adjective_lines("かっこいい") or [])
+    assert ii["polite · present"] == "かっこいいです" and ii["negative · plain"] == "かっこよくない"
+
+
+def test_a_na_adjective_even_one_ending_in_i() -> None:
+    f = forms("静かな", "しずか(な)")
+    assert f["negative · plain"] == "静かじゃない / 静かではない / しずかじゃない / しずかではない"
+    assert (
+        f["before a noun · plain"] == "静かな / しずかな"
+        and f["adverb · plain"] == "静かに / しずかに"
+    )
+    assert f["conditional · なら"] == "静かなら / しずかなら" and "conditional · ば" not in f
+    # きれい ends in い but is a な-adjective: Sudachi's part of speech says so.
+    assert forms("きれい")["past · plain"] == "きれいだった"
+    assert adjective_of("背が高い") == Adjective("背が", "高い", na=False)
+    assert adjective_of("劇団") is None and adjective_of("食べた") is None
+
+
+def test_the_mcps_list_of_japanese_adjective_lines_is_this_ones() -> None:
+    forms_py = Path(__file__).resolve().parents[2] / "mcp" / "franki_mcp" / "forms.py"
+    listed = re.search(
+        r"JAPANESE_ADJECTIVE_TABLE = \[(.*?)\]", forms_py.read_text(encoding="utf-8"), re.DOTALL
+    )
+    assert listed is not None
+    assert re.findall(r'"([^"]+)"', listed.group(1)) == [
+        f"{group} · {label}" for group, label, _ in ADJECTIVE_ROWS
     ]

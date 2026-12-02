@@ -23,8 +23,9 @@ request (tagged `forms-unverified`) or the user in Anki.
 
 Japanese verbs aren't in UniMorph's tables in a usable form: their lines are worked out by Read &
 Listen's server (/api/conjugations, conjugation.py there), from the verb's conjugation type as
-Sudachi gives it, each form with its reading in kana. Without Read & Listen they're left empty and
-the result says why.
+Sudachi gives it, each form with its reading in kana. Japanese adjectives are too, by whether Sudachi
+calls them an い-adjective or a な-adjective. Without Read & Listen they're left empty and the result
+says why.
 
 A noun is looked up without the demonstrative its Entry starts with ("ten ptak"). One whose Entry
 names a plural ("te buty", "ci rodzice") gets only the plural lines, from the noun UniMorph lists
@@ -660,13 +661,18 @@ TABLES: dict[str, Language] = {
     ), noun_tables=NORWEGIAN_NOUNS, adjective_tables=NORWEGIAN_ADJECTIVES, determiners=frozenset({"en", "ei", "et"}),
         kaikki_verbs=("Norwegian Bokmål", _kaikki_norwegian)),
 }
-# Japanese verbs are conjugated by Read & Listen's server, not read from UniMorph (`japanese_lines`).
+# Japanese verbs and adjectives are conjugated by Read & Listen's server, not read from UniMorph (`japanese_lines`).
 JAPANESE = "japanese"
 # The lines a Japanese verb gets (server/reader conjugation.ROWS), for writing a not_found one by hand.
 JAPANESE_TABLE = ["polite · present", "polite · past", "polite · negative", "polite · past negative", "past · plain",
                   "negative · plain", "negative · plain past", "te-form · plain", "potential · plain", "passive · plain",
                   "causative · plain", "volitional · plain", "volitional · polite", "conditional · ば", "conditional · たら",
                   "imperative · plain", "desire · plain"]
+# The lines a Japanese adjective gets (server/reader conjugation.ADJECTIVE_ROWS): an い-adjective has no "before a noun"
+# or "conditional · なら", a な-adjective no "conditional · ば".
+JAPANESE_ADJECTIVE_TABLE = ["polite · present", "polite · past", "polite · negative", "polite · past negative", "past · plain",
+                            "negative · plain", "negative · plain past", "te-form · plain", "adverb · plain",
+                            "before a noun · plain", "conditional · ば", "conditional · なら"]
 # What the Language field may say for each (Omnilanguage's own names, as `speechLangFor` reads them).
 LANGUAGE_NAMES = {"spanish": "spanish", "español": "spanish", "espanol": "spanish", "polish": "polish", "polski": "polish",
                   "russian": "russian", "русский": "russian", "german": "german", "deutsch": "german",
@@ -1117,7 +1123,7 @@ def survey(col: Collection, query: str = "") -> Survey:
         if not word:
             continue
         pos = _pos_of(note)
-        if lang == JAPANESE and pos == VERB:
+        if lang == JAPANESE and pos in (VERB, ADJECTIVE):
             reading = _plain(note["KanaReading"]) if "KanaReading" in note else ""
             candidates.append(Candidate(nid, word, lang, pos, reading))
         elif lang in TABLES and tables_for(TABLES[lang], pos):
@@ -1395,8 +1401,8 @@ class FillResult:
 
 
 async def japanese_lines(reader: ReaderClient | None, verbs: list[Candidate], fill_: FillPlan) -> None:
-    """Adds the Japanese verbs' lines to `fill_`, from Read & Listen's /api/conjugations, or says
-    why it couldn't (`japanese_skipped`); a verb it can't conjugate is not found."""
+    """Adds the Japanese verbs' and adjectives' lines to `fill_`, from Read & Listen's /api/conjugations, or says
+    why it couldn't (`japanese_skipped`); a word it can't conjugate is not found."""
     if not verbs:
         return
     try:
@@ -1408,7 +1414,7 @@ async def japanese_lines(reader: ReaderClient | None, verbs: list[Candidate], fi
             body = {"verbs": [{"entry": c.word, "reading": c.reading} for c in batch]}
             found += (await reader.post("/api/conjugations", body))["forms"]
     except ToolError as e:
-        fill_.japanese_skipped = f"{len(verbs)} Japanese verbs were left empty: their forms come from Read & Listen. {e}"
+        fill_.japanese_skipped = f"{len(verbs)} Japanese verbs and adjectives were left empty: their forms come from Read & Listen. {e}"
         return
     for c, lines in zip(verbs, found, strict=True):
         if lines:
@@ -1459,7 +1465,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         French, German, Greek and Norwegian, nouns in Polish, Russian, German, Greek and Norwegian (its definite and plurals:
         "definite · singular: bilen"; a plural Entry like "te buty" gets the plural lines only), and adjectives in Polish,
         Russian, Greek and Norwegian ("indefinite · neuter: stort"). Japanese
-        verbs are conjugated by Read & Listen's server from their type as Sudachi gives it, each form
+        verbs and adjectives are conjugated by Read & Listen's server from their type as Sudachi gives it, each form
         with its reading ("past · plain: 帰った / かえった"); without Read & Listen they're left empty
         and japanese_skipped says so. `query` narrows the notes (Anki's search syntax, e.g.
         "deck:Español"); `limit` is how many notes, up to 100. With dry_run (the default) nothing is
@@ -1502,6 +1508,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
                 **{f"{lang} adjectives": [f"{t.group} · {r.label}: <form>" for t in TABLES[lang].adjective_tables for r in t.rows]
                    for lang in sorted(TABLES) if TABLES[lang].adjective_tables},
                 JAPANESE: [f"{row}: <form> / <reading>" for row in JAPANESE_TABLE],
+                f"{JAPANESE} adjectives": [f"{row}: <form> / <reading>" for row in JAPANESE_ADJECTIVE_TABLE],
             },
         }
 
