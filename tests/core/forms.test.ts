@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   deckHasForms,
-  againPrompts, checkAnswer, chooseForms, formGiven, formGrammar, practicedGroups, practicedGroupsLine, confusedAnswers, confusions, weakForms, formsOf, formsSettings, formsSuggestion, headword, introductions, patternOf, patternPrompts,
+  againPrompts, checkAnswer, chooseForms, formGiven, formGrammar, practicedGroups, practicedGroupsLine, confusedAnswers, confusions, weakForms, formsOf, formsSettings, headword, patternOf, patternPrompts,
   practiceChoices, practicePool, promptFor, promptKeys, drillPrompts, mergeSentencePrompts, studiedWords, sentenceFor, sentenceGap, unreadableNotice, withoutArticle, wordPrompts,
   type FormPrompt, type PracticeRecord, type WordForm,
 } from '../../src/core/forms';
@@ -456,34 +456,6 @@ describe('sentenceGap', () => {
   });
 });
 
-describe('formsSuggestion', () => {
-  const note = esperar();
-  const { forms } = formsOf(note);
-  const base = { note, forms, now: NOW, dayStartsAtHour: DAY_START };
-  it('suggests a word met this week whose forms were never practiced', () => {
-    const s = formsSuggestion({ ...base, history: [], introducedAt: new Date(2026, 10, 8, 9) });
-    expect(s).toMatchObject({ reason: 'new', title: 'New this week: practice its grammar?' });
-    expect(s!.detail).toBe("You know what esperar means, but you haven't practiced its grammar yet.");
-  });
-  it('says nothing for a word first answered today', () => {
-    expect(formsSuggestion({ ...base, history: [], introducedAt: new Date(NOW.getTime() - 60000) })).toBeUndefined();
-  });
-  it('says nothing for an older word never practiced, or a note without forms', () => {
-    expect(formsSuggestion({ ...base, history: [], introducedAt: new Date(2026, 9, 1) })).toBeUndefined();
-    expect(formsSuggestion({ ...base, forms: [], history: [], introducedAt: NOW })).toBeUndefined();
-  });
-  it('names the tense of a form missed last time, never the form', () => {
-    const s = formsSuggestion({ ...base, history: [rec('preterite · yo', false, at(9)), rec('present · yo', true, at(9))] });
-    expect(s).toEqual({ reason: 'missed', title: 'Practice its grammar again?', detail: 'Last time you missed one of its preterite forms.' });
-    expect(s!.detail).not.toContain('esperé');
-  });
-  it('suggests again after a month, and never twice in a study day', () => {
-    expect(formsSuggestion({ ...base, history: [rec('present · yo', true, at(5).replace('2026-11', '2026-10'))] })?.reason).toBe('stale');
-    expect(formsSuggestion({ ...base, history: [rec('present · yo', true, at(5))] })).toBeUndefined();
-    expect(formsSuggestion({ ...base, history: [rec('preterite · yo', false, at(11, 9))] })).toBeUndefined();
-  });
-});
-
 describe('deckHasForms', () => {
   const inDeck = (deck: string, over: Record<string, string>): Note => ({ ...omniNote(over), deck });
   it('is true when a note in the deck or a subdeck lists forms', () => {
@@ -497,10 +469,10 @@ describe('deckHasForms', () => {
 
 describe('formsSettings', () => {
   it("takes a subdeck's own setting, else the nearest ancestor's, else the default", () => {
-    const all = new Map([['L', { suggestForms: false, formPrompts: 8 }], ['L::Es::Verbs', { suggestForms: true }]]);
-    expect(formsSettings('L::Es', all)).toEqual({ suggest: false, prompts: 8 });
-    expect(formsSettings('L::Es::Verbs', all)).toEqual({ suggest: true, prompts: 8 });
-    expect(formsSettings('Other', all)).toEqual({ suggest: true, prompts: 6 });
+    const all = new Map([['L', { formPrompts: 8 }], ['L::Es::Verbs', {}]]);
+    expect(formsSettings('L::Es', all)).toEqual({ prompts: 8 });
+    expect(formsSettings('L::Es::Verbs', all)).toEqual({ prompts: 8 });
+    expect(formsSettings('Other', all)).toEqual({ prompts: 6 });
   });
 });
 
@@ -534,18 +506,6 @@ describe('pattern practice', () => {
       const ps = patternPrompts(words, { patterns: ['irregular'], groups: ['present'] }, history, DAY_START, 1, seeded(seed * 7919));
       expect(ps.map((p) => p.key)).toEqual(['present · tú']);
     }
-  });
-});
-
-describe('introductions', () => {
-  it("takes each note's earliest first answer to a New card", () => {
-    const log = (cardId: string, state: number, reviewedAt: string) => ({ cardId, rating: 3 as const, reviewedAt, state, due: '', stability: 1, difficulty: 1 });
-    const out = introductions(
-      [log('a:reverse', 0, at(9)), log('a:forward', 0, at(8)), log('a:forward', 2, at(7)), log('b:forward', 1, at(9))],
-      new Map([['a:forward', 'a'], ['a:reverse', 'a'], ['b:forward', 'b']]),
-    );
-    expect(out.get('a')!.toISOString()).toBe(at(8));
-    expect(out.has('b')).toBe(false);
   });
 });
 

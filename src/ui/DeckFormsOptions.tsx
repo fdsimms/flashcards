@@ -36,18 +36,9 @@ export function DeckFormsOptions({ deck, formsApply, compoundsApply, waitApplies
     <>
       {formsApply ? (
         <>
-          <Section
-            title="Forms practice"
-            footer={(
-              <Help>
-                Suggested on a card's answer side for a word new this week, one whose forms you missed last time, or one you
-                haven't practiced in a month.
-              </Help>
-            )}
-          >
+          <Section title="Forms practice">
             <Group>
-              <SwitchRow first label="Suggest forms practice" value={forms.suggest} onValueChange={(v) => onChange({ suggestForms: v })} />
-              <NavRow label="Practice forms" detail="One pattern across the words you've studied" onPress={() => router.push({ pathname: '/forms-practice', params: { deck } })} />
+              <NavRow first label="Practice forms" detail="One pattern across the words you've studied" onPress={() => router.push({ pathname: '/forms-practice', params: { deck } })} />
               <NavRow label="Practice history" detail="Forms you miss, and answers you mix up" onPress={() => router.push({ pathname: '/forms-history', params: { deck } })} />
             </Group>
           </Section>

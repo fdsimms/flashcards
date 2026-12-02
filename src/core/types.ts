@@ -389,8 +389,6 @@ export interface DeckSettings {
    * The settings below apply to the deck and its subdecks, unless a subdeck sets its own
    * (`inheritedSetting`). Undefined means the default.
    */
-  /** Suggest forms practice on the answer side (default on). */
-  suggestForms?: boolean;
   /** Prompts in one practice of a word's forms (default `DEFAULT_FORM_PROMPTS`). */
   formPrompts?: number;
   /** Hold back lookalikes of a word just seen (default on). */

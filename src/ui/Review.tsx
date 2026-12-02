@@ -84,7 +84,7 @@ import { useCrams } from './useCrams';
 import { useStudyDay } from './useStudyDay';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { practiceWords } from '../reader/practice';
-import { headword, type DrillRequest } from '../core/forms';
+import { headword } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import { SkillBackButton, SkillDrillCard, SkillDrillFooter, useSkillDrill, type Drill } from './SkillDrill';
 import { AspectQuestion, useAspectCheck } from './AspectCheck';
@@ -181,7 +181,7 @@ const confusedSheetFor = (noteId: string): ReviewSheet => ({ key: `confused:${no
  * every deck's daily limits apply (`treeQueue`). Omnilanguage cards render natively with TTS;
  * other note types render their Anki templates in a WebView.
  */
-export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeForms, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
+export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
   repo: Repo & AnkiLink;
   deck: string;
   /** Whether a card can be flagged for Claude to check: only with sync on, which is how the MCP reaches the collection. */
@@ -216,7 +216,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   /** Puts a change made from the menu (Mark note, Reposition) on the app's Undo too (useUndo.ts). */
   recordChange: (change: RecordedChange) => void;
   /** Opens a forms drill (src/ui/FormsDrill.tsx) over this screen. */
-  onPracticeForms: (request: DrillRequest) => void;
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
   onPracticeMisses?: (request: PracticeRequest) => void;
   /** Replaces this screen with the next deck in the list that has cards to study; absent when there is none. */
@@ -396,7 +395,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     return () => { stale = true; };
   }, [repo, deck, reloads, reloadKey]);
 
-  // Forms practice and lookalikes (src/ui/ReviewForms.tsx): held lookalikes, the offer to show a card sooner, suggestions.
+  // Lookalikes (src/ui/ReviewForms.tsx): held lookalikes, and the offer to show a card sooner.
   // While settling, as the queue being shown was built: the hold is rebuilt with the queue.
   const forms = useReviewForms(repo, { cards: settle?.cards ?? cards, notes, deckSettings, now: settle?.now ?? now, dayStartsAtHour: H, settling: !!settle });
   // The reasons chosen on Again, and the "Last time" reminder they bring back (src/core/misses.ts).
@@ -1457,7 +1456,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     ? <SpeakButton spoken={spoken} />
     : rendered && canRecordYourself(rendered) ? <RecordMicButton rec={self} label="Record" /> : null;
   const asksHook = !!rendered && ownHook.on && asksOwnHook(note, current, noteCards(current, cards));
-  // Under the answer: what was typed against the word, the offer to show the card sooner, the suggestion to practice its forms, and the hook.
+  // Under the answer: what was typed against the word, the offer to show the card sooner, and the hook.
   const extras = revealed ? (
     <>
       {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
@@ -1467,9 +1466,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
         word={headword(note)}
         offer={forms.offerView(goodFrom)}
         onSooner={forms.setSooner}
-        suggestion={forms.suggestion}
-        onPractice={() => onPracticeForms(forms.drillFor(note.id, note.deck))}
-        onLater={() => forms.putOff(note.id)}
       />
       <ConfusedRow note={note} partners={confused.partners} notes={notes} onPress={() => sheets.request(confusedSheetFor(note.id))} />
       {asksHook ? <OwnHookField value={ownHook.text} onChange={ownHook.setText} onFocusChange={setHookFocused} /> : null}
