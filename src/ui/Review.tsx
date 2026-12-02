@@ -2039,6 +2039,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
                 <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
                 {fragile !== undefined ? <MemoryStrength percent={fragile} /> : null}
                 {extras}
+                {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>
             ) : null}
           </ScrollView>
