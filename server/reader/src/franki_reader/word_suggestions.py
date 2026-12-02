@@ -10,12 +10,16 @@ architecture.md, Suggested words). Two sources, neither of which asks Claude (En
   counts no common words, so it starts at the top. English has none: its common words are all
   ones a native speaker knows, and its deck is for the ones they don't (`suggests_common`).
 
+A word capitalized in the middle of a sentence is a name, even when the model didn't mark it
+(`_is_unmarked_name`), so a city or a person isn't suggested as vocabulary.
+
 A word is left out when it's in the deck in any form, studied or not, learned in WaniKani (Japanese),
 waiting in the note queue, or dismissed with "Not interested" (`store.dismiss_word`). Nothing here
 adds a note or grades a card: a word picked in the app goes to the note queue, where Claude fills it
 in, and it reaches the deck only when it's saved in the note editor.
 """
 
+import re
 import sqlite3
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -39,6 +43,16 @@ class Suggestion:
     meaning: str  # "" when nothing glosses it yet; Claude writes one in the note queue anyway
     rank: int | None  # its place among the language's most common words, None past the list
     texts: int  # how many texts read to the end it was in; 0 for a common word
+
+
+_SENTENCE_END = re.compile(r"[.!?]")
+
+
+def _is_unmarked_name(piece: str, starts: bool, language: Code) -> bool:
+    """Whether a capital letter mid-sentence says `piece` is a name. A sentence's first word is
+    capitalized anyway, and German capitalizes every noun, so neither says anything. "I" is English's
+    own pronoun, so it isn't one either."""
+    return not starts and language != "de" and piece[:1].isupper() and piece != "I"
 
 
 def _key(word: str, language: Code) -> str:
@@ -85,8 +99,15 @@ def from_texts(
     found: dict[str, tuple[str, str, set[int], int | None]] = {}
     for text in texts:
         for line in text.lines:
+            starts = True  # no word yet in this sentence
             for piece, is_name in segment_line(line.text, lexicon):
-                if is_name or not is_word(piece) or lexicon.status(piece) == "known":
+                if not is_word(piece):
+                    starts = starts or bool(_SENTENCE_END.search(piece))
+                    continue
+                was_start, starts = starts, False
+                if is_name or _is_unmarked_name(piece, was_start, language):
+                    continue
+                if lexicon.status(piece) == "known":
                     continue
                 word = lemma_for(piece, lexicon) or piece
                 if left_out(word, skip) or left_out(piece, skip):
