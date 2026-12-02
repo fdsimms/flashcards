@@ -23,15 +23,16 @@ export function subjectColor(c: Colors, t: SubjectType): string {
  */
 function RadicalImage({ image, size }: { image: NonNullable<Subject['image']>; size: number }) {
   const c = useTheme();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   // A picture that can't be drawn says so, rather than leaving the card face blank.
-  if (failed) return <Text style={{ ...type.body, color: c.onWkSoft }}>Couldn't load this radical's picture.</Text>;
+  // The reason is shown because a picture that fails on one phone can't be reproduced from the code alone.
+  if (failed !== null) return <Text style={{ ...type.body, color: c.onWkSoft, textAlign: 'center' }}>{`Couldn't load this radical's picture.${failed ? ` (${failed})` : ''}`}</Text>;
   // Labelled by what it is, not its meaning, which would give the answer away.
-  if (!image.svg) return <Image onError={() => setFailed(true)} source={{ uri: image.url }} style={{ width: size, height: size, tintColor: c.onWk }} accessibilityIgnoresInvertColors accessible accessibilityRole="image" accessibilityLabel="Radical picture" />;
+  if (!image.svg) return <Image onError={(e) => setFailed(`${image.url.startsWith('data:') ? 'saved copy' : image.url.split('/').pop()}: ${e.nativeEvent.error}`)} source={{ uri: image.url }} style={{ width: size, height: size, tintColor: c.onWk }} accessibilityIgnoresInvertColors accessible accessibilityRole="image" accessibilityLabel="Radical picture" />;
   const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:transparent}img{width:100%;height:100%;object-fit:contain;filter:invert(1)}</style><img src="${image.url.replace(/"/g, '&quot;')}">`;
   return (
     <View style={{ width: size, height: size }} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel="Radical picture">
-      <WebView onError={() => setFailed(true)} onHttpError={() => setFailed(true)} source={{ html }} originWhitelist={['*']} scrollEnabled={false} opaque={false} style={{ backgroundColor: 'transparent' }} />
+      <WebView onError={(e) => setFailed(`svg: ${e.nativeEvent.description}`)} onHttpError={(e) => setFailed(`svg: HTTP ${e.nativeEvent.statusCode}`)} source={{ html }} originWhitelist={['*']} scrollEnabled={false} opaque={false} style={{ backgroundColor: 'transparent' }} />
     </View>
   );
 }

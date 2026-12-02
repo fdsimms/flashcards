@@ -682,7 +682,7 @@ export function mergeSentencePrompts(prompts: FormPrompt[]): FormPrompt[] {
 }
 
 // ---------------------------------------------------------------------------------------------
-// When to suggest practice
+// Practice settings
 
 /** Prompts in one practice of a word's forms, unless Deck options says otherwise. */
 export const DEFAULT_FORM_PROMPTS = 6;
@@ -691,84 +691,14 @@ export const FORM_PROMPT_CHOICES = [4, 6, 8, 10] as const;
 export const PATTERN_PROMPT_LIMITS = [10, 25, 0] as const;
 
 /** A deck's forms practice settings: its own, else its nearest ancestor's, else the defaults. */
-export function formsSettings(deck: string, all: Map<string, DeckSettings>): { suggest: boolean; prompts: number } {
+export function formsSettings(deck: string, all: Map<string, DeckSettings>): { prompts: number } {
   return {
-    suggest: inheritedSetting(deck, all, 'suggestForms') ?? true,
     prompts: inheritedSetting(deck, all, 'formPrompts') ?? DEFAULT_FORM_PROMPTS,
   };
 }
 
-export interface FormsSuggestion {
-  reason: 'missed' | 'new' | 'stale';
-  title: string;
-  detail: string;
-}
-
-/** Days after which forms practiced before are suggested again. */
-export const PRACTICE_AGAIN_DAYS = 30;
-/** How long a word counts as new: since its first card was first answered. */
+/** How many days of answers Review loads to work out which lookalikes were seen lately. */
 export const NEW_WORD_DAYS = 7;
-
-/** When each note's first card was first answered, from answers logged since some time (state 0 is a New card's first answer). */
-export function introductions(reviews: ReviewLogEntry[], noteOfCard: Map<string, string>): Map<string, Date> {
-  const out = new Map<string, Date>();
-  for (const r of reviews) {
-    if (r.state !== 0) continue;
-    const noteId = noteOfCard.get(r.cardId);
-    const at = new Date(r.reviewedAt);
-    if (noteId && !(out.get(noteId)! <= at)) out.set(noteId, at);
-  }
-  return out;
-}
-
-/**
- * Whether the answer side suggests practicing this word's forms, and why. Only for a reason the
- * suggestion can name, so it isn't on every card: forms missed last time, a word met this week
- * whose forms were never practiced, or forms not practiced in a month. Never twice in one day.
- * The reason names a tense, never a form, which would give the answer away.
- */
-export function formsSuggestion(input: {
-  note: Note;
-  forms: WordForm[];
-  /** This note's practice. */
-  history: PracticeRecord[];
-  /** When the note's first card was first answered, if that's known. */
-  introducedAt?: Date;
-  now: Date;
-  dayStartsAtHour: number;
-}): FormsSuggestion | undefined {
-  const { forms, history, now, dayStartsAtHour } = input;
-  if (!forms.length) return undefined;
-  const word = headword(input.note);
-  const dayMs = 86400000;
-  if (history.length) {
-    const latest = history.reduce((a, b) => (a.practicedAt > b.practicedAt ? a : b));
-    const at = new Date(latest.practicedAt);
-    if (at >= studyDayStart(now, dayStartsAtHour)) return undefined;
-    const missed = missedLastTime(history, dayStartsAtHour);
-    const form = forms.find((f) => f.key === missed[0]);
-    if (form) {
-      const detail = form.key.startsWith('field:')
-        ? `Last time you missed its ${form.label}.`
-        : form.group ? `Last time you missed one of its ${form.group} forms.` : 'Last time you missed one of its forms.';
-      return { reason: 'missed', title: 'Practice its grammar again?', detail };
-    }
-    if (now.getTime() - at.getTime() >= PRACTICE_AGAIN_DAYS * dayMs) {
-      return { reason: 'stale', title: 'Practice its grammar?', detail: 'You last practiced them over a month ago.' };
-    }
-    return undefined;
-  }
-  // Not on the day it was first answered: a word just learned has had no time to need its grammar.
-  if (input.introducedAt && input.introducedAt < studyDayStart(now, dayStartsAtHour)
-    && now.getTime() - input.introducedAt.getTime() < NEW_WORD_DAYS * dayMs) {
-    return {
-      reason: 'new',
-      title: 'New this week: practice its grammar?',
-      detail: `You know what ${word} means, but you haven't practiced its grammar yet.`,
-    };
-  }
-  return undefined;
-}
 
 /**
  * Prompts for practicing some words' forms: up to `perWord` each, taken in turn so one word's forms aren't all together.

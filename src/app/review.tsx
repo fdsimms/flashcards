@@ -91,7 +91,6 @@ export default function ReviewRoute() {
       onBrowse={() => router.push({ pathname: '/browse', params: { deck } })}
       onCardInfo={(card) => router.push({ pathname: '/card-info', params: { card } })}
       onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'decks' } })}
-      onPracticeForms={(request) => router.push({ pathname: '/forms-drill', params: { request: JSON.stringify(request) } })}
       onPracticeMisses={(request) => router.push({ pathname: '/tool', params: request.tool === 'hearing'
         ? { id: 'hearing', language: request.language, group: request.group }
         : { id: 'mixups', notes: JSON.stringify(request.noteIds), mode: request.mode, language: request.language } })}

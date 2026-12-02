@@ -2,23 +2,19 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { studyDayStart } from '../core/day';
-import {
-  formsOf, formsSettings, formsSuggestion, headword, introductions, NEW_WORD_DAYS,
-  type DrillRequest, type FormsSuggestion, type PracticeRecord,
-} from '../core/forms';
+import { headword, NEW_WORD_DAYS, type PracticeRecord } from '../core/forms';
 import { heldCards, lookalikeIndex, lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
 import { heldCompoundCards } from '../core/compoundHold';
 import { heldReverseCards } from '../core/reverseHold';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from '../core/types';
 import type { Repo } from '../db/repo';
-import { Button, Card as Box, Help, SwitchRow } from './kit';
-import { MIN_TAP, space, type, useTheme } from './theme';
+import { Card as Box, Help, SwitchRow } from './kit';
+import { space, type, useTheme } from './theme';
 
 /**
  * Review's forms practice and lookalikes, kept beside Review rather than inside it: practice and
  * the last week's answers (loaded again whenever Review comes back into view, as after a drill),
- * the cards held back because a lookalike was just seen, the offer to show a card sooner, the
- * and the suggestion to practice a word's forms.
+ * the cards held back because a lookalike was just seen, and the offer to show a card sooner.
  */
 export function useReviewForms(repo: Repo, input: {
   cards: Card[] | null;
@@ -38,8 +34,7 @@ export function useReviewForms(repo: Repo, input: {
   const [shown, setShown] = useState<{ card?: Card; note?: Note; revealed: boolean }>({ revealed: false });
   const [practice, setPractice] = useState<PracticeRecord[]>([]);
   const [recent, setRecent] = useState<ReviewLogEntry[]>([]);
-  // Put off with "Later today", and the cards whose "Show sooner" was turned off.
-  const [later, setLater] = useState<Set<string>>(new Set());
+  // The cards whose "Show sooner" was turned off.
   const [notSooner, setNotSooner] = useState<Set<string>>(new Set());
 
   useFocusEffect(useCallback(() => {
@@ -52,7 +47,6 @@ export function useReviewForms(repo: Repo, input: {
   const noteOfCard = useMemo(() => new Map((cards ?? []).map((c) => [c.id, c.noteId])), [cards]);
   const index = useMemo(() => lookalikeIndex([...notes.values()]), [notes]);
   const seen = useMemo(() => seenEvents(recent, noteOfCard, practice), [recent, noteOfCard, practice]);
-  const introduced = useMemo(() => introductions(recent, noteOfCard), [recent, noteOfCard]);
   // The deck list holds back the same cards (`loadHeld`), so its counts match what opens here.
   const lastHeld = useRef<Set<string> | undefined>(undefined);
   const held = useMemo(() => {
@@ -68,14 +62,6 @@ export function useReviewForms(repo: Repo, input: {
   const offer = card && revealed && look?.offerSooner
     ? soonerOffer({ card, index, events: seen, now, dayStartsAtHour: H, heldDays: look.keepApart ? look.days : undefined })
     : undefined;
-  // The suggestion to practice this word's forms, once its answer is shown.
-  const suggestion = useMemo(() => {
-    if (!note || !revealed || later.has(note.id) || !formsSettings(note.deck, deckSettings).suggest) return undefined;
-    return formsSuggestion({
-      note, forms: formsOf(note).forms, history: practice.filter((p) => p.noteId === note.id),
-      introducedAt: introduced.get(note.id), now, dayStartsAtHour: H,
-    });
-  }, [note, revealed, later, deckSettings, practice, introduced, now, H]);
   const soonerOn = !!card && !notSooner.has(card.id);
 
   return {
@@ -88,7 +74,6 @@ export function useReviewForms(repo: Repo, input: {
     /** Schedule the answer from when the lookalike was seen, unless that's been turned off for this card. */
     countFrom: offer && soonerOn ? offer.at : undefined,
     soonerOn,
-    suggestion,
     /** A seen word for lookalikes: called after each answer is written. */
     answered: (entry: ReviewLogEntry) => setRecent((r) => [...r, entry]),
     /**
@@ -109,15 +94,10 @@ export function useReviewForms(repo: Repo, input: {
       const i = r.map((x) => x.cardId).lastIndexOf(cardId);
       return i < 0 ? r : [...r.slice(0, i), ...r.slice(i + 1)];
     }),
-    putOff: (noteId: string) => setLater((l) => new Set(l).add(noteId)),
     setSooner: (on: boolean) => {
       if (!card) return;
       setNotSooner((s) => { const out = new Set(s); if (on) out.delete(card.id); else out.add(card.id); return out; });
     },
-    /** The drill for one word. */
-    drillFor: (noteId: string, deck: string): DrillRequest => ({
-      kind: 'words', noteIds: [noteId], perWord: formsSettings(deck, deckSettings).prompts,
-    }),
     /**
      * What `AnswerExtras` shows about the offer. `goodIn` is when Good would bring the card back,
      * counted from `from` (the lookalike) or, without it, from the card's last review.
@@ -134,20 +114,16 @@ export function useReviewForms(repo: Repo, input: {
 }
 
 /**
- * Under a card's answer: the offer to show it again sooner when a lookalike may have given it
- * away, and the suggestion to practice its word's forms.
+ * Under a card's answer: the offer to show it again sooner when a lookalike may have given it away.
  */
 export function AnswerExtras(props: {
   word: string;
   offer?: { how: SeenEvent['how']; word: string; when: string; on: boolean; soonerGood: string; plainGood: string };
   onSooner: (on: boolean) => void;
-  suggestion?: FormsSuggestion;
-  onPractice: () => void;
-  onLater: () => void;
 }) {
   const c = useTheme();
-  const { offer, suggestion } = props;
-  if (!offer && !suggestion) return null;
+  const { offer } = props;
+  if (!offer) return null;
   return (
     <View style={{ gap: space.m }}>
       {offer ? (
@@ -166,18 +142,6 @@ export function AnswerExtras(props: {
             onValueChange={props.onSooner}
             style={{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }}
           />
-        </Box>
-      ) : null}
-      {suggestion ? (
-        <Box>
-          <View style={{ gap: space.xs }}>
-            <Text style={{ ...type.headline, color: c.text }}>{suggestion.title}</Text>
-            <Help>{suggestion.detail}</Help>
-          </View>
-          <View style={{ flexDirection: 'row', gap: space.s }}>
-            <Button label="Practice (1 min)" style={{ flex: 1, minHeight: MIN_TAP }} onPress={props.onPractice} />
-            <Button label="Later today" variant="secondary" style={{ flex: 1, minHeight: MIN_TAP }} onPress={props.onLater} />
-          </View>
         </Box>
       ) : null}
     </View>
