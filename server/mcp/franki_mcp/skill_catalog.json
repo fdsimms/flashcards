@@ -12555,7 +12555,8 @@
         "Meaning": "first of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "ついたち"
        },
        "tags": [
         "skill::words"
@@ -12567,7 +12568,8 @@
         "Meaning": "second of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "ふつか"
        },
        "tags": [
         "skill::words"
@@ -12579,7 +12581,8 @@
         "Meaning": "third of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "みっか"
        },
        "tags": [
         "skill::words"
@@ -12591,7 +12594,8 @@
         "Meaning": "fourth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "よっか"
        },
        "tags": [
         "skill::words"
@@ -12603,7 +12607,8 @@
         "Meaning": "fifth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "いつか"
        },
        "tags": [
         "skill::words"
@@ -12615,7 +12620,8 @@
         "Meaning": "sixth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "むいか"
        },
        "tags": [
         "skill::words"
@@ -12627,7 +12633,8 @@
         "Meaning": "seventh of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "なのか"
        },
        "tags": [
         "skill::words"
@@ -12639,7 +12646,8 @@
         "Meaning": "eighth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "ようか"
        },
        "tags": [
         "skill::words"
@@ -12651,7 +12659,8 @@
         "Meaning": "ninth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "ここのか"
        },
        "tags": [
         "skill::words"
@@ -12663,7 +12672,8 @@
         "Meaning": "tenth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "とおか"
        },
        "tags": [
         "skill::words"
@@ -12675,7 +12685,8 @@
         "Meaning": "fourteenth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "じゅうよっか"
        },
        "tags": [
         "skill::words"
@@ -12687,7 +12698,8 @@
         "Meaning": "twentieth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "はつか"
        },
        "tags": [
         "skill::words"
@@ -12699,7 +12711,8 @@
         "Meaning": "twenty-fourth of the month",
         "Language": "japanese",
         "PartOfSpeech": "noun",
-        "GenerateReverse": "y"
+        "GenerateReverse": "y",
+        "KanaReading": "にじゅうよっか"
        },
        "tags": [
         "skill::words"
