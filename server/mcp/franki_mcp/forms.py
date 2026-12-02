@@ -73,7 +73,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from .collection import CollectionManager
-from .irregular import Analogy, japanese_irregular, marked_lines
+from .irregular import NOUN_CONDITION, NOUNISH, Analogy, japanese_irregular, marked_lines, noun_irregular
 from .reader import ReaderClient
 
 log = logging.getLogger(__name__)
@@ -734,6 +734,14 @@ class UniMorph:
             self._analogies[language.code] = Analogy.build(rows, self._lines(language.code), language.prefer, language.separable)
         return self._analogies[language.code]
 
+    def noun_analogy(self, language: Language) -> Analogy:
+        """What's regular for each of a language's noun lines, learned as `analogy` learns a verb's (irregular.py)."""
+        key = f"{language.code}:N"
+        if key not in self._analogies:
+            rows = [(f"{t.group} · {r.label}", r.features) for t in language.noun_tables for r in t.rows]
+            self._analogies[key] = Analogy.build(rows, self._lines(language.code), language.prefer, kinds=NOUNISH, condition=NOUN_CONDITION)
+        return self._analogies[key]
+
     def plurals_of(self, code: str, words: Iterable[str]) -> dict[str, str]:
         """The noun each word is the nominative plural of (buty: but), for the words the file has as one."""
         wanted = set(words)
@@ -1066,6 +1074,12 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
             pages = unimorph.kaikki_nouns(language.kaikki, {noun_of(language, c.word)[0] for c in missing}, language.kaikki_unstress)
             for c in missing:
                 lines[c.note_id] = noun_lines_for(language, c.word, pages, {})
+        # A noun's irregular forms are marked, for Franki's noun cards, in the languages with case cards (`NOUN_MARKS`).
+        if lang in NOUN_MARKS and any(c.pos == NOUN and lines[c.note_id] for c in cs):
+            noun_analogy = unimorph.noun_analogy(language)
+            for c in cs:
+                if c.pos == NOUN and lines[c.note_id]:
+                    lines[c.note_id] = mark_noun(language, noun_analogy, c.word, lines[c.note_id])
         for c in cs:
             if lines[c.note_id]:
                 filled.append(Planned(c.note_id, c.word, lines[c.note_id], added=bool(c.have)))
@@ -1084,6 +1098,20 @@ def mark_verb(language: Language, analogy: Analogy, entry: str, lines: list[str]
     """A verb's Forms lines with its irregular forms marked (irregular.py)."""
     lemma = base_lemma(language, entry)
     return marked_lines(lines, lambda key, answer: analogy.irregular(key, lemma, answer))
+
+
+# The languages whose nouns' irregular forms are marked: the ones Franki has case cards for (src/tools/caseCards.ts).
+# German has none: its case is in the article (the article and adjective cards), and its plural is on the word's own card.
+NOUN_MARKS = frozenset({"polish", "russian", "greek"})
+
+
+def mark_noun(language: Language, analogy: Analogy, entry: str, lines: list[str]) -> list[str]:
+    """A noun's Forms lines with its irregular forms marked (irregular.py). A noun with only a plural is left as it is:
+    its forms aren't made from a nominative singular."""
+    word, plural = noun_of(language, entry)
+    if plural or not any(" · singular:" in line for line in lines):
+        return lines
+    return marked_lines(lines, noun_irregular(analogy, word, lines))
 
 
 def cut(fill_: FillPlan, limit: int | None) -> FillPlan:
@@ -1142,7 +1170,7 @@ def mark_survey(col: Collection, query: str = "") -> list[tuple[int, str, str, s
     nt = col.models.by_name(NOTE_TYPE)
     if nt is None or FIELD not in col.models.field_names(nt):
         raise MissingField()
-    search = f'"note:{NOTE_TYPE}" -"{FIELD}:" (PartOfSpeech:verb OR tag:verb)'
+    search = f'"note:{NOTE_TYPE}" -"{FIELD}:" (PartOfSpeech:verb OR tag:verb OR PartOfSpeech:noun)'
     if query.strip():
         search += f" ({query})"
     out = []
@@ -1150,22 +1178,36 @@ def mark_survey(col: Collection, query: str = "") -> list[tuple[int, str, str, s
         note = col.get_note(nid)
         lang = LANGUAGE_NAMES.get(_plain(note["Language"]).lower(), "") if "Language" in note else ""
         word = _plain(note["Entry"]) if "Entry" in note else ""
-        if word and (lang == JAPANESE or (lang in TABLES and TABLES[lang].tables)) and _pos_of(note) == VERB:
-            out.append((nid, word, lang, note[FIELD]))
+        pos = _pos_of(note)
+        verb = pos == VERB and (lang == JAPANESE or (lang in TABLES and TABLES[lang].tables))
+        # A noun with only a plural (Gender pl, mpl, m pl) isn't made from a nominative singular, so it's never marked.
+        noun = pos == NOUN and lang in NOUN_MARKS and not {"pl", "mpl"} & set(_plain(note["Gender"] if "Gender" in note else "").lower().split())
+        if word and (verb or noun):
+            out.append((nid, word, lang, note[FIELD]) if verb else (nid, word, f"{lang}{NOUN_SUFFIX}", note[FIELD]))
     return out
 
 
+# What `mark_survey` puts after a noun's language, so `plan_marks` reads it with the noun tables.
+NOUN_SUFFIX = ":noun"
+
+
 def plan_marks(found: list[tuple[int, str, str, str]], unimorph: UniMorph) -> list[Marking]:
-    """The verbs whose field gains a mark, each with its field as it would be. A line holding HTML of its own is left as it is."""
+    """The verbs and nouns whose field gains a mark, each with its field as it would be. A line holding HTML of its own is left as it is."""
     out = []
     for nid, word, lang, field_ in found:
-        if lang == JAPANESE:
+        lines = _LINE_BREAK.split(field_)
+        if lang.endswith(NOUN_SUFFIX):
+            language = TABLES[lang.removesuffix(NOUN_SUFFIX)]
+            noun_word, plural = noun_of(language, word)
+            if plural or not any(" · singular:" in _plain(line) for line in lines):
+                continue
+            irregular = noun_irregular(unimorph.noun_analogy(language), noun_word, [_plain(line) for line in lines])
+        elif lang == JAPANESE:
             irregular = japanese_irregular(word)
         else:
             language, lemma = TABLES[lang], base_lemma(TABLES[lang], word)
             analogy = unimorph.analogy(language)
             irregular = lambda key, answer, a=analogy, w=lemma: a.irregular(key, w, answer)  # noqa: E731
-        lines = _LINE_BREAK.split(field_)
         after = marked_lines(lines, lambda key, answer, f=irregular: not TAG.search(answer) and f(key, answer))
         marked = [_plain(line).partition(": ")[0] for line, was in zip(after, lines, strict=True) if line != was]
         if marked:
@@ -1318,8 +1360,9 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
     async def mark_irregular_forms(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
-        """Marks the irregular forms in Omnilanguage verbs' filled Forms fields, the ones a learner can't make from the
-        infinitive the way most verbs like it make theirs (tuve, ging, piszę), so Franki's verb cards know which to ask. A
+        """Marks the irregular forms in Omnilanguage verbs' and Polish, Russian and Greek nouns' filled Forms fields, the
+        ones a learner can't make from the infinitive or the nominative the way most words like it make theirs (tuve, ging,
+        piszę; psa, ludzie, дочери), so Franki's verb and noun cards know which to ask. A
         form is marked by wrapping it in <span class="irregular">, which every Franki reads past. fill_forms marks a verb it
         fills; this is for fields filled before. What's regular is learned from Wiktionary's tables (UniMorph) for the
         language; Japanese marks する, 来る and the few others listed. `query` narrows the notes (e.g. "deck:Español"),

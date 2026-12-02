@@ -91,11 +91,12 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep, type TenseStep } from '../tools/skills';
+import { drillCapped, drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type FramesStep, type GrammarStep } from '../tools/skills';
+import { articleMissing, germanNouns, qualityWords } from '../tools/german/declension';
 import type { PracticeRecord } from '../core/forms';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../tools/tenseCards';
 import { useVerbCards } from './useVerbCards';
-import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep } from '../tools/verbCards';
+import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from '../tools/verbCards';
 import { pointSentences } from '../tools/grammarCards';
 import { isSettled } from '../core/progress';
 import { cardAnswers } from '../core/grammarDrills';
@@ -142,7 +143,9 @@ import { useNewWordsStep } from './useNewWords';
 import { reviewMenu } from './ReviewMenu';
 import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
-import { asksOwnHook, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
+import { asksOwnHook, nounAnswerOf, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
+import { checkNounTyped, nounRating, typedWordOf } from '../core/nounAnswer';
+import { NounParts } from './NounParts';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
@@ -496,21 +499,21 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     forms.practiced(record);
     repo.addPractice(record).catch((e) => Alert.alert("Couldn't save this answer", failureText(e, { next: 'Your rating for the card still counts. Forms practice won\'t know about this answer.' })));
   }, [repo, forms.practiced]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Whether a verb missed on an irregular form gets a verb card of its own in `deck`: it adds them on its own, and the verb has none yet.
-  const newVerbCard = (deck: string) => {
-    if (!verbCardsAuto(deck)) return () => false;
-    const have = new Set([...notes.values()].flatMap((n) => { const v = verbCardOf(n.tags); return v && isInDeck(n.deck, deck) ? [v.verbNoteId] : []; }));
-    return (verbNoteId: string) => !have.has(verbNoteId);
+  // Whether a verb (noun) missed on an irregular form gets a card of its own in `deck`: it adds them on its own, and the word has none yet.
+  const newVerbCard = (deck: string, kind: WordCardKind) => {
+    if (!verbCardsAuto(deck, kind)) return () => false;
+    const have = new Set([...notes.values()].flatMap((n) => { const v = verbCardOf(n.tags); return v && v.kind === kind && isInDeck(n.deck, deck) ? [v.wordNoteId] : []; }));
+    return (wordNoteId: string) => !have.has(wordNoteId);
   };
   const drill = useMemo((): Drill | undefined => {
-    // A verb card asks its verb's irregular forms in the tenses its language's tense cards have reached; with none to ask (the verb's Forms emptied since) it shows as a plain card.
+    // A verb (noun) card asks its word's irregular forms in the tenses (cases) its language's tense (case) cards have reached; with none to ask (the word's Forms emptied since) it shows as a plain card.
     const verbCard = note ? verbCardOf(note.tags) : undefined;
     if (verbCard) {
-      const verbNote = notes.get(verbCard.verbNoteId);
+      const verbNote = notes.get(verbCard.wordNoteId);
       const verb = verbNote && tenseVerbOf(verbNote);
       if (!cards || !verb) return undefined;
-      const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck)));
-      return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice } : undefined;
+      const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck), verbCard.kind), verbCard.kind);
+      return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry, verbCard.kind), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice } : undefined;
     }
     const found = note ? drillOfTags(note.tags) : undefined;
     // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with too few to draw a round from (a deck edited since it was released) shows as a plain card, not a drill that repeats a word.
@@ -527,10 +530,19 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       return pointSentences(found.language, (found.step as GrammarStep).point, fillers).have >= KEEP_FILLERS ? { ...found, fillers, later: isSettled(current), lesson: current.sched.state === 0 } : undefined;
     }
     // A tense card asks the learner's verbs, missed forms first; with too few (a deck edited since it was released) it shows as a plain card.
-    if (found?.step.group === 'tenses') {
+    // A case card likewise asks the learner's nouns.
+    if (found && isFormStep(found.step)) {
       if (!cards) return undefined;
       const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
-      return tenseVerbCount(found.language, (found.step as TenseStep).tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck)) } : undefined;
+      return tenseVerbCount(found.language, found.step.tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck), found.step.group === 'declension' ? 'noun' : 'verb') } : undefined;
+    }
+    // German's articles and endings ask the learner's nouns (and adjectives); with too few (a deck edited since) it shows as a plain card.
+    if (found?.step.group === 'articles') {
+      if (!cards) return undefined;
+      const deck = skillLanguageDeck(note!.deck);
+      const verbs = tenseVerbs(notes.values(), cards, deck);
+      const fillers = frameFillers(notes.values(), cards, deck);
+      return articleMissing((found.step as ArticleStep).rung, germanNouns(verbs), qualityWords(fillers), true) ? undefined : { ...found, verbs, fillers };
     }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
@@ -1498,6 +1510,11 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   revealSkill.current = reveal;
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;
+  // A noun's answer has parts (nounAnswer.ts): the word is compared letter by letter as any word is, and its article
+  // and extras each on their own. Typed only: a spoken answer is compared whole, as before.
+  const nounAsk = typing && typeItWord && !spokenIn ? nounAnswerOf(note, current) : undefined;
+  const typedWord = nounAsk ? typedWordOf(nounAsk, typed) : typed;
+  const nounCheck = nounAsk && typed.trim() ? checkNounTyped(nounAsk, typed, typeItAnswers(note, current)) : undefined;
   // The footer's one microphone: Answer by speaking where the card asks for a typed word and iOS can hear the language
   // (which also keeps the take, `keepTake` above), else Record yourself on a card with a recording to compare against.
   // None in Quiet mode, which is for where nothing can be said aloud either.
@@ -1509,7 +1526,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const extras = revealed ? (
     <>
       {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
-      {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      {nounCheck ? <NounParts parts={nounCheck.parts} lang={rendered?.speechLang} /> : null}
       {typing && typeItWord && spokenIn ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{spokenAnswerNote(rendered?.speechLang)}</Text> : null}
       <AnswerExtras
         word={headword(note)}
@@ -1537,7 +1555,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
       : typeInExpected && !spokenIn ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
-  const suggested = suggestedRating ?? (senseMarks.miss || typedWrong ? 1 : undefined);
+  // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
+  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
   const footer = revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (

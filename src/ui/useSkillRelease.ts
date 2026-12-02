@@ -7,7 +7,7 @@ import { setDueDates } from '../anki/rescheduleService';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
-import { coverable, drillCapped, drillOfTags, fillersIn, verbsIn, holdable, knownIn, missingByCard, releasable, uncoverable } from '../tools/skills';
+import { coverable, drillCapped, drillOfTags, fillersIn, verbsIn, holdable, knownIn, missingByCard, releasable, retiredGroupCards, uncoverable } from '../tools/skills';
 
 /**
  * Releases a skill card's next drill step (src/tools/skills.ts) once the step before has settled:
@@ -15,7 +15,7 @@ import { coverable, drillCapped, drillOfTags, fillersIn, verbsIn, holdable, know
  * deck knows the words the step needs (`stepNeeds`: the months for dates, a hundred for the hundreds),
  * each one's card settled the same way. A first step that waits only for words is released once they are
  * known, and a step that's live without them is held back again (`holdable`). A step a later one of its ladder asks everything
- * of is set aside once that one has settled (`coverable`): tagged `skill::covered` and suspended, and a frames card set aside for a grammar point that no longer asks its frame gets its tag taken off again (`uncoverable`). A drill card due more than a week
+ * of is set aside once that one has settled (`coverable`): tagged `skill::covered` and suspended, as is a card of a group its language no longer offers (`retiredGroupCards`), and a frames card set aside for a grammar point that no longer asks its frame gets its tag taken off again (`uncoverable`). A drill card due more than a week
  * out is brought into the week with Set Due Date (`drillDueTooFar`), so the weekly cap holds for one scheduled before it. Nothing is released or held while the deck's skill
  * cards are paused. Run once when a review session's cards are first loaded, behind any answer being
  * written. Suspending and unsuspending go through `setCardStates`, as the review menu's do, so Anki and
@@ -52,7 +52,9 @@ export function useSkillRelease(
       for (const id of cover) release.delete(id);
       // A drill card due more than a week out (scheduled before the weekly cap, or answered in Anki) is brought into the week, as Set Due Date does. A grammar point's card and a frame of one sentence have no cap (`drillCapped`).
       const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && drillCapped(notes.get(sk.card.noteId)?.tags ?? []) && drillDueTooFar(sk.card, new Date(), dayStartsAtHour)).map((sk) => sk.card);
-      if (!release.size && !hold.size && !cover.size && !far.length && !uncover.size) return;
+      // A group its language no longer offers (Thai's classifiers, which every noun's card now asks) is set aside as covered.
+      const retired = retiredGroupCards(cards, notes);
+      if (!release.size && !hold.size && !cover.size && !far.length && !uncover.size && !retired.length) return;
       const targets = (ids: Set<string>) => skill.filter((s) => ids.has(s.card.id)).map((s) => s.card);
       reviewWrites.add(async () => {
         const now = new Date();
@@ -63,7 +65,7 @@ export function useSkillRelease(
         const keep = (list: Card[]) => { for (const cd of list) written.set(cd.id, cd); };
         try {
           // The tag first, so a card the suspend below doesn't reach is still passed by from now on.
-          const covering = targets(cover);
+          const covering = [...targets(cover), ...retired];
           for (const noteId of new Set(covering.map((cd) => cd.noteId))) {
             const n = notes.get(noteId);
             if (n && !n.tags.includes(SKILL_COVERED_TAG)) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: n.fields, tags: [...n.tags, SKILL_COVERED_TAG] }, now));

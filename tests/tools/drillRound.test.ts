@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, type FrameCategory } from '../../src/tools/frames';
 import { isDrillQuestion, mergeRounds, parseRounds, questionsToAsk, roundOf, withCarry, withRound, type CardRounds } from '../../src/tools/drillRound';
-import { DRILL_STEPS, drawRound, drillStep, type DrillQuestion } from '../../src/tools/skills';
+import { DRILL_STEPS, isFormStep, drawRound, drillStep, type DrillQuestion } from '../../src/tools/skills';
 import { tenseQuestions } from '../../src/tools/tenseCards';
 
 const step = drillStep('time-hours')!;
@@ -86,7 +86,7 @@ describe('reading the file back', () => {
 
   it('accepts every kind of question a step draws', () => {
     // A tense card's round is drawn from the learner's verbs (tenseQuestions), below.
-    for (const s of DRILL_STEPS.filter((x) => x.group !== 'tenses')) for (const q of drawRound(s, Math.random, 'pl', undefined, [], [], FILLERS)) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
+    for (const s of DRILL_STEPS.filter((x) => !isFormStep(x) && x.group !== 'articles')) for (const q of drawRound(s, Math.random, 'pl', undefined, [], [], FILLERS)) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
     const verb = { noteId: 'n', entry: 'tener', meaning: 'to have', forms: [{ key: 'preterite · yo', group: 'preterite', label: 'yo', answers: ['tuve'], irregular: true }] };
     for (const q of tenseQuestions('es', 'preterite', [verb], [], 4)) expect(isDrillQuestion(JSON.parse(JSON.stringify({ kind: 'tense', ...q })))).toBe(true);
     expect(isDrillQuestion({ kind: 'tense', noteId: 'n', entry: 'tener', key: 'preterite · yo', answers: [] })).toBe(false);

@@ -62,7 +62,8 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
     // A verb form of the learner's, kept whole in the round.
     case 'tense': return ['noteId', 'entry', 'meaning', 'key', 'tense', 'person'].every((k) => typeof v[k] === 'string')
       && Array.isArray(v.answers) && v.answers.length > 0 && v.answers.every((a) => typeof a === 'string')
-      && Array.isArray(v.otherForms) && typeof v.irregular === 'boolean';
+      && Array.isArray(v.otherForms) && typeof v.irregular === 'boolean'
+      && (v.prompt === undefined || typeof v.prompt === 'string') && (v.takes === undefined || typeof v.takes === 'string');
     default: return false;
   }
 }

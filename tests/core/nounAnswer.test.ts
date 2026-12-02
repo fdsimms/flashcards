@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { checkNounTyped, nounAnswer, nounAnswerText, nounRating, typedWordOf } from '../../src/core/nounAnswer';
+import type { Note } from '../../src/core/types';
+
+const note = (fields: Record<string, string>): Note => ({ id: 'n', deck: 'D', model: 'Omnilanguage', fields: { PartOfSpeech: 'noun', ...fields }, tags: [] });
+
+describe('what a noun\'s meaning → word card asks', () => {
+  it('German: the article and the plural', () => {
+    const a = nounAnswer(note({ Entry: 'Tisch', Gender: 'm', Plural: 'Tische' }), 'de')!;
+    expect(a.cue).toBe('With der, die or das, and the plural');
+    expect(nounAnswerText(a)).toBe('der Tisch, die Tische');
+    // No plural (Ruhm): the article alone.
+    const ruhm = nounAnswer(note({ Entry: 'Ruhm', Gender: 'm', Plural: '-' }), 'de')!;
+    expect([ruhm.cue, nounAnswerText(ruhm)]).toEqual(['With der, die or das', 'der Ruhm']);
+  });
+
+  it('Polish: the genitive and genitive plural, from KeyForms first and else Forms', () => {
+    const dom = note({ Entry: 'dom', Gender: 'm', KeyForms: 'genitive: domu\nplural: domy', Forms: 'genitive · singular: domu<br>genitive · plural: domów' });
+    const a = nounAnswer(dom, 'pl')!;
+    expect([a.cue, nounAnswerText(a), a.article]).toEqual(['With the genitive and genitive plural', 'dom, domu, domów', undefined]);
+    // A plural-only noun: its genitive is a plural, and there's no second one.
+    const spodnie = nounAnswer(note({ Entry: 'spodnie', Gender: 'pl', Forms: 'genitive · plural: spodni' }), 'pl')!;
+    expect([spodnie.cue, nounAnswerText(spodnie)]).toEqual(['With the genitive', 'spodnie, spodni']);
+  });
+
+  it('Russian: the genitive', () => {
+    expect(nounAnswerText(nounAnswer(note({ Entry: 'день', Gender: 'm', KeyForms: 'genitive: дня' }), 'ru')!)).toBe('день, дня');
+  });
+
+  it('French: always un or une, even before a vowel, and des for a plural-only noun', () => {
+    expect(nounAnswerText(nounAnswer(note({ Entry: 'arbre', Gender: 'm' }), 'fr')!)).toBe('un arbre');
+    expect(nounAnswerText(nounAnswer(note({ Entry: "l'école", Gender: 'f' }), 'fr')!)).toBe('une école');
+    const v = nounAnswer(note({ Entry: 'vacances', Gender: 'f pl' }), 'fr')!;
+    expect([v.cue, nounAnswerText(v)]).toEqual(['With des', 'des vacances']);
+  });
+
+  it('Spanish, Greek, Norwegian: the article, keeping one an Entry is written with', () => {
+    expect(nounAnswerText(nounAnswer(note({ Entry: 'mesa', Gender: 'f' }), 'es')!)).toBe('la mesa');
+    expect(nounAnswerText(nounAnswer(note({ Entry: 'el agua', Gender: 'f' }), 'es')!)).toBe('el agua');
+    expect(nounAnswerText(nounAnswer(note({ Entry: 'σπίτι', Gender: 'n' }), 'el')!)).toBe('το σπίτι');
+    expect(nounAnswer(note({ Entry: 'bok', Gender: 'f' }), 'nb')!.cue).toBe('With en, ei or et');
+  });
+
+  it('Thai: the classifier', () => {
+    const a = nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!;
+    expect([a.cue, nounAnswerText(a)]).toEqual(['With its classifier', 'หมา, ตัว']);
+  });
+
+  it('nothing for a word that isn\'t a noun, a gender it can\'t name, or a language that asks nothing more', () => {
+    expect(nounAnswer(note({ Entry: 'gehen', PartOfSpeech: 'verb' }), 'de')).toBeUndefined();
+    expect(nounAnswer(note({ Entry: 'estudiante', Gender: 'm/f' }), 'es')).toBeUndefined();
+    expect(nounAnswer(note({ Entry: '犬' }), 'ja')).toBeUndefined();
+    expect(nounAnswer(note({ Entry: 'dom', Gender: 'm' }), 'pl')).toBeUndefined();
+  });
+});
+
+describe('checking what was typed', () => {
+  const tisch = nounAnswer(note({ Entry: 'Tisch', Gender: 'm', Plural: 'Tische' }), 'de')!;
+  const verdicts = (typed: string, a = tisch) => checkNounTyped(a, typed).parts.map((p) => p.verdict);
+
+  it('checks the word, the article and each extra on its own', () => {
+    expect(checkNounTyped(tisch, 'der Tisch, die Tische')).toMatchObject({ wordRight: true });
+    expect(verdicts('der Tisch, die Tische')).toEqual(['right', 'right']);
+    expect(verdicts('der Tisch, die Tischen')).toEqual(['right', 'wrong']);
+    expect(verdicts('die Tisch, die Tische')).toEqual(['wrong', 'right']);
+    expect(verdicts('Tisch')).toEqual(['missing', 'missing']);
+    expect(checkNounTyped(tisch, 'der Stuhl, die Stühle').wordRight).toBe(false);
+  });
+
+  it('outlines Again for a missed word, Hard for a missed part, nothing when all is right', () => {
+    expect(nounRating(checkNounTyped(tisch, 'der Stuhl, die Tische'))).toBe(1);
+    expect(nounRating(checkNounTyped(tisch, 'Tisch, die Tische'))).toBe(2);
+    expect(nounRating(checkNounTyped(tisch, 'der Tisch, die Tische'))).toBeUndefined();
+    expect(nounRating(checkNounTyped(tisch, 'Tisch, die Tische'), false)).toBeUndefined();
+  });
+
+  it('takes an accent slip in an extra as right, and either article a Norwegian feminine noun takes', () => {
+    const dom = nounAnswer(note({ Entry: 'dom', Gender: 'm', KeyForms: 'genitive: domu', Forms: 'genitive · plural: domów' }), 'pl')!;
+    expect(verdicts('dom, domu, domow', dom)).toEqual(['right', 'almost']);
+    expect(nounRating(checkNounTyped(dom, 'ten dom, domu, domow'))).toBeUndefined();
+    const bok = nounAnswer(note({ Entry: 'bok', Gender: 'f' }), 'nb')!;
+    expect([verdicts('en bok', bok), verdicts('ei bok', bok)]).toEqual([['right'], ['right']]);
+  });
+
+  it('splits a Thai classifier typed straight after the word', () => {
+    const a = nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!;
+    expect(typedWordOf(a, 'หมาตัว')).toBe('หมา');
+    expect(verdicts('หมาตัว', a)).toEqual(['right']);
+    expect(verdicts('หมา, อัน', a)).toEqual(['wrong']);
+  });
+});

@@ -113,6 +113,10 @@ export interface TenseQuestion {
   irregular: boolean;
   /** The note's example with the form taken out, when it has one that holds it. */
   sentence?: FormPrompt['sentence'];
+  /** What the card shows in place of "entry · tense · person" (the German article drill's "mit + der alte Mann"). */
+  prompt?: string;
+  /** Said before the case a wrong answer was in: "wegen takes the genitive." (the German article drill). */
+  takes?: string;
 }
 
 /** A verb's question for one of its lines in `tense`: a perfect or progressive is asked whole, with its helping verb. */
@@ -137,9 +141,12 @@ function questionOf(language: Language, verb: TenseVerb, form: WordForm, tense: 
   return { ...base, person: compound.person, answers: form.answers.map((a) => `${aux} ${a}`) };
 }
 
-/** Every question a verb can be asked in `tense`. */
+/** A noun's nominative singular is the word itself (caseCards.ts), so no card asks it. */
+const NOT_ASKED = 'nominative · singular';
+
+/** Every question a verb (or a noun, by case: caseCards.ts) can be asked in `tense`. */
 export function verbQuestions(language: Language, verb: TenseVerb, tense: string): TenseQuestion[] {
-  return verb.forms.map((f) => questionOf(language, verb, f, tense)).filter((q): q is TenseQuestion => !!q);
+  return verb.forms.filter((f) => f.key !== NOT_ASKED).map((f) => questionOf(language, verb, f, tense)).filter((q): q is TenseQuestion => !!q);
 }
 
 /**

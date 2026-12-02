@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
-import { DRILL_STEPS, drawQuestion, drillAnswer, hasDrills, type DrillQuestion, type DrillStep } from '../../src/tools/skills';
+import { DRILL_STEPS, isFormStep, drawQuestion, drillAnswer, hasDrills, type DrillQuestion, type DrillStep } from '../../src/tools/skills';
 import {
   DIGIT_WORDS, groupWords, knownDays, knownMonths, MIN_MONTHS, MIN_ORDINALS, MONTH_MEANINGS, MONTH_WORDS, ORDINAL_DAY_WORDS, SKILL_WORD_NOTE_TYPE, stepNeeds, stillNeeded, WEEKDAY_MEANINGS, WEEKDAY_WORDS, WORD_SETS, wordDrafts,
 } from '../../src/tools/skillWords';
@@ -86,7 +86,7 @@ function answersOf(step: DrillStep, language: Language): string {
 describe('the words every drill step waits for', () => {
   const steps = DRILL_STEPS.flatMap((step) => (Object.keys(DATE_SAYERS) as Language[]).filter((l) => hasDrills(step.group, l)).map((l) => [step, l] as const))
     // A frames step, a grammar point's and a tense's wait for the learner's own words, which no drill says by name.
-    .filter(([step]) => step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'tenses');
+    .filter(([step]) => step.group !== 'frames' && step.group !== 'grammar' && !isFormStep(step) && step.group !== 'articles');
 
   it('are said in that step\'s answers, in every language (so no step waits for a word it never says)', { timeout: 60_000 }, () => {
     let checked = 0;

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, type GrammarStep, type TenseStep,
+  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type GrammarStep,
 } from '../tools/skills';
 import { loadParticle } from '../reader/lessonStorage';
 import type { Particle } from '../reader/lessons';
@@ -26,11 +26,12 @@ import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/
 import { contrastSet, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundScore } from './RoundScore';
+import { articleQuestions, germanNouns, qualityWords } from '../tools/german/declension';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 
-/** A drill whose answers are typed forms of verbs: a tense card or a verb card. */
-const isTyped = (step: DrillStep): boolean => step.group === 'tenses' || step.group === 'verbs';
+/** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or German's articles and endings. */
+const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles';
 import type { PracticeRecord, Verdict } from '../core/forms';
 
 /**
@@ -46,8 +47,8 @@ import type { PracticeRecord, Verdict } from '../core/forms';
 export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card not yet answered: it opens with the point's lesson. */ lesson?: boolean;
   /** A tense card: the learner's verbs (`tenseVerbs`), their forms practice, and where each typed answer is kept. A verb card: its one verb. */
   verbs?: readonly TenseVerb[];
-  /** A tense card: whether a verb missed on an irregular form gets a verb card of its own (the deck adds them, and it has none). */
-  newVerbCard?: (verbNoteId: string) => boolean;
+  /** A tense (case) card: whether a verb (noun) missed on an irregular form gets a card of its own (the deck adds them, and it has none). */
+  newVerbCard?: (wordNoteId: string) => boolean;
   /** A verb card: the tenses it asks (`verbCardTenses`). */
   tenses?: readonly string[];
   practice?: readonly PracticeRecord[];
@@ -62,7 +63,7 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc'> = { verbs: 'textformat.abc', tenses: 'character.cursor.ibeam', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat'> = { articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
 
 /**
  * What each card's carried misses were before its latest answers, newest last, so an undo puts them
@@ -114,9 +115,13 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     if (kept) return { questions: questionsToAsk(kept), at: Date.now() };
     // A tense card's round is its verbs' forms, the ones missed lately first (`tenseQuestions`).
     // A verb card's is its verb's irregular forms, missed ones first (`verbCardQuestions`).
-    const questions = drill.step.group === 'tenses'
-      ? tenseQuestions(drill.language, (drill.step as TenseStep).tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
-      : drill.step.group === 'verbs'
+    // A case card's and a noun card's are the same, of nouns by case.
+    const questions = isFormStep(drill.step)
+      ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      // German's articles and endings: phrases of the learner's nouns (and adjectives) after a preposition.
+      : drill.step.group === 'articles'
+      ? articleQuestions((drill.step as ArticleStep).rung, germanNouns(drill.verbs ?? []), qualityWords(drill.fillers ?? [])).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      : drill.step.group === 'verbs' || drill.step.group === 'nouns'
       ? (drill.verbs?.[0] ? verbCardQuestions(drill.language, drill.verbs[0], drill.tenses ?? [], drill.practice ?? [], dayStartsAtHour) : []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
     if (!questions.length) return undefined;
@@ -272,10 +277,10 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
         <View style={{ alignSelf: 'center' }}>
           {drill.step.group === 'grammar'
             ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
-            : drill.step.group === 'verbs'
-            ? <Tag text={`Verb · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.verbs} />
-            : drill.step.group === 'tenses'
-            ? <Tag text={`${LANGUAGES[drill.language].name} · ${(drill.step as TenseStep).tense}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS.tenses} />
+            : drill.step.group === 'verbs' || drill.step.group === 'nouns'
+            ? <Tag text={`${drill.step.group === 'verbs' ? 'Verb' : 'Noun'} · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
+            : isFormStep(drill.step) || drill.step.group === 'articles'
+            ? <Tag text={`${LANGUAGES[drill.language].name} · ${drill.step.title.toLowerCase()}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
             : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
         </View>
       )}
@@ -481,7 +486,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
           ) : (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.danger }}>{`Not quite: ${q.answers[0]}`}</Text>
-              {skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
+              {q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
               {q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
             </>
           )}

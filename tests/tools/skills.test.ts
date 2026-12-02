@@ -1,6 +1,8 @@
+import type { Card, Note } from '../../src/core/types';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
+  retiredGroupCards, isFormStep, CASE_STEPS,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
   countAsk, formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
@@ -56,7 +58,7 @@ describe('skill drills', () => {
 
   it('never asks the same question twice in a row', () => {
     // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
-    for (const step of DRILL_STEPS.filter((s) => s.group !== 'tenses')) {
+    for (const step of DRILL_STEPS.filter((s) => !isFormStep(s) && s.group !== 'articles')) {
       let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
         const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, FRAME_FILLERS);
@@ -133,11 +135,28 @@ describe('frame steps', () => {
 
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'classifiers', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'grammar', 'frames-grammar']);
+    // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'grammar', 'frames-grammar']);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
+    expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
+    expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
+    expect(skillGroups('de').find((g) => g.id === 'articles')?.count).toBe(5);
+    expect(skillGroups('pl').some((g) => g.id === 'articles')).toBe(false);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
+  });
+
+  it('sets aside the cards of a group its language no longer offers', () => {
+    const note = (id: string, tags: string[]): Note => ({ id, deck: 'ไทย::Skills', model: 'Basic', fields: {}, tags: ['skill', ...tags] });
+    const notes = new Map([
+      ['a', note('a', ['skill::classifiers', 'skill::lang::th'])],
+      ['b', note('b', ['skill::classifiers', 'skill::lang::ja'])],
+      ['c', note('c', ['skill::classifiers', 'skill::lang::th', 'skill::covered'])],
+    ]);
+    const cards = ['a', 'b', 'c'].map((id) => ({ id: `c${id}`, noteId: id, retired: false } as Card));
+    expect(retiredGroupCards(cards, notes).map((c) => c.id)).toEqual(['ca']);
+    expect(skillGroups('ja').some((g) => g.id === 'classifiers')).toBe(true);
   });
 
   it('writes one tense card per tense, each waiting for verbs and the tense before it', () => {
@@ -217,14 +236,12 @@ describe('skill cards in the collection', () => {
     }
   });
 
-  it('keeps the answer out of the question, and gives the classifier card sound on both sides', () => {
-    const [dek] = skillDrafts('th', 'Thai', ['classifiers']);
-    expect(dek.fields.Front).toContain('[anki:tts lang=th_TH]');
-    expect(dek.fields.Front).toMatch(/How do you say 3 \w+\?/);
-    expect(dek.fields.Front).not.toContain('Say three of them');
-    expect(dek.fields.Back).toContain('[anki:tts lang=th_TH]');
-    // A Japanese counter card is read in the Japanese voice, not the Thai one.
-    expect(skillDrafts('ja', 'Japanese', ['classifiers']).every((d) => d.fields.Front.includes('[anki:tts lang=ja_JP]') && !d.fields.Front.includes('th_TH'))).toBe(true);
+  it('keeps the answer out of the question, and gives the counter card sound on both sides', () => {
+    const [kasa] = skillDrafts('ja', 'Japanese', ['classifiers']);
+    expect(kasa.fields.Front).toMatch(/How do you say 3 \w+\?/);
+    expect(kasa.fields.Front).not.toContain('Say three of them');
+    expect(kasa.fields.Back).toContain('[anki:tts lang=ja_JP]');
+    expect(skillDrafts('ja', 'Japanese', ['classifiers']).every((d) => d.fields.Front.includes('[anki:tts lang=ja_JP]'))).toBe(true);
   });
 
   it('gives each language its own first field, so the same step in two languages is two notes', () => {
@@ -452,7 +469,7 @@ describe('dates and money drills', () => {
   });
 
   it('reads every counter card aloud in its language, a Japanese one from its kana', () => {
-    for (const language of ['th', 'ja'] as const) {
+    for (const language of ['ja'] as const) {
       const cards = skillDrafts(language, language, ['classifiers']);
       expect(cards.length, language).toBeGreaterThan(0);
       for (const d of cards) {
@@ -487,14 +504,14 @@ describe('dates and money drills', () => {
 });
 
 describe('the five additions', () => {
-  it('writes a classifier card per Thai noun, and none for a language without classifiers', () => {
+  it('writes a counter card per Japanese noun, and none for Thai (its noun cards ask it) or a language without counters', () => {
     const drafts = skillDrafts;
     const groups = skillGroups;
-    const th = drafts('th', 'Thai', ['classifiers']);
-    expect(th.length).toBeGreaterThan(10);
-    expect(th[0].fields.Front).toMatch(/How do you say 3 \w+\?/);
-    expect(th[0].tags).toContain('skill::classifiers');
-    expect(groups('th').some((g) => g.id === 'classifiers')).toBe(true);
+    const ja = drafts('ja', 'Japanese', ['classifiers']);
+    expect(ja.length).toBeGreaterThan(5);
+    expect(ja[0].tags).toContain('skill::classifiers');
+    expect(drafts('th', 'Thai', ['classifiers'])).toEqual([]);
+    expect(groups('th').some((g) => g.id === 'classifiers')).toBe(false);
     expect(groups('ja').find((g) => g.id === 'classifiers')?.title).toBe('Counters');
     expect(drafts('pl', 'Polish', ['classifiers'])).toEqual([]);
   });

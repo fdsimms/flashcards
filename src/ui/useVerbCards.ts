@@ -7,16 +7,16 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { languageOfDeck, SKILL_NOTE_TYPE, verbsIn } from '../tools/skills';
-import { learnedCandidates, planVerbCards, verbCardDraft } from '../tools/verbCards';
+import { learnedCandidates, planVerbCards, verbCardDraft, WORD_CARDS, type WordCardKind } from '../tools/verbCards';
 
 /**
- * Verb cards (src/tools/verbCards.ts), once when a review session's cards are first loaded, behind any answer being
+ * Verb and noun cards (src/tools/verbCards.ts), once when a review session's cards are first loaded, behind any answer being
  * written: adds the ones a deck with automatic skill cards and Tenses on wants (a verb missed on an irregular form, or a
  * first-tier verb with irregular forms), releases the waiting ones a couple a day, and sets aside the ones done with
  * (`skill::learned`, suspended). Notes go through `saveNote` and suspension through `setCardStates`, so Anki and sync
  * carry them. `onSaved` gets the cards and notes as written, new ones included, for the open session to take them in.
- * Returns the language decks that add verb cards on their own (skill cards on, automatic, Tenses on), so a tense card's
- * miss can say its verb gets a card.
+ * Returns whether a language deck adds verb (noun) cards on their own (skill cards on, automatic, Tenses or Cases on), so a
+ * tense or case card's miss can say its word gets a card.
  */
 export function useVerbCards(
   repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings'> & Pick<Repo, 'listPractice' | 'listReviews'>,
@@ -26,7 +26,7 @@ export function useVerbCards(
   const saved = useRef(onSaved);
   saved.current = onSaved;
   const done = useRef(false);
-  const [autoDecks, setAutoDecks] = useState<(deck: string) => boolean>(() => () => false);
+  const [autoDecks, setAutoDecks] = useState<(deck: string, kind: WordCardKind) => boolean>(() => () => false);
   useEffect(() => {
     if (done.current || !cards || !notes.size) return;
     done.current = true;
@@ -34,9 +34,9 @@ export function useVerbCards(
       let settings;
       try { settings = await repo.ankiSkillSettings(); } catch { return; }
       const s = settings;
-      setAutoDecks(() => (deck: string) => { const x = skillSettingsIn(deck, s); return x.on && x.auto && !x.off.includes('tenses'); });
+      setAutoDecks(() => (deck: string, kind: WordCardKind) => { const x = skillSettingsIn(deck, s); return x.on && x.auto && !x.off.includes(WORD_CARDS[kind].group); });
       const practice = await repo.listPractice();
-      // The review log only for verb cards that could be learned by now, so most sessions read none of it.
+      // The review log only for verb and noun cards that could be learned by now, so most sessions read none of it.
       const candidates = new Set(learnedCandidates(notes, cards));
       const logs = new Map<string, Pick<ReviewLogEntry, 'rating' | 'reviewedAt'>[]>();
       if (candidates.size) {
@@ -61,7 +61,7 @@ export function useVerbCards(
           const added = new Set<string>();
           if (basic) {
             for (const a of plan.add) {
-              const d = verbCardDraft(a.language, languageOfDeck(a.skillsDeck)?.name ?? a.language, a.verb);
+              const d = verbCardDraft(a.language, languageOfDeck(a.skillsDeck)?.name ?? a.language, a.verb, a.kind);
               const fields = { ...Object.fromEntries(basic.fields.map((f) => [f, ''])), ...d.fields };
               try {
                 const note = await saveNote(repo, { deck: a.skillsDeck, model: SKILL_NOTE_TYPE, fields, tags: d.tags }, now);

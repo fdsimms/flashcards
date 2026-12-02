@@ -10,7 +10,7 @@ import pytest
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call
 from franki_mcp import forms, irregular
-from franki_mcp.irregular import Analogy, japanese_irregular, mark, marked_lines
+from franki_mcp.irregular import NOUN_CONDITION, NOUNISH, Analogy, japanese_irregular, mark, marked_lines, noun_irregular
 from franki_mcp.server import build_server
 from mcp import Client
 
@@ -104,3 +104,55 @@ async def test_the_tool_previews_then_marks_and_leaves_a_formatted_line_alone(cm
     fields = desktop.run("sync", "+", "fields", f"nid:{suru} OR nid:{taberu}")["fields"]
     assert fields[str(suru)]["Forms"] == f"past · plain: {mark('した')}<br>negative · plain: <b>しない</b><br>my own note"
     assert fields[str(taberu)]["Forms"] == "past · plain: 食べた"
+
+
+# Nouns: a made-up -ek class whose e drops out (domek: domku, domki), and a few nouns taking -y (noc: nocy, noce).
+NOUN_ROWS = [(f"{case} · {number}", frozenset({"N", tag, num})) for case, tag in (("genitive", "GEN"), ("nominative", "NOM"), ("accusative", "ACC"))
+             for number, num in (("singular", "SG"), ("plural", "PL"))]
+
+
+def polish_like() -> Analogy:
+    feats = dict(NOUN_ROWS)
+    lines = []
+    for s in STEMS:
+        lines += [(f"{s}ek", f"{s}ku", feats["genitive · singular"]), (f"{s}ek", f"{s}ki", feats["nominative · plural"]),
+                  (f"{s}ek", f"{s}ek", feats["accusative · singular"])]
+    for s in STEMS[:12]:
+        lines += [(f"{s}oc", f"{s}ocy", feats["genitive · singular"]), (f"{s}oc", f"{s}oce", feats["nominative · plural"])]
+    for s in STEMS[12:40]:
+        lines += [(f"{s}oc", f"{s}oca", feats["genitive · singular"]), (f"{s}oc", f"{s}oki", feats["nominative · plural"])]
+    return Analogy.build(NOUN_ROWS, lines, lambda forms_: forms_[0], kinds=NOUNISH, condition=NOUN_CONDITION)
+
+
+def test_a_noun_form_is_judged_against_nouns_of_its_ending_and_genitive():
+    analogy = polish_like()
+    domek = ["genitive · singular: domku", "nominative · plural: domki", "accusative · singular: domek"]
+    assert marked_lines(domek, noun_irregular(analogy, "domek", domek)) == domek
+    # noc takes -y and -e like the others whose genitive is -y, though most -oc nouns take -a and -i.
+    noc = ["genitive · singular: nocy", "nominative · plural: noce"]
+    assert marked_lines(noc, noun_irregular(analogy, "noc", noc)) == noc
+    koc = ["genitive · singular: koca", "nominative · plural: koce"]
+    assert marked_lines(koc, noun_irregular(analogy, "koc", koc)) == ["genitive · singular: koca", f"nominative · plural: {mark('koce')}"]
+
+
+def test_a_genitive_that_drops_the_stem_is_irregular_and_an_accusative_like_the_genitive_is_not():
+    analogy = polish_like()
+    pies = ["genitive · singular: psa", "accusative · singular: psa"]
+    assert marked_lines(pies, noun_irregular(analogy, "pies", pies)) == [f"genitive · singular: {mark('psa')}", "accusative · singular: psa"]
+
+
+
+async def test_the_tool_marks_a_nouns_genitive_that_drops_its_stem_and_skips_a_plural_only_noun(cm, desktop, tmp_path):
+    note = lambda **f: json.dumps(f)  # noqa: E731
+    out = desktop.run(
+        "add-notetype", "Omnilanguage", "Entry,Meaning,Language,PartOfSpeech,Gender,Forms",
+        "+", "add-fields-note", "Omnilanguage", "Polski", note(Entry="pies", Meaning="dog", Language="polish", PartOfSpeech="noun", Gender="m",
+                                                                Forms="genitive · singular: psa<br>nominative · plural: psy"),
+        "+", "add-fields-note", "Omnilanguage", "Polski", note(Entry="drzwi", Meaning="door", Language="polish", PartOfSpeech="noun", Gender="pl",
+                                                                Forms="genitive · plural: drzwi"),
+        "+", "sync",
+    )
+    pies, _ = out["notes"]
+    async with Client(build_server(cm, unimorph=forms.UniMorph(tmp_path / "unimorph", fetch=lambda url, dest: Path(dest).write_text("")))) as c:
+        preview = await call(c, "mark_irregular_forms")
+    assert preview["would_mark"] == [{"note_id": pies, "word": "pies", "irregular": ["genitive · singular"]}]

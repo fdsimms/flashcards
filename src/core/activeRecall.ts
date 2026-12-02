@@ -1,6 +1,7 @@
 import { isOmnilanguage, speechLangFor } from './cards';
 import { headword } from './forms';
-import { spokenEntry } from './gender';
+import { spokenEntry, withArticle } from './gender';
+import { nounAnswer, type NounAnswer } from './nounAnswer';
 import { htmlToText } from './html';
 import type { TypedComparison } from './typedCompare';
 import type { Card, Note } from './types';
@@ -38,10 +39,19 @@ export function typeItAnswers(note: Note, card: Card): string[] {
   if (!lang?.startsWith('ja')) {
     const said = spokenEntry(lang?.slice(0, 2) ?? '', htmlToText(note.fields.Gender ?? ''), htmlToText(note.fields.PartOfSpeech ?? ''), word);
     const romanization = htmlToText(note.fields.Transliteration ?? '').trim();
-    return [...new Set([word, said, ...(romanization ? [romanization] : [])])];
+    // French asks un or une (nounAnswer.ts), which the card's own article (le, l') isn't.
+    const noun = nounAnswerOf(note, card);
+    const asked = noun?.article ? withArticle(noun.article, noun.word) : undefined;
+    return [...new Set([word, said, ...(asked ? [asked] : []), ...(romanization ? [romanization] : [])])];
   }
   const readings = htmlToText(note.fields.KanaReading ?? '').split(/[,、/;]/).map((r) => r.trim()).filter(Boolean);
   return [word, ...readings];
+}
+
+/** What a noun's reverse card asks besides the word (nounAnswer.ts), or undefined: no Type it here, or not a noun that asks more. */
+export function nounAnswerOf(note: Note, card: Card): NounAnswer | undefined {
+  if (!typeItAnswer(note, card)) return undefined;
+  return nounAnswer(note, speechLangFor(note)?.slice(0, 2) ?? '');
 }
 
 /**
