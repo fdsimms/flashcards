@@ -41,6 +41,18 @@ describe('what a noun\'s meaning → word card asks', () => {
     expect(nounAnswer(note({ Entry: 'bok', Gender: 'f' }), 'nb')!.cue).toBe('With en, ei or et');
   });
 
+  it('Norwegian: the article, the definite form and the plural, from Forms', () => {
+    const bil = nounAnswer(note({ Entry: 'bil', Gender: 'm', Forms: 'definite · singular: bilen<br>indefinite · plural: biler<br>definite · plural: bilene' }), 'nb')!;
+    expect([bil.cue, nounAnswerText(bil)]).toEqual(['With en, ei or et, the definite form and the plural', 'en bil, bilen, biler']);
+    // A Plural field written by hand comes first; a feminine's definite is right in either spelling.
+    const bok = nounAnswer(note({ Entry: 'bok', Gender: 'f', Plural: 'bøker', Forms: 'definite · singular: boken' }), 'nb')!;
+    expect(nounAnswerText(bok)).toBe('ei bok, boken, bøker');
+    expect(bok.extras[0].answers).toEqual(['boken', 'boka']);
+    expect(checkNounTyped(bok, 'en bok boka bøker').parts.map((p) => p.verdict)).toEqual(['right', 'right', 'right']);
+    // With no forms yet, the article alone.
+    expect(nounAnswer(note({ Entry: 'hus', Gender: 'n' }), 'nb')!.cue).toBe('With en, ei or et');
+  });
+
   it('Thai: the classifier', () => {
     const a = nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!;
     expect([a.cue, nounAnswerText(a)]).toEqual(['With its classifier', 'หมา, ตัว']);
