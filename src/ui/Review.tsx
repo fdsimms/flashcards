@@ -91,11 +91,11 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep, type TenseStep } from '../tools/skills';
+import { drillCapped, drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
 import type { PracticeRecord } from '../core/forms';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../tools/tenseCards';
 import { useVerbCards } from './useVerbCards';
-import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep } from '../tools/verbCards';
+import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from '../tools/verbCards';
 import { pointSentences } from '../tools/grammarCards';
 import { isSettled } from '../core/progress';
 import { cardAnswers } from '../core/grammarDrills';
@@ -498,21 +498,21 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     forms.practiced(record);
     repo.addPractice(record).catch((e) => Alert.alert("Couldn't save this answer", failureText(e, { next: 'Your rating for the card still counts. Forms practice won\'t know about this answer.' })));
   }, [repo, forms.practiced]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Whether a verb missed on an irregular form gets a verb card of its own in `deck`: it adds them on its own, and the verb has none yet.
-  const newVerbCard = (deck: string) => {
-    if (!verbCardsAuto(deck)) return () => false;
-    const have = new Set([...notes.values()].flatMap((n) => { const v = verbCardOf(n.tags); return v && isInDeck(n.deck, deck) ? [v.verbNoteId] : []; }));
-    return (verbNoteId: string) => !have.has(verbNoteId);
+  // Whether a verb (noun) missed on an irregular form gets a card of its own in `deck`: it adds them on its own, and the word has none yet.
+  const newVerbCard = (deck: string, kind: WordCardKind) => {
+    if (!verbCardsAuto(deck, kind)) return () => false;
+    const have = new Set([...notes.values()].flatMap((n) => { const v = verbCardOf(n.tags); return v && v.kind === kind && isInDeck(n.deck, deck) ? [v.wordNoteId] : []; }));
+    return (wordNoteId: string) => !have.has(wordNoteId);
   };
   const drill = useMemo((): Drill | undefined => {
-    // A verb card asks its verb's irregular forms in the tenses its language's tense cards have reached; with none to ask (the verb's Forms emptied since) it shows as a plain card.
+    // A verb (noun) card asks its word's irregular forms in the tenses (cases) its language's tense (case) cards have reached; with none to ask (the word's Forms emptied since) it shows as a plain card.
     const verbCard = note ? verbCardOf(note.tags) : undefined;
     if (verbCard) {
-      const verbNote = notes.get(verbCard.verbNoteId);
+      const verbNote = notes.get(verbCard.wordNoteId);
       const verb = verbNote && tenseVerbOf(verbNote);
       if (!cards || !verb) return undefined;
-      const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck)));
-      return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice } : undefined;
+      const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck), verbCard.kind), verbCard.kind);
+      return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry, verbCard.kind), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice } : undefined;
     }
     const found = note ? drillOfTags(note.tags) : undefined;
     // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with too few to draw a round from (a deck edited since it was released) shows as a plain card, not a drill that repeats a word.
@@ -529,10 +529,11 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       return pointSentences(found.language, (found.step as GrammarStep).point, fillers).have >= KEEP_FILLERS ? { ...found, fillers, later: isSettled(current), lesson: current.sched.state === 0 } : undefined;
     }
     // A tense card asks the learner's verbs, missed forms first; with too few (a deck edited since it was released) it shows as a plain card.
-    if (found?.step.group === 'tenses') {
+    // A case card likewise asks the learner's nouns.
+    if (found && isFormStep(found.step)) {
       if (!cards) return undefined;
       const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
-      return tenseVerbCount(found.language, (found.step as TenseStep).tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck)) } : undefined;
+      return tenseVerbCount(found.language, found.step.tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck), found.step.group === 'declension' ? 'noun' : 'verb') } : undefined;
     }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));

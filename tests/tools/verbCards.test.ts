@@ -34,6 +34,12 @@ const tener = verb('tener', [
 ]);
 const hablar = verb('hablar', [form('present · yo', ['hablo']), form('preterite · yo', ['hablé'])]);
 const ir = verb('ir', [form('present · yo', ['voy'], true)]);
+// A Polish noun: its genitive drops the stem's e (psa), so it's marked irregular; its nominative singular is never asked.
+const pies = verb('pies', [
+  form('nominative · singular', ['pies']), form('nominative · plural', ['psy'], true),
+  form('genitive · singular', ['psa'], true), form('genitive · plural', ['psów'], true), form('accusative · singular', ['psa'], true),
+]);
+const kot = verb('kot', [form('nominative · singular', ['kot']), form('genitive · singular', ['kota']), form('accusative · singular', ['kota'])]);
 
 const at = (day: number, h = 12) => new Date(2026, 10, day, h);
 const rec = (noteId: string, key: string, correct: boolean, day: number): PracticeRecord => ({ noteId, key, correct, practicedAt: at(day).toISOString() });
@@ -43,7 +49,7 @@ describe('a verb card', () => {
     const d = verbCardDraft('es', 'Spanish', tener);
     expect(d.suspended).toBe(true);
     expect(d.fields.Front).toContain('Spanish · Verbs: tener');
-    expect(verbCardOf(d.tags)).toEqual({ verbNoteId: 'tener', language: 'es' });
+    expect(verbCardOf(d.tags)).toEqual({ wordNoteId: 'tener', language: 'es', kind: 'verb' });
     expect(verbCardOf(['skill', 'skill::lang::es'])).toBeUndefined();
     expect(verbCardOf(['skill::verb::x', 'skill::lang::es'])).toBeUndefined();
   });
@@ -145,5 +151,40 @@ describe('one pass', () => {
     const aside = note('v2', 'Español::Skills', [...verbCardDraft('es', 'Spanish', tener).tags, SKILL_LEARNED_TAG]);
     expect(planVerbCards(base([tense, aside], [card('tc', 't'), card('vc2', 'v2', {}, true)])).release).toEqual([]);
     expect(planVerbCards(base([tense, verbNote], [card('tc', 't'), card('vc', 'v1', {}, true)], { settingsOf: () => ({ on: false, auto: true, off: [] }) })).release).toEqual([]);
+  });
+});
+
+describe('a noun card', () => {
+  const note = (id: string, deck: string, tags: string[]): Note => ({ id, deck, model: 'Basic', fields: {}, tags });
+  const card = (id: string, noteId: string, over: Partial<Card['sched']> = {}, suspended = false): Card =>
+    ({ id, noteId, kind: 'forward', suspended, retired: false, sched: { ...newSchedState(NOW), ...over } } as Card);
+  const caseNote = note('c', 'Polski::Skills', drillTags('case-pl-accusative', 'pl'));
+  const base = (notes: Note[], cards: Card[], over: Partial<VerbCardInput> = {}): VerbCardInput => ({
+    notes: new Map(notes.map((n) => [n.id, n])), cards, practice: [], now: at(11), dayStartsAtHour: H,
+    settingsOf: () => ({ on: true, auto: true, off: [] }), logOf: () => [], verbsIn: () => [pies, kot], languageOf: () => 'pl', ...over,
+  });
+
+  it('is tagged as a noun card and read back as one', () => {
+    const d = verbCardDraft('pl', 'Polish', pies, 'noun');
+    expect(d.fields.Front).toContain('Polish · Nouns: pies');
+    expect(verbCardOf(d.tags)).toEqual({ wordNoteId: 'pies', language: 'pl', kind: 'noun' });
+    // Only for a language with case cards.
+    expect(verbCardOf(['skill', 'skill::noun::x', 'skill::lang::de'])).toBeUndefined();
+  });
+
+  it('asks the irregular forms of the cases reached, never the nominative singular', () => {
+    expect(verbCardTenses('pl', new Set(['genitive']), 'noun')).toEqual(['accusative', 'genitive']);
+    expect(verbCardQuestions('pl', pies, ['accusative', 'genitive', 'nominative'], [], H, seeded(), 9).map((q) => q.key).sort())
+      .toEqual(['accusative · singular', 'genitive · plural', 'genitive · singular', 'nominative · plural']);
+  });
+
+  it('is added only after a miss on an irregular form, never up front, with its own day\'s allowance', () => {
+    expect(planVerbCards(base([caseNote, note('pies', 'Polski::Tier 1', [])], [card('cc', 'c')])).add).toEqual([]);
+    const missed = planVerbCards(base([caseNote], [card('cc', 'c')], { practice: [rec('pies', 'genitive · singular', false, 10), rec('kot', 'genitive · singular', false, 10)] }));
+    expect(missed.add.map((a) => [a.verb.noteId, a.kind])).toEqual([['pies', 'noun']]);
+    expect(planVerbCards(base([caseNote], [card('cc', 'c')], { practice: [rec('pies', 'genitive · singular', false, 10)], settingsOf: () => ({ on: true, auto: true, off: ['declension'] }) })).add).toEqual([]);
+    // Two verb cards started today leave the noun cards' allowance alone.
+    const st = (id: string, kind: 'verb' | 'noun', over: Partial<VerbCardState> = {}): VerbCardState => ({ id, language: 'pl', kind, suspended: true, fresh: true, startedToday: false, setAside: false, paused: false, order: 1, ...over });
+    expect(verbReleases([st('v1', 'verb', { suspended: false }), st('v2', 'verb', { suspended: false }), st('n1', 'noun')])).toEqual(['n1']);
   });
 });

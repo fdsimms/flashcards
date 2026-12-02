@@ -25,6 +25,7 @@ import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, 
 import { SLOT_MARK } from './userFrames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointFrames, pointMissing } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
+import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
 /**
@@ -35,7 +36,7 @@ import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSe
  * outline (src/ui/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
  */
 
-export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs';
+export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs' | 'declension' | 'nouns';
 
 export interface DrillStep {
   /** Stable across versions: it's written into the card (`SkillId`) and read back to find the drill. */
@@ -157,6 +158,25 @@ export const TENSE_STEPS: TenseStep[] = (Object.entries(TENSE_LADDERS) as [Langu
   selfCheck: tenseSelfCheck(tense),
 })));
 
+/**
+ * One case of one language (caseCards.ts), and a card of its own: it asks forms of the learner's own nouns in that case,
+ * typed, as a tense card asks verbs (`tense` is the case, so the tense card's questions ask it). Each once the one before has settled.
+ */
+export interface CaseStep extends DrillStep { group: 'declension'; language: Language; tense: string }
+
+export const CASE_STEPS: CaseStep[] = (Object.entries(CASE_LADDERS) as [Language, readonly string[]][]).flatMap(([language, ladder]) => ladder.map((kase, i): CaseStep => ({
+  id: caseStepId(language, kase),
+  group: 'declension',
+  language,
+  tense: kase,
+  title: caseTitle(kase),
+  ...(i ? { after: caseStepId(language, ladder[i - 1]) } : {}),
+  selfCheck: caseSelfCheck(kase),
+})));
+
+/** A step whose drill asks typed forms of the learner's words, a tense's or a case's. */
+export const isFormStep = (step: DrillStep): step is TenseStep | CaseStep => step.group === 'tenses' || step.group === 'declension';
+
 export const FRAMES_STEPS: FramesStep[] = framesSteps();
 
 /** What a grammar card asks of the learner on Anki on the computer, where there's no drill. */
@@ -173,7 +193,7 @@ const grammarSteps = (): GrammarStep[] => (Object.keys(FRAME_PATTERNS) as Langua
 })));
 export const GRAMMAR_STEPS: GrammarStep[] = grammarSteps();
 
-const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS, ...TENSE_STEPS];
+const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS, ...TENSE_STEPS, ...CASE_STEPS];
 export const DRILL_STEPS: DrillStep[] = [...OTHER_STEPS, ...FRAMES_STEPS, ...GRAMMAR_STEPS];
 
 /** Whether a frames step's frame is a grammar point's in its language: the point's card asks it, so it gets no card of its own. */
@@ -191,9 +211,9 @@ onFramesChanged(() => {
 });
 
 /** Whether `step` is asked in `language`: every step is, but one of a language's own (a Which word fits set, a tense) only in its own. */
-export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'tenses') || (step as ContrastStep | FramesStep | GrammarStep | TenseStep).language === language;
+export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar' && !isFormStep(step)) || (step as ContrastStep | FramesStep | GrammarStep | TenseStep | CaseStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -212,6 +232,9 @@ export function hasDrills(group: DrillGroup, language: Language): boolean {
   if (group === 'tenses') return TENSE_STEPS.some((s) => s.language === language);
   // Verb cards come one per verb (verbCards.ts), not as a group of their own: Tenses switches them on and off.
   if (group === 'verbs') return false;
+  if (group === 'declension') return CASE_STEPS.some((s) => s.language === language);
+  // Noun cards, likewise: Cases switches them on and off.
+  if (group === 'nouns') return false;
   return !!MONEY_SAYERS[language] && !!CURRENCY_OF[language];
 }
 
@@ -225,8 +248,8 @@ export function hasDrills(group: DrillGroup, language: Language): boolean {
 export const DRILL_QUESTIONS = 3;
 export function drillQuestions(step: DrillStep): number {
   if (step.group === 'grammar') return GRAMMAR_QUESTIONS;
-  if (step.group === 'tenses') return TENSE_QUESTIONS;
-  if (step.group === 'verbs') return VERB_QUESTIONS;
+  if (isFormStep(step)) return TENSE_QUESTIONS;
+  if (step.group === 'verbs' || step.group === 'nouns') return VERB_QUESTIONS;
   if (step.group === 'frames') return frameSaying((step as FramesStep).language, (step as FramesStep).frame)?.form ? DRILL_QUESTIONS : 1;
   return DRILL_QUESTIONS;
 }
@@ -291,7 +314,7 @@ export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: 
 }
 
 function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined, later: boolean): DrillQuestion {
-  if (step.group === 'tenses' || step.group === 'verbs') throw new Error('A tense card\'s round is drawn from the learner\'s verbs by tenseQuestions, not one question at a time.');
+  if (isFormStep(step) || step.group === 'verbs' || step.group === 'nouns') throw new Error('A tense card\'s round is drawn from the learner\'s verbs by tenseQuestions, not one question at a time.');
   if (step.group === 'grammar') {
     const s = step as GrammarStep;
     const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random);
@@ -487,7 +510,7 @@ export function suggestedRating(results: readonly boolean[], thinkMs: readonly n
  * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
  * (the owner's choice, 28 November 2026, #684).
  */
-export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000 };
+export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000, declension: 15000, nouns: 15000 };
 export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
@@ -551,7 +574,7 @@ export function heardRight(q: DrillQuestion, heard: string, language: Language, 
 // ==== Waiting for vocabulary ====
 
 /** Whether a step is added suspended and released later: it comes after another step, or waits for words. A grammar point's and a tense's always are: they wait for words (a tense for verbs). */
-export const stepWaits = (step: DrillStep, language: Language): boolean => !!step.after || step.group === 'grammar' || step.group === 'tenses' || stepNeeds(step.id, language).length > 0;
+export const stepWaits = (step: DrillStep, language: Language): boolean => !!step.after || step.group === 'grammar' || isFormStep(step) || stepNeeds(step.id, language).length > 0;
 
 // ==== Skill cards in the collection ====
 
@@ -575,7 +598,7 @@ export const frameGroupTheme = (group: SkillGroup): FrameThemeId | undefined => 
 export type SkillGroup = DrillGroup | FrameGroup | 'consonants' | 'vowels' | 'cases' | 'classifiers';
 
 /** Every skill group, for reading a saved list of them back (src/anki/skillSettings.ts) without trusting it. */
-export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'grammar', 'tenses', ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
+export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'grammar', 'tenses', 'declension', ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
 
 /** The languages that count with a classifier or counter, and what it's called. */
 /** The English plurals that aren't the noun and an s, among the counting nouns. */
@@ -639,6 +662,8 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   if (contrasts.length) out.push({ id: 'contrast', title: GROUP_TITLES.contrast, detail: `${contrasts.length} cards, one per set of words easily mixed up`, count: contrasts.length });
   const tenses = TENSE_STEPS.filter((s) => s.language === language);
   if (tenses.length) out.push({ id: 'tenses', title: GROUP_TITLES.tenses, detail: `${tenses.length} cards, one per tense, each asking ${TENSE_QUESTIONS} forms of verbs you know, typed`, count: tenses.length });
+  const caseSteps = CASE_STEPS.filter((s) => s.language === language);
+  if (caseSteps.length) out.push({ id: 'declension', title: GROUP_TITLES.declension, detail: `${caseSteps.length} cards, one per case, each asking ${TENSE_QUESTIONS} forms of nouns you know, typed`, count: caseSteps.length });
   const points = GRAMMAR_STEPS.filter((s) => s.language === language);
   if (points.length) out.push({ id: 'grammar', title: GROUP_TITLES.grammar, detail: `${points.length} ${points.length === 1 ? 'card' : 'cards'}, one per grammar point: a lesson, then short sentences said with words from your deck`, count: points.length });
   for (const theme of FRAME_THEMES) {
@@ -996,7 +1021,7 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
       return cards.every((o) => o.language !== c.language || !before.has(o.stepId) || o.settled || !!o.setAside || (o.suspended && !!o.missing?.length));
     }
     // A language's first tense waits only for verbs, which `missing` has already said it has.
-    if (step.group === 'tenses') return true;
+    if (isFormStep(step)) return true;
     return stepNeeds(step.id, c.language).length > 0;
   });
   // Frames come a few at a time, in the order of `FRAMES`, after the ones already released and not yet started.
@@ -1021,7 +1046,7 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
  * for words comes back then too: the pause switch is the way to stop a deck's skill cards.
  */
 export function holdable(cards: readonly SkillCardState[]): string[] {
-  return cards.filter((c) => !c.suspended && !c.paused && !c.setAside && !!c.missing?.length && (stepNeeds(c.stepId, c.language).length > 0 || c.stepId.startsWith(GRAMMAR_STEP_PREFIX) || c.stepId.startsWith(TENSE_STEP_PREFIX))).map((c) => c.id);
+  return cards.filter((c) => !c.suspended && !c.paused && !c.setAside && !!c.missing?.length && (stepNeeds(c.stepId, c.language).length > 0 || c.stepId.startsWith(GRAMMAR_STEP_PREFIX) || c.stepId.startsWith(TENSE_STEP_PREFIX) || c.stepId.startsWith(CASE_STEP_PREFIX))).map((c) => c.id);
 }
 
 /** The later steps of `stepId`'s ladder that ask everything it does (`coversEarlier`), nearest first. */
@@ -1149,6 +1174,7 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   // A frames card with enough words waits only for its turn: a couple start at a time (`FRAMES_AT_ONCE`).
   if (card.suspended && step.group === 'frames') return { title: step.title, detail: 'Starts once you have reviewed the frames before it', locked: true };
   if (card.suspended && step.group === 'tenses' && step.after) return { title: step.title, detail: `Starts once you know the ${(drillStep(step.after) as TenseStep | undefined)?.tense ?? 'tense before it'} well`, locked: true };
+  if (card.suspended && step.group === 'declension' && step.after) return { title: step.title, detail: `Starts once you know the ${(drillStep(step.after) as CaseStep | undefined)?.tense ?? 'case before it'} well`, locked: true };
   if (card.suspended && step.group === 'grammar') return { title: step.title, detail: 'Starts once you know the grammar before it well', locked: true };
   if (card.suspended) return { title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true };
   if (!card.started) return { title: step.title, detail: 'Not started yet', locked: false };
@@ -1183,20 +1209,21 @@ export function frameSections(language: Language, cards: readonly SkillCardInfo[
 export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
   const sections: SkillSection[] = [];
   // Sentence frames have a screen of their own (`frameSections`).
-  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast', 'tenses', 'grammar'] as DrillGroup[]) {
+  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast', 'tenses', 'declension', 'grammar'] as DrillGroup[]) {
     const rows = DRILL_STEPS.filter((s) => s.group === group).flatMap((step) => stepRow(step, cards) ?? []);
     if (rows.length) sections.push({ title: GROUP_TITLES[group], rows });
   }
-  // Verb cards (verbCards.ts): one per verb, counted under Tenses rather than listed.
-  const verbCards = cards.filter((c) => c.tags.some((t) => t.startsWith(`${SKILL_TAG}::verb::`)));
-  if (verbCards.length) {
-    const learned = verbCards.filter((c) => setAsideOf(c.tags) === 'learned').length;
-    const waiting = verbCards.filter((c) => c.suspended && !setAsideOf(c.tags)).length;
-    const running = verbCards.length - learned - waiting;
+  // Verb and noun cards (verbCards.ts): one per word, counted under Tenses or Cases rather than listed.
+  for (const { tag, title, section } of [{ tag: 'verb', title: 'Verb cards', section: GROUP_TITLES.tenses }, { tag: 'noun', title: 'Noun cards', section: GROUP_TITLES.declension }]) {
+    const wordCards = cards.filter((c) => c.tags.some((t) => t.startsWith(`${SKILL_TAG}::${tag}::`)));
+    if (!wordCards.length) continue;
+    const learned = wordCards.filter((c) => setAsideOf(c.tags) === 'learned').length;
+    const waiting = wordCards.filter((c) => c.suspended && !setAsideOf(c.tags)).length;
+    const running = wordCards.length - learned - waiting;
     const detail = [`${running} practicing`, ...(waiting ? [`${waiting} waiting`] : []), ...(learned ? [`${learned} learned`] : [])].join(' · ');
-    const row: SkillRow = { title: 'Verb cards', detail, locked: false };
-    const into = sections.find((x) => x.title === GROUP_TITLES.tenses);
-    if (into) into.rows.push(row); else sections.push({ title: GROUP_TITLES.tenses, rows: [row] });
+    const row: SkillRow = { title, detail, locked: false };
+    const into = sections.find((x) => x.title === section);
+    if (into) into.rows.push(row); else sections.push({ title: section, rows: [row] });
   }
   const sets: { section: string; tag: string; title: string }[] = [
     { section: 'Letters', tag: 'consonants', title: 'Consonant classes' },
@@ -1389,6 +1416,12 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
     if (drill.step.group === 'tenses') {
       // A tense card waits for verbs the learner knows with the tense filled in.
       const missing = tenseMissing(drill.language, (drill.step as TenseStep).tense, verbs(skillLanguageDeck(n.deck)), c.suspended === false);
+      if (missing) out.set(c.id, [missing]);
+      continue;
+    }
+    if (drill.step.group === 'declension') {
+      // A case card waits for nouns the learner knows with the case filled in.
+      const missing = caseMissing(drill.language, (drill.step as CaseStep).tense, verbs(skillLanguageDeck(n.deck)), c.suspended === false);
       if (missing) out.set(c.id, [missing]);
       continue;
     }

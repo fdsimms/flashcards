@@ -133,6 +133,11 @@ the weekly cap. A verb card (`skill::verb::<note id>`, not a drill step) asks it
 added and released by `useVerbCards` (`planVerbCards`): only in a deck with automatic skill cards and Tenses on, at most
 `VERB_CARDS_A_DAY` waiting or started a day, and set aside as `skill::learned` once done (`verbLearned`). Each typed answer
 is written as a `PracticeRecord`; the outlined rating is `tenseRating` (an accent slip is Hard), and only the tap rates.
+**Case cards and noun cards are the same for Polish, Russian and Greek nouns** (`src/tools/caseCards.ts`): a case card
+(group `declension`, one per case of `CASE_LADDERS`) is a tense card whose `tense` is a case, asking nouns' `case · singular`
+and `case · plural` lines; the nominative singular is the word itself and never asked, so the nominative's card asks the
+plural. A noun card (`skill::noun::<note id>`, `WORD_CARDS.noun`) is a verb card for a noun, switched by Cases, added only
+after a miss on an irregular form (never up front), with its own `VERB_CARDS_A_DAY` allowance. German has no case cards.
 
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its

@@ -79,6 +79,20 @@
   "tense-ja-volitional",
   "tense-ja-conditional",
   "tense-ja-causative",
+  "case-pl-genitive",
+  "case-pl-locative",
+  "case-pl-instrumental",
+  "case-pl-dative",
+  "case-pl-nominative",
+  "case-pl-vocative",
+  "case-ru-genitive",
+  "case-ru-prepositional",
+  "case-ru-instrumental",
+  "case-ru-dative",
+  "case-ru-nominative",
+  "case-el-accusative",
+  "case-el-nominative",
+  "case-el-vocative",
   "frames-th-go-to",
   "frames-th-where-is",
   "frames-th-do-you-have",
@@ -11913,6 +11927,53 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "declension",
+     "title": "Cases",
+     "notes": [
+      {
+       "front": "<div><b>Greek · Cases: Genitive</b></div><div>Say three nouns from your deck in the genitive, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-el-genitive",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Cases: Accusative</b></div><div>Say three nouns from your deck in the accusative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-el-accusative",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Cases: Nominative plural</b></div><div>Say the plural of three nouns from your deck, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-el-nominative",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Cases: Vocative</b></div><div>Say three nouns from your deck in the vocative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-el-vocative",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -18599,6 +18660,83 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "declension",
+     "title": "Cases",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Cases: Accusative</b></div><div>Say three nouns from your deck in the accusative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-pl-accusative",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Cases: Genitive</b></div><div>Say three nouns from your deck in the genitive, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-pl-genitive",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Cases: Locative</b></div><div>Say three nouns from your deck in the locative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-pl-locative",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Cases: Instrumental</b></div><div>Say three nouns from your deck in the instrumental, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-pl-instrumental",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Cases: Dative</b></div><div>Say three nouns from your deck in the dative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-pl-dative",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Cases: Nominative plural</b></div><div>Say the plural of three nouns from your deck, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-pl-nominative",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Cases: Vocative</b></div><div>Say three nouns from your deck in the vocative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-pl-vocative",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -21708,6 +21846,73 @@
        "tags": [
         "skill",
         "skill::drill::tense-ru-imperative",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "declension",
+     "title": "Cases",
+     "notes": [
+      {
+       "front": "<div><b>Russian · Cases: Accusative</b></div><div>Say three nouns from your deck in the accusative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-ru-accusative",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Cases: Genitive</b></div><div>Say three nouns from your deck in the genitive, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-ru-genitive",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Cases: Prepositional</b></div><div>Say three nouns from your deck in the prepositional, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-ru-prepositional",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Cases: Instrumental</b></div><div>Say three nouns from your deck in the instrumental, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-ru-instrumental",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Cases: Dative</b></div><div>Say three nouns from your deck in the dative, singular and plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-ru-dative",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Cases: Nominative plural</b></div><div>Say the plural of three nouns from your deck, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::case-ru-nominative",
         "skill::lang::ru"
        ],
        "suspended": true

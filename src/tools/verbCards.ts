@@ -4,7 +4,8 @@ import { studyDayKey } from '../core/day';
 import { weakForms, type PracticeRecord } from '../core/forms';
 import { SKILL_LEARNED_TAG, SKILL_TAG, setAsideOf } from '../core/skillTag';
 import type { Card, Note, ReviewLogEntry } from '../core/types';
-import { drillFront, drillBack, drillOfTags, GROUP_TITLES, type DrillStep, type TenseStep } from './skills';
+import { drillFront, drillBack, drillOfTags, GROUP_TITLES, isFormStep, type DrillStep, type SkillGroup } from './skills';
+import { CASE_LADDERS } from './caseCards';
 import { TENSE_LADDERS, VERB_QUESTIONS, verbQuestions, type TenseQuestion, type TenseVerb } from './tenseCards';
 
 export { VERB_QUESTIONS };
@@ -18,7 +19,14 @@ export { VERB_QUESTIONS };
  * language, inside the deck's own new card limit, and a verb card is set aside (`SKILL_LEARNED_TAG`) once every form
  * it asks has been right at least once and the card has been answered right three times running, each three weeks
  * or more after the one before. Nothing here rates: the learner's tap does.
+ *
+ * Noun cards are the same thing for a Polish, Russian or Greek noun (dzień, мать, πόλη): its irregular forms (marked the
+ * same way) in the cases its language's case cards have reached (caseCards.ts), switched on and off by Cases. A noun gets
+ * one only after a miss on an irregular form, never up front, and at most `VERB_CARDS_A_DAY` new ones a day of its own.
  */
+
+/** A verb card or a noun card. */
+export type WordCardKind = 'verb' | 'noun';
 
 export const VERB_CARDS_A_DAY = 2;
 /** The answers in a row, each at least `LEARNED_GAP_DAYS` after the one before, that set a verb card aside. */
@@ -28,25 +36,43 @@ export const LEARNED_GAP_DAYS = 21;
 /** A verb card's tag: which note's verb it asks (`skill::verb::<note id>`), beside `skill` and its language. */
 export const VERB_CARD_TAG = `${SKILL_TAG}::verb::`;
 
+/** A noun card's tag (`skill::noun::<note id>`). */
+export const NOUN_CARD_TAG = `${SKILL_TAG}::noun::`;
+
 /** What Anki on the computer shows, where there's no drill. */
 export const VERB_SELF_CHECK = 'Say the forms of it you missed lately, or three you rarely use, then check them.';
 
-/** The verb a skill note's tags make it a verb card for, with its language; undefined for any other note. */
-export function verbCardOf(tags: readonly string[]): { verbNoteId: string; language: Language } | undefined {
+/**
+ * What tells a verb card from a noun card: its tag, the ladder whose groups it asks (a verb's tenses, a noun's cases), the
+ * skill group that switches it on and whose cards say how far the ladder has got, the drill group it runs as, and whether a
+ * first-tier word gets one before any miss.
+ */
+export const WORD_CARDS: Record<WordCardKind, { tag: string; ladders: Partial<Record<Language, readonly string[]>>; group: SkillGroup; drill: 'verbs' | 'nouns'; upFront: boolean }> = {
+  verb: { tag: VERB_CARD_TAG, ladders: TENSE_LADDERS, group: 'tenses', drill: 'verbs', upFront: true },
+  noun: { tag: NOUN_CARD_TAG, ladders: CASE_LADDERS, group: 'declension', drill: 'nouns', upFront: false },
+};
+const KINDS = Object.keys(WORD_CARDS) as WordCardKind[];
+
+/** The word a skill note's tags make it a verb or noun card for, with its language; undefined for any other note. */
+export function verbCardOf(tags: readonly string[]): { wordNoteId: string; language: Language; kind: WordCardKind } | undefined {
   if (!tags.includes(SKILL_TAG)) return undefined;
-  const verbNoteId = tags.find((t) => t.startsWith(VERB_CARD_TAG))?.slice(VERB_CARD_TAG.length);
   const language = tags.find((t) => t.startsWith(`${SKILL_TAG}::lang::`))?.slice(`${SKILL_TAG}::lang::`.length) as Language | undefined;
-  return verbNoteId && language && TENSE_LADDERS[language] ? { verbNoteId, language } : undefined;
+  for (const kind of KINDS) {
+    const { tag, ladders } = WORD_CARDS[kind];
+    const wordNoteId = tags.find((t) => t.startsWith(tag))?.slice(tag.length);
+    if (wordNoteId && language && ladders[language]) return { wordNoteId, language, kind };
+  }
+  return undefined;
 }
 
-/** The drill step a verb card runs as: one of its own, named for the verb, which Review builds when the card comes up. */
-export const verbStep = (verbNoteId: string, entry: string): DrillStep => ({ id: `verb-${verbNoteId}`, group: 'verbs', title: entry, selfCheck: VERB_SELF_CHECK });
+/** The drill step a verb or noun card runs as: one of its own, named for the word, which Review builds when the card comes up. */
+export const verbStep = (wordNoteId: string, entry: string, kind: WordCardKind = 'verb'): DrillStep => ({ id: `${kind}-${wordNoteId}`, group: WORD_CARDS[kind].drill, title: entry, selfCheck: VERB_SELF_CHECK });
 
-/** A verb card's note, as it's added to the deck's Skills subdeck: suspended, and released a couple a day (`verbReleases`). */
-export function verbCardDraft(language: Language, languageName: string, verb: Pick<TenseVerb, 'noteId' | 'entry'>): { fields: { Front: string; Back: string }; tags: string[]; suspended: true } {
+/** A verb or noun card's note, as it's added to the deck's Skills subdeck: suspended, and released a couple a day (`verbReleases`). */
+export function verbCardDraft(language: Language, languageName: string, verb: Pick<TenseVerb, 'noteId' | 'entry'>, kind: WordCardKind = 'verb'): { fields: { Front: string; Back: string }; tags: string[]; suspended: true } {
   return {
-    fields: { Front: drillFront(languageName, GROUP_TITLES.verbs, verb.entry, VERB_SELF_CHECK), Back: drillBack('') },
-    tags: [SKILL_TAG, `${VERB_CARD_TAG}${verb.noteId}`, `${SKILL_TAG}::lang::${language}`],
+    fields: { Front: drillFront(languageName, GROUP_TITLES[WORD_CARDS[kind].drill], verb.entry, VERB_SELF_CHECK), Back: drillBack('') },
+    tags: [SKILL_TAG, `${WORD_CARDS[kind].tag}${verb.noteId}`, `${SKILL_TAG}::lang::${language}`],
     suspended: true,
   };
 }
@@ -85,21 +111,21 @@ export function verbCardQuestions(
     .map(({ q }) => q);
 }
 
-/** The tenses whose tense cards are running in `deck` (released, not set aside), by tense. */
-export function runningTenses(notes: Iterable<Note>, cards: Iterable<Pick<Card, 'noteId' | 'suspended' | 'retired'>>, deck: string): Set<string> {
+/** The tenses whose tense cards are running in `deck` (released, not set aside), by tense; or for `noun`, the cases whose case cards are. */
+export function runningTenses(notes: Iterable<Note>, cards: Iterable<Pick<Card, 'noteId' | 'suspended' | 'retired'>>, deck: string, kind: WordCardKind = 'verb'): Set<string> {
   const live = new Set<string>();
   for (const c of cards) if (!c.suspended && !c.retired) live.add(c.noteId);
   const out = new Set<string>();
   for (const n of notes) {
     const drill = live.has(n.id) && isInDeck(n.deck, deck) ? drillOfTags(n.tags) : undefined;
-    if (drill?.step.group === 'tenses' && !setAsideOf(n.tags)) out.add((drill.step as TenseStep).tense);
+    if (drill && isFormStep(drill.step) && drill.step.group === WORD_CARDS[kind].group && !setAsideOf(n.tags)) out.add(drill.step.tense);
   }
   return out;
 }
 
-/** The tenses a verb card asks in a deck: its language's first, and every one whose tense card is running there. */
-export function verbCardTenses(language: Language, running: ReadonlySet<string>): string[] {
-  const ladder = TENSE_LADDERS[language] ?? [];
+/** The tenses a verb card asks in a deck: its language's first, and every one whose tense card is running there (for a noun card, the cases). */
+export function verbCardTenses(language: Language, running: ReadonlySet<string>, kind: WordCardKind = 'verb'): string[] {
+  const ladder = WORD_CARDS[kind].ladders[language] ?? [];
   return ladder.filter((t, i) => i === 0 || running.has(t));
 }
 
@@ -112,8 +138,9 @@ export function verbCardTenses(language: Language, running: ReadonlySet<string>)
  */
 export function verbCardsWanted(
   language: Language, verbs: readonly TenseVerb[], history: readonly PracticeRecord[], have: ReadonlySet<string>, inFirstTier: (noteId: string) => boolean,
+  kind: WordCardKind = 'verb',
 ): TenseVerb[] {
-  const tenses = TENSE_LADDERS[language] ?? [];
+  const tenses = WORD_CARDS[kind].ladders[language] ?? [];
   const candidates = verbs.filter((v) => !have.has(v.noteId) && irregularQuestions(language, v, tenses).length > 0);
   const missedAt = new Map<string, string>();
   for (const r of history) {
@@ -123,7 +150,8 @@ export function verbCardsWanted(
     if (form?.irregular && (missedAt.get(r.noteId) ?? '') < r.practicedAt) missedAt.set(r.noteId, r.practicedAt);
   }
   const missed = candidates.filter((v) => missedAt.has(v.noteId)).sort((a, b) => missedAt.get(b.noteId)!.localeCompare(missedAt.get(a.noteId)!));
-  const tiered = candidates.filter((v) => !missedAt.has(v.noteId) && inFirstTier(v.noteId));
+  // A noun gets one only after a miss.
+  const tiered = WORD_CARDS[kind].upFront ? candidates.filter((v) => !missedAt.has(v.noteId) && inFirstTier(v.noteId)) : [];
   return [...missed, ...tiered];
 }
 
@@ -135,6 +163,8 @@ export const isFirstTier = (deck: string): boolean => isTierDeck(deck) && deck.s
 export interface VerbCardState {
   id: string;
   language: Language;
+  /** Verb and noun cards each have a day's allowance of their own. */
+  kind?: WordCardKind;
   suspended: boolean;
   /** Never answered (a new card). */
   fresh: boolean;
@@ -153,13 +183,16 @@ export function startedToday(card: Pick<Card, 'sched'>, now: Date, dayStartsAtHo
 }
 
 /**
- * The suspended verb cards to release, at most `VERB_CARDS_A_DAY` a language: a day's allowance less the ones released
- * and not yet answered, and the ones started today. Oldest first.
+ * The suspended verb cards to release, at most `VERB_CARDS_A_DAY` a language (and as many noun cards): a day's allowance
+ * less the ones released and not yet answered, and the ones started today. Oldest first.
  */
 export function verbReleases(cards: readonly VerbCardState[]): string[] {
   const out: string[] = [];
-  const byLanguage = new Map<Language, VerbCardState[]>();
-  for (const c of cards) byLanguage.set(c.language, [...(byLanguage.get(c.language) ?? []), c]);
+  const byLanguage = new Map<string, VerbCardState[]>();
+  for (const c of cards) {
+    const key = `${c.language}|${c.kind ?? 'verb'}`;
+    byLanguage.set(key, [...(byLanguage.get(key) ?? []), c]);
+  }
   for (const list of byLanguage.values()) {
     const used = list.filter((c) => !c.setAside && !c.paused && ((!c.suspended && c.fresh) || c.startedToday)).length;
     const waiting = list.filter((c) => c.suspended && c.fresh && !c.setAside && !c.paused).sort((a, b) => a.order - b.order);
@@ -196,8 +229,8 @@ export { SKILL_LEARNED_TAG };
 // ==== One pass over a collection ====
 
 export interface VerbCardPlan {
-  /** Verb cards to add, each into its language deck's Skills subdeck, suspended. */
-  add: { skillsDeck: string; language: Language; verb: TenseVerb }[];
+  /** Verb and noun cards to add, each into its language deck's Skills subdeck, suspended. */
+  add: { skillsDeck: string; language: Language; verb: TenseVerb; kind: WordCardKind }[];
   /** Suspended verb cards to release (`verbReleases`). */
   release: string[];
   /** Verb card notes to set aside as learned, with their cards. */
@@ -231,56 +264,59 @@ export function learnedCandidates(notes: ReadonlyMap<string, Note>, cards: reado
 }
 
 /**
- * What one pass does: in each language deck whose Skills subdeck has tense cards and whose skill cards are on, automatic
- * and with Tenses switched on, verb cards added for the verbs that want one (`verbCardsWanted`), only as many as keep
- * `VERB_CARDS_A_DAY` waiting, so a deck's whole first tier isn't added at once; the waiting ones released a couple a day
- * (`verbReleases`, in any deck whose skill cards are on); and the ones done with set aside (`verbLearned`).
+ * What one pass does: in each language deck whose Skills subdeck has tense cards (case cards) and whose skill cards are on,
+ * automatic and with Tenses (Cases) switched on, verb cards (noun cards) added for the words that want one
+ * (`verbCardsWanted`), only as many as keep `VERB_CARDS_A_DAY` waiting, so a deck's whole first tier isn't added at once;
+ * the waiting ones released a couple a day (`verbReleases`, in any deck whose skill cards are on); and the ones done with
+ * set aside (`verbLearned`).
  */
 export function planVerbCards(input: VerbCardInput): VerbCardPlan {
   const { notes, cards, practice, now, dayStartsAtHour: H } = input;
   const cardsOf = new Map<string, Card[]>();
   for (const c of cards) if (!c.retired) cardsOf.set(c.noteId, [...(cardsOf.get(c.noteId) ?? []), c]);
-  // The Skills subdecks with tense cards, and the verb cards in each.
-  const skillDecks = new Map<string, Language>();
-  const verbNotes: { note: Note; verbNoteId: string; language: Language }[] = [];
+  // The Skills subdecks with tense or case cards, and the verb and noun cards in each.
+  const skillDecks = new Map<string, { language: Language; kind: WordCardKind }>();
+  const wordNotes: { note: Note; wordNoteId: string; language: Language; kind: WordCardKind }[] = [];
   for (const n of notes.values()) {
     const drill = drillOfTags(n.tags);
-    if (drill?.step.group === 'tenses' && n.deck.endsWith('::Skills')) skillDecks.set(n.deck, drill.language);
-    const verb = verbCardOf(n.tags);
-    if (verb) verbNotes.push({ note: n, ...verb });
+    const kind = KINDS.find((k) => WORD_CARDS[k].group === drill?.step.group);
+    if (drill && kind && n.deck.endsWith('::Skills')) skillDecks.set(`${n.deck}|${kind}`, { language: drill.language, kind });
+    const word = verbCardOf(n.tags);
+    if (word) wordNotes.push({ note: n, ...word });
   }
   const plan: VerbCardPlan = { add: [], release: [], learned: [] };
 
   const states: VerbCardState[] = [];
-  for (const { note, verbNoteId, language } of verbNotes) {
+  for (const { note, wordNoteId, language, kind } of wordNotes) {
     const settings = input.settingsOf(languageDeckOf(note.deck));
     const aside = !!setAsideOf(note.tags);
     for (const c of cardsOf.get(note.id) ?? []) {
-      states.push({ id: c.id, language, suspended: c.suspended, fresh: c.sched.state === 0, startedToday: startedToday(c, now, H), setAside: aside, paused: !settings.on, order: Number(note.id) || 0 });
+      states.push({ id: c.id, language, kind, suspended: c.suspended, fresh: c.sched.state === 0, startedToday: startedToday(c, now, H), setAside: aside, paused: !settings.on, order: Number(note.id) || 0 });
     }
     // Learned: every form it asks right once, and the card right three times running at three weeks or more.
-    const verb = input.verbsIn(languageDeckOf(note.deck)).find((v) => v.noteId === verbNoteId);
+    const word = input.verbsIn(languageDeckOf(note.deck)).find((v) => v.noteId === wordNoteId);
     const live = (cardsOf.get(note.id) ?? []).filter((c) => learnedCandidates(notes, [c]).length);
-    if (!aside && verb && live.length) {
-      const keys = irregularQuestions(language, verb, verbCardTenses(language, runningTenses(notes.values(), cards, languageDeckOf(note.deck)))).map((q) => q.key);
-      const history = practice.filter((r) => r.noteId === verbNoteId);
+    if (!aside && word && live.length) {
+      const keys = irregularQuestions(language, word, verbCardTenses(language, runningTenses(notes.values(), cards, languageDeckOf(note.deck), kind), kind)).map((q) => q.key);
+      const history = practice.filter((r) => r.noteId === wordNoteId);
       if (live.every((c) => verbLearned(keys, history, input.logOf(c.id)))) plan.learned.push({ noteId: note.id, cardIds: (cardsOf.get(note.id) ?? []).map((c) => c.id) });
     }
   }
   const learnedIds = new Set(plan.learned.flatMap((l) => l.cardIds));
   plan.release = verbReleases(states.filter((s) => !learnedIds.has(s.id)));
 
-  for (const [skillsDeck, language] of skillDecks) {
+  for (const [key, { language, kind }] of skillDecks) {
+    const skillsDeck = key.slice(0, key.lastIndexOf('|'));
     const deck = languageDeckOf(skillsDeck);
     const settings = input.settingsOf(deck);
-    if (!settings.on || !settings.auto || settings.off.includes('tenses') || input.languageOf(deck) !== language) continue;
-    const here = verbNotes.filter((v) => v.language === language && languageDeckOf(v.note.deck) === deck);
+    if (!settings.on || !settings.auto || settings.off.includes(WORD_CARDS[kind].group) || input.languageOf(deck) !== language) continue;
+    const here = wordNotes.filter((v) => v.kind === kind && v.language === language && languageDeckOf(v.note.deck) === deck);
     const waiting = here.filter((v) => (cardsOf.get(v.note.id) ?? []).some((c) => c.suspended && c.sched.state === 0) && !setAsideOf(v.note.tags)).length;
     const room = Math.max(0, VERB_CARDS_A_DAY - waiting);
     if (!room) continue;
-    const have = new Set(here.map((v) => v.verbNoteId));
-    const wanted = verbCardsWanted(language, input.verbsIn(deck), practice, have, (id) => isFirstTier(notes.get(id)?.deck ?? ''));
-    for (const verb of wanted.slice(0, room)) plan.add.push({ skillsDeck, language, verb });
+    const have = new Set(here.map((v) => v.wordNoteId));
+    const wanted = verbCardsWanted(language, input.verbsIn(deck), practice, have, (id) => isFirstTier(notes.get(id)?.deck ?? ''), kind);
+    for (const verb of wanted.slice(0, room)) plan.add.push({ skillsDeck, language, verb, kind });
   }
   return plan;
 }
