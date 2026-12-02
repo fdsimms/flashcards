@@ -8,7 +8,7 @@ import { droppedNotice, firstReady, isRetrying, isWorking, needsChoice, notWorth
 import type { DroppedWord } from '../../reader/noteQueueStore';
 import { haptic } from '../haptics';
 import type { Approval } from '../useApproveQueued';
-import { Button, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Loading, Screen, SectionTitle, Tappable } from '../kit';
+import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Loading, Screen, SectionTitle, Tappable } from '../kit';
 import { MIN_TAP, space, type, useTheme, readable } from '../theme';
 
 /** Time for one note editor to finish closing before the next opens over it. */
@@ -31,6 +31,18 @@ const CHOOSE = { icon: 'questionmark.circle.fill', label: 'Choose a word' } as c
 
 /** A note "Approve all" has saved, while the list holds still until the approval ends. */
 const ADDED = { icon: 'checkmark.circle.fill', label: 'Added' } as const;
+
+/** Words taken off the queue because the deck already had them: a card the owner can close once read. */
+function DroppedCard({ line, onDismiss }: { line: string; onDismiss: () => void }) {
+  const c = useTheme();
+  return (
+    <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingRight: space.xs }}>
+      <Icon name="info.circle" size={22} color={c.accent} />
+      <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{line}</Text>
+      <CloseButton label="Dismiss" onPress={onDismiss} />
+    </Card>
+  );
+}
 
 function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpen, onRetry, onRemove, onStopReviewing }: {
   note: QueuedNote;
@@ -166,6 +178,8 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
   onRefresh: () => void;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
+  /** Duplicate notices the owner closed. A line that changes (another word dropped into the same deck) reads as new and shows again. */
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const [approving, setApproving] = useState(false);
   /** Queue id to the reason the last "Approve all" didn't add it. Replaced on each approval. */
   const [refused, setRefused] = useState<Record<number, string>>({});
@@ -300,7 +314,9 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
         ) : null}
         {error ? <ErrorNote message={error} onRetry={onRefresh} /> : null}
         {problem ? <ErrorNote message={problem} /> : null}
-        {droppedNotice(dropped).map((line) => <Help key={line}>{line}</Help>)}
+        {droppedNotice(dropped).filter((line) => !dismissed.includes(line)).map((line) => (
+          <DroppedCard key={line} line={line} onDismiss={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setDismissed((d) => [...d, line]); }} />
+        ))}
         {!queue && !error ? <Loading /> : null}
         {held.map((group, g) => (
           <View key={`held-${g}`} style={{ gap: space.s }}>
