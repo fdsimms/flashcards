@@ -81,3 +81,10 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **The WebView loads a page written to a file, not an HTML string**, with read access to the
   documents folder and `<base href>` at the media folder. iOS's WebView only reads local files for
   a page that came from a file URL; an HTML string with a file:// baseUrl shows no images.
+- **A noun's meaning → word card asks its article and the forms learned noun by noun** (`nounAnswer`,
+  `src/core/nounAnswer.ts`): German the article and plural, Polish the genitive and genitive plural, Russian the
+  genitive, French always un or une, Spanish, Greek and Norwegian the article, Thai the classifier. The rule is fixed
+  per language and the front says it (`cue`), so the learner never needs the answer to know what's asked. Only
+  Franki draws it: Anki's own template is unchanged, so AnkiMobile shows the word as before. Type it checks each part
+  on its own (`checkNounTyped`): a right word with a missed part outlines Hard (`nounRating`), a missed word Again.
+  Thai's classifier skill cards are retired for it (`RETIRED_GROUPS`, set aside by `useSkillRelease`).

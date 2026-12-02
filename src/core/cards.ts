@@ -1,3 +1,4 @@
+import { nounAnswer, nounExtrasText } from './nounAnswer';
 import { maskWord } from './answerMask';
 import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
@@ -366,7 +367,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   };
 
   // Anki's template puts the same word before the noun wherever it is shown (the Omnilanguage template).
-  const pushEntry = (blocks: Block[], shown = entry) => pushIf(blocks, shown, undefined, true, undefined, { ...(prefix ? { prefix } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
+  const pushEntry = (blocks: Block[], shown = entry, over: { prefix?: string; extras?: string } = {}) => pushIf(blocks, shown, undefined, true, undefined, { ...((over.prefix ?? prefix) ? { prefix: over.prefix ?? prefix } : {}), ...(over.extras !== undefined ? { extras: over.extras } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
 
   // The note's picture (the Icon field: an emoji or a Tabler icon's path data, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.
@@ -422,11 +423,16 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, maskWord(t(note, 'Sense'), entry), undefined, undefined, undefined, { role: 'sense' });
     // "year" could be asked as とし or as the counter 年; the answer is a counter only if the front says so.
     if (t(note, 'PartOfSpeech').toLowerCase() === 'classifier') pushIf(front, COUNTER_CUE, undefined, undefined, undefined, { role: 'sense' });
+    // What a noun's answer gives besides the word (nounAnswer.ts): "With der, die or das, and the plural".
+    const noun = nounAnswer(note, lang2);
+    if (noun) pushIf(front, noun.cue, undefined, undefined, undefined, { role: 'sense' });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.
     pushIf(front, wanted ?? '', undefined, undefined, undefined, { role: 'wanted' });
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
-    // The word is the answer, so it's shown with its stress mark where the note has one.
-    pushEntry(back, stressed || entry);
+    // The word is the answer, so it's shown with its stress mark where the note has one, and a noun with what the
+    // front asked of it on the same line: its article, plural, genitive or classifier (nounAnswer.ts).
+    if (noun) pushEntry(back, noun.word === entry ? stressed || entry : noun.word, { ...(noun.article ? { prefix: noun.article } : {}), extras: nounExtrasText(noun) });
+    else pushEntry(back, stressed || entry);
     pushTakes(back);
     pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });
     pushIf(back, pronunciation, undefined, undefined, pronunciationTap, { role: 'pronunciation' });

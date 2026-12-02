@@ -1,0 +1,221 @@
+import { formsOf } from './forms';
+import { genderArticle, genderOf, leadingArticle, withArticle, type Gender } from './gender';
+import { htmlToText } from './html';
+import { compareTyped, compareTypedAnswer } from './typedCompare';
+import { isNoForm, parseKeyForms } from './wordGrammar';
+import type { Note } from './types';
+
+/**
+ * What a noun's meaning → word card asks beyond the word: the one fact about a noun that can't be
+ * worked out and is learned noun by noun, given with the word the way a dictionary lists it
+ * (der Tisch, die Tische; ten dom, domu, domów; un arbre; หมา, ตัว). A line on the front says what to
+ * give (`cue`), the answer shows it on the word's own line (`extras`), and Type it checks each part
+ * on its own (`checkNounTyped`), so a word recalled with a missed plural outlines Hard, not Again.
+ *
+ * Fixed per language, so the learner never has to know the answer to know what's asked:
+ * - German: the article and the plural. Spanish, Greek, Norwegian: the article. French: un or une,
+ *   which never elide, so a vowel doesn't hide the gender (des for a noun with only a plural).
+ * - Polish: the genitive and the genitive plural, always. Russian: the genitive. Their ten/ta/to and
+ *   этот stay as the card already shows them, never asked (the owner's choice, 2 December 2026).
+ * - Thai: the classifier.
+ *
+ * Read from the note as it is (Gender, Plural, KeyForms, Forms, Classifier); a part the note has no
+ * value for is left out, never guessed. Display and practice only: the tap still rates.
+ */
+
+export interface NounExtra {
+  /** What it is, for the typed check's rows: "plural", "genitive". */
+  label: string;
+  /** Every spelling taken as right; the first is the one shown. */
+  answers: string[];
+}
+
+export interface NounAnswer {
+  /** The line under the meaning on the front: "With der, die or das, and the plural". */
+  cue: string;
+  /** The article the answer must start with, where the language asks one (der, un, el). */
+  article?: string;
+  /** Other articles taken as right: Norwegian's feminine nouns take en as well as ei (en bok, ei bok). */
+  otherArticles?: string[];
+  /** The word without its article. */
+  word: string;
+  extras: NounExtra[];
+}
+
+/** The languages whose article is part of the answer, and the words the cue names. */
+const ARTICLE_CUES: Record<string, string> = {
+  de: 'der, die or das', es: 'el or la', el: 'ο, η or το', nb: 'en, ei or et', fr: 'un or une',
+};
+
+/** French asks the indefinite article, which never drops its vowel (un arbre, une école). */
+const FRENCH_INDEFINITE: Partial<Record<Gender, string>> = { m: 'un', f: 'une' };
+
+/** The Gender field's values for a noun that has only a plural (pl, mpl, m pl, f pl, n pl). */
+const isPluralOnly = (gender: string) => /\bm?pl\b/i.test(gender.trim());
+
+const plain = (note: Note, field: string) => htmlToText(note.fields[field] ?? '').trim();
+
+/** A form's spellings, split where a field lists more than one ("domu / domów" is two forms, not here: only alternatives of one). */
+const spellings = (value: string): string[] => value.split(/\s*[/|]\s*/).map((s) => s.trim()).filter((s) => s && !isNoForm(s));
+
+/** One case form, from KeyForms' labeled line first (written by hand) and else the Forms table. */
+function caseForm(note: Note, keyFormLabels: string[], formsKey: string): string[] {
+  const lines = parseKeyForms(note.fields.KeyForms).lines;
+  for (const label of keyFormLabels) {
+    const line = lines.find((l) => l.label === label);
+    if (line && !isNoForm(line.value)) return spellings(line.value);
+  }
+  return formsOf(note).forms.find((f) => f.key === formsKey)?.answers ?? [];
+}
+
+/** Whether the note is a noun: its PartOfSpeech says so, or it has none and has a Gender. */
+export function isNoun(note: Note): boolean {
+  const pos = plain(note, 'PartOfSpeech').toLowerCase();
+  return pos === 'noun' || (!pos && !!plain(note, 'Gender'));
+}
+
+/** What the meaning → word card asks of this noun, or undefined: not a noun, or a language that asks nothing more. `lang` is the two-letter code. */
+export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
+  if (!isNoun(note)) return undefined;
+  const entry = plain(note, 'Entry');
+  if (!entry) return undefined;
+  const genderField = plain(note, 'Gender');
+  const gender = genderOf(genderField);
+  const pluralOnly = isPluralOnly(genderField);
+  const extras: NounExtra[] = [];
+  let article: string | undefined;
+  let word = entry;
+
+  if (lang === 'fr') {
+    const split = leadingArticle(entry);
+    const bare = split ? split.rest.trim() : entry;
+    const indefinite = pluralOnly ? 'des' : gender ? FRENCH_INDEFINITE[gender] : undefined;
+    if (indefinite) { article = indefinite; word = bare; }
+  } else if (ARTICLE_CUES[lang] && !pluralOnly) {
+    const shown = genderArticle(lang, gender, entry);
+    const split = leadingArticle(entry);
+    // An Entry written with its own article (el agua, en bok) keeps it: that is how an exception is written.
+    if (shown) article = shown;
+    else if (split) { article = split.article; word = split.rest.trim(); }
+  }
+
+  if (lang === 'de' && !pluralOnly) {
+    const plural = spellings(plain(note, 'Plural')).map((p) => (leadingArticle(p) ? p : withArticle('die', p)));
+    if (plural.length) extras.push({ label: 'plural', answers: plural });
+  } else if (lang === 'pl' || lang === 'ru') {
+    const genitive = pluralOnly
+      ? caseForm(note, ['genitive', 'genitive plural'], 'genitive · plural')
+      : caseForm(note, ['genitive'], 'genitive · singular');
+    if (genitive.length) extras.push({ label: 'genitive', answers: genitive });
+    if (lang === 'pl' && !pluralOnly) {
+      const genitivePlural = caseForm(note, ['genitive plural'], 'genitive · plural');
+      if (genitivePlural.length) extras.push({ label: 'genitive plural', answers: genitivePlural });
+    }
+  } else if (lang === 'th') {
+    const classifiers = plain(note, 'Classifier').split(/[,;、/\n]+/).map((w) => w.trim()).filter((w) => w && !isNoForm(w));
+    if (classifiers.length) extras.push({ label: 'classifier', answers: classifiers });
+  }
+
+  const cue = cueFor(lang, article, extras, pluralOnly);
+  const otherArticles = lang === 'nb' && article === 'ei' ? ['en'] : [];
+  return cue ? { cue, ...(article ? { article } : {}), ...(otherArticles.length ? { otherArticles } : {}), word, extras } : undefined;
+}
+
+function cueFor(lang: string, article: string | undefined, extras: NounExtra[], pluralOnly: boolean): string | undefined {
+  const labels = extras.map((e) => e.label);
+  if (lang === 'th') return labels.length ? 'With its classifier' : undefined;
+  if (lang === 'pl' || lang === 'ru') {
+    if (!labels.length) return undefined;
+    return labels.length > 1 ? 'With the genitive and genitive plural' : 'With the genitive';
+  }
+  if (!article) return undefined;
+  const articles = lang === 'fr' && pluralOnly ? 'des' : ARTICLE_CUES[lang];
+  return labels.includes('plural') ? `With ${articles}, and the plural` : `With ${articles}`;
+}
+
+/** The answer as one line: "der Tisch, die Tische". */
+export function nounAnswerText(a: NounAnswer): string {
+  return [a.article ? withArticle(a.article, a.word) : a.word, ...a.extras.map((e) => e.answers[0])].join(', ');
+}
+
+/** What the answer shows after the word on its own line: ", die Tische". Empty with no extras. */
+export function nounExtrasText(a: NounAnswer): string {
+  return a.extras.map((e) => `, ${e.answers[0]}`).join('');
+}
+
+export type PartVerdict = 'right' | 'almost' | 'wrong' | 'missing';
+
+export interface PartCheck {
+  label: string;
+  expected: string;
+  given: string;
+  verdict: PartVerdict;
+}
+
+export interface NounCheck {
+  /** The word itself was right (an accent slip counts, as it does for any typed word). */
+  wordRight: boolean;
+  /** The article, where one is asked, then each extra, in order. */
+  parts: PartCheck[];
+}
+
+/** Every article a learner might type before a noun, so the word is compared without it. */
+const TYPED_ARTICLES = /^(der|die|das|den|dem|des|ein|eine|el|la|lo|los|las|le|les|un|une|des|ο|η|το|οι|τα|en|ei|et|ten|ta|to|te|ci|этот|эта|это|эти)\s+|^l['’]/iu;
+
+/** Splits what was typed into the word and its extras: at commas, and for Thai, a classifier written straight after the word. */
+function typedParts(typed: string, a: NounAnswer): string[] {
+  const parts = typed.split(/\s*[,;、]\s*/).map((p) => p.trim());
+  if (parts.length > 1 || !a.extras.length) return parts;
+  // Thai has no spaces: หมาตัว or หมา ตัว is the word and its classifier.
+  const t = typed.replace(/\s+/g, '');
+  for (const extra of a.extras) {
+    const tail = extra.answers.find((c) => t.endsWith(c) && t.length > c.length);
+    if (tail) return [t.slice(0, -tail.length), tail];
+  }
+  return parts;
+}
+
+/** The word as typed, without what follows it: what Type it's letter-by-letter comparison is drawn for. */
+export function typedWordOf(a: NounAnswer, typed: string): string {
+  return typedParts(typed.trim(), a)[0] ?? '';
+}
+
+function verdict(expected: string[], given: string): PartVerdict {
+  if (!given.trim()) return 'missing';
+  const best = compareTypedAnswer(expected, given);
+  return best.sameWords ? 'right' : best.sameLetters ? 'almost' : 'wrong';
+}
+
+/**
+ * Each part of what was typed against the answer. `wordAnswers` are the spellings taken for the word
+ * itself (its romanization, a kana reading), as Type it already takes them. Display and the outline only.
+ */
+export function checkNounTyped(a: NounAnswer, typed: string, wordAnswers: readonly string[] = []): NounCheck {
+  const [first = '', ...rest] = typedParts(typed.trim(), a);
+  const m = TYPED_ARTICLES.exec(first);
+  const typedArticle = m ? m[0].trim().replace(/['’]$/, '') : '';
+  const typedWord = m ? first.slice(m[0].length).trim() : first;
+  const wordRight = !!typedWord && compareTypedAnswer([a.word, ...wordAnswers], typedWord).sameLetters;
+  const parts: PartCheck[] = [];
+  if (a.article) {
+    const wanted = [a.article, ...(a.otherArticles ?? [])].map((w) => w.replace(/['’]$/, ''));
+    const right = wanted.some((w) => compareTyped(w, typedArticle).sameWords);
+    parts.push({ label: 'article', expected: a.article, given: typedArticle, verdict: !typedArticle ? 'missing' : right ? 'right' : 'wrong' });
+  }
+  a.extras.forEach((e, i) => {
+    const given = rest[i] ?? '';
+    parts.push({ label: e.label, expected: e.answers[0], given, verdict: verdict(e.answers, given) });
+  });
+  return { wordRight, parts };
+}
+
+/**
+ * The rating to outline: Again when the word itself was missed, Hard when the word was right but an
+ * article or extra was missed or wrong (an accent slip in one counts as right, as it does for the word),
+ * and none when all of it was right. With Hard hidden, a right word with a missed extra outlines nothing.
+ */
+export function nounRating(check: NounCheck, hardShown = true): 1 | 2 | undefined {
+  if (!check.wordRight) return 1;
+  const missed = check.parts.some((p) => p.verdict === 'wrong' || p.verdict === 'missing');
+  return missed && hardShown ? 2 : undefined;
+}

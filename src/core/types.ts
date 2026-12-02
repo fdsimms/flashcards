@@ -259,6 +259,8 @@ export interface RenderedSide {
     classes?: ClassSpan[];
     /** A Norwegian word's tone, written after it once the answer shows ("²"; norwegianTones.ts, `toneMark`). */
     toneMark?: string;
+    /** What a noun's meaning → word answer gives after the word, on its line: ", die Tische", ", domu, domów" (nounAnswer.ts). */
+    extras?: string;
     /** A word written with its stress mark (the Stress field), split around the stressed vowel for the screen to color (stress.ts). */
     stress?: Segment[];
     /** A reverse card's English prompt for a noun: its gender, which the screen underlines it in when the setting is on (`showGenderCue`). */

@@ -142,7 +142,9 @@ import { useNewWordsStep } from './useNewWords';
 import { reviewMenu } from './ReviewMenu';
 import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
-import { asksOwnHook, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
+import { asksOwnHook, nounAnswerOf, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
+import { checkNounTyped, nounRating, typedWordOf } from '../core/nounAnswer';
+import { NounParts } from './NounParts';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
@@ -1498,6 +1500,11 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   revealSkill.current = reveal;
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;
+  // A noun's answer has parts (nounAnswer.ts): the word is compared letter by letter as any word is, and its article
+  // and extras each on their own. Typed only: a spoken answer is compared whole, as before.
+  const nounAsk = typing && typeItWord && !spokenIn ? nounAnswerOf(note, current) : undefined;
+  const typedWord = nounAsk ? typedWordOf(nounAsk, typed) : typed;
+  const nounCheck = nounAsk && typed.trim() ? checkNounTyped(nounAsk, typed, typeItAnswers(note, current)) : undefined;
   // The footer's one microphone: Answer by speaking where the card asks for a typed word and iOS can hear the language
   // (which also keeps the take, `keepTake` above), else Record yourself on a card with a recording to compare against.
   // None in Quiet mode, which is for where nothing can be said aloud either.
@@ -1509,7 +1516,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const extras = revealed ? (
     <>
       {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
-      {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      {nounCheck ? <NounParts parts={nounCheck.parts} lang={rendered?.speechLang} /> : null}
       {typing && typeItWord && spokenIn ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{spokenAnswerNote(rendered?.speechLang)}</Text> : null}
       <AnswerExtras
         word={headword(note)}
@@ -1537,7 +1545,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
       : typeInExpected && !spokenIn ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
-  const suggested = suggestedRating ?? (senseMarks.miss || typedWrong ? 1 : undefined);
+  // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
+  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
   const footer = revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (

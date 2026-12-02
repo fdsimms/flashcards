@@ -601,6 +601,22 @@ export function languageOfDeck(deck: string): { language: Language; name: string
   return language ? { language, name: LANGUAGES[language].name } : undefined;
 }
 
+/**
+ * Groups a language no longer offers because its meaning → word cards ask the same thing of every noun:
+ * Thai's classifiers (src/core/nounAnswer.ts). Cards made before are set aside (`retiredGroupCards`).
+ */
+export const RETIRED_GROUPS: Partial<Record<Language, SkillGroup[]>> = { th: ['classifiers'] };
+
+/** The cards of a group its language no longer offers (`RETIRED_GROUPS`) that aren't set aside yet. */
+export function retiredGroupCards(cards: readonly Card[], notes: ReadonlyMap<string, Note>): Card[] {
+  return cards.filter((card) => {
+    const tags = notes.get(card.noteId)?.tags ?? [];
+    if (card.retired || setAsideOf(tags)) return false;
+    return (Object.entries(RETIRED_GROUPS) as [Language, SkillGroup[]][]).some(([language, groups]) =>
+      tags.includes(`${SKILL_TAG}::lang::${language}`) && groups.some((g) => tags.includes(`${SKILL_TAG}::${g}`)));
+  });
+}
+
 /** The groups a language has, in the order they're offered. */
 export function skillGroups(language: Language): SkillGroupInfo[] {
   const out: SkillGroupInfo[] = [];
@@ -616,7 +632,7 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   }
   const counting = COUNTING[language];
   const cls = CLASSIFIER_NAMES[language];
-  if (counting && cls) out.push({ id: 'classifiers', title: cls.title, detail: `${counting.nouns.length} cards, one per noun, asking its ${cls.one}`, count: counting.nouns.length });
+  if (counting && cls && !RETIRED_GROUPS[language]?.includes('classifiers')) out.push({ id: 'classifiers', title: cls.title, detail: `${counting.nouns.length} cards, one per noun, asking its ${cls.one}`, count: counting.nouns.length });
   const cases = CASE_LANGUAGES[language];
   if (cases) out.push({ id: 'cases', title: 'Which case', detail: `${cases.governors.length} cards, one per preposition or verb`, count: cases.governors.length });
   const contrasts = CONTRAST_STEPS.filter((s) => s.language === language);
@@ -819,7 +835,7 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
     if (group === 'classifiers') {
       const counting = COUNTING[language];
       const cls = CLASSIFIER_NAMES[language];
-      if (!counting || !cls) continue;
+      if (!counting || !cls || RETIRED_GROUPS[language]?.includes('classifiers')) continue;
       counting.nouns.forEach((noun, i) => {
         const said = counting.say(i, 3).everyday;
         const rule = counting.rule(i, 3);
