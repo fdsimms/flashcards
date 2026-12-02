@@ -26,6 +26,11 @@ describe('cards', () => {
     expect(counter.front.blocks.map((b) => b.text)).toEqual(['年', 'Counter word']);
     expect(renderCard(omniNote({ PartOfSpeech: 'noun' }), 'forward').front.blocks).toHaveLength(1);
   });
+  it('says it on the reverse front too, without naming the word', () => {
+    const note = omniNote({ Entry: '年', Language: 'japanese', Meaning: 'year', PartOfSpeech: 'classifier' });
+    expect(renderCard(note, 'reverse').front.blocks.map((b) => b.text)).toEqual(['year', 'Counter word']);
+    expect(renderCard(omniNote({ Meaning: 'year', PartOfSpeech: 'noun' }), 'reverse').front.blocks.map((b) => b.text)).toEqual(['year']);
+  });
   it('strips HTML and sound tags', () => {
     const r = renderCard(omniNote({ Meaning: 'a <b>book</b><br>(noun) [sound:x.mp3]' }), 'forward');
     expect(r.back.blocks.find((b) => b.text.startsWith('a book'))?.text).toBe('a book\n(noun)');

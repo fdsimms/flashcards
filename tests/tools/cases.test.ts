@@ -45,6 +45,15 @@ describe('the case lists', () => {
     }
   });
 
+  it('give every word an example sentence and its translation', () => {
+    for (const [l, cl] of Object.entries(CASE_LANGUAGES)) {
+      for (const g of cl!.governors) {
+        expect(g.example.text.trim(), `${l} ${governorId(g)}`).not.toBe('');
+        expect(g.example.translation.trim(), `${l} ${governorId(g)}`).not.toBe('');
+      }
+    }
+  });
+
   it('give a sense to every word that takes two cases', () => {
     for (const [l, cl] of Object.entries(CASE_LANGUAGES)) {
       for (const g of cl!.governors) {

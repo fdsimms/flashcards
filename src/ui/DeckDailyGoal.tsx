@@ -45,17 +45,20 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
   const mode: Mode = inBudget(settings) ? 'shared' : unit;
   const [text, setText] = useState(String(settings.dailyGoal ?? DEFAULT_GOAL[unit]));
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  // How many retunes are running. Switching tabs or editing the goal again starts another while the
+  // last is still going, so a flag the first one clears would hide the line while the second works.
+  const [running, setRunning] = useState(0);
+  const busy = running > 0;
   const [problem, setProblem] = useState<string>();
   useEffect(() => { if (settings.dailyGoal !== undefined) setText(String(settings.dailyGoal)); }, [settings.dailyGoal]);
 
   const work = (patch: Partial<DeckSettings>) => {
     onChange(patch);
-    setBusy(true);
+    setRunning((n) => n + 1);
     setProblem(undefined);
     retune()
       .catch((e) => setProblem(failureText(e, { what: "Couldn't work out today's value.", next: 'Try again.' })))
-      .finally(() => setBusy(false));
+      .finally(() => setRunning((n) => n - 1));
   };
 
   // Leaving with a goal still being typed saves it (and works its value out behind the screen). A
