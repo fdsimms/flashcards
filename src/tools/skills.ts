@@ -631,6 +631,9 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** A Thai play button: the phone's voice reads `text` (Anki's [anki:tts], so Anki on a computer reads it too). */
 const thaiSpeech = (text: string) => `<div>[anki:tts lang=th_TH]${esc(text)}[/anki:tts]</div>`;
 
+/** The same for a language with a locale of the phone's voice (`LANGUAGES[language].speech`, "pl-PL"); Anki writes it "pl_PL". */
+const speechTag = (text: string, locale: string) => `<div>[anki:tts lang=${locale.replace('-', '_')}]${esc(text)}[/anki:tts]</div>`;
+
 const TTS_DIV = /<div>\[anki:tts[^\]]*\][\s\S]*?\[\/anki:tts\]<\/div>/g;
 
 /** A skill card's Front with its [anki:tts] tags taken out. */
@@ -784,6 +787,11 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const rule = counting.rule(i, 3);
         const counter = counting.counterWord?.(i);
         const speaks = language === 'th';
+        // Every language with counters is read in its own voice. Japanese is read from its kana, since a voice can read a number with its counter wrongly in kanji.
+        const locale = LANGUAGES[language].speech;
+        const spoken = (p: { text: string; roman?: string }) => (counting.pickByReading && p.roman ? p.roman : p.text);
+        const cueSpoken = spoken(noun.cue);
+        const saidSpoken = spoken(said);
         // The rule is a sentence about this counter ("คน (khon) counts people.") and then the one about word order every noun shares: the
         // first is the panel, in bold at the counter it opens with, and the second is a quiet line under it.
         const [what, ...order] = rule ? rule.split(/(?<=\.) /) : [];
@@ -791,14 +799,14 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const ruleHtml = whatHtml ? `<div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:${NEUTRAL_TINT};text-align:left">${whatHtml}${order.length ? quiet(esc(order.join(' ')), 'margin-top:4px;font-size:.75em;') : ''}</div>` : '';
         drafts.push({
           fields: {
-            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${speaks ? thaiSpeech(noun.cue.text) : ''}${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', 'How do you say 3 of these?')}</div>`,
-            Back: `<div style="font-size:1.5em;font-weight:700">${esc(said.text)}</div>${speaks ? thaiSpeech(said.text) : ''}${said.roman ? quiet(esc(said.roman), 'font-size:1em;') : ''}${ruleHtml}`,
+            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${speechTag(cueSpoken, locale)}${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', 'How do you say 3 of these?')}</div>`,
+            Back: `<div style="font-size:1.5em;font-weight:700">${esc(said.text)}</div>${speechTag(saidSpoken, locale)}${said.roman ? quiet(esc(said.roman), 'font-size:1em;') : ''}${ruleHtml}`,
           },
           face: {
             front: [groupChip(cls.title), { text: noun.cue.text, emphasis: true }, ...(noun.cue.roman ? [{ role: 'transliteration' as const, text: noun.cue.roman, tones: speaks }] : []), { role: 'chips', text: noun.meaning, chips: [noun.meaning] }, ask('How do you say 3 of these?')],
-            frontSpeak: speaks ? noun.cue.text : undefined,
+            frontSpeak: cueSpoken,
             back: [{ text: said.text, emphasis: true }, ...(said.roman ? [{ role: 'transliteration' as const, text: said.roman, tones: speaks }] : []), ...(what ? [{ role: 'note' as const, text: [what, ...order].join(' ') }] : [])],
-            backSpeak: speaks ? said.text : undefined,
+            backSpeak: saidSpoken,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::classifiers`, lang],
           suspended: false,
@@ -812,14 +820,17 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
       for (const g of cases.governors) {
         // The rule is "przez takes the accusative." and then, where there are any, "So do na, za.": the second is a quiet line.
         const [head, ...also] = caseRule(cases, g).split(/(?<=\.) /);
+        const locale = LANGUAGES[language].speech;
         drafts.push({
           fields: {
-            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div><div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(g.meaning)}</div>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
-            Back: `${pill(caseName(g.case))}<div style="margin-top:10px">${esc(head)}</div>${also.length ? quiet(esc(also.join(' ')), 'font-size:1em;') : ''}`,
+            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div>${speechTag(g.word, locale)}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(g.meaning)}</div>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
+            Back: `${pill(caseName(g.case))}<div style="margin-top:10px">${esc(head)}</div>${also.length ? quiet(esc(also.join(' ')), 'font-size:1em;') : ''}<div style="margin-top:14px;font-size:1.2em">${esc(g.example.text)}</div>${speechTag(g.example.text, locale)}${quiet(esc(g.example.translation), 'font-size:1em;')}`,
           },
           face: {
             front: [groupChip('Which case'), { text: governorId(g), emphasis: true }, { role: 'chips', text: g.meaning, chips: [g.meaning] }, ask('Which case does it take?')],
-            back: [{ role: 'answerPill', text: caseName(g.case) }, { text: head }, ...(also.length ? [{ text: also.join(' ') }] : [])],
+            frontSpeak: g.word,
+            back: [{ role: 'answerPill', text: caseName(g.case) }, { text: head }, ...(also.length ? [{ text: also.join(' ') }] : []), { text: g.example.text, role: 'example' }, { text: g.example.translation, role: 'exampleTranslation', tapLabel: 'Show translation' }],
+            backSpeak: g.example.text,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::cases`, lang],
           suspended: false,
