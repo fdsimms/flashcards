@@ -2939,6 +2939,10 @@ suggest words to add, so the deck keeps going without the owner having to think 
   (the row's `newPerDay`: the preset's, not today's Custom Study limit). Not for a deck taking no new
   cards, not while vacation mode is on, and not while words for that deck wait in the note queue or are
   held offline, since the queue's own card on Today already says so.
+- **A name is never suggested, marked or not** (`_is_unmarked_name`, `word_suggestions.py`). The model
+  wraps names in `~tildes~`, but it misses some, and a missed city came through as a plain unknown word,
+  lowercased by its lemma, and reached a Norwegian deck as "trondheim". A word capitalized in the middle
+  of a sentence is left out in every language but German, which capitalizes all its nouns.
 - **Where:** a card on Today ("Español: 2 days of new cards left", `NewWordsCard.tsx`), whose x hides it
   until the next study day (kept in the Keychain), and an "Add new words" row in a finished session's
   Keep going list for that deck, a deck under it or the deck it's in (`useNewWordsStep`). Both open

@@ -10,7 +10,7 @@ from test_grammar import Model, draft
 from franki_reader import store
 from franki_reader.app import create_app
 from franki_reader.engine import Engine
-from franki_reader.generator import TextRequest, generate
+from franki_reader.generator import Line, TextRequest, generate
 from franki_reader.lexicon import Entry, lexicon_from
 from franki_reader.store import Reading, Settings
 from franki_reader.word_suggestions import excluded, from_common, from_texts, suggest
@@ -77,6 +77,27 @@ def test_a_word_is_shown_as_it_is_written_mid_sentence() -> None:
     skip = excluded("es", DECK, [], [])
     shown = {s.word for s in from_texts(texts_of(conn), ES, skip, {}, "es")}
     assert "mañana" in shown and "Mañana" not in shown
+
+
+def test_a_capitalized_word_mid_sentence_is_a_name_even_when_the_model_didnt_mark_it() -> None:
+    conn = connect()
+    # Madrid and Ana are never marked with tildes; Mañana only starts a sentence.
+    write(conn, "Vivo|en|Madrid|con|Ana.", "Mañana|vamos.", "Vamos|mañana.")
+    skip = excluded("es", DECK, [], [])
+    found = {w for w, _ in words(from_texts(texts_of(conn), ES, skip, {}, "es"))}
+    assert not {"Madrid", "madrid", "Ana", "ana"} & found
+    assert "mañana" in found
+
+
+def test_german_nouns_are_not_names_for_being_capitalized() -> None:
+    conn = store.connect(":memory:")
+    store.save_settings(conn, Settings(language="de", common={"de": 0}))
+    store.save_snapshot(conn, [], NOW, "de")
+    de = lexicon_from([], "de", 0)
+    text = store.StoredText(1, 1, "t", (Line("A", "Ich|sehe|den|Tisch.", ""),), {}, (), 0.9)
+    found = {s.word for s in from_texts([text], de, excluded("de", [], [], []), {}, "de")}
+    # Not skipped as a name (simplemma gives its own lemma for it, which is beside the point here).
+    assert any(w.lower().startswith("tisch") for w in found)
 
 
 def test_queued_and_dismissed_words_are_left_out() -> None:
