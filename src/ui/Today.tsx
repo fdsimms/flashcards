@@ -6,6 +6,7 @@ import { todayProgress } from '../core/todaySummary';
 import { EmptyDeckCard } from './EmptyDeckCard';
 import { groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
 import { DeckRowLink } from './DeckRowView';
+import { useStableCallback } from './useStableCallback';
 import { Group, Icon, Loading, Screen } from './kit';
 import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
 import type { StudiedToday } from './useTodaySummary';
@@ -148,6 +149,12 @@ export function Today(props: {
   // The deck whose row is slid open on its Options action; one at a time.
   const [openDeck, setOpenDeck] = useState<string | null>(null);
   const syncTap = useSyncTap(props.sync, props.extra?.refresh);
+  // Stable, so a tap on one row redraws that row and not the whole list (DeckRowLink is memoized).
+  const onOpenChange = useStableCallback((deck: string, open: boolean) => setOpenDeck(open ? deck : null));
+  const onOptions = useStableCallback((deck: string) => props.onOptions(deck));
+  const onMenu = useStableCallback((deck: string) => props.onDeckMenu(deck));
+  const onAction = useStableCallback((deck: string, action: DeckAction) => props.onDeckAction(deck, action));
+  const onToggle = useStableCallback((deck: string) => props.onToggleCollapsed?.(deck));
   const totals = useMemo(() => {
     const t = deckListTotals(props.decks);
     return props.extra ? { due: t.due + props.extra.due, fresh: t.fresh + props.extra.fresh } : t;
@@ -223,11 +230,11 @@ export function Today(props: {
                           first={i === 0}
                           toggleSlot={!!props.onToggleCollapsed}
                           open={openDeck === row.deck}
-                          onOpenChange={(open) => setOpenDeck(open ? row.deck : null)}
-                          onOptions={() => props.onOptions(row.deck)}
-                          onMenu={() => props.onDeckMenu(row.deck)}
-                          onAction={(action) => props.onDeckAction(row.deck, action)}
-                          onToggle={props.onToggleCollapsed ? () => props.onToggleCollapsed!(row.deck) : undefined}
+                          onOpenChange={onOpenChange}
+                          onOptions={onOptions}
+                          onMenu={onMenu}
+                          onAction={onAction}
+                          onToggle={props.onToggleCollapsed ? onToggle : undefined}
                         />
                       ))}
                     </Group>

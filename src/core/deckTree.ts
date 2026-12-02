@@ -568,6 +568,18 @@ export function shownDeckRows<R extends DeckNode>(rows: R[], collapsed: Set<stri
 }
 
 /**
+ * Whether two shown rows would draw the same. `shownDeckRows` makes a new object for every row on
+ * each collapse or expand, so a row compares field by field (the counts, totals and gate keep their
+ * identity until the decks are loaded again) and the rows the tap didn't touch aren't redrawn.
+ */
+export function sameShownRow<R extends object>(a: R, b: R): boolean {
+  if (a === b) return true;
+  const keys = Object.keys(a) as (keyof R)[];
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((k) => a[k] === b[k]);
+}
+
+/**
  * The Today tab's decks: the deck list's rows trimmed to the decks with something due or new
  * today. A deck stays when it or a deck inside it has cards today, so a subdeck is never shown
  * without the decks above it, and a deck whose subdecks all have nothing loses its show/hide
