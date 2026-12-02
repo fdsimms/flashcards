@@ -40,7 +40,7 @@ import { RoundScore } from './RoundScore';
 export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card not yet answered: it opens with the point's lesson. */ lesson?: boolean }
 
 /**
- * The polite ending Thai lessons use (Settings, Lessons), which Sentence frames follow. Read from the phone once when a
+ * The polite ending Thai lessons use (Settings, Audio lessons), which Sentence frames follow. Read from the phone once when a
  * drill starts and held here: it is loaded long before an answer is shown, and a change reaches the next card.
  */
 let particle: Particle = 'khrap';

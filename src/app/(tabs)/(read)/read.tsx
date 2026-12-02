@@ -6,7 +6,7 @@ import { useOpenOnce } from '../../../ui/useOpenOnce';
 import { useWordAudio } from '../../../ui/useWordAudio';
 
 /**
- * Read & Listen's home: the shelf of the language last read. Sends you to its settings when it
+ * The Read tab, Read & Listen's home: the shelf of the language last read. Sends you to its settings when it
  * isn't signed in. Its `language` parameter (franki://read?language=de, the link on dundundun's Read & Listen task) switches the shelf to that language.
  */
 export default function ReadRoute() {
@@ -24,9 +24,7 @@ export default function ReadRoute() {
       openLanguage={linkLanguage || undefined}
       onOpenedLanguage={() => router.setParams({ language: '' })}
       onPlayWord={playWord}
-      onOpen={(open) => (open.watch
-        ? router.push({ pathname: '/watch', params: { text: String(open.textId) } })
-        : router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', ...open }) } }))}
+      onOpen={(open) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', ...open }) } })}
       onGrammarLesson={(id) => router.push({ pathname: '/read-grammar-lesson', params: { id } })}
       onNew={() => router.push('/read-write')}
       onBook={(id) => router.push({ pathname: '/read-book', params: { id: String(id) } })}
@@ -40,7 +38,6 @@ export default function ReadRoute() {
       onWords={() => router.push('/read-words')}
       onLanguage={reader.setSettings}
       onReview={review}
-      onListenAgain={([first, ...rest]) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: first, listen: rest }) } })}
     />
   );
 }

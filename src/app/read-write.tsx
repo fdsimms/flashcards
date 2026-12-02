@@ -6,13 +6,13 @@ import { ReadWrite } from '../ui/reader/ReadWrite';
 import { Loading, Screen } from '../ui/kit';
 import { leaveScreen } from '../ui/leaveScreen';
 import { shareInbox } from '../ui/shareInbox';
-import { READ_PATH } from '../ui/tabPaths';
+import { LESSONS_PATH, READ_PATH } from '../ui/tabPaths';
 
-/** Having a series, dialogue or story written, pasting a text of your own, or adding a video or a podcast episode, from the home's + button, as a sheet. `kind` skips the choice; `text`, `title` and `language` fill in Your own text (a photo's, from Read a photo). */
+/** Having a series, dialogue or story written or pasting a text of your own, from Read's + button, as a sheet; or adding a video or a podcast episode, from Listen's rows. `kind` skips the choice; `text`, `title` and `language` fill in Your own text (a photo's, from Read a photo); `feed` opens a followed podcast. */
 export default function ReadWriteRoute() {
   const router = useRouter();
   const { reader } = useApp();
-  const { kind, shared: sharedId, text, title, language } = useLocalSearchParams<{ kind?: string; shared?: string; text?: string; title?: string; language?: string }>();
+  const { kind, shared: sharedId, text, title, language, feed } = useLocalSearchParams<{ kind?: string; shared?: string; text?: string; title?: string; language?: string; feed?: string }>();
   // Text shared from another app, opened here by useShareInbox: kept until it's added or cancelled.
   const shared = shareInbox.get(sharedId);
   if (!reader.api) return <Redirect href="/read-settings" />;
@@ -26,9 +26,11 @@ export default function ReadWriteRoute() {
       shared={shared}
       // A photo's text from Read a photo, to keep as one of Your texts.
       prefill={kind === 'own' && text && language && isKnownLanguage(language) ? { text, title: title ?? '', language } : undefined}
+      feed={kind === 'podcast' ? feed || undefined : undefined}
       onDone={() => {
         if (shared) shareInbox.remove(shared.id);
-        leaveScreen(router, READ_PATH);
+        // A video or an episode lands on Listen.
+        leaveScreen(router, kind === 'video' || kind === 'podcast' ? LESSONS_PATH : READ_PATH);
       }}
     />
   );

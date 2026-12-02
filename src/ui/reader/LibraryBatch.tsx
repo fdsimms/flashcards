@@ -30,7 +30,7 @@ export function BatchReview({ checked, skipped }: { checked: readonly Checked[];
           <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{`${minutesText(totals.seconds)}, translating`}</Text>
           <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{costText(totals.costUsd)}</Text>
         </View>
-        <Help>They're made one after another in the background and show on your shelf as each one is ready. One that is already there isn't made again.</Help>
+        <Help>They're made one after another in the background and show on Listen as each one is ready. One that is already there isn't made again.</Help>
       </Card>
       {left ? <Help>{left}</Help> : null}
     </>

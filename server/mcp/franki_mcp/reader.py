@@ -202,7 +202,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
 
     @server.tool(annotations=READ)
     async def list_audio_lessons(language: str | None = None, days: int | None = None, limit: int = 50) -> dict[str, Any]:
-        """Read & Listen's audio lessons (the Lessons tab: a dialogue and a few phrases Claude
+        """Read & Listen's audio lessons (the Listen tab: a dialogue and a few phrases Claude
         wrote, taught by a narrator and recorded), newest first, for review, as `lessons`, of every
         state: "making", "ready" or "failed" (with the reason in `error`). `language` is a code,
         `days` keeps those made in the last that many days, `limit` is 1 to 200. Each has `id`,

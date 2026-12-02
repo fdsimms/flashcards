@@ -150,7 +150,7 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
     const item = pick === 'read' && offer.read
       ? { kind: 'read' as const, title: `Read: ${offer.read.title}`, detail: `A text you'd understand ${Math.round(offer.read.coverage * 100)}% of`, minutes: offer.read.minutes }
       : pick === 'watch' && offer.watch
-        ? { kind: 'watch' as const, title: `${offer.watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${offer.watch.title}`, detail: `A ${offer.watch.what} on your shelf`, minutes: offer.watch.minutes, ref: String(offer.watch.id) }
+        ? { kind: 'watch' as const, title: `${offer.watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${offer.watch.title}`, detail: `A ${offer.watch.what} on Listen`, minutes: offer.watch.minutes, ref: String(offer.watch.id) }
         : pick === 'listen' && offer.listen
           ? { kind: 'listen' as const, title: 'Listen: Your words', detail: `A lesson of ${plural(offer.listen.words, 'word', 'words')} from your deck`, minutes: offer.listen.minutes }
           : undefined;

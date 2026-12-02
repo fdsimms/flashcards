@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Language, type LessonReview, type LinesDrillOffer } from '../../reader/api';
 import { LinesDrillCard } from './LinesDrillCard';
 import { YourWordsCard } from './YourWordsCard';
@@ -18,25 +18,29 @@ import { useApp } from '../AppContext';
 import { useLessonDownloads } from './useLessonDownloads';
 import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, readable } from '../theme';
+import { space, readable, type, useTheme } from '../theme';
 
 /**
- * Audio lessons (docs/read-and-listen/architecture.md, Audio lessons): a scene typed in, a guided
- * lesson the server writes and speaks in the background, and the lessons made so far. A lesson
- * being made is asked about every few seconds until it's ready or failed. Opening one plays it
- * (ReadLesson.tsx). Nothing here grades a card or writes a note.
+ * The Listen tab: `header` (ListenMedia's videos, podcasts and Hear again) above the audio lessons
+ * (docs/read-and-listen/architecture.md, Audio lessons): a scene typed in, a guided lesson the server
+ * writes and speaks in the background, and the lessons made so far. A lesson being made is asked
+ * about every few seconds until it's ready or failed. Opening one plays it (ReadLesson.tsx).
+ * Nothing here grades a card or writes a note.
  */
-export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen }: {
+export function ReadLessons({ api, language, toolbar, header, narrator, particle, onOpen }: {
   api: Api;
   language: Language;
   /** The header's language menu. */
   toolbar?: React.ReactNode;
-  /** The English voice chosen to narrate, or '' for the server's own (chosen in Settings, Lessons). */
+  /** Drawn above the lessons, full width so its rows of covers run to the screen's edges. */
+  header?: React.ReactNode;
+  /** The English voice chosen to narrate, or '' for the server's own (chosen in Settings, Audio lessons). */
   narrator: string;
-  /** A Thai lesson's polite ending, which also decides the voice you repeat after (chosen in Settings, Lessons). */
+  /** A Thai lesson's polite ending, which also decides the voice you repeat after (chosen in Settings, Audio lessons). */
   particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
 }) {
+  const c = useTheme();
   const [lessons, setLessons] = useState<AudioLesson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -148,7 +152,7 @@ export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen
   };
 
   return (
-    <Screen title="Audio lessons" toolbar={toolbar}>
+    <Screen title="Listen" toolbar={toolbar}>
       <ScrollView
         ref={scroller}
         contentInsetAdjustmentBehavior="automatic"
@@ -156,6 +160,9 @@ export function ReadLessons({ api, language, toolbar, narrator, particle, onOpen
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
+        {/* The covers run to the screen's edges, past the gutter the lessons keep. */}
+        {header ? <View style={{ marginHorizontal: -space.l, paddingTop: space.m, paddingBottom: space.s }}>{header}</View> : null}
+        {header ? <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text }}>Audio lessons</Text> : null}
         {review ? <LessonReviewCard review={review} onMake={makeReview} busy={reviewing} error={reviewError} /> : null}
         {deck ? <YourWordsCard api={api} language={language} deck={deck} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
         {lines ? <LinesDrillCard api={api} language={language} offer={lines} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}

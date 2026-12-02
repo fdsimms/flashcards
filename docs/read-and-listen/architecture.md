@@ -199,7 +199,7 @@ Franki's (Client, below).
 - **Listen again** (15 November 2026, the owner chose from a mock). Hearing a text again a few days
   later, with the words hidden, is the spaced, repeated listening the research supports, and by then
   it's easy to follow, so the listen-only gate (rated "About right") is lifted for a text already read.
-  The shelf shows a Hear again row ("2 texts", with a play button and Not now) for the finished texts due, up to three at a
+  Listen shows a Hear again row ("2 texts", with a play button and Not now) for the finished texts due, up to three at a
   time, oldest first, and let go 30 days after it was read (`relisten.py`, `GET /api/relisten`).
   **How often is a setting, Hear texts again** (15 November 2026, the owner's: reading a new episode
   every day, three more listens each is a daily pile, and the research gives 3 to 4 passes for
@@ -506,7 +506,7 @@ point is a card in Review now, docs/grammar.md, step 8.)
 - **Reviews first, then a cram's step, new words, one thing to take in, and one to produce.**
   When reviews would fill the time, new words and the rest wait, but a cram's step is kept, since it's
   due like reviews. Taking in is a shelf text nearest 95% known, a video or
-  podcast on the Your texts row, or a Your words lesson; producing is the drill missed most in the
+  podcast on Listen, or a Your words lesson; producing is the drill missed most in the
   language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
   Quiet mode), a Situations scene or a journal entry. Each takes its turn day by day (`dayNumberOf`),
@@ -666,7 +666,7 @@ aloud is never heard by the phone.
   names (an instrument, a place, an event), in B's lines (28 November 2026, the owner: a lesson asked
   for "my violin recital last night" came out as "I played music yesterday"). The app
   keeps the lesson's id in the cram (`Cram.lesson`) and offers to make it again once the words change.
-  The Lessons tab asks the same way (18 November 2026, the owner's request): the New lesson card's
+  The Listen tab asks the same way (18 November 2026, the owner's request): the New lesson card's
   "Words to teach (optional)" row takes up to 15 words, chosen from the decks (`LessonWordPicker.tsx`: the
   language's notes, newest first, or only those due today or lapsed, searched by word or meaning; what's
   offered is what `lessonPhraseOf` would send) or typed in (`LessonWordAdd.tsx`, for a tutor's or a book's
@@ -698,7 +698,7 @@ aloud is never heard by the phone.
   lesson is made. Chosen over a phone that times each clip because one MP3 plays with the screen
   locked, in a car, with the lock screen's controls, and a stall between clips can't happen.
 - **Wait for my answer** (18 November 2026, the owner's request): a switch on the lesson's screen and
-  in Settings, Lessons (the same setting, kept on the phone, off by default so a lesson still plays
+  in Settings, Audio lessons (the same setting, kept on the phone, off by default so a lesson still plays
   straight through in the car). On, the lesson stops at each place the learner speaks (each
   repeat-after step, each "How do you say", each line of theirs in the role-play) and goes on when
   they tap Continue, which skips the rest of the silence so the answer plays at once. The MP3 is
@@ -731,10 +731,10 @@ aloud is never heard by the phone.
     lesson goes on. The take is in the caches folder until the next turn, never saved or sent.
     Either microphone setting keeps the lesson's audio session allowing recording for the whole
     lesson (`lessonAudioMode`), since iOS won't start a recording in the background otherwise; that
-    puts Bluetooth headphones in call quality, which Settings, Lessons says.
+    puts Bluetooth headphones in call quality, which Settings, Audio lessons says.
   - **Reviews**: Again, and an answer that took longer than the lesson's own pause (under a minute,
     or the learner was away), note the turn's phrase (`POST /api/lessons/{id}/marks`, the
-    `lesson_marks` table; a part being built up isn't noted). With 3 or more noted, the Lessons tab
+    `lesson_marks` table; a part being built up isn't noted). With 3 or more noted, the Listen tab
     offers a review (`LessonReviewCard.tsx`), made when asked for like any lesson: up to 12 phrases,
     each asked, then all again in the other order (`lesson.build_review`), with no Claude call. Its
     phrases are then taken; one noted again after its review waits for the next. Never a rating.
@@ -765,7 +765,7 @@ aloud is never heard by the phone.
 - **Open risk**: Azure's request shapes are unverified against a live key, as for the texts' audio,
   and the narrator's English voice and the Multilingual `<lang>` handling haven't been listened to.
   The first real lesson is the check.
-- **In the app** (the owner chose the layout from a mock, 15 November 2026): the Lessons tab (an
+- **In the app** (the owner chose the layout from a mock, 15 November 2026): the Listen tab (an
   Audio lessons row on the shelf until 17 November 2026, Shelf, Browse), for the language Read &
   Listen is reading, saying so when the server makes no lessons in it (`lessonsOffered`, mirroring
   `LESSON_LANGUAGES`), is a list with a scene field (`ReadLessons.tsx`; it asks again
@@ -798,7 +798,7 @@ aloud is never heard by the phone.
   in, or its slow recording when the card's Slow lines is chosen (made the first time, as the reader's
   Slow is); only the narrator's English is recorded new, so Azure bills only that and any slow line. Each line once, then all
   again in reverse. Up to 20 lines of 3 to 12 words with a translation, at most 5 from a text, spread
-  through it, the most recent texts first, none drilled in the last 7 days; offered on the Lessons tab
+  through it, the most recent texts first, none drilled in the last 7 days; offered on the Listen tab
   beside Review once there are 4. It's a lesson, so it plays locked, downloads, and takes the lesson
   microphone settings and Again marks, and it never grades a card.
 - **Your words** (28 November 2026, the owner, from a mock; `src/core/listenWords.ts`,
@@ -1995,6 +1995,28 @@ from texts written to the deck toward native material. `server/reader/src/franki
   reading"), and the words looked up in it count as any text's do. It never moves the language's
   difficulty (`record_reading`): that level is about texts written to it.
 
+## Read and Listen tabs
+
+Decided 2 December 2026, the owner choosing from a mock of three layouts. Read & Listen was one tab
+holding both the texts written for the learner and real-world media, and a video or a podcast was
+four taps deep (+, New text, A video) and then filed under Your texts beside pasted articles; the
+shows followed were seen only inside A podcast. The tabs now split by where attention goes.
+
+- **Read** (the `(read)` group, `ReadShelf.tsx`) is anything followed on the page: the story banner,
+  series, texts, your own texts, books, photos, Reread. Its + has a series, dialogue or story written
+  or a text of your own; it no longer offers A video or A podcast.
+- **Listen** (the `(lessons)` group and `/lessons` path, kept so links to it still work) is anything
+  taken in mostly by ear: Shows you follow (each with its new-episode count, a tap opening its
+  episodes), Videos and Podcasts (the own texts with a video or an episode, `ownByTab`), Hear again,
+  then the audio lessons as before (`ListenMedia.tsx` as `ReadLessons`' header). Videos and Podcasts
+  each show only while their switch is on, with an Add, and an empty row offers the first one. With
+  both off, Listen is the old Lessons tab with Hear again above it.
+- **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
+  was the other option and was turned down, since a row among Cram and the tools would hide them.
+- The followed shows and their counts come from `useFollowedShows`, which A podcast's Following
+  uses too, so the two never disagree. Settings keeps one page per feature: Read & Listen (the
+  server, which both tabs need) and Audio lessons.
+
 ## Videos
 
 Decided 28 November 2026, the owner choosing from a mock, with the embedded player picked over opening
@@ -2002,8 +2024,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
 `ReadWatch.tsx`, the `watch` route).
 
 - **Off until turned on** (Settings, Reading and listening, Videos; `prefs.videos`), since the phone
-  then asks YouTube for subtitles and loads YouTube's player. With it on, New text has A
-  video (`ReadVideo.tsx`), and a YouTube link shared to Franki skips the share card's choices and
+  then asks YouTube for subtitles and loads YouTube's player. With it on, Listen has a Videos
+  row whose Add opens A video (`ReadVideo.tsx`), and a YouTube link shared to Franki skips the share card's choices and
   opens it (`kind: 'video'`, `ShareViewController.isVideo`).
 - **The phone reads the subtitles, not the server** (`src/reader/youtubeCaptions.ts`). The server asked
   through youtube-transcript-api until 29 November 2026, when YouTube started refusing the droplet's
@@ -2051,7 +2073,7 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   added to the text's, and a second tap while it runs is refused. While it runs, the text's reply carries `retranslating` (`done` and `total` lines, kept in memory by `Engine.retranslation`), which Watch polls every three seconds to show "Translating again: 12 of 80 lines" and to read the text again when it ends. It uses the title and channel kept
   with the video, which for an old one is all there is (no description or turns). An episode's
   context is its title, show and the start of its feed notes (`podcast_texts.description`).
-- **It's an own text** (`reason = 'own'`, on the Your texts row, never moving the difficulty), made
+- **It's an own text** (`reason = 'own'`, on Listen's Videos row, never moving the difficulty), made
   as a pasted one is (`own_text.preview_lines`, `Engine.add_video`): translated a part's worth at a
   time, glossed, and not recorded, since the video is its sound. Its cover says Video, it opens on
   Watch, and it's left out of the shelf's reading order and of Up Next, which have no recording to play.
@@ -2071,8 +2093,8 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
 
 - **Off until turned on** (Settings, Reading and listening, Podcasts; `prefs.podcasts`), a switch of
   its own since it reaches other places than Videos: the server asks Apple's directory and a show's
-  feed, and the phone plays the episode from the show's own site. With it on, New text has A podcast
-  (`ReadPodcast.tsx`), and an Apple Podcasts link shared to Franki opens it (`kind: 'podcast'`,
+  feed, and the phone plays the episode from the show's own site. With it on, Listen has a Podcasts
+  row whose Add opens A podcast (`ReadPodcast.tsx`), and Shows you follow, and an Apple Podcasts link shared to Franki opens it (`kind: 'podcast'`,
   `ShareViewController.isPodcast`).
 - **Finding a show** (`podcast.py`): Apple's directory (the iTunes Search API, no key) searched in
   the language's own storefront, the first eight results' feeds read to say whether their latest

@@ -7,7 +7,7 @@ import type { LessonTurns } from '../useLessonTurns';
 import type { LessonWaits } from '../useLessonWaits';
 
 /**
- * The lesson player's switches, the same settings as Settings, Lessons: Wait for my answer, Carry on
+ * The lesson player's switches, the same settings as Settings, Audio lessons: Wait for my answer, Carry on
  * when I stop talking (which only applies while the lesson waits, so it shows only then), and Play my
  * answer back. Rows of the player's Group, `first` on the first.
  */

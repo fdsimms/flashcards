@@ -84,6 +84,20 @@ export function isWatched(text: Pick<ShelfText, 'video' | 'podcast'>): boolean {
   return !!text.video || !!text.podcast;
 }
 
+/**
+ * The learner's own texts split by the tab that shows them: pasted texts, photos and the like on
+ * Read's Your texts row, and a video's or an episode's text on Listen, each kind in its own row.
+ */
+export function ownByTab(shelf: Pick<Shelf, 'own'>): { read: ShelfText[]; videos: ShelfText[]; episodes: ShelfText[] } {
+  const own = shelf.own ?? [];
+  return { read: own.filter((t) => !isWatched(t)), videos: own.filter((t) => !!t.video), episodes: own.filter((t) => !t.video && !!t.podcast) };
+}
+
+/** A video's or an episode's cover on Listen: what it is, and the channel or show it's from. */
+export function watchedCover(text: Pick<ShelfText, 'video' | 'podcast'>): { kind: 'Video' | 'Podcast'; meta: string } {
+  return text.video ? { kind: 'Video', meta: text.video.channel } : { kind: 'Podcast', meta: text.podcast?.show ?? '' };
+}
+
 /** How long Play all takes, in minutes: the shelf's texts, without the story's episode. */
 export function playMinutes(shelf: Pick<Shelf, 'texts'>): number {
   return shelf.texts.reduce((sum, t) => sum + minutesFor(t.lines), 0);

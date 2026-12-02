@@ -16,19 +16,19 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
 import { ReadOwnText, type OwnTextPrefill } from './ReadOwnText';
 import { ReadVideo } from './ReadVideo';
 import { ReadPodcast } from './ReadPodcast';
-import { prefs } from '../../reader/storage';
 import type { SharedItem } from '../../core/shareInbox';
 
 export type NewKind = 'series' | 'dialogue' | 'story' | 'own' | 'video' | 'podcast';
 
 /**
- * Having something written, from the home's + button, as a sheet. First a series, a dialogue or a
- * story (`kind` skips the choice), or a text of your own to paste in (ReadOwnText.tsx). A series takes an optional line about what it's about and starts
+ * Having something written, from Read's + button, as a sheet. First a series, a dialogue or a
+ * story (`kind` skips the choice), or a text of your own to paste in (ReadOwnText.tsx). A video or a
+ * podcast (`kind` 'video' or 'podcast') is added from Listen's rows or shared to Franki, never chosen here. A series takes an optional line about what it's about and starts
  * running beside the others. A dialogue or a story is Surprise me (a topic idea the deck fits), or
  * a typed topic. Each is written in the background and shows on the home when it's ready, so the
  * sheet closes as soon as it's asked for.
  */
-export function ReadWrite({ api, language, kind: initialKind, shared, prefill, onDone }: { api: Api; language?: GlossLanguage; kind?: NewKind; /** Text shared from another app, for Your own text. */ shared?: SharedItem; /** A photo's text, for Your own text. */ prefill?: OwnTextPrefill; onDone: () => void }) {
+export function ReadWrite({ api, language, kind: initialKind, shared, prefill, feed, onDone }: { api: Api; language?: GlossLanguage; kind?: NewKind; /** Text shared from another app, for Your own text. */ shared?: SharedItem; /** A photo's text, for Your own text. */ prefill?: OwnTextPrefill; /** A followed podcast to open, from Listen. */ feed?: string; onDone: () => void }) {
   const c = useTheme();
   const router = useRouter();
   // Your own text needs the language it's in; without one (settings not loaded yet) the choice shows instead.
@@ -108,15 +108,13 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
           {language ? <KindTile tintKey="own:new" icon="doc.on.clipboard" title="Your own text" detail="Paste an article, a chapter or song lyrics to read and listen to." onPress={() => setKind('own')} /> : null}
           {language ? <KindTile tintKey="photo:new" icon="camera" title="A photo" detail="A menu, a sign or a page: its text read on your phone, every word tappable." onPress={() => { onDone(); router.push('/read-photo'); }} /> : null}
           {language ? <KindTile tintKey="book:new" icon="books.vertical" title="A book" detail="An EPUB, read chapter by chapter, each one when you're ready for it." onPress={() => { onDone(); router.push('/read-book-add'); }} /> : null}
-          {language && prefs().videos ? <KindTile tintKey="video:new" icon="play.rectangle" title="A video" detail="A YouTube video, with its subtitles to read along under it." onPress={() => setKind('video')} /> : null}
-          {language && prefs().podcasts ? <KindTile tintKey="podcast:new" icon="headphones" title="A podcast" detail="An episode that publishes its transcript, to read along as it plays." onPress={() => setKind('podcast')} /> : null}
         </ScrollView>
       </Screen>
     );
   }
 
   if (kind === 'podcast' && language) {
-    return <ReadPodcast api={api} language={language} shared={shared} toolbar={cancel} onDone={onDone} />;
+    return <ReadPodcast api={api} language={language} shared={shared} feed={feed} toolbar={cancel} onDone={onDone} />;
   }
 
   if (kind === 'video' && language) {
