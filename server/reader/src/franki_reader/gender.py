@@ -125,6 +125,40 @@ def polite_i_problems(language: Code, said: Sequence[tuple[str, str, str]]) -> l
     return problems
 
 
+# The particles after which a woman's polite word is the high คะ, never the falling ค่ะ: a question
+# (ไหม, หรือเปล่า, เหรอ) and the softeners นะ, สิ and ล่ะ. นะค่ะ and ไปสิค่ะ are misspellings a Thai
+# reader notices at once, and texts kept making them. Only the particles are listed, not question
+# words: ไม่มีอะไรค่ะ ("nothing") is a statement. Matched by the model's words (`|`), so a word
+# that only ends like one (ชนะ, "to win") isn't taken for นะ.
+_BEFORE_KHA = frozenset({"นะ", "สิ", "ซิ", "ล่ะ", "เหรอ", "หรอ", "ไหม", "มั้ย", "หรือเปล่า", "หรือยัง"})
+
+
+def kha_problems(language: Code, lines: Sequence[str]) -> list[str]:
+    """Lines where a woman says ค่ะ where Thai uses คะ: after a question or นะ, สิ or ล่ะ, or before a
+    question mark. Only sent back for a rewrite, like `polite_i_problems`. `lines` are the lines as
+    the model wrote them, so narration and quotations are both read. Only Thai is checked."""
+    if language != "th":
+        return []
+    problems = []
+    for text in lines:
+        raw = [t for t in _SPLIT.split(text.replace("*", "").replace("~", "")) if t]
+        words = [t.strip(_PUNCTUATION + "«»") for t in raw]
+        for i, (word, as_written) in enumerate(zip(words, raw)):
+            if not word.endswith("ค่ะ"):
+                continue
+            before = word[: -len("ค่ะ")] or (words[i - 1] if i else "")
+            if before in _BEFORE_KHA or as_written.rstrip("»”\"'").endswith("?"):
+                problems.append(
+                    f"{word if word != 'ค่ะ' else before + 'ค่ะ'} should end in คะ, not ค่ะ: after a "
+                    f"question or นะ, สิ or ล่ะ a woman says คะ, in: {text}. Rewrite it with คะ."
+                )
+                break
+    if len(problems) > MAX_PROBLEMS:
+        extra = len(problems) - MAX_PROBLEMS
+        problems = [*problems[:MAX_PROBLEMS], f"{extra} more lines have the same problem."]
+    return problems
+
+
 def wrong_gender_words(language: Code, text: str, gender: str) -> list[str]:
     """The words in one line that belong to the other gender in Thai, for a speaker of `gender`
     (empty for another language, which isn't checked, or when the line fits)."""
