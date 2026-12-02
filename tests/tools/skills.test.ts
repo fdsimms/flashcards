@@ -431,6 +431,19 @@ describe('dates and money drills', () => {
     expect(skillDrafts('th', 'Thai', ['cases'])).toEqual([]);
   });
 
+  it("gives each case card an example sentence with its translation and audio, in the language's own voice", () => {
+    const po = skillDrafts('pl', 'Polish', ['cases']).find((d) => d.fields.Front.includes('<b>po</b>'))!;
+    expect(po.fields.Back).toContain('Po obiedzie idziemy na spacer.');
+    expect(po.fields.Back).toContain('After lunch we go for a walk.');
+    expect(po.fields.Back).toContain('[anki:tts lang=pl_PL]Po obiedzie idziemy na spacer.[/anki:tts]');
+    expect(po.fields.Front).toContain('[anki:tts lang=pl_PL]po[/anki:tts]');
+    expect(po.face).toMatchObject({ frontSpeak: 'po', backSpeak: 'Po obiedzie idziemy na spacer.' });
+    expect(po.face!.back).toContainEqual({ text: 'Po obiedzie idziemy na spacer.', role: 'example' });
+    expect(po.face!.back).toContainEqual({ text: 'After lunch we go for a walk.', role: 'exampleTranslation', tapLabel: 'Show translation' });
+    // The audio tag doesn't change the card's key, so a deck's existing cards are upgraded rather than added again.
+    expect(skillFrontKey(po.fields.Front)).toBe('po');
+  });
+
   it('counts vowels with the letters and cases under grammar', () => {
     const tag = (t: string, settled: boolean) => ({ tags: ['skill', `skill::${t}`], suspended: false, started: true, settled, dueInDays: 2, percent: 80 });
     const sections = skillSections([tag('consonants', true), tag('vowels', false), tag('cases', true)]);
