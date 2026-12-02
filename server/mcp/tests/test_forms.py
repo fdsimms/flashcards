@@ -58,9 +58,9 @@ def spanish() -> forms.Language:
 
 def test_lines_follow_the_table_and_take_the_first_form_for_each_person():
     lines = forms.form_lines(spanish(), rows("spa", "esperar"))
-    assert len(lines) == forms.rows_in(spanish()) == 38
+    assert len(lines) == forms.rows_in(spanish()) == 39
     # The participle as haber takes it, not its feminine or plural, and the gerund without a pronoun on it.
-    assert lines[-2:] == ["perfect · participle: esperado", "progressive · gerund: esperando"]
+    assert lines[-3:] == ["perfect · participle: esperado", "progressive · gerund: esperando", "imperative · tú: espera"]
     # tú is esperas, not the voseo esperás that UniMorph lists with the same features after it.
     assert lines[:3] == ["present · yo: espero", "present · tú: esperas", "present · él: espera"]
     assert "preterite · yo: esperé" in lines and "present subjunctive · ellos: esperen" in lines
@@ -163,8 +163,9 @@ def test_german_greek_french_and_norwegian_verbs_have_tables():
     assert forms.LANGUAGE_NAMES["français"] == "french" and forms.LANGUAGE_NAMES["norsk"] == "norwegian"
     groups = {name: [t.group for t in forms.TABLES[name].tables] for name in ("german", "greek", "french", "norwegian")}
     assert groups == {
-        "german": ["present", "past", "subjunctive II", "perfect"], "greek": ["present", "past", "future", "subjunctive", "perfect", "pluperfect"],
-        "french": ["present", "imperfect", "future", "conditional", "subjunctive", "perfect"], "norwegian": ["present", "past", "perfect"],
+        "german": ["present", "past", "subjunctive II", "perfect", "imperative"], "greek": ["present", "past", "future", "subjunctive", "perfect", "pluperfect"],
+        "french": ["present", "imperfect", "future", "conditional", "subjunctive", "perfect", "imperative"],
+        "norwegian": ["present", "past", "perfect", "imperative"],
     }
 
 
@@ -179,7 +180,7 @@ def test_a_french_verb_keeps_its_imperfect_apart_from_its_simple_past_and_its_pa
 def test_a_norwegian_verb_is_one_line_a_tense_and_takes_the_et_past():
     nb = forms.TABLES["norwegian"]
     vente = _forms("venter V;IND;PRS", "venta V;IND;PST", "venta V.PTCP;PST", "ventet V;IND;PST", "ventet V.PTCP;PST", "vent V;IMP")
-    assert forms.form_lines(nb, vente) == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet"]
+    assert forms.form_lines(nb, vente) == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet", "imperative · du: vent"]
     # The first listed where neither ends in -a, and a past that does end in -a when it is the only one.
     assert forms.form_lines(nb, _forms("blir V;IND;PRS", "ble V;IND;PST", "blei V;IND;PST", "blitt V.PTCP;PST"))[1] == "past · jeg: ble"
     assert forms.form_lines(nb, _forms("kaster V;IND;PRS", "kasta V;IND;PST"))[1] == "past · jeg: kasta"
@@ -266,20 +267,20 @@ def kaikki_verb_lines(language: str, entry: str, word: str) -> list[str]:
 
 def test_a_french_verb_unimorph_lacks_gets_the_same_lines_from_kaikki():
     lines = kaikki_verb_lines("french", "manger", "manger")
-    assert len(lines) == forms.rows_in(forms.TABLES["french"]) == 31
+    assert len(lines) == forms.rows_in(forms.TABLES["french"]) == 32
     # The spelling, not the pronunciation the table lists after it, and never the past historic or a compound tense.
     assert lines[0] == "present · je: mange" and "present · nous: mangeons" in lines
     assert "imperfect · je: mangeais" in lines and "future · il: mangera" in lines and "conditional · ils: mangeraient" in lines
-    assert "subjunctive · nous: mangions" in lines and lines[-1] == "perfect · participle: mangé"
+    assert "subjunctive · nous: mangions" in lines and lines[-2:] == ["perfect · participle: mangé", "imperative · tu: mange"]
     assert not any("mangeai" == line.rsplit(": ", 1)[1] or "avoir" in line for line in lines)
 
 
 def test_a_german_verb_from_kaikki_is_in_main_clause_order():
     lines = kaikki_verb_lines("german", "nachfragen", "nachfragen")
-    assert len(lines) == 19
+    assert len(lines) == 20
     assert "present · ich: frage nach" in lines and "past · er: fragte nach" in lines
     # Weak verbs' subjunctive II is tagged rare on the page; it is still the line's form.
-    assert "subjunctive II · wir: fragten nach" in lines and lines[-1] == "perfect · participle: nachgefragt"
+    assert "subjunctive II · wir: fragten nach" in lines and lines[-2:] == ["perfect · participle: nachgefragt", "imperative · du: frag nach"]
 
 
 def test_a_greek_verb_from_kaikki_has_its_particles_and_its_perfect_written_out():
@@ -342,23 +343,24 @@ def test_a_spanish_verb_unimorph_lacks_is_read_from_kaikki_and_a_reflexive_gets_
 
 def test_a_russian_verb_from_kaikki_has_no_stress_marks_and_the_future_of_its_aspect(tmp_path):
     lines = planned_lines(tmp_path, "обожать", "russian")
-    assert len(lines) == 16 and not any("\u0301" in line for line in lines)
+    assert len(lines) == 17 and not any("\u0301" in line for line in lines)
+    assert lines[-1] == "imperative · ты: обожай"
     assert lines[0] == "present · я: обожаю" and "past · она: обожала" in lines and "past · они: обожали" in lines
     assert "future · мы: будем обожать" in lines
     perfective = planned_lines(tmp_path, "добиться", "russian")
     # A perfective verb has no present: its ten lines are the past and the future.
-    assert len(perfective) == 10 and "future · я: добьюсь" in perfective and "past · он: добился" in perfective
+    assert len(perfective) == 11 and "future · я: добьюсь" in perfective and "past · он: добился" in perfective
     assert not any(line.startswith("present") for line in perfective)
 
 
 def test_a_french_reflexive_keeps_the_pronouns_its_page_gives_or_gets_them_put_before(tmp_path):
     lines = planned_lines(tmp_path, "se souvenir de", "french")
-    assert len(lines) == 31 and lines[0] == "present · je: me souviens" and "present · nous: nous souvenons" in lines
-    assert lines[-1] == "perfect · participle: souvenu"
+    assert len(lines) == 32 and lines[0] == "present · je: me souviens" and "present · nous: nous souvenons" in lines
+    assert lines[-2:] == ["perfect · participle: souvenu", "imperative · tu: souviens-toi"]
     # s'habituer has no page of its own: habituer's forms, the pronoun losing its e before the mute h.
     lines = planned_lines(tmp_path, "s'habituer à", "french")
     assert lines[0] == "present · je: m'habitue" and "future · tu: t'habitueras" in lines and "present · vous: vous habituez" in lines
-    assert "imperfect · ils: s'habituaient" in lines and lines[-1] == "perfect · participle: habitué"
+    assert "imperfect · ils: s'habituaient" in lines and "perfect · participle: habitué" in lines
 
 
 def test_french_pronouns_before_en_and_before_an_aspirate_h():
@@ -377,8 +379,9 @@ def test_a_verb_with_no_form_for_most_persons_is_not_filled(tmp_path):
 
 def test_a_german_reflexive_gets_its_pronoun_after_the_verb(tmp_path):
     lines = planned_lines(tmp_path, "sich erholen", "german")
-    assert len(lines) == 19 and lines[0] == "present · ich: erhole mich" and "present · ihr: erholt euch" in lines
-    assert "past · er: erholte sich" in lines and lines[-1] == "perfect · participle: erholt"
+    assert len(lines) == 20 and lines[0] == "present · ich: erhole mich" and "present · ihr: erholt euch" in lines
+    # A command takes its pronoun as du does.
+    assert "past · er: erholte sich" in lines and lines[-2:] == ["perfect · participle: erholt", "imperative · du: erhol dich"]
     # A dative reflexive (`GERMAN_DATIVE_REFLEXIVES`) takes mir and dir, inside a separable verb's two halves.
     lines = planned_lines(tmp_path, "sich zusammenreimen", "german")
     assert lines[0] == "present · ich: reime mir zusammen" and "present · du: reimst dir zusammen" in lines
@@ -386,19 +389,22 @@ def test_a_german_reflexive_gets_its_pronoun_after_the_verb(tmp_path):
 
 
 def test_a_norwegian_reflexive_gets_seg_after_each_form(tmp_path):
-    assert planned_lines(tmp_path, "skynde seg", "norwegian") == ["present · jeg: skynder seg", "past · jeg: skyndet seg", "perfect · participle: skyndet seg"]
+    assert planned_lines(tmp_path, "skynde seg", "norwegian") == ["present · jeg: skynder seg", "past · jeg: skyndet seg", "perfect · participle: skyndet seg",
+                                                                  "imperative · du: skynd seg"]
 
 
 def test_a_polish_verb_from_kaikki_gets_its_persons_from_the_tables_order(tmp_path):
     # The page tags only the third person: mam and masz are both "present, singular", first person first.
     assert planned_lines(tmp_path, "mieć", "polish") == [
         "present · ja: mam", "present · ty: masz", "present · on: ma", "present · my: mamy", "present · wy: macie", "present · oni: mają",
-        "past · ja (m): miałem", "past · ja (f): miałam", "past · on: miał", "past · ona: miała", "past · oni: mieli", "past · one: miały"]
+        "past · ja (m): miałem", "past · ja (f): miałam", "past · on: miał", "past · ona: miała", "past · oni: mieli", "past · one: miały",
+        "imperative · ty: miej"]
     lines = planned_lines(tmp_path, "iść", "polish")
     assert "present · ty: idziesz" in lines and "past · ja (m): szedłem" in lines and "past · ja (f): szłam" in lines and "past · oni: szli" in lines
-    # A perfective verb's wypiję is its future, which has no line: the past only, as UniMorph's perfective verbs have.
+    # A perfective verb's wypiję is its future, which has no line: the past and the command, as UniMorph's perfective verbs have.
     assert planned_lines(tmp_path, "wypić", "polish") == [
-        "past · ja (m): wypiłem", "past · ja (f): wypiłam", "past · on: wypił", "past · ona: wypiła", "past · oni: wypili", "past · one: wypiły"]
+        "past · ja (m): wypiłem", "past · ja (f): wypiłam", "past · on: wypił", "past · ona: wypiła", "past · oni: wypili", "past · one: wypiły",
+        "imperative · ty: wypij"]
 
 
 def test_a_polish_table_in_another_shape_gives_nothing():
@@ -413,7 +419,7 @@ def test_a_polish_table_in_another_shape_gives_nothing():
 
 
 def test_a_norwegian_verb_from_kaikki_takes_the_et_past():
-    assert kaikki_verb_lines("norwegian", "å vente", "vente") == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet"]
+    assert kaikki_verb_lines("norwegian", "å vente", "vente") == ["present · jeg: venter", "past · jeg: ventet", "perfect · participle: ventet", "imperative · du: vent"]
 
 
 def test_the_plan_reads_a_verb_unimorph_lacks_from_kaikki_and_leaves_the_rest_not_found(tmp_path):
@@ -422,7 +428,7 @@ def test_the_plan_reads_a_verb_unimorph_lacks_from_kaikki_and_leaves_the_rest_no
     candidates = [forms.Candidate(1, "manger", "french"), forms.Candidate(2, "inventer de", "french"),
                   forms.Candidate(3, "inventować", "polish")]
     planned = forms.plan(forms.Survey(candidates, {}), u, None)
-    assert [(p.word, len(p.lines)) for p in planned.filled] == [("manger", 31)]
+    assert [(p.word, len(p.lines)) for p in planned.filled] == [("manger", 32)]
     assert planned.not_found == ["inventer de", "inventować"]
     assert sorted(urllib.parse.unquote(url.rsplit("/", 1)[1]) for url in files.fetched if "kaikki.org" in url) == ["inventer.jsonl", "inventować.jsonl", "manger.jsonl"]
 
@@ -488,7 +494,7 @@ def test_a_note_deleted_while_its_forms_are_looked_up_is_passed_over(tmp_path):
 
 def test_a_filled_verb_gets_the_lines_of_a_group_its_table_gained_and_nothing_else_changes(tmp_path):
     es = forms.TABLES["spanish"]
-    old = "<br>".join(f"{t.group} · {r.label}: x" for t in es.tables for r in t.rows if t.group not in ("perfect", "progressive"))
+    old = "<br>".join(f"{t.group} · {r.label}: x" for t in es.tables for r in t.rows if t.group not in ("perfect", "progressive", "imperative"))
     have = forms.lacks_groups(es, old)
     assert have == frozenset({"present", "preterite", "imperfect", "future", "conditional", "present subjunctive"})
     comer = _forms("comiendo V;V.CVB;PRS", "comiéndolo V;V.CVB;PRS;ACC;PRO;3;SG", "comido V;V.PTCP;PST;MASC;SG", "comida V;V.PTCP;PST;FEM;SG", "como V;IND;PRS;1;SG")

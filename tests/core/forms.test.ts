@@ -42,6 +42,16 @@ describe('formsOf', () => {
     expect(forms[0]).toEqual({ key: 'present · yo', group: 'present', label: 'yo', answers: ['espero'] });
     expect(unreadable).toEqual([]);
   });
+  it('reads which forms are marked irregular, and shows them without the mark', () => {
+    const marked = 'present · yo: <span class="irregular">tengo</span><br>present · tú: <span class="irregular">tienes / tenés</span><br>present · nosotros: tenemos';
+    const { forms, unreadable } = formsOf(esperar({ Entry: 'tener', Forms: marked }));
+    expect(forms.map((f) => [f.key, f.answers, f.irregular ?? false])).toEqual([
+      ['present · yo', ['tengo'], true],
+      ['present · tú', ['tienes', 'tenés'], true],
+      ['present · nosotros', ['tenemos'], false],
+    ]);
+    expect(unreadable).toEqual([]);
+  });
   it('asks nothing about a plural Gender (pl, mpl) and does not call it unreadable', () => {
     for (const Gender of ['pl', 'mpl']) {
       const { forms, unreadable } = formsOf(esperar({ Gender }));

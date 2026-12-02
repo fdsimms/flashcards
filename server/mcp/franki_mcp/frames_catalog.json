@@ -75,7 +75,8 @@
    "present subjunctive · vosotros",
    "present subjunctive · ellos",
    "perfect · participle",
-   "progressive · gerund"
+   "progressive · gerund",
+   "imperative · tú"
   ],
   "pl": [
    "present · ja",
@@ -89,7 +90,8 @@
    "past · on",
    "past · ona",
    "past · oni",
-   "past · one"
+   "past · one",
+   "imperative · ty"
   ],
   "ru": [
    "present · я",
@@ -107,7 +109,8 @@
    "future · он",
    "future · мы",
    "future · вы",
-   "future · они"
+   "future · они",
+   "imperative · ты"
   ],
   "de": [
    "present · ich",
@@ -128,7 +131,8 @@
    "subjunctive II · wir",
    "subjunctive II · ihr",
    "subjunctive II · sie",
-   "perfect · participle"
+   "perfect · participle",
+   "imperative · du"
   ],
   "el": [
    "present · εγώ",
@@ -199,12 +203,14 @@
    "subjunctive · nous",
    "subjunctive · vous",
    "subjunctive · ils",
-   "perfect · participle"
+   "perfect · participle",
+   "imperative · tu"
   ],
   "nb": [
    "present · jeg",
    "past · jeg",
-   "perfect · participle"
+   "perfect · participle",
+   "imperative · du"
   ]
  },
  "points": {
