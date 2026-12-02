@@ -1,4 +1,5 @@
 import type { SFSymbol } from 'expo-symbols';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Icon, Tappable } from './kit';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
@@ -22,31 +23,43 @@ export function RateButton({ label, detail, color, onPress }: { label: string; d
 }
 
 /**
- * Above the answer box once a typed answer is judged wrong: what to do with it before Next. The choices
- * are labeled, since counting a typo as right is a decision made with the answer in front of you and an icon
- * alone doesn't say it. `onSave` is only for a meaning, `onAskLater` only while the item can still go back
- * in the pile. Review's last-answer line (ChangeRating.tsx) is the same row for a rated card.
+ * Inside the answer box once a typed answer is judged wrong, at its right edge: what to do with it before
+ * Next. Icon buttons like Review's Undo line (ChangeRating.tsx), so the row adds no height and the card
+ * above stays where it is. Each has a spoken label, since counting a typo as right is a decision made with
+ * the answer in front of you. `onSave` is only for a meaning, `onAskLater` only while the item can still go
+ * back in the pile. The box reserves room for them with `wrongActionsWidth`.
  */
-export function WrongAnswerLine({ typed, onCountRight, onSave, onAskLater }: { typed: string; onCountRight: () => void; onSave?: () => void; onAskLater?: () => void }) {
+export function WrongAnswerActions({ typed, onCountRight, onSave, onAskLater }: { typed: string; onCountRight: () => void; onSave?: () => void; onAskLater?: () => void }) {
   const c = useTheme();
-  const pill = (label: string, icon: SFSymbol, onPress: () => void, good?: boolean, a11y?: string) => (
-    <Tappable
-      key={label}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={a11y ?? label}
-      scaleTo={0.95}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TAP, paddingHorizontal: space.m + 2, borderRadius: radius.pill, ...smooth, backgroundColor: good ? c.goodFill : c.fill }}
-    >
-      <Icon name={icon} size={15} color={good ? c.goodInk : c.textSecondary} weight="semibold" />
-      <Text numberOfLines={1} style={{ ...type.footnote, fontWeight: '600', color: good ? c.goodInk : c.text }}>{label}</Text>
-    </Tappable>
-  );
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
-      {pill('Count as right', 'checkmark', onCountRight, true, typed ? `Count "${typed}" as right` : 'Count my answer as right')}
-      {onSave ? pill(`Save "${typed}"`, 'bookmark', onSave, true, `Save "${typed}" as a correct meaning`) : null}
-      {onAskLater ? pill('Ask later', 'clock.arrow.circlepath', onAskLater) : null}
+    <View style={{ position: 'absolute', right: 2, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center' }}>
+      <ActionIcon icon="checkmark" label={typed ? `Count "${typed}" as right` : 'Count my answer as right'} onPress={onCountRight} ink={c.onRating} />
+      {onSave ? <ActionIcon icon="bookmark" label={`Save "${typed}" as a correct meaning`} onPress={onSave} ink={c.onRating} /> : null}
+      {onAskLater ? <ActionIcon icon="clock.arrow.circlepath" label="Ask later" onPress={onAskLater} ink={c.onRating} /> : null}
     </View>
+  );
+}
+
+/** How much room the answer box keeps free on its right for the buttons showing, so the typed answer never runs under one. */
+export function wrongActionsWidth(count: number): number {
+  return count * MIN_TAP;
+}
+
+/** One icon button. While held it takes a faint disc of its own ink, as Undo does. */
+function ActionIcon({ icon, label, onPress, ink }: { icon: SFSymbol; label: string; onPress: () => void; ink: string }) {
+  const [held, setHeld] = useState(false);
+  return (
+    <Tappable
+      onPress={onPress}
+      onPressIn={() => setHeld(true)}
+      onPressOut={() => setHeld(false)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      scaleTo={0.9}
+      style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, ...smooth }}
+    >
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.m, ...smooth, backgroundColor: ink, opacity: held ? 0.22 : 0 }} />
+      <Icon name={icon} size={20} color={ink} weight="semibold" />
+    </Tappable>
   );
 }
