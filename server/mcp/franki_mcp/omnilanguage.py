@@ -1033,6 +1033,17 @@ A grammar field of a word that has no such form holds "-": Plural of a noun with
   use, Classifier of a noun that is never counted, AspectPartner of a verb with no partner. The card
   says "none", and forms practice does not ask for it."""
 
+# German and Norwegian write a compound as one word, and check_words splits one into its parts (known_words.py).
+def _compounds(see_through: str, opaque: str) -> str:
+    return (
+        "A compound rarer than each of its parts: check_words gives its rank and its parts with their notes. When its\n"
+        f"meaning follows from the parts ({see_through}), add notes for the parts the collection lacks, and name the\n"
+        "compound in a part's Notes, rather than a note for the compound. It gets a note of its own when it is among the\n"
+        f"3,000 most common words or its meaning doesn't follow from its parts ({opaque}). A compound the user\n"
+        "asked for by name: offer the parts, and add what they choose."
+    )
+
+
 _PER_LANGUAGE = {
     "thai": "Classifier: a countable noun's everyday counting word, in Thai script.\n" + THAI_SCHEME,
     "spanish": "Gender: m or f (m/f for a noun that takes either; m pl / f pl for a plural-only noun).\n"
@@ -1043,12 +1054,14 @@ _PER_LANGUAGE = {
     "german": "Gender: m, f or n. Plural: every noun, without its article.\n"
               "Genitive: masculine and neuter nouns only, with the article (des Tisches).\n"
               "VerbClass: strong, weak or mixed. Auxiliary: haben or sein.\n"
-              "KeyForms for a verb: he, she: wirft ab (when the vowel changes), past: warf ab, perfect: hat abgeworfen.",
+              "KeyForms for a verb: he, she: wirft ab (when the vowel changes), past: warf ab, perfect: hat abgeworfen.\n"
+              + _compounds("Haustür: house + door", "Handschuh is a glove, not a hand shoe"),
     "greek": "Gender: m, f or n (m/f for a noun that takes either). Plural: every noun's nominative plural.\n"
              "VerbClass: active; deponent only for a verb with no active form; passive for the -μαι form of an active verb.\n"
              "KeyForms for a verb: past: αντιπάθησα (the aorist). No romanization.",
     "norwegian": "Bokmål. Gender: m, f or n. Plural: every noun's indefinite plural. A verb is entered without å: the card shows and says it.\n"
-                 "KeyForms for a verb: present: tømmer, past: tømte, participle: tømt.",
+                 "KeyForms for a verb: present: tømmer, past: tømte, participle: tømt.\n"
+                 + _compounds("soverom: sleep + room", "jordbær is a strawberry, not an earth berry"),
     "russian": "Gender: m, f or n. AspectPartner: every verb's partner of the other aspect, as one word.\n"
                "KeyForms for a noun: genitive: стола, plural: столы; for a verb: I: добиваюсь, you: добиваешься (present, or the "
                "future of a perfective). No romanization.\n"

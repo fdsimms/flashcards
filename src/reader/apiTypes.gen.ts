@@ -672,7 +672,8 @@ export interface paths {
          * Ranks
          * @description Where each deck entry stands among its language's most common words (frequency.entry_place):
          *     its place (1 is the most common), None past the list's end, and the entries that are phrases,
-         *     which no list of single words ranks. Reads only: it never touches the deck or a card.
+         *     which no list of single words ranks. With `compounds`, a German or Norwegian word rarer than each of
+         *     its parts lists them, for the MCP's check_words. Reads only: it never touches the deck or a card.
          */
         post: operations["ranks_api_ranks_post"];
         delete?: never;
@@ -2852,6 +2853,13 @@ export interface components {
             /** Word */
             word: string;
         };
+        /** CompoundPart */
+        CompoundPart: {
+            /** Word */
+            word: string;
+            /** Rank */
+            rank: number;
+        };
         /** ConjugationsIn */
         ConjugationsIn: {
             /** Verbs */
@@ -3846,6 +3854,11 @@ export interface components {
             language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
             /** Words */
             words: string[];
+            /**
+             * Compounds
+             * @default false
+             */
+            compounds: boolean;
         };
         /** RanksOut */
         RanksOut: {
@@ -3855,6 +3868,13 @@ export interface components {
             };
             /** Phrases */
             phrases: string[];
+            /**
+             * Compounds
+             * @default {}
+             */
+            compounds: {
+                [key: string]: components["schemas"]["CompoundPart"][];
+            };
         };
         /** ReadingIn */
         ReadingIn: {

@@ -2179,6 +2179,14 @@ def test_ranks_gives_each_words_place_in_the_common_list() -> None:
     assert c.post("/api/ranks", json={"language": "es", "words": ["a"]}).status_code == 401
 
 
+def test_ranks_lists_a_compounds_parts_only_when_asked() -> None:
+    c = client()
+    body = {"language": "de", "words": ["Haustür", "Haus"]}
+    assert c.post("/api/ranks", json=body, headers=AUTH).json()["compounds"] == {}
+    found = c.post("/api/ranks", json={**body, "compounds": True}, headers=AUTH).json()["compounds"]
+    assert [p["word"] for p in found["Haustür"]] == ["haus", "tür"] and "Haus" not in found
+
+
 def test_several_stories_run_and_any_running_one_can_be_pinned_to_the_card() -> None:
     c = client()
     first = c.post("/api/story", json={"about": ""}, headers=AUTH).json()["id"]

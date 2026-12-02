@@ -14,7 +14,7 @@ from franki_reader import (
     timing,
 )
 from franki_reader.engine import NotFound
-from franki_reader.frequency import entry_place
+from franki_reader.frequency import compound_parts, entry_place
 from franki_reader.ipa import ipa_for
 from franki_reader.languages import Code
 from franki_reader.reader import (
@@ -43,11 +43,19 @@ MAX_RANKED = 1000
 class RanksIn(BaseModel):
     language: Code
     words: list[str] = Field(min_length=1, max_length=MAX_RANKED)
+    # Also each compound's parts, where it's rarer than each of them (frequency.compound_parts).
+    compounds: bool = False
+
+
+class CompoundPart(BaseModel):
+    word: str
+    rank: int
 
 
 class RanksOut(BaseModel):
     ranks: dict[str, int | None]
     phrases: list[str]
+    compounds: dict[str, list[CompoundPart]] = {}
 
 
 class ChoiceIn(BaseModel):
@@ -284,12 +292,23 @@ def router(ctx: AppContext) -> APIRouter:
     async def ranks(body: RanksIn) -> RanksOut:
         """Where each deck entry stands among its language's most common words (frequency.entry_place):
         its place (1 is the most common), None past the list's end, and the entries that are phrases,
-        which no list of single words ranks. Reads only: it never touches the deck or a card."""
+        which no list of single words ranks. With `compounds`, a German or Norwegian word rarer than each of
+        its parts lists them, for the MCP's check_words. Reads only: it never touches the deck or a card."""
         _, lexicon = engine.snapshot(body.language)
-        places = {w: entry_place(w, lexicon) for w in dict.fromkeys(body.words)}
+        words = list(dict.fromkeys(body.words))
+        places = {w: entry_place(w, lexicon) for w in words}
+        found = {
+            w: parts
+            for w in words
+            if body.compounds and (parts := compound_parts(w, body.language))
+        }
         return RanksOut(
             ranks={w: p.rank for w, p in places.items()},
             phrases=[w for w, p in places.items() if p.phrase],
+            compounds={
+                w: [CompoundPart(word=p.word, rank=p.rank) for p in parts]
+                for w, parts in found.items()
+            },
         )
 
     @routes.post("/api/words/clear", status_code=204, dependencies=authed)
