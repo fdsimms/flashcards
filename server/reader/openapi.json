@@ -2279,7 +2279,7 @@
     "/api/ranks": {
       "post": {
         "summary": "Ranks",
-        "description": "Where each deck entry stands among its language's most common words (frequency.entry_place):\nits place (1 is the most common), None past the list's end, and the entries that are phrases,\nwhich no list of single words ranks. Reads only: it never touches the deck or a card.",
+        "description": "Where each deck entry stands among its language's most common words (frequency.entry_place):\nits place (1 is the most common), None past the list's end, and the entries that are phrases,\nwhich no list of single words ranks. With `compounds`, a German or Norwegian word rarer than each of\nits parts lists them, for the MCP's check_words. Reads only: it never touches the deck or a card.",
         "operationId": "ranks_api_ranks_post",
         "parameters": [
           {
@@ -9603,6 +9603,24 @@
         ],
         "title": "ClearWord"
       },
+      "CompoundPart": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "rank"
+        ],
+        "title": "CompoundPart"
+      },
       "ConjugationsIn": {
         "properties": {
           "verbs": {
@@ -12528,6 +12546,11 @@
             "maxItems": 1000,
             "minItems": 1,
             "title": "Words"
+          },
+          "compounds": {
+            "type": "boolean",
+            "title": "Compounds",
+            "default": false
           }
         },
         "type": "object",
@@ -12559,6 +12582,17 @@
             },
             "type": "array",
             "title": "Phrases"
+          },
+          "compounds": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/CompoundPart"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Compounds",
+            "default": {}
           }
         },
         "type": "object",

@@ -54,7 +54,7 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     # Filing a language deck's notes into tier subdecks, each with its own desired retention.
     tiers.register(server, cm, client)
     # Which words the collection already has, matched by the forms each note lists.
-    known_words.register(server, cm)
+    known_words.register(server, cm, client)
     # The weekly review and the week's focus, the cards' side from the review log and the rest from Read & Listen.
     week.register(server, cm, client)
     # The words learned in the current Duolingo course, sorted for adding (DUOLINGO_JWT; optional).

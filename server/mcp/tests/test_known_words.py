@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import json
 
+import httpx
 import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
 from franki_mcp import known_words
 from franki_mcp.known_words import Index, keys, normalized, status
+from franki_mcp.reader import ReaderClient, ReaderSettings
+from mcp import Client
+from mcp.server.mcpserver import MCPServer
 
 pytestmark = pytest.mark.anyio
 
@@ -154,3 +158,51 @@ async def test_refuses_what_it_cant_answer(client, desktop):
     assert "at least one word" in await call_error(client, "check_words", language="german", words=[])
     assert "Up to 200" in await call_error(client, "check_words", language="german", words=["x"] * 201)
     assert "no deck called" in await call_error(client, "check_words", language="german", words=["Tisch"], deck="Nope")
+
+
+def compounds_client(cm, seen: list[dict]) -> Client:
+    """check_words with a scripted Read & Listen that splits Haustür and Schulbuch."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append(body)
+        split = {"Haustür": [{"word": "haus", "rank": 211}, {"word": "tür", "rank": 818}],
+                 "Schulbuch": [{"word": "schul", "rank": 279}, {"word": "buch", "rank": 853}]}
+        return httpx.Response(200, json={"ranks": {w: 5836 if w == "Haustür" else None for w in body["words"]}, "phrases": [],
+                                         "compounds": {w: split[w] for w in body["words"] if w in split}})
+
+    server = MCPServer("test")
+    reader = ReaderClient(ReaderSettings("http://reader:8080", "open sesame"), httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    known_words.register(server, cm, reader)
+    return Client(server)
+
+
+async def test_a_compound_rarer_than_its_parts_lists_them_with_their_notes(cm, desktop):
+    tisch = omni(desktop)[1]
+    note = lambda **f: json.dumps(f)  # noqa: E731
+    haus, schule = desktop.run(
+        "add-fields-note", "Omnilanguage", "Deutsch", note(Entry="Haus", Meaning="house", Language="german"),
+        "+", "add-fields-note", "Omnilanguage", "Deutsch", note(Entry="Schule", Meaning="school", Language="german"),
+        "+", "sync",
+    )["notes"]
+    seen: list[dict] = []
+    async with compounds_client(cm, seen) as c:
+        out = await call(c, "check_words", language="german", words=["Haustür", "Schulbuch", "Tisch", "die Tür zu"])
+        haustur, schulbuch, plain, phrase = out["words"]
+        assert haustur["rank"] == 5836 and haustur["parts"] == [
+            {"word": "haus", "rank": 211, "note_ids": [haus]}, {"word": "tür", "rank": 818, "note_ids": []}]
+        # A part that lost an ending in the compound finds its note (schul: Schule).
+        assert schulbuch["rank"] is None and [p["note_ids"] for p in schulbuch["parts"]] == [[schule], []]
+        assert "parts" not in plain and [m["note_id"] for m in plain["matches"]] == [tisch]
+        assert "parts" not in phrase and "parts_unchecked" not in out
+        # Only single words are sent, and only for a language that writes compounds as one word.
+        assert seen == [{"language": "de", "words": ["Haustür", "Schulbuch", "Tisch"], "compounds": True}]
+        await call(c, "check_words", language="spanish", words=["rompecabezas"])
+        assert len(seen) == 1
+
+
+async def test_without_read_and_listen_the_words_are_still_checked(client, desktop):
+    omni(desktop)
+    out = await call(client, "check_words", language="german", words=["Tisch"])
+    assert out["in_collection"] == 1 and "parts" not in out["words"][0]
+    assert out["parts_unchecked"].startswith("Compounds weren't split into parts: Read & Listen isn't connected")

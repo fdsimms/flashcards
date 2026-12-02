@@ -1,4 +1,10 @@
-from franki_reader.frequency import EntryPlace, entry_place, has_frequency_list, rank_of
+from franki_reader.frequency import (
+    EntryPlace,
+    compound_parts,
+    entry_place,
+    has_frequency_list,
+    rank_of,
+)
 from franki_reader.languages import LANGUAGES
 from franki_reader.lexicon import lexicon_from
 from franki_reader.spaced import common_lemmas
@@ -110,3 +116,35 @@ def test_toki_pona_has_no_frequency_list_so_its_words_carry_no_rank() -> None:
     assert not has_frequency_list(SpacedLexicon("tok", ["toki"]))
     assert has_frequency_list(lexicon_from([], "es"))
     assert has_frequency_list(lexicon_from([], "th"))
+
+
+def test_a_compound_rarer_than_its_parts_lists_them_as_written_in_it() -> None:
+    def words(word: str, code: str) -> list[str] | None:
+        parts = compound_parts(word, code)
+        return [p.word for p in parts] if parts else None
+
+    assert words("Haustür", "de") == ["haus", "tür"]
+    # A linking letter is left out; a part that lost an ending alone is kept as written (Schule, wohnen).
+    assert words("Arbeitsplatz", "de") == ["arbeit", "platz"]
+    assert words("Schulbuch", "de") == ["schul", "buch"]
+    assert words("Wohnzimmer", "de") == ["wohn", "zimmer"]
+    assert words("Haustürschlüssel", "de") == ["haus", "tür", "schlüssel"]
+    assert words("soverom", "nb") == ["sove", "rom"]
+    assert words("arbeidsplass", "nb") == ["arbeid", "plass"]
+    # Ranked by what each part stands for, not the verb the list files some nouns under.
+    parts = compound_parts("Handschuhe", "de")
+    assert parts and parts[0].rank < parts[1].rank and parts[1].word == "schuhe"
+
+
+def test_a_word_is_no_compound_when_it_is_common_a_prefix_or_not_split_into_listed_words() -> None:
+    # As common as a part: worth a note of its own whatever it's made of (and Freundin isn't freu + din).
+    assert compound_parts("Freundin", "de") is None
+    assert compound_parts("Krankenhaus", "de") is None
+    # A prefix or particle is no part.
+    assert compound_parts("verstehen", "de") is None
+    assert compound_parts("Unterricht", "de") is None
+    assert compound_parts("forstå", "nb") is None
+    # Other languages, phrases and short words.
+    assert compound_parts("rompecabezas", "es") is None
+    assert compound_parts("Haus Tür", "de") is None
+    assert compound_parts("Haus", "de") is None

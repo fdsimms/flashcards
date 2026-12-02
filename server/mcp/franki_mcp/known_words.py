@@ -10,6 +10,10 @@ KeyForms' "past: warf ab", and a form the note doesn't list isn't found: the des
 send the dictionary form as well when it can tell it. A word of several words that matches no note
 reports the notes whose Entry is one of its words, and a single word reports a few phrases that use it.
 
+A German or Norwegian word rarer than each of its parts (Haustür: haus, tür) lists them, ranked by Read &
+Listen's lists, each with the notes the collection has for it: the note guide's rule on compounds asks
+for the parts first. Without Read & Listen the words are still checked, and the result says the parts weren't.
+
 Read-only: it changes nothing and writes nothing.
 """
 
@@ -28,6 +32,7 @@ from mcp.types import ToolAnnotations
 
 from . import omnilanguage
 from .collection import CollectionManager
+from .reader import ReaderClient
 from .tools import _card_dict, _deck_id, search_text
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
@@ -59,6 +64,10 @@ KINDS = ("entry", "form", "aspect partner", "spelled differently", "part of phra
 # without tone marks. Reported as "spelled differently", never as the word itself: все is "all",
 # всё "everything".
 LOOSE = frozenset({"russian", "greek"})
+# Languages that write a compound as one word, by Read & Listen's code: their words are split into parts.
+COMPOUNDING = {"german": "de", "norwegian": "nb"}
+# Endings a compound's first part can have lost (schul for Schule, wohn for wohnen), tried when it isn't a note as written.
+LOST_ENDINGS = ("", "e", "en", "n")
 
 
 def _edges_trimmed(text: str) -> str:
@@ -230,7 +239,31 @@ def language_index(col: Collection, key: str, deck: str | None = None, tool: str
     return index, searched
 
 
-def register(server: MCPServer, cm: CollectionManager) -> None:
+async def compound_parts(client: ReaderClient, key: str, words: list[str]) -> tuple[dict[str, dict[str, Any]], str | None]:
+    """Each compound's rank and parts, from Read & Listen, for the words of a language that writes compounds as one
+    word, or why they couldn't be had."""
+    code = COMPOUNDING.get(key)
+    single = list(dict.fromkeys(w for w in words if " " not in normalized(w, key)))
+    if not code or not single:
+        return {}, None
+    try:
+        answer = await client.post("/api/ranks", {"language": code, "words": single, "compounds": True})
+    except ToolError as e:
+        return {}, f"Compounds weren't split into parts: {e}"
+    ranks = answer.get("ranks", {})
+    return {w: {"rank": ranks.get(w), "parts": parts} for w, parts in answer.get("compounds", {}).items()}, None
+
+
+def part_notes(index: Index, part: str, key: str) -> list[int]:
+    """The notes for a compound's part, as written in it or with an ending it lost (schul: Schule)."""
+    for ending in LOST_ENDINGS:
+        found = [nid for nid, kind in index.look_up(part + ending, key) if kind in ("entry", "form")]
+        if found:
+            return found
+    return []
+
+
+def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> None:
     @server.tool(annotations=READ)
     async def check_words(language: str, words: list[str], deck: str | None = None) -> dict[str, Any]:
         """Which of these words the collection already has, and how well each is known: one call for
@@ -251,12 +284,21 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
           part of phrase (a phrase with no note of its own, and a note for one of its words); in
           phrase (a single word with no note of its own, used in a few phrase notes).
         - `deck` limits the search to one deck and its subdecks.
+        - `parts` (German and Norwegian): a compound rarer than each of its parts (Haustür) gives its own
+          `rank` among the language's most common words (1 is the most common; null past the 10,000th)
+          and its parts, each as written in the word (schul for Schule), with its `rank` and the
+          `note_ids` of the notes the collection has for it. The note
+          guide's rule on compounds says what to do with them; the split says
+          nothing about meaning (Handschuh, a glove, splits as cleanly). Needs Read & Listen; without
+          it `parts_unchecked` says why.
         A note's tags say where its word came from (`source::` tags, note_guide)."""
         key = language_key(language)
         if not words:
             raise ToolError("Send at least one word.")
         if len(words) > MAX_WORDS:
             raise ToolError(f"Up to {MAX_WORDS} words a call; send the rest in another.")
+
+        compounds, unchecked = await compound_parts(client, key, words)
 
         def run(col: Collection) -> dict[str, Any]:
             index, searched = language_index(col, key, deck)
@@ -280,10 +322,15 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             out = []
             for word in words:
                 matches = [{"matched": kind, **summary(nid)} for nid, kind in index.look_up(word, key)]
-                out.append({"word": word, "matches": matches})
+                found: dict[str, Any] = {"word": word, "matches": matches}
+                if compound := compounds.get(word):
+                    found["rank"] = compound["rank"]
+                    found["parts"] = [{**p, "note_ids": part_notes(index, p["word"], key)} for p in compound["parts"]]
+                out.append(found)
             have = sum(1 for w in out if any(m["matched"] in ("entry", "form") for m in w["matches"]))
             return {"language": key, "notes_searched": searched, "in_collection": have,
-                    "not_in_collection": len(out) - have, "words": out}
+                    "not_in_collection": len(out) - have, "words": out,
+                    **({"parts_unchecked": unchecked} if unchecked else {})}
 
         return await cm.read(run)
 
