@@ -6,7 +6,7 @@ import { loadWait, saveWait } from '../reader/lessonStorage';
 import { continueFrom, letGo, NOT_WAITING, pausesOf, waitTick, type Pause, type WaitState } from '../reader/lessonWaits';
 
 export interface LessonWaits {
-  /** Wait for my answer: the lesson stops at each place the learner speaks. Kept on the phone; the player's row and Settings, Lessons change the same one. */
+  /** Wait for my answer: the lesson stops at each place the learner speaks. Kept on the phone; the player's row and Settings, Audio lessons change the same one. */
   on: boolean;
   setOn: (on: boolean) => void;
   /** The lesson is stopped at a pause, waiting for Continue. */

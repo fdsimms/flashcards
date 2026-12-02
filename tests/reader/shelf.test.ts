@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GrammarList, ShelfText } from '../../src/reader/api';
-import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, minutesFor, nextInOrder, playMinutes, playOrder, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, upNextSummary } from '../../src/reader/shelf';
+import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, minutesFor, ownByTab, nextInOrder, playMinutes, playOrder, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, upNextSummary, watchedCover } from '../../src/reader/shelf';
 
 const text = (over: Partial<ShelfText> = {}): ShelfText => ({
   id: 1, title: 'At the stall', topic: 'Food stall', topic_id: 1, form: 'dialogue', lines: 8,
@@ -115,5 +115,31 @@ describe('Surprise me', () => {
   it('takes the only idea left, and nothing when there are none', () => {
     expect(surprisePick([{ name: 'a', fit: 0.5 }], () => 0.7)).toBe('a');
     expect(surprisePick([], () => 0.5)).toBeNull();
+  });
+});
+
+describe('ownByTab', () => {
+  it('keeps pasted texts on Read and puts videos and episodes on Listen, each in its own row, in order', () => {
+    const own = [
+      text({ id: 1 }),
+      text({ id: 2, video: { id: 'abc', channel: 'C', generated: false } }),
+      text({ id: 3, podcast: { show: 'S', artwork: '' } }),
+      text({ id: 4 }),
+      text({ id: 5, video: { id: 'def', channel: 'C', generated: true } }),
+    ];
+    const split = ownByTab({ own });
+    expect(split.read.map((t) => t.id)).toEqual([1, 4]);
+    expect(split.videos.map((t) => t.id)).toEqual([2, 5]);
+    expect(split.episodes.map((t) => t.id)).toEqual([3]);
+  });
+  it('is empty everywhere for a server older than own texts', () => {
+    expect(ownByTab({})).toEqual({ read: [], videos: [], episodes: [] });
+  });
+});
+
+describe('watchedCover', () => {
+  it("names a video's channel and an episode's show", () => {
+    expect(watchedCover(text({ video: { id: 'abc', channel: 'Easy Thai', generated: false } }))).toEqual({ kind: 'Video', meta: 'Easy Thai' });
+    expect(watchedCover(text({ podcast: { show: 'Thai Talk', artwork: '' } }))).toEqual({ kind: 'Podcast', meta: 'Thai Talk' });
   });
 });

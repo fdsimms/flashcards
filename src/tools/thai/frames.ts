@@ -115,7 +115,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'why-are-you': { text: 'ทำไม_', roman: 'tham-mai _' },
 };
 
-/** The endings of the Thai polite-ending setting (Settings, Lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */
+/** The endings of the Thai polite-ending setting (Settings, Audio lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */
 export const THAI_ENDINGS: Record<Particle, { statement: Ending; question: Ending }> = {
   khrap: { statement: { text: 'ครับ', roman: 'khráp' }, question: { text: 'ครับ', roman: 'khráp' } },
   kha: { statement: { text: 'ค่ะ', roman: 'khâ' }, question: { text: 'คะ', roman: 'khá' } },

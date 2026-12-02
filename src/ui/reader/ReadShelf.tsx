@@ -8,11 +8,10 @@ import { saidAs } from '../../reader/wordAudio';
 import { FLAG_IMAGES } from '../flagImages';
 import { SAVED_LABEL, savedState, type SavedState } from '../../reader/downloads';
 import { ReadInputTime } from './ReadInputTime';
-import { ReadListenAgain } from './ReadListenAgain';
 import { ReadGrammarRotation } from './ReadGrammarRotation';
 import { ReadFromZero } from './ReadFromZero';
 import { ReadReviewFirst } from './ReadReviewFirst';
-import { cardDetail, isWatched, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
+import { cardDetail, ownByTab, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
@@ -33,10 +32,11 @@ import { useQueueMenu } from '../useQueueMenu';
 import { useNoteQueueBanner } from '../NoteQueueBanner';
 
 /**
- * Read & Listen's home: one language's texts as rows of covers, like a streaming app's
+ * The Read tab, Read & Listen's home: one language's texts as rows of covers, like a streaming app's
  * (docs/read-and-listen/architecture.md, Shelf, Browse). On top, a banner for the story pinned to it
  * with its next episode; then rows that scroll sideways: the other stories, the texts written
- * and not yet read (with Play all), texts to hear again, and texts read before. Nothing is
+ * and not yet read (with Play all), your own texts, books, and texts read before. Videos, podcast
+ * episodes and texts to hear again are on Listen (ListenMedia). Nothing is
  * written unasked, so opening a text never waits, since it's written already; the header's + has a
  * series, dialogue or story written (`onNew`, a sheet). The language is a menu in the header, and its
  * settings are behind the gear button.
@@ -48,10 +48,9 @@ import { useNoteQueueBanner } from '../NoteQueueBanner';
 // While something is being written, check back this often.
 const POLL_MS = 10_000;
 
-/** `watch`: a video's or a podcast episode's text, which opens on Watch rather than in the reader. */
-export type OpenText = { textId: number; order: number[]; playAll?: boolean; watch?: boolean };
+export type OpenText = { textId: number; order: number[]; playAll?: boolean };
 
-export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLesson, onNew, onBook, onAddBook, onNewSeries, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, onListenAgain, openLanguage, onOpenedLanguage }: {
+export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLesson, onNew, onBook, onAddBook, onNewSeries, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, openLanguage, onOpenedLanguage }: {
   api: Api;
   /** The language the settings already name, so the header shows it while the shelf loads. */
   knownLanguage?: GlossLanguage;
@@ -85,8 +84,6 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   onOpenedLanguage?: () => void;
   /** Opens a deck's review: the language's deck, from the card shown while its reviews are due. */
   onReview: (deck: string) => void;
-  /** Plays finished texts again with their words hidden, one after another, from the card offering them. */
-  onListenAgain: (texts: PastText[]) => void;
 }) {
   const c = useTheme();
   const [shelf, setShelf] = useState<Shelf | null>(null);
@@ -233,7 +230,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   };
 
   const language = shelf?.language ?? picked ?? knownLanguage;
-  const name = language ? glossInfo(language).name : 'Read & Listen';
+  const name = language ? glossInfo(language).name : 'Read';
 
   return (
     <Screen
@@ -313,19 +310,15 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
               </CoverRow>
             )}
 
-            {(shelf.own?.length ?? 0) > 0 || making(shelf).length > 0 ? (
+            {/* A video's or an episode's text is on Listen (ListenMedia), not here. */}
+            {ownByTab(shelf).read.length > 0 || making(shelf).length > 0 ? (
               <CoverRow title="Your texts">
-                {(shelf.own ?? []).map((t) => (isWatched(t)
-                  // A video's or an episode's text has no recordings to queue in Up Next: it's watched.
-                  ? <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => onOpen({ textId: t.id, order: [], watch: true })} />
-                  : <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />))}
+                {ownByTab(shelf).read.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
                 {making(shelf).map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Your text" stage={w.stage} />)}
               </CoverRow>
             ) : null}
 
             <ReadBooksRow api={api} language={shelf.language} onBook={onBook} onAdd={onAddBook} />
-
-            <ReadListenAgain api={api} language={shelf.language} onPlay={onListenAgain} />
 
             {readBeforeTexts.length > 0 ? (
               <CoverRow title="Reread" action={{ label: 'See all', accessibilityLabel: 'See all texts read before', onPress: onPast }}>

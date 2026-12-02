@@ -114,7 +114,7 @@ describe('frameView', () => {
 });
 
 describe('polite endings', () => {
-  it('are ครับ unless the learner chose ค่ะ in Settings, Lessons', () => {
+  it('are ครับ unless the learner chose ค่ะ in Settings, Audio lessons', () => {
     expect(frameView('th', { frame: 'go-to', filler: BANK })?.text).toBe('อยากไปธนาคารครับ');
     expect(frameView('th', { frame: 'go-to', filler: BANK }, 'kha')?.text).toBe('อยากไปธนาคารค่ะ');
   });

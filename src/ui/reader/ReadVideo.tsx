@@ -22,9 +22,9 @@ import { ReadPlaylist } from './ReadPlaylist';
  * server/reader video.py): a link pasted here, or a video shared to Franki (`shared`). Check reads its
  * subtitles in the language from YouTube on the phone (youtubeCaptions.ts), sends them to the server
  * and shows what adding it would give: its length, how much is known, the words that aren't, and
- * what translating it costs. Add to shelf puts it on the Your
- * texts row, where it opens on Watch. Off until Settings, Reading and listening, Videos turns it on,
- * since the phone then asks YouTube. `toolbar` is New text's Cancel.
+ * what translating it costs. Add to Listen puts it on Listen's Videos row, where it opens on Watch.
+ * Off until Settings, Reading and listening, Videos turns it on, since the phone then asks YouTube.
+ * `toolbar` is the sheet's Cancel.
  */
 let youtube: typeof fetch | undefined;
 /** The connection-guarded fetch for YouTube, made once. */
@@ -114,7 +114,7 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
   const footer = listId
     ? <Button label="Open playlist" onPress={openPlaylist} busy={busy === 'playlist'} busyLabel="Opening" disabled={busy !== null} />
     : current
-    ? <Button label="Add to shelf" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
+    ? <Button label="Add to Listen" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
     : <Button label="Check" onPress={check} busy={busy === 'check'} busyLabel="Checking" disabled={!id || busy !== null} />;
 
   return (

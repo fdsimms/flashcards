@@ -5,7 +5,7 @@ import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type Podc
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
 import { canPick, episodeRowDetail, isLink, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../reader/podcasts';
-import { loadFollowsCopy, loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
+import { loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
 import { canPick as canSelect, itemState, MAX_BATCH, prepareLabel, skippedNote, toggled } from '../../reader/library';
 import { prefs } from '../../reader/storage';
 import { videoLength } from '../../reader/video';
@@ -16,6 +16,7 @@ import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Mete
 import { radius, readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { BatchProgress, BatchReview } from './LibraryBatch';
+import { useFollowedShows } from './useFollowedShows';
 import { usePrepareBatch } from './usePrepareBatch';
 
 /** How often a transcription is asked about while Azure works. */
@@ -32,22 +33,19 @@ type Step =
  * A podcast episode to listen to with its transcript (docs/read-and-listen/architecture.md,
  * "Podcasts"; server/reader podcast.py). Find a show in Apple's directory or paste its feed or an
  * Apple Podcasts link (or share one to Franki: `shared`), pick an episode that has a transcript, and
- * see what adding it would give before Add to shelf puts it on the Your texts row, where it opens on
- * Watch. A show can be followed (kept on the server, so on every device): followed shows are listed
+ * see what adding it would give before Add to Listen puts it on Listen's Podcasts row, where it opens on
+ * Watch. `feed` opens a followed show tapped on Listen. A show can be followed (kept on the server, so on every device): followed shows are listed
  * first with a count of the new episodes with a transcript since each was last opened, which opening
  * it clears. Shows used before that aren't followed are kept on the phone (the last few). Off until
- * Settings, Reading and listening, Podcasts turns it on. `toolbar` is New text's Cancel.
+ * Settings, Reading and listening, Podcasts turns it on. `toolbar` is the sheet's Cancel.
  */
-export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; toolbar: React.ReactNode; onDone: () => void }) {
+export function ReadPodcast({ api, language: readerLanguage, shared, feed, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; feed?: string; toolbar: React.ReactNode; onDone: () => void }) {
   const c = useTheme();
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [query, setQuery] = useState(shared?.url ?? shared?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'find' });
   const [results, setResults] = useState<PodcastShow[] | null>(null);
   const [remembered, setRemembered] = useState<RememberedShow[]>([]);
-  const [followed, setFollowed] = useState<PodcastFollow[]>([]);
-  // Each followed show's new episodes with a transcript (by feed), once its feed has been read.
-  const [counts, setCounts] = useState<Record<string, number>>({});
   // The open show's episodes that were new when it was opened: listed apart, since opening clears its count.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const following = useRef(false);
@@ -60,30 +58,14 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
   const name = glossInfo(language).name;
   const on = prefs().podcasts;
 
-  // Shows used before, and the followed ones with how many new episodes with a transcript each has.
-  // The followed list is the server's (the phone's copy stands in when it can't be reached).
+  // Shows used before, and the followed ones with how many new episodes with a transcript each has (useFollowedShows).
+  const { followed, setFollowed, counts, setCounts, loaded } = useFollowedShows(api, language, on);
   useEffect(() => {
     if (!on) return;
     let live = true;
     void loadShows().then((list) => { if (live) setRemembered(list); });
-    void (async () => {
-      let list: PodcastFollow[];
-      try {
-        list = (await api.podcastFollows()).shows;
-        saveFollowsCopy(list);
-      } catch {
-        list = await loadFollowsCopy();
-      }
-      if (!live) return;
-      setFollowed(list);
-      for (const show of list) {
-        api.podcastEpisodes(language, show.feed).then((got) => {
-          if (live) setCounts((c) => ({ ...c, [show.feed]: newEpisodeGuids(got.episodes, show.seen_guid).length }));
-        }, () => undefined);
-      }
-    })();
     return () => { live = false; };
-  }, [api, on]);
+  }, [on]);
 
   // An ApiError's message is written for a person (a failed connection is one); anything else is a bug, so its text goes last.
   const fail = (e: unknown, fallback: string) => setError(e instanceof ApiError ? e.message : failureText(e, { next: fallback }));
@@ -149,6 +131,13 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
 
   // A link pasted in the field (or shared) opens its show at once.
   useEffect(() => { if (on && shared && isLink(query)) void openShow(query.trim()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A followed show tapped on Listen opens once the follows are read, so opening it clears its count.
+  const openedFeed = useRef(false);
+  useEffect(() => {
+    if (!on || !feed || !loaded || openedFeed.current) return;
+    openedFeed.current = true;
+    void openShow(feed);
+  }, [on, feed, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const search = async () => {
     const term = query.trim();
@@ -287,7 +276,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
   }
 
   const footer = step.kind === 'preview'
-    ? <Button label="Add to shelf" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
+    ? <Button label="Add to Listen" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
     : step.kind === 'episodes'
       ? picked
         ? batch.phase === 'review'
@@ -418,11 +407,11 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
         const detail = episodeRowDetail(e, now);
         if (picked) {
           const can = e.transcript && canSelect(state, picked, e.guid);
-          const note = state === 'ready' ? 'On your shelf' : state === 'preparing' ? 'Being prepared' : !e.transcript ? 'Transcribe it first' : null;
+          const note = state === 'ready' ? 'On Listen' : state === 'preparing' ? 'Being prepared' : !e.transcript ? 'Transcribe it first' : null;
           return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join(' · ')} checked={picked.has(e.guid)} disabled={!can} onPress={() => onPick(e.guid)} />;
         }
         if (state === 'preparing') return <NavRow key={e.guid} first={i === 0} label={e.title} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} />;
-        if (state === 'ready' && e.text_id != null) return <NavRow key={e.guid} first={i === 0} label={e.title} detail={`On your shelf · ${detail}`} onPress={() => onOpenText(e.text_id as number)} />;
+        if (state === 'ready' && e.text_id != null) return <NavRow key={e.guid} first={i === 0} label={e.title} detail={`On Listen · ${detail}`} onPress={() => onOpenText(e.text_id as number)} />;
         return <NavRow key={e.guid} first={i === 0} label={e.title} detail={detail} disabled={!canPick(e)} onPress={() => onOpen(e)} />;
       })}
     </Group>

@@ -30,7 +30,7 @@ import { recordPlanItem } from '../../tools/planStorage';
  * The lock screen shows the lesson's controls. It plays on
  * Read & Listen's shared player (useReaderPlayer): leaving while it plays carries it on in the tab
  * bar's mini-player, and opening it from there picks it up where it is. What you say
- * aloud isn't recorded or checked. With Wait for my answer on (the switch here, or Settings, Lessons),
+ * aloud isn't recorded or checked. With Wait for my answer on (the switch here, or Settings, Audio lessons),
  * it stops at each place you speak and Play becomes Continue (useLessonWaits). Once the phrases show, each is words to tap for their meanings, as a
  * card's example sentence is (the server's glosses; a phrase it has no answer for stays plain text).
  */

@@ -114,7 +114,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
                 const state = itemState({ textId: have?.textId, preparing: have?.preparing });
                 const length = v.seconds ? videoLength(v.seconds) : null;
                 if (state === 'preparing') return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'Being prepared' })} working disabled onPress={() => undefined} />;
-                if (state === 'ready' && have) return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'On your shelf' })} onPress={() => { onDone(); router.push({ pathname: '/watch', params: { text: String(have.textId) } }); }} />;
+                if (state === 'ready' && have) return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'On Listen' })} onPress={() => { onDone(); router.push({ pathname: '/watch', params: { text: String(have.textId) } }); }} />;
                 return <CheckboxRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={() => setPicked((p) => toggled(p, v.id))} />;
               })}
             </Group>

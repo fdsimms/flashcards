@@ -66,5 +66,5 @@ you move on and never saved or synced, and never sent anywhere (a scoring featur
 removed; `architecture.md`, Speaking). The session allows recording only while a take is made,
 since iOS's play-and-record category puts Bluetooth headphones into call quality; the one exception
 is a lesson with a microphone setting on, which keeps it for the whole lesson because iOS won't
-start a recording in the background, and Settings, Lessons says so. The plugin also allows background audio, which only Read & Listen's
+start a recording in the background, and Settings, Audio lessons says so. The plugin also allows background audio, which only Read & Listen's
 reader turns on, while it's open (`shouldPlayInBackground`), so listening goes on with the screen locked.

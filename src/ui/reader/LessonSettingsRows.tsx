@@ -7,7 +7,7 @@ import { Card, Group, Help, NavRow, Segments } from '../kit';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { LessonTurnSettings } from './LessonTurnSettings';
 
-/** Settings, Lessons: how audio lessons sound. Kept here, with Read & Listen's other screens, because it reads its types. */
+/** Settings, Audio lessons: how audio lessons sound. Kept here, with Read & Listen's other screens, because it reads its types. */
 export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, language, particle, onParticle, onOpen }: {
   readerOn: boolean;
   narrator: string;
@@ -59,7 +59,7 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
           </Help>
         </Card>
       ) : (
-        <Help>{`The Thai polite ending is chosen here when lessons are in Thai. They're in ${LANGUAGES[language].name} now; change the language from the flag on the Lessons tab.`}</Help>
+        <Help>{`The Thai polite ending is chosen here when lessons are in Thai. They're in ${LANGUAGES[language].name} now; change the language from the flag on the Listen tab.`}</Help>
       )}
     </>
   );

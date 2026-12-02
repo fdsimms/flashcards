@@ -1,0 +1,117 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Text, View } from 'react-native';
+import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText } from '../../reader/api';
+import { newEpisodesLabel } from '../../reader/podcasts';
+import { ownByTab, watchedCover } from '../../reader/shelf';
+import { prefs } from '../../reader/storage';
+import { useConnectionProblem } from '../connection';
+import { haptic } from '../haptics';
+import { Icon, Tappable } from '../kit';
+import { space, type, useTheme } from '../theme';
+import { Cover, CoverRow, placeholderCover, useCoverTint } from './Cover';
+import { ReadListenAgain } from './ReadListenAgain';
+import { useFollowedShows } from './useFollowedShows';
+
+/**
+ * The top of the Listen tab, above its audio lessons (ReadLessons' `header`): the podcasts followed
+ * with their new episodes, the videos and podcast episodes added (the shelf's own texts that open on
+ * Watch, `ownByTab`), and finished texts to hear again. Videos and Podcasts each show only while
+ * their switch is on (Settings, Reading and listening), with an Add that opens the same sheet a link
+ * shared to Franki does. Read again each time the tab comes into view, so a video just added or a
+ * show just opened shows its new state. A shelf that can't be read leaves the rows out; the lessons
+ * below say when the server can't be reached.
+ */
+export function ListenMedia({ api, language }: { api: Api; language: GlossLanguage }) {
+  const router = useRouter();
+  const problem = useConnectionProblem();
+  const [shelf, setShelf] = useState<Shelf | null>(null);
+  const [visits, setVisits] = useState(0);
+  // Read here, each time the tab shows, so turning one on in Settings takes effect on return.
+  const [on, setOn] = useState({ videos: prefs().videos, podcasts: prefs().podcasts });
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    setOn({ videos: prefs().videos, podcasts: prefs().podcasts });
+    setVisits((v) => v + 1);
+    api.shelf().then((s) => { if (live) setShelf(s); }, () => { if (live) setShelf(null); });
+    return () => { live = false; };
+  }, [api]));
+  const shelfLanguage = shelf?.language ?? language;
+  const { followed, counts } = useFollowedShows(api, shelfLanguage, on.podcasts, visits);
+
+  const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
+  const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
+  const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
+  const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
+  // Adding needs the server, so offline there's no Add and no empty row offering one.
+  const canAdd = !problem && shelf !== null;
+
+  return (
+    <View style={{ gap: space.l }}>
+      {on.podcasts && followed.length > 0 ? (
+        <CoverRow title="Shows you follow" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a podcast', onPress: () => add('podcast') } : null}>
+          {followed.map((s) => <ShowCover key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} />)}
+        </CoverRow>
+      ) : null}
+
+      {on.videos && (videos.length > 0 || canAdd) ? (
+        <CoverRow title="Videos" action={canAdd && videos.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a video', onPress: () => add('video') } : null}>
+          {videos.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
+          {videos.length === 0 ? <AddCover label="Add a YouTube video to watch with its subtitles." accessibilityLabel="Add a video" onPress={() => add('video')} /> : null}
+        </CoverRow>
+      ) : null}
+
+      {on.podcasts && (episodes.length > 0 || canAdd) ? (
+        <CoverRow title="Podcasts" action={canAdd && episodes.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a podcast episode', onPress: () => add('podcast') } : null}>
+          {episodes.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
+          {episodes.length === 0 ? <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} /> : null}
+        </CoverRow>
+      ) : null}
+
+      <ReadListenAgain
+        api={api}
+        language={shelfLanguage}
+        onPlay={([first, ...rest]) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: first, listen: rest }) } })}
+      />
+    </View>
+  );
+}
+
+/** A video's or an episode's text, which opens on Watch. It has no recordings of its own, so there's nothing to queue in Up Next. */
+function WatchedCover({ text, onPress }: { text: ShelfText; onPress: () => void }) {
+  const { kind, meta } = watchedCover(text);
+  return <Cover tint={useCoverTint(text.id)} kind={kind} title={text.title} subtitle={text.title_english} meta={meta} onPress={onPress} />;
+}
+
+/** A followed show, with how many new episodes with a transcript it has since it was last opened. */
+function ShowCover({ show, count, onPress }: { show: PodcastFollow; count: number; onPress: () => void }) {
+  const c = useTheme();
+  const fresh = newEpisodesLabel(count);
+  return (
+    <Cover
+      tint={useCoverTint(`show:${show.feed}`)}
+      width={150}
+      kind="Podcast"
+      title={show.title}
+      meta={fresh ?? show.author}
+      metaColor={fresh ? c.countDue : undefined}
+      onPress={onPress}
+    />
+  );
+}
+
+/** With nothing in a row yet: the way to add the first, where the covers would be. */
+function AddCover({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel: string; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Tappable
+      onPress={() => { haptic.tap(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={{ ...placeholderCover(c), alignItems: 'center', justifyContent: 'center', gap: space.s }}
+    >
+      <Icon name="plus" size={24} color={c.textSecondary} />
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary, textAlign: 'center' }}>{label}</Text>
+    </Tappable>
+  );
+}
