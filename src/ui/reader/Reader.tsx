@@ -971,7 +971,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           ) : null}
           {review ? null : (
             <View style={{ padding: space.l }}>
-              <Button label="Done" onPress={() => {
+              {/* With the words hidden, nothing has been read, so Done waits for some audio to have played. */}
+              <Button label="Done" disabled={listenOnly && session.audioSpeed === null} onPress={() => {
                 const end = () => { player.pause(); setCheck(buildCheck(text, session)); setEnded(true); };
                 // Finishing a story's episode logs it as read, and the server then writes the next
                 // one, so a stray tap on Done is asked about first.
