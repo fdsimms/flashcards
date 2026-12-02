@@ -191,12 +191,12 @@ export function Grow({ children, style, delay = 0 }: { children?: React.ReactNod
     if (reduce) return;
     Animated.timing(v, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Anchored at the bottom: scaling is about the center, so shift by half the height lost.
-  const [h, setH] = useState(0);
+  // Anchored at the bottom with transformOrigin, not a translateY worked out from a measured height:
+  // setting that height re-rendered the view with a new interpolation, which detached the animated
+  // value and stopped the native animation partway, leaving the bar floating above its baseline.
   return (
     <Animated.View
-      onLayout={(e) => setH(e.nativeEvent.layout.height)}
-      style={[style, { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [h / 2, 0] }) }, { scaleY: v }] }]}
+      style={[style, { transformOrigin: 'bottom', transform: [{ scaleY: v }] }]}
     >
       {children}
     </Animated.View>
