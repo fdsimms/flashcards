@@ -3,7 +3,7 @@ import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES
 import {
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
-  formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
+  countAsk, formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
 } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
@@ -197,10 +197,20 @@ describe('skill cards in the collection', () => {
     expect(skillUpgrades([{ ...old, fields: { ...old.fields, Front: '<div>mine</div>' } }])).toEqual([]);
   });
 
+  it('asks for three of the noun by its English plural', () => {
+    expect(countAsk('umbrella')).toBe('How do you say 3 umbrellas?');
+    expect(countAsk('fish')).toBe('How do you say 3 fish?');
+    expect(countAsk('child')).toBe('How do you say 3 children?');
+    // No counting noun in either classifier language gets a plural that isn't one.
+    for (const lang of ['th', 'ja'] as const) {
+      for (const n of COUNTING[lang]!.nouns) expect(countAsk(n.meaning)).toMatch(/^How do you say 3 (?:[a-z]+s|fish|children)\?$/);
+    }
+  });
+
   it('keeps the answer out of the question, and gives the classifier card sound on both sides', () => {
     const [dek] = skillDrafts('th', 'Thai', ['classifiers']);
     expect(dek.fields.Front).toContain('[anki:tts lang=th_TH]');
-    expect(dek.fields.Front).toContain('How do you say 3 of these?');
+    expect(dek.fields.Front).toMatch(/How do you say 3 \w+\?/);
     expect(dek.fields.Front).not.toContain('Say three of them');
     expect(dek.fields.Back).toContain('[anki:tts lang=th_TH]');
     // Japanese counters have no Thai voice to read them.
@@ -444,7 +454,7 @@ describe('the five additions', () => {
     const groups = skillGroups;
     const th = drafts('th', 'Thai', ['classifiers']);
     expect(th.length).toBeGreaterThan(10);
-    expect(th[0].fields.Front).toContain('How do you say 3 of these?');
+    expect(th[0].fields.Front).toMatch(/How do you say 3 \w+\?/);
     expect(th[0].tags).toContain('skill::classifiers');
     expect(groups('th').some((g) => g.id === 'classifiers')).toBe(true);
     expect(groups('ja').find((g) => g.id === 'classifiers')?.title).toBe('Counters');
