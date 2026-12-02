@@ -86,7 +86,7 @@ describe('reading the file back', () => {
 
   it('accepts every kind of question a step draws', () => {
     // A tense card's round is drawn from the learner's verbs (tenseQuestions), below.
-    for (const s of DRILL_STEPS.filter((x) => !isFormStep(x))) for (const q of drawRound(s, Math.random, 'pl', undefined, [], [], FILLERS)) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
+    for (const s of DRILL_STEPS.filter((x) => !isFormStep(x) && x.group !== 'articles')) for (const q of drawRound(s, Math.random, 'pl', undefined, [], [], FILLERS)) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
     const verb = { noteId: 'n', entry: 'tener', meaning: 'to have', forms: [{ key: 'preterite · yo', group: 'preterite', label: 'yo', answers: ['tuve'], irregular: true }] };
     for (const q of tenseQuestions('es', 'preterite', [verb], [], 4)) expect(isDrillQuestion(JSON.parse(JSON.stringify({ kind: 'tense', ...q })))).toBe(true);
     expect(isDrillQuestion({ kind: 'tense', noteId: 'n', entry: 'tener', key: 'preterite · yo', answers: [] })).toBe(false);

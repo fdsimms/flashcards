@@ -91,7 +91,8 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillCapped, drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type FramesStep, type GrammarStep } from '../tools/skills';
+import { articleMissing, germanNouns, qualityWords } from '../tools/german/declension';
 import type { PracticeRecord } from '../core/forms';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../tools/tenseCards';
 import { useVerbCards } from './useVerbCards';
@@ -534,6 +535,14 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       if (!cards) return undefined;
       const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
       return tenseVerbCount(found.language, found.step.tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck), found.step.group === 'declension' ? 'noun' : 'verb') } : undefined;
+    }
+    // German's articles and endings ask the learner's nouns (and adjectives); with too few (a deck edited since) it shows as a plain card.
+    if (found?.step.group === 'articles') {
+      if (!cards) return undefined;
+      const deck = skillLanguageDeck(note!.deck);
+      const verbs = tenseVerbs(notes.values(), cards, deck);
+      const fillers = frameFillers(notes.values(), cards, deck);
+      return articleMissing((found.step as ArticleStep).rung, germanNouns(verbs), qualityWords(fillers), true) ? undefined : { ...found, verbs, fillers };
     }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));

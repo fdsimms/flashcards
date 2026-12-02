@@ -113,6 +113,10 @@ export interface TenseQuestion {
   irregular: boolean;
   /** The note's example with the form taken out, when it has one that holds it. */
   sentence?: FormPrompt['sentence'];
+  /** What the card shows in place of "entry · tense · person" (the German article drill's "mit + der alte Mann"). */
+  prompt?: string;
+  /** Said before the case a wrong answer was in: "wegen takes the genitive." (the German article drill). */
+  takes?: string;
 }
 
 /** A verb's question for one of its lines in `tense`: a perfect or progressive is asked whole, with its helping verb. */

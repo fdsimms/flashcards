@@ -58,7 +58,7 @@ describe('skill drills', () => {
 
   it('never asks the same question twice in a row', () => {
     // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
-    for (const step of DRILL_STEPS.filter((s) => !isFormStep(s))) {
+    for (const step of DRILL_STEPS.filter((s) => !isFormStep(s) && s.group !== 'articles')) {
       let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
         const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, FRAME_FILLERS);
@@ -141,6 +141,8 @@ describe('skill cards in the collection', () => {
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
+    expect(skillGroups('de').find((g) => g.id === 'articles')?.count).toBe(5);
+    expect(skillGroups('pl').some((g) => g.id === 'articles')).toBe(false);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
   });

@@ -93,6 +93,10 @@
   "case-el-accusative",
   "case-el-nominative",
   "case-el-vocative",
+  "articles-de-indefinite",
+  "articles-de-weak",
+  "articles-de-mixed",
+  "articles-de-strong",
   "frames-th-go-to",
   "frames-th-where-is",
   "frames-th-do-you-have",
@@ -9625,6 +9629,63 @@
        "tags": [
         "skill",
         "skill::drill::tense-de-subjunctive-II",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "articles",
+     "title": "Articles and endings",
+     "notes": [
+      {
+       "front": "<div><b>German · Articles and endings: The definite article</b></div><div>Say three nouns from your deck with der, die or das after mit, für and wegen, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-de-definite",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Articles and endings: ein, kein and mein</b></div><div>Say three nouns from your deck with ein or kein after mit, für and wegen, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-de-indefinite",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Articles and endings: Adjectives after der</b></div><div>Say three nouns from your deck with der and an adjective after mit, für and wegen, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-de-weak",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Articles and endings: Adjectives after ein</b></div><div>Say three nouns from your deck with ein and an adjective after mit, für and wegen, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-de-mixed",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Articles and endings: Adjectives with no article</b></div><div>Say three nouns from your deck with an adjective and no article after mit, für and wegen, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-de-strong",
         "skill::lang::de"
        ],
        "suspended": true

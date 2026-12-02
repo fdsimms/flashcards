@@ -138,6 +138,11 @@ is written as a `PracticeRecord`; the outlined rating is `tenseRating` (an accen
 and `case · plural` lines; the nominative singular is the word itself and never asked, so the nominative's card asks the
 plural. A noun card (`skill::noun::<note id>`, `WORD_CARDS.noun`) is a verb card for a noun, switched by Cases, added only
 after a miss on an irregular form (never up front), with its own `VERB_CARDS_A_DAY` allowance. German has no case cards.
+German's are its **articles and endings** instead (`src/tools/german/declension.ts`, group `articles`): five rungs (der, ein/kein/mein,
+an adjective after der, after ein, with none), each asking a preposition from Which case and a phrase of the learner's own nouns
+(their Forms lines give the noun's own case form) and `cat::quality` adjectives, typed in the preposition's case; endings are
+worked out by rule (`adjectiveStem` holds the exceptions). A wrong answer says which case the preposition takes and which case
+was typed. It writes no practice records.
 
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its
