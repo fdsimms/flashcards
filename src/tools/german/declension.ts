@@ -165,8 +165,12 @@ export const PREPOSITIONS = GERMAN_CASES.governors.filter((g) => g.kind === 'pre
 
 const CASES: Kase[] = ['nominative', 'accusative', 'dative', 'genitive'];
 
-/** A word for the person: a preposition "takes the dative". */
-export const takesLine = (word: string, kase: Kase): string => `${word} takes the ${kase}.`;
+/** Prepositions listed twice, one case for motion and one for location (in, auf, an): which one a question asks goes by its meaning. */
+const TWO_WAY = new Set(PREPOSITIONS.filter((p, i) => PREPOSITIONS.findIndex((q) => q.word === p.word) !== i).map((p) => p.word));
+
+/** A word for the person: a preposition "takes the dative", and a two-way one with the meaning that takes it ("in, meaning into, takes the accusative"). */
+export const takesLine = (word: string, kase: Kase, meaning?: string): string =>
+  TWO_WAY.has(word) && meaning ? `${word}, meaning ${meaning}, takes the ${kase}.` : `${word} takes the ${kase}.`;
 
 /** `items` in a random order (Fisher-Yates). */
 function shuffled<T>(items: readonly T[], random: () => number): T[] {
@@ -215,7 +219,7 @@ export function articleQuestions(rung: ArticleRung, nouns: readonly GermanNoun[]
       otherForms,
       irregular: false,
       prompt: `${prep.word} + ${shown}`,
-      takes: takesLine(prep.word, prep.kase),
+      takes: takesLine(prep.word, prep.kase, prep.meaning),
     });
   }
   return shuffled(out, random);

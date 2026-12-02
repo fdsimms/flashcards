@@ -225,7 +225,9 @@ def noun_irregular(analogy: Analogy, lemma: str, lines: list[str]) -> Callable[[
             # The genitive is what the classes are told apart by, so it can't be judged by them: it's irregular only when
             # it doesn't keep the noun's stem (pies: psa, dzień: dnia), not for taking the ending of a smaller kind (noc: nocy).
             folded, token = _fold(lemma), _token(_fold(lemma), answer, False)
-            return bool(token) and not any(token.startswith(folded[:-k]) for k in (1, 2) if len(folded) > k + 1)
+            # The stem with its last letter or two cut; a noun too short to cut is its own stem.
+            stems = [folded[: len(folded) - k] for k in (1, 2) if len(folded) > k + 1] or [folded]
+            return bool(token) and not any(token.startswith(stem) for stem in stems)
         return analogy.irregular(key, lemma, answer, answers.get(NOUN_CONDITION, ""))
     return irregular
 

@@ -100,7 +100,9 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
   }
 
   if (lang === 'de' && !pluralOnly) {
-    const plural = spellings(plain(note, 'Plural')).map((p) => (leadingArticle(p) ? p : withArticle('die', p)));
+    // Shown with its die; typed without it, it's still the plural.
+    const bare = spellings(plain(note, 'Plural')).map((p) => leadingArticle(p)?.rest.trim() ?? p);
+    const plural = [...bare.map((p) => withArticle('die', p)), ...bare];
     if (plural.length) extras.push({ label: 'plural', answers: plural });
   } else if (lang === 'pl' || lang === 'ru') {
     const genitive = pluralOnly
@@ -162,17 +164,35 @@ export interface NounCheck {
 /** Every article a learner might type before a noun, so the word is compared without it. */
 const TYPED_ARTICLES = /^(der|die|das|den|dem|des|ein|eine|el|la|lo|los|las|le|les|un|une|des|ο|η|το|οι|τα|en|ei|et|ten|ta|to|te|ci|этот|эта|это|эти)\s+|^l['’]/iu;
 
-/** Splits what was typed into the word and its extras: at commas, and for Thai, a classifier written straight after the word. */
+/**
+ * Splits what was typed into the word and its extras: at commas, and with none, at spaces ("dom domu domów",
+ * "der Tisch die Tische": an extra's own space is kept by matching the extras from the end). Thai has no spaces,
+ * so there a classifier can be written straight after the word (หมาตัว).
+ */
 function typedParts(typed: string, a: NounAnswer): string[] {
   const parts = typed.split(/\s*[,;、]\s*/).map((p) => p.trim());
   if (parts.length > 1 || !a.extras.length) return parts;
-  // Thai has no spaces: หมาตัว or หมา ตัว is the word and its classifier.
-  const t = typed.replace(/\s+/g, '');
-  for (const extra of a.extras) {
-    const tail = extra.answers.find((c) => t.endsWith(c) && t.length > c.length);
-    if (tail) return [t.slice(0, -tail.length), tail];
+  if (a.extras.some((e) => e.label === 'classifier')) {
+    const t = typed.replace(/\s+/g, '');
+    for (const extra of a.extras) {
+      const tail = extra.answers.find((c) => t.endsWith(c) && t.length > c.length);
+      if (tail) return [t.slice(0, -tail.length), tail];
+    }
+    return parts;
   }
-  return parts;
+  // Each extra from the last, taking as many of the last words as its answer has (die Tische is two).
+  const words = typed.split(/\s+/).filter(Boolean);
+  const tail: string[] = [];
+  for (const extra of [...a.extras].reverse()) {
+    const size = Math.max(...extra.answers.map((x) => x.split(/\s+/).length));
+    // A German plural typed without its die is one word.
+    const take = size > 1 && !(words.length > size && leadingArticle(words.slice(-size).join(' '))) ? size - 1 : size;
+    // What's left must still hold the word, not only its article ("der Tisch" alone is the word and nothing more).
+    const head = words.slice(0, -take).join(' ');
+    if (!head || TYPED_ARTICLES.exec(`${head} `)?.[0].trim() === head) break;
+    tail.unshift(words.splice(-take).join(' '));
+  }
+  return tail.length ? [words.join(' '), ...tail] : parts;
 }
 
 /** The word as typed, without what follows it: what Type it's letter-by-letter comparison is drawn for. */

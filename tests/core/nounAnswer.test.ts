@@ -82,6 +82,19 @@ describe('checking what was typed', () => {
     expect([verdicts('en bok', bok), verdicts('ei bok', bok)]).toEqual([['right'], ['right']]);
   });
 
+  it('splits extras typed with spaces instead of commas, and takes a German plural without its die', () => {
+    const dom = nounAnswer(note({ Entry: 'dom', Gender: 'm', KeyForms: 'genitive: domu', Forms: 'genitive · plural: domów' }), 'pl')!;
+    expect(checkNounTyped(dom, 'dom domu domów')).toMatchObject({ wordRight: true });
+    expect(verdicts('dom domu domów', dom)).toEqual(['right', 'right']);
+    expect(verdicts('dom', dom)).toEqual(['missing', 'missing']);
+    expect(verdicts('der Tisch die Tische')).toEqual(['right', 'right']);
+    expect(verdicts('der Tisch Tische')).toEqual(['right', 'right']);
+    expect(verdicts('der Tisch, Tische')).toEqual(['right', 'right']);
+    expect(checkNounTyped(tisch, 'der Tisch')).toMatchObject({ wordRight: true });
+    expect(verdicts('der Tisch')).toEqual(['right', 'missing']);
+    expect(nounAnswerText(tisch)).toBe('der Tisch, die Tische');
+  });
+
   it('splits a Thai classifier typed straight after the word', () => {
     const a = nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!;
     expect(typedWordOf(a, 'หมาตัว')).toBe('หมา');
