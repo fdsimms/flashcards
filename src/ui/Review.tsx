@@ -219,7 +219,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   undoChange: (change: RecordedChange) => Promise<boolean>;
   /** Puts a change made from the menu (Mark note, Reposition) on the app's Undo too (useUndo.ts). */
   recordChange: (change: RecordedChange) => void;
-  /** Opens a forms drill (src/ui/FormsDrill.tsx) over this screen. */
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
   onPracticeMisses?: (request: PracticeRequest) => void;
   /** Replaces this screen with the next deck in the list that has cards to study; absent when there is none. */
