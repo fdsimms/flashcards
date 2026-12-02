@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { ApiError, type Api, type TextStage, type GlossLanguage, type Language, type PastText, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
+import { ApiError, type Api, type TextStage, type GlossLanguage, type Language, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
 import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
 import { flaggedName, glossInfo, isGlossOnly, spokenLanguage } from '../../reader/languages';
 import { saidAs } from '../../reader/wordAudio';
@@ -77,8 +77,8 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   /** Every story in the language, running and ended, from the stories row's See all. */
   onStories: () => void;
   onWords: () => void;
-  /** The language was changed here; the app-wide settings follow. */
-  onLanguage: () => void;
+  /** The language was changed here; the app-wide settings become the ones the server answered the switch with. */
+  onLanguage: (settings: Settings) => void;
   /** A link's language (franki://read?language=de, from a dundundun task): the shelf switches to it. */
   openLanguage?: string;
   /** The link's language was handled (switched to, or not one the server has), so the route clears it. */
@@ -177,8 +177,10 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
     switching.current = update.catch(() => undefined);
     switchesPending.current++;
     try {
-      await update;
-      if (mine === switchSeq.current) onLanguage();
+      // The switch's own answer, not a separate read: one started before the switch landed can come back
+      // still in the old language, after this one, and the phone's language would follow it back.
+      const saved = await update;
+      if (mine === switchSeq.current) onLanguage(saved);
     } catch (e) {
       // Not `error`: the reload below clears that once the shelf (still the old language's) loads.
       if (mine === switchSeq.current) setActionError(e instanceof ApiError ? e.message : "Couldn't switch the language. Try again.");

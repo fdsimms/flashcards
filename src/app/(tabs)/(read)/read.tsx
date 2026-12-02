@@ -38,7 +38,7 @@ export default function ReadRoute() {
       onStory={(story) => router.push({ pathname: '/read-story', params: { story: String(story) } })}
       onStories={() => router.push('/read-stories')}
       onWords={() => router.push('/read-words')}
-      onLanguage={() => { api.settings().then(reader.setSettings, () => undefined); }}
+      onLanguage={reader.setSettings}
       onReview={review}
       onListenAgain={([first, ...rest]) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: first, listen: rest }) } })}
     />
