@@ -57,7 +57,7 @@ describe('a round', () => {
     expect(qs).toHaveLength(4);
     for (const q of qs) {
       expect(q.prompt).toMatch(/^\S+ \+ (der|die|das) alten? (Mann|Frau|Kind|Männer|Frauen|Kinder)$/);
-      expect(q.takes).toBe(takesLine(q.prompt!.split(' ')[0], q.tense as 'dative'));
+      expect(q.takes).toBe(takesLine(q.prompt!.split(' ')[0], q.tense as 'dative', q.meaning));
     }
     const dative = [0.05, 0.25, 0.45, 0.65, 0.85].flatMap((r) => articleQuestions('weak', [mann], ['alt'], () => r)).find((q) => q.tense === 'dative' && q.person === 'singular')!;
     expect(dative.answers).toEqual(['dem alten Mann']);
@@ -68,6 +68,14 @@ describe('a round', () => {
   it('asks an adjective rung only with adjectives', () => {
     expect(articleQuestions('weak', [mann, frau, kind], [])).toEqual([]);
     expect(articleQuestions('definite', [mann, frau, kind], []).length).toBe(4);
+  });
+});
+
+describe('which case a preposition takes', () => {
+  it('says the meaning of a two-way preposition, since in takes either case', () => {
+    expect(takesLine('wegen', 'genitive', 'because of')).toBe('wegen takes the genitive.');
+    expect(takesLine('in', 'accusative', 'into')).toBe('in, meaning into, takes the accusative.');
+    expect(takesLine('in', 'dative', 'in')).toBe('in, meaning in, takes the dative.');
   });
 });
 

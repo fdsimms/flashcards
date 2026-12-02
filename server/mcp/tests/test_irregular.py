@@ -139,6 +139,9 @@ def test_a_genitive_that_drops_the_stem_is_irregular_and_an_accusative_like_the_
     analogy = polish_like()
     pies = ["genitive · singular: psa", "accusative · singular: psa"]
     assert marked_lines(pies, noun_irregular(analogy, "pies", pies)) == [f"genitive · singular: {mark('psa')}", "accusative · singular: psa"]
+    # A noun too short to cut a letter from keeps its whole self as the stem: ус, уса is regular.
+    us = ["genitive · singular: уса"]
+    assert marked_lines(us, noun_irregular(analogy, "ус", us)) == us
 
 
 
