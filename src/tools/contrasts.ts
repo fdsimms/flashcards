@@ -161,11 +161,17 @@ export function setsKnown(sets: readonly ContrastSet[], headwords: Iterable<stri
 }
 
 /**
- * The next question from `sets` (only the one with id `only`, when given): a sentence not among the
+ * Whether a set is among those `only` picks: all of them when it's undefined, else the set of that id, or every set made
+ * under it (`ru-aspect-own` picks each sentence of the learner's own, `ru-aspect-own:<note id>:<line>`, aspectExamples.ts).
+ */
+export const inScope = (id: string, only: string | undefined): boolean => !only || id === only || id.startsWith(`${only}:`);
+
+/**
+ * The next question from `sets` (only the one with id `only`, or those under it, when given): a sentence not among the
  * `recent` keys while the sets have others, never the last one asked. Undefined when there are no sentences.
  */
 export function nextContrast(sets: readonly ContrastSet[], only: string | undefined, recent: readonly string[], random: () => number = Math.random): ContrastQuestion | undefined {
-  const all = sets.filter((s) => !only || s.id === only).flatMap((s) => s.sentences.map((_, index) => ({ setId: s.id, index })));
+  const all = sets.filter((s) => inScope(s.id, only)).flatMap((s) => s.sentences.map((_, index) => ({ setId: s.id, index })));
   if (!all.length) return undefined;
   const last = recent[recent.length - 1];
   // The recent ones held back, keeping at least one question to ask; the very last is held back whenever there's another.

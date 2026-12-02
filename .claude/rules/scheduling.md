@@ -153,7 +153,7 @@ card's word (`TenseVerb.adjective`).
 (は and が, por and para, preterite and imperfect) waits for none, and a choice that is an English name is a `label`. **Aspect in
 the learner's own examples** (`src/tools/aspectExamples.ts`, `ASPECT_OWN_STEPS`, Russian and Polish) is a Which word fits card
 whose sentences are the Context lines of their verbs with an AspectPartner, labeled imperfective or perfective, the bold verb
-taken out; each question carries its own pair (`ContrastQuestion.set`), and the card waits for `ASPECT_MIN_SENTENCES` of them.
+taken out; each question carries its own pair (`ContrastQuestion.set`), and the card waits for `ASPECT_MIN_SENTENCES` of them; Practice's In a sentence offers the same sentences under one chip (`inScope`).
 
 **A progress gate limits a deck's new cards by what's in progress** (`DeckSettings.gateCap`, set on
 Deck options): new cards come in only while fewer than the cap are in progress in that deck and its

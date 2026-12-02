@@ -37,6 +37,9 @@ describe('Which word fits', () => {
     // A set of one sentence asks it again.
     expect(nextContrast([B], undefined, ['es-b:0'], Math.random)).toEqual({ setId: 'es-b', index: 0 });
     expect(nextContrast([], undefined, [], Math.random)).toBeUndefined();
+    // A chip for the learner's own sentences picks every set made under its id.
+    const own = (n: number): ContrastSet => ({ ...B, id: `es-own:${n}:0` });
+    expect(nextContrast([A, own(1), own(2)], 'es-own', [], seq([0.99]))?.setId).toBe('es-own:2:0');
   });
 
   it('draws a sentence other than the one before', () => {
