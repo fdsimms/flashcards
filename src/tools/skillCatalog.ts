@@ -1,6 +1,6 @@
 import { deckNameLanguage, LANG_TAGS } from '../core/cards';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
-import { GRAMMAR_STEP_PREFIX, SKILL_COVERED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
+import { GRAMMAR_STEP_PREFIX, SKILL_COVERED_TAG, SKILL_LEARNED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
 import type { Language } from '../reader/api';
 import { drillBack, drillFront, drillTags, DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, frameGroupTheme, frameSelfCheck, FRAMES_STEPS, GRAMMAR_SELF_CHECK, GROUP_TITLES, patternRules, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts, stepWaits, type SkillGroupInfo } from './skills';
 import { SKILL_WORD_NOTE_TYPE, stepNeeds } from './skillWords';
@@ -119,7 +119,7 @@ export function skillCatalog(): SkillCatalog {
     tag: SKILL_TAG,
     subdeck: SKILLS_SUBDECK,
     laterSteps: DRILL_STEPS.filter((s) => s.after || s.group === 'grammar' || LANGUAGE_ORDER.some((l) => stepNeeds(s.id, l).length)).map((s) => s.id),
-    setAsideTags: [SKILL_STOPPED_TAG, SKILL_COVERED_TAG],
+    setAsideTags: [SKILL_STOPPED_TAG, SKILL_COVERED_TAG, SKILL_LEARNED_TAG],
     deckKeys: Object.entries(LANG_TAGS).map(([key, speech]) => [key, languageOfSpeech(speech)]),
     deckExamples: DECK_EXAMPLES.map((deck) => {
       const speech = deckNameLanguage(deck);

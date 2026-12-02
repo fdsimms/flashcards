@@ -12,7 +12,7 @@ import { paramsForDeck } from '../core/scheduler';
 import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
-import { cleanWeeks, drillCapped, DRILL_STEPS, fillersIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
+import { cleanWeeks, drillCapped, DRILL_STEPS, fillersIn, verbsIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
@@ -55,7 +55,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
       const now = new Date();
       const H = settings.dayStartsAtHour;
       const today = studyDayStart(now, H).getTime();
-      const missing = missingByCard(cards, new Map(notes.map((n) => [n.id, n])), knownIn(notes, cards), fillersIn(notes, cards));
+      const missing = missingByCard(cards, new Map(notes.map((n) => [n.id, n])), knownIn(notes, cards), fillersIn(notes, cards), verbsIn(notes, cards));
       const skillNotes = new Map(notes.filter((n) => n.tags.includes(SKILL_TAG) && (n.deck === deck || n.deck.startsWith(`${deck}::`))).map((n) => [n.id, n]));
       const info = await Promise.all(cards.filter((cd) => skillNotes.has(cd.noteId) && !cd.retired).map(async (cd) => {
         const n = skillNotes.get(cd.noteId)!;

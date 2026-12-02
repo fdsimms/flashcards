@@ -1,0 +1,253 @@
+import type { Language } from '../reader/api';
+import { isInDeck } from '../core/deckTree';
+import { htmlToText } from '../core/html';
+import { isSettled } from '../core/progress';
+import { SKILL_TAG } from '../core/skillTag';
+import { checkAnswer, formGiven, formsOf, headword, sentenceFor, weakForms, type FormPrompt, type PracticeRecord, type Verdict, type WordForm } from '../core/forms';
+import type { Card, Note } from '../core/types';
+import { FORM_LABELS } from './frames';
+
+/**
+ * Tense cards: one skill card per tense of a language (the present, the preterite), whose drill asks `TENSE_QUESTIONS`
+ * forms of verbs the learner knows, typed. A language's tenses come one at a time, in the order they're usually learned
+ * (`TENSE_LADDERS`), each once the one before has settled, as a time or date ladder does. Each showing asks a few verbs
+ * the learner's word cards have settled, the forms they missed lately first, and always one regular verb where there is
+ * one, so the pattern most verbs follow is asked as well as the exceptions. Nothing here rates: what the learner typed
+ * suggests a rating (`tenseRating`), and the learner's tap is what reaches FSRS.
+ */
+
+export const TENSE_STEP_PREFIX = 'tense-';
+export const TENSE_QUESTIONS = 4;
+/** How many forms a verb card asks (verbCards.ts). Here, beside the tense card's, so skills.ts needn't import verbCards. */
+export const VERB_QUESTIONS = 3;
+
+/** The group in a Forms line's key ("preterite · yo": preterite), which a tense card is named for. */
+export const groupOf = (key: string): string => key.split(' · ')[0];
+
+/**
+ * Each language's tenses, in the order they're learned: the groups its `FORM_LABELS` name, so a tense card can only ask
+ * lines the forms fill writes (a test holds the two to each other).
+ */
+export const TENSE_LADDERS: Partial<Record<Language, readonly string[]>> = {
+  es: ['present', 'preterite', 'imperfect', 'perfect', 'imperative', 'future', 'progressive', 'conditional', 'present subjunctive'],
+  fr: ['present', 'perfect', 'imperfect', 'future', 'imperative', 'conditional', 'subjunctive'],
+  de: ['present', 'perfect', 'past', 'imperative', 'subjunctive II'],
+  pl: ['present', 'past', 'imperative'],
+  ru: ['present', 'past', 'future', 'imperative'],
+  el: ['present', 'past', 'future', 'subjunctive', 'perfect', 'pluperfect'],
+  nb: ['present', 'past', 'perfect', 'imperative'],
+  ja: ['polite', 'te-form', 'past', 'negative', 'desire', 'volitional', 'conditional', 'causative'],
+};
+
+/** How a tense is named on its card: "Present subjunctive", "Te-form". */
+export const tenseTitle = (tense: string): string => tense.charAt(0).toUpperCase() + tense.slice(1);
+
+export const tenseStepId = (language: Language, tense: string): string => `${TENSE_STEP_PREFIX}${language}-${tense.replace(/[^\p{L}\p{N}]+/gu, '-')}`;
+
+/** What a tense card asks on Anki on the computer, where there's no drill. */
+export const tenseSelfCheck = (tense: string): string => `Say three verbs from your deck in the ${tense}, each with a different person, then check them.`;
+
+// ==== The perfect, said whole ====
+
+/** The person a perfect or a progressive is asked with, and how its helping verb goes with that person. */
+const COMPOUND: Partial<Record<Language, { perfect?: { person: string; aux: (v: CompoundVerb) => string }; progressive?: { person: string; aux: (v: CompoundVerb) => string } }>> = {
+  es: { perfect: { person: 'yo', aux: (v) => (v.reflexive ? 'me he' : 'he') }, progressive: { person: 'yo', aux: (v) => (v.reflexive ? 'me estoy' : 'estoy') } },
+  fr: { perfect: { person: 'il', aux: (v) => (v.reflexive ? "il s'est" : v.withBe ? 'il est' : 'il a') } },
+  de: { perfect: { person: 'ich', aux: (v) => `ich ${v.withBe ? 'bin' : 'habe'}${v.reflexive ? ' mich' : ''}` } },
+  nb: { perfect: { person: 'jeg', aux: () => 'jeg har' } },
+};
+
+/** French verbs whose perfect is made with être (the ones the learner is likely to meet; a reflexive always is). */
+export const ETRE_VERBS: readonly string[] = ['aller', 'venir', 'arriver', 'partir', 'entrer', 'sortir', 'monter', 'descendre', 'naître', 'mourir', 'rester', 'tomber', 'retourner', 'rentrer', 'revenir', 'devenir', 'passer', 'parvenir', 'intervenir', 'survenir', 'redescendre', 'remonter', 'repartir', 'ressortir'];
+
+interface CompoundVerb { reflexive: boolean; withBe: boolean }
+
+/** Whether a verb's Entry is reflexive ("se lever", "sich erholen", "levantarse"). */
+export function isReflexive(language: Language, entry: string): boolean {
+  const e = entry.trim().toLowerCase();
+  if (language === 'fr') return /^(se |s'|s’)/.test(e);
+  if (language === 'de') return e.startsWith('sich ');
+  if (language === 'es') return /se$/.test(e.split(' ')[0]) && e.split(' ')[0].length > 3 && /(ar|er|ir)se$/.test(e.split(' ')[0]);
+  return false;
+}
+
+/** The verb an Entry is, without a reflexive pronoun: "se lever" is lever. */
+const bareVerb = (entry: string): string => entry.trim().toLowerCase().replace(/^(se |s'|s’|sich )/, '');
+
+// ==== Choosing the questions ====
+
+/** `items` in a random order (Fisher-Yates). */
+function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** A verb the learner knows, with its Forms lines. `auxiliary` is the note's Auxiliary field (German haben or sein). */
+export interface TenseVerb {
+  noteId: string;
+  entry: string;
+  meaning: string;
+  forms: readonly WordForm[];
+  auxiliary?: string;
+  /** The note, for its example sentence with the form taken out (`sentenceFor`). */
+  note?: Note;
+}
+
+export interface TenseQuestion {
+  noteId: string;
+  entry: string;
+  meaning: string;
+  /** The Forms line asked (`WordForm.key`), what the practice history is kept by. */
+  key: string;
+  tense: string;
+  /** Who it's said by ("yo", "ich"), or for Japanese which form ("polite · past" asks "past"). */
+  person: string;
+  /** Accepted answers, the first shown. A perfect's are the helping verb and the participle together ("he tenido"). */
+  answers: string[];
+  /** The verb's other forms with their names, so typing one is called wrong (never almost) and named ("tenía is imperfect · yo"). */
+  otherForms: { text: string; name: string }[];
+  irregular: boolean;
+  /** The note's example with the form taken out, when it has one that holds it. */
+  sentence?: FormPrompt['sentence'];
+}
+
+/** A verb's question for one of its lines in `tense`: a perfect or progressive is asked whole, with its helping verb. */
+function questionOf(language: Language, verb: TenseVerb, form: WordForm, tense: string): TenseQuestion | undefined {
+  const compound = tense === 'perfect' || tense === 'progressive' ? COMPOUND[language]?.[tense] : undefined;
+  const verbForms = verb.forms.filter((f) => !f.key.startsWith('field:'));
+  const otherForms = verbForms.filter((f) => f.key !== form.key).flatMap((f) => f.answers.map((text) => ({ text, name: f.key })));
+  const base = { noteId: verb.noteId, entry: verb.entry, meaning: verb.meaning, key: form.key, tense, otherForms, irregular: !!form.irregular };
+  if (!compound) {
+    // A line of its own person ("preterite · yo"); Greek's perfect and Japanese forms are lines like any other.
+    if (form.group !== tense) return undefined;
+    const sentence = verb.note ? sentenceFor(verb.note, form, [...verbForms]) : undefined;
+    return { ...base, person: form.label, answers: [...form.answers], ...(sentence ? { sentence } : {}) };
+  }
+  if (form.group !== tense) return undefined;
+  const v: CompoundVerb = {
+    reflexive: isReflexive(language, verb.entry),
+    withBe: language === 'de' ? /^sein$/i.test((verb.auxiliary ?? '').trim()) : language === 'fr' && ETRE_VERBS.includes(bareVerb(verb.entry)),
+  };
+  const aux = compound.aux(v);
+  // The fill may already write the pronoun onto a reflexive's participle ("levantándose"); it's kept as written.
+  return { ...base, person: compound.person, answers: form.answers.map((a) => `${aux} ${a}`) };
+}
+
+/** Every question a verb can be asked in `tense`. */
+export function verbQuestions(language: Language, verb: TenseVerb, tense: string): TenseQuestion[] {
+  return verb.forms.map((f) => questionOf(language, verb, f, tense)).filter((q): q is TenseQuestion => !!q);
+}
+
+/**
+ * The questions a tense card asks: `count` of them, each from a different verb where there are enough, and the forms
+ * missed lately (`weakForms` over each verb's own practice) before the rest. At least one is a regular form where any
+ * verb has one in the tense, so the card asks the pattern as well as the exceptions. Fewer when the learner knows fewer
+ * verbs with the tense filled in.
+ */
+export function tenseQuestions(
+  language: Language,
+  tense: string,
+  verbs: readonly TenseVerb[],
+  history: readonly PracticeRecord[],
+  dayStartsAtHour: number,
+  random: () => number = Math.random,
+  count = TENSE_QUESTIONS,
+): TenseQuestion[] {
+  const byNote = new Map<string, PracticeRecord[]>();
+  for (const r of history) byNote.set(r.noteId, [...(byNote.get(r.noteId) ?? []), r]);
+  const pool = shuffled(verbs.flatMap((v) => {
+    const owed = weakForms(byNote.get(v.noteId) ?? [], dayStartsAtHour);
+    return shuffled(verbQuestions(language, v, tense), random).map((q) => ({ q, owed: owed.get(q.key) ?? 0 }));
+  }), random).sort((a, b) => b.owed - a.owed);
+
+  const chosen: TenseQuestion[] = [];
+  const take = (pick: (q: TenseQuestion) => boolean) => {
+    const used = new Set(chosen.map((q) => q.noteId));
+    const fresh = pool.find(({ q }) => pick(q) && !used.has(q.noteId) && !chosen.includes(q))
+      ?? pool.find(({ q }) => pick(q) && !chosen.some((c) => c.noteId === q.noteId && c.key === q.key));
+    if (fresh) chosen.push(fresh.q);
+    return !!fresh;
+  };
+  while (chosen.length < count && take(() => true));
+  // One regular form, where the tense has any: it replaces the last irregular one chosen.
+  if (chosen.length && chosen.every((q) => q.irregular)) {
+    const regular = pool.find(({ q }) => !q.irregular && !chosen.some((c) => c.noteId === q.noteId && c.key === q.key));
+    if (regular) chosen[chosen.length - 1] = regular.q;
+  }
+  return shuffled(chosen, random);
+}
+
+// ==== Answering ====
+
+/** What a typed answer is: right, almost (only an accent or a mark differs), or wrong. */
+export const checkTense = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'>): Verdict => checkAnswer(typed, q.answers, q.otherForms.map((o) => o.text));
+
+/** Which of the verb's other forms a wrong answer was ("imperfect · yo"), or undefined. */
+export const tenseGiven = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'>): string | undefined => formGiven(typed, q);
+
+/**
+ * The rating to outline once a tense card's questions are answered: all right is Good, an accent slip or one miss Hard,
+ * more Again (a single question missed is Again). Only a suggestion: the learner taps the rating.
+ */
+export function tenseRating(verdicts: readonly Verdict[], hardShown = true): 1 | 2 | 3 {
+  const wrong = verdicts.filter((v) => v === 'wrong').length;
+  if (wrong) return wrong === 1 && verdicts.length > 1 && hardShown ? 2 : 1;
+  return verdicts.includes('almost') && hardShown ? 2 : 3;
+}
+
+/** A question's practice record: "almost" counts as right, as everywhere forms are practiced. */
+export const tenseRecord = (q: TenseQuestion, verdict: Verdict, given: string, at: Date): PracticeRecord =>
+  ({ noteId: q.noteId, key: q.key, correct: verdict !== 'wrong', practicedAt: at.toISOString(), given });
+
+/** The groups a language's Forms lines have, in the order the lines come (for checking a ladder against them). */
+export const formGroups = (language: Language): string[] => [...new Set((FORM_LABELS[language] ?? []).map(groupOf))];
+
+// ==== The learner's verbs ====
+
+/** Verbs a tense card needs before it starts, and the fewest it keeps running with (as a frames card's words do). */
+export const TENSE_MIN_VERBS = 3;
+export const TENSE_KEEP_VERBS = 2;
+
+type KnownCard = { noteId: string; sched: Pick<Card['sched'], 'state' | 'scheduledDays'>; retired?: boolean };
+
+/**
+ * The verbs a tense card asks in `deck`: notes the learner knows (a card settled, as `knownHeadwords` counts), skill
+ * cards left out, whose Forms field has lines a tense card can ask.
+ */
+export function tenseVerbs(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): TenseVerb[] {
+  const settled = new Set<string>();
+  for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
+  const out: TenseVerb[] = [];
+  for (const n of notes) {
+    if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;
+    const verb = tenseVerbOf(n);
+    if (verb) out.push(verb);
+  }
+  return out;
+}
+
+/** A note as a verb a tense or verb card asks: undefined for a skill card or a note with no Forms lines a card can ask. */
+export function tenseVerbOf(n: Note): TenseVerb | undefined {
+  if (n.tags.includes(SKILL_TAG) || !n.fields.Forms) return undefined;
+  const forms = formsOf(n).forms.filter((f) => !f.key.startsWith('field:') && f.group);
+  const entry = headword(n);
+  if (!forms.length || !entry) return undefined;
+  const auxiliary = htmlToText(n.fields.Auxiliary ?? '').trim();
+  return { noteId: n.id, entry, meaning: htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim(), forms, note: n, ...(auxiliary ? { auxiliary } : {}) };
+}
+
+/** How many of `verbs` a tense card can ask in `tense`. */
+export const tenseVerbCount = (language: Language, tense: string, verbs: readonly TenseVerb[]): number =>
+  verbs.filter((v) => verbQuestions(language, v, tense).length > 0).length;
+
+/** What a tense card waits for, said for a person ("2 more verbs"), or undefined when it has enough. `running`: released already. */
+export function tenseMissing(language: Language, tense: string, verbs: readonly TenseVerb[], running: boolean): string | undefined {
+  const have = tenseVerbCount(language, tense, verbs);
+  if (have >= (running ? TENSE_KEEP_VERBS : TENSE_MIN_VERBS)) return undefined;
+  const more = TENSE_MIN_VERBS - have;
+  return `${more} more ${more === 1 ? 'verb' : 'verbs'} with the ${tense} filled in`;
+}

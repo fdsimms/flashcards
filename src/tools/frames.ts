@@ -254,13 +254,13 @@ const persons = (groups: readonly string[], who: readonly string[]): string[] =>
  */
 export const FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
   ja: JAPANESE_FORM_LABELS,
-  es: [...persons(['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'], ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos']), PERFECT_FORM, 'progressive · gerund'],
-  pl: [...persons(['present'], ['ja', 'ty', 'on', 'my', 'wy', 'oni']), ...persons(['past'], ['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one'])],
-  ru: [...persons(['present'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), ...persons(['past'], ['он', 'она', 'оно', 'они']), ...persons(['future'], ['я', 'ты', 'он', 'мы', 'вы', 'они'])],
-  de: [...persons(['present', 'past', 'subjunctive II'], ['ich', 'du', 'er', 'wir', 'ihr', 'sie']), PERFECT_FORM],
+  es: [...persons(['present', 'preterite', 'imperfect', 'future', 'conditional', 'present subjunctive'], ['yo', 'tú', 'él', 'nosotros', 'vosotros', 'ellos']), PERFECT_FORM, 'progressive · gerund', 'imperative · tú'],
+  pl: [...persons(['present'], ['ja', 'ty', 'on', 'my', 'wy', 'oni']), ...persons(['past'], ['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one']), 'imperative · ty'],
+  ru: [...persons(['present'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), ...persons(['past'], ['он', 'она', 'оно', 'они']), ...persons(['future'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), 'imperative · ты'],
+  de: [...persons(['present', 'past', 'subjunctive II'], ['ich', 'du', 'er', 'wir', 'ihr', 'sie']), PERFECT_FORM, 'imperative · du'],
   el: persons(['present', 'past', 'future', 'subjunctive', 'perfect', 'pluperfect'], ['εγώ', 'εσύ', 'αυτός', 'εμείς', 'εσείς', 'αυτοί']),
-  fr: [...persons(['present', 'imperfect', 'future', 'conditional', 'subjunctive'], ['je', 'tu', 'il', 'nous', 'vous', 'ils']), PERFECT_FORM],
-  nb: ['present · jeg', 'past · jeg', PERFECT_FORM],
+  fr: [...persons(['present', 'imperfect', 'future', 'conditional', 'subjunctive'], ['je', 'tu', 'il', 'nous', 'vous', 'ils']), PERFECT_FORM, 'imperative · tu'],
+  nb: ['present · jeg', 'past · jeg', PERFECT_FORM, 'imperative · du'],
 };
 
 /**

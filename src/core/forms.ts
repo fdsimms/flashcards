@@ -35,6 +35,11 @@ export interface WordForm {
   label: string;
   /** Accepted answers. The first is the one shown when the answer is revealed. */
   answers: string[];
+  /**
+   * The form can't be made from the verb's infinitive the way most verbs like it make theirs (tuve, ging), marked in the
+   * Forms field as `<span class="irregular">` by the MCP (server/mcp/franki_mcp/irregular.py). Verb cards ask these.
+   */
+  irregular?: boolean;
 }
 
 export interface NoteForms {
@@ -172,8 +177,12 @@ export function headword(note: Note): string {
   return htmlToText(withoutTts(raw ?? '')).replace(/\s+/g, ' ').trim();
 }
 
+/** Stands in for the irregular mark through htmlToText, which would drop the tag: a private-use character no field holds. */
+const IRREGULAR = '\uE000';
+const IRREGULAR_MARK = /<span\s+class=["']irregular["']\s*>/gi;
+
 function lines(field: string | undefined): string[] {
-  return htmlToText(field ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  return htmlToText((field ?? '').replace(IRREGULAR_MARK, IRREGULAR)).split('\n').map((l) => l.trim()).filter(Boolean);
 }
 
 function answersOf(text: string): string[] {
@@ -208,7 +217,9 @@ export function formsOf(note: Note): NoteForms {
     forms.push(f);
   };
 
-  for (const line of lines(note.fields.Forms)) {
+  for (const marked of lines(note.fields.Forms)) {
+    const irregular = marked.includes(IRREGULAR);
+    const line = irregular ? marked.split(IRREGULAR).join('') : marked;
     const colon = line.indexOf(':');
     const left = colon > 0 ? line.slice(0, colon).trim() : '';
     const answers = colon > 0 ? answersOf(line.slice(colon + 1)) : [];
@@ -217,7 +228,7 @@ export function formsOf(note: Note): NoteForms {
     const group = dot >= 0 ? left.slice(0, dot).trim() : '';
     const label = dot >= 0 ? left.slice(dot + 1).trim() : left;
     if (!label) { unreadable.push(line); continue; }
-    add({ key: group ? `${group} · ${label}` : label, group, label, answers });
+    add({ key: group ? `${group} · ${label}` : label, group, label, answers, ...(irregular ? { irregular } : {}) });
   }
 
   if (!isOmnilanguage(note)) return { forms, unreadable };

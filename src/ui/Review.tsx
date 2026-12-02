@@ -91,7 +91,11 @@ import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillCapped, drillOfTags, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type FramesStep, type GrammarStep, type TenseStep } from '../tools/skills';
+import type { PracticeRecord } from '../core/forms';
+import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../tools/tenseCards';
+import { useVerbCards } from './useVerbCards';
+import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep } from '../tools/verbCards';
 import { pointSentences } from '../tools/grammarCards';
 import { isSettled } from '../core/progress';
 import { cardAnswers } from '../core/grammarDrills';
@@ -215,7 +219,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   undoChange: (change: RecordedChange) => Promise<boolean>;
   /** Puts a change made from the menu (Mark note, Reposition) on the app's Undo too (useUndo.ts). */
   recordChange: (change: RecordedChange) => void;
-  /** Opens a forms drill (src/ui/FormsDrill.tsx) over this screen. */
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
   onPracticeMisses?: (request: PracticeRequest) => void;
   /** Replaces this screen with the next deck in the list that has cards to study; absent when there is none. */
@@ -482,7 +485,33 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const liveLeech = useMemo(() => !!note && isLiveLeech(note, cards?.filter((c) => c.noteId === note.id) ?? []), [note, cards]);
   // A skill card's drill (SkillDrill.tsx): its questions run in the card, then it's rated like any card.
   // A dates drill asks only about the months and days whose words the deck knows, settled cards (src/tools/skillWords.ts).
+  // Verb cards made, released a couple a day, and set aside once learned (verbCards.ts): a card it adds joins the session.
+  const verbCardsAuto = useVerbCards(repo, cards, notes, H, useCallback((saved: Card[], savedNotes: Note[]) => {
+    if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
+    const byId = new Map(saved.map((cd) => [cd.id, cd]));
+    setCards((prev) => prev && [...prev.map((cd) => byId.get(cd.id) ?? cd), ...saved.filter((cd) => !prev.some((p) => p.id === cd.id))]);
+  }, []));
+  // A tense card's typed answer, kept in the forms practice history as Forms practice keeps one, so missed forms come back first.
+  const keepPractice = useCallback((record: PracticeRecord) => {
+    forms.practiced(record);
+    repo.addPractice(record).catch((e) => Alert.alert("Couldn't save this answer", failureText(e, { next: 'Your rating for the card still counts. Forms practice won\'t know about this answer.' })));
+  }, [repo, forms.practiced]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Whether a verb missed on an irregular form gets a verb card of its own in `deck`: it adds them on its own, and the verb has none yet.
+  const newVerbCard = (deck: string) => {
+    if (!verbCardsAuto(deck)) return () => false;
+    const have = new Set([...notes.values()].flatMap((n) => { const v = verbCardOf(n.tags); return v && isInDeck(n.deck, deck) ? [v.verbNoteId] : []; }));
+    return (verbNoteId: string) => !have.has(verbNoteId);
+  };
   const drill = useMemo((): Drill | undefined => {
+    // A verb card asks its verb's irregular forms in the tenses its language's tense cards have reached; with none to ask (the verb's Forms emptied since) it shows as a plain card.
+    const verbCard = note ? verbCardOf(note.tags) : undefined;
+    if (verbCard) {
+      const verbNote = notes.get(verbCard.verbNoteId);
+      const verb = verbNote && tenseVerbOf(verbNote);
+      if (!cards || !verb) return undefined;
+      const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck)));
+      return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice } : undefined;
+    }
     const found = note ? drillOfTags(note.tags) : undefined;
     // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with too few to draw a round from (a deck edited since it was released) shows as a plain card, not a drill that repeats a word.
     if (found?.step.group === 'frames') {
@@ -497,10 +526,16 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
       return pointSentences(found.language, (found.step as GrammarStep).point, fillers).have >= KEEP_FILLERS ? { ...found, fillers, later: isSettled(current), lesson: current.sched.state === 0 } : undefined;
     }
+    // A tense card asks the learner's verbs, missed forms first; with too few (a deck edited since it was released) it shows as a plain card.
+    if (found?.step.group === 'tenses') {
+      if (!cards) return undefined;
+      const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
+      return tenseVerbCount(found.language, (found.step as TenseStep).tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck)) } : undefined;
+    }
     if (!found || found.step.group !== 'dates' || !cards) return found;
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
-  }, [note, notes, cards, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto]); // eslint-disable-line react-hooks/exhaustive-deps
   const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
