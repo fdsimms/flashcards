@@ -6,6 +6,7 @@ import type { DeckRow } from '../core/deckTree';
 import { backupReminderPlan, oldestAdded } from '../db/backup';
 import { noteAddedAt } from '../core/cram';
 import type { AppRepo } from './AppContext';
+import { landInstantly } from '../core/linkLanding';
 
 /**
  * The backup reminder's phone side (src/db/backup.ts, `backupReminderPlan`, has the rules): the
@@ -92,6 +93,7 @@ export function useBackupReminder(repo: AppRepo | undefined, decks: DeckRow[], d
     const id = `${tap.notification.request.identifier}@${tap.notification.date}`;
     if (opened.current === id) return;
     opened.current = id;
-    router.push(ROUTE);
+    // Without sliding, like a link from outside, so the screen it was left on isn't seen first.
+    void landInstantly(() => router.push(ROUTE));
   }, [repo, tap]); // eslint-disable-line react-hooks/exhaustive-deps
 }
