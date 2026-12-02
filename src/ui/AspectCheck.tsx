@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { ASPECT_MISS_RATING, aspectVerdict, type Aspect } from '../core/aspectCheck';
 import { haptic } from './haptics';
 import { answerLook, Tappable } from './kit';
-import { MIN_TAP, aspectColor, hairline, space, type, useTheme } from './theme';
+import { MIN_TAP, aspectColor, hairline, radius, space, type, useTheme } from './theme';
 
 /**
  * Review's aspect check (src/core/aspectCheck.ts): the question and its two buttons in their own band
@@ -39,19 +39,28 @@ const CHOICES: { value: Aspect; label: string }[] = [
 ];
 
 /**
- * The question and its buttons, as a band for the foot of the card (Review puts it under the card's
- * scroll area). A right pick turns its button green; a wrong one turns red and the
+ * The question and its buttons. Before the answer is shown it is a band along the foot of the card
+ * (`inline` false; Review puts it under the card's scroll area, so the short front never scrolls it
+ * away). Once the answer is shown the back can be as tall as the card, and a pinned band would sit
+ * over its grammar notes, so it moves to the end of the scrolling back (`inline`), with the result.
+ * A right pick turns its button green; a wrong one turns red and the
  * right one is outlined green, so no line of text is needed (VoiceOver gets it as the button's label).
- * Once the answer is shown it stays on the front with the result, and is left out if nothing was picked.
+ * Left out once the answer is shown if nothing was picked.
  */
-export function AspectQuestion({ check, revealed }: { check: ReturnType<typeof useAspectCheck>; revealed: boolean }) {
+export function AspectQuestion({ check, revealed, inline = false }: { check: ReturnType<typeof useAspectCheck>; revealed: boolean; inline?: boolean }) {
   const c = useTheme();
   const { aspect, pick, verdict, setBandHeight } = check;
-  const shown = !!aspect && !(revealed && !pick);
-  useEffect(() => { if (!shown) setBandHeight(0); }, [shown, setBandHeight]);
+  const shown = !!aspect && !(revealed && !pick) && revealed === inline;
+  // Only the band reports a height (the Play button lifts clear of it); the inline copy must not reset it.
+  useEffect(() => { if (!inline && !shown) setBandHeight(0); }, [inline, shown, setBandHeight]);
   if (!shown) return null;
   return (
-    <View onLayout={(e) => setBandHeight(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: space.s, alignSelf: 'stretch', padding: space.m, borderTopWidth: hairline, borderTopColor: c.border, backgroundColor: c.fill }}>
+    <View
+      onLayout={inline ? undefined : (e) => setBandHeight(Math.ceil(e.nativeEvent.layout.height))}
+      style={inline
+        ? { gap: space.s, alignSelf: 'stretch', padding: space.m, borderRadius: radius.m, backgroundColor: c.fill }
+        : { gap: space.s, alignSelf: 'stretch', padding: space.m, borderTopWidth: hairline, borderTopColor: c.border, backgroundColor: c.fill }}
+    >
       <Text style={{ ...type.footnote, fontWeight: '600', color: c.accentInk, textAlign: 'center' }}>Imperfective or perfective?</Text>
       <View style={{ flexDirection: 'row', gap: space.s }}>
         {CHOICES.map((o) => {
