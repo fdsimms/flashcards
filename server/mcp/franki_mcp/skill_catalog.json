@@ -109,6 +109,17 @@
   "articles-de-weak",
   "articles-de-mixed",
   "articles-de-strong",
+  "articles-pl-singular",
+  "articles-pl-plural",
+  "articles-ru-singular",
+  "articles-ru-plural",
+  "articles-el-singular",
+  "articles-el-plural",
+  "articles-nb-indefinite",
+  "articles-nb-definite",
+  "articles-ja-negative",
+  "articles-ja-polite",
+  "articles-ja-linking",
   "frames-th-go-to",
   "frames-th-where-is",
   "frames-th-do-you-have",
@@ -9650,10 +9661,10 @@
     },
     {
      "id": "articles",
-     "title": "Articles and endings",
+     "title": "Articles and adjectives",
      "notes": [
       {
-       "front": "<div><b>German · Articles and endings: The definite article</b></div><div>Say three nouns from your deck with der, die or das after mit, für and wegen, then check them.</div>",
+       "front": "<div><b>German · Articles and adjectives: The definite article</b></div><div>Say three nouns from your deck with der, die or das after mit, für and wegen, then check them.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -9663,7 +9674,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>German · Articles and endings: ein, kein and mein</b></div><div>Say three nouns from your deck with ein or kein after mit, für and wegen, then check them.</div>",
+       "front": "<div><b>German · Articles and adjectives: ein, kein and mein</b></div><div>Say three nouns from your deck with ein or kein after mit, für and wegen, then check them.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -9673,7 +9684,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>German · Articles and endings: Adjectives after der</b></div><div>Say three nouns from your deck with der and an adjective after mit, für and wegen, then check them.</div>",
+       "front": "<div><b>German · Articles and adjectives: Adjectives after der</b></div><div>Say three nouns from your deck with der and an adjective after mit, für and wegen, then check them.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -9683,7 +9694,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>German · Articles and endings: Adjectives after ein</b></div><div>Say three nouns from your deck with ein and an adjective after mit, für and wegen, then check them.</div>",
+       "front": "<div><b>German · Articles and adjectives: Adjectives after ein</b></div><div>Say three nouns from your deck with ein and an adjective after mit, für and wegen, then check them.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -9693,7 +9704,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>German · Articles and endings: Adjectives with no article</b></div><div>Say three nouns from your deck with an adjective and no article after mit, für and wegen, then check them.</div>",
+       "front": "<div><b>German · Articles and adjectives: Adjectives with no article</b></div><div>Say three nouns from your deck with an adjective and no article after mit, für and wegen, then check them.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -12047,6 +12058,33 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "articles",
+     "title": "Articles and adjectives",
+     "notes": [
+      {
+       "front": "<div><b>Greek · Articles and adjectives: Adjectives with nouns</b></div><div>Say three nouns from your deck, each with an adjective after a preposition (για τον μεγάλο δρόμο), then check the endings.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-el-singular",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Articles and adjectives: Adjectives with nouns, plural</b></div><div>Say three nouns from your deck in the plural, each with an adjective after a preposition (για τους μεγάλους δρόμους), then check the endings.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-el-plural",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -13501,6 +13539,43 @@
        "tags": [
         "skill",
         "skill::drill::tense-ja-causative",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "articles",
+     "title": "Articles and adjectives",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Articles and adjectives: Adjectives: negative and past</b></div><div>Say three adjectives from your deck in the negative, the past and the past negative, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-ja-negative",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Articles and adjectives: Adjectives: polite</b></div><div>Say three adjectives from your deck in the polite past, negative and past negative, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-ja-polite",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Articles and adjectives: Adjectives: te-form and adverb</b></div><div>Say three adjectives from your deck in the te-form, as an adverb and in the conditional, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-ja-linking",
         "skill::lang::ja"
        ],
        "suspended": true
@@ -15597,6 +15672,33 @@
        "tags": [
         "skill",
         "skill::drill::tense-nb-imperative",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "articles",
+     "title": "Articles and adjectives",
+     "notes": [
+      {
+       "front": "<div><b>Norwegian · Articles and adjectives: Adjectives with en, ei and et</b></div><div>Say three nouns from your deck with en, ei or et and an adjective, and in the plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-nb-indefinite",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Articles and adjectives: Adjectives with the definite</b></div><div>Say three nouns from your deck as \"the big ...\", e.g. den store bilen, and in the plural, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-nb-definite",
         "skill::lang::nb"
        ],
        "suspended": true
@@ -18810,6 +18912,33 @@
       }
      ],
      "words": []
+    },
+    {
+     "id": "articles",
+     "title": "Articles and adjectives",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Articles and adjectives: Adjectives with nouns</b></div><div>Say three nouns from your deck, each with an adjective after a preposition (z nowym domem), then check the endings.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-pl-singular",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Articles and adjectives: Adjectives with nouns, plural</b></div><div>Say three nouns from your deck in the plural, each with an adjective after a preposition (z nowymi domami), then check the endings.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-pl-plural",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
     }
    ]
   },
@@ -21986,6 +22115,33 @@
        "tags": [
         "skill",
         "skill::drill::case-ru-nominative",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "articles",
+     "title": "Articles and adjectives",
+     "notes": [
+      {
+       "front": "<div><b>Russian · Articles and adjectives: Adjectives with nouns</b></div><div>Say three nouns from your deck, each with an adjective after a preposition (с новым домом), then check the endings.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-ru-singular",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Articles and adjectives: Adjectives with nouns, plural</b></div><div>Say three nouns from your deck in the plural, each with an adjective after a preposition (с новыми домами), then check the endings.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::articles-ru-plural",
         "skill::lang::ru"
        ],
        "suspended": true

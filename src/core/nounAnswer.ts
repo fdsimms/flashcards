@@ -76,6 +76,16 @@ export function isNoun(note: Note): boolean {
   return pos === 'noun' || (!pos && !!plain(note, 'Gender'));
 }
 
+/** Whether the note is an adjective: its PartOfSpeech says so, or it has none and is tagged as one (as the MCP's forms fill reads it). */
+export function isAdjective(note: Note): boolean {
+  const pos = plain(note, 'PartOfSpeech').toLowerCase();
+  return pos === 'adjective' || (!pos && note.tags.some((t) => t.toLowerCase() === 'adjective'));
+}
+
+/** Bokmål writes a feminine noun's definite two ways (boka, boken): the Forms field has one, and either is right. */
+export const feminineDefinites = (d: string): string[] =>
+  [...new Set([d, d.endsWith('en') ? `${d.slice(0, -2)}a` : d.endsWith('a') ? `${d.slice(0, -1)}en` : d])];
+
 /** What the meaning → word card asks of this noun, or undefined: not a noun, or a language that asks nothing more. `lang` is the two-letter code. */
 export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
   if (!isNoun(note)) return undefined;
@@ -117,10 +127,7 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
     }
   } else if (lang === 'nb' && !pluralOnly) {
     const definite = caseForm(note, ['definite', 'definite singular'], 'definite · singular');
-    // Bokmål writes a feminine's definite two ways (boka, boken): the Forms field has one, and either is right.
-    const both = gender === 'f'
-      ? definite.flatMap((d) => [d, d.endsWith('en') ? `${d.slice(0, -2)}a` : d.endsWith('a') ? `${d.slice(0, -1)}en` : d])
-      : definite;
+    const both = gender === 'f' ? definite.flatMap(feminineDefinites) : definite;
     if (definite.length) extras.push({ label: 'definite', answers: [...new Set(both)] });
     const written = spellings(plain(note, 'Plural'));
     const plural = written.length ? written : caseForm(note, ['plural', 'indefinite plural'], 'indefinite · plural');

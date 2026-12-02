@@ -25,7 +25,7 @@ import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, 
 import { SLOT_MARK } from './userFrames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointFrames, pointMissing } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
-import { ARTICLE_RUNGS, ARTICLE_SELF_CHECK, ARTICLE_TITLES, articleMissing, germanNouns, qualityWords, type ArticleRung } from './german/declension';
+import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
 import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastSet, contrastTitle, drawSentence, showSentence, type ContrastQuestion } from './contrasts';
 
@@ -176,20 +176,25 @@ export const CASE_STEPS: CaseStep[] = (Object.entries(CASE_LADDERS) as [Language
 })));
 
 /**
- * One rung of German's article and adjective drill (german/declension.ts): a preposition and a phrase of the learner's
- * own nouns (and adjectives), typed in the case the preposition takes. Each once the one before has settled.
+ * One card of a language's articles and adjectives (adjectiveDrills.ts): German's articles and endings, a phrase of an
+ * adjective and a noun after a preposition in Polish, Russian and Greek, Norwegian's en/et and definite, and a Japanese
+ * adjective's own forms, all typed. Each once the one before it in its language has settled.
  */
-export interface ArticleStep extends DrillStep { group: 'articles'; language: Language; rung: ArticleRung }
-export const ARTICLE_STEP_PREFIX = 'articles-de-';
-export const ARTICLE_STEPS: ArticleStep[] = ARTICLE_RUNGS.map((rung, i): ArticleStep => ({
-  id: `${ARTICLE_STEP_PREFIX}${rung}`,
-  group: 'articles',
-  language: 'de',
-  rung,
-  title: ARTICLE_TITLES[rung],
-  ...(i ? { after: `${ARTICLE_STEP_PREFIX}${ARTICLE_RUNGS[i - 1]}` } : {}),
-  selfCheck: ARTICLE_SELF_CHECK[rung],
-}));
+export interface ArticleStep extends DrillStep { group: 'articles'; language: Language; rung: string }
+export const ARTICLE_STEP_PREFIX = 'articles-';
+const articleStepId = (language: Language, rung: string): string => `${ARTICLE_STEP_PREFIX}${language}-${rung}`;
+export const ARTICLE_STEPS: ArticleStep[] = ADJECTIVE_RUNGS.map((r, i): ArticleStep => {
+  const before = ADJECTIVE_RUNGS[i - 1];
+  return {
+    id: articleStepId(r.language, r.rung),
+    group: 'articles',
+    language: r.language,
+    rung: r.rung,
+    title: r.title,
+    ...(before?.language === r.language ? { after: articleStepId(before.language, before.rung) } : {}),
+    selfCheck: r.selfCheck,
+  };
+});
 
 /** A step whose drill asks typed forms of the learner's words, a tense's or a case's. */
 export const isFormStep = (step: DrillStep): step is TenseStep | CaseStep => step.group === 'tenses' || step.group === 'declension';
@@ -230,7 +235,7 @@ onFramesChanged(() => {
 /** Whether `step` is asked in `language`: every step is, but one of a language's own (a Which word fits set, a tense) only in its own. */
 export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'articles' && !isFormStep(step)) || (step as ContrastStep | FramesStep | GrammarStep | TenseStep | CaseStep | ArticleStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and endings' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -683,7 +688,9 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   const caseSteps = CASE_STEPS.filter((s) => s.language === language);
   if (caseSteps.length) out.push({ id: 'declension', title: GROUP_TITLES.declension, detail: `${caseSteps.length} cards, one per case, each asking ${TENSE_QUESTIONS} forms of nouns you know, typed`, count: caseSteps.length });
   const rungs = ARTICLE_STEPS.filter((s) => s.language === language);
-  if (rungs.length) out.push({ id: 'articles', title: GROUP_TITLES.articles, detail: `${rungs.length} cards: ${steps(rungs)}, each asking ${TENSE_QUESTIONS} phrases with your own nouns, typed`, count: rungs.length });
+  // A Japanese card asks an adjective's own forms, not a phrase.
+  const what = language === 'ja' ? 'forms of your own adjectives' : 'phrases with your own nouns';
+  if (rungs.length) out.push({ id: 'articles', title: GROUP_TITLES.articles, detail: `${rungs.length} cards: ${steps(rungs)}, each asking ${TENSE_QUESTIONS} ${what}, typed`, count: rungs.length });
   const points = GRAMMAR_STEPS.filter((s) => s.language === language);
   if (points.length) out.push({ id: 'grammar', title: GROUP_TITLES.grammar, detail: `${points.length} ${points.length === 1 ? 'card' : 'cards'}, one per grammar point: a lesson, then short sentences said with words from your deck`, count: points.length });
   for (const theme of FRAME_THEMES) {
@@ -1440,9 +1447,9 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
       continue;
     }
     if (drill.step.group === 'articles') {
-      // An article card waits for nouns with their cases filled in, and an adjective rung for adjectives too.
+      // An article or adjective card waits for nouns with their forms filled in, and for adjectives.
       const deck = skillLanguageDeck(n.deck);
-      const missing = articleMissing((drill.step as ArticleStep).rung, germanNouns(verbs(deck)), qualityWords(fillers(deck)), c.suspended === false);
+      const missing = adjectiveMissing(drill.language, (drill.step as ArticleStep).rung, verbs(deck), fillers(deck), c.suspended === false);
       if (missing) out.set(c.id, [missing]);
       continue;
     }

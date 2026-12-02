@@ -137,12 +137,13 @@ describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'grammar', 'frames-grammar']);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'frames-grammar']);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
     expect(skillGroups('de').find((g) => g.id === 'articles')?.count).toBe(5);
-    expect(skillGroups('pl').some((g) => g.id === 'articles')).toBe(false);
+    // Polish, Russian, Greek and Norwegian have two cards of adjectives with nouns, Japanese three of an adjective's forms.
+    expect(['pl', 'ru', 'el', 'nb', 'ja'].map((l) => skillGroups(l as Language).find((g) => g.id === 'articles')?.count)).toEqual([2, 2, 2, 2, 3]);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
   });

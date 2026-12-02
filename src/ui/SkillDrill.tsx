@@ -26,11 +26,11 @@ import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/
 import { contrastSet, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundScore } from './RoundScore';
-import { articleQuestions, germanNouns, qualityWords } from '../tools/german/declension';
+import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 
-/** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or German's articles and endings. */
+/** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles';
 import type { PracticeRecord, Verdict } from '../core/forms';
 
@@ -118,9 +118,9 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     // A case card's and a noun card's are the same, of nouns by case.
     const questions = isFormStep(drill.step)
       ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
-      // German's articles and endings: phrases of the learner's nouns (and adjectives) after a preposition.
+      // Articles and adjectives: phrases of the learner's nouns and adjectives (after a preposition), or a Japanese adjective's forms.
       : drill.step.group === 'articles'
-      ? articleQuestions((drill.step as ArticleStep).rung, germanNouns(drill.verbs ?? []), qualityWords(drill.fillers ?? [])).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       : drill.step.group === 'verbs' || drill.step.group === 'nouns'
       ? (drill.verbs?.[0] ? verbCardQuestions(drill.language, drill.verbs[0], drill.tenses ?? [], drill.practice ?? [], dayStartsAtHour) : []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       : drawRound(drill.step, Math.random, drill.language, { months: drill.months, days: drill.days }, drillSeenFor(drill.language, drill.step.id), drillMissedMonths(drill.language, drill.step.id), drill.fillers, drill.later);
