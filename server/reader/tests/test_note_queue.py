@@ -417,6 +417,54 @@ def test_a_missing_field_fails_the_word() -> None:
     assert check(filled("ricane", meaning=""), {"ricane": "sniggers"}, "fr") is not None
 
 
+GREEK = {
+    "context": "Ο δάσκαλος <b>φωνάζει</b>.",
+    "romanization": "O dáskalos fonázei.",
+    "transliteration": "fonázo",
+}
+
+
+def test_a_word_queued_in_an_inflected_form_gets_the_dictionary_forms_meaning() -> None:
+    # Add to deck in a text sends the word as it stands in the line with its gloss there.
+    asked = {"φωνάζει": "shouts", "byt": "to exist", "ricane": "sniggers"}
+
+    def meaning(raw: dict[str, Any], language: Any) -> str:
+        got = check(raw, asked, language)
+        assert got is not None
+        return got[1]["Meaning"]
+
+    form = filled("φωνάζει", spelling="φωνάζω", meaning="to shout", **GREEK)
+    assert meaning(form, "el") == "to shout"
+    # With no meaning of Claude's, the one it came with is still better than none.
+    assert meaning({**form, "meaning": ""}, "el") == "shouts"
+    # A word typed the way it sounds was typed with the meaning the owner meant.
+    typed = filled(
+        "byt",
+        spelling="быть",
+        meaning="to be",
+        context="Я хочу <b>быть</b> дома.",
+        romanization="Ya khochu byt' doma.",
+        transliteration="byt'",
+    )
+    assert meaning(typed, "ru") == "to exist"
+    # And a word queued as its own dictionary form keeps the owner's meaning.
+    assert meaning(filled("ricane"), "fr") == "sniggers"
+    message = request_message("el", [("φωνάζει", "shouts")])
+    assert "unless the entry is a form of the spelling" in message
+
+
+def test_a_queued_form_is_saved_with_the_dictionary_forms_meaning() -> None:
+    conn = store.connect(":memory:")
+    store.add_queued(conn, "el", "Languages::Ελληνικά", [("φωνάζει", "shouts")], NOW)
+
+    def answer(language: Any, asked: list[tuple[str, str]]) -> list[dict[str, Any]]:
+        return [filled(e, spelling="φωνάζω", meaning="to shout", **GREEK) for e, _ in asked]
+
+    assert run(conn, Writer(answer)) == 1
+    (note,) = store.queued_notes(conn)
+    assert (note.spelling, note.fields["Meaning"]) == ("φωνάζω", "to shout")
+
+
 def test_romanized_languages_need_both_romanizations() -> None:
     asked = {"ขอบคุณ": ""}
     thai = filled("ขอบคุณ", romanization="khàawp-khun mâak", transliteration="khàawp-khun")
