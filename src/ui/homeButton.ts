@@ -20,6 +20,7 @@ export const SHEET_ROUTES: readonly string[] = [
   'fsrs-result',
   'offline',
   'ipa',
+  'norwegian-tones',
   'now-playing',
   'up-next',
 ];

@@ -52,6 +52,8 @@ function RootStack() {
       {/* The header's Offline button opens what's waiting for the connection as a short sheet. */}
       <Stack.Screen name="offline" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.5, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
       <Stack.Screen name="ipa" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
+      {/* A Norwegian card's tone chip opens what the two word tones are, with pairs to hear. */}
+      <Stack.Screen name="norwegian-tones" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
       {/* The tab bar's player opens Now Playing as a sheet, and its Up Next button the queue over it. */}
       <Stack.Screen name="now-playing" options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }} />
       <Stack.Screen name="up-next" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.65, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />

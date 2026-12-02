@@ -25,6 +25,7 @@ import { isNorwegian, toneChip, tonesOf } from '../../core/norwegianTones';
 import { wordToneShape } from '../../core/wordTone';
 import { useNorwegianTones } from '../norwegianTonesFile';
 import { hairline, lift, radius, smooth, space, type, useTheme } from '../theme';
+import { Icon, Tappable } from '../kit';
 
 /** A tapped word and where, with how its meaning is held back (`guess`, reader/guess.ts), none to show it at once. */
 export type Tapped = {
@@ -174,7 +175,13 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
                 ) : null}
                 {tapped.word.form && language ? <ReadFormChip name={tapped.word.form.name} onPress={() => setShowForm(true)} /> : null}
                 {tapped.word.translit ? <Text style={{ ...type.body, color: c.textSecondary }} selectable>{(language === 'ja' && accentDictionary && readingWithAccents(tapped.word.translit, accentsOf(accentDictionary, tapped.word.text, tapped.word.translit))) || tapped.word.translit}</Text> : null}
-                {tones.length ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{tones.length === 1 ? `${toneChip(tones)} · ${wordToneShape(tones[0])}` : toneChip(tones)}</Text> : null}
+                {tones.length ? (
+                  // The popup closes first: iOS won't open a sheet over it.
+                  <Tappable onPress={() => { onClose(); router.push('/norwegian-tones'); }} accessibilityRole="button" accessibilityHint="Explains the two Norwegian word tones, with words to hear." style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start' }}>
+                    <Text style={{ ...type.subhead, color: c.textSecondary }}>{tones.length === 1 ? `${toneChip(tones)} · ${wordToneShape(tones[0])}` : toneChip(tones)}</Text>
+                    <Icon name="info.circle" size={13} color={c.accent} />
+                  </Tappable>
+                ) : null}
                 {tapped.word.kanji?.length ? <ReadKanji kanji={tapped.word.kanji} /> : null}
                 <ReadFrequency word={tapped.word} />
                 {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(tapped.word) || (wordStatus(tapped.word) === COMMON_WORD_STATUS && wordFrequency(tapped.word)) ? null : (

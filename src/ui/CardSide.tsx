@@ -20,6 +20,7 @@ import { Ruby } from './Ruby';
 import type { FuriganaSetting, Run } from '../core/furigana';
 import { CardSentence } from './CardSentence';
 import { IpaPill } from './IpaPill';
+import { NorwegianToneChip } from './NorwegianToneChip';
 import { PitchReading } from './PitchReading';
 import { ipaLanguageFor } from '../tools/ipaGuide';
 import { TranslationRow } from './TranslationRow';
@@ -308,6 +309,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
             <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs + 2 }}>
               {(b.chips ?? []).map((chip) => {
                 const look = chipLook(c, b, chip);
+                if (b.toneChip && chip === b.toneChip) return <NorwegianToneChip key={chip} chip={chip} />;
                 return (
                   // Every chip has the same hairline edge, clear unless it marks something, so none is a different size.
                   <View key={chip} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: look.fill, borderWidth: hairline, borderColor: look.edge ?? 'transparent', borderStyle: look.edge ? 'dashed' : 'solid', borderRadius: radius.pill, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
