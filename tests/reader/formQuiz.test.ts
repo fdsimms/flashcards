@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReaderText, Word } from '../../src/reader/api';
-import { aroundWord, checkForm, formReason, isSlotWord, markDecider, slotView, slotWidth, slotWords } from '../../src/reader/formQuiz';
+import { aroundWord, checkForm, formParts, isSlotWord, markDecider, slotView, slotWidth, slotWords } from '../../src/reader/formQuiz';
 
 const word = (text: string, over: Partial<Word> = {}): Word => ({
   text, status: 'known', gloss: null, stretch: false, deck: true, grammar: null, ...over,
@@ -99,16 +99,17 @@ describe('checkForm', () => {
   });
 });
 
-describe('formReason', () => {
+describe('formParts', () => {
   it('names the form, and the word that goes with it when there is one', () => {
-    expect(formReason(mice)).toBe('Genitive case.');
-    expect(formReason({ form: { id: 'prep', name: 'prepositional case', helper: 'в', phrase: 'in hoods' } })).toBe(
-      'Prepositional case. в + prepositional: in hoods.',
-    );
+    expect(formParts(mice)).toEqual({ name: 'Genitive case', note: null });
+    expect(formParts({ form: { id: 'prep', name: 'prepositional case', helper: 'в', phrase: 'in hoods' } })).toEqual({
+      name: 'Prepositional case',
+      note: 'в + prepositional: in hoods',
+    });
   });
 
-  it('is empty for a word with no form', () => {
-    expect(formReason({ form: null })).toBe('');
+  it('is null for a word with no form', () => {
+    expect(formParts({ form: null })).toBeNull();
   });
 });
 

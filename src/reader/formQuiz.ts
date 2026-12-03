@@ -111,9 +111,11 @@ export function markDecider(before: string, after: string, deciding: string): { 
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Why the word has the form it has, shown once it's checked: the form, and the word of its line that goes with it. */
-export function formReason(word: Pick<Word, 'form'>): string {
-  if (!word.form) return '';
-  const note = helperNote(word.form);
-  return note ? `${capital(word.form.name)}. ${note}.` : `${capital(word.form.name)}.`;
+/**
+ * What the sheet says about the form once it's checked: its name ("Genitive case") and, when there is one,
+ * the word of its line that goes with it ("в + prepositional: in hoods"). Null for a word with no form.
+ */
+export function formParts(word: Pick<Word, 'form'>): { name: string; note: string | null } | null {
+  if (!word.form) return null;
+  return { name: capital(word.form.name), note: helperNote(word.form) };
 }
