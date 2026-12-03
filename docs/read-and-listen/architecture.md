@@ -2430,8 +2430,8 @@ next episode is the top of the shelf.
   not the Stories list). It costs no request to Claude. The series page shows it as the **Story so far**
   card (`StorySoFar`: the latest three, All episodes for the rest), open by itself after a week away.
   An episode opened by hand after `WELCOME_BACK_DAYS` (7, `welcomeBack.ts`) days without finishing
-  one opens on the **Welcome back** sheet (`WelcomeBack`: the recaps, who's who, Play episode N or
-  Skip recap) before it plays. Play all and a resumed text skip it. English only: a recap in the
+  one opens on the **Welcome back** sheet (`WelcomeBack`: the recaps, who's who, Go to episode N,
+  which only closes the sheet: nothing on it starts the audio) before it plays. Play all and a resumed text skip it. English only: a recap in the
   story's language for every episode would be a Claude call each. The threshold is not a setting.
 
 ## Topics

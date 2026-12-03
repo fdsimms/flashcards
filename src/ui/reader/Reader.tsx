@@ -728,7 +728,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         <WelcomeBack
           soFar={text.so_far}
           episode={text.episode}
-          onPlay={() => { setWelcomeOpen(false); const start = firstLine(text.lines); if (start !== null) playLine(start, true); }}
           onClose={() => setWelcomeOpen(false)}
         />
       ) : null}
