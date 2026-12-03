@@ -37,7 +37,10 @@ export function VolumeStrip({ volume, onQuiet, onClose }: { volume: number; onQu
         }}
       >
         <Icon name="speaker.wave.3.fill" size={20} color={c.warning} />
-        <Text accessibilityLabel={`${text}. This card's sound waits until you turn it down.`} style={{ ...type.subhead, fontWeight: '600', color: c.text, flex: 1, minWidth: 0 }}>{text}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text accessibilityLabel={`${text}. This card's sound waits until you turn it down or close this.`} style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{text}</Text>
+          <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ ...type.caption, color: c.textDim }}>Sound plays when you close this</Text>
+        </View>
         <Tappable
           onPress={() => { haptic.tap(); onQuiet(); }}
           accessibilityRole="button"
