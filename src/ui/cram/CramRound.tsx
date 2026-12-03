@@ -7,7 +7,7 @@ import { isOmnilanguage, renderCard } from '../../core/cards';
 import { cramLanguageOf, cramNotes, isLineRoundId, lastMissed, lineOfRoundId, practiceWords, withRound, type PracticeLine } from '../../core/cram';
 import { cardsByNote, lineWordIndex, standingOf, wordsOfLine } from '../../core/cramLines';
 import { isPhraseRoundId } from '../../core/cramPhrases';
-import { answerWord, currentWord, isRoundDone, roundRecord, startRound, wordsLeft, type RoundState } from '../../core/cramRound';
+import { answerWord, currentWord, isRoundDone, partialRecord, roundRecord, startRound, wordsLeft, type RoundState } from '../../core/cramRound';
 import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
 import { readerLanguageOf } from '../../core/leechHint';
@@ -131,11 +131,20 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   // A cram with no words has no round to do, and none is kept.
   const empty = !!round && round.noteIds.length === 0;
   const done = !!round && !empty && isRoundDone(round);
+  // Leaving partway keeps what was answered (`partialRecord`), so a few minutes still count; only a
+  // failed save holds the screen, to say so.
+  const leaving = useRef(false);
   usePreventRemove(!!round && !done && answered.current > 0, ({ repeat }) => {
-    Alert.alert('Stop practicing?', 'Your answers count only once you get through all of them.', [
-      { text: 'Keep going', style: 'cancel' },
-      { text: 'Stop', style: 'destructive', onPress: repeat },
-    ]);
+    const part = round && cram ? partialRecord(round, new Date()) : undefined;
+    if (!part || !cram || leaving.current) { repeat(); return; }
+    leaving.current = true;
+    saveCram(repo, withRound(cram, part)).then(repeat, (e) => {
+      leaving.current = false;
+      Alert.alert("Couldn't save your answers", failureText(e, { next: 'Stay and try again, or leave without them.' }), [
+        { text: 'Stay', style: 'cancel' },
+        { text: 'Leave', style: 'destructive', onPress: repeat },
+      ]);
+    });
   });
 
   // Kept once every word is got.

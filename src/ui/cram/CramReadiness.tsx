@@ -1,33 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { CramReadiness, PracticeLine } from '../../core/cram';
 import { withThaiLineHeight } from '../../core/script';
-import { Card, Meter } from '../kit';
+import { haptic } from '../haptics';
+import { Card, Meter, TextButton } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
 
 /** A line on the readiness card, with where it stands: ready, missed in the last round, or still to practice. */
 export interface LineStanding { line: PracticeLine; state: 'ready' | 'missed' | 'todo' }
 
 /**
- * Where the cram's practice stands, between its stage track and its Next card: a bar of the share that's
+ * Where the cram's practice stands, under its Next card: a bar of the share that's
  * ready (`practiceProgress`) and a legend with the rest (`cramReadiness`). By word: the words started but
- * still to practice and the ones never started. By line: the lines still to practice, then each line with
- * a dot for where it stands, so the page shows what the lesson needs said. Counts of none are left out of
+ * still to practice and the ones never started. By line: the lines still to practice, and Show the lines opens
+ * each line with a dot for where it stands, so the card stays short above the plan. Counts of none are left out of
  * the legend, so a cram with everything ready says only that.
  */
 export function CramReadinessCard({ readiness, lines = [] }: { readiness: CramReadiness; lines?: LineStanding[] }) {
   const c = useTheme();
+  const [open, setOpen] = useState(false);
   const { unit, total, solid, toPractice, unseen } = readiness;
   const byLine = unit === 'line';
   const parts = [
-    { key: 'solid', text: `${solid} ${byLine ? 'ready' : 'solid'}`, fill: c.good, ink: c.goodInk },
+    { key: 'solid', text: `${solid} ready`, fill: c.good, ink: c.goodInk },
     ...(toPractice ? [{ key: 'practice', text: `${toPractice} to practice`, fill: c.warning, ink: c.warningInk }] : []),
     ...(unseen ? [{ key: 'new', text: `${unseen} new to start`, fill: c.countNew, ink: c.countNew }] : []),
   ];
   const dot = (state: LineStanding['state']) => (state === 'ready' ? c.good : state === 'missed' ? c.danger : c.warning);
   return (
     <Card>
-      <Meter value={total ? solid / total : 0} color={c.good} label={`${solid} of ${total} ${byLine ? 'lines ready' : 'words solid'}`} />
+      <Meter value={total ? solid / total : 0} color={c.good} label={`${solid} of ${total} ${byLine ? 'lines' : 'words'} ready`} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs }}>
         {parts.map((p) => (
           <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -36,7 +38,15 @@ export function CramReadinessCard({ readiness, lines = [] }: { readiness: CramRe
           </View>
         ))}
       </View>
-      {lines.map(({ line, state }) => (
+      {lines.length ? (
+        <TextButton
+          chevron={open ? 'up' : 'down'}
+          label={open ? 'Hide the lines' : `Show the ${lines.length === 1 ? 'line' : `${lines.length} lines`}`}
+          onPress={() => { haptic.tap(); setOpen(!open); }}
+          style={{ alignSelf: 'flex-start' }}
+        />
+      ) : null}
+      {(open ? lines : []).map(({ line, state }) => (
         <View
           key={line.id}
           accessible

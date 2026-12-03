@@ -44,6 +44,11 @@ export interface CramRound {
   noteIds: string[];
   /** The notes missed at least once in the round. */
   missed: string[];
+  /**
+   * Stopped before the end (`partialRecord`): `noteIds` holds only what was answered. It counts toward
+   * ready like any round, but not as the day's practice done (`practicedOn`), so the Next card still asks.
+   */
+  partial?: boolean;
 }
 
 /** A line in the cram's language with its English. */
@@ -227,8 +232,22 @@ export function wordState(cram: Cram, noteId: string, isNew: boolean): WordState
   return isNew ? 'new' : 'none';
 }
 
-/** The notes missed in the last round, which the next round asks first. */
-export const lastMissed = (cram: Cram): Set<string> => new Set(cram.rounds.at(-1)?.missed ?? []);
+/** The notes missed when last asked, which the next round asks first: the last round, and for a round stopped partway the ones before it for what it never reached. */
+export function lastMissed(cram: Cram): Set<string> {
+  // Each item's latest showing: a round stopped partway speaks only for what it asked, and the rounds
+  // before it for the rest, back to the last whole one.
+  const out = new Set<string>();
+  const seen = new Set<string>();
+  for (const r of [...cram.rounds].reverse()) {
+    for (const id of r.noteIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (r.missed.includes(id)) out.add(id);
+    }
+    if (!r.partial) break;
+  }
+  return out;
+}
 
 /** The cram with a round added. */
 export const withRound = (cram: Cram, round: CramRound): Cram => ({ ...cram, rounds: [...cram.rounds, round] });
@@ -278,26 +297,39 @@ export function autoFinished(cram: Cram, noteIds: string[], now: Date, dayStarts
   return now >= at ? finished(cram, noteIds, cram.used ?? [], at) : undefined;
 }
 
-/** What a new cram may bring in from the last one (`carryOver`): words, or the lines not said there. */
-export interface CarryOver { from: Cram; noteIds: string[]; talks: CramTalk[]; phrases: CramPhrase[] }
+/** What a new cram may bring in from the last one (`carryOver`): words or the lines not said there, the phrases not used and the questions not asked. */
+export interface CarryOver { from: Cram; noteIds: string[]; talks: CramTalk[]; phrases: CramPhrase[]; questions: CramQuestion[] }
 
 /**
  * What a new cram may bring in from the cram finished most recently, unless it was already taken
  * into another. A cram practiced by its lines brings the lines not said there (`leftoverOf`) and no
  * words: the lines bring their own words, and a word added by hand that no line used isn't worth
- * another lesson by default. Any other cram brings its unused notes, leaving out notes deleted since.
+ * another lesson by default. Any other cram brings its unused notes, leaving out notes deleted since,
+ * and its phrases not used. Either brings its questions about the language not asked, unchecked.
  */
 export function carryOver(crams: Cram[], noteIds: Set<string>): CarryOver | undefined {
   const from = crams
     .filter((c) => c.finishedAt && !c.carriedTo)
     .sort((a, b) => (a.finishedAt! < b.finishedAt! ? 1 : -1))[0];
   if (!from) return undefined;
-  if (hasTalkLines(from)) {
-    const left = leftoverOf(from);
-    return left.talks.length || left.phrases.length ? { from, noteIds: [], ...left } : undefined;
-  }
-  const ids = from.unused?.filter((id) => noteIds.has(id)) ?? [];
-  return ids.length ? { from, noteIds: ids, talks: [], phrases: [] } : undefined;
+  const left = leftoverOf(from);
+  const ids = hasTalkLines(from) ? [] : from.unused?.filter((id) => noteIds.has(id)) ?? [];
+  const questions = (from.questions ?? []).filter((q) => !q.asked).map(({ asked: _, ...q }) => q);
+  return ids.length || left.talks.length || left.phrases.length || questions.length ? { from, noteIds: ids, ...left, questions } : undefined;
+}
+
+/** What "Start with" offers from the last cram: "3 lines and 1 question you didn't get to last time". */
+export function carriedText(carried: CarryOver): string {
+  const count = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+  const lines = hasTalkLines(carried.from) ? cramLines({ themes: carried.talks, phrases: carried.phrases }).length : 0;
+  const parts = [
+    ...count(lines, 'line', 'lines'),
+    ...count(carried.noteIds.length, 'word', 'words'),
+    ...(lines ? [] : count(carried.phrases.length, 'phrase', 'phrases')),
+    ...count(carried.questions.length, 'question', 'questions'),
+  ];
+  const listed = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `${listed} you didn't get to last time`;
 }
 
 /** The cram's language: the one picked for it, else the one most of its words are in. */
@@ -451,10 +483,10 @@ export function cramReadiness(cram: Cram, noteIds: string[], unseen: ReadonlySet
   return { unit: 'word', total: noteIds.length, solid: solid.length, toPractice: toGo.length - fresh, unseen: fresh };
 }
 
-/** The readiness line's words: "9 solid · 1 to practice · 4 new to start", or by line "6 ready · 4 to practice", leaving out a count of none. */
+/** The readiness line's words: "9 ready · 1 to practice · 4 new to start", or by line "6 ready · 4 to practice", leaving out a count of none. */
 export function readinessText(r: CramReadiness): string {
   if (r.unit === 'line') return [`${r.solid} ready`, ...(r.toPractice ? [`${r.toPractice} to practice`] : [])].join(' · ');
-  return [`${r.solid} solid`, ...(r.toPractice ? [`${r.toPractice} to practice`] : []), ...(r.unseen ? [`${r.unseen} new to start`] : [])].join(' · ');
+  return [`${r.solid} ready`, ...(r.toPractice ? [`${r.toPractice} to practice`] : []), ...(r.unseen ? [`${r.unseen} new to start`] : [])].join(' · ');
 }
 
 /** The Read & Listen language most of the words are in, or undefined when none is. */
@@ -761,7 +793,7 @@ export function practiceLabel(cram: Cram, noteIds: string[], clock: CramClock): 
   return items.length === 1 ? `Practice it again${tail}` : `Practice all ${items.length} again${tail}`;
 }
 
-/** One line on how practice is going: "6 of 10 lines ready.", "9 of 14 words solid.", or "Not practiced yet.", or for a cram
+/** One line on how practice is going: "6 of 10 lines ready.", "9 of 14 words ready.", or "Not practiced yet.", or for a cram
  *  with phrases and no words, "3 phrases.". */
 export function practiceSummary(cram: Cram, noteIds: string[], clock: CramClock): string {
   const { ids, unit } = practiceItems(cram, noteIds);
@@ -772,7 +804,7 @@ export function practiceSummary(cram: Cram, noteIds: string[], clock: CramClock)
   if (!noteIds.length) return cram.phrases?.length ? phrasesSummary(cram.phrases.length) : 'No words yet.';
   if (!cram.rounds.length) return 'Not practiced yet.';
   const { solid } = practiceProgress(cram, noteIds, clock);
-  return `${solid.length} of ${wordsText(noteIds.length)} solid.`;
+  return `${solid.length} of ${wordsText(noteIds.length)} ready.`;
 }
 
 /** What a cram's lines are: one its learner says, an answer to what they may be asked, a question they ask, or a phrase. */
@@ -842,6 +874,15 @@ export function practiceItems(cram: Pick<Cram, 'themes' | 'phrases'>, noteIds: s
   return lines.some((l) => l.kind !== 'phrase') ? { ids: lines.map((l) => l.id), unit: 'line' } : { ids: noteIds, unit: 'word' };
 }
 
+/**
+ * Whether the cram has anything for Practice to ask: its lines, or for a cram practiced by word its
+ * words or phrases. The one check the Next card, its text and the page all use, so none offers
+ * Practice where another hides it.
+ */
+export function hasPractice(cram: Pick<Cram, 'themes' | 'phrases'>, noteIds: string[]): boolean {
+  return practiceItems(cram, noteIds).ids.length > 0 || (cram.phrases?.length ?? 0) > 0;
+}
+
 /** Whether a line was checked off as said in the lesson: a question in its talk's `asked`, a phrase in `usedPhrases`, the rest in `saidLines`. */
 export function lineSaid(cram: Pick<Cram, 'themes' | 'usedPhrases' | 'saidLines'>, line: PracticeLine): boolean {
   if (line.kind === 'ask') return !!cram.themes?.find((t) => t.title === line.talk)?.asked?.some((a) => textKey(a) === textKey(line.text));
@@ -871,17 +912,22 @@ export function linesSaid(cram: Cram): { said: number; total: number } {
 
 /**
  * What a finished cram's lesson came to, as its page and the list of crams say it: "7 of 10 lines
- * said." for one practiced by its lines, else "9 of 14 words used.", and how many weren't.
+ * said." for one practiced by its lines, else "9 of 14 words used." (its phrases counted with them:
+ * "10 of 16 words and phrases used."), and how many weren't.
  */
 export function finishedCounts(cram: Cram): { text: string; left: number } {
   if (hasTalkLines(cram)) {
     const { said, total } = linesSaid(cram);
     return { text: `${said} of ${total} ${total === 1 ? 'line' : 'lines'} said.`, left: total - said };
   }
-  const used = cram.used?.length ?? 0;
-  const unused = cram.unused?.length ?? 0;
-  const total = used + unused;
-  return { text: `${used} of ${total} ${total === 1 ? 'word' : 'words'} used.`, left: unused };
+  const phrases = cram.phrases ?? [];
+  const phrasesUsed = phrases.filter((p) => (cram.usedPhrases ?? []).includes(textKey(p.text))).length;
+  const words = (cram.used?.length ?? 0) + (cram.unused?.length ?? 0);
+  const used = (cram.used?.length ?? 0) + phrasesUsed;
+  const total = words + phrases.length;
+  const what = !phrases.length ? (total === 1 ? 'word' : 'words') : !words ? (total === 1 ? 'phrase' : 'phrases') : 'words and phrases';
+  // Phrases are said, as lines are; a word is used.
+  return { text: `${used} of ${total} ${what} ${words ? 'used' : 'said'}.`, left: total - used };
 }
 
 /**
@@ -1087,7 +1133,7 @@ export interface CramStepOptions {
 /** Practice rounds finished during the study day that `now` is in. */
 const practicedOn = (cram: Cram, now: Date, dayStartsAtHour: number): boolean => {
   const today = studyDayKey(now, dayStartsAtHour);
-  return cram.rounds.some((r) => studyDayKey(new Date(r.finishedAt), dayStartsAtHour) === today);
+  return cram.rounds.some((r) => !r.partial && studyDayKey(new Date(r.finishedAt), dayStartsAtHour) === today);
 };
 
 /** The day's step by days left, once practice is out of the way: Listen two days out, Rehearse the day before. */
@@ -1114,7 +1160,7 @@ export function cramNextStep(cram: Cram, noteIds: string[], now: Date, dayStarts
   const items = practiceItems(cram, noteIds);
   const toGo = practiceProgress(cram, items.unit === 'line' ? items.ids : noteIds, { now, dayStartsAtHour }).toGo.length;
   const practiced = practicedOn(cram, now, dayStartsAtHour);
-  const anything = items.ids.length > 0 || phrases > 0;
+  const anything = hasPractice(cram, noteIds);
   // New words come first, before the lesson's own day: a word met for the first time then has no review after it.
   if (days > 0 && can.newToStart > 0) return { kind: 'start', starting: can.newToStart, alsoPractice: anything };
   if (days === 0) return { kind: 'lesson', practiceToo: anything && !practiced && (toGo > 0 || !cram.rounds.length) };
@@ -1122,7 +1168,8 @@ export function cramNextStep(cram: Cram, noteIds: string[], now: Date, dayStarts
   const step = stepForDays(days, can);
   if (step === 'listen' && cram.listenedOn !== today) return { kind: 'listen' };
   if (step === 'rehearse' && cram.rehearsedOn !== today) return { kind: 'rehearse' };
-  const tomorrow = stepForDays(days - 1, can) ?? (anything ? 'practice' : 'plan');
+  // Something is planned by now (a question, a card being written), so tomorrow is never Plan.
+  const tomorrow = stepForDays(days - 1, can) ?? (anything ? 'practice' : undefined);
   return { kind: 'done', tomorrow };
 }
 
@@ -1132,20 +1179,27 @@ export type CramStage = 'plan' | 'prepare' | 'lesson' | 'wrap';
 /** Which stage a step belongs to. */
 export const stageOf = (step: CramStep): CramStage => (step.kind === 'plan' ? 'plan' : step.kind === 'lesson' ? 'lesson' : step.kind === 'finish' ? 'wrap' : 'prepare');
 
-/** What the lesson day's card says the lesson has: "3 talking points, 1 question about Thai, 14 words." */
+/**
+ * What the lesson day's card says the lesson has, as lesson mode shows it: "1 talking point, 10 lines."
+ * for a cram practiced by its lines (its phrases among them, and no words, which lesson mode doesn't
+ * show), else "1 question about Thai, 2 phrases, 14 words.", leaving out what it has none of.
+ */
 export function lessonContents(cram: Pick<Cram, 'themes' | 'questions' | 'phrases'>, words: number, languageName: string | undefined): string {
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const about = languageName ?? 'the language';
   const talks = cram.themes?.length ?? 0;
   const questions = cram.questions?.length ?? 0;
   const phrases = cram.phrases?.length ?? 0;
+  const lines = practiceItems(cram, []).unit === 'line' ? cramLines(cram).length : 0;
   const parts = [
     ...(talks ? [count(talks, 'talking point', 'talking points')] : []),
     ...(questions ? [count(questions, `question about ${about}`, `questions about ${about}`)] : []),
-    ...(phrases ? [count(phrases, 'phrase', 'phrases')] : []),
-    count(words, 'word', 'words'),
+    ...(lines ? [count(lines, 'line', 'lines')] : [
+      ...(phrases ? [count(phrases, 'phrase', 'phrases')] : []),
+      ...(words ? [count(words, 'word', 'words')] : []),
+    ]),
   ];
-  return `${parts.join(', ')}.`;
+  return parts.length ? `${parts.join(', ')}.` : 'Nothing planned for it.';
 }
 
 /** What a step is called when it's tomorrow's ("Tomorrow: Rehearse with Claude."). */
@@ -1158,8 +1212,7 @@ export interface CramStepText { headline: string; help: string; action?: string;
 
 /** The Next card's words for `step` (`cramNextStep`). The page and Today's card both show them. */
 export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], languageName: string | undefined, clock: CramClock): CramStepText {
-  const phrases = cram.phrases?.length ?? 0;
-  const anything = noteIds.length > 0 || phrases > 0;
+  const anything = hasPractice(cram, noteIds);
   const byLine = practiceItems(cram, noteIds).unit === 'line';
   switch (step.kind) {
     case 'plan':
@@ -1182,7 +1235,7 @@ export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], lang
             : "Say your lines, answer what they may ask, and ask your questions. A line is ready after you get it right first try in two rounds in a row. Practicing here doesn't change your cards."
           : noteIds.length && cram.rounds.length
             ? `${practiceSummary(cram, noteIds, clock)} Words you missed come first.`
-            : "Words you miss come first. A word is solid after you get it right first try in two rounds in a row. Practicing here doesn't change your cards.",
+            : "Words you miss come first. A word is ready after you get it right first try in two rounds in a row. Practicing here doesn't change your cards.",
         action: 'Practice',
       };
     case 'listen':

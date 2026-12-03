@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ScrollView, Text } from 'react-native';
 import {
-  cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
+  cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, hasPractice, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
 import { lineWordsReport, lineWordsToTag } from '../../core/cramLines';
 import { cramTextAbout } from '../../core/cramThemes';
@@ -25,7 +25,8 @@ import type { LineStanding } from './CramReadiness';
 
 /**
  * A cram's page, the plan for the day. A track of its four stages (Plan, Prepare, Lesson, Wrap up) and
- * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today.
+ * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today,
+ * with where practice stands under it (`CramReadinessCard`).
  * Then Your plan, what was collected for it, one row each: Talking points, Words and phrases, Questions
  * to ask, and Plan more (planning's steps again). Then More ways to practice: Practice and lesson mode
  * where the Next card isn't showing them, and one row that opens to Listen, Read a text and Rehearse. Once the lesson is over,
@@ -122,7 +123,7 @@ export function CramPage(props: {
     phrases.length ? `${phrases.length} ${phrases.length === 1 ? 'phrase' : 'phrases'}` : '',
     pending.length ? `${pending.length} being written` : '',
   ].filter(Boolean).join(' · ') || 'None yet';
-  const anything = ids.length > 0 || phrases.length > 0 || lines.length > 0;
+  const anything = hasPractice(cram, ids);
   const readiness = cramReadiness(cram, ids, starting.unseen, clock);
   const lineIds = byLine ? lines.map((l) => l.id) : [];
   const ready = new Set(practiceProgress(cram, lineIds, clock).solid);
@@ -150,8 +151,6 @@ export function CramPage(props: {
         <PageTitle>{cram.name}</PageTitle>
         <Text style={{ ...type.subhead, color: c.textSecondary }}>{[`${when}, ${fullDate(cram)}`, language ? LANGUAGES[language].name : undefined].filter(Boolean).join(' · ')}</Text>
         {cram.finishedAt ? null : <StageTrack stage={stageOf(step)} />}
-        {running && readiness.total ? <CramReadinessCard readiness={readiness} lines={byLine ? lineStandings : []} /> : null}
-
         <Box style={cram.finishedAt ? undefined : { borderColor: c.accent }}>
           {cram.finishedAt ? (
             <>
@@ -165,6 +164,8 @@ export function CramPage(props: {
             </>
           )}
         </Box>
+        {/* Below the Next card, so the one thing to do is first; the lines themselves open behind a tap. */}
+        {running && readiness.total ? <CramReadinessCard readiness={readiness} lines={byLine ? lineStandings : []} /> : null}
         {capProblem ? <ErrorNote message={capProblem} /> : null}
         {tagProblem ? <ErrorNote message={tagProblem} /> : null}
 
@@ -176,7 +177,7 @@ export function CramPage(props: {
           ) : (
             <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words and phrases · ${thingsToSay}`} detail={wordsDetail} onPress={() => go('/cram-list')} />
           )}
-          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions to ask · ${questions.length}`} detail={`About ${language ? LANGUAGES[language].name : 'the language'}: grammar, or how to say something.`} onPress={() => go('/cram-questions')} />
+          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions about ${language ? LANGUAGES[language].name : 'the language'} · ${questions.length}`} detail="Grammar, or how to say something, to ask in the lesson." onPress={() => go('/cram-questions')} />
           {more ? <NavRow icon={{ name: 'sparkles', color: c.accent }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
         </Group>
 
@@ -206,7 +207,7 @@ export function CramPage(props: {
                 <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? "Lines you miss come first. Practicing here doesn't change your cards." : "Words you miss come first. Practicing here doesn't change your cards."} onPress={() => go('/cram-round')} />
               ) : null}
               {lessonRow ? (
-                <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson mode" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
+                <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
               ) : null}
               {/* Listen, Read a text and Rehearse fold into one row, opened in place so a lesson being made keeps its state. */}
               <NavRow
@@ -241,7 +242,7 @@ export function CramPage(props: {
 
         {problem ? <ErrorNote message={problem} /> : null}
         {running ? <Help>{`These words come up for review by ${reviewByDay(cram, now, H)}. After that, they go back to their usual schedule.`}</Help> : null}
-        {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. ${byLine ? 'Lines' : 'Words'} not checked off go into your next cram.`}</Help> : null}
+        {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. Anything not checked off goes into your next cram.`}</Help> : null}
       </ScrollView>
     </Screen>
   );

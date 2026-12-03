@@ -337,7 +337,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         questions the learner asks the other person about their own life or views ({text, english}, at most 4). Write the lines in the
         language's own script, the way a person talks, from words the learner knows (get_cram lists the cram's; check_words checks others),
         each answer must answer its question ("how was it?" gets how it was, not a restatement like "I just met them"), and never invent facts about their life: ask them first. A title the cram already has gets a number. Franki practices a cram
-        with talking points by its lines, and tags the words its lines use that aren't known yet when the cram is opened. Nothing is saved if a line is wrong; the error says what to fix."""
+        with talking points by its lines, and tags the words its lines use that aren't known yet only when the cram's page is next opened
+        on the phone, so until then they get no review before the day: tell the learner to open it there. Nothing is saved if a line is wrong; the error says what to fix."""
         talk, problems = talking_point(title, say or [], they_may_ask or [], you_ask or [])
         if problems or not talk:
             raise ToolError("Nothing was saved. " + " ".join(problems))
