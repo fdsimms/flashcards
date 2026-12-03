@@ -766,6 +766,17 @@
    "kind": "statement"
   },
   {
+   "id": "favorite",
+   "theme": "people",
+   "english": "{} is my favorite.",
+   "slot": [
+    "food",
+    "thing",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
    "id": "get-to",
    "theme": "go",
    "english": "How do I get to the {}?",
@@ -1846,6 +1857,10 @@
     "text": "ชอบ_",
     "roman": "châawp _"
    },
+   "favorite": {
+    "text": "ชอบ_ที่สุด",
+    "roman": "châawp _ thîi-sùt"
+   },
    "get-to": {
     "text": "ไป_ยังไง",
     "roman": "bpai _ yang-ngai"
@@ -2187,6 +2202,10 @@
    "like": {
     "text": "_が好きです",
     "roman": "_がすきです"
+   },
+   "favorite": {
+    "text": "_が一番好きです",
+    "roman": "_がいちばんすきです"
    },
    "get-to": {
     "text": "_にはどうやって行きますか",
@@ -2589,6 +2608,17 @@
     "text": "Estoy _",
     "form": "progressive · gerund",
     "point": "es.progressive"
+   },
+   "favorite": {
+    "text": "El _ es mi favorito",
+    "genders": {
+     "m": {
+      "text": "El _ es mi favorito"
+     },
+     "f": {
+      "text": "La _ es mi favorita"
+     }
+    }
    }
   },
   "fr": {
@@ -2660,6 +2690,17 @@
     "text": "Je veux qu'il _",
     "form": "subjunctive · il",
     "point": "fr.subjunctive"
+   },
+   "favorite": {
+    "text": "Le _ est mon préféré",
+    "genders": {
+     "m": {
+      "text": "Le _ est mon préféré"
+     },
+     "f": {
+      "text": "La _ est ma préférée"
+     }
+    }
    }
   },
   "de": {
@@ -2766,6 +2807,20 @@
    "because-must": {
     "text": "Ich bleibe, weil ich _ muss",
     "point": "de.subordinate"
+   },
+   "favorite": {
+    "text": "Der _ ist mein Favorit",
+    "genders": {
+     "m": {
+      "text": "Der _ ist mein Favorit"
+     },
+     "f": {
+      "text": "Die _ ist mein Favorit"
+     },
+     "n": {
+      "text": "Das _ ist mein Favorit"
+     }
+    }
    }
   },
   "pl": {
@@ -2785,6 +2840,20 @@
     "text": "On już _",
     "form": "past · on",
     "point": "pl.past"
+   },
+   "favorite": {
+    "text": "_ to mój ulubiony",
+    "genders": {
+     "m": {
+      "text": "_ to mój ulubiony"
+     },
+     "f": {
+      "text": "_ to moja ulubiona"
+     },
+     "n": {
+      "text": "_ to moje ulubione"
+     }
+    }
    }
   },
   "nb": {
@@ -2818,6 +2887,9 @@
     "text": "Jeg hadde _",
     "form": "perfect · participle",
     "point": "nb.pluperfect"
+   },
+   "favorite": {
+    "text": "_ er favoritten min"
    }
   },
   "el": {
@@ -2850,6 +2922,24 @@
     "roman": "Thélo _",
     "form": "subjunctive · εγώ",
     "point": "el.na"
+   },
+   "favorite": {
+    "text": "Ο _ είναι ο αγαπημένος μου",
+    "roman": "O _ íne o agapiménos mu",
+    "genders": {
+     "m": {
+      "text": "Ο _ είναι ο αγαπημένος μου",
+      "roman": "O _ íne o agapiménos mu"
+     },
+     "f": {
+      "text": "Η _ είναι η αγαπημένη μου",
+      "roman": "I _ íne i agapiméni mu"
+     },
+     "n": {
+      "text": "Το _ είναι το αγαπημένο μου",
+      "roman": "To _ íne to agapiméno mu"
+     }
+    }
    }
   }
  }

@@ -21,6 +21,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'looking-for': { text: 'หา_อยู่', roman: 'hǎa _ yùu' },
   'need': { text: 'อยากได้_', roman: 'yàak dâai _', english: 'I want the {}.' },
   'like': { text: 'ชอบ_', roman: 'châawp _' },
+  'favorite': { text: 'ชอบ_ที่สุด', roman: 'châawp _ thîi-sùt' },
   'get-to': { text: 'ไป_ยังไง', roman: 'bpai _ yang-ngai' },
   // Thai helps with an action, not a thing, so the slot takes a verb (รอ, เปิด, ดู) and English asks "Can you ___ for me?"
   // A request is not a question in Thai, so a woman ends it with ค่ะ, not คะ. Tag a word `eng::open_it` for a prompt that reads "Can you open it for me?".

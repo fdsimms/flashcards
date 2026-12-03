@@ -1,6 +1,7 @@
 /**
- * Grammatical gender for coloring: the Gender field's m / f / n, and the article a word starts with.
- * Display only, never an input to anything. Pure, so it's tested.
+ * Grammatical gender: the Gender field's m / f / n, and the article a word starts with. Colors words,
+ * and picks the agreeing form where a drill or a frame needs one (frames.ts). Never an input to
+ * scheduling. Pure, so it's tested.
  */
 
 export type Gender = 'm' | 'f' | 'n';

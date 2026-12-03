@@ -24,6 +24,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'looking-for': { text: '_を探しています', roman: '_をさがしています' },
   'need': { text: '_がほしいです', roman: '_がほしいです', english: 'I want the {}.' },
   'like': { text: '_が好きです', roman: '_がすきです' },
+  'favorite': { text: '_が一番好きです', roman: '_がいちばんすきです' },
   'get-to': { text: '_にはどうやって行きますか', roman: '_にはどうやっていきますか' },
   'opens': { text: '_は何時に開きますか', roman: '_はなんじにあきますか' },
   'closes': { text: '_は何時に閉まりますか', roman: '_はなんじにしまりますか' },

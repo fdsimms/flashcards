@@ -358,6 +358,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>ชอบ___ที่สุด</b> (châawp ___ thîi-sùt)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-favorite",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
         "back": "<div><b>ไปหา___</b> (bpai hǎa ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -931,6 +941,23 @@
       "words": []
      },
      {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>El ___ es mi favorito</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-favorite",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -1069,6 +1096,23 @@
         "tags": [
          "skill",
          "skill::drill::grammar-fr.subjunctive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Le ___ est mon préféré</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-favorite",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -1223,6 +1267,23 @@
       "words": []
      },
      {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Der ___ ist mein Favorit</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-favorite",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -1331,6 +1392,23 @@
         "tags": [
          "skill",
          "skill::drill::grammar-el.pluperfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ο ___ είναι ο αγαπημένος μου</b> (O ___ íne o agapiménos mu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-favorite",
          "skill::lang::el"
         ],
         "suspended": true
@@ -1628,6 +1706,16 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-like",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>___が一番好きです</b> (___がいちばんすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-favorite",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -1999,6 +2087,23 @@
       "words": []
      },
      {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>___ er favoritten min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-favorite",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -2057,6 +2162,23 @@
         "tags": [
          "skill",
          "skill::drill::grammar-pl.past",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>___ to mój ulubiony</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-favorite",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2663,6 +2785,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>ชอบ___ที่สุด</b> (châawp ___ thîi-sùt)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-favorite",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
         "back": "<div><b>ไปหา___</b> (bpai hǎa ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -3246,6 +3378,23 @@
       "words": []
      },
      {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>El ___ es mi favorito</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-favorite",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -3384,6 +3533,23 @@
         "tags": [
          "skill",
          "skill::drill::grammar-fr.subjunctive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Le ___ est mon préféré</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-favorite",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -3548,6 +3714,23 @@
       "words": []
      },
      {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Der ___ ist mein Favorit</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-favorite",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -3656,6 +3839,23 @@
         "tags": [
          "skill",
          "skill::drill::grammar-el.pluperfect",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Greek · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ο ___ είναι ο αγαπημένος μου</b> (O ___ íne o agapiménos mu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-el-favorite",
          "skill::lang::el"
         ],
         "suspended": true
@@ -3972,6 +4172,16 @@
         "tags": [
          "skill",
          "skill::drill::frames-ja-like",
+         "skill::lang::ja"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Japanese · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>___が一番好きです</b> (___がいちばんすきです)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ja-favorite",
          "skill::lang::ja"
         ],
         "suspended": true
@@ -4343,6 +4553,23 @@
       "words": []
      },
      {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Norwegian · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>___ er favoritten min</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-nb-favorite",
+         "skill::lang::nb"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
@@ -4418,6 +4645,23 @@
         "tags": [
          "skill",
          "skill::drill::frames-pl-u-salt-and",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: ___ is my favorite.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>___ to mój ulubiony</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-favorite",
          "skill::lang::pl"
         ],
         "suspended": true

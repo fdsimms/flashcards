@@ -1,3 +1,4 @@
+import { genderOf } from '../core/gender';
 import type { Language } from '../reader/api';
 import type { Particle } from '../reader/lessons';
 import { speechLangFor } from '../core/cards';
@@ -1378,7 +1379,8 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
   const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form, ...(DERIVED_FORMS[p.form] ? [DERIVED_FORMS[p.form].from] : [])] : [])) : []);
   const forms = withDerivedForms(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), wanted);
-  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}) };
+  const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
+  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}) };
 }
 
 /** `frameFillers` for any language deck, each worked out once. */

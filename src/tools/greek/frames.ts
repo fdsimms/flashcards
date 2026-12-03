@@ -16,4 +16,9 @@ export const GREEK_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-had': { text: '_', roman: '_', form: 'pluperfect · εγώ', point: 'el.pluperfect' },
   // θέλω να: the subjunctive after wanting, the first use of να a learner meets.
   'want-to': { text: 'Θέλω _', roman: 'Thélo _', form: 'subjunctive · εγώ', point: 'el.na' },
+  'favorite': { text: 'Ο _ είναι ο αγαπημένος μου', roman: 'O _ íne o agapiménos mu', genders: {
+    m: { text: 'Ο _ είναι ο αγαπημένος μου', roman: 'O _ íne o agapiménos mu' },
+    f: { text: 'Η _ είναι η αγαπημένη μου', roman: 'I _ íne i agapiméni mu' },
+    n: { text: 'Το _ είναι το αγαπημένο μου', roman: 'To _ íne to agapiméno mu' },
+  } },
 };

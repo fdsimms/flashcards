@@ -1,4 +1,5 @@
 import type { Language } from '../reader/api';
+import { leadingArticle, type Gender } from '../core/gender';
 import { inFormOf, type EnglishForm } from './englishVerbs';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
 import { GREEK_FRAMES } from './greek/frames';
@@ -88,6 +89,8 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'looking-for', theme: 'order', english: "I'm looking for the {}.", slot: ['thing', 'place'], kind: 'statement' },
   { id: 'need', theme: 'order', english: 'I need the {}.', slot: ['thing'], kind: 'statement' },
   { id: 'like', theme: 'people', english: 'I like {}.', slot: ['food', 'thing', 'activity'], kind: 'statement' },
+  // Said with the word as the subject, so where "favorite" and the article agree with it, each gender has its own sentence (`genders`).
+  { id: 'favorite', theme: 'people', english: '{} is my favorite.', slot: ['food', 'thing', 'place'], kind: 'statement' },
   { id: 'get-to', theme: 'go', english: 'How do I get to the {}?', slot: ['place'], kind: 'question' },
   { id: 'help', theme: 'help', english: 'Can you help me with the {}?', slot: ['thing'], kind: 'question' },
   // Ordering and asking about things.
@@ -313,6 +316,12 @@ export interface FramePattern {
    */
   point?: string;
   later?: boolean;
+  /**
+   * The sentence for each gender of the slot's word, where the words around it agree with it (Spanish "La _ es mi
+   * favorita", Greek's article): then only a word whose Gender field gives one of these genders fits, and the word goes
+   * in without an article of its own. `text` and `roman` above stay the masculine's, for listing the frame.
+   */
+  genders?: Partial<Record<Gender, { text: string; roman?: string }>>;
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
 }
@@ -380,6 +389,8 @@ export interface FrameFiller {
   categories: FrameCategory[];
   /** The note's own English for the sentence (`englishOverride`), used whole in place of the meaning and the prompt's article. */
   english?: string;
+  /** The note's Gender field (m, f or n), for a pattern whose words agree with the slot's (`FramePattern.genders`). */
+  gender?: Gender;
   /** For a word that changes with the sentence (a Japanese verb): its forms the patterns ask for, by the label the note's Forms field gives, each with its reading. */
   forms?: Record<string, { text: string; roman?: string }>;
 }
@@ -397,10 +408,11 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for, not one the pattern skips, and not a reflexive verb after a helper verb. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip'> }): FrameFiller[] =>
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for, not one the pattern skips, not a reflexive verb after a helper verb, and with a gender the pattern has a sentence for when its words agree. */
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders'> }): FrameFiller[] =>
   fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
-    && !(saying.form && HELPER_FORMS.includes(saying.form) && reflexiveVerb(f.text)));
+    && !(saying.form && HELPER_FORMS.includes(saying.form) && reflexiveVerb(f.text))
+    && (!saying.pattern.genders || (!!f.gender && !!saying.pattern.genders[f.gender])));
 
 /** How many words a frame needs before its card is released. */
 export const MIN_FILLERS = 5;
@@ -439,7 +451,9 @@ function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 
   // A verb asked in a frame that takes a bare verb reads without its "to" ("Can you wait for me?") and without a
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
   const bare = saying.verb ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
-  return template.replace('{}', () => shape(bare));
+  const out = template.replace('{}', () => shape(bare));
+  // A frame that opens with its word ("{} is my favorite.") starts the sentence with a capital.
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
 /** A question for `frameId`: a word that fits its slot, never `previous` again. Undefined when no word fits. */
@@ -478,17 +492,25 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const saying = frameSaying(language, q.frame);
   if (!saying) return undefined;
   const ending = ENDINGS[language]?.[particle][saying.kind];
-  const [before, after] = cut(saying.pattern.text);
+  // A pattern whose words agree with the word: the sentence for its gender (`fillersFor` only offers a word with one).
+  const agreed = saying.pattern.genders && q.filler.gender ? saying.pattern.genders[q.filler.gender] : undefined;
+  const said = agreed ?? saying.pattern;
+  const [patternBefore, after] = cut(said.text);
   const full = `${after}${ending?.text ?? ''}`;
   // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
   const form = (saying.form && q.filler.forms?.[saying.form]) || undefined;
-  const word = form ?? q.filler;
+  // The sentence for a gender brings its own article, so an Entry written with one ("la casa") goes in without it.
+  const bare = agreed && !form ? leadingArticle(q.filler.text) : null;
+  const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : q.filler);
+  // French drops le and la's vowel before a vowel or a mute h (l'ananas, l'heure). An aspirated h (le héros) is rare in a deck's food and places, and isn't told apart.
+  const before = language === 'fr' && /(?:^|\s)l[ea] $/i.test(patternBefore) && /^[aeiouyhàâæéèêëîïôœùûü]/i.test(word.text)
+    ? patternBefore.replace(/([lL])[ea] $/, "$1'") : patternBefore;
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
   const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no
   // romanized line: the headword's would be the wrong word, and the form as written is not a romanization.
-  const roman = saying.pattern.roman === undefined || (form && !form.roman) ? undefined : (() => {
-    const [rb, ra] = cut(saying.pattern.roman);
+  const roman = said.roman === undefined || (form && !form.roman) ? undefined : (() => {
+    const [rb, ra] = cut(said.roman);
     // A word with no transliteration shows as written, so the line is not left with a hole in it.
     return { before: rb, slot: word.roman ?? word.text, after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
