@@ -7,7 +7,7 @@ import { Button, ErrorNote, Help, Segments } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 
 /** What the dial keeps across a remount, owned by the reader and cleared when a new text loads. */
-export type GrammarMemory = { base: number | null; step: GrammarStep };
+export type GrammarMemory = { base: number | null; step: GrammarStep; list: GrammarList | null };
 
 /**
  * The Grammar row of the end view's "For the next ones" card, beside Length: Simpler or Harder
@@ -19,7 +19,9 @@ export type GrammarMemory = { base: number | null; step: GrammarStep };
  */
 export function ReadGrammarDial({ api, memory }: { api: Api; memory: React.MutableRefObject<GrammarMemory> }) {
   const c = useTheme();
-  const [list, setList] = useState<GrammarList | null>(null);
+  const [list, setListState] = useState<GrammarList | null>(memory.current.list);
+  // The list is kept with the rest of the memory so a remount after a drill shows the row at once.
+  const setList = (l: GrammarList) => { memory.current.list = l; setListState(l); };
   const base = useRef<number | null>(memory.current.base);
   const [step, setStep] = useState<GrammarStep>(memory.current.step);
   const [error, setError] = useState<string | null>(null);

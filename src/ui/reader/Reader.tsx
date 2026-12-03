@@ -207,7 +207,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const [lengthStep, setLengthStep] = useState<LengthStep>('same');
   // The New words and Grammar dials remount when a drill replaces the end view; these keep theirs.
   const newWordsMemory = useRef<NewWordsMemory>({ base: null, step: 'same' });
-  const grammarMemory = useRef<GrammarMemory>({ base: null, step: 'same' });
+  const grammarMemory = useRef<GrammarMemory>({ base: null, step: 'same', list: null });
   const [steerError, setSteerError] = useState<string | null>(null);
   // A story episode's pick for what happens next (an index into text.choices), and why saving it failed.
   const [chosen, setChosen] = useState<number | null>(null);
@@ -317,7 +317,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setListenOnly(false);
     setLengthStep('same');
     newWordsMemory.current = { base: null, step: 'same' };
-    grammarMemory.current = { base: null, step: 'same' };
+    grammarMemory.current = { base: null, step: 'same', list: null };
     setSteerError(null);
     setChosen(null);
     setChoiceError(null);
