@@ -570,7 +570,7 @@ export type DifficultyLevel = 'harder' | 'standard' | 'easier';
 // difficulty new texts are written at.
 // Time spent in each language over the last `days` (server store.input_time), most first: texts read, texts played with
 // their words hidden, and lessons played to the end. It only reports.
-export type InputTime = { days: number; languages: { language: Language; reading_seconds: number; listening_seconds: number; last_read_at: string | null }[] };
+export type InputTime = { days: number; languages: { language: GlossLanguage; reading_seconds: number; listening_seconds: number; last_read_at: string | null }[] };
 
 // A line from a text read that uses a card's word (server reading_lines.py), for the card's answer side.
 /** `word`: the word as the line has it, to mark there; missing from a server older than it. */
