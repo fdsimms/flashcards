@@ -53,7 +53,7 @@ const POPUP_MAX_SHARE = 0.6;
  * While the field is open the popup moves to the top and takes what the keyboard leaves, so the
  * phrase's heading and the latest answer aren't behind the keyboard.
  */
-export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, mining, heard = null, dock = 0, onClose }: {
+export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, mining, heard = null, dock = 0, askFirst = false, onClose }: {
   api: Api;
   textId: number;
   /** The phrase's first line and its last (the same line unless it runs on). */
@@ -66,6 +66,8 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
   mining?: PhraseMining;
   /** The width a panel beside the text takes on the right (the word panel on a wide window), which the popup stays clear of. */
   dock?: number;
+  /** Opens with the question field ready (a gloss's Ask Claude), where a selected phrase opens on its explanation alone. */
+  askFirst?: boolean;
   onClose: () => void;
 }) {
   const c = useTheme();
@@ -77,7 +79,7 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
   const keyboard = useKeyboardInset();
   const [below] = useState(() => roomIsBelow(anchor, height, insets.top, insets.bottom));
   // The question field is open: the popup moves clear of the keyboard.
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(askFirst);
   const { side, maxHeight } = popupSpace({
     anchor, windowHeight: height, insetTop: insets.top, insetBottom: insets.bottom, keyboard, typing: asking,
     below, gap: POPUP_GAP, edge: space.s, share: POPUP_MAX_SHARE,

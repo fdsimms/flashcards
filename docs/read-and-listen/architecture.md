@@ -103,6 +103,10 @@ Franki's (Client, below).
   is kept in `call_costs` (feature `ask_phrase`) and counts under `explanations` in `/api/costs`.
   There are no starter questions. The popup needs the server for its explanation, so with no
   connection the Ask button isn't shown.
+  **Ask Claude on a word's gloss** (3 December 2026, by the owner's request; option A of a mock):
+  every tapped word's gloss has an Ask Claude row that closes the gloss and opens this same popup
+  on that one word (`PhraseExplanation`'s `askFirst`), question field ready. It is left out offline,
+  in listen-only mode and for a word that isn't in the text's lines (Last time's).
 - **Register and naturalness** (13 November 2026, by the owner's decision). Texts are written by a
   model, and a line that is grammatical but stiff passes every check in code, so two things show how
   a line is said, and neither grades or adds anything. (1) Each line carries a **register** chip

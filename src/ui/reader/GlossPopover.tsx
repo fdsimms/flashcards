@@ -39,7 +39,7 @@ const POPOVER_WIDTH = 290;
 // Space between the tap and the popover's edge, enough to clear the tapped word.
 const POPOVER_GAP = 28;
 
-export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onReveal, onQuizAnswer, onPlay, onAddToDeck, onClose }: {
+export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, onClose }: {
   tapped: Tapped | null;
   /**
    * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
@@ -65,6 +65,8 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   onPlay: () => void;
   /** null when marking isn't recorded (reading a past text). */
   onToggleFlag: (() => void) | null;
+  /** Opens the phrase popup on this word, with its question field open (ReaderPhrase.tsx); null where Claude can't be asked (offline, a word outside the text's lines). */
+  onAsk?: (() => void) | null;
   /** The meaning of a word that was held back (`tapped.guess`) has just been shown: a lookup. */
   onReveal?: () => void;
   /** The quiz on a known word was answered: right, or wrong (a wrong pick or "I don't know"). A record, not a lookup. */
@@ -138,6 +140,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
     if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: () => { reveal(); onToggleFlag(); }, chevron: false });
   } else {
     if (character && onXray) actions.push({ icon: 'person.2', label: 'See all characters', onPress: onXray });
+    if (onAsk) actions.push({ icon: 'sparkles', label: 'Ask Claude', accessibilityLabel: `Ask Claude about ${tapped.word.text}`, onPress: onAsk, chevron: false });
     if (onAddToDeck && !unstudiedInDeck) actions.push({ icon: 'plus.circle', label: 'Add to deck', accessibilityLabel: `Add ${tapped.word.text} to your deck`, onPress: onAddToDeck });
     if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: onToggleFlag, chevron: false });
     // What the IPA's symbols mean (IpaSheet.tsx). The popup closes first: iOS won't open a sheet over it. The IPA's own tap keeps saying where it's from.
