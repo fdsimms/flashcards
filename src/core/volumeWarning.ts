@@ -1,7 +1,8 @@
 /**
  * Review's volume warning: when a card is about to play on its own through the iPhone's speaker with
  * the volume above the level chosen in Settings, Voices, Review says so in a strip and holds the card's
- * sound until the volume is turned down or the strip is closed (src/ui/VolumeStrip.tsx). Franki can't
+ * sound until the volume is turned down or the strip is closed (src/ui/VolumeStrip.tsx). It doesn't show at
+ * all once the person has moved the volume since Review opened. Franki can't
  * set the system volume, only read it, and can't tell whether the phone is on silent.
  *
  * Pure, so it's tested; src/ui/soundPrefs.ts keeps the level and src/ui/useOutputVolume.ts reads the volume.
@@ -32,6 +33,11 @@ export function tooLoud(input: { warnAbove: WarnAbove; output: { volume: number;
   const { warnAbove, output, closed } = input;
   if (warnAbove === null || !output || closed || !output.speaker) return false;
   return output.volume > warnAbove + SAME_LEVEL;
+}
+
+/** Whether the volume moved between two readings, which means the person set it (Franki never does). */
+export function volumeMoved(before: number, after: number): boolean {
+  return Math.abs(after - before) > SAME_LEVEL;
 }
 
 /** The strip's words: "Volume is at 81%". */
