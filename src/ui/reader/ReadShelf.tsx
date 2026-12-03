@@ -14,7 +14,7 @@ import { ReadReviewFirst } from './ReadReviewFirst';
 import { cardDetail, ownByTab, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
+import { Button, Chip, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
 import { COVER_KIND, COVER_TITLE, Cover, CoverRow, SERIES_TITLE, placeholderCover, useCoverTint } from './Cover';
 import { ReadBooksRow } from './ReadBooksRow';
 import { PracticeWordRow } from './PracticeWordPill';
@@ -38,7 +38,7 @@ import { useNoteQueueBanner } from '../NoteQueueBanner';
  * and not yet read (with Play all), your own texts, books, and texts read before. Videos, podcast
  * episodes and texts to hear again are on Listen (ListenMedia). Nothing is
  * written unasked, so opening a text never waits, since it's written already; the header's + has a
- * series, dialogue or story written (`onNew`, a sheet). The language is a menu in the header, and its
+ * text added (`onNew`, a sheet of the kinds). The language is a menu in the header, and its
  * settings are behind the gear button.
  *
  * A text is written in the background after it's asked for, so this asks again while something is
@@ -50,7 +50,7 @@ const POLL_MS = 10_000;
 
 export type OpenText = { textId: number; order: number[]; playAll?: boolean };
 
-export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLesson, onNew, onBook, onAddBook, onNewSeries, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, openLanguage, onOpenedLanguage }: {
+export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLesson, onNew, onBook, onAddBook, onNewSeries, onNewKind, onSettings, onPast, onReadAgain, onStory, onStories, onWords, onLanguage, onReview, openLanguage, onOpenedLanguage }: {
   api: Api;
   /** The language the settings already name, so the header shows it while the shelf loads. */
   knownLanguage?: GlossLanguage;
@@ -59,13 +59,15 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   onOpen: (open: OpenText) => void;
   /** A grammar point's lesson, from the notice when practiced grammar rotates. */
   onGrammarLesson: (id: string) => void;
-  /** Opens having a series, dialogue or story written. */
+  /** Opens the sheet for adding a text: a series, dialogue or story written, or a pasted text, photo or book. */
   onNew: () => void;
   /** A book in Your books, and adding one (ReadBooksRow). */
   onBook: (id: number) => void;
   onAddBook: () => void;
   /** Opens having a series written, past the choice of kind. */
   onNewSeries: () => void;
+  /** Opens a dialogue, a story, a pasted text or a photo, past the choice of kind (the new-text row's chips). */
+  onNewKind: (kind: Exclude<NewTextKind, 'series' | 'book'>) => void;
   onSettings: () => void;
   /** Every text read before, from the Reread row's See all. */
   onPast: () => void;
@@ -254,7 +256,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
           </Stack.Toolbar>
           <Stack.Toolbar placement="right">
             {/* Writing needs the server, so offline there's no +. */}
-            {problem ? null : <Stack.Toolbar.Button icon="plus" accessibilityLabel={`New ${name} series, dialogue or story`} onPress={onNew} />}
+            {problem ? null : <Stack.Toolbar.Button icon="plus" accessibilityLabel={`Add a ${name} text`} onPress={onNew} />}
             <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Read & Listen settings" onPress={onSettings} />
           </Stack.Toolbar>
         </>
@@ -305,9 +307,10 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
                 <Help>{`No ${glossInfo(shelf.language).name} texts are on this iPhone yet. They download when you're back online (Settings, Read & Listen).`}</Help>
               </View>
             ) : (
-              <CoverRow title="Texts">
-                <NewCover onPress={onNew} />
-              </CoverRow>
+              <View style={{ gap: space.s }}>
+                <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text, paddingHorizontal: space.l }}>Texts</Text>
+                <NewCover onPress={onNew} onKind={(kind) => (kind === 'series' ? onNewSeries() : kind === 'book' ? onAddBook() : onNewKind(kind))} />
+              </View>
             )}
 
             {/* A video's or an episode's text is on Listen (ListenMedia), not here. */}
@@ -387,21 +390,44 @@ function WritingCover({ title, kind, stage }: { title: string; kind: string; sta
   );
 }
 
-/** With nothing on the shelf: the way to have a text written, where the covers would be. */
-function NewCover({ onPress }: { onPress: () => void }) {
+/**
+ * With nothing on the shelf: the way to add a text, where the covers would be. A full-width row,
+ * since it names every kind the sheet offers. The row opens that sheet (`onPress`); a chip skips it
+ * and goes straight to its kind (`onKind`).
+ */
+function NewCover({ onPress, onKind }: { onPress: () => void; onKind: (kind: NewTextKind) => void }) {
   const c = useTheme();
   return (
-    <Tappable
-      onPress={() => { haptic.tap(); onPress(); }}
-      accessibilityRole="button"
-      accessibilityLabel="New series, dialogue or story"
-      style={{ ...placeholderCover(c), alignItems: 'center', justifyContent: 'center', gap: space.s }}
-    >
-      <Icon name="plus" size={24} color={c.textSecondary} />
-      <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary, textAlign: 'center' }}>{"Tap to write a new text."}</Text>
-    </Tappable>
+    <View style={{ marginHorizontal: space.l, padding: space.m + 2, gap: space.m, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge }}>
+      <Tappable
+        onPress={() => { haptic.tap(); onPress(); }}
+        accessibilityRole="button"
+        accessibilityLabel="Add a text. Choose what kind."
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}
+      >
+        <Icon name="plus" size={28} color={c.textSecondary} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ ...type.headline, color: c.text }}>Add a text</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>Have one written, or add your own.</Text>
+        </View>
+      </Tappable>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        {NEW_TEXT_KINDS.map((k) => <Chip key={k.kind} label={k.label} onPress={() => onKind(k.kind)} />)}
+      </View>
+    </View>
   );
 }
+
+/** The kinds of text the new-text row's chips go straight to; Pasted text is the sheet's Your own text. */
+export type NewTextKind = 'series' | 'dialogue' | 'story' | 'own' | 'photo' | 'book';
+const NEW_TEXT_KINDS: { kind: NewTextKind; label: string }[] = [
+  { kind: 'series', label: 'Series' },
+  { kind: 'dialogue', label: 'Dialogue' },
+  { kind: 'story', label: 'Story' },
+  { kind: 'own', label: 'Pasted text' },
+  { kind: 'photo', label: 'Photo' },
+  { kind: 'book', label: 'Book' },
+];
 
 function StoryCover({ story, onPress }: { story: StoryListItem; onPress: () => void }) {
   const c = useTheme();

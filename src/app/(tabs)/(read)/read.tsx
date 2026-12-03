@@ -30,6 +30,7 @@ export default function ReadRoute() {
       onBook={(id) => router.push({ pathname: '/read-book', params: { id: String(id) } })}
       onAddBook={() => router.push('/read-book-add')}
       onNewSeries={() => router.push({ pathname: '/read-write', params: { kind: 'series' } })}
+      onNewKind={(kind) => (kind === 'photo' ? router.push('/read-photo') : router.push({ pathname: '/read-write', params: { kind } }))}
       onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'read' } })}
       onPast={() => router.push('/read-past')}
       onReadAgain={(text) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text }) } })}
