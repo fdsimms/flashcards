@@ -73,8 +73,8 @@ export function ReaderKey({ examples, language, textStyle, shown, onChange, onCl
                   <Switch
                     value={on}
                     onValueChange={(v) => { haptic.select(); onChange(e.mark, v); }}
-                    trackColor={{ true: c.accent, false: c.border }}
-                    ios_backgroundColor={c.border}
+                    trackColor={{ true: c.accent, false: c.controlEdge }}
+                    ios_backgroundColor={c.controlEdge}
                     style={{ transform: [{ scale: 0.85 }], transformOrigin: 'right center' }}
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"

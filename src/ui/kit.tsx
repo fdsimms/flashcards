@@ -410,7 +410,7 @@ export function SwitchRow({ label, hint, value, onValueChange, first, style }: {
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
         {hint ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={(on) => { haptic.select(); onValueChange(on); }} trackColor={{ true: c.accent, false: c.border }} ios_backgroundColor={c.border} />
+      <Switch value={value} onValueChange={(on) => { haptic.select(); onValueChange(on); }} trackColor={{ true: c.accent, false: c.controlEdge }} ios_backgroundColor={c.controlEdge} />
     </View>
   );
 }
