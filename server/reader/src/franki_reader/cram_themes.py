@@ -35,7 +35,7 @@ from franki_reader.gender import thai_fits
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, citation_form
 from franki_reader.lesson import MAX_CHARS, Learner, tokens
-from franki_reader.lesson_words import is_written
+from franki_reader.lesson_words import attach_repeat_mark, is_written
 from franki_reader.lexicon import Entry
 from franki_reader.reader import gloss_for
 from franki_reader.register import DEFAULT, Register, instruction
@@ -425,7 +425,7 @@ def _line(raw: Any, language: Code) -> Line | None:
     text written in the language's own script."""
     if not isinstance(raw, dict):
         return None
-    text, english = _plain(raw.get("text")), _plain(raw.get("english"))
+    text, english = attach_repeat_mark(_plain(raw.get("text"))), _plain(raw.get("english"))
     if not text or not english or len(text) > MAX_CHARS or len(english) > MAX_CHARS:
         return None
     return Line(text, english) if is_written(text, language) else None

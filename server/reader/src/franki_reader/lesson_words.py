@@ -52,6 +52,12 @@ READINGS = {
 }
 
 
+def attach_repeat_mark(text: str) -> str:
+    """Thai writes the repetition mark ๆ straight after its word (ยุ่งๆ), never after a space,
+    which the model sometimes puts there (ยุ่ง ๆ)."""
+    return re.sub(r"\s+ๆ", "ๆ", text)
+
+
 def is_written(text: str, language: Code) -> bool:
     """Whether `text` is written the way `language` is: in its own script, and for Thai, Russian,
     Greek and Japanese with no Latin letter (that is romanization handed back as the text); in a
@@ -158,6 +164,7 @@ def clean(answer: dict[str, Any], language: Code, limit: int = MAX_CANDIDATES) -
         text, reading, english = (
             " ".join(str(item.get(k) or "").split()) for k in ("text", "reading", "english")
         )
+        text = attach_repeat_mark(text)
         if not text or not english or len(text) > MAX_CHARS or len(english) > MAX_CHARS:
             continue
         if not is_written(text, language) or text in seen:
