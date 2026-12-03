@@ -6,6 +6,7 @@ import { prefsOf, type CollectionPrefs } from '../core/collectionPrefs';
 import { failureText } from '../core/failure';
 import { useApp } from './AppContext';
 import { Group, NavRow, SwitchRow } from './kit';
+import { SettingAnchor } from './settingFocus';
 
 /**
  * Settings, Decks and cards: what Review shows while studying, kept in the Anki collection as Anki keeps
@@ -33,19 +34,23 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
   const renamed = prefs ? Object.keys(prefs.flagLabels).length : 0;
   return (
     <Group>
-      <SwitchRow
-        first
-        label="Show intervals on answer buttons"
-        hint="Above each button, when the card comes back for that answer, e.g. 10m or 4d."
-        value={prefs?.showIntervals ?? true}
-        onValueChange={(on) => void save({ showIntervals: on })}
-      />
-      <SwitchRow
-        label="Show remaining card count"
-        hint="The due, again and new counts above the card while you study."
-        value={prefs?.showRemaining ?? true}
-        onValueChange={(on) => void save({ showRemaining: on })}
-      />
+      <SettingAnchor id="showIntervals" row>
+        <SwitchRow
+          first
+          label="Show intervals on answer buttons"
+          hint="Above each button, when the card comes back for that answer, e.g. 10m or 4d."
+          value={prefs?.showIntervals ?? true}
+          onValueChange={(on) => void save({ showIntervals: on })}
+        />
+      </SettingAnchor>
+      <SettingAnchor id="showRemaining" row>
+        <SwitchRow
+          label="Show remaining card count"
+          hint="The due, again and new counts above the card while you study."
+          value={prefs?.showRemaining ?? true}
+          onValueChange={(on) => void save({ showRemaining: on })}
+        />
+      </SettingAnchor>
       <NavRow
         label="Flag names"
         loading={!prefs}

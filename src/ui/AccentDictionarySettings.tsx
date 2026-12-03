@@ -6,6 +6,7 @@ import { sizeText } from '../core/fontDownloads';
 import { downloadAccentDictionary, hasAccentDictionary, removeAccentDictionary } from './accentDictionaryFile';
 import { haptic } from './haptics';
 import { Button, ErrorNote, Group, Help, Section, ValueRow } from './kit';
+import { SettingAnchor } from './settingFocus';
 import { type, useTheme } from './theme';
 
 /**
@@ -43,6 +44,7 @@ export function AccentDictionarySettings() {
   };
 
   return (
+    <SettingAnchor id="accentDictionary">
     <Section
       title="Japanese accents"
       footer={(
@@ -64,5 +66,6 @@ export function AccentDictionarySettings() {
       </Group>
       {error ? <ErrorNote message={error} /> : null}
     </Section>
+    </SettingAnchor>
   );
 }

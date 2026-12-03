@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useApp } from '../ui/AppContext';
 import { Voices } from '../ui/Voices';
@@ -7,5 +7,6 @@ import { Voices } from '../ui/Voices';
 export default function VoicesRoute() {
   const router = useRouter();
   const { repo } = useApp();
-  return <Voices repo={repo} onLanguage={(lang) => router.push({ pathname: '/voice-language', params: { lang } })} />;
+  const { setting } = useLocalSearchParams<{ setting?: string }>();
+  return <Voices repo={repo} setting={setting} onLanguage={(lang) => router.push({ pathname: '/voice-language', params: { lang } })} />;
 }

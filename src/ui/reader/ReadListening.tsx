@@ -10,6 +10,7 @@ import { prefs, savePrefs } from '../../reader/storage';
 import { voicesSummary } from '../../reader/voiceSlots';
 import { router } from 'expo-router';
 import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from '../kit';
+import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { space, readable } from '../theme';
 
 /**
@@ -17,11 +18,14 @@ import { space, readable } from '../theme';
  * language's voices, listening, slow speed, situations, topics, hearing texts again, meanings, word
  * forms, explain and Thai pronunciation. Read from Settings, Read & Listen, Reading and listening.
  */
-export function ReadListening({ voices, onVoices }: {
+export function ReadListening({ voices, setting, onVoices }: {
   /** Each language's speaker voices, once the server's settings are loaded. */
   voices?: Record<Language, Speakers>;
+  /** The setting Settings' search opened the screen for (a `SettingsEntry.id`): the screen scrolls to it. */
+  setting?: string;
   onVoices: (language: Language) => void;
 }) {
+  const focus = useSettingFocus(setting);
   const [followWords, setFollowWords] = useState(prefs().followWords);
   // Up Next's own setting, kept with the queue (useAudioQueue), shown here beside the other listening ones.
   const queue = useAudioQueue();
@@ -43,7 +47,8 @@ export function ReadListening({ voices, onVoices }: {
 
   return (
     <Screen title="Reading and listening">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+        <SettingFocus value={focus.found}>
         <Section
           title="Voices"
         >
@@ -88,12 +93,14 @@ export function ReadListening({ voices, onVoices }: {
                 if (!on) endListening();
               }}
             />
-            <SwitchRow
-              label="Keep playing the shelf"
-              hint="When Up Next runs out after a shelf text, play the next unread text in the same language."
-              value={queue.queue.keepPlaying}
-              onValueChange={queue.setKeepPlaying}
-            />
+            <SettingAnchor id="keepPlaying" row>
+              <SwitchRow
+                label="Keep playing the shelf"
+                hint="When Up Next runs out after a shelf text, play the next unread text in the same language."
+                value={queue.queue.keepPlaying}
+                onValueChange={queue.setKeepPlaying}
+              />
+            </SettingAnchor>
             <SwitchRow
               label="Listen before reading"
               value={listenFirst}
@@ -194,6 +201,7 @@ export function ReadListening({ voices, onVoices }: {
             />
           </Group>
         </Section>
+        <SettingAnchor id="videos">
         <Section
           title="Videos"
           footer={(
@@ -216,6 +224,8 @@ export function ReadListening({ voices, onVoices }: {
             />
           </Group>
         </Section>
+        </SettingAnchor>
+        <SettingAnchor id="podcasts">
         <Section
           title="Podcasts"
           footer={(
@@ -239,6 +249,8 @@ export function ReadListening({ voices, onVoices }: {
             />
           </Group>
         </Section>
+        </SettingAnchor>
+        <SettingAnchor id="photosClaude">
         <Section
           title="Photos"
           footer={(
@@ -262,6 +274,7 @@ export function ReadListening({ voices, onVoices }: {
             />
           </Group>
         </Section>
+        </SettingAnchor>
         <Section
           title="Hear texts again"
         >
@@ -382,6 +395,7 @@ export function ReadListening({ voices, onVoices }: {
             />
           </Group>
         </Section>
+        </SettingFocus>
       </ScrollView>
     </Screen>
   );

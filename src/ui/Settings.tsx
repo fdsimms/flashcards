@@ -13,7 +13,7 @@ import { space, useTheme, readable } from './theme';
  * then one row per page (the same page the gear in that tab's header opens), then each deck's
  * options (a list of decks, the same options as a deck's own menu opens), then what applies
  * everywhere (font, voices, speaking). Typing in the search bar lists the settings that match, each
- * opening the screen or page it's on (`src/core/settingsPages.ts`).
+ * opening the screen or page it's on (`src/core/settingsPages.ts`) scrolled to its row.
  */
 export function Settings({ repo, backupText, wanikaniOn, onAnki, onBackup, onWaniKani, onVoices, onSpeaking, onFont, onPage, onOpen }: {
   repo: Repo;
@@ -27,8 +27,8 @@ export function Settings({ repo, backupText, wanikaniOn, onAnki, onBackup, onWan
   onVoices: () => void;
   onSpeaking: () => void;
   onFont: () => void;
-  /** Opens one page's settings. */
-  onPage: (page: string) => void;
+  /** Opens one page's settings, scrolled to `setting` (a `SettingsEntry.id`) when given. */
+  onPage: (page: string, setting?: string) => void;
   /** Opens a screen by its route. */
   onOpen: (route: string) => void;
 }) {
@@ -42,7 +42,8 @@ export function Settings({ repo, backupText, wanikaniOn, onAnki, onBackup, onWan
   }, [repo]));
 
   const found = searchSettings(query);
-  const open = (e: SettingsEntry) => (e.route ? onOpen(e.route) : onPage(e.page));
+  // The setting's id goes along, so the screen it's on scrolls to its row (`useSettingFocus`).
+  const open = (e: SettingsEntry) => (e.route ? onOpen(`${e.route}?setting=${e.id}`) : onPage(e.page, e.id));
   const pageTitle = (e: SettingsEntry) => (e.page === 'settings' ? 'Settings' : e.page === 'deck' ? 'Deck options' : SETTINGS_PAGES.find((p) => p.id === e.page)?.title);
 
   return (

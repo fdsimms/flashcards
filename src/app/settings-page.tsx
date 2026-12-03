@@ -9,10 +9,10 @@ import { useNarrator } from '../ui/useNarrator';
 import { useParticle } from '../ui/useParticle';
 import { spokenLanguage } from '../reader/languages';
 
-/** One page's settings (`?page=lessons`): from the gear in a tab's header, or its row in Settings. */
+/** One page's settings (`?page=lessons`): from the gear in a tab's header, or its row in Settings; `&setting=hints` from Settings' search scrolls to that row. */
 export default function SettingsPageRoute() {
   const router = useRouter();
-  const { page } = useLocalSearchParams<{ page?: string }>();
+  const { page, setting } = useLocalSearchParams<{ page?: string; setting?: string }>();
   const { repo, reader } = useApp();
   const narrator = useNarrator();
   const [particle, setParticle] = useParticle();
@@ -22,6 +22,7 @@ export default function SettingsPageRoute() {
   return (
     <SettingsPage
       page={info.id}
+      setting={setting}
       repo={repo}
       readerOn={!!reader.api}
       dailySummary={dailyTasksSummary(reader.settings)}

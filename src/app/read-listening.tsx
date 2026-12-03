@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../ui/AppContext';
 import { ReadListening } from '../ui/reader/ReadListening';
 
@@ -8,10 +8,12 @@ import { ReadListening } from '../ui/reader/ReadListening';
 export default function ReadListeningRoute() {
   const router = useRouter();
   const { reader } = useApp();
+  const { setting } = useLocalSearchParams<{ setting?: string }>();
   if (!reader.api) return <Redirect href="/read-settings" />;
   return (
     <ReadListening
       voices={reader.settings?.voices}
+      setting={setting}
       onVoices={(language) => router.push({ pathname: '/read-voices', params: { language } })}
     />
   );

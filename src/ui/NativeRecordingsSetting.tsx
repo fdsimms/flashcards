@@ -8,6 +8,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { useApp } from './AppContext';
 import { Group, Help, Section, SwitchRow } from './kit';
+import { SettingAnchor } from './settingFocus';
 
 type NativeRepo = Pick<Repo, 'listNotes'> & Pick<AnkiLink, 'ankiNativeRecordings' | 'setAnkiNativeRecordings'>;
 
@@ -42,6 +43,7 @@ export function NativeRecordingsSetting({ repo, languages }: { repo: NativeRepo;
 
   if (!config) return null;
   return (
+    <SettingAnchor id="nativeRecordings">
     <Section
       footer={(
         <>
@@ -68,5 +70,6 @@ export function NativeRecordingsSetting({ repo, languages }: { repo: NativeRepo;
         )) : null}
       </Group>
     </Section>
+    </SettingAnchor>
   );
 }

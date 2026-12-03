@@ -17,7 +17,7 @@ export default function SettingsRoute() {
       onVoices={() => router.push('/voices')}
       onSpeaking={() => router.push('/speaking')}
       onFont={() => router.push('/app-font')}
-      onPage={(page) => router.push({ pathname: '/settings-page', params: { page } })}
+      onPage={(page, setting) => router.push({ pathname: '/settings-page', params: setting ? { page, setting } : { page } })}
       onOpen={(route) => router.push(route as never)}
     />
   );
