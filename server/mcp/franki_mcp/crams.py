@@ -177,14 +177,21 @@ def _note_line(col: Collection, note: Any) -> dict[str, str]:
     return {"id": str(note.id), "entry": _text(col, entry), "meaning": _text(col, meaning)}
 
 
-def summary(cram: dict[str, Any], today: date, words: int) -> dict[str, Any]:
+def pending_requests(cram: dict[str, Any], entries: list[str]) -> list[Any]:
+    """The cards asked of Claude for the cram that aren't in it yet: one whose word a note of the cram now has is written
+    (`pendingRequests` in src/core/cram.ts)."""
+    have = {text_key(e) for e in entries}
+    return [r for r in cram.get("requested") or [] if not (isinstance(r, dict) and text_key(str(r.get("text") or "")) in have)]
+
+
+def summary(cram: dict[str, Any], today: date, words: int, being_written: int) -> dict[str, Any]:
     """What list_crams says of a cram."""
     return {
         "id": cram["id"], "name": cram["name"], "date": cram["date"], "status": status_of(cram, today),
         "language": cram.get("language"), "tag": f"{TAG_PREFIX}{cram['id']}", "words": words,
         "talking_points": [t.get("title") for t in cram.get("themes") or [] if isinstance(t, dict)],
         "questions": len(cram.get("questions") or []), "phrases": len(cram.get("phrases") or []),
-        "being_written": len(cram.get("requested") or []),
+        "being_written": being_written,
         "practiced_at": max((r.get("finishedAt", "") for r in cram.get("rounds") or [] if isinstance(r, dict)), default=None) or None,
     }
 
@@ -195,8 +202,12 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     def today(col: Collection) -> date:
         return study_day(datetime.now(), int(col.get_config("rollover", 4) or 4))
 
-    def word_count(col: Collection, cram: dict[str, Any]) -> int:
-        return len(col.find_notes(f'"tag:{TAG_PREFIX}{cram["id"]}"'))
+    def word_lines(col: Collection, cram: dict[str, Any]) -> list[dict[str, str]]:
+        return [_note_line(col, col.get_note(nid)) for nid in col.find_notes(f'"tag:{TAG_PREFIX}{cram["id"]}"')]
+
+    def listed(col: Collection, cram: dict[str, Any]) -> dict[str, Any]:
+        words = word_lines(col, cram)
+        return summary(cram, today(col), len(words), len(pending_requests(cram, [w["entry"] for w in words])))
 
     @server.tool(annotations=READ)
     async def list_crams(include_finished: bool = False) -> dict[str, Any]:
@@ -209,7 +220,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             day = today(col)
             crams = [c for c in crams_of(_stored(col)) if include_finished or not c.get("finishedAt")]
             crams.sort(key=lambda c: (bool(c.get("finishedAt")), c["date"]))
-            return {"today": day.isoformat(), "crams": [summary(c, day, word_count(col, c)) for c in crams]}
+            return {"today": day.isoformat(), "crams": [listed(col, c) for c in crams]}
         return await cm.read(run)
 
     @server.tool(annotations=READ)
@@ -220,17 +231,17 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         jotted down in the lesson, what the learner said they want to talk about (`said`) and practice so far."""
         def run(col: Collection) -> dict[str, Any]:
             c = find_cram(crams_of(_stored(col)), cram)
-            notes = [col.get_note(nid) for nid in col.find_notes(f'"tag:{TAG_PREFIX}{c["id"]}"')]
+            words = word_lines(col, c)
             talks = [t for t in c.get("themes") or [] if isinstance(t, dict)]
             return {
-                **summary(c, today(col), len(notes)),
-                "words": [_note_line(col, n) for n in notes],
+                **listed(col, c),
+                "words": words,
                 "talking_points": [{
                     "title": t.get("title"), "say": t.get("says") or ([t["story"]] if t.get("story") else []),
                     "they_may_ask": t.get("expects") or [], "you_ask": t.get("questions") or [], "asked": t.get("asked") or [],
                 } for t in talks],
                 "questions_to_ask": [{"text": q.get("text"), "asked": bool(q.get("asked"))} for q in c.get("questions") or [] if isinstance(q, dict)],
-                "phrases": c.get("phrases") or [], "being_written": c.get("requested") or [],
+                "phrases": c.get("phrases") or [], "being_written": pending_requests(c, [w["entry"] for w in words]),
                 "jotted_in_lesson": c.get("captured") or [], "said": c.get("facts") or "",
                 "practice_rounds": len(c.get("rounds") or []), "register": c.get("register"),
             }
