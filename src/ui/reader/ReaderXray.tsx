@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { StoryCharacter } from '../../reader/api';
-import { badgeLetter, firstSeen, xraySections } from '../../reader/xray';
+import { badgeLetter, firstSeen, nameParts, xraySections } from '../../reader/xray';
 import { SectionTitle, SheetHeader } from '../kit';
 import { hairline, radius, space, type, useTheme, smooth } from '../theme';
 
@@ -16,17 +16,18 @@ import { hairline, radius, space, type, useTheme, smooth } from '../theme';
 /** One character: a badge with their initial, their name, what is known of them, and when they first appeared. */
 export function XrayCard({ character }: { character: StoryCharacter }) {
   const c = useTheme();
+  const { title, sub } = nameParts(character);
   return (
     <View
       accessible
-      accessibilityLabel={`${character.name}. ${character.description}. ${firstSeen(character)}.`}
+      accessibilityLabel={`${title}${sub ? ` (${sub})` : ''}. ${character.description}. ${firstSeen(character)}.`}
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m, backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, borderColor: c.border, borderWidth: hairline }}
     >
       <View style={{ minWidth: 38, minHeight: 38, borderRadius: radius.pill, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ ...type.headline, color: c.accentInk }}>{badgeLetter(character.name)}</Text>
+        <Text style={{ ...type.headline, color: c.accentInk }}>{badgeLetter(character)}</Text>
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.text }}>{character.name}</Text>
+        <Text style={{ ...type.headline, color: c.text }}>{title}{sub ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{`  ${sub}`}</Text> : null}</Text>
         <Text style={{ ...type.subhead, color: c.textBody }}>{character.description}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary }}>{firstSeen(character)}</Text>
       </View>

@@ -1689,7 +1689,7 @@ def add_story_voices(conn: sqlite3.Connection, story_id: int, new: dict[str, Cas
 def add_story_characters(
     conn: sqlite3.Connection,
     story_id: int,
-    new: tuple[tuple[str, str, int | None], ...],
+    new: tuple[xray.Told, ...],
     episode: int,
 ) -> None:
     """Adds what an episode told about the story's characters (xray.merge)."""
@@ -1701,6 +1701,21 @@ def add_story_characters(
         conn.execute(
             "UPDATE stories SET characters = ? WHERE id = ?",
             (json.dumps(merged, ensure_ascii=False), story_id),
+        )
+
+
+def add_story_spellings(conn: sqlite3.Connection, story_id: int, written: dict[str, str]) -> None:
+    """Notes how the lines spell characters' names (xray.add_spelling), by the name each is kept under."""
+    if not written:
+        return
+    with conn:
+        (raw,) = conn.execute("SELECT characters FROM stories WHERE id = ?", (story_id,)).fetchone()
+        known = json.loads(raw)
+        for character in known:
+            xray.add_spelling(character, written.get(character["name"], ""))
+        conn.execute(
+            "UPDATE stories SET characters = ? WHERE id = ?",
+            (json.dumps(known, ensure_ascii=False), story_id),
         )
 
 
@@ -2332,6 +2347,7 @@ CallFeature = Literal[
     "journal",
     "transcribe",
     "photo",
+    "xray_spellings",
 ]
 
 

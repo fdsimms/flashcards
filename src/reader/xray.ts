@@ -25,7 +25,13 @@ export function xraySections(characters: readonly StoryCharacter[]): { here: Sto
   return { here: byFirst.filter((c) => c.here), earlier: byFirst.filter((c) => !c.here) };
 }
 
-/** The letter on a character's badge. */
-export function badgeLetter(name: string): string {
-  return name.trim().charAt(0).toLocaleUpperCase() || '?';
+/** The name as the lines write it, and the Latin name beside it when they differ: "มะลิ" and "Mali". */
+export function nameParts(character: Pick<StoryCharacter, 'name' | 'written'>): { title: string; sub: string | null } {
+  const written = character.written?.trim();
+  return written ? { title: written, sub: character.name } : { title: character.name, sub: null };
+}
+
+/** The letter on a character's badge: the first letter of the name as the lines write it. */
+export function badgeLetter(character: Pick<StoryCharacter, 'name' | 'written'>): string {
+  return Array.from(nameParts(character).title.trim())[0]?.toLocaleUpperCase() || '?';
 }
