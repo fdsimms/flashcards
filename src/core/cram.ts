@@ -464,10 +464,10 @@ export function cramReadiness(cram: Cram, noteIds: string[], unseen: ReadonlySet
   return { unit: 'word', total: noteIds.length, solid: solid.length, toPractice: toGo.length - fresh, unseen: fresh };
 }
 
-/** The readiness line's words: "9 solid · 1 to practice · 4 new to start", or by line "6 ready · 4 to practice", leaving out a count of none. */
+/** The readiness line's words: "9 ready · 1 to practice · 4 new to start", or by line "6 ready · 4 to practice", leaving out a count of none. */
 export function readinessText(r: CramReadiness): string {
   if (r.unit === 'line') return [`${r.solid} ready`, ...(r.toPractice ? [`${r.toPractice} to practice`] : [])].join(' · ');
-  return [`${r.solid} solid`, ...(r.toPractice ? [`${r.toPractice} to practice`] : []), ...(r.unseen ? [`${r.unseen} new to start`] : [])].join(' · ');
+  return [`${r.solid} ready`, ...(r.toPractice ? [`${r.toPractice} to practice`] : []), ...(r.unseen ? [`${r.unseen} new to start`] : [])].join(' · ');
 }
 
 /** The Read & Listen language most of the words are in, or undefined when none is. */
@@ -774,7 +774,7 @@ export function practiceLabel(cram: Cram, noteIds: string[], clock: CramClock): 
   return items.length === 1 ? `Practice it again${tail}` : `Practice all ${items.length} again${tail}`;
 }
 
-/** One line on how practice is going: "6 of 10 lines ready.", "9 of 14 words solid.", or "Not practiced yet.", or for a cram
+/** One line on how practice is going: "6 of 10 lines ready.", "9 of 14 words ready.", or "Not practiced yet.", or for a cram
  *  with phrases and no words, "3 phrases.". */
 export function practiceSummary(cram: Cram, noteIds: string[], clock: CramClock): string {
   const { ids, unit } = practiceItems(cram, noteIds);
@@ -785,7 +785,7 @@ export function practiceSummary(cram: Cram, noteIds: string[], clock: CramClock)
   if (!noteIds.length) return cram.phrases?.length ? phrasesSummary(cram.phrases.length) : 'No words yet.';
   if (!cram.rounds.length) return 'Not practiced yet.';
   const { solid } = practiceProgress(cram, noteIds, clock);
-  return `${solid.length} of ${wordsText(noteIds.length)} solid.`;
+  return `${solid.length} of ${wordsText(noteIds.length)} ready.`;
 }
 
 /** What a cram's lines are: one its learner says, an answer to what they may be asked, a question they ask, or a phrase. */
@@ -907,7 +907,8 @@ export function finishedCounts(cram: Cram): { text: string; left: number } {
   const used = (cram.used?.length ?? 0) + phrasesUsed;
   const total = words + phrases.length;
   const what = !phrases.length ? (total === 1 ? 'word' : 'words') : !words ? (total === 1 ? 'phrase' : 'phrases') : 'words and phrases';
-  return { text: `${used} of ${total} ${what} used.`, left: total - used };
+  // Phrases are said, as lines are; a word is used.
+  return { text: `${used} of ${total} ${what} ${words ? 'used' : 'said'}.`, left: total - used };
 }
 
 /**
@@ -1215,7 +1216,7 @@ export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], lang
             : "Say your lines, answer what they may ask, and ask your questions. A line is ready after you get it right first try in two rounds in a row. Practicing here doesn't change your cards."
           : noteIds.length && cram.rounds.length
             ? `${practiceSummary(cram, noteIds, clock)} Words you missed come first.`
-            : "Words you miss come first. A word is solid after you get it right first try in two rounds in a row. Practicing here doesn't change your cards.",
+            : "Words you miss come first. A word is ready after you get it right first try in two rounds in a row. Practicing here doesn't change your cards.",
         action: 'Practice',
       };
     case 'listen':

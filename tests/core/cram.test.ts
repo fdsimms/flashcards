@@ -89,7 +89,7 @@ describe('practice', () => {
     expect(practiceProgress(three, ids, CLOCK)).toEqual({ solid: ['c'], toGo: ['a', 'b'] });
     expect(practiceWords(three, ids, CLOCK)).toEqual(['a', 'b']);
     expect(practiceLabel(three, ids, CLOCK)).toBe('Practice 2 words');
-    expect(practiceSummary(three, ids, CLOCK)).toBe('1 of 3 words solid.');
+    expect(practiceSummary(three, ids, CLOCK)).toBe('1 of 3 words ready.');
     const all = withRound(withRound(three, round(WED, ['a', 'b'], [])), round(WED, ['a'], []));
     expect(practiceWords(all, ids, CLOCK)).toEqual(ids);
     expect(practiceLabel(all, ids, CLOCK)).toBe('Practice all 3 again');
@@ -226,7 +226,7 @@ describe('finishing and carrying over', () => {
     expect(carriedText({ ...carried, noteIds: ['a', 'b'] })).toBe("2 words, 1 phrase and 1 question you didn't get to last time");
     expect(finishedCounts(done)).toEqual({ text: '3 of 4 words and phrases used.', left: 1 });
     // A cram of phrases alone counts them.
-    expect(finishedCounts(finished(cram({ phrases, usedPhrases: ['ขอบคุณครับ'] }), [], [], WED)).text).toBe('1 of 2 phrases used.');
+    expect(finishedCounts(finished(cram({ phrases, usedPhrases: ['ขอบคุณครับ'] }), [], [], WED)).text).toBe('1 of 2 phrases said.');
   });
 });
 
@@ -689,8 +689,8 @@ describe('the start step and readiness', () => {
     expect(cramReadiness(c, ids, new Set(['d']), { now: on(18), dayStartsAtHour: H })).toEqual({ unit: 'word', total: 4, solid: 3, toPractice: 0, unseen: 1 });
     // With nothing practiced yet, the words started are all still to practice.
     expect(cramReadiness(cram(), ids, new Set(['c', 'd']), { now: on(18), dayStartsAtHour: H })).toEqual({ unit: 'word', total: 4, solid: 0, toPractice: 2, unseen: 2 });
-    expect(readinessText({ unit: 'word', total: 14, solid: 9, toPractice: 1, unseen: 4 })).toBe('9 solid · 1 to practice · 4 new to start');
-    expect(readinessText({ unit: 'word', total: 3, solid: 3, toPractice: 0, unseen: 0 })).toBe('3 solid');
+    expect(readinessText({ unit: 'word', total: 14, solid: 9, toPractice: 1, unseen: 4 })).toBe('9 ready · 1 to practice · 4 new to start');
+    expect(readinessText({ unit: 'word', total: 3, solid: 3, toPractice: 0, unseen: 0 })).toBe('3 ready');
   });
   it('finds what is unseen, what is offered today and the deck to open', () => {
     const ns = ['a', 'b', 'c'].map((id, i) => ({ ...note(id, ['cram::thai-lesson-2026-11-20']), deck: i < 2 ? 'Thai::Words' : 'Thai::Other' }));

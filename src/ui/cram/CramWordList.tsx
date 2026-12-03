@@ -292,7 +292,7 @@ export function CramWordList(props: {
                 first={!shown.length && i === 0}
                 label={phrase.text}
                 detail={[phrase.reading, phrase.english].filter(Boolean).join(' · ')}
-                badge={phraseIsUsed(cram, phrase) ? { text: 'Used', color: c.goodInk, fill: c.goodFill } : phrase.frame ? { text: 'Frame', color: c.accentInk, fill: c.accentFill } : { text: 'Phrase', color: c.textSecondary, fill: c.fill }}
+                badge={phraseIsUsed(cram, phrase) ? { text: 'Said', color: c.goodInk, fill: c.goodFill } : phrase.frame ? { text: 'Frame', color: c.accentInk, fill: c.accentFill } : { text: 'Phrase', color: c.textSecondary, fill: c.fill }}
                 onPress={() => phraseMenu(phrase)}
               />
             ))}

@@ -177,7 +177,7 @@ export function CramPage(props: {
           ) : (
             <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words and phrases · ${thingsToSay}`} detail={wordsDetail} onPress={() => go('/cram-list')} />
           )}
-          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions to ask · ${questions.length}`} detail={`About ${language ? LANGUAGES[language].name : 'the language'}: grammar, or how to say something.`} onPress={() => go('/cram-questions')} />
+          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions about ${language ? LANGUAGES[language].name : 'the language'} · ${questions.length}`} detail="Grammar, or how to say something, to ask in the lesson." onPress={() => go('/cram-questions')} />
           {more ? <NavRow icon={{ name: 'sparkles', color: c.accent }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
         </Group>
 
@@ -207,7 +207,7 @@ export function CramPage(props: {
                 <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? "Lines you miss come first. Practicing here doesn't change your cards." : "Words you miss come first. Practicing here doesn't change your cards."} onPress={() => go('/cram-round')} />
               ) : null}
               {lessonRow ? (
-                <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson mode" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
+                <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
               ) : null}
               {/* Listen, Read a text and Rehearse fold into one row, opened in place so a lesson being made keeps its state. */}
               <NavRow

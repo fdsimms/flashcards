@@ -168,7 +168,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
 
         {phrases.length ? (
           <>
-            <SectionTitle>{`Phrases · ${phrases.filter((p) => phraseIsUsed(cram, p)).length} of ${phrases.length} used`}</SectionTitle>
+            <SectionTitle>{`Phrases · ${phrases.filter((p) => phraseIsUsed(cram, p)).length} of ${phrases.length} said`}</SectionTitle>
             <Group>
               {phrases.map((p, i) => (
                 <CheckboxRow

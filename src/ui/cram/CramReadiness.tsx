@@ -22,14 +22,14 @@ export function CramReadinessCard({ readiness, lines = [] }: { readiness: CramRe
   const { unit, total, solid, toPractice, unseen } = readiness;
   const byLine = unit === 'line';
   const parts = [
-    { key: 'solid', text: `${solid} ${byLine ? 'ready' : 'solid'}`, fill: c.good, ink: c.goodInk },
+    { key: 'solid', text: `${solid} ready`, fill: c.good, ink: c.goodInk },
     ...(toPractice ? [{ key: 'practice', text: `${toPractice} to practice`, fill: c.warning, ink: c.warningInk }] : []),
     ...(unseen ? [{ key: 'new', text: `${unseen} new to start`, fill: c.countNew, ink: c.countNew }] : []),
   ];
   const dot = (state: LineStanding['state']) => (state === 'ready' ? c.good : state === 'missed' ? c.danger : c.warning);
   return (
     <Card>
-      <Meter value={total ? solid / total : 0} color={c.good} label={`${solid} of ${total} ${byLine ? 'lines ready' : 'words solid'}`} />
+      <Meter value={total ? solid / total : 0} color={c.good} label={`${solid} of ${total} ${byLine ? 'lines' : 'words'} ready`} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs }}>
         {parts.map((p) => (
           <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
