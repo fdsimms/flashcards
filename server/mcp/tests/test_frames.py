@@ -8,7 +8,7 @@ import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
-from franki_mcp import frames
+from franki_mcp import crams, frames
 
 pytestmark = pytest.mark.anyio
 
@@ -181,6 +181,24 @@ async def test_offers_a_languages_phrase_notes_and_how_to_write_a_frame(client, 
     assert any(f["id"] == "go-to" and f["pattern"] == "อยากไป_" for f in out["frames"])
     assert "Show the learner the" in out["guide"] and "cat::" in out["guide"]
     assert "not a language" in await call_error(client, "suggest_frames", language="klingon")
+    assert out["from_lessons"] == []
+
+
+async def test_looks_first_at_what_came_up_in_the_latest_lessons(client, cm):
+    def cram(id_, name, created, **rest):
+        return {"id": id_, "name": name, "date": created[:10], "createdAt": created, **rest}
+
+    await cm.write(lambda col: col.set_config(crams.CRAMS_KEY, {
+        "a": cram("a", "Thai lesson", "2026-11-20T09:00", language="th", captured=["ยังไม่ไป"], lessonNotes="  ยังไม่ + verb: not yet  "),
+        "b": cram("b", "Later Thai lesson", "2026-11-27T09:00", language="th", captured=["ไม่เป็นไร", 3]),
+        "c": cram("c", "Thai, nothing jotted", "2026-11-28T09:00", language="th", lessonNotes="   "),
+        "d": cram("d", "Polish lesson", "2026-11-29T09:00", language="pl", captured=["jeszcze nie"]),
+    }))
+    out = await call(client, "suggest_frames", language="th")
+    assert out["from_lessons"] == [
+        {"cram": "Later Thai lesson", "date": "2026-11-27", "jotted": ["ไม่เป็นไร"], "notes": ""},
+        {"cram": "Thai lesson", "date": "2026-11-20", "jotted": ["ยังไม่ไป"], "notes": "ยังไม่ + verb: not yet"},
+    ]
 
 
 def test_a_frame_says_how_english_words_the_slot_and_which_form_of_a_japanese_verb():

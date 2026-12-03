@@ -24,6 +24,7 @@ from anki.collection import Collection  # first: the anki package's modules impo
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from . import crams
 from .collection import CollectionManager
 from .tools import READ, WRITE
 
@@ -285,6 +286,27 @@ def _normalized(f: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+# How many of the latest crams with something picked up `suggest_frames` reads.
+LESSONS_READ = 8
+
+
+def lesson_finds(stored_crams: dict[str, Any], code: str) -> list[dict[str, Any]]:
+    """What the learner picked up in their lessons in a language, newest cram first: each cram's jotted words and lesson notes
+    (`captured`, `lessonNotes`; crams.py), where a pattern like "not yet ___" usually shows up before any card is made of it."""
+    out: list[dict[str, Any]] = []
+    for c in reversed(crams.crams_of(stored_crams)):
+        if c.get("language") != code:
+            continue
+        jotted = [w for w in c.get("captured") or [] if isinstance(w, str) and w.strip()]
+        notes = c.get("lessonNotes") if isinstance(c.get("lessonNotes"), str) else ""
+        if not jotted and not notes.strip():
+            continue
+        out.append({"cram": c["name"], "date": c["date"], "jotted": jotted, "notes": notes.strip()})
+        if len(out) == LESSONS_READ:
+            break
+    return out
+
+
 def _stored(col: Collection) -> dict[str, Any]:
     raw = col.get_config(USER_FRAMES_KEY, None)
     return raw if isinstance(raw, dict) else {}
@@ -334,7 +356,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
 
     @server.tool(annotations=READ)
     async def suggest_frames(language: str, limit: int = 60) -> dict[str, Any]:
-        """Where to look for new frames in a language: its phrase notes (PartOfSpeech phrase) with their meaning and an example, the frames
+        """Where to look for new frames in a language: what the learner picked up in their latest lessons (`from_lessons`: each cram's jotted
+        words and lesson notes, newest first; look here first, since a pattern met in a lesson is the one they want to use), its phrase
+        notes (PartOfSpeech phrase) with their meaning and an example, the frames
         it already has, its grammar points (`points`, each with the frames that are practice for it), the forms of a verb a pattern can ask
         for (`forms`), and how to write one (`guide`). Read the phrases for patterns with a slot, such as "ไม่ใส่ผักชี" or "下さい", and propose
         frames from them; the learner reviews them, and add_frames saves the ones they approve. Nothing is saved here."""
@@ -353,10 +377,11 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             return len(ids), found
 
         total, notes = await cm.read(look)
+        lessons = lesson_finds(await cm.read(crams._stored), code)
         data, problems = parse(await cm.read(_stored))
         have = [{"id": f["id"], "english": f["english"], "pattern": f["pattern"]["text"] if f["pattern"] else None} for f in _listed(data, code)]
         return {
-            "language": code, "phrase_notes_total": total, "phrase_notes": notes,
+            "language": code, "from_lessons": lessons, "phrase_notes_total": total, "phrase_notes": notes,
             "frames": have, "problems": problems, "guide": GUIDE,
             # The language's grammar points a pattern can be practice for, in the order they are learned, each with the frames that already are.
             "points": [
