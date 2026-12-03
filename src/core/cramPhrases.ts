@@ -1,4 +1,4 @@
-import { textKey, type Cram, type CramPhrase } from './cram';
+import { phraseRoundId, textKey, type Cram, type CramPhrase } from './cram';
 
 /**
  * A cram's phrases (cram.ts `CramPhrase`): lines to practice for the day that aren't notes. They are
@@ -92,8 +92,8 @@ export function withPhraseUsed(cram: Cram, text: string, used: boolean): Cram {
 
 export const phraseIsUsed = (cram: Pick<Cram, 'usedPhrases'>, phrase: Pick<CramPhrase, 'text'>): boolean => (cram.usedPhrases ?? []).includes(phraseKey(phrase));
 
-/** A phrase's id in a practice round, which also holds notes' ids: the id can't be a note's, since no note id starts "phrase:". */
-export const phraseRoundId = (phrase: Pick<CramPhrase, 'text'>): string => `phrase:${phraseKey(phrase)}`;
+/** A phrase's id in a practice round (cram.ts, where a cram's lines are listed). */
+export { phraseRoundId };
 export const isPhraseRoundId = (id: string): boolean => id.startsWith('phrase:');
 /** The phrase a round id names, or undefined when it was removed after the round began. */
 export const phraseOfRoundId = (cram: Pick<Cram, 'phrases'>, id: string): CramPhrase | undefined => (cram.phrases ?? []).find((p) => phraseRoundId(p) === id);

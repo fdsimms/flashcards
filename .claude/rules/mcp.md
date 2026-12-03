@@ -91,7 +91,7 @@ and never the server's files, so searches, note adds, scheduling and sync behave
 - **Crams are one config value shared with the app** (`frankiCrams`, `src/anki/crams.ts`; `crams.py`): a JSON object from a cram's id
   to the cram. The app keeps every open cram and the newest finished ones there (older ones stay on the phone), and moves the ones it
   kept on the phone into it once. The tools read them and add talking points, questions to ask and phrases by the app's rules
-  (`withThemes`, `withQuestion`, `addPhrases`); practice, the lesson's check marks and finishing stay the app's. A sync replaces the
+  (`withThemes`, `withQuestion`, `addPhrases`); `take_lesson_notes` writes what the lesson mode screen does during the call (jotted words, lines said by the app's line ids, `cram_lines` mirroring `cramLines`, questions asked) plus `lessonNotes`; practice and finishing stay the app's. A sync replaces the
   whole config with the side changed last, so an addition here can be overwritten by a phone with changes of its own not yet synced;
   each write's result says to let Franki sync first.
 - **The weekly review comes from the app's own rules too** (`week.py`): how a miss is named and which can

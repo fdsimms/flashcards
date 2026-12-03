@@ -6,6 +6,7 @@ import {
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
 } from '../../src/core/cram';
 import { makeCards } from '../../src/core/cards';
+import { cramLines, leftoverOf, lineSaid, linesSaid, practiceItems, withLineSaid } from '../../src/core/cram';
 import { capTarget, CRAM_NEW_MAX_PER_DAY, cramNewCards, cramReadiness, cramStarting, readinessText, reviewByDay, SOLID_FRESH_DAYS } from '../../src/core/cram';
 import type { Card, Note } from '../../src/core/types';
 import { omniNote } from '../support/fixtures';
@@ -210,7 +211,7 @@ describe('finishing and carrying over', () => {
     const done = finished(cram(), ['a', 'b', 'c'], ['b'], WED);
     expect(done).toMatchObject({ finishedAt: WED.toISOString(), used: ['b'], unused: ['a', 'c'] });
     const older = { ...finished(cram({ id: 'old' }), ['x'], [], new Date(2026, 10, 10)) };
-    expect(carryOver([older, done], new Set(['a', 'b', 'x']))).toEqual({ from: done, noteIds: ['a'] });
+    expect(carryOver([older, done], new Set(['a', 'b', 'x']))).toEqual({ from: done, noteIds: ['a'], talks: [], phrases: [] });
     expect(carryOver([{ ...done, carriedTo: 'next' }], new Set(['a']))).toBeUndefined();
     expect(carryOver([cram()], new Set(['a']))).toBeUndefined();
   });
@@ -239,7 +240,7 @@ describe('finishing by itself', () => {
     expect(done).toEqual(finished(cram({ used: ['b'] }), ['a', 'b', 'c'], ['b'], TUE_4AM));
     expect(autoFinished(cram(), ['a', 'b'], TUE_4AM, H)).toMatchObject({ used: [], unused: ['a', 'b'] });
     expect(isAwaitingFinish(done, TUE_4AM, H)).toBe(false);
-    expect(carryOver([done], new Set(['a', 'b', 'c']))).toEqual({ from: done, noteIds: ['a', 'c'] });
+    expect(carryOver([done], new Set(['a', 'b', 'c']))).toEqual({ from: done, noteIds: ['a', 'c'], talks: [], phrases: [] });
   });
 
   it('writes the same cram whenever and wherever it runs, and never twice', () => {
@@ -536,10 +537,14 @@ describe('the Next card', () => {
   it('says what each step asks for', () => {
     const c = cram({ themes: [talk('Race day')] });
     expect(cramStepText({ kind: 'plan' }, c, [], 'Thai', CLOCK)).toMatchObject({ headline: 'Plan the lesson', action: 'Plan' });
-    expect(cramStepText({ kind: 'practice' }, c, ['a', 'b'], 'Thai', CLOCK)).toMatchObject({ headline: 'Practice 2 words', action: 'Practice' });
+    // With a talking point, practice goes by its lines; with none, by its words.
+    expect(cramStepText({ kind: 'practice' }, c, ['a', 'b'], 'Thai', CLOCK)).toMatchObject({ headline: 'Practice 6 lines', action: 'Practice' });
+    expect(cramStepText({ kind: 'practice' }, cram(), ['a', 'b'], 'Thai', CLOCK)).toMatchObject({ headline: 'Practice 2 words', action: 'Practice' });
     expect(cramStepText({ kind: 'listen' }, c, ['a'], 'Thai', CLOCK).action).toBeUndefined();
     expect(cramStepText({ kind: 'rehearse' }, c, ['a'], 'Thai', CLOCK).help).toBe('Claude asks about Race day, and you try your answers.');
-    expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: '1 talking point, 1 word.', action: 'Start the lesson', secondary: 'Practice 1 word' });
+    expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: '1 talking point, 1 word.', action: 'Start the lesson', secondary: 'Practice 6 lines' });
+    expect(cramStepText({ kind: 'finish' }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ action: 'Check off lines' });
+    expect(cramStepText({ kind: 'finish' }, cram(), ['a'], 'Thai', CLOCK)).toMatchObject({ action: 'Check off words' });
     expect(cramStepText({ kind: 'lesson', practiceToo: false }, c, ['a'], 'Thai', CLOCK).secondary).toBeUndefined();
     expect(cramStepText({ kind: 'done', tomorrow: 'rehearse' }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: 'Tomorrow: Rehearse with Claude.', secondary: 'Practice again' });
   });
@@ -654,11 +659,11 @@ describe('the start step and readiness', () => {
     const ids = ['a', 'b', 'c', 'd'];
     const practiced = ['a', 'b', 'c'];
     const c = cram({ rounds: [round(on(18), practiced), round(on(18), practiced)] });
-    expect(cramReadiness(c, ids, new Set(['d']), { now: on(18), dayStartsAtHour: H })).toEqual({ total: 4, solid: 3, toPractice: 0, unseen: 1 });
+    expect(cramReadiness(c, ids, new Set(['d']), { now: on(18), dayStartsAtHour: H })).toEqual({ unit: 'word', total: 4, solid: 3, toPractice: 0, unseen: 1 });
     // With nothing practiced yet, the words started are all still to practice.
-    expect(cramReadiness(cram(), ids, new Set(['c', 'd']), { now: on(18), dayStartsAtHour: H })).toEqual({ total: 4, solid: 0, toPractice: 2, unseen: 2 });
-    expect(readinessText({ total: 14, solid: 9, toPractice: 1, unseen: 4 })).toBe('9 solid · 1 to practice · 4 new to start');
-    expect(readinessText({ total: 3, solid: 3, toPractice: 0, unseen: 0 })).toBe('3 solid');
+    expect(cramReadiness(cram(), ids, new Set(['c', 'd']), { now: on(18), dayStartsAtHour: H })).toEqual({ unit: 'word', total: 4, solid: 0, toPractice: 2, unseen: 2 });
+    expect(readinessText({ unit: 'word', total: 14, solid: 9, toPractice: 1, unseen: 4 })).toBe('9 solid · 1 to practice · 4 new to start');
+    expect(readinessText({ unit: 'word', total: 3, solid: 3, toPractice: 0, unseen: 0 })).toBe('3 solid');
   });
   it('finds what is unseen, what is offered today and the deck to open', () => {
     const ns = ['a', 'b', 'c'].map((id, i) => ({ ...note(id, ['cram::thai-lesson-2026-11-20']), deck: i < 2 ? 'Thai::Words' : 'Thai::Other' }));
@@ -673,5 +678,78 @@ describe('the start step and readiness', () => {
     expect([...after.unseen]).toEqual(['b', 'c']);
     expect(after.offered).toBe(2);
     expect(cramStarting(cram({ finishedAt: WED.toISOString() }), ns, cards, new Set(), { now: WED, dayStartsAtHour: H }).deck).toBeUndefined();
+  });
+});
+
+describe('practicing by line', () => {
+  const lesson = (over: Partial<Cram> = {}) => cram({ themes: [talk('Work')], phrases: [{ text: 'อร่อยมาก', english: 'Really tasty' }], ...over });
+  const ids = (c: Cram) => cramLines(c).map((l) => l.id);
+
+  it('lists each talking point\'s lines to say, answers and questions, then the phrases, once each', () => {
+    const lines = cramLines(lesson());
+    expect(lines.map((l) => [l.kind, l.text])).toEqual([
+      ['say', 'Work say 1'], ['say', 'Work say 2'], ['answer', 'Work answer 1'], ['answer', 'Work answer 2'], ['ask', 'Work ask 1'], ['ask', 'Work ask 2'], ['phrase', 'อร่อยมาก'],
+    ]);
+    expect(lines[2]).toMatchObject({ talk: 'Work', question: { text: 'Work q1' } });
+    expect(lines[6].id).toBe('phrase:อร่อยมาก');
+    // The same line twice is one line, and a line with no English isn't one to practice.
+    const twice = cram({ themes: [talk('Work', { says: [{ text: 'Work ask 1', english: 'x' }, { text: 'no english', english: '' }] })] });
+    expect(cramLines(twice).filter((l) => l.text === 'Work ask 1')).toHaveLength(1);
+    expect(cramLines(twice).some((l) => l.text === 'no english')).toBe(false);
+  });
+
+  it('goes by lines once there is a talking point, and by words (phrases beside them) before', () => {
+    expect(practiceItems(lesson(), ['a'])).toEqual({ ids: ids(lesson()), unit: 'line' });
+    expect(practiceItems(cram({ phrases: [{ text: 'p', english: 'p' }] }), ['a'])).toEqual({ ids: ['a'], unit: 'word' });
+    expect(practiceWords(cram({ phrases: [{ text: 'p', english: 'p' }] }), ['a'], CLOCK)).toEqual(['a', 'phrase:p']);
+  });
+
+  it('practices the lines not ready yet, and counts them as the meter does', () => {
+    const all = ids(lesson());
+    const c = lesson({ rounds: [round(WED, all, ['line:work say 1']), round(WED, all, [])] });
+    expect(practiceWords(c, ['a'], CLOCK)).toEqual(['line:work say 1']);
+    expect(practiceLabel(c, ['a'], CLOCK)).toBe('Practice 1 line');
+    expect(practiceSummary(c, ['a'], CLOCK)).toBe('6 of 7 lines ready.');
+    expect(cramReadiness(c, ['a'], new Set(['a']), CLOCK)).toEqual({ unit: 'line', total: 7, solid: 6, toPractice: 1, unseen: 0 });
+    expect(readinessText(cramReadiness(c, ['a'], new Set(), CLOCK))).toBe('6 ready · 1 to practice');
+    // A word missed in practice doesn't hold the cram back once it goes by lines.
+    const clean = lesson({ rounds: [round(WED, all), round(WED, all)] });
+    expect(practiceWords(clean, ['a'], CLOCK)).toEqual(all);
+    expect(cramNextStep(clean, ['a'], new Date(2026, 10, 19, 9), H, { canListen: false, canRehearse: false, newToStart: 0 }).kind).toBe('done');
+    expect(cramNextStep(c, ['a'], new Date(2026, 10, 19, 9), H, { canListen: false, canRehearse: false, newToStart: 0 }).kind).toBe('practice');
+  });
+
+  it('checks a line off where lesson mode reads it, and back', () => {
+    const c = lesson();
+    const [say, , answer, , ask, , phrase] = cramLines(c);
+    let marked = [say, answer, ask, phrase].reduce((x, l) => withLineSaid(x, l, true), c);
+    expect(marked.saidLines).toEqual([say.id, answer.id]);
+    expect(marked.themes?.[0].asked).toEqual(['Work ask 1']);
+    expect(marked.usedPhrases).toEqual(['อร่อยมาก']);
+    expect([say, answer, ask, phrase].every((l) => lineSaid(marked, l))).toBe(true);
+    expect(linesSaid(marked)).toEqual({ said: 4, total: 7 });
+    marked = withLineSaid(withLineSaid(marked, ask, false), say, false);
+    expect(lineSaid(marked, ask) || lineSaid(marked, say)).toBe(false);
+    // Checking the same line twice keeps it once.
+    expect(withLineSaid(withLineSaid(c, say, true), say, true).saidLines).toEqual([say.id]);
+  });
+
+  it('carries the lines not said into the next cram, and no words', () => {
+    const c = lesson();
+    const [say, , answer, answer2, ask, ask2, phrase] = cramLines(c);
+    const said = [say, answer, answer2, ask, ask2, phrase].reduce((x, l) => withLineSaid(x, l, true), c);
+    const done = finished(said, ['a', 'b'], ['a'], WED);
+    expect(done).toMatchObject({ used: [], unused: [] });
+    expect(leftoverOf(done)).toEqual({ talks: [{ title: 'Work', questions: [], says: [{ text: 'Work say 2', english: 's2' }] }], phrases: [] });
+    expect(carryOver([done], new Set(['a', 'b']))).toEqual({ from: done, noteIds: [], talks: leftoverOf(done).talks, phrases: [] });
+    // All said: nothing to carry.
+    const everything = cramLines(c).reduce((x, l) => withLineSaid(x, l, true), c);
+    expect(carryOver([finished(everything, ['a'], [], WED)], new Set(['a']))).toBeUndefined();
+  });
+
+  it('keeps said lines and lesson notes through a save', () => {
+    const c = lesson({ saidLines: ['line:work say 1'], lessonNotes: 'Tutor said use เพิ่ง before the verb.' });
+    expect(parseCram(JSON.stringify(c))).toMatchObject({ saidLines: ['line:work say 1'], lessonNotes: 'Tutor said use เพิ่ง before the verb.' });
+    expect(parseCram(JSON.stringify({ ...c, saidLines: 'x', lessonNotes: 3 }))).toMatchObject({ saidLines: undefined, lessonNotes: undefined });
   });
 });
