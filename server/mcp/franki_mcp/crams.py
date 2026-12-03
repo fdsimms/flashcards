@@ -256,7 +256,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         other person's likely questions each with an answer ready ({question: {text, english}, answer: {text, english}}, at most 4), and `you_ask`:
         questions the learner asks the other person about their own life or views ({text, english}, at most 4). Write the lines in the
         language's own script, the way a person talks, from words the learner knows (get_cram lists the cram's; check_words checks others),
-        and never invent facts about their life: ask them first. A title the cram already has gets a number. Its words aren't tagged here:
+        each answer must answer its question ("how was it?" gets how it was, not a restatement like "I just met them"), and never invent facts about their life: ask them first. A title the cram already has gets a number. Its words aren't tagged here:
         add the cram's tag to the notes it uses with manage_tags. Nothing is saved if a line is wrong; the error says what to fix."""
         talk, problems = talking_point(title, say or [], they_may_ask or [], you_ask or [])
         if problems or not talk:
