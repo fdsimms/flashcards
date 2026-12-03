@@ -64,12 +64,12 @@ export function StorySoFar({ soFar }: { soFar: SoFar }) {
 
 /**
  * What an episode opens on after a week or more away: the story so far, who's who as of the episode before, and
- * a way into the episode. "Skip recap" closes it without starting the audio.
+ * a way into the episode. Nothing here starts the audio: the button closes the sheet and the episode is
+ * played from its own play button, like any episode opened by hand.
  */
-export function WelcomeBack({ soFar, episode, onPlay, onClose }: {
+export function WelcomeBack({ soFar, episode, onClose }: {
   soFar: SoFar;
   episode: number;
-  onPlay: () => void;
   onClose: () => void;
 }) {
   const c = useTheme();
@@ -90,8 +90,7 @@ export function WelcomeBack({ soFar, episode, onPlay, onClose }: {
         <EpisodeRecaps recaps={soFar.recaps} />
         {soFar.characters.length > 0 ? <SectionTitle>Who's who</SectionTitle> : null}
         {soFar.characters.map((ch) => <XrayCard key={ch.name} character={ch} />)}
-        <Button label={`Play episode ${episode}`} onPress={onPlay} style={{ marginTop: space.m }} />
-        <Button label="Skip recap" variant="secondary" onPress={onClose} />
+        <Button label={`Go to episode ${episode}`} onPress={onClose} style={{ marginTop: space.m }} />
       </ScrollView>
     </Modal>
   );
