@@ -22,6 +22,12 @@ export interface ReaderState {
    * The deck list keeps its Read & Listen row while this is set, and the settings screen shows it.
    */
   notice: string | null;
+  /**
+   * The saved passphrase and the sync settings have both been read, so `api` is final for this launch.
+   * Before that `api` is null whether or not Read & Listen is on, which hid the Read tab and sent a
+   * link to it (franki://read) to Today. AppProvider holds the screens back until this is true.
+   */
+  ready: boolean;
   signedIn: (passphrase: string) => void;
   signOut: () => void;
   /**
@@ -46,7 +52,7 @@ export interface ReaderState {
  * settings read at launch can be the first call to see it, and studying shouldn't be interrupted
  * by Read & Listen. Its screens send themselves to its settings once `api` is null.
  */
-export function useReader(server: string | undefined, dayStartsAtHour: number): ReaderState {
+export function useReader(server: string | undefined, dayStartsAtHour: number, syncLoaded: boolean): ReaderState {
   const [passphrase, setPassphrase] = useState<string | null>();
   const [notice, setNotice] = useState<string | null>(null);
   const [shareCounts, setShareCountsState] = useState(false);
@@ -127,7 +133,7 @@ export function useReader(server: string | undefined, dayStartsAtHour: number): 
   useBackOnline(fetchSettings);
 
   return useMemo(() => ({
-    api, serverApi, server, notice, signedIn, signOut, settings, setSettings, dayStartsAtHour,
+    api, serverApi, server, notice, ready: passphrase !== undefined && syncLoaded, signedIn, signOut, settings, setSettings, dayStartsAtHour,
     shareCounts, setShareCounts,
-  }), [api, serverApi, server, notice, signedIn, signOut, settings, dayStartsAtHour, shareCounts, setShareCounts]);
+  }), [api, serverApi, server, notice, passphrase, syncLoaded, signedIn, signOut, settings, dayStartsAtHour, shareCounts, setShareCounts]);
 }
