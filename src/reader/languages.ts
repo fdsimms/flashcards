@@ -134,6 +134,9 @@ export function needsMeaning(word: Pick<Word, 'status' | 'gloss' | 'parts'>): bo
   return word.status !== null && word.status !== 'name' && !word.gloss && !word.parts;
 }
 
+/** A word the deck has as a new card, not studied yet. */
+export const UNSTUDIED_DECK_WORD = 'In your deck, not studied yet';
+
 // The popover leaves this line out when the frequency meter already says the word is common.
 export const COMMON_WORD_STATUS = 'A common word';
 
@@ -146,7 +149,7 @@ export function inDeck(word: Pick<Word, 'status' | 'deck'>): boolean {
 export function wordStatus(word: Pick<Word, 'status' | 'deck' | 'wanikani'>): string {
   if (word.status === 'name') return 'A name';
   if (word.status === 'partial') return 'Only inside a longer phrase in your deck';
-  if (word.status === 'unknown') return 'Not in your deck';
+  if (word.status === 'unknown') return word.deck ? UNSTUDIED_DECK_WORD : 'Not in your deck';
   if (inDeck(word)) return 'In your deck';
   return word.wanikani ? 'Learned in WaniKani' : COMMON_WORD_STATUS;
 }

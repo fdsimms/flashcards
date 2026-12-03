@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
-import { saveNote } from '../anki/noteService';
+import { DuplicateNote, saveNote } from '../anki/noteService';
 import { keepLineClip } from '../anki/recordService';
 import { runningCramTags } from '../core/cram';
 import { failureText } from '../core/failure';
@@ -8,6 +8,7 @@ import { readerLanguageOf } from '../core/leechHint';
 import type { Note } from '../core/types';
 import type { QueuedNote } from '../reader/api';
 import { hasClip, type Heard } from '../reader/heardLine';
+import { noteQueueStore } from '../reader/noteQueueStore';
 import { adoptionFor, approvalDraft, queuedFieldNames } from '../reader/noteQueue';
 import { adoptionLine } from '../wanikani/handoff';
 import { useApp } from './AppContext';
@@ -25,7 +26,9 @@ export type Approval = { saved: number; refused: { id: number; entry: string; re
  * (`approvalDraft`), then takes it off the queue. The caller asks first, in an alert naming how many
  * notes will be added, and that tap is the approval (the way `usePairFollowUps` links an aspect pair).
  * `onProgress` hears after each note is dealt with, so the screen can show how far along it is.
- * A note the deck refuses (a duplicate) stays queued with its reason, and the rest are still saved.
+ * A note the deck refuses as a duplicate is taken off the queue and said so on the screen, as the look
+ * that finds one on arrival does (`dropDuplicates`); any other refusal stays queued with its reason.
+ * The rest are still saved.
  * New notes are recorded afterward one at a time, in the background, with one alert if any fail, and a
  * word heard in a text then gets its line's clip the same way (src/reader/heardLine.ts). A word from
  * WaniKani the collection already has a note for updates that note (`adoptionFor`) instead.
@@ -66,6 +69,16 @@ export function useApproveQueued(remove: (id: number) => Promise<void>): (notes:
         if (hasClip(note.heard)) heardNotes.push({ saved, heard: note.heard });
         result.saved++;
       } catch (e) {
+        if (e instanceof DuplicateNote) {
+          try {
+            await remove(note.id);
+            noteQueueStore.set({ dropped: [...noteQueueStore.get().dropped, { entry: approvalDraft(note, names, []).fields.Entry || note.entry, deck: deckShortName(e.deck) }] });
+            onProgress?.(++done, note.id, false);
+            continue;
+          } catch {
+            // Couldn't take it off the queue: it stays, marked with the reason, as any refusal does.
+          }
+        }
         result.refused.push({ id: note.id, entry: note.entry, reason: failureText(e, { next: 'Open it from the list to try again.' }) });
         onProgress?.(++done, note.id, false);
         continue;
