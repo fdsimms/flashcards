@@ -222,18 +222,21 @@ export function CramWordList(props: {
         ) : null}
         {open && !sel.selecting ? (
           <Group>
-            <NavRow
-              first
-              icon={{ name: 'sparkles', color: c.accent }}
-              label="Suggest words and phrases"
-              detail={!props.readerApi ? readerOff : !language ? "Choose the cram's language first (Edit)." : 'Claude picks some for this cram, from your deck and new ones.'}
-              disabled={!props.readerApi || !language}
-              onPress={() => go('/cram-suggest')}
-            />
+            {/* A cram practiced by its lines gets its words from them: a suggested word no line used would only be listed as Not in any line. */}
+            {report ? null : (
+              <NavRow
+                first
+                icon={{ name: 'sparkles', color: c.accent }}
+                label="Suggest words and phrases"
+                detail={!props.readerApi ? readerOff : !language ? "Choose the cram's language first (Edit)." : 'Claude picks some for this cram, from your deck and new ones.'}
+                disabled={!props.readerApi || !language}
+                onPress={() => go('/cram-suggest')}
+              />
+            )}
             {hasFrames(language) ? (
-              <NavRow icon={{ name: 'list.bullet', color: c.accent }} label="Sentences from frames" detail="Your sentence frames, with this cram's words in the slot." onPress={() => go('/cram-plan-words', { frames: '1' })} />
+              <NavRow first={!!report} icon={{ name: 'list.bullet', color: c.accent }} label="Sentences from frames" detail="Your sentence frames, with this cram's words in the slot." onPress={() => go('/cram-plan-words', { frames: '1' })} />
             ) : null}
-            <NavRow icon={{ name: 'plus', color: c.accent }} label="Add a word or phrase" detail="Search your deck, or type something to say." onPress={() => go('/cram-words')} />
+            <NavRow first={!!report && !hasFrames(language)} icon={{ name: 'plus', color: c.accent }} label="Add a word or phrase" detail="Search your deck, or type something to say." onPress={() => go('/cram-words')} />
           </Group>
         ) : null}
         {report && !sel.selecting ? (

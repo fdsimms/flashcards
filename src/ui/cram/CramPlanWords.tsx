@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
-import { cramLanguageOf, cramNotes, withRequest, type CramPhrase } from '../../core/cram';
+import { cramLanguageOf, cramNotes, hasTalkLines, withRequest, type CramPhrase } from '../../core/cram';
 import { framePhrases, hasFrames } from '../../core/cramFrames';
 import { addPhrases, phrasesNotAddedText } from '../../core/cramPhrases';
 import { planFinishLabel, planOffer, type NewWord } from '../../core/cramPlan';
@@ -32,7 +32,10 @@ type Queue = (language: Language, entries: { entry: string; meaning: string }[])
  * and sentences from the language's frames with the cram's words in the slot (`framePhrases`, no Claude
  * call). Everything is checked to start except a suggested word the deck lacks. Finishing tags the
  * deck's words into the cram, sends the new ones to the note queue (saving each note is the approval),
- * and keeps the sentences as phrases; Skip adds nothing. With `framesOnly` (the words list's Sentences
+ * and keeps the sentences as phrases; Skip adds nothing. A cram with talking points is practiced by its
+ * lines, which bring their own words (the page tags the ones not known yet, `lineWordsToTag`), so it is
+ * offered only the new words its lines need and the sentences, unchecked, with nothing asked of Claude:
+ * a word no line uses would only be listed as Not in any line. With `framesOnly` (the words list's Sentences
  * from frames) it offers only the sentences, for the words the cram has now. Nothing is graded here.
  */
 export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, framesOnly = false }: {
@@ -51,6 +54,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
   const { planned } = useThemeState();
   const cram = crams.find((x) => x.id === cramId);
   const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
+  const byLine = !!cram && hasTalkLines(cram);
   const inCram = useMemo(() => (cram ? cramNotes(cram, collection.notes) : []), [cram, collection.notes]);
   // Taken once, as the step opens, and the store cleared: leaving any way (Finish, Skip, Back) spends it, so a later visit doesn't offer the same words again.
   const [mine] = useState(() => (planned?.cramId === cramId && !framesOnly ? planned : undefined));
@@ -84,7 +88,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
   // Ask Claude once, as the step opens, when the talking points brought few words.
   const asked = useRef(false);
   useEffect(() => {
-    if (framesOnly || asked.current || !loaded || !collection.loaded || !cram || !language || !api || offer.words.length >= ASK_BELOW) return;
+    if (framesOnly || byLine || asked.current || !loaded || !collection.loaded || !cram || !language || !api || offer.words.length >= ASK_BELOW) return;
     asked.current = true;
     const forLanguage = language;
     setAsking(true);
@@ -92,14 +96,15 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
       .then((words) => setFound(words))
       .catch((e) => setProblem(failureText(e, { what: "Couldn't get word ideas.", next: 'Add words from the cram\'s page.' })))
       .finally(() => setAsking(false));
-  }, [loaded, collection.loaded, cram, language, api, offer.words.length, inCram, framesOnly]);
+  }, [loaded, collection.loaded, cram, language, api, offer.words.length, inCram, framesOnly, byLine]);
 
-  // Everything is checked as it's first offered, but a suggested word that would need a new card.
+  // Everything is checked as it's first offered, but a suggested word that would need a new card, and
+  // a sentence for a cram practiced by its lines, where each one is another line to practice.
   const offeredKeys = [
-    ...offer.words.map((w) => `w:${w.noteId}`),
+    ...(byLine ? [] : offer.words.map((w) => `w:${w.noteId}`)),
     ...offer.newWords.map((w) => `n:${w.word}`),
     ...suggested.filter((s) => s.note).map((s) => `s:${s.candidate.text}`),
-    ...frames.map((f) => `f:${f.text}`),
+    ...(byLine ? [] : frames.map((f) => `f:${f.text}`)),
   ];
   const seen = useRef(new Set<string>());
   const fresh = offeredKeys.filter((k) => !seen.current.has(k));
@@ -114,7 +119,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
     setChecked((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next; });
   };
   const on = (key: string) => checked.has(key);
-  const pickedWords = offer.words.filter((w) => on(`w:${w.noteId}`));
+  const pickedWords = byLine ? [] : offer.words.filter((w) => on(`w:${w.noteId}`));
   const pickedNew: NewWord[] = [...offer.newWords.filter((w) => on(`n:${w.word}`)), ...suggested.filter((s) => !s.note && on(`s:${s.candidate.text}`)).map((s) => ({ word: s.candidate.text, english: s.candidate.english }))];
   const pickedSuggested = suggested.filter((s) => s.note && on(`s:${s.candidate.text}`));
   const pickedFrames: CramPhrase[] = frames.filter((f) => on(`f:${f.text}`));
@@ -171,7 +176,8 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
     />
   );
   const fromTitle = mine?.titles.length ? `From ${mine.titles.join(', ')}` : 'From your talking points';
-  const fromCount = offer.words.length + offer.newWords.length;
+  const shownWords = byLine ? [] : offer.words;
+  const fromCount = shownWords.length + offer.newWords.length;
   const nothing = loaded && collection.loaded && !asking && !fromCount && !suggested.length && !frames.length;
   return (
     <Screen
@@ -190,11 +196,12 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
         {fromCount ? (
           <>
-            <SectionTitle>{`${fromTitle} · ${fromCount}`}</SectionTitle>
+            <SectionTitle>{byLine ? `New words in your lines · ${fromCount}` : `${fromTitle} · ${fromCount}`}</SectionTitle>
             <Group>
-              {offer.words.map((w, i) => row(`w:${w.noteId}`, w.text, w.english, i))}
-              {offer.newWords.map((w, i) => row(`n:${w.word}`, w.word, w.english, offer.words.length + i, true))}
+              {shownWords.map((w, i) => row(`w:${w.noteId}`, w.text, w.english, i))}
+              {offer.newWords.map((w, i) => row(`n:${w.word}`, w.word, w.english, shownWords.length + i, true))}
             </Group>
+            {byLine ? <Help>Your deck doesn't have these yet. A checked one is written as a new card.</Help> : null}
           </>
         ) : null}
         {asking ? <WorkingLine text="Thinking of words" /> : null}
@@ -213,8 +220,9 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
         ) : language && hasFrames(language) && !asking && fromCount + suggested.length ? (
           <Help>Sentence frames show here once the cram has words with a category, like a place or a food.</Help>
         ) : null}
-        {nothing ? <Help>{framesOnly ? "No frame takes this cram's words yet. A frame takes a word with a category, like a place or a food, and offers one sentence for each frame." : "Nothing to add yet. Add words from the cram's page, or suggest some below."}</Help> : null}
-        {api && language && !framesOnly ? <TextButton icon="sparkles" label={count ? `Add ${count}, then suggest more` : 'Suggest more'} busy={adding} onPress={() => { void finish(onMore); }} style={{ alignSelf: 'center' }} /> : null}
+        {byLine && !framesOnly && collection.loaded ? <Help>The words your lines use come into the cram by themselves: the ones you don't know well yet get a review before the day.</Help> : null}
+        {nothing && !byLine ? <Help>{framesOnly ? "No frame takes this cram's words yet. A frame takes a word with a category, like a place or a food, and offers one sentence for each frame." : "Nothing to add yet. Add words from the cram's page, or suggest some below."}</Help> : null}
+        {api && language && !framesOnly && !byLine ? <TextButton icon="sparkles" label={count ? `Add ${count}, then suggest more` : 'Suggest more'} busy={adding} onPress={() => { void finish(onMore); }} style={{ alignSelf: 'center' }} /> : null}
         {problem ? <ErrorNote message={problem} /> : null}
       </ScrollView>
     </Screen>

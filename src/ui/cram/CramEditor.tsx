@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
 import {
-  CRAM_LANGUAGE_CHOICES, carryOver, cramDay, cramLines, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, type CarryOver, type Cram,
+  CRAM_LANGUAGE_CHOICES, carryOver, cramDay, cramLines, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, withThemes, type CarryOver, type Cram,
 } from '../../core/cram';
 import { dayKeyOf, studyDayStart } from '../../core/day';
 import { failureText } from '../../core/failure';
@@ -115,7 +115,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
       // part way is finished by the next one rather than making a second cram.
       newId.current ??= cramId(title, date, crams.map((x) => x.id));
       const takeCarried = !!carried && carry;
-      const cram: Cram = {
+      const started: Cram = {
         id: newId.current,
         name: title.trim(),
         date,
@@ -125,10 +125,11 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
         ...(language ? { language } : {}),
         rounds: [],
         ...(takeCarried && carried.noteIds.length ? { carriedIn: carried.noteIds } : {}),
-        // Lines not said last time come back as they were: the talking points and phrases left.
-        ...(takeCarried && carried.talks.length ? { themes: carried.talks } : {}),
+        // Phrases not used last time come back as they were.
         ...(takeCarried && carried.phrases.length ? { phrases: carried.phrases } : {}),
       };
+      // Lines not said last time come back as their talking points, which name a cram started with no name (`withThemes`).
+      const cram = takeCarried ? withThemes(started, carried.talks) : started;
       const words = [...(takeCarried ? carried.noteIds : []), ...(missed ? missedIds : [])];
       await startCram(repo, cram, words, takeCarried ? carried.from : undefined);
       capCramCards(repo).catch(() => undefined);
