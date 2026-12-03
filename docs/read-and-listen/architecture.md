@@ -2363,6 +2363,15 @@ next episode is the top of the shelf.
   a character's name shows their description in place of "A name", with See all characters; the
   reader's header has a Characters button opening the sheet (in this episode first, then earlier),
   and the series page lists them. Display only: nothing here rates or writes a card.
+  **A character is kept under its Latin name, and the spellings its lines use are kept beside it**
+  (3 December 2026, by the owner, after Thai names showed as "A name" because Mali never matched
+  มะลิ). Each `xray` entry also carries `written`, the name as the lines write it (left out in a
+  language in Latin letters), kept in the character's `spellings` (`xray.add_spelling`); `tag_names`
+  matches a name word against the name and every spelling, and `visible` sends `written` so the
+  sheet titles a character มะลิ with Mali beside it. The request shows the spellings already kept
+  ("Mali (written มะลิ)"). A series saved before this has none, so once a run `Engine.fill_spellings`
+  asks Claude (the cheap model, `xray_spellings.py`, `call_costs` feature `xray_spellings`) which
+  name the lines mark is which character, and keeps an answer only if it is a name the lines mark.
 - **Not the container plot** (added 14 November 2026). With a small vocabulary nearly every text was
   someone opening a box or drawer, finding something, and a stranger arriving to explain it. Every
   request, dialogues included, now says that plot is overused unless the topic is about it, and to

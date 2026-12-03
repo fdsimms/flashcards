@@ -59,7 +59,7 @@ export type WordKanji = { char: string; meanings: string[]; on: string[]; kun: s
  * A character of a series as X-Ray shows them, as far as the episode being read (server/reader/src/franki_reader/xray.py):
  * a few facts from the episodes up to it and nothing later. `here` is whether they turn up in the open text.
  */
-export type StoryCharacter = { name: string; description: string; first_episode: number; here?: boolean };
+export type StoryCharacter = { name: string; description: string; first_episode: number; here?: boolean; /** How the lines write the name when that isn't `name` (Thai's มะลิ for Mali). Empty or absent for a language in Latin letters, and from a server older than it. */ written?: string };
 
 export type Word = {
   text: string;

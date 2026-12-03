@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from typing import cast as typed
 
 from franki_speech import Part
@@ -49,8 +49,9 @@ from franki_reader import (
     video,
     video_store,
     written_points,
+    xray_spellings,
 )
-from franki_reader.coverage import Checker, Coverage, check, parse_line
+from franki_reader.coverage import Checker, Coverage, check, line_names, parse_line
 from franki_reader.difficulty import Difficulty, after_reading, nearest_floor
 from franki_reader.gender import full_voices, voice_for
 from franki_reader.generator import (
@@ -190,6 +191,12 @@ def utc_now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+def _written_in(character: dict[str, Any]) -> str:
+    """ " (written มะลิ)" after a character's name in the request, when the lines spell it so."""
+    spellings = character.get("spellings") or []
+    return f" (written {', '.join(spellings)})" if spellings else ""
+
+
 class Engine:
     def __init__(
         self,
@@ -211,6 +218,7 @@ class Engine:
         synthesize_parts: SynthesizeParts | None = None,
         write_point: written_points.WritePoint | None = None,
         write_translation: own_text.WriteTranslation | None = None,
+        write_spellings: xray_spellings.WriteSpellings | None = None,
     ) -> None:
         self.conn = conn
         self.ask_for = ask_for
@@ -264,6 +272,10 @@ class Engine:
         self.write_point = write_point
         # Translates a pasted text's lines (own_text.py).
         self.write_translation = write_translation
+        # Stories asked once this run for how their lines spell the characters (xray_spellings.py),
+        # so an answer with nothing in it isn't paid for again every pass.
+        self.write_spellings = write_spellings
+        self._spellings_asked: set[int] = set()
         # Retrying pasted texts' parts left without English: one pass at a time, and each text once
         # per start (retry_own_translations).
         self._own_retrying = asyncio.Lock()
@@ -1259,6 +1271,49 @@ class Engine:
                 self._top_up_again = False
                 await self._top_up_pass()
 
+    async def fill_spellings(self, language: Code) -> None:
+        """Once a run for each story with characters kept before the lines' spellings were asked for
+        (X-Ray, `xray_spellings.py`): Claude says which name the lines mark is which character, and
+        only a name the lines really mark is kept. A language written in Latin letters has nothing
+        to add, and a failed call is logged and not repeated until the server restarts."""
+        if self.write_spellings is None:
+            return
+        spaced = LANGUAGES[language].spaced
+        for story in store.stories(self.conn, language):
+            bare = [c for c in story.characters if c["facts"] and not c.get("spellings")]
+            if not bare or story.id in self._spellings_asked:
+                continue
+            self._spellings_asked.add(story.id)
+            told = store.episodes(self.conn, story.id)
+            marks: dict[str, xray_spellings.Mark] = {}
+            for t in told:
+                for ln in t.lines:
+                    for name in line_names(ln.text, spaced):
+                        if name not in marks and not name.isascii():
+                            marks[name] = xray_spellings.Mark(
+                                name, parse_line(ln.text, spaced)[0], ln.english
+                            )
+            if not marks:
+                continue
+            request = xray_spellings.SpellingsRequest(
+                language,
+                tuple((c["name"], c["facts"][-1]["text"]) for c in bare),
+                tuple(marks.values()),
+            )
+            try:
+                found, used = await self.write_spellings(request)
+            except xray_spellings.SpellingsFailed as e:
+                log.warning("Couldn't match story %s's character names: %s", story.id, e)
+                if e.usage is not None:
+                    store.save_call_cost(
+                        self.conn, "xray_spellings", language, self.clock(), e.usage.cost_usd()
+                    )
+                continue
+            store.save_call_cost(
+                self.conn, "xray_spellings", language, self.clock(), used.cost_usd()
+            )
+            store.add_story_spellings(self.conn, story.id, found)
+
     async def _top_up_pass(self) -> None:
         self.drop_old_slow_audio()
         await self.time_waiting_texts()
@@ -1274,6 +1329,7 @@ class Engine:
         stale = [t for t in recent if t.forms is None or not forms.is_current(language, t.forms)]
         await self.fill_forms(stale[:BACKFILL_FORMS])
         await self.retry_own_translations()
+        await self.fill_spellings(language)
         try:
             self._check_setup(language)
         except NotAvailable as e:
@@ -1730,7 +1786,9 @@ class Engine:
             chosen=chosen,
             plan=story.plan,
             known=tuple(
-                f"{c['name']}: {c['facts'][-1]['text']}" for c in story.characters if c["facts"]
+                f"{c['name']}{_written_in(c)}: {c['facts'][-1]['text']}"
+                for c in story.characters
+                if c["facts"]
             ),
             taken=self._names_taken(story),
             names=name_spellings(

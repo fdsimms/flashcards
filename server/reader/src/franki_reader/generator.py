@@ -61,6 +61,7 @@ from franki_reader.lexicon import Entry
 from franki_reader.met import MetWord
 from franki_reader.register import DEFAULT as DEFAULT_REGISTER
 from franki_reader.register import Register, instruction
+from franki_reader.xray import Told
 
 # The models a text can be asked to be written by (the shelf's "Written by").
 TextModel = Literal["claude-sonnet-5-5", "claude-haiku-5-5"]
@@ -357,7 +358,7 @@ class Generated:
     speakers: tuple[Speaker, ...] = ()
     # What this story episode tells about its characters (xray.parse_characters): (name, fact, the
     # episode a character first appeared in, asked only when the story has none recorded).
-    xray: tuple[tuple[str, str, int | None], ...] = ()
+    xray: tuple[Told, ...] = ()
     # The title in English, shown under it on the shelf's cover. Empty when the model gave none.
     title_english: str = ""
 
@@ -433,6 +434,7 @@ DRAFT_SCHEMA: dict[str, Any] = {
                 "type": "object",
                 "properties": {
                     "name": {"type": "string"},
+                    "written": {"type": "string"},
                     "fact": {"type": "string"},
                     "since": {"type": "integer"},
                 },
@@ -858,8 +860,10 @@ def _characters_ask(story: StoryContext) -> str:
     one it introduces or changes, as of this episode and with nothing from later."""
     base = (
         'In "xray" list each named character this episode introduces, or tells something '
-        'new about, as "name" (as written in the lines) and "fact": who they are or what they '
-        "did, in English, under twelve words, true as of this episode."
+        'new about, as "name" (the name the cast sentence and the speakers use, in Latin letters), '
+        '"written" (the name spelled exactly as the lines write it; leave it out when the lines '
+        'already use Latin letters) and "fact": who they are or what they did, in English, '
+        "under twelve words, true as of this episode."
     )
     if story.known:
         return (
