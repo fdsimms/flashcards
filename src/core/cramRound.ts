@@ -56,5 +56,15 @@ export function dropWord(round: RoundState, noteId: string): RoundState {
 /** How many words are still to be got. */
 export const wordsLeft = (round: RoundState) => new Set(round.queue).size;
 
+/**
+ * What's kept of a round stopped partway, so a few minutes of practice still count: the items
+ * answered (got, or missed at least once) and the misses, or undefined when nothing was answered.
+ */
+export function partialRecord(round: RoundState, now: Date): CramRound | undefined {
+  const waiting = new Set(round.queue);
+  const answered = round.noteIds.filter((id) => !waiting.has(id) || round.missed.includes(id));
+  return answered.length ? { finishedAt: now.toISOString(), noteIds: answered, missed: round.missed, partial: true } : undefined;
+}
+
 /** What's kept in the cram once the round is done. */
 export const roundRecord = (round: RoundState, now: Date): CramRound => ({ finishedAt: now.toISOString(), noteIds: round.noteIds, missed: round.missed });

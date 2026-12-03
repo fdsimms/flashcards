@@ -206,6 +206,21 @@ describe('words', () => {
   });
 });
 
+describe('rounds stopped partway', () => {
+  const part = (at: Date, ids: string[], missed: string[] = []) => ({ ...round(at, ids, missed), partial: true });
+  it('ask first what was missed when last asked, looking back past a partial round', () => {
+    const c = cram({ rounds: [round(WED, ['a', 'b', 'c'], ['a', 'c']), part(WED, ['a', 'b'], ['b'])] });
+    expect([...lastMissed(c)].sort()).toEqual(['b', 'c']);
+  });
+  it("count toward ready, but don't count as the day's practice", () => {
+    const H4 = 4;
+    const on = (day: number) => new Date(2026, 10, day, 10);
+    const c = cram({ rounds: [round(on(16), ['a']), part(on(17), ['a'])] });
+    expect(practiceProgress(c, ['a'], { now: on(17), dayStartsAtHour: H4 }).solid).toEqual(['a']);
+    expect(cramNextStep(cram({ rounds: [part(on(17), ['a'])] }), ['a'], on(17), H4, { canListen: false, canRehearse: false, newToStart: 0 })).toEqual({ kind: 'practice' });
+  });
+});
+
 describe('finishing and carrying over', () => {
   it('keeps the words not used for the next cram', () => {
     const done = finished(cram(), ['a', 'b', 'c'], ['b'], WED);

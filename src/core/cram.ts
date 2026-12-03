@@ -44,6 +44,11 @@ export interface CramRound {
   noteIds: string[];
   /** The notes missed at least once in the round. */
   missed: string[];
+  /**
+   * Stopped before the end (`partialRecord`): `noteIds` holds only what was answered. It counts toward
+   * ready like any round, but not as the day's practice done (`practicedOn`), so the Next card still asks.
+   */
+  partial?: boolean;
 }
 
 /** A line in the cram's language with its English. */
@@ -227,8 +232,22 @@ export function wordState(cram: Cram, noteId: string, isNew: boolean): WordState
   return isNew ? 'new' : 'none';
 }
 
-/** The notes missed in the last round, which the next round asks first. */
-export const lastMissed = (cram: Cram): Set<string> => new Set(cram.rounds.at(-1)?.missed ?? []);
+/** The notes missed when last asked, which the next round asks first: the last round, and for a round stopped partway the ones before it for what it never reached. */
+export function lastMissed(cram: Cram): Set<string> {
+  // Each item's latest showing: a round stopped partway speaks only for what it asked, and the rounds
+  // before it for the rest, back to the last whole one.
+  const out = new Set<string>();
+  const seen = new Set<string>();
+  for (const r of [...cram.rounds].reverse()) {
+    for (const id of r.noteIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (r.missed.includes(id)) out.add(id);
+    }
+    if (!r.partial) break;
+  }
+  return out;
+}
 
 /** The cram with a round added. */
 export const withRound = (cram: Cram, round: CramRound): Cram => ({ ...cram, rounds: [...cram.rounds, round] });
@@ -1114,7 +1133,7 @@ export interface CramStepOptions {
 /** Practice rounds finished during the study day that `now` is in. */
 const practicedOn = (cram: Cram, now: Date, dayStartsAtHour: number): boolean => {
   const today = studyDayKey(now, dayStartsAtHour);
-  return cram.rounds.some((r) => studyDayKey(new Date(r.finishedAt), dayStartsAtHour) === today);
+  return cram.rounds.some((r) => !r.partial && studyDayKey(new Date(r.finishedAt), dayStartsAtHour) === today);
 };
 
 /** The day's step by days left, once practice is out of the way: Listen two days out, Rehearse the day before. */

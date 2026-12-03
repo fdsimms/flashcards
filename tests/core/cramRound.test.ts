@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { answerWord, currentWord, dropWord, isRoundDone, roundRecord, startRound, wordsLeft } from '../../src/core/cramRound';
+import { answerWord, currentWord, dropWord, isRoundDone, partialRecord, roundRecord, startRound, wordsLeft } from '../../src/core/cramRound';
 
 describe('a cram round', () => {
   it('asks the words missed last time first, then the rest shuffled', () => {
@@ -43,3 +43,15 @@ describe('a cram round', () => {
     }
   });
 });
+
+describe('a round stopped partway', () => {
+  const NOW = new Date(2026, 11, 3, 12);
+  it('keeps what was answered, and nothing when nothing was', () => {
+    const round = startRound(['a', 'b', 'c', 'd'], new Set(), () => 0.99);
+    expect(partialRecord(round, NOW)).toBeUndefined();
+    // a got, b missed (put back), c not reached.
+    const after = answerWord(answerWord(round, true), false);
+    expect(partialRecord(after, NOW)).toEqual({ finishedAt: NOW.toISOString(), noteIds: ['a', 'b'], missed: ['b'], partial: true });
+  });
+});
+
