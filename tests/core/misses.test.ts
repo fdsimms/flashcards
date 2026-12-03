@@ -5,8 +5,18 @@ import { omniNote } from '../support/fixtures';
 const THAI = missReasonsFor(omniNote());
 
 describe('which notes offer reasons', () => {
-  it('gives Thai its own five', () => {
+  it('gives Thai its own five, and Classifier only on a word that has one', () => {
     expect(THAI.map((r) => r.key)).toEqual(['tone', 'vowel-length', 'similar-letter', 'spelling', 'meaning', 'confused']);
+    const keys = (over: Record<string, string>) => missReasonsFor(omniNote(over)).map((r) => r.key);
+    expect(keys({ Classifier: 'เล่ม' })).toEqual(['tone', 'vowel-length', 'similar-letter', 'spelling', 'classifier', 'meaning', 'confused']);
+    expect(keys({ Classifier: ' ' })).not.toContain('classifier');
+    expect(keys({ PartOfSpeech: 'Classifier' })).toContain('classifier');
+  });
+
+  it('reminds about a classifier by name', () => {
+    const offered = missReasonsFor(omniNote({ Classifier: 'เล่ม' }));
+    expect(missReminder(['classifier'], offered)).toBe('Last time: classifier was wrong');
+    expect(missReminder(['classifier'], THAI)).toBeNull();
   });
 
   it('gives German, Russian and Greek gender, stress, ending and meaning', () => {

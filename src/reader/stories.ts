@@ -6,6 +6,19 @@ import type { EpisodeOrder } from './prefs';
 import { currentStep, textSteps } from './making';
 import { episodeLabel } from './shelf';
 
+const PREMISE_NAME_MAX = 40;
+
+/**
+ * What a series is called. Its title comes with the first episode, so until then it is what the
+ * learner asked for (cut short), else "New series". Every screen that names a series calls this.
+ */
+export function storyName(story: Pick<StoryListItem, 'title' | 'about'>): string {
+  if (story.title) return story.title;
+  const about = story.about.trim().replace(/\s+/g, ' ');
+  if (!about) return 'New series';
+  return about.length <= PREMISE_NAME_MAX ? about : `${about.slice(0, PREMISE_NAME_MAX).trimEnd()}…`;
+}
+
 /** The episode a story's row is about: the one waiting, else the next to be written. */
 function nextEpisode(story: StoryListItem): number {
   return story.next ? story.next.episode : story.read + 1;

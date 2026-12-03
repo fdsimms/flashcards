@@ -8,6 +8,7 @@ the learner answers becomes their talking point (`cram_themes.Seeds.said`), writ
 Nothing here reads the deck, writes a note or grades anything.
 """
 
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Literal, cast
@@ -76,7 +77,16 @@ def ask_message(topic: str, turns: tuple[Turn, ...]) -> str:
 def clean_question(raw: str) -> str:
     """The question as shown: one line, without quotes around it, short enough to read at a glance."""
     q = _plain(raw).strip("\"'“”‘’")
+    if len(q) > MAX_QUESTION:
+        # Claude sometimes comments on the last answer first. The question is the last sentence
+        # ending in "?", so keep that rather than refusing the whole reply.
+        q = _last_question(q)
     return q if q and len(q) <= MAX_QUESTION else ""
+
+
+def _last_question(text: str) -> str:
+    sentences = re.findall(r"[^.!?]*\?", text)
+    return sentences[-1].strip().strip("\"'“”‘’").strip() if sentences else ""
 
 
 def claude_say(client: anthropic.AsyncAnthropic) -> WriteSay:

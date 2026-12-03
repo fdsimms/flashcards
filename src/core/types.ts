@@ -323,6 +323,11 @@ export interface RenderedCard {
    * hearing the word as it comes up would make a reading card a listening one.
    */
   frontShowsWord?: boolean;
+  /**
+   * A skill card's phone voice reads at normal speed rather than `OMNI_RATE`: it says a letter's name or a
+   * short drill phrase, which the slower word speed made drag. A speed chosen in Voices still wins.
+   */
+  normalSpeed?: boolean;
 }
 
 /** A note type's Anki templates and styling, for rendering cards the way Anki does. */
