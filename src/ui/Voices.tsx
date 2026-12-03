@@ -16,6 +16,7 @@ import type { Api } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { searchVoices } from '../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from './AzureVoices';
+import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from './kit';
 import { NativeRecordingsSetting } from './NativeRecordingsSetting';
 import { saveSoundPrefs, useSoundPrefs } from './soundPrefs';
@@ -112,12 +113,20 @@ function summary(lang: DeckLanguage, voices: PhoneVoice[], settings: VoiceSettin
 }
 
 /** Settings > Voices: each language the decks are read aloud in, with its voice and speed. */
-export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (key: string) => void }) {
+export function Voices({ repo, setting, onLanguage }: {
+  repo: VoicesRepo;
+  /** The setting Settings' search opened the screen for (a `SettingsEntry.id`): the screen scrolls to it. */
+  setting?: string;
+  onLanguage: (key: string) => void;
+}) {
   const { languages, voices, settings, choose, error, retry } = useVoiceChoices(repo);
   const sound = useSoundPrefs();
+  const focus = useSettingFocus(setting);
   return (
     <Screen title="Voices">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        <SettingFocus value={focus.found}>
+        <SettingAnchor id="muteInSilentMode">
         <Section
           footer={<Help>When your iPhone is in Silent Mode, cards and play buttons make no sound, including the iPhone voice. Read & Listen still plays. To set listening cards aside too, turn on Quiet mode in Review.</Help>}
         >
@@ -125,6 +134,8 @@ export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (ke
             <SwitchRow first label="Mute in Silent Mode" value={sound.muteInSilentMode} onValueChange={(on) => saveSoundPrefs({ muteInSilentMode: on })} />
           </Group>
         </Section>
+        </SettingAnchor>
+        <SettingAnchor id="volumeWarning">
         <Section
           title="Warn when the volume is above"
           footer={<Help>When a card is about to play through the iPhone's speaker louder than this, Review says so and waits to play it until you turn the volume down or close the warning. Not with headphones.</Help>}
@@ -133,6 +144,7 @@ export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (ke
             <Segments<number> options={WARN_OPTIONS} value={sound.warnAbove ?? WARN_OFF} onChange={(v) => saveSoundPrefs({ warnAbove: v === WARN_OFF ? null : v })} />
           </Group>
         </Section>
+        </SettingAnchor>
         {languages?.length ? (
           <Section
             title="Speed"
@@ -168,6 +180,7 @@ export function Voices({ repo, onLanguage }: { repo: VoicesRepo; onLanguage: (ke
           ) : <Loading />}
         </Section>
         {languages?.length ? <NativeRecordingsSetting repo={repo} languages={languages.filter((l) => l.key in LANGUAGES)} /> : null}
+        </SettingFocus>
       </ScrollView>
     </Screen>
   );

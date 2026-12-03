@@ -6,6 +6,7 @@ import { NORWEGIAN_TONES_CREDIT } from '../core/norwegianTones';
 import { hearingText, recognitionLocale } from '../core/speaking';
 import type { Repo } from '../db/repo';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
+import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow, ValueRow } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { supportedLocales } from './useSpokenAnswer';
@@ -18,8 +19,13 @@ import { pitchEveryLanguage } from './pitchPrefs';
  * the app's languages this iPhone can hear. Whether a language is heard on the phone or by Apple's
  * servers isn't something iOS says, so the list doesn't either.
  */
-export function SpeakingSettings({ repo }: { repo: Repo }) {
+export function SpeakingSettings({ repo, setting }: {
+  repo: Repo;
+  /** The setting Settings' search opened the screen for (a `SettingsEntry.id`): the screen scrolls to it. */
+  setting?: string;
+}) {
   const c = useTheme();
+  const focus = useSettingFocus(setting);
   const [on, setOn] = useState<boolean>();
   const [locales, setLocales] = useState<string[] | null>(null);
   const pitchEvery = pitchEveryLanguage.use();
@@ -37,7 +43,8 @@ export function SpeakingSettings({ repo }: { repo: Repo }) {
 
   return (
     <Screen title="Speaking">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        <SettingFocus value={focus.found}>
         <Section
           footer={(
             <Help>
@@ -56,6 +63,7 @@ export function SpeakingSettings({ repo }: { repo: Repo }) {
             />
           </Group>
         </Section>
+        <SettingAnchor id="pitchLine">
         <Section
           title="Record yourself"
           footer={<Help>The pitch line shows in Thai, Japanese and Norwegian, where a word's pitch tells it from another. It's worked out on this iPhone, and your recording never leaves it.</Help>}
@@ -70,7 +78,9 @@ export function SpeakingSettings({ repo }: { repo: Repo }) {
             />
           </Group>
         </Section>
+        </SettingAnchor>
         <AccentDictionarySettings />
+        <SettingAnchor id="norwegianTones">
         <Section
           title="Norwegian tones"
           footer={<Help>{`Shows a Norwegian word's tone on a card's back, on a word you tap in Read & Listen, and in the word tone check. These are East Norwegian's tones, as the recordings speak them. About 645,000 words, in the app, so it works offline. ${NORWEGIAN_TONES_CREDIT}`}</Help>}
@@ -81,6 +91,7 @@ export function SpeakingSettings({ repo }: { repo: Repo }) {
             </ValueRow>
           </Group>
         </Section>
+        </SettingAnchor>
         <Section
           title="On this iPhone"
           footer={(
@@ -103,6 +114,7 @@ export function SpeakingSettings({ repo }: { repo: Repo }) {
             })}
           </Group>
         </Section>
+        </SettingFocus>
       </ScrollView>
     </Screen>
   );

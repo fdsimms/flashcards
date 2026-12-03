@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { isRepeatPush } from '../core/repeatPush';
 import { AppFontScope } from '../ui/AppFont';
 import { AppProvider, useApp } from '../ui/AppContext';
 import { HeldWork } from '../ui/HeldWork';
@@ -25,10 +26,22 @@ function FontScope({ children }: { children: React.ReactNode }) {
   return <AppFontScope repo={useApp().repo}>{children}</AppFontScope>;
 }
 
+/**
+ * The root stack's router, with one change: a push that would put a screen on top of an identical
+ * copy of itself does nothing (`isRepeatPush`), so a double tap on a button opens its screen once.
+ * Every pushed screen is on this stack (each tab's own stack holds only the tab), so this covers all of them.
+ */
+const noRepeatPush: NonNullable<React.ComponentProps<typeof Stack>['UNSTABLE_router']> = (original) => ({
+  // Handled, with the state as it was: the screen already on top stays focused.
+  getStateForAction: (state, action, options) => (isRepeatPush(state, action)
+    ? { state, affectedRouteKey: state.routes[state.index]?.key }
+    : original.getStateForAction(state, action, options)),
+});
+
 /** The root stack. Its own component so its header options are read inside `AppFontScope` and follow the app's font. */
 function RootStack() {
   return (
-    <Stack screenOptions={useStackScreenOptions()}>
+    <Stack screenOptions={useStackScreenOptions()} UNSTABLE_router={noRepeatPush}>
       {/* The tabs (Decks, Read & Listen) each hold their own stack, with their own header. The
           title is never shown; it is the back button's label on a screen pushed over a tab,
           which would otherwise read "(tabs)", the route group's name. */}

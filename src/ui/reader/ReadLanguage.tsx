@@ -11,6 +11,7 @@ import { DEFAULT_REGISTER, REGISTER_LEVELS, type RegisterLevel } from '../../rea
 import { describeProgress } from '../../reader/progress';
 import { voicesSummary } from '../../reader/voiceSlots';
 import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from '../kit';
+import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { CommonWords } from './ReadCommonWords';
 import { LevelCard } from './ReadLevel';
 import { space, type, useTheme, readable } from '../theme';
@@ -24,8 +25,10 @@ type FailureArea = 'words' | 'stretch' | 'difficulty' | 'register';
  * practice words, text difficulty, and how reading is going, under the card for Your level.
  * Opened from the shelf's gear button; the language is the one the shelf is showing.
  */
-export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, onVocabCheck, onLevel }: {
+export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, onGrammar, onVocabCheck, onLevel }: {
   api: Api;
+  /** The setting Settings' search opened the screen for (a `SettingsEntry.id`): the screen scrolls to it. */
+  setting?: string;
   /** Franki's decks, to choose the language's deck from. */
   deckNames: string[];
   /** The settings as the server has them, each time they load or change. */
@@ -107,9 +110,11 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
   const voices = spoken ? settings?.voices?.[spoken] : undefined;
   const failure = (at: FailureArea) => (failed?.at === at ? <ErrorNote message={failed.message} /> : null);
 
+  const focus = useSettingFocus(setting);
   return (
     <Screen title={name ? `${name} settings` : 'Settings'}>
       <ScrollView
+        {...focus.scrollProps}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}
         keyboardShouldPersistTaps="handled"
@@ -117,6 +122,7 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {!settings && !error ? <Loading /> : null}
 
+        <SettingFocus value={focus.found}>
         {settings && language ? (
           <>
             <LevelCard api={api} language={language} onOpen={onLevel} />
@@ -180,6 +186,7 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
               </Card>
             </Section>
 
+            <SettingAnchor id="register">
             <Section
               title="Register"
             >
@@ -195,6 +202,7 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
                 </Help>
               </Card>
             </Section>
+            </SettingAnchor>
 
             {progress ? (
               <>
@@ -220,6 +228,7 @@ export function ReadLanguage({ api, deckNames, onSettings, onVoices, onGrammar, 
             ) : null}
           </>
         ) : null}
+        </SettingFocus>
       </ScrollView>
     </Screen>
   );

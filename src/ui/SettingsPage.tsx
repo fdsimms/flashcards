@@ -13,6 +13,7 @@ import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { useToolPref } from './tools/ToolScreen';
 import { answerTimingOn, setAnswerTimingOn } from './useAnswerTiming';
 import { StudyScreenRows } from './StudyScreenRows';
+import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { reminderTime, useReminderPrefs } from './studyReminder';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 import { vacationDetail } from './vacationNotice';
@@ -24,8 +25,10 @@ import { space, readable } from './theme';
  * here because each keeps its own state and its own "Couldn't save" alert. A setting that has a screen
  * of its own is a row that opens it.
  */
-export function SettingsPage({ page, repo, readerOn, dailySummary, lessonRows, onOpen }: {
+export function SettingsPage({ page, setting, repo, readerOn, dailySummary, lessonRows, onOpen }: {
   page: SettingsPageId;
+  /** The setting Settings' search opened the page for (a `SettingsEntry.id`): the page scrolls to its row. */
+  setting?: string;
   repo: Repo;
   /** Whether Read & Listen is turned on. */
   readerOn: boolean;
@@ -36,14 +39,17 @@ export function SettingsPage({ page, repo, readerOn, dailySummary, lessonRows, o
   /** Opens a screen by its route. */
   onOpen: (route: string) => void;
 }) {
+  const focus = useSettingFocus(setting);
   return (
     <Screen title={settingsPage(page)?.title ?? 'Settings'}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        <SettingFocus value={focus.found}>
         {page === 'today' ? <TodayRows onOpen={onOpen} /> : null}
         {page === 'decks' ? <DeckRows repo={repo} onOpen={onOpen} /> : null}
         {page === 'read' ? <ReadRows readerOn={readerOn} dailySummary={dailySummary} onOpen={onOpen} /> : null}
         {page === 'lessons' ? lessonRows : null}
         {page === 'practice' ? <PracticeRows /> : null}
+        </SettingFocus>
         <Group>
           <NavRow first label="All settings" detail="Every page's settings, and search" onPress={() => onOpen('/settings')} />
         </Group>
@@ -56,7 +62,9 @@ function PracticeRows() {
   const [strokes, setStrokes] = useToolPref('writingStrokes');
   return (
     <Group>
-      <SwitchRow first label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
+      <SettingAnchor id="strokeOrder">
+        <SwitchRow first label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
+      </SettingAnchor>
     </Group>
   );
 }
@@ -134,31 +142,39 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
       </Group>
       <Section footer={<Help>These apply to Omnilanguage cards. Other note types use the answer buttons and their own templates.</Help>}>
         <Group>
-          <SwitchRow
-            first
-            label="Show romanization and translation"
-            hint="Show them on the answer without a tap."
-            value={!!hints}
-            onValueChange={(on) => save(() => repo.saveShowCardHints(on), () => setHints(on))}
-          />
-          <SwitchRow
-            label="Ask for your own mnemonic"
-            hint="The first time you see a new word, ask for a mnemonic of your own. It's shown on the back after that."
-            value={!!hook}
-            onValueChange={(on) => save(() => repo.saveAskOwnHook(on), () => setHook(on))}
-          />
-          <SwitchRow
-            label="Show number of meanings"
-            hint="On the front of a card, show how many meanings the answer has (e.g. 2 meanings)."
-            value={!!senseCount}
-            onValueChange={(on) => save(() => repo.saveShowSenseCount(on), () => setSenseCount(on))}
-          />
-          <SwitchRow
-            label="Show a noun's gender on the English side"
-            hint="On a card that shows the English and asks for the word, underline the English in the noun's gender color. This gives away part of the answer."
-            value={!!genderCue}
-            onValueChange={(on) => save(() => repo.saveShowGenderCue(on), () => setGenderCue(on))}
-          />
+          <SettingAnchor id="hints">
+            <SwitchRow
+              first
+              label="Show romanization and translation"
+              hint="Show them on the answer without a tap."
+              value={!!hints}
+              onValueChange={(on) => save(() => repo.saveShowCardHints(on), () => setHints(on))}
+            />
+          </SettingAnchor>
+          <SettingAnchor id="hook">
+            <SwitchRow
+              label="Ask for your own mnemonic"
+              hint="The first time you see a new word, ask for a mnemonic of your own. It's shown on the back after that."
+              value={!!hook}
+              onValueChange={(on) => save(() => repo.saveAskOwnHook(on), () => setHook(on))}
+            />
+          </SettingAnchor>
+          <SettingAnchor id="senseCount">
+            <SwitchRow
+              label="Show number of meanings"
+              hint="On the front of a card, show how many meanings the answer has (e.g. 2 meanings)."
+              value={!!senseCount}
+              onValueChange={(on) => save(() => repo.saveShowSenseCount(on), () => setSenseCount(on))}
+            />
+          </SettingAnchor>
+          <SettingAnchor id="genderCue">
+            <SwitchRow
+              label="Show a noun's gender on the English side"
+              hint="On a card that shows the English and asks for the word, underline the English in the noun's gender color. This gives away part of the answer."
+              value={!!genderCue}
+              onValueChange={(on) => save(() => repo.saveShowGenderCue(on), () => setGenderCue(on))}
+            />
+          </SettingAnchor>
           <NavRow label="Thai text size" loading={thaiSize === undefined} detail={THAI_TEXT_CHOICES.find((x) => x.value === thaiSize)?.label} onPress={() => onOpen('/thai-text-size')} />
           <NavRow label="Furigana" loading={furigana === undefined} detail={furigana === 'off' ? 'Off' : furigana === 'all' ? 'Every kanji' : furigana ? 'Not learned' : undefined} onPress={() => onOpen('/furigana')} />
         </Group>
@@ -179,7 +195,9 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
       </Section>
       <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Stays on until Franki is closed.</Help>}>
         <Group>
-          <SwitchRow first label="Show answer timing" value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
+          <SettingAnchor id="answerTiming">
+            <SwitchRow first label="Show answer timing" value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
+          </SettingAnchor>
         </Group>
       </Section>
     </>
