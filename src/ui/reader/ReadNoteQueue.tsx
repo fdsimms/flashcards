@@ -268,7 +268,7 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
               setFreeze(null);
               setRefused(Object.fromEntries(done.refused.map((r) => [r.id, r.reason])));
               const lines = [
-                ...(done.refused.length ? [`Added ${done.saved} of ${notes.length} notes. ${done.refused.length === 1 ? 'The one' : 'The ones'} that weren't added ${done.refused.length === 1 ? 'is' : 'are'} still queued, with the reason on ${done.refused.length === 1 ? 'its' : 'their'} row.`] : []),
+                ...(done.refused.length ? [`Added ${done.saved} of ${notes.length} notes. ${done.refused.length === 1 ? "The one that wasn't added is" : "The ones that weren't added are"} still queued, with the reason on ${done.refused.length === 1 ? 'its' : 'their'} row.`] : []),
                 ...(done.stuck.length ? [`Saved ${done.stuck.join(', ')} but couldn't take ${done.stuck.length === 1 ? 'it' : 'them'} off the queue. Remove ${done.stuck.length === 1 ? 'it' : 'them'} from the list yourself.`] : []),
               ];
               if (lines.length) setProblem(lines.join('\n'));

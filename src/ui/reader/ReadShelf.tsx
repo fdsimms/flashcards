@@ -12,6 +12,7 @@ import { ReadGrammarRotation } from './ReadGrammarRotation';
 import { ReadFromZero } from './ReadFromZero';
 import { ReadReviewFirst } from './ReadReviewFirst';
 import { cardDetail, ownByTab, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
+import { storyName } from '../../reader/stories';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, Chip, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
@@ -23,6 +24,7 @@ import { MakingSteps } from '../MakingCard';
 import { currentStep, textSteps } from '../../reader/making';
 import { SkeletonList } from '../Skeleton';
 import { radius, smooth, space, type, useTheme, readable } from '../theme';
+import { withThaiLineHeight } from '../../core/script';
 import { useConnectionProblem } from '../connection';
 import { prefs } from '../../reader/storage';
 import { useDownloads, useSaving } from './readerDownloads';
@@ -380,7 +382,7 @@ function WritingCover({ title, kind, stage }: { title: string; kind: string; sta
     <View accessible accessibilityLabel={`${title}. ${currentStep(textSteps(stage))}.`} style={{ ...placeholderCover(c), justifyContent: 'space-between' }}>
       <View style={{ gap: space.xs + 2 }}>
         <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
-        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
+        <Text style={{ ...withThaiLineHeight(COVER_TITLE, title), color: c.text }}>{title}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <ActivityIndicator size="small" color={c.textSecondary} />
@@ -437,7 +439,7 @@ function StoryCover({ story, onPress }: { story: StoryListItem; onPress: () => v
       tint={useCoverTint(`story:${story.id}`)}
       width={150}
       kind={story.running ? 'Series' : 'Series · Ended'}
-      title={story.title || 'Your series'}
+      title={storyName(story)}
       meta={meta.text}
       metaColor={meta.ready ? c.countDue : undefined}
       progress={seasonProgress(story)}
@@ -495,7 +497,7 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
   return (
     <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
       <Text style={{ ...type.overline, color: c.accentInk }}>{bannerOverline(story)}</Text>
-      <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{story.title || 'Your series'}</Text>
+      <Text accessibilityRole="header" style={{ ...withThaiLineHeight(SERIES_TITLE, storyName(story)), color: c.text }}>{storyName(story)}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>{bannerLine(story)}</Text>
         {saved ? <SavedMark state={saved} /> : null}

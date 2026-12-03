@@ -1003,7 +1003,7 @@ export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], lang
         action: 'Practice',
       };
     case 'listen':
-      return { headline: 'Listen to your lesson', help: `Your talking points and words, asked in English with a pause to answer${languageName ? ` in ${languageName}` : ''}. Plays with the screen locked.` };
+      return { headline: 'Listen to your lesson', help: `Your talking points and words, asked in English with a pause to answer${languageName ? ` in ${languageName}` : ''}.` };
     case 'rehearse':
       return {
         headline: 'Rehearse with Claude',
