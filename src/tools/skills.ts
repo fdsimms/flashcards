@@ -860,7 +860,7 @@ export function skillCardOf(note: Note): RenderedCard | undefined {
   }
   const face = faces.get(skillFrontKey(note.fields.Front ?? ''));
   if (!face || /\[sound:/.test(`${note.fields.Front}${note.fields.Back}`)) return undefined;
-  return { front: { blocks: face.front, speak: face.frontSpeak }, back: { blocks: face.back, speak: face.backSpeak }, speechLang: LANGUAGES[language].speech };
+  return { front: { blocks: face.front, speak: face.frontSpeak }, back: { blocks: face.back, speak: face.backSpeak }, speechLang: LANGUAGES[language].speech, normalSpeed: true };
 }
 
 /** The notes adding `groups` in `language` writes, in order. */

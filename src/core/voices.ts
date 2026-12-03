@@ -157,9 +157,10 @@ export interface SpeechOptions {
 }
 
 /** An Omnilanguage card's word, in its note's language: the chosen voice and speed, else iOS's voice at `OMNI_RATE`. */
-export function wordSpeech(available: PhoneVoice[], settings: VoiceSettings, lang: string | undefined): SpeechOptions {
-  if (!lang) return { rate: OMNI_RATE };
-  return { language: lang, voice: chosenVoice(available, settings, lang), rate: chosenRate(settings, lang) ?? OMNI_RATE };
+export function wordSpeech(available: PhoneVoice[], settings: VoiceSettings, lang: string | undefined, normalSpeed = false): SpeechOptions {
+  const fallback = normalSpeed ? 1 : OMNI_RATE;
+  if (!lang) return { rate: fallback };
+  return { language: lang, voice: chosenVoice(available, settings, lang), rate: chosenRate(settings, lang) ?? fallback };
 }
 
 /**
