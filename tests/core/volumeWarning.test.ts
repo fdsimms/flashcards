@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_WARN_ABOVE, parseWarnAbove, tooLoud, volumeText, WARN_ABOVE_CHOICES } from '../../src/core/volumeWarning';
+import { DEFAULT_WARN_ABOVE, parseWarnAbove, tooLoud, volumeMoved, volumeText, WARN_ABOVE_CHOICES } from '../../src/core/volumeWarning';
 
 const speaker = (volume: number) => ({ volume, speaker: true });
 
@@ -39,5 +39,14 @@ describe('parseWarnAbove', () => {
     expect(parseWarnAbove(undefined)).toBe(DEFAULT_WARN_ABOVE);
     expect(parseWarnAbove(0.6)).toBe(DEFAULT_WARN_ABOVE);
     expect(parseWarnAbove('0.5')).toBe(DEFAULT_WARN_ABOVE);
+  });
+});
+
+describe('volumeMoved', () => {
+  it('is true for a change of a step and false for the same reading again', () => {
+    expect(volumeMoved(0.5625, 0.625)).toBe(true);
+    expect(volumeMoved(0.625, 0.5625)).toBe(true);
+    expect(volumeMoved(0.5625, 0.5625)).toBe(false);
+    expect(volumeMoved(0.5625, 0.5625004)).toBe(false);
   });
 });
