@@ -29,7 +29,7 @@ import sqlite3
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
@@ -175,6 +175,39 @@ def candidates(entries: list[Entry], days: int, rng: random.Random) -> list[Entr
     return pick_stretch(entries, CANDIDATES, rng, days=days)
 
 
+def short_words(conn: sqlite3.Connection, language: Code, words: list[Entry]) -> list[Entry]:
+    """The first `BATCH` of `words` with fewer than `STOCK` sentences stored."""
+    stock = store.sentence_stock(conn, language)
+    return [e for e in words if stock.get(e.text, 0) < STOCK][:BATCH]
+
+
+def capped(conn: sqlite3.Connection, language: Code, now: Callable[[], datetime]) -> bool:
+    """Whether the language has made `BATCHES_PER_DAY` calls in the last day."""
+    return (
+        store.sentence_batches_since(conn, language, now() - timedelta(days=1)) >= BATCHES_PER_DAY
+    )
+
+
+Wait = Literal["writing", "capped", "no_words"]
+
+
+def wait_reason(
+    conn: sqlite3.Connection,
+    language: Code,
+    words: list[Entry],
+    now: Callable[[], datetime],
+    writing: set[Code],
+) -> Wait:
+    """Why a round came back empty, for the app to say: a call is running or about to start, the
+    day's calls are used up, or there are no words to write about. Decided with the same checks
+    as `top_up`, so what the app says is what the background write does."""
+    if language in writing:
+        return "writing"
+    if not short_words(conn, language, words):
+        return "no_words"
+    return "capped" if capped(conn, language, now) else "writing"
+
+
 async def top_up(
     conn: sqlite3.Connection,
     language: Code,
@@ -192,10 +225,9 @@ async def top_up(
     call that failed after Claude answered is kept as a batch with no sentences, for its cost."""
     if language in writing:
         return
-    if store.sentence_batches_since(conn, language, now() - timedelta(days=1)) >= BATCHES_PER_DAY:
+    if capped(conn, language, now):
         return
-    stock = store.sentence_stock(conn, language)
-    short = [e for e in words if stock.get(e.text, 0) < STOCK][:BATCH]
+    short = short_words(conn, language, words)
     if not short:
         return
     writing.add(language)

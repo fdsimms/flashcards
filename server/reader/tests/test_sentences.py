@@ -182,12 +182,46 @@ def test_serves_nothing_at_first_then_what_was_written() -> None:
 
     app = client(write)
     first = app.post("/api/sentences", json={"language": "th"}, headers=AUTH).json()
-    assert first == {"sentences": [], "writing": True}
+    assert first == {"sentences": [], "wait": "writing"}
     second = app.post("/api/sentences", json={"language": "th"}, headers=AUTH).json()
     assert [s["word"] for s in second["sentences"]] == [MANGO.text]
     assert second["sentences"][0]["reviewed_today"] is True
+    assert second["wait"] is None
     # One sentence is short of STOCK, so the second round asked for more as well.
     assert app.get("/api/costs", headers=AUTH).json()["sentences"]["batches"] == 2
+
+
+def test_an_empty_round_says_why() -> None:
+    async def write(
+        entries: list[Entry], language: str, words: list[Entry], practice: tuple[str, ...] = ()
+    ) -> tuple[list[Any], Usage]:
+        return [], COST
+
+    # No Claude key: nothing will ever be written.
+    nokey = client().post("/api/sentences", json={"language": "th"}, headers=AUTH).json()
+    assert nokey == {"sentences": [], "wait": "no_key"}
+    # Each empty write is a batch, so the third round finds the day's calls used up and says so
+    # rather than "writing".
+    app = client(write)
+    waits = [
+        app.post("/api/sentences", json={"language": "th"}, headers=AUTH).json()["wait"]
+        for _ in range(sentences.BATCHES_PER_DAY + 1)
+    ]
+    assert waits == ["writing"] * sentences.BATCHES_PER_DAY + ["capped"]
+
+
+def test_no_words_to_write_about_says_so() -> None:
+    conn = store.connect(":memory:")
+    engine = Engine(conn, ScriptedModel(IN_RANGE).ask_for, None, lambda: NOW, random.Random(1))
+
+    async def write(
+        entries: list[Entry], language: str, words: list[Entry], practice: tuple[str, ...] = ()
+    ) -> tuple[list[Any], Usage]:
+        raise AssertionError("not asked")
+
+    app = started(create_app(engine, "open sesame", write_sentences=write))
+    got = app.post("/api/sentences", json={"language": "th"}, headers=AUTH).json()
+    assert got == {"sentences": [], "wait": "no_words"}
 
 
 def test_a_word_due_and_not_reviewed_is_never_served() -> None:

@@ -260,6 +260,10 @@ export type JournalCheckRequest = Schemas['JournalCheckIn'];
 // `grammar`: the grammar point set to Practice that the sentence uses, when it uses one (absent from an older server).
 export type SentencePrompt = { id: number; word: string; meaning: string; sentence: string; english: string; reviewed_today: boolean; grammar?: { id: string; name: string } | null };
 
+// Why a round of sentences came back empty (server/reader sentences.wait_reason): Claude is writing them, the day's
+// calls are used up, the language has no words to write about yet, or the server has no Claude key. Null with sentences.
+export type SentenceWait = 'writing' | 'capped' | 'no_words' | 'no_key';
+
 // Situations (server/reader situations.py): a scene talked through with Claude. The app holds the conversation
 // and sends it with each turn; the server keeps nothing. `roles` come with the first turn and go back with every
 // one after it.
@@ -1160,7 +1164,7 @@ export function createApi(
     deleteJournalEntry: (id: number) => call<void>('DELETE', `/api/journal/${id}`),
     // Sentences to say, one a word; more are written in the background. `writing` is false when the server can't write any.
     sentences: (language: Language, count: number) =>
-      call<{ sentences: SentencePrompt[]; writing: boolean }>('POST', '/api/sentences', { language, count }),
+      call<{ sentences: SentencePrompt[]; wait: SentenceWait | null }>('POST', '/api/sentences', { language, count }),
     // A take of the owner's (base64 WAV) scored against the text it should say. The take isn't kept.
     situationScenes: (language: Language) => call<string[]>('GET', `/api/situations/scenes?language=${language}`),
     // `speak` false asks for no recording: the app reads the line with the phone's voice (the Azure voices setting is off).
