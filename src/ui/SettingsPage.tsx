@@ -62,7 +62,7 @@ function PracticeRows() {
   const [strokes, setStrokes] = useToolPref('writingStrokes');
   return (
     <Group>
-      <SettingAnchor id="strokeOrder">
+      <SettingAnchor id="strokeOrder" row>
         <SwitchRow first label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
       </SettingAnchor>
     </Group>
@@ -142,7 +142,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
       </Group>
       <Section footer={<Help>These apply to Omnilanguage cards. Other note types use the answer buttons and their own templates.</Help>}>
         <Group>
-          <SettingAnchor id="hints">
+          <SettingAnchor id="hints" row>
             <SwitchRow
               first
               label="Show romanization and translation"
@@ -151,7 +151,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
               onValueChange={(on) => save(() => repo.saveShowCardHints(on), () => setHints(on))}
             />
           </SettingAnchor>
-          <SettingAnchor id="hook">
+          <SettingAnchor id="hook" row>
             <SwitchRow
               label="Ask for your own mnemonic"
               hint="The first time you see a new word, ask for a mnemonic of your own. It's shown on the back after that."
@@ -159,7 +159,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
               onValueChange={(on) => save(() => repo.saveAskOwnHook(on), () => setHook(on))}
             />
           </SettingAnchor>
-          <SettingAnchor id="senseCount">
+          <SettingAnchor id="senseCount" row>
             <SwitchRow
               label="Show number of meanings"
               hint="On the front of a card, show how many meanings the answer has (e.g. 2 meanings)."
@@ -167,7 +167,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
               onValueChange={(on) => save(() => repo.saveShowSenseCount(on), () => setSenseCount(on))}
             />
           </SettingAnchor>
-          <SettingAnchor id="genderCue">
+          <SettingAnchor id="genderCue" row>
             <SwitchRow
               label="Show a noun's gender on the English side"
               hint="On a card that shows the English and asks for the word, underline the English in the noun's gender color. This gives away part of the answer."
@@ -195,7 +195,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
       </Section>
       <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Stays on until Franki is closed.</Help>}>
         <Group>
-          <SettingAnchor id="answerTiming">
+          <SettingAnchor id="answerTiming" row>
             <SwitchRow first label="Show answer timing" value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
           </SettingAnchor>
         </Group>

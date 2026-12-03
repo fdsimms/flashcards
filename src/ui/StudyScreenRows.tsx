@@ -34,7 +34,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
   const renamed = prefs ? Object.keys(prefs.flagLabels).length : 0;
   return (
     <Group>
-      <SettingAnchor id="showIntervals">
+      <SettingAnchor id="showIntervals" row>
         <SwitchRow
           first
           label="Show intervals on answer buttons"
@@ -43,7 +43,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
           onValueChange={(on) => void save({ showIntervals: on })}
         />
       </SettingAnchor>
-      <SettingAnchor id="showRemaining">
+      <SettingAnchor id="showRemaining" row>
         <SwitchRow
           label="Show remaining card count"
           hint="The due, again and new counts above the card while you study."

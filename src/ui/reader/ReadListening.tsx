@@ -93,7 +93,7 @@ export function ReadListening({ voices, setting, onVoices }: {
                 if (!on) endListening();
               }}
             />
-            <SettingAnchor id="keepPlaying">
+            <SettingAnchor id="keepPlaying" row>
               <SwitchRow
                 label="Keep playing the shelf"
                 hint="When Up Next runs out after a shelf text, play the next unread text in the same language."
