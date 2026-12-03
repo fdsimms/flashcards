@@ -257,12 +257,17 @@ learner did or felt (a question like "how did you feel after your run?" is one t
 would ask the learner, so it goes in expects).
 - expects: 1 to {max_expects} questions the other person is likely to ask the learner about the theme, \
 each with an answer the learner could give (one or two short sentences, in the first person), \
-both in {language} with the English.
+both in {language} with the English. Each question is one anyone could be asked about the theme \
+(like "Is work busy these days?"), never one that assumes something happened in the learner's life \
+(a new boss, a trip, a project).
 - says: {says}{thai}
 
 Everything the learner says (the asks, the answers and the says lines) is for speaking aloud with \
 the person they're talking with. {register} Build those lines from the learner's words, in both lists, and very common \
-words; the new words should be the only others they need.
+words; the new words should be the only others they need. Unless the message says what really \
+happened, say nothing about the learner's life that only a particular person could know (a new boss, an \
+upcoming project, a family member): keep the says lines and answers general enough to be true for most \
+learners.
 
 Everything in {language} is written in {language}'s own writing, never romanization, with no \
 translations in brackets. Write the English in American English, without em dashes.{differ}{topic}{facts}{level}"""
