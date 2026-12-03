@@ -72,13 +72,20 @@ position for new cards). A card is always scheduled with **its own home** deck's
 (`cardHomeDeck`), never the parent being studied, and is studied in the deck it's in
 (`cardDeck`): an Anki filtered deck takes its cards out of their home decks.
 
-**A session keeps the order its queue started in** (`keepSessionOrder`, `src/core/session.ts`, used by
-`Review`). The screen rebuilds the queue after every answer, and the mix spaces new cards by how many
-cards are left, so rebuilt from scratch the card on top is a new one only once fewer reviews remain than
-new cards (150 reviews came before the first). Anki builds the queue once and pops from it; the rebuild
-keeps each queued card's place, drops what left, and puts a card that wasn't queued before after the
-card ahead of it in the rebuilt order. Learning steps around the mixed stretch (`Queue.main`) are timed
-and always come from the rebuild.
+**A session's queue is built once and then changed by each answer, as Anki keeps it** (`src/core/sessionQueue.ts`,
+`Review`). Building it reads every card in the collection, which held up the next card and Show answer on a
+big one, so an answer only takes cards off: the card, the siblings it buried and the cards it holds back
+(`heldByAnswer`, `src/core/answerHolds.ts`, worked out from the answered note alone), and puts the card back
+among today's learning steps if it is one now (`comesBackToday`). Limits need nothing: a card took its room
+when the queue was built. The queue is built again from every card when the deck opens or reloads, when
+anything but an answer changes the cards (undo, the menu, an edit) or what a build reads (settings, Quiet
+mode), at a new study day, and when its mixed stretch (`Queue.main`) runs out or nothing is left to show. So
+a card that an answer lets in (a hold released, room a progress gate freed) comes at that build, not at once.
+`tests/core/sessionQueue.test.ts` plays sessions both ways and fails on any answer where they differ.
+**A build keeps the order the session started in** (`keepSessionOrder`, `src/core/session.ts`): the mix
+spaces new cards by how many cards are left, so built from scratch the card on top is a new one only once
+fewer reviews remain than new cards (150 reviews came before the first). It keeps each queued card's place,
+drops what left, and puts a card that wasn't queued before after the card ahead of it in the built order.
 
 **Today's counts include answers given on every device** (`studiedToday` in `src/core/queue.ts`):
 Anki's cards are counted from the kept collection's own per-deck "studied today" counts (`ankiDeckStudied`,
@@ -256,7 +263,7 @@ the numbers (one to ten, the teens, the tens, a hundred, the hundreds, a thousan
 since frequency tiers and new-card positions order them by how common each word is ("eighty" and "eight hundred" came before "seventy").
 The series are the skills' own word tables (`WORD_SETS` labels in `src/tools/skillWords.ts`), so there is one list of what comes
 after what. A new card of a word with nothing started is held while an earlier word of its series is still unstarted in the same
-top-level deck and language, which leaves the earliest one in, and the next the moment it's answered (`holdsAfter` in `ReviewForms`).
+top-level deck and language, which leaves the earliest one in, and the next once it's started, from the queue's next build (above).
 A word not in the deck, suspended, retired or with no forward card never blocks, so suspending a word skips it. It enters through
 `held` like the other holds, in `loadHeld` and Review alike, and Deck counts shows what waits (`waitingForSeries`). It has no setting.
 
