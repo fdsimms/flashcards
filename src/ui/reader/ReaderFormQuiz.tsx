@@ -4,17 +4,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import type { Api, FormExplanation, Language, Word } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { checkForm, formReason, markDecider, type FormCheck, type Settled } from '../../reader/formQuiz';
+import { checkForm, formParts, markDecider, type FormCheck, type Settled } from '../../reader/formQuiz';
 import { usePrimers } from './ReadFormSheet';
 import { Button, ErrorNote, Icon, SheetHeader, TextButton } from '../kit';
+import { useKeyboardInset } from '../useKeyboardInset';
 import { useKeyboardLanguage } from '../useKeyboardLanguage';
-import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 
 /**
- * The sheet a fill-in slot opens (reader/formQuiz.ts): the line with a blank where the word is, the
- * word's dictionary form, and a field for the form that fits. Check says right or what the text has,
- * and why (the form's name, and the word of the line that goes with it). Practice only: nothing is
+ * The sheet a fill-in slot opens (reader/formQuiz.ts): the line in a card with a slot where the word is, the
+ * word's dictionary form, and a field for the form that fits. Check says right or what the text has in one
+ * result card (the form's name as a chip, the word of the line that goes with it, Explain why), and the
+ * buttons stay pinned under the scroll, above the keyboard. Practice only: nothing is
  * graded, rated or saved, and a miss changes no card's schedule. Skip, a right answer or Done ends the
  * slot, so the text shows the word; closing the sheet any other way leaves it open. After a miss,
  * Explain asks Claude on the server why the line has that form (api.explainForm, kept per word),
@@ -81,90 +83,115 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
     latest.current = graded;
     input.current?.focus();
   };
-  const reason = formReason(word);
   // What the form means, from the same fixed text as the form chip's sheet; left out until it has loaded.
   const { primers } = usePrimers(api, language);
   const meaning = word.form ? primers?.find((p) => p.id === word.form?.id)?.summary : undefined;
+  const form = formParts(word);
   const sentence = { ...type.reading, color: c.text };
+  // The actions are pinned under the scroll, so the keyboard's height goes into their bottom padding
+  // (the sheet reaches the screen's bottom, so the keyboard's height is its overlap).
+  const keyboard = useKeyboardInset();
+  // The blank: an underline while empty, the typed text as it's typed, the text's word once checked.
+  const slot = checked
+    ? { text: word.text, color: right ? c.goodInk : c.accentInk, backgroundColor: right ? c.goodFill : c.accentFill }
+    : typed.trim()
+      ? { text: typed.trim(), color: c.accentInk, backgroundColor: c.accentFill }
+      : { text: '\u00A0'.repeat(8), color: c.accent, backgroundColor: undefined };
 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} backdropColor={c.surface}>
-      <ScrollView
-        style={{ flex: 1, backgroundColor: c.surface }}
-        contentContainerStyle={{ paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: Math.max(insets.bottom, space.l), gap: space.l }}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        <SheetHeader onClose={onClose}>
-          <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Practice the form</Text>
-        </SheetHeader>
-
-        <Text style={sentence}>
-          {before}
-          <Text style={{ color: tint, fontWeight: '600', textDecorationLine: 'underline' }}>{checked && !right ? word.text : typed.trim() || '   '}</Text>
-          {after}
-        </Text>
-
-        <View style={{ gap: space.xs }}>
-          <Text style={{ ...type.subhead, color: c.textSecondary }}>Fill in the blank with the right form of this word:</Text>
-          <Text style={{ ...type.cardBack, color: c.accent }}>
-            {word.lemma}
-            {word.gloss ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{`   "${word.gloss}"`}</Text> : null}
-          </Text>
-        </View>
-
-        <View
-          style={{
-            flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP + space.s, ...smooth, borderRadius: radius.m,
-            paddingHorizontal: space.m, borderWidth: 1.5,
-            backgroundColor: right ? c.goodFill : checked ? c.dangerFill : c.fill,
-            borderColor: right ? c.countDue : checked ? c.danger : 'transparent',
-          }}
+      <View style={{ flex: 1, backgroundColor: c.surface }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.l, gap: space.l }}
+          keyboardShouldPersistTaps="handled"
         >
-          <TextInput
-            ref={input}
-            {...keyboardLang}
-            value={checked ? graded : typed}
-            onChangeText={(t) => { latest.current = t; setTyped(t); if (result) setResult(null); }}
-            editable={!checked}
-            autoFocus
-            autoCapitalize="none"
-            autoCorrect={false}
-            spellCheck={false}
-            returnKeyType="done"
-            onSubmitEditing={check}
-            accessibilityLabel={`Type the form of ${word.lemma} that fills the blank`}
-            placeholder="Type the word for the blank"
-            placeholderTextColor={c.textTertiary}
-            selectionColor={c.accent}
-            keyboardAppearance={dark ? 'dark' : 'light'}
-            style={{ ...type.reading, flex: 1, color: c.text, paddingVertical: space.s }}
-          />
-          {checked ? <Icon name={right ? 'checkmark' : 'xmark'} size={18} color={tint} weight="bold" /> : null}
-        </View>
-        <MissingKeyboardNote speechTag={LANGUAGES[language].speech} />
+          <SheetHeader onClose={onClose}>
+            <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Practice the form</Text>
+          </SheetHeader>
 
-        {checked ? (
-          <View accessibilityLiveRegion="polite" style={{ gap: space.xs }}>
-            <Text style={{ ...type.headline, color: tint }}>
-              {right ? 'Right' : result === 'accents' ? `The letters are right, but the accents aren't. The text has "${word.text}".` : `The text has "${word.text}".`}
+          <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.l }}>
+            <Text style={sentence}>
+              {before}
+              <Text style={{ color: slot.color, backgroundColor: slot.backgroundColor, fontWeight: '600', textDecorationLine: typed.trim() || checked ? 'none' : 'underline' }}>{slot.text}</Text>
+              {after}
             </Text>
-            {reason ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{reason}</Text> : null}
-            {meaning ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
           </View>
-        ) : null}
 
-        {checked && !right ? (
-          <View style={{ gap: space.s }}>
-            {why?.state !== 'done' ? (
-              <TextButton icon="sparkles" label={why?.state === 'failed' ? 'Try explaining again' : 'Explain why'} busy={why?.state === 'loading'} busyLabel="Explaining" onPress={explain} style={{ alignSelf: 'flex-start' }} />
-            ) : null}
-            {why?.state === 'failed' ? <ErrorNote message={why.message} /> : null}
-            {why?.state === 'done' ? <FormWhy word={word} before={before} after={after} explanation={why.explanation} /> : null}
+          <View style={{ gap: space.xs }}>
+            <Text style={{ ...type.overline, color: c.textSecondary }}>Dictionary form</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
+              <Text style={{ ...type.cardBack, color: c.accent }}>{word.lemma}</Text>
+              {word.gloss ? (
+                <View style={{ backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}>
+                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{word.gloss}</Text>
+                </View>
+              ) : null}
+            </View>
           </View>
-        ) : null}
 
-        <View style={{ flexDirection: 'row', gap: space.m }}>
+          <View
+            style={{
+              flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP + space.s, ...smooth, borderRadius: radius.m,
+              paddingHorizontal: space.m, borderWidth: 1.5,
+              backgroundColor: right ? c.goodFill : checked ? c.dangerFill : c.fill,
+              borderColor: right ? c.countDue : checked ? c.danger : 'transparent',
+            }}
+          >
+            <TextInput
+              ref={input}
+              {...keyboardLang}
+              value={checked ? graded : typed}
+              onChangeText={(t) => { latest.current = t; setTyped(t); if (result) setResult(null); }}
+              editable={!checked}
+              autoFocus
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              returnKeyType="done"
+              onSubmitEditing={check}
+              accessibilityLabel={`Type the form of ${word.lemma} that fills the blank`}
+              placeholder="Type the word for the blank"
+              placeholderTextColor={c.textTertiary}
+              selectionColor={c.accent}
+              keyboardAppearance={dark ? 'dark' : 'light'}
+              style={{ ...type.reading, flex: 1, color: c.text, paddingVertical: space.s, textDecorationLine: checked && !right ? 'line-through' : 'none', textDecorationColor: c.danger }}
+            />
+            {checked ? <Icon name={right ? 'checkmark' : 'xmark'} size={18} color={tint} weight="bold" /> : null}
+          </View>
+          <MissingKeyboardNote speechTag={LANGUAGES[language].speech} />
+
+          {checked ? (
+            <View accessibilityLiveRegion="polite" style={{ backgroundColor: right ? c.goodFill : c.fill, borderRadius: radius.m, ...smooth, padding: space.l, gap: space.m }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+                <View style={{ width: 24, height: 24, borderRadius: radius.pill, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={right ? 'checkmark' : 'xmark'} size={12} color={c.surface} weight="bold" />
+                </View>
+                <Text style={{ ...type.headline, color: c.text, flex: 1 }}>
+                  {right ? 'Right' : result === 'accents' ? `The letters are right, but the accents aren't. The text has "${word.text}".` : `The text has "${word.text}".`}
+                </Text>
+              </View>
+              {form ? (
+                <View style={{ alignSelf: 'flex-start', backgroundColor: c.accentFill, borderRadius: radius.s, ...smooth, paddingHorizontal: space.m, paddingVertical: space.xs }}>
+                  <Text style={{ ...type.subhead, fontWeight: '600', color: c.accentInk }}>{form.name}</Text>
+                </View>
+              ) : null}
+              {form?.note ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{form.note}.</Text> : null}
+              {meaning ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
+              {!right && why?.state !== 'done' ? (
+                <>
+                  <View style={{ height: hairline, backgroundColor: c.border, marginHorizontal: -space.l }} />
+                  <TextButton icon="sparkles" label={why?.state === 'failed' ? 'Try explaining again' : 'Explain why'} busy={why?.state === 'loading'} busyLabel="Explaining" onPress={explain} style={{ alignSelf: 'center' }} />
+                  {why?.state === 'failed' ? <ErrorNote message={why.message} /> : null}
+                </>
+              ) : null}
+            </View>
+          ) : null}
+
+          {checked && !right && why?.state === 'done' ? <FormWhy word={word} before={before} after={after} explanation={why.explanation} /> : null}
+        </ScrollView>
+
+        <View style={{ flexDirection: 'row', gap: space.m, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: keyboard > 0 ? keyboard + space.m : Math.max(insets.bottom, space.l), borderTopWidth: hairline, borderTopColor: c.border, backgroundColor: c.surface }}>
           {checked && !right ? (
             <>
               <Button label="Try again" variant="secondary" onPress={again} style={{ flex: 1 }} />
@@ -179,7 +206,7 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
             </>
           )}
         </View>
-      </ScrollView>
+      </View>
     </Modal>
   );
 }
