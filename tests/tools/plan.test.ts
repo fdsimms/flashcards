@@ -34,6 +34,9 @@ describe("Today's plan", () => {
     expect(takeIn(0, prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, read: false } }))).toBe('watch');
     const produce = (day: number) => planDay(prefs(), { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false } }, day).at(-1)?.kind;
     expect([0, 1, 2].map(produce)).toEqual(['drill', 'speak', 'write']);
+    // Speaking alternates between a scene and Just talk each time it comes round.
+    const speak = (day: number) => planDay(prefs(), { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false } }, day).at(-1)?.title;
+    expect([1, 4, 7].map(speak)).toEqual(['Speak: a Situations scene', 'Speak: Just talk', 'Speak: a Situations scene']);
     // Nothing on offer for a kind: it isn't planned.
     expect(planDay(prefs(), { due: 0, fresh: 0 }, 0)).toEqual([]);
     expect(planDay(prefs(), { due: 0, fresh: 0, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');

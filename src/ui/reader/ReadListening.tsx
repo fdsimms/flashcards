@@ -8,6 +8,7 @@ import { LANGUAGE_ORDER, flaggedName } from '../../reader/languages';
 import type { ListenAgain } from '../../reader/prefs';
 import { prefs, savePrefs } from '../../reader/storage';
 import { voicesSummary } from '../../reader/voiceSlots';
+import { router } from 'expo-router';
 import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from '../kit';
 import { space, readable } from '../theme';
 
@@ -168,6 +169,7 @@ export function ReadListening({ voices, onVoices }: {
                 setSituationsAzure(on);
               }}
             />
+            <NavRow label="What Just talk remembers" onPress={() => router.push('/just-talk-memory')} />
           </Group>
         </Section>
         <Section

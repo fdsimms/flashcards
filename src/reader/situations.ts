@@ -5,6 +5,7 @@
 import type { Language, SituationConversation, SituationFocus, SituationLine, SituationRoles, SituationTurn } from './api';
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
+import { friendRoles, friendScene } from './justTalk';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 
 /** Lines in a conversation; the server takes no more. The screen offers to finish before it's reached. */
@@ -32,6 +33,8 @@ export interface Chat {
   partner?: Partner;
   /** What the learner prepared for the day (a cram's talking points, `preparedLines`), for the other person to steer by. */
   prepared?: string[];
+  /** Just talk (justTalk.ts): the other person is the language's friend, with no scene, and these are the things they remember. */
+  friend?: { memory: string[]; remember: boolean };
 }
 
 /**
@@ -45,10 +48,15 @@ export function startChat(language: Chat['language'], scene: string, focus?: Sit
   return { language, scene: scene.trim(), roles: null, lines: [], done: false, ...(focus ? { focus } : {}), ...(words ? { words } : {}), ...registerChoice(register), ...(partner === 'tutor' ? { partner } : {}), ...(prepared?.length ? { prepared } : {}) };
 }
 
+/** A Just talk call with the language's friend: the roles are the friend's from the start, so the server never picks a name of its own. `remember`: whether the feedback says what to remember next. */
+export function startFriendChat(language: Chat['language'], memory: string[], remember: boolean): Chat {
+  return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember } };
+}
+
 /** What goes to the server: the scene, the parts, and every line as text. Thai also sends the learner's polite ending, so their own lines are judged as a man's or a woman's. */
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line } : { speaker: 'you', text: l.text }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}) };
 }
 
 /** The chat with their line added: the parts from a first turn, and whether it ended the scene. */

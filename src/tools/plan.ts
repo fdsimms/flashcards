@@ -2,8 +2,8 @@
 // picked from everything Franki has, sized to the time set, in one language, and ticked off from what
 // Franki already records. Reviews come first, then a running cram's step in the language; when they'd
 // fill the time, new words wait. Then new words, one thing to take in (a text, a video or podcast, or a
-// Your words lesson) and one thing to produce (a drill from what's been missed, a Situations scene or a
-// journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
+// Your words lesson) and one thing to produce (a drill from what's been missed, a Situations scene or Just
+// talk, or a journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
 // 2026). Pure, so it's tested; it never moves a card's schedule.
@@ -167,7 +167,10 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
     // A drill with misses comes first: it's what's been going wrong. Otherwise each in turn.
     const pick = offer.drill?.missed && open.includes('drill') ? 'drill' : rotate(open, dayNumber);
     if (pick === 'drill' && offer.drill) items.push({ kind: 'drill', title: `Practice: ${offer.drill.title}`, detail: offer.drill.missed ? 'You missed some lately' : 'A few questions', minutes: MINUTES.drill, ref: offer.drill.tool });
-    else if (pick === 'speak') items.push({ kind: 'speak', title: 'Speak: a Situations scene', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak });
+    // Speaking takes turns too: a scene one time it comes up, Just talk (an open conversation) the next.
+    else if (pick === 'speak') items.push(Math.floor(dayNumber / open.length) % 2
+      ? { kind: 'speak', title: 'Speak: Just talk', detail: 'A conversation about anything, then what to fix', minutes: MINUTES.speak }
+      : { kind: 'speak', title: 'Speak: a Situations scene', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak });
     else if (pick === 'write') items.push({ kind: 'write', title: 'Write: a journal entry', detail: 'A few sentences, checked for you', minutes: MINUTES.write });
   }
   return items;

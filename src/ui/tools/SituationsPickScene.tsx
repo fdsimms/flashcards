@@ -1,5 +1,5 @@
-import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View, useColorScheme } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Language, SituationFocus } from '../../reader/api';
@@ -12,8 +12,11 @@ import { PracticeCard } from './PracticeCard';
 import { ToolScreen } from './ToolScreen';
 import { HandsFreeStart } from './HandsFreeBar';
 import type { Api } from './SituationsTalk';
+import { JustTalkCard } from './JustTalkCard';
+import type { Memory } from '../../reader/justTalk';
+import { loadMemory } from '../../reader/justTalkStorage';
 
-export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardOnly, focus, onStart }: {
+export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardOnly, focus, onStart, onJustTalk }: {
   tool: ToolScreenProps['tool'];
   api: Api;
   language: Language;
@@ -23,6 +26,8 @@ export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardO
   focus?: SituationFocus;
   /** `handsFree`: Talk hands-free was tapped rather than Start. */
   onStart: (scene: string, handsFree: boolean) => void;
+  /** Just talk, above the scenes (JustTalkCard); left out when the scenes practice a grammar topic. */
+  onJustTalk?: (handsFree: boolean) => void;
 }) {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
@@ -34,6 +39,13 @@ export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardO
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
   const motion = useRef<CardMotion | null>(null);
+  const [memory, setMemory] = useState<Memory | null>(null);
+  // Read again whenever Situations comes back into view, so what was forgotten or kept since shows.
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    void loadMemory().then((m) => { if (live) setMemory(m); });
+    return () => { live = false; };
+  }, []));
   useEffect(() => {
     let live = true;
     setError(null);
@@ -131,9 +143,17 @@ export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardO
         </Stack.Toolbar.Menu>
       )]}
     >
-      {loading ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : (
-        <PracticeCard questionKey={browsing ? 'browse' : writing ? 'own' : scene ?? ''} cardKey={browsing ? 'browse' : writing ? 'own' : scene ?? ''} swipe={false} motion={motion} onMark={() => {}} front={front} />
-      )}
+      <View style={{ flex: 1, gap: space.m }}>
+        {onJustTalk && !browsing && !writing ? (
+          <View style={{ paddingHorizontal: space.l, gap: space.s }}>
+            <JustTalkCard language={language} memory={memory} onStart={onJustTalk} />
+            <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.xs, paddingTop: space.s }}>Or pick a scene</Text>
+          </View>
+        ) : null}
+        {loading ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : (
+          <PracticeCard questionKey={browsing ? 'browse' : writing ? 'own' : scene ?? ''} cardKey={browsing ? 'browse' : writing ? 'own' : scene ?? ''} swipe={false} motion={motion} onMark={() => {}} front={front} />
+        )}
+      </View>
     </ToolScreen>
   );
 }

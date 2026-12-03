@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../src/reader/api';
 import {
-  bracketed, canFinish, canSend, conversationOf, lineParts, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, withMine, withoutMine, withTheirs,
+  bracketed, canFinish, canSend, conversationOf, lineParts, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, withMine, withoutMine, withTheirs,
 } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
@@ -134,5 +134,22 @@ describe('the learner\'s polite ending', () => {
     expect(conversationOf(startChat('th', 'Dinner'), 'kha').particle).toBe('kha');
     expect('particle' in conversationOf(startChat('th', 'Dinner'))).toBe(false);
     expect('particle' in conversationOf(startChat('pl', 'Dinner'), 'kha')).toBe(false);
+  });
+});
+
+describe('Just talk', () => {
+  it('starts with the friend as the roles and sends its memory with every turn', () => {
+    const chat = startFriendChat('pl', ['You went to Kraków.'], true);
+    expect(chat.roles?.name).toBe('Kasia');
+    expect(conversationOf(chat)).toEqual({
+      language: 'pl', scene: 'Catching up with Kasia', roles: { you: 'a friend', them: 'a friend', name: 'Kasia', gender: 'female' }, lines: [],
+      partner: 'friend', remember: true, memory: ['You went to Kraków.'],
+    });
+  });
+
+  it('sends no memory when there is none, and no friend for a scene', () => {
+    expect(conversationOf(startFriendChat('pl', [], false))).toMatchObject({ partner: 'friend', remember: false });
+    expect(conversationOf(startFriendChat('pl', [], false))).not.toHaveProperty('memory');
+    expect(conversationOf(startChat('pl', 'x'))).not.toHaveProperty('partner');
   });
 });

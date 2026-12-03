@@ -3,7 +3,10 @@ import { ScrollView } from 'react-native';
 import type { SituationFeedback, SituationFocus } from '../../reader/api';
 import { useApp } from '../AppContext';
 import type { RegisterLevel } from '../../reader/registerLevel';
-import { rehearsalOf, startChat, type Chat, type Partner } from '../../reader/situations';
+import { rehearsalOf, startChat, startFriendChat, type Chat, type Partner } from '../../reader/situations';
+import type { Language } from '../../reader/api';
+import { memorySent } from '../../reader/justTalk';
+import { loadMemory } from '../../reader/justTalkStorage';
 import { Card, Help, Screen } from '../kit';
 import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -24,7 +27,11 @@ import { Talk } from './SituationsTalk';
  */
 export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolScreenProps) {
   const [language, setLanguage] = useToolLanguage(tool);
-  const [chat, setChat] = useState<Chat | null>(null);
+  const [chat, setChatState] = useState<Chat | null>(null);
+  // Each conversation started is a new Talk (its key), so Play it again asks for a first line and starts
+  // with nothing left over from the last one; Talk itself asks only when it mounts.
+  const [starts, setStarts] = useState(0);
+  const setChat = (next: Chat | null) => { if (next && !next.lines.length) setStarts((n) => n + 1); setChatState(next); };
   const [heardOnly, setHeardOnly] = useState(false);
   // Talk hands-free (src/reader/handsFree.ts): the microphone opens by itself after each of their lines.
   const [handsFree, setHandsFree] = useState(false);
@@ -38,6 +45,13 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
   const [sceneRegister, setSceneRegister] = useState<RegisterLevel | undefined>(rehearsal?.register);
   const [partner, setPartner] = useState<Partner>(rehearsal?.partner ?? 'scene');
   const settingsRegister = useApp().reader.settings?.register;
+  // Just talk: a call with the language's friend, sent what they remember, read fresh for each call.
+  const callFriend = async (l: Language, hands: boolean) => {
+    const memory = await loadMemory();
+    setFeedback(null);
+    setHandsFree(hands);
+    setChat(startFriendChat(l, memorySent(memory, l), memory.on));
+  };
 
   if (!readerApi) {
     return (
@@ -74,20 +88,22 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
         onHeardOnly={setHeardOnly}
         focus={focus}
         onStart={(scene, hands) => { setFeedback(null); setHandsFree(hands); setChat(startChat(language, scene, focus)); }}
+        onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
       />
     );
   }
   return (
     <Talk
+      key={starts}
       api={readerApi}
       repo={repo}
       chat={chat}
-      onChat={setChat}
+      onChat={setChatState}
       heardOnly={heardOnly}
       handsFree={handsFree}
       feedback={feedback}
       onFeedback={setFeedback}
-      onAgain={() => { setFeedback(null); setChat(startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared)); }}
+      onAgain={() => { if (chat.friend) { void callFriend(chat.language, handsFree); return; } setFeedback(null); setChat(startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared)); }}
       onDone={onClose}
     />
   );

@@ -8,6 +8,10 @@ Claude is asked only when the owner sends a line (one call a turn, never ahead o
 here grades a card or writes a note; a word to add goes to the note queue only on the owner's tap,
 and into the deck only when they save it in the note editor.
 
+Just talk (`friend`) is the same conversation with no scene: the app's friend for the language,
+who is sent what they remember about the learner (kept on the phone) and whose feedback says what to
+remember next.
+
 Generate, then verify: each line of the other person's is re-segmented with the texts' writing
 lexicon (words due today and not yet reviewed count as unknown, so a line before their review
 doesn't prime them) and sent back once, naming the words, if it uses more than `MAX_UNKNOWN`
@@ -43,6 +47,9 @@ MAX_REHEARSAL_WORDS = (
 MAX_REHEARSAL_WORD = 200  # characters in one of them, with its meaning
 MAX_PREPARED = 16  # lines of a cram's talking points a rehearsal is given
 MAX_PREPARED_LINE = 240  # characters in one of them, with its label
+MAX_MEMORY = 20  # things Just talk's partner remembers about the learner, sent with each turn
+MAX_MEMORY_LINE = 200  # characters in one of them
+MAX_NEW_MEMORY = 5  # things worth remembering that one conversation's feedback may add
 MAX_TOKENS = 3000
 FEEDBACK_TOKENS = 6000
 
@@ -62,6 +69,29 @@ helpful native speaker would, and where it's natural, use the {language} word fo
 Don't correct the learner during the conversation. When the situation has naturally come to an end
 (the order is taken, the ride is over), say a natural closing line and set `done`. Plain text only:
 no `|`, asterisks, tildes or em dashes.
+
+The word list (word | meaning | M mature, Y young):
+"""
+
+# Just talk: no scene, just a friend catching up with the learner. The friend's name and gender are
+# the app's (one partner per language), so a chat starts with its roles set.
+_CHAT = """\
+You are {name}, a friend of the learner's, catching up with them in {language} as practice: a
+relaxed, open conversation about whatever comes up, like a phone call with a friend. Short,
+natural spoken lines, one or two sentences, never a lesson, never English. React to what the
+learner just said before asking anything, ask at most one question in a line, never stack
+questions, and follow wherever the learner takes the conversation. When it stalls, bring up
+something easy and everyday (their day, their week, food, plans, the weather) or something they
+told you before. The learner's life is theirs to tell: ask about it and react to it. When you talk
+about yourself, keep it short and ordinary. Use words from the list (in any of their forms)
+wherever you can; where the conversation needs a word that isn't in it, use it. `glosses` gives
+the English of every word in your line that isn't in the list, however common the word is (a tap on
+a word with no gloss shows no meaning), as a few words for the sense it has in your line.
+The learner may write an English word in [brackets] for a word they don't know: carry on as a
+helpful friend would, and where it's natural, use the {language} word for it in your reply.
+Don't correct the learner during the conversation. Never end the conversation yourself: only when
+the learner says goodbye, say a natural goodbye and set `done`. Plain text only: no `|`,
+asterisks, tildes or em dashes.
 
 The word list (word | meaning | M mature, Y young):
 """
@@ -155,6 +185,27 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
 }
 
 
+# Just talk with its memory on: the feedback also says what to remember about the learner.
+REMEMBER_SCHEMA: dict[str, Any] = {
+    **FEEDBACK_SCHEMA,
+    "properties": {
+        **FEEDBACK_SCHEMA["properties"],
+        "remember": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": [*FEEDBACK_SCHEMA["required"], "remember"],
+}
+
+_REMEMBER = (
+    f" Then give `remember`: up to {MAX_NEW_MEMORY} things the learner told their friend about"
+    " themselves or their life in this conversation that a friend would remember and might ask"
+    " about next time (plans, trips, people, work, what they like), each one short plain English"
+    ' sentence written to the learner, starting with You or Your ("You spent last weekend in'
+    ' Kraków with friends."). Only what the learner actually said, never what the friend said,'
+    " nothing already in what the friend remembered, and an empty list when nothing is worth"
+    " keeping."
+)
+
+
 class SituationFailed(Exception):
     """Written to be shown as it is. `usage` is what the failed call was billed for, when Claude
     answered at all: the caller keeps it (store.save_call_cost)."""
@@ -206,6 +257,13 @@ class Conversation:
     tutor: bool = False
     # What the learner prepared for the day (a cram's talking points), as labeled lines.
     prepared: tuple[str, ...] = ()
+    # Just talk: the other person is the learner's friend, catching up, with no scene. Its roles
+    # come from the app, so they're set from the first turn.
+    friend: bool = False
+    # What the friend remembers about the learner from earlier conversations (Just talk's memory).
+    memory: tuple[str, ...] = ()
+    # Whether the feedback also says what to remember from this conversation.
+    remember: bool = False
 
 
 # One of their lines as Claude wrote it: {line, english, glosses, done}, plus the roles on the
@@ -221,8 +279,21 @@ def _focus_text(focus: Focus) -> str:
 def play_intro(conversation: Conversation) -> str:
     """The cached start of a turn's system prompt: the role, the scene and, when the owner is
     practicing a structure or rehearsing words, a sentence asking the other person to work them in."""
-    intro = _PLAY.format(language=LANGUAGES[conversation.language].name, scene=conversation.scene)
+    language = LANGUAGES[conversation.language].name
+    if conversation.friend and conversation.roles is not None:
+        intro = _CHAT.format(language=language, name=conversation.roles.name)
+    else:
+        intro = _PLAY.format(language=language, scene=conversation.scene)
     notes: list[str] = []
+    if conversation.friend and conversation.memory:
+        listed = "\n".join(f"- {m}" for m in conversation.memory)
+        notes.append(
+            "What you remember about the learner from earlier conversations (written to them, "
+            f"as you):\n{listed}\n"
+            "Bring one of these up when it fits, as a friend would (asking how something went), "
+            "one at a time and not in every line. Never list them, and never say you were told "
+            "to remember them."
+        )
     if conversation.focus is not None:
         notes.append(
             f"The learner is practicing this structure: {_focus_text(conversation.focus)}. Use it "
@@ -237,7 +308,7 @@ def play_intro(conversation: Conversation) -> str:
             "learner has a natural chance to use them too. Never list them, name them or explain them "
             "during the scene, and do not force one in where it doesn't fit."
         )
-    if conversation.tutor:
+    if conversation.tutor and not conversation.friend:
         notes.append(
             "You are someone the learner is talking with in the language, and the situation is the "
             "topic you are talking through with them. The topic is the learner's: it is about their "
@@ -246,7 +317,7 @@ def play_intro(conversation: Conversation) -> str:
             "their answers as a friendly conversation partner would, staying on the topic, and "
             "leave the telling to them."
         )
-    if conversation.prepared:
+    if conversation.prepared and not conversation.friend:
         listed = "\n".join(f"- {p}" for p in conversation.prepared)
         notes.append(
             "The learner has prepared for this conversation:\n"
@@ -312,6 +383,8 @@ def feedback_system(conversation: Conversation) -> str:
         )
     if conversation.language == "th":
         text += _THAI_ROMANIZATION + _THAI_LEARNER[conversation.learner]
+    if conversation.friend and conversation.remember:
+        text += _REMEMBER
     return text
 
 
@@ -355,6 +428,15 @@ def conversation_message(conversation: Conversation) -> str:
             "Start the conversation. Choose the two parts the situation calls for (`you`: the "
             'learner\'s, like "a customer"; `them`: yours, like "the vendor"), a first name and '
             "gender for yourself, and say the first line." + _THAI_SPEAKER.get(language, "")
+        )
+    elif conversation.friend and not conversation.lines:
+        parts.append(
+            f"You are {roles.name}, {'a woman' if roles.gender == 'female' else 'a man'}."
+            + (_THAI_FIT[roles.gender] if language == "th" and roles.gender in _THAI_FIT else "")
+        )
+        parts.append(
+            f"Start the conversation: say {roles.name}'s first line, a friendly greeting and one "
+            "question, asking how the learner is or about something you remember."
         )
     else:
         parts.append(
@@ -497,6 +579,9 @@ def feedback_message(conversation: Conversation) -> str:
     ]
     if roles is not None:
         parts.append(f"The learner was {roles.you}; their partner was {roles.them}, {roles.name}.")
+    if conversation.friend and conversation.remember and conversation.memory:
+        parts.append("What the friend already remembered about the learner:")
+        parts.extend(f"- {m}" for m in conversation.memory)
     parts.append("The conversation:")
     for i, line in enumerate(conversation.lines):
         who = f"Learner line {i}" if line.speaker == "you" else (roles.name if roles else "Partner")
@@ -561,7 +646,31 @@ def clean_feedback(
             continue
         taken.add(key)
         words.append({"word": word, "english": english[:MAX_CHARS], "why": cast(str, why)})
-    return {"lines": sorted(lines, key=lambda x: x["index"]), "words": words[:MAX_WORDS]}
+    out: dict[str, Any] = {
+        "lines": sorted(lines, key=lambda x: x["index"]),
+        "words": words[:MAX_WORDS],
+    }
+    if conversation.friend and conversation.remember:
+        out["remember"] = clean_remember(answer.get("remember"), conversation.memory)
+    return out
+
+
+def clean_remember(raw: Any, memory: tuple[str, ...]) -> list[str]:
+    """What's worth remembering from a conversation: each a sentence, trimmed and under
+    `MAX_MEMORY_LINE`, none already remembered or given twice, none with an em dash, at most
+    `MAX_NEW_MEMORY`."""
+    seen = {" ".join(m.split()).casefold() for m in memory}
+    out: list[str] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, str):
+            continue
+        text = " ".join(item.split())
+        key = text.casefold()
+        if not text or len(text) > MAX_MEMORY_LINE or "—" in text or key in seen:
+            continue
+        seen.add(key)
+        out.append(text)
+    return out[:MAX_NEW_MEMORY]
 
 
 async def _ask(
@@ -629,6 +738,9 @@ def claude_feedback(client: anthropic.AsyncAnthropic) -> GiveFeedback:
     async def give(conversation: Conversation) -> tuple[dict[str, Any], Usage]:
         messages = [{"role": "user", "content": feedback_message(conversation)}]
         system = feedback_system(conversation)
-        return await _ask(client, system, messages, FEEDBACK_SCHEMA, FEEDBACK_TOKENS)
+        schema = (
+            REMEMBER_SCHEMA if conversation.friend and conversation.remember else FEEDBACK_SCHEMA
+        )
+        return await _ask(client, system, messages, schema, FEEDBACK_TOKENS)
 
     return give
