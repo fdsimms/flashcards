@@ -20,19 +20,23 @@ import { useQueueMenu } from '../useQueueMenu';
 import { space, readable, type, useTheme } from '../theme';
 
 /**
- * The Listen tab: `header` (ListenMedia's videos, podcasts and Hear again) above the audio lessons
+ * The Listen tab's Lessons page (ListenTab owns the tabs): audio lessons
  * (docs/read-and-listen/architecture.md, Audio lessons): a scene typed in, a guided lesson the server
  * writes and speaks in the background, and the lessons made so far. A lesson being made is asked
  * about every few seconds until it's ready or failed. Opening one plays it (ReadLesson.tsx).
  * Nothing here grades a card or writes a note.
  */
-export function ReadLessons({ api, language, toolbar, header, narrator, particle, onOpen }: {
+export function ReadLessons({ api, language, toolbar, top, above, page, narrator, particle, onOpen }: {
   api: Api;
   language: Language;
   /** The header's language menu. */
   toolbar?: React.ReactNode;
-  /** Drawn above the lessons, full width so its rows of covers run to the screen's edges. */
-  header?: React.ReactNode;
+  /** The segments that switch pages, drawn first on every page. */
+  top?: React.ReactNode;
+  /** Drawn above the lessons (the Hear again card). Giving it also adds the "Audio lessons" heading under it. */
+  above?: React.ReactNode;
+  /** Drawn in place of the lessons when the tab is on another page, full width so its rows of covers run to the screen's edges. The lessons keep loading behind it. */
+  page?: React.ReactNode;
   /** The English voice chosen to narrate, or '' for the server's own (chosen in Settings, Audio lessons). */
   narrator: string;
   /** A Thai lesson's polite ending, which also decides the voice you repeat after (chosen in Settings, Audio lessons). */
@@ -156,9 +160,14 @@ export function ReadLessons({ api, language, toolbar, header, narrator, particle
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
-        {/* The covers run to the screen's edges, past the gutter the lessons keep. */}
-        {header ? <View style={{ marginHorizontal: -space.l, paddingTop: space.m, paddingBottom: space.s }}>{header}</View> : null}
-        {header ? <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text }}>Audio lessons</Text> : null}
+        {top}
+        {page ? (
+          // The covers run to the screen's edges, past the gutter the lessons keep.
+          <View style={{ marginHorizontal: -space.l, paddingTop: space.s, paddingBottom: space.s }}>{page}</View>
+        ) : (
+        <>
+        {above}
+        {above ? <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text }}>Audio lessons</Text> : null}
         {review ? <LessonReviewCard review={review} onMake={makeReview} busy={reviewing} error={reviewError} /> : null}
         {deck ? <YourWordsCard api={api} language={language} deck={deck} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
         <Card>
@@ -216,6 +225,8 @@ export function ReadLessons({ api, language, toolbar, header, narrator, particle
           </Group>
           </View>
         ) : null}
+        </>
+        )}
       </ScrollView>
     </Screen>
   );
