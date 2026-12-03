@@ -1056,7 +1056,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             {source.kind !== 'shelf' ? (
               <Button label="Next text" onPress={() => finish('next')} busy={leaving === 'next'} />
             ) : null}
-            <Button label={review ? 'Back to the list' : 'Back to Read & Listen'} variant={source.kind === 'shelf' ? 'primary' : 'secondary'} onPress={() => finish('back')} busy={leaving === 'back'} />
+            <Button label={review ? 'Back to the list' : 'Back to Read'} variant={source.kind === 'shelf' ? 'primary' : 'secondary'} onPress={() => finish('back')} busy={leaving === 'back'} />
           </Reveal>
         </ScrollView>
       ) : null}
