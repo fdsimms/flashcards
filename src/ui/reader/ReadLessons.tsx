@@ -198,7 +198,7 @@ export function ReadLessons({ api, language, toolbar, header, narrator, particle
                     open={openLesson === l.id}
                     onOpenChange={(open) => setOpenLesson(open ? l.id : null)}
                     onFullSwipe={() => confirmDelete(l)}
-                    action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete ${l.title}`} onPress={() => { setOpenLesson(null); confirmDelete(l); }} />}
+                    action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete "${l.title}"`} onPress={() => { setOpenLesson(null); confirmDelete(l); }} />}
                   >
                     <NavRow
                       first={i === 0}
@@ -207,7 +207,7 @@ export function ReadLessons({ api, language, toolbar, header, narrator, particle
                       // Tapping a row that's slid open closes it, rather than opening the lesson.
                       onPress={() => (openLesson === l.id ? setOpenLesson(null) : l.state === 'ready' ? onOpen(l) : confirmDelete(l))}
                       onLongPress={l.state === 'ready' ? () => queueMenu(lessonItem(l)) : undefined}
-                      action={l.state === 'failed' ? { icon: 'trash', label: `Delete ${l.title}`, onPress: () => confirmDelete(l) } : l.state === 'ready' ? downloadButton(l) : undefined}
+                      action={l.state === 'failed' ? { icon: 'trash', label: `Delete "${l.title}"`, onPress: () => confirmDelete(l) } : l.state === 'ready' ? downloadButton(l) : undefined}
                     />
                   </SwipeToReveal>
                 )}

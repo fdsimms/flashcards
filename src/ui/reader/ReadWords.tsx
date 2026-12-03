@@ -88,7 +88,7 @@ export function ReadWords({ api, mining }: {
                 </View>
               ))}
             </Card>
-            {mining ? <Help>{`Add to deck opens a new note in ${mining.deck} with the word and its meaning, to check before saving.`}</Help> : null}
+            {mining ? <Help>{`Add to deck opens a new note in "${mining.deck}" with the word and its meaning, to check before saving.`}</Help> : null}
             <Help>Clear a word once you've dealt with it. Adding one to the deck clears it too.</Help>
           </>
         ) : null}

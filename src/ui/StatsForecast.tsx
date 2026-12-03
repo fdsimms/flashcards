@@ -218,9 +218,9 @@ function LimitStepper({ label, deck, value, changed, step, onStep }: { label: st
     <View style={{ flex: 1, gap: space.xs }}>
       <Text style={{ ...type.footnote, color: c.textSecondary }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: 2 }}>
-        <StepButton icon="minus" label={`Lower ${label.toLowerCase()} for ${deck}`} disabled={value <= 0} onPress={() => onStep(-step)} />
+        <StepButton icon="minus" label={`Lower ${label.toLowerCase()} for "${deck}"`} disabled={value <= 0} onPress={() => onStep(-step)} />
         <Text style={{ ...type.headline, flex: 1, textAlign: 'center', color: changed ? c.accentInk : c.text, fontVariant: ['tabular-nums'] }} accessibilityLabel={`${label}: ${value}`}>{value}</Text>
-        <StepButton icon="plus" label={`Raise ${label.toLowerCase()} for ${deck}`} disabled={false} onPress={() => onStep(step)} />
+        <StepButton icon="plus" label={`Raise ${label.toLowerCase()} for "${deck}"`} disabled={false} onPress={() => onStep(step)} />
       </View>
     </View>
   );

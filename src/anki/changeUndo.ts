@@ -228,7 +228,7 @@ export async function deleteDeckRecorded(store: NoteStore, deck: string, cards: 
     // The deck is gone after, so the keys found before stand for both.
     ankiKeys: async (db) => (keys === undefined ? (keys = await deckRowKeys(db, nativeDeckName(deck))) : keys),
   }, () => deleteDeck(store, deck, refresh, now), () => (cards
-    ? `Deleted ${deck} and its ${cards.toLocaleString('en-US')} ${cards === 1 ? 'card' : 'cards'}.`
+    ? `Deleted "${deck}" and its ${cards.toLocaleString('en-US')} ${cards === 1 ? 'card' : 'cards'}.`
     : `Deleted ${deck}.`), now);
 }
 

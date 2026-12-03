@@ -41,7 +41,7 @@ export function useCollapsedDecks(repo: NoteStore | null): CollapsedDecks {
     latest.current = s;
     setCollapsed(s);
     setDeckCollapsed(repo, deck, next).catch((e) => {
-      Alert.alert(`Couldn't ${next ? 'collapse' : 'expand'} ${deck}`, failureText(e, { next: "It's back as it was. Try again." }));
+      Alert.alert(`Couldn't ${next ? 'collapse' : 'expand'} "${deck}"`, failureText(e, { next: "It's back as it was. Try again." }));
       load();
     });
   }, [repo, load]);

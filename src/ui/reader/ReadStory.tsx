@@ -231,7 +231,7 @@ function EpisodeLine({ row, first, onOpen, onReadAgain, onQueue }: { row: Episod
       onLongPress={onQueue}
       accessibilityRole="button"
       accessibilityState={{ disabled: !tappable }}
-      accessibilityLabel={`Episode ${row.episode}. ${row.title}. ${detail}`}
+      accessibilityLabel={`Episode ${row.episode}. "${row.title}". ${detail}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : 'transparent', opacity: tappable ? 1 : 0.6 })}
     >
       {first ? null : <Divider inset={space.l + 30 + space.m} />}

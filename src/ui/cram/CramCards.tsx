@@ -46,14 +46,14 @@ function CramCard({ repo, cram, now, dayStartsAtHour: H }: { repo: NoteStore; cr
   return (
     <Card style={{ borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-        <HoverPressable onPress={open} accessibilityRole="button" accessibilityLabel={`Cram for ${cram.name}, ${dayName(cram, now, H)}. Opens the cram.`} style={({ pressed }) => ({ flex: 1, gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
+        <HoverPressable onPress={open} accessibilityRole="button" accessibilityLabel={`Cram for "${cram.name}", ${dayName(cram, now, H)}. Opens the cram.`} style={({ pressed }) => ({ flex: 1, gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-            <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cram for ${cram.name}`}</Text>
+            <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cram for "${cram.name}"`}</Text>
             <Text style={{ ...type.footnote, color: c.textSecondary }}>{dayName(cram, now, H)}</Text>
             <Icon name="chevron.right" size={13} color={c.textTertiary} weight="semibold" />
           </View>
         </HoverPressable>
-        <CloseButton label={`Dismiss ${cram.name} until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
+        <CloseButton label={`Dismiss "${cram.name}" until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
       </View>
       {collection.loaded ? <CramNext repo={repo} api={reader.api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage={false} /> : null}
     </Card>

@@ -106,7 +106,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
         onPress: () => run(`Couldn't ${verb.toLowerCase()} the cards`, async () => {
           const count = `${targets.length.toLocaleString('en-US')} ${targets.length === 1 ? 'card' : 'cards'}`;
           const { result: { ankiError }, change } = await setCardStatesRecorded(repo, targets, (s) => ({ ...s, suspended: suspend }), {
-            now: new Date(), dayStartsAtHour, label: `${verb} all`, summary: `${suspend ? 'Suspended' : 'Unsuspended'} ${count} in ${deck}.`,
+            now: new Date(), dayStartsAtHour, label: `${verb} all`, summary: `${suspend ? 'Suspended' : 'Unsuspended'} ${count} in "${deck}".`,
           });
           undo.record(change, { strip: true });
           if (ankiError) Alert.alert("Couldn't save this change for Anki", failureText(ankiError, { next: NOT_IN_ANKI }));
@@ -145,7 +145,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     const text = () => { shareDeckNotes(repo, deck).catch(failed); };
     if (!(await canPackageDeck(repo, deck).catch(() => false))) { text(); return; }
     ActionSheetIOS.showActionSheetWithOptions({
-      title: `Export ${deck}`,
+      title: `Export "${deck}"`,
       message: 'Images and sounds go with a package.',
       options: ['Anki deck package', 'Package without study history', 'Notes as text', 'Cancel'],
       cancelButtonIndex: 3,

@@ -25,31 +25,31 @@ export function useLessonDownloads(api: Api) {
       await downloads.saveLesson(api, lesson);
       haptic.success();
     } catch (e) {
-      Alert.alert(`Couldn't download ${lesson.title}`, failureText(e, { next: "Check your connection, then try again." }));
+      Alert.alert(`Couldn't download "${lesson.title}"`, failureText(e, { next: "Check your connection, then try again." }));
     }
   };
 
   const download = (lesson: AudioLesson) => {
     if (!asksBeforeLesson(prefs().offlineDownloads, connection.get().path)) { void save(lesson); return; }
     const size = megabytes(lesson.duration_ms * BYTES_PER_MS);
-    Alert.alert("You're on cellular", `Downloading ${lesson.title} uses about ${size} of cellular data.`, [
+    Alert.alert("You're on cellular", `Downloading "${lesson.title}" uses about ${size} of cellular data.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Download', onPress: () => { void save(lesson); } },
     ]);
   };
 
   const remove = (lesson: AudioLesson) => {
-    Alert.alert(`Remove ${lesson.title} from this iPhone?`, "You can download it again while you're online.", [
+    Alert.alert(`Remove "${lesson.title}" from this iPhone?`, "You can download it again while you're online.", [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => downloads.dropLessons([lesson.id]) },
     ]);
   };
 
   return (lesson: AudioLesson): { icon: SFSymbol; label: string; onPress: () => void } => {
-    if (saving.has(lesson.id)) return { icon: 'arrow.down.circle.dotted', label: `Downloading ${lesson.title}`, onPress: () => undefined };
+    if (saving.has(lesson.id)) return { icon: 'arrow.down.circle.dotted', label: `Downloading "${lesson.title}"`, onPress: () => undefined };
     if (kept.lessons.some((l) => l.lesson.id === lesson.id && l.complete)) {
-      return { icon: 'arrow.down.circle.fill', label: `${lesson.title} is on this iPhone. Remove it`, onPress: () => remove(lesson) };
+      return { icon: 'arrow.down.circle.fill', label: `"${lesson.title}" is on this iPhone. Remove it`, onPress: () => remove(lesson) };
     }
-    return { icon: 'arrow.down.circle', label: `Download ${lesson.title}`, onPress: () => download(lesson) };
+    return { icon: 'arrow.down.circle', label: `Download "${lesson.title}"`, onPress: () => download(lesson) };
   };
 }

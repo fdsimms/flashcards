@@ -89,7 +89,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
     const before = settings;
     setSettings(next);
     try {
-      if (!(await repo.setAnkiSkillSettings(deck, next))) throw new SkillsRefused(`Anki doesn't have a deck called ${deck} yet. Sync with your Anki server, then try again.`);
+      if (!(await repo.setAnkiSkillSettings(deck, next))) throw new SkillsRefused(`Anki doesn't have a deck called "${deck}" yet. Sync with your Anki server, then try again.`);
     } catch (e) {
       setSettings(before);
       Alert.alert("Couldn't save skill card settings", failureText(e, { next: 'Try again.' }));
@@ -181,7 +181,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
       });
       await refresh();
       haptic.success();
-      const parts = [`${got.added} ${got.added === 1 ? 'card is' : 'cards are'} in ${got.deck}.`];
+      const parts = [`${got.added} ${got.added === 1 ? 'card is' : 'cards are'} in "${got.deck}".`];
       if (got.words) parts.push(`${got.words} ${got.words === 1 ? 'word' : 'words'} the drills need ${got.words === 1 ? 'was' : 'were'} added there too, and some come up in your new cards every day until you know them.`);
       if (got.wordsSkipped) parts.push(`${got.wordsSkipped} ${got.wordsSkipped === 1 ? 'word' : 'words'} couldn't be added because your collection has no ${SKILL_WORD_NOTE_TYPE} note type. The steps that use them start once you've added those words and know them well.`);
       if (got.skipped) parts.push(`${got.skipped} ${got.skipped === 1 ? 'was' : 'were'} there already.`);
@@ -234,7 +234,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
                 <SwitchRow
                   first
                   label="Skill cards"
-                  hint={`Turn off to suspend every skill card in ${subdeck} and stop adding more. Turning it back on resumes them.`}
+                  hint={`Turn off to suspend every skill card in "${subdeck}" and stop adding more. Turning it back on resumes them.`}
                   value={settings.on}
                   onValueChange={(on) => void setOn(on)}
                 />
@@ -244,10 +244,10 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
               title="Skills in this deck"
               footer={(
                 <>
-                  <Help>{`Skill cards go into ${subdeck} and come up in your reviews like any other card. A drill card asks a few questions, then you rate it. Each step starts once you know the one before. Turning a skill off stops new cards. Ones already added stay.`}</Help>
+                  <Help>{`Skill cards go into "${subdeck}" and come up in your reviews like any other card. A drill card asks a few questions, then you rate it. Each step starts once you know the one before. Turning a skill off stops new cards. Ones already added stay.`}</Help>
                   {groups.some((g) => ['time', 'numbers', 'dates', 'money'].includes(g.id) && !settings.off.includes(g.id)) ? (
                     <Help>{canWords
-                      ? `These skills also add the words their drills use (months, day numbers, currency) to ${subdeck}${missingWords ? ` (${missingWords} now)` : ''}, and a few come up as new cards each day. A drill waits until you know its words well, with each one's next review a week or more away.`
+                      ? `These skills also add the words their drills use (months, day numbers, currency) to "${subdeck}"${missingWords ? ` (${missingWords} now)` : ''}, and a few come up as new cards each day. A drill waits until you know its words well, with each one's next review a week or more away.`
                       : `Your collection has no ${SKILL_WORD_NOTE_TYPE} note type, so the words these drills use can't be added${unwritable ? ` (${unwritable} words)` : ''}. A drill waits until you've added its words and know them well.`}</Help>
                   ) : null}
                   {groups.some((g) => g.id === 'contrast' && !settings.off.includes(g.id)) ? (

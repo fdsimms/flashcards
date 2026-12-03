@@ -137,7 +137,7 @@ describe('Undo and Redo outside Review', () => {
     const [ankiBefore, frankiBefore] = [await dump(), await mine()];
     const { change } = await deleteDeckRecorded(store, deck, 4, async () => {}, NOW);
     expect(change!.label).toBe('Delete deck');
-    expect(change!.summary).toBe(`Deleted ${deck} and its 4 cards.`);
+    expect(change!.summary).toBe(`Deleted "${deck}" and its 4 cards.`);
     const [ankiAfter, frankiAfter] = [await dump(), await mine()];
     expect(ankiAfter.decks.length).toBeLessThan(ankiBefore.decks.length);
     expect(await undoChange(store, change!, LATER)).toBe(true);

@@ -139,7 +139,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
                         open={openTopic === t.id}
                         onOpenChange={(o) => setOpenTopic(o ? t.id : null)}
                         onFullSwipe={() => confirmDeleteTopic(t)}
-                        action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete ${t.title}`} onPress={() => { setOpenTopic(null); confirmDeleteTopic(t); }} />}
+                        action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete "${t.title}"`} onPress={() => { setOpenTopic(null); confirmDeleteTopic(t); }} />}
                       >
                         {/* Tapping a row that's slid open closes it, rather than opening the topic. */}
                         <NavRow first={i === 0} label={t.title} detail={topicLine(t, now, hour)} onPress={() => (openTopic === t.id ? setOpenTopic(null) : router.push({ pathname: '/grammar-topic', params: { id: String(t.id) } }))} />
