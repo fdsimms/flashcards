@@ -257,7 +257,9 @@ learner did or felt (a question like "how did you feel after your run?" is one t
 would ask the learner, so it goes in expects).
 - expects: 1 to {max_expects} questions the other person is likely to ask the learner about the theme, \
 each with an answer the learner could give (one or two short sentences, in the first person), \
-both in {language} with the English.
+both in {language} with the English. The answer must actually answer the question asked: a "how was" \
+question gets how it was (good, tiring, stressful), a "why" gets a reason. It never just restates \
+the situation ("I just met them" does not answer "How was meeting your new boss?").
 - says: {says}{thai}
 
 Everything the learner says (the asks, the answers and the says lines) is for speaking aloud with \
