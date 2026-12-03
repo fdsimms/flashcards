@@ -30,7 +30,7 @@ export function CramList({ repo }: { repo: NoteStore }) {
   // The row slid open on its Delete action; one at a time.
   const [openRow, setOpenRow] = useState<string | null>(null);
   const confirmDelete = (cram: Cram) => {
-    Alert.alert(`Delete ${cram.name}?`, 'Only the cram is deleted. Its words and their cards stay in your decks.', [
+    Alert.alert(`Delete "${cram.name}"?`, 'Only the cram is deleted. Its words and their cards stay in your decks.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -113,7 +113,7 @@ function CramSwipe({ cram, open, onOpenChange, onDelete, children }: {
       open={open}
       onOpenChange={onOpenChange}
       onFullSwipe={() => onDelete(cram)}
-      action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete ${cram.name}`} onPress={() => { onOpenChange(false); onDelete(cram); }} />}
+      action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete "${cram.name}"`} onPress={() => { onOpenChange(false); onDelete(cram); }} />}
     >
       {children}
     </SwipeToReveal>

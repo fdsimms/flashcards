@@ -224,7 +224,7 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
                 <Tappable
                   onPress={() => { haptic.tap(); add(); }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Add ${phrase} to ${mining.deck}`}
+                  accessibilityLabel={`Add ${phrase} to "${mining.deck}"`}
                   hitSlop={pillSlop}
                   style={pill}
                 >

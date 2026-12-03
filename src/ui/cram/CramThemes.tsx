@@ -187,7 +187,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
                   hitSlop={(MIN_TAP - 24) / 2}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: picked.has(theme.title) }}
-                  accessibilityLabel={`Select ${theme.title}`}
+                  accessibilityLabel={`Select "${theme.title}"`}
                 >
                   <Icon name={picked.has(theme.title) ? 'checkmark.circle.fill' : 'circle'} size={24} color={picked.has(theme.title) ? c.accent : c.textTertiary} />
                 </Tappable>

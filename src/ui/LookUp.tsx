@@ -159,7 +159,7 @@ function WordCard({ word: glossed, language, glossing }: { word: Word; language:
       <View style={{ alignSelf: 'flex-start', paddingHorizontal: space.s, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.fill }}>
         <Text style={{ ...type.caption, fontWeight: '600', color: c.textSecondary }}>{lookUpStatus(word)}</Text>
       </View>
-      {line ? <Help>{`From your reading, ${line.title}: ${line.line}`}</Help> : null}
+      {line ? <Help>{`From your reading, "${line.title}": ${line.line}`}</Help> : null}
       <View style={{ flexDirection: 'row', gap: space.s }}>
         <Button size="small" variant="secondary" icon="play.fill" label="Hear it" style={{ flex: 1 }} onPress={() => glossing.onPlayWord(word.text, language, saidAs(language, word.text, word.translit))} />
         {canAdd(word) ? (

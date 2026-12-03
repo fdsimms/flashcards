@@ -67,7 +67,7 @@ export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (te
                   open={openText === t.id}
                   onOpenChange={(o) => setOpenText(o ? t.id : null)}
                   onFullSwipe={language && heard ? () => queue.playNext(pastItem(t, language)) : undefined}
-                  action={language && heard ? <SwipeAction icon="text.line.first.and.arrowtriangle.forward" label="Play Next" accessibilityLabel={`Play ${t.title} next`} onPress={() => { setOpenText(null); queue.playNext(pastItem(t, language)); }} /> : null}
+                  action={language && heard ? <SwipeAction icon="text.line.first.and.arrowtriangle.forward" label="Play Next" accessibilityLabel={`Play "${t.title}" next`} onPress={() => { setOpenText(null); queue.playNext(pastItem(t, language)); }} /> : null}
                 >
                   <NavRow
                     first={i === 0}
@@ -76,7 +76,7 @@ export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (te
                     // Tapping a row that's slid open closes it, rather than opening the text.
                     onPress={() => (openText === t.id ? setOpenText(null) : onOpen(t))}
                     onLongPress={language && heard ? () => queueMenu(pastItem(t, language)) : undefined}
-                    action={heard ? { icon: 'headphones', label: `Listen to ${t.title} without the text`, onPress: () => onListen(t) } : undefined}
+                    action={heard ? { icon: 'headphones', label: `Listen to "${t.title}" without the text`, onPress: () => onListen(t) } : undefined}
                   />
                 </SwipeToReveal>
               ))}

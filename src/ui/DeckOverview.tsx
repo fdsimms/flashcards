@@ -69,9 +69,9 @@ export function DeckOverview({ deck }: { deck: string }) {
   return (
     <Screen
       title={row.name}
-      toolbar={<Stack.Toolbar placement="right"><Stack.Toolbar.Button icon="gearshape" accessibilityLabel={`Options for ${row.name}`} onPress={options} /></Stack.Toolbar>}
+      toolbar={<Stack.Toolbar placement="right"><Stack.Toolbar.Button icon="gearshape" accessibilityLabel={`Options for "${row.name}"`} onPress={options} /></Stack.Toolbar>}
       floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
-      footer={<Button label="Study" accessibilityLabel={`Study ${row.name}`} onPress={study} />}
+      footer={<Button label="Study" accessibilityLabel={`Study "${row.name}"`} onPress={study} />}
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { gap: space.l, padding: space.l }]}>
         <DeckFigures row={row} />

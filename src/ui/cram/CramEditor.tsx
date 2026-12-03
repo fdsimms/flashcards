@@ -140,7 +140,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
 
   const remove = () => {
     if (!editing) return;
-    Alert.alert(`Delete ${editing.name}?`, 'Only the cram is deleted. Its words and their cards stay in your decks.', [
+    Alert.alert(`Delete "${editing.name}"?`, 'Only the cram is deleted. Its words and their cards stay in your decks.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -225,7 +225,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
                 <CheckboxRow
                   first
                   label={`${carried.noteIds.length === 1 ? '1 word' : `${carried.noteIds.length} words`} you didn't use last time`}
-                  detail={`From ${carried.from.name}`}
+                  detail={`From "${carried.from.name}"`}
                   checked={carry}
                   onPress={() => { haptic.select(); setCarry(!carry); }}
                 />

@@ -142,7 +142,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
         <Tappable
           onPress={() => { haptic.tap(); onDelete?.(); }}
           accessibilityRole="button"
-          accessibilityLabel={`Delete ${row.name}`}
+          accessibilityLabel={`Delete "${row.name}"`}
           scaleTo={0.85}
           // A full tap target around the 22pt dot: the negative margins keep the row's height and the
           // dot's place, and the target's right half pushes the name over rather than lying on it.
@@ -178,7 +178,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
         <Pressable
           onPressIn={onHandle}
           accessibilityRole="adjustable"
-          accessibilityLabel={`Move ${row.name}`}
+          accessibilityLabel={`Move "${row.name}"`}
           accessibilityHint="Swipe up or down to move it among its siblings"
           accessibilityActions={onStep ? [{ name: 'increment', label: 'Move down' }, { name: 'decrement', label: 'Move up' }] : undefined}
           onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'decrement' ? -1 : 1)}
@@ -193,7 +193,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
       <Tappable
         onPress={() => { haptic.tap(); onMenu(); }}
         accessibilityRole="button"
-        accessibilityLabel={`More for ${row.name}`}
+        accessibilityLabel={`More for "${row.name}"`}
         accessibilityHint={menuHint}
         scaleTo={0.85}
         dimTo={0.4}
@@ -209,7 +209,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
             <Tappable
               onPress={() => { haptic.select(); onToggle(); }}
               accessibilityRole="button"
-              accessibilityLabel={`${row.collapsed ? 'Show' : 'Hide'} the subdecks of ${row.name}`}
+              accessibilityLabel={`${row.collapsed ? 'Show' : 'Hide'} the subdecks of "${row.name}"`}
               accessibilityState={{ expanded: !row.collapsed }}
               hitSlop={{ left: space.xs, right: space.xs, top: space.s, bottom: space.s }}
               scaleTo={0.9}
@@ -256,7 +256,7 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
       open={open}
       onOpenChange={(o) => onOpenChange(deck, o)}
       onFullSwipe={() => onOptions(deck)}
-      action={<SwipeAction icon="gearshape" label="Options" accessibilityLabel={`Options for ${row.name}`} onPress={() => { onOpenChange(deck, false); onOptions(deck); }} />}
+      action={<SwipeAction icon="gearshape" label="Options" accessibilityLabel={`Options for "${row.name}"`} onPress={() => { onOpenChange(deck, false); onOptions(deck); }} />}
     >
       {/* The row takes the link's press itself. */}
       <Link
@@ -297,7 +297,7 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
         ) : (
           <Link.Menu title={row.name}>
             <Link.MenuAction icon="rectangle.stack" onPress={() => onAction(deck, 'overview')}>Overview</Link.MenuAction>
-            <Link.MenuAction icon="text.badge.plus" onPress={() => onAction(deck, 'quick')}>{`Quick add to ${row.name}`}</Link.MenuAction>
+            <Link.MenuAction icon="text.badge.plus" onPress={() => onAction(deck, 'quick')}>{`Quick add to "${row.name}"`}</Link.MenuAction>
             <Link.MenuAction icon="plus" onPress={() => onAction(deck, 'note')}>Add note</Link.MenuAction>
             <Link.MenuAction icon="pencil" onPress={() => onAction(deck, 'rename')}>Rename</Link.MenuAction>
             <Link.MenuAction icon="gearshape" onPress={() => onAction(deck, 'options')}>Deck options</Link.MenuAction>

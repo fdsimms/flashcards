@@ -144,7 +144,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     return (
       <Screen title="Practice" largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
-          <Help>{`${cram.name} has no words or phrases yet. Add some from its page, then practice them.`}</Help>
+          <Help>{`"${cram.name}" has no words or phrases yet. Add some from its page, then practice them.`}</Help>
         </ScrollView>
       </Screen>
     );

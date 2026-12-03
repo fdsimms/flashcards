@@ -68,7 +68,7 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
     const next = { ...settings, off: on ? settings.off.filter((o) => o !== group) : [...settings.off, group].sort() } as SkillSettings;
     setSettings(next);
     try {
-      if (!(await repo.setAnkiSkillSettings(deck, next))) throw new SkillsRefused(`Anki doesn't have a deck called ${deck} yet. Sync with your Anki server, then try again.`);
+      if (!(await repo.setAnkiSkillSettings(deck, next))) throw new SkillsRefused(`Anki doesn't have a deck called "${deck}" yet. Sync with your Anki server, then try again.`);
     } catch (e) {
       setSettings(before);
       Alert.alert("Couldn't save skill card settings", failureText(e, { next: 'Try again.' }));

@@ -153,7 +153,7 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
         ListHeaderComponent={(
           <View style={{ gap: space.m, paddingVertical: space.m }}>
             <Field
-              label={`${inCram.length === 1 ? '1 word' : `${inCram.length} words`} in ${cram.name}`}
+              label={`${inCram.length === 1 ? '1 word' : `${inCram.length} words`} in "${cram.name}"`}
               value={query}
               onChangeText={setQuery}
               placeholder={name ? 'A word, a meaning, or something to say' : 'Search by word or meaning'}

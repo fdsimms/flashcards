@@ -58,7 +58,7 @@ function HearAgainCover({ text, meta, onPlay, onHold }: { text: PastText; meta: 
       meta={meta}
       onPress={onPlay}
       onLongPress={onHold}
-      accessibilityLabel={`${text.title}. ${meta}. Plays with the words hidden. Touch and hold for more.`}
+      accessibilityLabel={`"${text.title}". ${meta}. Plays with the words hidden. Touch and hold for more.`}
     />
   );
 }

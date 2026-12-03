@@ -62,7 +62,7 @@ export function EmptyDeckCard({ deck }: { deck: string }) {
     const current = reader.settings?.decks[language];
     if (!current || current === deck) return void start();
     const name = LANGUAGES[language].name;
-    Alert.alert(`Use ${deck} for ${name}?`, `Read & Listen uses ${current} for ${name} now. Starting from zero makes it ${deck}, so its suggested words, lessons and texts come from this deck.`, [
+    Alert.alert(`Use "${deck}" for ${name}?`, `Read & Listen uses ${current} for ${name} now. Starting from zero makes it "${deck}", so its suggested words, lessons and texts come from this deck.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Start', onPress: () => void start() },
     ]);

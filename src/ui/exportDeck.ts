@@ -40,6 +40,6 @@ export async function shareDeckPackage(repo: AnkiLink, deck: string, withSchedul
   if (!(await Sharing.isAvailableAsync())) throw new Refusal("Couldn't open the share sheet on this device, so nothing was exported.");
   await reviewWrites.idle();
   const { file, notes } = await repo.lockAnki(() => buildDeckPackage(repo, deck, withScheduling));
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/octet-stream', dialogTitle: `Export ${deck}` });
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/octet-stream', dialogTitle: `Export "${deck}"` });
   return notes;
 }
