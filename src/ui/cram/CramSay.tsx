@@ -213,6 +213,14 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
             <Help>{topic ? `Say it in English, about "${topic}". Your talking points are written from it, so they say what you'd really say.` : "Say it in English. Your talking points are written from it, so they say what you'd really say."}</Help>
           </>
         ) : null}
+        {ready && stage === 'write' && cram?.lastLesson ? (
+          // What was picked up last time, to build on: its words the deck has are in this cram, so the lines use them.
+          <Card>
+            <Text style={{ ...type.overline, color: c.textSecondary }}>From your last lesson</Text>
+            {cram.lastLesson.words.length ? <Text selectable style={{ ...type.body, color: c.text }}>{cram.lastLesson.words.join(', ')}</Text> : null}
+            {cram.lastLesson.notes ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{cram.lastLesson.notes}</Text> : null}
+          </Card>
+        ) : null}
         {ready && stage === 'write' ? (
           <>
             <Card>

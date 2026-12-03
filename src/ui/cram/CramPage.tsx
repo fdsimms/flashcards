@@ -17,6 +17,7 @@ import { PRACTICE_PATH } from '../tabPaths';
 import { readable, space, type, useTheme } from '../theme';
 import { capCramCards, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { StageTrack } from './CramBits';
+import { LastLessonSection } from './LastLesson';
 import { CramReadinessCard } from './CramReadiness';
 import { useCramIntroduced } from './useCramIntroduced';
 import { canListen, CramListen } from './CramListen';
@@ -181,6 +182,14 @@ export function CramPage(props: {
           {more ? <NavRow icon={{ name: 'sparkles', color: c.accent }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
         </Group>
 
+        {cram.lastLesson && !cram.finishedAt ? (
+          <LastLessonSection
+            last={cram.lastLesson}
+            notes={collection.notes}
+            language={language}
+            onMakeCard={api && language ? (word) => go('/cram-words', { q: word, card: '1' }) : undefined}
+          />
+        ) : null}
         {cram.lessonNotes ? (
           <>
             <SectionTitle>Lesson notes</SectionTitle>

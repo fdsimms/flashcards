@@ -63,6 +63,14 @@ export function wordsOfLine(text: string, index: LineWordIndex): Note[] {
   return out;
 }
 
+/**
+ * The notes for words typed as they were heard (a lesson's jotted words): a note whose word, or a form
+ * it lists, is the whole of what was typed. A word with no such note has none, and is listed for a card.
+ */
+export function notesForWords(words: string[], index: LineWordIndex): { word: string; note?: Note }[] {
+  return words.map((word) => ({ word, note: index.find((s) => s.text === textKey(word))?.note }));
+}
+
 /** How well a word in a line is known: not started, still settling or a live leech (`isInProgress`, `isLiveLeech`), or known. */
 export type WordStanding = 'new' | 'shaky' | 'known';
 

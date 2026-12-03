@@ -3,8 +3,9 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
 import {
-  CRAM_LANGUAGE_CHOICES, carriedText, carryOver, cramDay, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, withThemes, type Cram,
+  CRAM_LANGUAGE_CHOICES, carriedText, carryOver, cramDay, hasLeftovers, learnedText, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, withThemes, type Cram,
 } from '../../core/cram';
+import { lineWordIndex, notesForWords } from '../../core/cramLines';
 import { dayKeyOf, studyDayStart } from '../../core/day';
 import { failureText } from '../../core/failure';
 import type { AppRepo } from '../AppContext';
@@ -57,6 +58,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
   const [language, setLanguage] = useState<Cram['language']>();
   const [register, setRegister] = useState<Cram['register']>();
   const [carry, setCarry] = useState(true);
+  const [learn, setLearn] = useState(true);
   const [missed, setMissed] = useState(false);
   const [busy, setBusy] = useState(false);
   // The footer's height: the scroll content is padded by it so Delete cram can scroll clear of Save.
@@ -114,7 +116,10 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
       // Kept for a second try: the cram is saved before its words are tagged, so a try that failed
       // part way is finished by the next one rather than making a second cram.
       newId.current ??= cramId(title, date, crams.map((x) => x.id));
-      const takeCarried = !!carried && carry;
+      const takeCarried = !!carried && carry && hasLeftovers(carried);
+      const learned = carried && learn ? carried.learned : undefined;
+      // The words picked up last time that the deck has join the cram, so its talking points use them first.
+      const learnedIds = learned && language ? notesForWords(learned.words, lineWordIndex(collection.notes, language)).flatMap((w) => (w.note ? [w.note.id] : [])) : [];
       const started: Cram = {
         id: newId.current,
         name: title.trim(),
@@ -128,11 +133,12 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
         // Phrases not used and questions not asked last time come back as they were.
         ...(takeCarried && carried.phrases.length ? { phrases: carried.phrases } : {}),
         ...(takeCarried && carried.questions.length ? { questions: carried.questions } : {}),
+        ...(learned ? { lastLesson: learned } : {}),
       };
       // Lines not said last time come back as their talking points, which name a cram started with no name (`withThemes`).
       const cram = takeCarried ? withThemes(started, carried.talks) : started;
-      const words = [...(takeCarried ? carried.noteIds : []), ...(missed ? missedIds : [])];
-      await startCram(repo, cram, words, takeCarried ? carried.from : undefined);
+      const words = [...(takeCarried ? carried.noteIds : []), ...learnedIds, ...(missed ? missedIds : [])];
+      await startCram(repo, cram, words, carried && (takeCarried || learned) ? carried.from : undefined);
       capCramCards(repo).catch(() => undefined);
       // Planning opens over its page, so Back or Skip lands there.
       router.replace({ pathname: '/cram', params: { id: cram.id } });
@@ -226,13 +232,22 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
           <View style={{ gap: space.s }}>
             <Text style={{ ...type.subhead, color: c.textSecondary }}>Start with</Text>
             <Group>
-              {carried ? (
+              {carried && hasLeftovers(carried) ? (
                 <CheckboxRow
                   first
                   label={carriedText(carried)}
                   detail={`From "${carried.from.name}"`}
                   checked={carry}
                   onPress={() => { haptic.select(); setCarry(!carry); }}
+                />
+              ) : null}
+              {carried?.learned ? (
+                <CheckboxRow
+                  first={!hasLeftovers(carried)}
+                  label={learnedText(carried.learned)}
+                  detail={[carried.learned.words.join(', '), `From "${carried.from.name}"`].filter(Boolean).join(' · ')}
+                  checked={learn}
+                  onPress={() => { haptic.select(); setLearn(!learn); }}
                 />
               ) : null}
               {missedIds.length ? (

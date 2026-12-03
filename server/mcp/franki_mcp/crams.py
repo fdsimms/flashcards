@@ -296,7 +296,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         learner will `say`, the questions the other person may ask with an answer ready, and the questions to ask them, those asked in the lesson
         marked), its questions to ask about the language, its phrases (a sentence frame's marked with the frame), cards being written for it, words
         jotted down in the lesson, the lines checked off as said there (`lines_said`) and its notes (`lesson_notes`), what the learner said they
-        want to talk about (`said`) and practice so far."""
+        want to talk about (`said`), what was picked up at the lesson before and brought in when it was started (`from_last_lesson`:
+        the words jotted there and its notes; build on it) and practice so far."""
         def run(col: Collection) -> dict[str, Any]:
             c = find_cram(crams_of(_stored(col)), cram)
             words = word_lines(col, c)
@@ -312,6 +313,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 "phrases": c.get("phrases") or [], "being_written": pending_requests(c, [w["entry"] for w in words]),
                 "jotted_in_lesson": c.get("captured") or [], "said": c.get("facts") or "",
                 "lines_said": [l["text"] for l in cram_lines(c) if line_said(c, l)], "lesson_notes": c.get("lessonNotes") or "",
+                "from_last_lesson": c.get("lastLesson") if isinstance(c.get("lastLesson"), dict) else None,
                 "practice_rounds": len(c.get("rounds") or []), "register": c.get("register"),
             }
         return await cm.read(run)

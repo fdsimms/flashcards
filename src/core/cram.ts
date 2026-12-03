@@ -146,6 +146,12 @@ export interface Cram {
   captured?: string[];
   /** Notes taken during the lesson, in the learner's words (the MCP's take_lesson_notes, on a laptop during the call). */
   lessonNotes?: string;
+  /**
+   * What the learner picked up at the cram before, brought in when this one was started (`carryOver`'s
+   * `learned`): the words jotted down there and its lesson notes, with that cram's name. Its words the
+   * deck has join this cram; the page shows the rest with a way to make cards, and the notes.
+   */
+  lastLesson?: LastLesson;
   /** Cards asked of Claude for it, shown as being written until a note with the word is in the cram (`pendingRequests`). */
   requested?: CramRequest[];
   /** Started with no name: it has a stand-in until the talking point kept names it (`withThemes`), and its ideas aren't angles on that name (`themeTopic`). */
@@ -297,8 +303,24 @@ export function autoFinished(cram: Cram, noteIds: string[], now: Date, dayStarts
   return now >= at ? finished(cram, noteIds, cram.used ?? [], at) : undefined;
 }
 
-/** What a new cram may bring in from the last one (`carryOver`): words or the lines not said there, the phrases not used and the questions not asked. */
-export interface CarryOver { from: Cram; noteIds: string[]; talks: CramTalk[]; phrases: CramPhrase[]; questions: CramQuestion[] }
+/** A kept `lastLesson`, or undefined when it isn't one (an older or hand-edited value). */
+function lastLessonOf(v: unknown): LastLesson | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const words = Array.isArray(o.words) ? o.words.filter((w): w is string => typeof w === 'string') : [];
+  const notes = typeof o.notes === 'string' && o.notes.trim() ? o.notes : undefined;
+  return words.length || notes ? { from: typeof o.from === 'string' ? o.from : '', words, ...(notes ? { notes } : {}) } : undefined;
+}
+
+/** What the last lesson taught, kept on the cram after it (`Cram.lastLesson`). */
+export interface LastLesson { from: string; words: string[]; notes?: string }
+
+/**
+ * What a new cram may bring in from the last one (`carryOver`): words or the lines not said there,
+ * the phrases not used and the questions not asked; and, offered on its own, what was picked up
+ * there (`learned`).
+ */
+export interface CarryOver { from: Cram; noteIds: string[]; talks: CramTalk[]; phrases: CramPhrase[]; questions: CramQuestion[]; learned?: LastLesson }
 
 /**
  * What a new cram may bring in from the cram finished most recently, unless it was already taken
@@ -315,7 +337,28 @@ export function carryOver(crams: Cram[], noteIds: Set<string>): CarryOver | unde
   const left = leftoverOf(from);
   const ids = hasTalkLines(from) ? [] : from.unused?.filter((id) => noteIds.has(id)) ?? [];
   const questions = (from.questions ?? []).filter((q) => !q.asked).map(({ asked: _, ...q }) => q);
-  return ids.length || left.talks.length || left.phrases.length || questions.length ? { from, noteIds: ids, ...left, questions } : undefined;
+  const learned = learnedAt(from);
+  return ids.length || left.talks.length || left.phrases.length || questions.length || learned
+    ? { from, noteIds: ids, ...left, questions, ...(learned ? { learned } : {}) }
+    : undefined;
+}
+
+/** What was picked up at a cram's lesson: the words jotted down there and its notes, or undefined when neither. */
+export function learnedAt(cram: Cram): LastLesson | undefined {
+  const words = cram.captured ?? [];
+  const notes = cram.lessonNotes?.trim();
+  return words.length || notes ? { from: cram.name, words, ...(notes ? { notes } : {}) } : undefined;
+}
+
+/** Whether "Start with" has the last cram's leftovers to offer (anything but what was picked up there, offered on its own). */
+export const hasLeftovers = (carried: CarryOver): boolean =>
+  !!(carried.noteIds.length || carried.talks.length || carried.phrases.length || carried.questions.length);
+
+/** What "Start with" says of what was picked up: "3 words and your notes from your last lesson". */
+export function learnedText(learned: LastLesson): string {
+  const n = learned.words.length;
+  const words = n ? `${n === 1 ? '1 word' : `${n} words`} you picked up` : '';
+  return `${[words, learned.notes ? 'your notes' : ''].filter(Boolean).join(' and ')} from your last lesson`.replace(/^./, (c) => c.toUpperCase());
 }
 
 /** What "Start with" offers from the last cram: "3 lines and 1 question you didn't get to last time". */
@@ -692,7 +735,7 @@ export function cramFromValue(value: unknown): Cram | undefined {
   // A cram saved before it could keep several themes has one `theme`, and a talking point kept before `says` has a `story`.
   const { theme, ...rest } = c;
   const themes = (Array.isArray(c.themes) ? c.themes as OldTalk[] : theme ? [theme] : undefined)?.map(talkFromSaved);
-  return { ...rest, themes, language: isReaderLanguage(c.language) ? c.language : undefined, register: isRegisterLevel(c.register) ? c.register : undefined, addNew: c.addNew !== false, rounds: Array.isArray(c.rounds) ? c.rounds : [], phrases: Array.isArray(c.phrases) ? c.phrases : undefined, usedPhrases: Array.isArray(c.usedPhrases) ? c.usedPhrases : undefined, saidLines: Array.isArray(c.saidLines) ? c.saidLines : undefined, lessonNotes: typeof c.lessonNotes === 'string' ? c.lessonNotes : undefined } as Cram;
+  return { ...rest, themes, language: isReaderLanguage(c.language) ? c.language : undefined, register: isRegisterLevel(c.register) ? c.register : undefined, addNew: c.addNew !== false, rounds: Array.isArray(c.rounds) ? c.rounds : [], phrases: Array.isArray(c.phrases) ? c.phrases : undefined, usedPhrases: Array.isArray(c.usedPhrases) ? c.usedPhrases : undefined, saidLines: Array.isArray(c.saidLines) ? c.saidLines : undefined, lessonNotes: typeof c.lessonNotes === 'string' ? c.lessonNotes : undefined, lastLesson: lastLessonOf(c.lastLesson) } as Cram;
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
