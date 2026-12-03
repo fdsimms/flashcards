@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { cramLines, type Cram } from '../../src/core/cram';
-import { lineWordIndex, lineWordsReport, lineWordsToTag, standingOf, wordsOfLine } from '../../src/core/cramLines';
+import { lineWordIndex, lineWordsReport, lineWordsToTag, notesForWords, standingOf, wordsOfLine } from '../../src/core/cramLines';
 import type { Card, Note } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
 
@@ -35,6 +35,13 @@ describe('the words of a line', () => {
   it('leaves out other languages and skill cards', () => {
     const idx = lineWordIndex([thai('1', 'ผม'), thai('2', 'เจอ', ['skill']), polish('3', 'ผม')], 'th');
     expect(wordsOfLine('ผมเจอ', idx).map((n) => n.id)).toEqual(['1']);
+  });
+});
+
+describe('a jotted word', () => {
+  it('is found when it is the whole of a word or form the deck has', () => {
+    const idx = lineWordIndex([thai('1', 'ยังไม่'), thai('2', 'ยัง')], 'th');
+    expect(notesForWords(['ยังไม่', ' ยัง ', 'เกือบ'], idx).map((w) => [w.word, w.note?.id])).toEqual([['ยังไม่', '1'], [' ยัง ', '2'], ['เกือบ', undefined]]);
   });
 });
 

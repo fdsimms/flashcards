@@ -176,8 +176,16 @@ async def test_takes_lesson_notes_during_the_call(client, cm):
     assert full["lines_said"] == [LINE["text"]]
     assert full["questions_to_ask"] == [{"text": "How do I say busy?", "asked": True}]
     assert full["lesson_notes"] == "Use เพิ่ง before the verb.\nTutor: กดดัน is pressure."
+    assert full["from_last_lesson"] is None
     stored = (await cm.read(lambda col: col.get_config(crams.CRAMS_KEY, {})))["thai-lesson"]
     assert stored["saidLines"] == [f"line:{crams.text_key(LINE['text'])}"]
     assert "Give something" in await call_error(client, "take_lesson_notes", cram="thai-lesson")
     await seed(cm, cram("done", finishedAt="2026-11-20T10:00:00.000Z"))
     assert "is finished" in await call_error(client, "take_lesson_notes", cram="done", notes="x")
+
+
+async def test_shows_what_was_brought_in_from_the_last_lesson(client, cm):
+    last = {"from": "Thai lesson", "words": ["ยังไม่"], "notes": "Not yet: ยังไม่ before the verb."}
+    await seed(cm, cram("next-lesson", lastLesson=last))
+    assert (await call(client, "get_cram", cram="next-lesson"))["from_last_lesson"] == last
+

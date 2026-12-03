@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carriedText, carryOver, finishedCounts, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
+  addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carriedText, carryOver, hasLeftovers, learnedAt, learnedText, finishedCounts, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
   afterCardsAsked, SOLID_PASSES, standInName, themeTopic, withThemes, dayChoices, lastCramLanguage, lastMissed, missedLately, parseCram, pendingRequests, practiceLabel, practiceProgress, practiceSummary, practiceWords, runningCramTags, searchNotes,
   cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkLine, cramNextStep, cramStepText, hasPractice, lessonContents, stageOf, type CramTalk,
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
@@ -242,6 +242,22 @@ describe('finishing and carrying over', () => {
     expect(finishedCounts(done)).toEqual({ text: '3 of 4 words and phrases used.', left: 1 });
     // A cram of phrases alone counts them.
     expect(finishedCounts(finished(cram({ phrases, usedPhrases: ['ขอบคุณครับ'] }), [], [], WED)).text).toBe('1 of 2 phrases said.');
+  });
+});
+
+describe('what the last lesson taught', () => {
+  it('is offered from the last cram: its jotted words and notes, on their own', () => {
+    const done = finished(cram({ captured: ['ยังไม่', 'เกือบ'], lessonNotes: 'Use ยังไม่ for not yet. ' }), ['a'], ['a'], WED);
+    const carried = carryOver([done], new Set(['a']))!;
+    expect(carried.learned).toEqual({ from: 'Thai lesson', words: ['ยังไม่', 'เกือบ'], notes: 'Use ยังไม่ for not yet.' });
+    expect(hasLeftovers(carried)).toBe(false);
+    expect(learnedText(carried.learned!)).toBe('2 words you picked up and your notes from your last lesson');
+    expect(learnedText({ from: '', words: [], notes: 'x' })).toBe('Your notes from your last lesson');
+    expect(learnedAt(cram())).toBeUndefined();
+  });
+  it('is read back from a kept cram, and an odd value is dropped', () => {
+    expect(parseCram(JSON.stringify({ ...cram(), lastLesson: { from: 'A', words: ['ยังไม่', 3] } }))?.lastLesson).toEqual({ from: 'A', words: ['ยังไม่'] });
+    expect(parseCram(JSON.stringify({ ...cram(), lastLesson: 'nope' }))?.lastLesson).toBeUndefined();
   });
 });
 
