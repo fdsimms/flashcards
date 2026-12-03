@@ -98,7 +98,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, refresh);
   useSyncMoments(repo, !!syncSettings?.enabled, sync, refresh);
   useConnection(syncSettings?.enabled ? normalizeEndpoint(syncSettings.server) : undefined);
-  const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour);
+  const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour, syncSettings !== undefined);
   useWrittenPoints(reader.api);
   useAppLanguageSync(reader);
   useCramsReport(reader, repo, dayStartsAtHour);
@@ -119,10 +119,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const undo = useUndo(repo, syncing, refresh);
   const { openNoteEditor, finishNoteEditor } = useNoteEditor();
 
-  const value = useMemo<AppValue | null>(() => repo && {
+  const value = useMemo<AppValue | null>(() => repo && reader.ready ? {
     repo, decks, backup, ankiUnsent, syncSettings, syncing,
     sync, reloadSync, refresh, loadProblem: load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo,
-  }, [repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, reloadSync, refresh, load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo]);
+  } : null, [repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, reloadSync, refresh, load.problem, collapse, openNoteEditor, finishNoteEditor, reader, wanikani, undo]);
 
   useCollectionSplash(!!value, opened.error);
 
