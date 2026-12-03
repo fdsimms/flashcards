@@ -15,6 +15,7 @@ test("a word says whether it's a deck word, a common word, or neither", () => {
   expect(wordStatus({ status: 'name', deck: false })).toBe('A name');
   expect(wordStatus({ status: 'partial', deck: false })).toBe('Only inside a longer phrase in your deck');
   expect(wordStatus({ status: 'unknown', deck: false })).toBe('Not in your deck');
+  expect(wordStatus({ status: 'unknown', deck: true })).toBe('In your deck, not studied yet');
 });
 
 test("the popover's deck icon is for a word whose note is in the deck, and only that", () => {
