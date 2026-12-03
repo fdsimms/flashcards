@@ -6,6 +6,8 @@ import { scaledFontSize, talkTextStyle, type TextSize } from '../../reader/fonts
 import { dotOffsets, UNDERLINE_DOT } from '../../reader/cardGlosses';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
+import { CardSentence } from '../CardSentence';
+import type { SentenceGloss } from '../useCardGlosses';
 import { Tappable } from '../kit';
 import { space, type, useTheme } from '../theme';
 
@@ -18,8 +20,10 @@ import { space, type, useTheme } from '../theme';
  * The dots are drawn under the word's measured box, as on a card's sentence (`CardSentence`), because the
  * platform's dotted underline ran through the letters of Thai text.
  * Without a language the line is drawn in the body text and isn't read.
+ * With `gloss` (the line's words from Read & Listen, useTalkGlosses) every word is dotted and tapped for
+ * the reader's popover as a card's example sentence is (`CardSentence`), the unstudied ones in blue dots.
  */
-export function TalkLine({ text, english, language, size, unknown = [], onSay, muted, scale = 1 }: {
+export function TalkLine({ text, english, language, size, unknown = [], onSay, muted, scale = 1, gloss: words }: {
   text: string;
   english?: string;
   language: Language | undefined;
@@ -29,6 +33,8 @@ export function TalkLine({ text, english, language, size, unknown = [], onSay, m
   /** Drawn quieter (an answer under its question, a question already asked). */
   muted?: boolean;
   scale?: number;
+  /** The line's words to tap, once Read & Listen has split it. */
+  gloss?: SentenceGloss | null;
 }) {
   const c = useTheme();
   const [open, setOpen] = useState<string>();
@@ -53,7 +59,9 @@ export function TalkLine({ text, english, language, size, unknown = [], onSay, m
       scaleTo={0.99}
       style={{ gap: space.xs, paddingVertical: space.xs }}
     >
-      {runs.some((r) => r.marked) ? (
+      {words && info ? (
+        <CardSentence gloss={words} style={line} newWords={unknown.map((u) => u.word)} />
+      ) : runs.some((r) => r.marked) ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' }}>
           {pieces.map((p, i) => {
             if (p.gap) return <View key={i} style={{ width: line.fontSize * 0.3 }} />;
