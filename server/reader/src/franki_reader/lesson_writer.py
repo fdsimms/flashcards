@@ -20,7 +20,9 @@ from franki_reader.generator import CHEAP_MODEL, MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.register import DEFAULT, Register, instruction
 
-MAX_TOKENS = 4000
+# A cram lesson teaches up to 15 phrases, each with its parts, plus a dialogue; in Thai that ran past
+# 4000 tokens and the JSON was cut off, which `_ask_claude` reported as "didn't answer".
+MAX_TOKENS = 8000
 MAX_ATTEMPTS = 2
 MAX_SCENE = 200
 # How many unknown words a retry names.
@@ -729,7 +731,11 @@ async def _ask_claude(
         raise LessonFailed(didnt_answer(e, ". Try again in a moment.")) from e
     used = usage_of(response)
     text = next((b.text for b in response.content if b.type == "text"), None)
-    if response.stop_reason in ("refusal", "max_tokens") or text is None:
+    if response.stop_reason == "max_tokens":
+        raise LessonFailed(
+            "The lesson came out too long to finish. Try again with fewer words.", used
+        )
+    if response.stop_reason == "refusal" or text is None:
         raise LessonFailed("Claude didn't answer. Try again in a moment.", used)
     try:
         return json.loads(text), used
