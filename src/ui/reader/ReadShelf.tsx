@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { ApiError, type Api, type TextStage, type GlossLanguage, type Language, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
 import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
-import { flaggedName, glossInfo, isGlossOnly, spokenLanguage } from '../../reader/languages';
+import { flaggedName, glossInfo, isGlossOnly, isKnownLanguage, spokenLanguage } from '../../reader/languages';
 import { saidAs } from '../../reader/wordAudio';
 import { FLAG_IMAGES } from '../flagImages';
 import { SAVED_LABEL, savedState, type SavedState } from '../../reader/downloads';
@@ -141,12 +141,6 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
     api.pastTexts().then((r) => { if (started === loadSeq.current) setPast(r); }, () => { if (started === loadSeq.current) setPast([]); });
     api.markedWords().then((ws) => { if (started === loadSeq.current) setMarkedCount(ws.length); }, () => { if (started === loadSeq.current) setMarkedCount(undefined); });
   }, [api]);
-  // Not only on mount: the reader opens on top of this screen, so what was just finished (the story's
-  // next episode, the texts left on the shelf) is only known to the server until this asks again.
-  useFocusEffect(useCallback(() => {
-    load();
-  }, [load]));
-
   const busy = !!shelf && (shelf.writing.length > 0 || !!shelf.story?.writing || stories.some((s) => s.writing));
   useEffect(() => {
     if (!shelf || !busy) return;
@@ -192,15 +186,26 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
     setPicked(null);
   };
 
-  // A link names a language: switch to it once the shelf has loaded, then tell the route, so the
-  // same link opened again later (after switching by hand) is handled again. A code the server
-  // doesn't list is ignored rather than sent as a settings change it would refuse.
+  // A link names a language: switch to it as soon as it arrives, then tell the route, so the same
+  // link opened again later (after switching by hand) is handled again. It doesn't wait for the
+  // shelf: loading the old language's whole shelf first, only to throw it away, left the old
+  // language on screen for seconds. Once a shelf is here, a code the server doesn't list is
+  // ignored rather than sent as a settings change it would refuse; before one, a code the app
+  // knows is sent, and a refusal says so (changeLanguage). Declared before the focus load below,
+  // so on a link's first render the switch is already pending and that load waits for it.
   useEffect(() => {
-    if (!openLanguage || !shelf) return;
-    const wanted = shelf.languages.find((l) => l.code === openLanguage);
-    if (wanted && wanted.code !== shelf.language) changeLanguage(wanted.code);
+    if (!openLanguage) return;
+    const current = shelf?.language ?? picked ?? knownLanguage;
+    const wanted = shelf ? shelf.languages.find((l) => l.code === openLanguage)?.code : isKnownLanguage(openLanguage) ? openLanguage : undefined;
+    if (wanted && wanted !== current) changeLanguage(wanted);
     onOpenedLanguage?.();
-  }, [openLanguage, shelf]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [openLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Not only on mount: the reader opens on top of this screen, so what was just finished (the story's
+  // next episode, the texts left on the shelf) is only known to the server until this asks again.
+  useFocusEffect(useCallback(() => {
+    load();
+  }, [load]));
 
   const order = shelf ? playOrder(shelf) : [];
   const summary = shelf ? upNextSummary(shelf) : null;
