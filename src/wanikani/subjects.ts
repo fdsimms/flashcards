@@ -190,6 +190,12 @@ export function otherMeanings(s: Subject): string[] {
   return s.meanings.filter((m) => m.accepted && m.meaning !== primary).map((m) => m.meaning);
 }
 
+/** The line under the primary meaning, so a second word reads as another accepted answer and not as a stray label. Empty when there are none. */
+export function otherMeaningsLine(s: Subject): string {
+  const others = otherMeanings(s);
+  return others.length ? `Also accepted: ${others.join(', ')}` : '';
+}
+
 export function primaryReading(s: Subject): string | undefined {
   return (s.readings.find((r) => r.primary) ?? s.readings[0])?.reading;
 }

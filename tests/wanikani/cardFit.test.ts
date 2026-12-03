@@ -90,7 +90,7 @@ describe('fitShape', () => {
     const meaning = fitShape(subject, parts, { showMeaning: true, showReading: false, synonyms: ['yrs'] });
     expect(meaning.frontChars).toBe(2);
     expect(meaning.parts).toEqual([{ chars: 1, meaningChars: 6 }]);
-    expect(meaning.meaning).toMatchObject({ primary: 9, others: 3 });
+    expect(meaning.meaning).toMatchObject({ primary: 9, others: "Also accepted: ".length + 3 });
     expect(meaning.meaning!.synonyms).toBeGreaterThan(0);
     expect(meaning.readings).toEqual([]);
 
