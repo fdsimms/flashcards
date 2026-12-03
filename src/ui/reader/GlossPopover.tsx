@@ -24,6 +24,7 @@ import { accentsOf, readingWithAccents } from '../../core/accentDictionary';
 import { isNorwegian, toneChip, tonesOf } from '../../core/norwegianTones';
 import { wordToneShape } from '../../core/wordTone';
 import { useNorwegianTones } from '../norwegianTonesFile';
+import { useDeckHasWord } from '../useDeckHasWord';
 import { hairline, lift, radius, smooth, space, type, useTheme } from '../theme';
 import { Icon, Tappable } from '../kit';
 
@@ -96,6 +97,8 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   // A Norwegian word's tone, from the tone dictionary shipped in the app (src/core/norwegianTones.ts).
   const norwegianTones = useNorwegianTones(isNorwegian(language ?? undefined));
   const tones = tapped && norwegianTones ? tonesOf(norwegianTones, tapped.word.text) : [];
+  // A word the deck has as a new card reads as unknown to the server; the phone's collection knows better.
+  const unstudiedInDeck = useDeckHasWord(tapped?.word, language);
   useEffect(() => {
     if (!tapped || side || popHeight <= 0) return;
     setSide(tapped.y - POPOVER_GAP - popHeight >= insets.top + space.s ? 'above' : 'below');
@@ -111,6 +114,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   }, [tapped]); // eslint-disable-line react-hooks/exhaustive-deps -- a new lookup function each render is the same lookup; the tap is what changes it
   if (!tapped) return docked ? <ReaderWordPanel /> : null;
   const character = characterOfWord(tapped.word, characters);
+  const word = unstudiedInDeck ? { ...tapped.word, deck: true } : tapped.word;
   // The form chip's explanation: in place of the popover, and over the panel, which stays and shows the word again once it's closed.
   const formSheet = showForm && language && tapped.word.form ? <ReadFormSheet api={api} language={language} word={tapped.word} onClose={docked ? () => setShowForm(false) : onClose} /> : null;
   if (formSheet && !docked) return formSheet;
@@ -134,7 +138,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
     if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: () => { reveal(); onToggleFlag(); }, chevron: false });
   } else {
     if (character && onXray) actions.push({ icon: 'person.2', label: 'See all characters', onPress: onXray });
-    if (onAddToDeck) actions.push({ icon: 'plus.circle', label: 'Add to deck', accessibilityLabel: `Add ${tapped.word.text} to your deck`, onPress: onAddToDeck });
+    if (onAddToDeck && !unstudiedInDeck) actions.push({ icon: 'plus.circle', label: 'Add to deck', accessibilityLabel: `Add ${tapped.word.text} to your deck`, onPress: onAddToDeck });
     if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: onToggleFlag, chevron: false });
     // What the IPA's symbols mean (IpaSheet.tsx). The popup closes first: iOS won't open a sheet over it. The IPA's own tap keeps saying where it's from.
     const ipaLanguage = language && tapped.word.ipa ? ipaGuideFor(language) : undefined;
@@ -184,8 +188,8 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
                 ) : null}
                 {tapped.word.kanji?.length ? <ReadKanji kanji={tapped.word.kanji} /> : null}
                 <ReadFrequency word={tapped.word} />
-                {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(tapped.word) || (wordStatus(tapped.word) === COMMON_WORD_STATUS && wordFrequency(tapped.word)) ? null : (
-                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{wordStatus(tapped.word)}</Text>
+                {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(word) || (wordStatus(word) === COMMON_WORD_STATUS && wordFrequency(word)) ? null : (
+                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{wordStatus(word)}</Text>
                 )}
               </>
             )}

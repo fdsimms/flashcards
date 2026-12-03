@@ -3,6 +3,7 @@
 // asked for one nothing has (`/api/word-meaning`). Pure, so it's tested; the screens are
 // src/ui/LookUp.tsx and src/ui/PageLookUp.tsx. Nothing here grades a card or writes a note.
 import type { Word } from './api';
+import { UNSTUDIED_DECK_WORD } from './languages';
 
 /** The most text sent around a tapped word: the server glosses a sentence of up to 1,000 characters. */
 export const MAX_CONTEXT = 900;
@@ -50,7 +51,7 @@ export function lookUpStatus(word: Pick<Word, 'status' | 'deck' | 'wanikani'>): 
     case 'name':
       return 'A name';
     default:
-      return word.deck ? "In your deck, not studied yet" : 'Not in your deck';
+      return word.deck ? UNSTUDIED_DECK_WORD : 'Not in your deck';
   }
 }
 
