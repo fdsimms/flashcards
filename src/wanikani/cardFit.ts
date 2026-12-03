@@ -12,7 +12,7 @@
  * Pure, so it is tested (`tests/wanikani/cardFit.test.ts`). Text heights scale with the system text
  * size (`fontScale`); paddings and gaps don't.
  */
-import { otherMeanings, primaryMeaning, readingGroups, type Part, type Subject } from './subjects';
+import { otherMeaningsLine, primaryMeaning, readingGroups, type Part, type Subject } from './subjects';
 
 export type FitTier = 'full' | 'tight' | 'collapsed';
 export const FIT_TIERS: readonly FitTier[] = ['full', 'tight', 'collapsed'];
@@ -82,7 +82,7 @@ export interface FitShape {
 }
 
 export function fitShape(subject: Subject, parts: Part[], opts: { showMeaning: boolean; showReading: boolean; synonyms: string[] }): FitShape {
-  const others = otherMeanings(subject).join(', ');
+  const others = otherMeaningsLine(subject);
   const synonyms = opts.synonyms.length ? `Your synonyms: ${opts.synonyms.join(', ')}` : '';
   return {
     frontChars: subject.characters?.length ?? 0,

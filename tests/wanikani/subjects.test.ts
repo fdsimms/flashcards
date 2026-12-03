@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WaniKaniError } from '../../src/wanikani/api';
 import {
-  asksReading, madeOf, missingComponentIds, mnemonicParts, mnemonicSections, otherMeanings, parseAssignment, parseSubject, primaryMeaning, primaryReading, readingGroups,
+  asksReading, madeOf, missingComponentIds, mnemonicParts, mnemonicSections, otherMeanings, otherMeaningsLine, parseAssignment, parseSubject, primaryMeaning, primaryReading, readingGroups,
   shownSentences, withComponents, type Subject,
 } from '../../src/wanikani/subjects';
 import { assignmentResource, kanaVocabResource, kanjiResource, partResource, radicalResource, vocabResource } from './fixtures';
@@ -12,6 +12,8 @@ describe('reading subjects', () => {
     expect(s).toMatchObject({ id: 2467, type: 'vocabulary', level: 3, characters: '大人', srsId: 1, hidden: false });
     expect(primaryMeaning(s)).toBe('Adult');
     expect(otherMeanings(s)).toEqual(['Grown Up']);
+    expect(otherMeaningsLine(s)).toBe('Also accepted: Grown Up');
+    expect(otherMeaningsLine(parseSubject(radicalResource)!)).toBe('');
     expect(primaryReading(s)).toBe('おとな');
     expect(s.auxiliaryMeanings).toEqual([{ meaning: 'Big Person', type: 'blacklist' }, { meaning: 'Mature Person', type: 'whitelist' }]);
     expect(s.contextSentences[0]).toEqual({ en: 'I want to be an adult soon.', ja: '早く大人になりたい。' });

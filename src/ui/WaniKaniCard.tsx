@@ -3,7 +3,7 @@ import { Image, ScrollView, Text, useWindowDimensions, View } from 'react-native
 import { WebView } from 'react-native-webview';
 import { JAPANESE_FONT } from '../core/script';
 import { chooseTier, fitShape, TIER_LAYOUT, WELL_PAD_X, WELL_PAD_Y, type FitTier, type TierLayout } from '../wanikani/cardFit';
-import { mnemonicParts, mnemonicSections, otherMeanings, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
+import { mnemonicParts, mnemonicSections, otherMeaningsLine, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
 import { Icon, Tappable, TextButton } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { READABLE_WIDTH } from '../core/wide';
@@ -245,7 +245,7 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
 }) {
   const c = useTheme();
   const t = TIER_LAYOUT[tier];
-  const others = otherMeanings(subject);
+  const others = otherMeaningsLine(subject);
   const groups = readingGroups(subject);
   const readings = groups.map((g) => (
     // The reading WaniKani asks for sits in a well; every reading is the same size and weight.
@@ -266,7 +266,7 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
         <View style={{ alignItems: 'center', gap: 2, paddingTop: parts.length ? t.meaningLead : 0 }}>
           <FieldLabel>Meaning</FieldLabel>
           <Text style={{ ...type.cardBack, fontSize: t.meaning, color: c.onWk, textAlign: 'center' }}>{primaryMeaning(subject)}</Text>
-          {others.length ? <Text style={{ ...type.subhead, color: c.onWkSoft, textAlign: 'center' }}>{others.join(', ')}</Text> : null}
+          {others ? <Text style={{ ...type.subhead, color: c.onWkSoft, textAlign: 'center' }}>{others}</Text> : null}
           {synonyms.length ? <Text style={{ ...type.footnote, color: c.onWkSoft, textAlign: 'center' }}>{`Your synonyms: ${synonyms.join(', ')}`}</Text> : null}
         </View>
       ) : null}
