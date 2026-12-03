@@ -194,7 +194,7 @@ export const TOOLS: ToolInfo[] = [
     // Every language: a deck with none says so, and In a sentence is off in a language with no sets.
     id: 'mixups',
     title: 'Similar words',
-    summary: 'Tell apart words that look, sound or mean alike, alone or in a sentence.',
+    summary: 'Pick the right word out of ones that are easy to mix up.',
     languages: TOOL_LANGUAGES,
   },
   {
