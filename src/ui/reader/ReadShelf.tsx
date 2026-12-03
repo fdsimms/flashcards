@@ -12,6 +12,7 @@ import { ReadGrammarRotation } from './ReadGrammarRotation';
 import { ReadFromZero } from './ReadFromZero';
 import { ReadReviewFirst } from './ReadReviewFirst';
 import { cardDetail, ownByTab, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
+import { storyName } from '../../reader/stories';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
@@ -412,7 +413,7 @@ function StoryCover({ story, onPress }: { story: StoryListItem; onPress: () => v
       tint={useCoverTint(`story:${story.id}`)}
       width={150}
       kind={story.running ? 'Series' : 'Series · Ended'}
-      title={story.title || 'Your series'}
+      title={storyName(story)}
       meta={meta.text}
       metaColor={meta.ready ? c.countDue : undefined}
       progress={seasonProgress(story)}
@@ -470,7 +471,7 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
   return (
     <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
       <Text style={{ ...type.overline, color: c.accentInk }}>{bannerOverline(story)}</Text>
-      <Text accessibilityRole="header" style={{ ...withThaiLineHeight(SERIES_TITLE, story.title), color: c.text }}>{story.title || 'Your series'}</Text>
+      <Text accessibilityRole="header" style={{ ...withThaiLineHeight(SERIES_TITLE, storyName(story)), color: c.text }}>{storyName(story)}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>{bannerLine(story)}</Text>
         {saved ? <SavedMark state={saved} /> : null}

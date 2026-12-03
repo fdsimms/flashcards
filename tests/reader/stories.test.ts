@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PastText, ShelfText, StoryListItem } from '../../src/reader/api';
-import { episodeItem, episodeSections, storyWriting, orderSections, parseSeasonChoices, seasonOpen, seasonsFold, seasonSummary, storyNext, storyPlace } from '../../src/reader/stories';
+import { episodeItem, episodeSections, storyWriting, orderSections, parseSeasonChoices, seasonOpen, seasonsFold, seasonSummary, storyName, storyNext, storyPlace } from '../../src/reader/stories';
 
 const episode = (n: number): ShelfText => ({
   id: 10 + n, title: 'Le zoo', topic: 'Night at the Zoo', topic_id: 1, form: 'story', lines: 12,
@@ -10,6 +10,15 @@ const episode = (n: number): ShelfText => ({
 const story = (over: Partial<StoryListItem> = {}): StoryListItem => ({
   id: 1, title: 'Night at the Zoo', about: '', read: 1, season: 1, season_episode: 2, season_length: 8,
   last_recap: '', next: null, writing: false, failed: null, running: true, pinned: false, ...over,
+});
+
+describe('a series name', () => {
+  it('is the title, else what the learner asked for, else "New series"', () => {
+    expect(storyName(story())).toBe('Night at the Zoo');
+    expect(storyName(story({ title: '', about: '  A  night\nat the zoo ' }))).toBe('A night at the zoo');
+    expect(storyName(story({ title: '', about: 'A detective who only works on rainy days in a small town by the sea' }))).toBe('A detective who only works on rainy days…');
+    expect(storyName(story({ title: '', about: '   ' }))).toBe('New series');
+  });
 });
 
 describe('the Stories list', () => {

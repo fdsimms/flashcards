@@ -8,7 +8,7 @@ import { saidAs } from '../../reader/wordAudio';
 import type { EpisodeOrder } from '../../reader/prefs';
 import { MakingSteps } from '../MakingCard';
 import { textSteps } from '../../reader/making';
-import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyPlace, type EpisodeRow } from '../../reader/stories';
+import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyName, storyPlace, type EpisodeRow } from '../../reader/stories';
 import { loadSeasonChoices, prefs, savePrefs, saveSeasonChoices } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { Button, Divider, ErrorNote, Group, Icon, Screen, SectionTitle } from '../kit';
@@ -100,7 +100,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
     setOrder(next);
     savePrefs({ episodeOrder: next });
   };
-  const name = story ? story.title || 'Your series' : 'Series';
+  const name = story ? storyName(story) : 'Series';
   const end = () => Alert.alert(`End "${name}"?`, 'No more episodes are written. The ones you have stay on this page, and you can continue it later.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'End series', style: 'destructive', onPress: () => change(() => api.endStory(storyId), "Couldn't end this series. Try again.") },
