@@ -278,26 +278,39 @@ export function autoFinished(cram: Cram, noteIds: string[], now: Date, dayStarts
   return now >= at ? finished(cram, noteIds, cram.used ?? [], at) : undefined;
 }
 
-/** What a new cram may bring in from the last one (`carryOver`): words, or the lines not said there. */
-export interface CarryOver { from: Cram; noteIds: string[]; talks: CramTalk[]; phrases: CramPhrase[] }
+/** What a new cram may bring in from the last one (`carryOver`): words or the lines not said there, the phrases not used and the questions not asked. */
+export interface CarryOver { from: Cram; noteIds: string[]; talks: CramTalk[]; phrases: CramPhrase[]; questions: CramQuestion[] }
 
 /**
  * What a new cram may bring in from the cram finished most recently, unless it was already taken
  * into another. A cram practiced by its lines brings the lines not said there (`leftoverOf`) and no
  * words: the lines bring their own words, and a word added by hand that no line used isn't worth
- * another lesson by default. Any other cram brings its unused notes, leaving out notes deleted since.
+ * another lesson by default. Any other cram brings its unused notes, leaving out notes deleted since,
+ * and its phrases not used. Either brings its questions about the language not asked, unchecked.
  */
 export function carryOver(crams: Cram[], noteIds: Set<string>): CarryOver | undefined {
   const from = crams
     .filter((c) => c.finishedAt && !c.carriedTo)
     .sort((a, b) => (a.finishedAt! < b.finishedAt! ? 1 : -1))[0];
   if (!from) return undefined;
-  if (hasTalkLines(from)) {
-    const left = leftoverOf(from);
-    return left.talks.length || left.phrases.length ? { from, noteIds: [], ...left } : undefined;
-  }
-  const ids = from.unused?.filter((id) => noteIds.has(id)) ?? [];
-  return ids.length ? { from, noteIds: ids, talks: [], phrases: [] } : undefined;
+  const left = leftoverOf(from);
+  const ids = hasTalkLines(from) ? [] : from.unused?.filter((id) => noteIds.has(id)) ?? [];
+  const questions = (from.questions ?? []).filter((q) => !q.asked).map(({ asked: _, ...q }) => q);
+  return ids.length || left.talks.length || left.phrases.length || questions.length ? { from, noteIds: ids, ...left, questions } : undefined;
+}
+
+/** What "Start with" offers from the last cram: "3 lines and 1 question you didn't get to last time". */
+export function carriedText(carried: CarryOver): string {
+  const count = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+  const lines = hasTalkLines(carried.from) ? cramLines({ themes: carried.talks, phrases: carried.phrases }).length : 0;
+  const parts = [
+    ...count(lines, 'line', 'lines'),
+    ...count(carried.noteIds.length, 'word', 'words'),
+    ...(lines ? [] : count(carried.phrases.length, 'phrase', 'phrases')),
+    ...count(carried.questions.length, 'question', 'questions'),
+  ];
+  const listed = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `${listed} you didn't get to last time`;
 }
 
 /** The cram's language: the one picked for it, else the one most of its words are in. */
@@ -880,17 +893,21 @@ export function linesSaid(cram: Cram): { said: number; total: number } {
 
 /**
  * What a finished cram's lesson came to, as its page and the list of crams say it: "7 of 10 lines
- * said." for one practiced by its lines, else "9 of 14 words used.", and how many weren't.
+ * said." for one practiced by its lines, else "9 of 14 words used." (its phrases counted with them:
+ * "10 of 16 words and phrases used."), and how many weren't.
  */
 export function finishedCounts(cram: Cram): { text: string; left: number } {
   if (hasTalkLines(cram)) {
     const { said, total } = linesSaid(cram);
     return { text: `${said} of ${total} ${total === 1 ? 'line' : 'lines'} said.`, left: total - said };
   }
-  const used = cram.used?.length ?? 0;
-  const unused = cram.unused?.length ?? 0;
-  const total = used + unused;
-  return { text: `${used} of ${total} ${total === 1 ? 'word' : 'words'} used.`, left: unused };
+  const phrases = cram.phrases ?? [];
+  const phrasesUsed = phrases.filter((p) => (cram.usedPhrases ?? []).includes(textKey(p.text))).length;
+  const words = (cram.used?.length ?? 0) + (cram.unused?.length ?? 0);
+  const used = (cram.used?.length ?? 0) + phrasesUsed;
+  const total = words + phrases.length;
+  const what = !phrases.length ? (total === 1 ? 'word' : 'words') : !words ? (total === 1 ? 'phrase' : 'phrases') : 'words and phrases';
+  return { text: `${used} of ${total} ${what} used.`, left: total - used };
 }
 
 /**

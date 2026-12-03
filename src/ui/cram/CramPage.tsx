@@ -242,7 +242,7 @@ export function CramPage(props: {
 
         {problem ? <ErrorNote message={problem} /> : null}
         {running ? <Help>{`These words come up for review by ${reviewByDay(cram, now, H)}. After that, they go back to their usual schedule.`}</Help> : null}
-        {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. ${byLine ? 'Lines' : 'Words'} not checked off go into your next cram.`}</Help> : null}
+        {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. Anything not checked off goes into your next cram.`}</Help> : null}
       </ScrollView>
     </Screen>
   );

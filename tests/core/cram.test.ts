@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carryOver, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
+  addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carriedText, carryOver, finishedCounts, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
   afterCardsAsked, SOLID_PASSES, standInName, themeTopic, withThemes, dayChoices, lastCramLanguage, lastMissed, missedLately, parseCram, pendingRequests, practiceLabel, practiceProgress, practiceSummary, practiceWords, runningCramTags, searchNotes,
   cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkLine, cramNextStep, cramStepText, hasPractice, lessonContents, stageOf, type CramTalk,
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
@@ -211,9 +211,22 @@ describe('finishing and carrying over', () => {
     const done = finished(cram(), ['a', 'b', 'c'], ['b'], WED);
     expect(done).toMatchObject({ finishedAt: WED.toISOString(), used: ['b'], unused: ['a', 'c'] });
     const older = { ...finished(cram({ id: 'old' }), ['x'], [], new Date(2026, 10, 10)) };
-    expect(carryOver([older, done], new Set(['a', 'b', 'x']))).toEqual({ from: done, noteIds: ['a'], talks: [], phrases: [] });
+    expect(carryOver([older, done], new Set(['a', 'b', 'x']))).toEqual({ from: done, noteIds: ['a'], talks: [], phrases: [], questions: [] });
     expect(carryOver([{ ...done, carriedTo: 'next' }], new Set(['a']))).toBeUndefined();
     expect(carryOver([cram()], new Set(['a']))).toBeUndefined();
+  });
+
+  it('keeps the phrases not used and the questions not asked too', () => {
+    const phrases = [{ text: 'ขอบคุณครับ', english: 'Thank you.' }, { text: 'ไม่เป็นไร', english: "It's OK." }];
+    const questions = [{ id: 'q1', text: 'How do I say no politely?', asked: true }, { id: 'q2', text: 'When is ค่ะ used?' }];
+    const done = finished(cram({ phrases, usedPhrases: ['ขอบคุณครับ'], questions }), ['a', 'b'], ['a', 'b'], WED);
+    const carried = carryOver([done], new Set(['a', 'b']))!;
+    expect(carried).toEqual({ from: done, noteIds: [], talks: [], phrases: [phrases[1]], questions: [{ id: 'q2', text: 'When is ค่ะ used?' }] });
+    expect(carriedText(carried)).toBe("1 phrase and 1 question you didn't get to last time");
+    expect(carriedText({ ...carried, noteIds: ['a', 'b'] })).toBe("2 words, 1 phrase and 1 question you didn't get to last time");
+    expect(finishedCounts(done)).toEqual({ text: '3 of 4 words and phrases used.', left: 1 });
+    // A cram of phrases alone counts them.
+    expect(finishedCounts(finished(cram({ phrases, usedPhrases: ['ขอบคุณครับ'] }), [], [], WED)).text).toBe('1 of 2 phrases used.');
   });
 });
 
@@ -240,7 +253,7 @@ describe('finishing by itself', () => {
     expect(done).toEqual(finished(cram({ used: ['b'] }), ['a', 'b', 'c'], ['b'], TUE_4AM));
     expect(autoFinished(cram(), ['a', 'b'], TUE_4AM, H)).toMatchObject({ used: [], unused: ['a', 'b'] });
     expect(isAwaitingFinish(done, TUE_4AM, H)).toBe(false);
-    expect(carryOver([done], new Set(['a', 'b', 'c']))).toEqual({ from: done, noteIds: ['a', 'c'], talks: [], phrases: [] });
+    expect(carryOver([done], new Set(['a', 'b', 'c']))).toEqual({ from: done, noteIds: ['a', 'c'], talks: [], phrases: [], questions: [] });
   });
 
   it('writes the same cram whenever and wherever it runs, and never twice', () => {
@@ -755,7 +768,7 @@ describe('practicing by line', () => {
     const done = finished(said, ['a', 'b'], ['a'], WED);
     expect(done).toMatchObject({ used: [], unused: [] });
     expect(leftoverOf(done)).toEqual({ talks: [{ title: 'Work', questions: [], says: [{ text: 'Work say 2', english: 's2' }] }], phrases: [] });
-    expect(carryOver([done], new Set(['a', 'b']))).toEqual({ from: done, noteIds: [], talks: leftoverOf(done).talks, phrases: [] });
+    expect(carryOver([done], new Set(['a', 'b']))).toEqual({ from: done, noteIds: [], talks: leftoverOf(done).talks, phrases: [], questions: [] });
     // All said: nothing to carry.
     const everything = cramLines(c).reduce((x, l) => withLineSaid(x, l, true), c);
     expect(carryOver([finished(everything, ['a'], [], WED)], new Set(['a']))).toBeUndefined();
