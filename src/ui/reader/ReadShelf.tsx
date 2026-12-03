@@ -23,6 +23,7 @@ import { MakingSteps } from '../MakingCard';
 import { currentStep, textSteps } from '../../reader/making';
 import { SkeletonList } from '../Skeleton';
 import { radius, smooth, space, type, useTheme, readable } from '../theme';
+import { withThaiLineHeight } from '../../core/script';
 import { useConnectionProblem } from '../connection';
 import { prefs } from '../../reader/storage';
 import { useDownloads, useSaving } from './readerDownloads';
@@ -377,7 +378,7 @@ function WritingCover({ title, kind, stage }: { title: string; kind: string; sta
     <View accessible accessibilityLabel={`${title}. ${currentStep(textSteps(stage))}.`} style={{ ...placeholderCover(c), justifyContent: 'space-between' }}>
       <View style={{ gap: space.xs + 2 }}>
         <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
-        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
+        <Text style={{ ...withThaiLineHeight(COVER_TITLE, title), color: c.text }}>{title}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <ActivityIndicator size="small" color={c.textSecondary} />
@@ -469,7 +470,7 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
   return (
     <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
       <Text style={{ ...type.overline, color: c.accentInk }}>{bannerOverline(story)}</Text>
-      <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{story.title || 'Your series'}</Text>
+      <Text accessibilityRole="header" style={{ ...withThaiLineHeight(SERIES_TITLE, story.title), color: c.text }}>{story.title || 'Your series'}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>{bannerLine(story)}</Text>
         {saved ? <SavedMark state={saved} /> : null}
