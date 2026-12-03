@@ -597,6 +597,10 @@ def test_a_partner_conversation_sets_the_other_person_as_the_one_the_learner_tal
     assert "conversation partner" in play_intro(partner)
     assert "the person you're talking with" in conversation_message(partner)
     assert "the person you're talking with" not in conversation_message(plain)
+    # The topic is the learner's to tell: the partner asks and never claims it as its own story.
+    assert "Never tell your own story about it" in play_intro(partner)
+    assert "Do not say anything about yourself on the topic" in conversation_message(partner)
+    assert "Never tell your own story" not in play_intro(plain)
     # A cram is for any day the learner speaks the language, so nobody is cast as a tutor.
     assert "tutor" not in play_intro(partner)
     assert "tutor" not in conversation_message(partner)
