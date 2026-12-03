@@ -354,6 +354,11 @@ answers aren't kept.
   sentences a word, at most three calls a language a day; generate, then verify (the word used, at
   most one other word outside the known ones), never repaired. The round, with a missed sentence
   coming back at the end, is `src/reader/lineDrill.ts`'s. Its cost is `sentences`.
+  A round is only ever served from what's stored, so the first open of a day can come back empty.
+  The reply's `wait` says why (`sentences.wait_reason`, decided with the same checks as `top_up`):
+  `writing` (the app asks again every few seconds for about a minute, then leaves the button),
+  `capped` (the day's three calls are used), `no_words` or `no_key`. It used to say "writing"
+  whenever a key was set, which stayed on screen when nothing was being written.
 
 ## Journal
 

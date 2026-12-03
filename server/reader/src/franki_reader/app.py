@@ -298,9 +298,11 @@ marked words, ideas) is in the current language, the `language` setting.
                                       owner's tap, never kept
     POST  /api/sentences              {language, count?} sentences to say (sentences.py), one a
                                       word, reviewed-today words first: {sentences: [{id, word,
-                                      meaning, sentence, english, reviewed_today}], writing}. More
+                                      meaning, sentence, english, reviewed_today}], wait}. More
                                       are written in the background; never a word waiting for its
-                                      review
+                                      review. `wait` is null with sentences, else why none:
+                                      writing (a call is running or starting), capped (the day's
+                                      calls are used), no_words, or no_key
     GET   /api/situations/scenes      ?language= scenes to pick from for Situations (situations.py):
                                       everyday situations, best fit to the deck first (Thai)
     GET   /api/grammar-topics         ?language= "Your topics" (grammar_topics.py): grammar pages
