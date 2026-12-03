@@ -25,7 +25,8 @@ import type { LineStanding } from './CramReadiness';
 
 /**
  * A cram's page, the plan for the day. A track of its four stages (Plan, Prepare, Lesson, Wrap up) and
- * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today.
+ * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today,
+ * with where practice stands under it (`CramReadinessCard`).
  * Then Your plan, what was collected for it, one row each: Talking points, Words and phrases, Questions
  * to ask, and Plan more (planning's steps again). Then More ways to practice: Practice and lesson mode
  * where the Next card isn't showing them, and one row that opens to Listen, Read a text and Rehearse. Once the lesson is over,
@@ -150,8 +151,6 @@ export function CramPage(props: {
         <PageTitle>{cram.name}</PageTitle>
         <Text style={{ ...type.subhead, color: c.textSecondary }}>{[`${when}, ${fullDate(cram)}`, language ? LANGUAGES[language].name : undefined].filter(Boolean).join(' · ')}</Text>
         {cram.finishedAt ? null : <StageTrack stage={stageOf(step)} />}
-        {running && readiness.total ? <CramReadinessCard readiness={readiness} lines={byLine ? lineStandings : []} /> : null}
-
         <Box style={cram.finishedAt ? undefined : { borderColor: c.accent }}>
           {cram.finishedAt ? (
             <>
@@ -165,6 +164,8 @@ export function CramPage(props: {
             </>
           )}
         </Box>
+        {/* Below the Next card, so the one thing to do is first; the lines themselves open behind a tap. */}
+        {running && readiness.total ? <CramReadinessCard readiness={readiness} lines={byLine ? lineStandings : []} /> : null}
         {capProblem ? <ErrorNote message={capProblem} /> : null}
         {tagProblem ? <ErrorNote message={tagProblem} /> : null}
 
