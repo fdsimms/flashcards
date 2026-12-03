@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { deckTint } from '../../core/deckBadge';
+import { withThaiLineHeight } from '../../core/script';
 import { haptic } from '../haptics';
 import { Meter, TextButton } from '../kit';
 import { radius, smooth, space, type, useTheme, type Colors } from '../theme';
@@ -58,7 +59,7 @@ export function Cover({ tint, kind, title, meta, metaColor, progress, width = 22
     >
       <View style={{ gap: space.xs + 2, paddingRight: corner ? 22 + space.s : 0 }}>
         <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
-        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
+        <Text style={{ ...withThaiLineHeight(COVER_TITLE, title), color: c.text }}>{title}</Text>
         {subtitle ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{subtitle}</Text> : null}
       </View>
       {corner ? <View style={{ position: 'absolute', top: space.m + 2, right: space.m + 2 }}>{corner}</View> : null}
