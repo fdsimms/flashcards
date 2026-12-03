@@ -212,3 +212,34 @@ def test_the_review_shows_the_roleplay() -> None:
 def test_the_request_lets_a_speak_twice_so_every_phrase_fits_in_one_line() -> None:
     said = lesson_writer.request_message("th", "buying fruit", "female")
     assert "A may\n  speak two lines in a row" in said
+
+
+class _Cut:
+    """A client whose answer stops at the token limit, as a long Thai lesson's did."""
+
+    class _Block:
+        type = "text"
+        text = '{"title": "Getting a'
+
+    class _Response:
+        stop_reason = "max_tokens"
+        usage = None
+
+    def __init__(self) -> None:
+        self.beta = self
+        self.messages = self
+
+    async def create(self, **_: Any) -> Any:
+        response = self._Response()
+        response.content = [self._Block()]  # type: ignore[attr-defined]
+        return response
+
+
+def test_a_lesson_cut_off_at_the_token_limit_says_it_was_too_long(monkeypatch: Any) -> None:
+    monkeypatch.setattr(lesson_writer, "usage_of", lambda _r: USAGE)
+    try:
+        asyncio.run(lesson_writer._ask_claude(_Cut(), "request", ""))  # type: ignore[arg-type]
+    except lesson_writer.LessonFailed as e:
+        assert "too long" in str(e)
+    else:
+        raise AssertionError("expected LessonFailed")
