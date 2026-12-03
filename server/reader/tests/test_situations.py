@@ -636,3 +636,120 @@ def test_a_first_turn_that_still_doesnt_fit_changes_the_gender_to_match_the_line
 
     line, _, _ = asyncio.run(next_line(play, ENTRIES, Conversation("th", SCENE, None, ()), CHECKER))
     assert line["roles"]["gender"] == "female" and queue == []
+
+
+# ==== Just talk ====
+
+FRIEND = Roles("a friend", "a friend", "Kasia", "female")
+
+
+def test_just_talk_plays_a_friend_with_no_scene_who_only_ends_on_a_goodbye() -> None:
+    from franki_reader.situations import play_intro
+
+    chat = Conversation("pl", "Catching up with Kasia", FRIEND, (), friend=True)
+    intro = play_intro(chat)
+    assert intro.startswith("You are Kasia, a friend of the learner's")
+    assert "The situation:" not in intro and "Catching up with Kasia" not in intro
+    assert "Never end the conversation yourself" in intro
+    # The first line is theirs, with the roles already set: a greeting, not a choice of parts.
+    first = conversation_message(chat)
+    assert "friendly greeting" in first and "Choose the two parts" not in first
+    later = replace(chat, lines=(Line("them", "Cześć!"), Line("you", "Hej!")))
+    assert "Kasia: Cześć!" in conversation_message(later)
+    assert "friendly greeting" not in conversation_message(later)
+
+
+def test_just_talk_brings_up_what_it_remembers_and_a_scene_never_does() -> None:
+    from franki_reader.situations import play_intro
+
+    memory = ("You were going to Kraków for the weekend.",)
+    chat = Conversation("pl", "x", FRIEND, (), friend=True, memory=memory)
+    assert "- You were going to Kraków for the weekend." in play_intro(chat)
+    assert "Kraków" not in play_intro(replace(chat, memory=()))
+    scene = Conversation("pl", SCENE, ROLES, (), memory=memory)
+    assert "Kraków" not in play_intro(scene)
+
+
+def test_just_talk_feedback_asks_what_to_remember_only_when_its_memory_is_on() -> None:
+    from franki_reader.situations import feedback_system
+
+    memory = ("You run most mornings.",)
+    lines = (Line("them", "Cześć!"), Line("you", "Byłem w Krakowie."))
+    chat = Conversation("pl", "x", FRIEND, lines, friend=True, memory=memory, remember=True)
+    assert "`remember`" in feedback_system(chat)
+    assert "- You run most mornings." in feedback_message(chat)
+    off = replace(chat, remember=False)
+    assert "`remember`" not in feedback_system(off) and "mornings" not in feedback_message(off)
+    answer = {
+        "lines": [],
+        "words": [],
+        "remember": [
+            " You  spent the weekend in Kraków. ",
+            "You run most mornings.",  # already remembered
+            "you spent the weekend in kraków.",  # twice
+            "You like pierogi — the ruskie ones.",  # an em dash
+            "x" * 201,
+            7,
+            "You have a sister.",
+            "You work from home.",
+            "You have a dog.",
+            "You like jazz.",
+            "One too many.",
+        ],
+    }
+    got = clean_feedback(answer, chat, CHECKER)["remember"]
+    assert got == [
+        "You spent the weekend in Kraków.",
+        "You have a sister.",
+        "You work from home.",
+        "You have a dog.",
+        "You like jazz.",
+    ]
+    assert "remember" not in clean_feedback(answer, off, CHECKER)
+
+
+def test_claude_feedback_asks_for_remember_with_its_schema_only_for_just_talk() -> None:
+    fake = FakeClient(response("end_turn", json.dumps({"lines": [], "words": [], "remember": []})))
+    lines = (Line("them", "Cześć!"), Line("you", "Hej!"))
+    chat = Conversation("pl", "x", FRIEND, lines, friend=True, remember=True)
+    finish(claude_feedback(fake)(chat))  # type: ignore[arg-type]
+    finish(claude_feedback(fake)(replace(chat, friend=False)))  # type: ignore[arg-type]
+    schemas = [c["output_config"]["format"]["schema"] for c in fake.calls]
+    assert "remember" in schemas[0]["required"] and "remember" not in schemas[1]["required"]
+
+
+def test_the_endpoints_take_just_talks_memory_and_need_its_roles() -> None:
+    play, seen = playing(TURN)
+    got: list[Conversation] = []
+
+    async def feedback(conversation: Conversation) -> tuple[dict[str, Any], Usage]:
+        got.append(conversation)
+        return {"lines": [], "words": [], "remember": ["You have a cat."]}, COST
+
+    app = client(play, feedback)
+    roles = {"you": "a friend", "them": "a friend", "name": "Noi", "gender": "male"}
+    body: dict[str, Any] = {
+        "language": "th",
+        "scene": "Catching up with Noi",
+        "partner": "friend",
+        "memory": [" You  like mango. "],
+        "remember": True,
+    }
+    assert app.post("/api/situations/turn", json=body, headers=AUTH).status_code == 422
+    assert app.post("/api/situations/turn", json={**body, "roles": roles}, headers=AUTH).is_success
+    assert seen[0].friend and seen[0].memory == ("You like mango.",) and not seen[0].tutor
+    lines = [{"speaker": "them", "text": "สวัสดีค่ะ"}, {"speaker": "you", "text": "สวัสดีครับ"}]
+    answer = app.post(
+        "/api/situations/feedback", json={**body, "roles": roles, "lines": lines}, headers=AUTH
+    ).json()
+    assert answer["remember"] == ["You have a cat."] and got[0].remember
+    # Memory belongs to Just talk: a scene's turn ignores it.
+    play, seen = playing(START)
+    client(play).post(
+        "/api/situations/turn",
+        json={"language": "th", "scene": SCENE, "memory": ["x"]},
+        headers=AUTH,
+    )
+    assert seen[0].memory == () and not seen[0].friend
+    too_many = {**body, "roles": roles, "memory": ["x"] * 21}
+    assert app.post("/api/situations/turn", json=too_many, headers=AUTH).status_code == 422

@@ -32,6 +32,7 @@ describe('settings pages', () => {
     expect(searchSettings('reviews a day').map((e) => e.id)).toEqual(['deckDailyLimits']);
     // Listening settings live on their own screen, not the one that turns Read & Listen on.
     expect(searchSettings('autoplay')[0].route).toBe('/read-listening');
+    expect(searchSettings('forget').map((e) => e.id)).toContain('justTalkMemory');
     expect(searchSettings('passphrase')[0].route).toBe('/read-settings');
   });
 

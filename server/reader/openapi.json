@@ -13457,13 +13457,31 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "tutor"
+                "enum": [
+                  "tutor",
+                  "friend"
+                ]
               },
               {
                 "type": "null"
               }
             ],
             "title": "Partner"
+          },
+          "memory": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Memory"
+          },
+          "remember": {
+            "type": "boolean",
+            "title": "Remember",
+            "default": false
           },
           "particle": {
             "anyOf": [

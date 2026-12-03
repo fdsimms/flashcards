@@ -1,10 +1,10 @@
 """Situations: a conversation with Claude in a scene (situations.py)."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from franki_reader import clips as clips_module
 from franki_reader import (
@@ -55,8 +55,16 @@ class SituationIn(BaseModel):
     # Named `register_level` because a pydantic model has a `register` of its own (ABCMeta's).
     register_level: Register | None = Field(default=None, alias="register")
     # "tutor": the other person is the one the learner is talking with about the scene (the name is the API's,
-    # from when a cram was for a tutor lesson); left out, whoever the scene calls for.
-    partner: Literal["tutor"] | None = None
+    # from when a cram was for a tutor lesson); "friend": Just talk, a friend catching up with the
+    # learner, no scene, its `roles` set by the app from the first turn; left out, whoever the scene calls for.
+    partner: Literal["tutor", "friend"] | None = None
+    # Just talk: what the friend remembers about the learner from earlier conversations, kept on the
+    # phone and sent with every turn. Ignored for any other partner.
+    memory: list[
+        Annotated[str, StringConstraints(min_length=1, max_length=situations.MAX_MEMORY_LINE)]
+    ] = Field(default_factory=list, max_length=situations.MAX_MEMORY)
+    # Just talk: whether the feedback also says what to remember from this conversation.
+    remember: bool = False
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
     # audio lessons use. The learner's own lines are judged and corrected as that speaker's.
     particle: Literal["khrap", "kha"] | None = None
@@ -79,6 +87,8 @@ class SituationIn(BaseModel):
             for p in (" ".join(p.split())[: situations.MAX_PREPARED_LINE] for p in self.prepared)
             if p
         )
+        friend = self.partner == "friend"
+        memory = tuple(" ".join(m.split()) for m in self.memory) if friend else ()
         return situations.Conversation(
             self.language,
             self.scene.strip(),
@@ -90,6 +100,9 @@ class SituationIn(BaseModel):
             "female" if self.language == "th" and self.particle == "kha" else "male",
             self.partner == "tutor",
             prepared,
+            friend,
+            tuple(m for m in memory if m),
+            friend and self.remember,
         )
 
 
@@ -126,6 +139,8 @@ def router(ctx: AppContext) -> APIRouter:
         conversation = body.conversation(store.load_settings(engine.conn).register)
         if conversation.lines and conversation.roles is None:
             raise HTTPException(422, "A conversation under way needs its `roles`.")
+        if conversation.friend and conversation.roles is None:
+            raise HTTPException(422, "Just talk needs its `roles`: the friend's name and gender.")
         if conversation.lines and conversation.lines[-1].speaker != "you":
             raise HTTPException(422, "It's the learner's turn: the last line should be theirs.")
         language = body.language

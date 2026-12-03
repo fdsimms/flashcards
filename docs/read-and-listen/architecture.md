@@ -518,7 +518,7 @@ point is a card in Review now, docs/grammar.md, step 8.)
   podcast on Listen, or a Your words lesson; producing is the drill missed most in the
   language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
-  Quiet mode), a Situations scene or a journal entry. Each takes its turn day by day (`dayNumberOf`),
+  Quiet mode), a Situations scene or Just talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
   among those on offer and turned on.
 - **A cram's step is an item** while a cram in the day's language runs or waits to be finished (the
   soonest): "Cram: name", whose line is the cram's own Next step (`cramNextStep`, `cramStepText`, as its
@@ -626,6 +626,32 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`).
   the note editor: nothing reaches the deck without that.
 - **Cost:** `situations` in `/api/costs`, Claude's calls (failed ones included) and Azure's estimate
   for the lines spoken. No daily cap (the owner's choice); the costs page shows it.
+
+### Just talk
+
+Decided 3 December 2026, the owner choosing from a mock: an open conversation with no scene, after
+Duolingo's video call, whose partner remembers what you tell them. A card above Situations' scenes
+(`JustTalkCard`, `src/reader/justTalk.ts`).
+
+- **One friend per language, fixed in the app** (`FRIENDS`: Kasia for Polish, Mali for Thai...), so
+  the card names them before the call and their voice stays the same. The app sends their roles from
+  the first turn with `partner: "friend"`; the server refuses a friend's turn without them and plays
+  `_CHAT` in place of the scene prompt: follow the learner, bring up something easy when it stalls,
+  and end only when the learner says goodbye.
+- **Call** starts hands-free when Answer by speaking is on for the language; Type instead doesn't.
+  Feedback, words to add and the time counted are Situations' own.
+- **Memory is kept on the phone, not the server** (`justTalkStorage.ts`, a file in the documents
+  folder), so the server still keeps nothing of a conversation. Up to `MEMORY_MAX` (20) sentences a
+  language, written to the learner ("You spent last weekend in Kraków."), are sent with each turn
+  (`memory`) and put in the cached system prompt. With it on (`remember`), the feedback call also
+  returns up to five new ones (`clean_remember`: none already remembered, no em dash), kept as they
+  arrive and shown under How it went with a way to forget each. No call of its own: it rides the
+  feedback request.
+- **What they remember** (`/just-talk-memory`, also from Settings, Read & Listen, Reading and
+  listening): the switch (on by default; off sends and adds nothing), each friend's list with
+  forget, and Forget everything.
+- **Today's plan** alternates its Speak item between a scene and Just talk each time it comes round;
+  either opens Situations, where Just talk's card is on top, and a finished call ticks it off.
 
 ## Audio lessons
 

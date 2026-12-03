@@ -1,7 +1,7 @@
 import { useAudioPlayer } from 'expo-audio';
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
+import { Alert, Keyboard, ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
@@ -38,6 +38,9 @@ import { MissingKeyboardNote } from '../useMissingKeyboard';
 import { HandsFreeBar } from './HandsFreeBar';
 import { useHandsFree } from './useHandsFree';
 import { recordPlanItem } from '../../tools/planStorage';
+import { forget, withRemembered } from '../../reader/justTalk';
+import { loadMemory, saveMemory } from '../../reader/justTalkStorage';
+import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
@@ -87,6 +90,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const [added, setAdded] = useState<Record<string, 'adding' | 'added' | 'failed'>>({});
   const [deck, setDeck] = useState<string | null | undefined>(undefined);
   const [keptState, setKeptState] = useState<KeepState>('idle');
+  // Just talk: what the friend took from this call, kept as the feedback arrives; one forgotten here leaves the list.
+  const [remembered, setRemembered] = useState<string[]>([]);
   // Counts requests: an answer that comes back after the screen moved on (Finish, Again, Back) is dropped.
   const asking = useRef(0);
   const saying = useRef(0);
@@ -195,6 +200,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       const [got, settings] = await Promise.all([loadParticle().then((particle) => api.situationFeedback(conversationOf(chat, particle))), api.settings().catch(() => null)]);
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
+      if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
       onFeedback(got);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
@@ -208,6 +214,23 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   useEffect(() => {
     if (waiting || problem) setTimeout(() => scrollProps.ref.current?.scrollToEnd({ animated: true }), 50);
   }, [waiting, problem]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Kept as soon as it arrives, so leaving How it went keeps it; a failed save says so rather than looking kept.
+  const remember = async (texts: string[]) => {
+    try {
+      saveMemory(withRemembered(await loadMemory(), chat.language, texts, Date.now()));
+      setRemembered(texts);
+    } catch (e) {
+      Alert.alert("Couldn't save what to remember", failureText(e, { next: 'Your feedback is still here.' }));
+    }
+  };
+  const forgetOne = async (text: string) => {
+    try {
+      saveMemory(forget(await loadMemory(), chat.language, text));
+      setRemembered((r) => r.filter((t) => t !== text));
+    } catch (e) {
+      Alert.alert("Couldn't save this change", failureText(e, { next: 'Try again.' }));
+    }
+  };
   const add = async (w: { word: string; english: string }) => {
     if (!deck) return;
     setAdded((a) => ({ ...a, [w.word]: 'adding' }));
@@ -289,7 +312,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         largeTitle={false}
         footer={(
           <View style={{ flexDirection: 'row', gap: space.s }}>
-            <Button variant="secondary" label="Play it again" style={{ flex: 1 }} onPress={onAgain} />
+            <Button variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
             <Button label="Done" style={{ flex: 1 }} onPress={onDone} />
           </View>
         )}
@@ -298,6 +321,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <CardSurface>
             <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.m }}>
               <SituationResult feedback={feedback} mine={mine} look={look} lang={info.speech} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} scene={chat.scene} />
+              {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
               {chat.words && keepable_.length ? <SituationKeep count={keepable_.length} state={keptState} onKeep={() => void keepThese()} /> : null}
             </ScrollView>
           </CardSurface>
@@ -352,7 +376,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               onContentSizeChange={(_w, h) => { sizes.current.content = h; }}
             >
               <Text selectable style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{chat.scene}</Text>
-              {chat.roles ? (
+              {chat.roles && !chat.friend ? (
                 <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}.`}</Text>
               ) : null}
               {chat.lines.map((l, i) => (l.speaker === 'them'
@@ -361,8 +385,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {waiting && (finishing || !chat.lines.length) ? (
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
-                    title={finishing ? 'Getting feedback' : 'Setting the scene'}
-                    detail={finishing ? 'Going through your lines and picking out what to fix.' : 'Choosing who you are talking to and writing their first line.'}
+                    title={finishing ? 'Getting feedback' : chat.friend ? `Calling ${name}` : 'Setting the scene'}
+                    detail={finishing ? 'Going through your lines and picking out what to fix.' : chat.friend ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>
               ) : null}

@@ -4096,7 +4096,14 @@ export interface components {
             /** Register */
             register?: ("casual" | "everyday" | "formal") | null;
             /** Partner */
-            partner?: "tutor" | null;
+            partner?: ("tutor" | "friend") | null;
+            /** Memory */
+            memory?: string[];
+            /**
+             * Remember
+             * @default false
+             */
+            remember: boolean;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
         };

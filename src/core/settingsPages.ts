@@ -106,6 +106,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'readerOn', page: 'read', label: 'Server', keywords: ['read & listen', 'passphrase', 'sign in', 'turn on', 'turn off', 'texts', 'stories', 'server', 'share counts', 'crams', 'dundundun'], route: '/read-settings' },
   { id: 'readListening', page: 'read', label: 'Reading and listening', keywords: ['read & listen', 'voices', 'highlight', 'slow', 'meanings', 'word forms', 'explain', 'lock screen', 'dynamic island', 'offline', 'download'], route: '/read-listening' },
   { id: 'podcasts', page: 'read', label: 'Podcasts', keywords: ['podcast', 'transcript', 'episode', 'apple podcasts', 'listen'], route: '/read-listening' },
+  { id: 'justTalkMemory', page: 'read', label: 'What Just talk remembers', keywords: ['situations', 'conversation', 'friend', 'memory', 'forget', 'chat', 'call'], route: '/just-talk-memory' },
   { id: 'photosClaude', page: 'read', label: 'Read photos with Claude', keywords: ['photo', 'camera', 'picture', 'screenshot', 'menu', 'sign', 'claude'], route: '/read-listening' },
   { id: 'videos', page: 'read', label: 'Videos', keywords: ['youtube', 'subtitles', 'captions', 'watch', 'video'], route: '/read-listening' },
   { id: 'keepPlaying', page: 'read', label: 'Keep playing the shelf', keywords: ['up next', 'queue', 'autoplay', 'continuous', 'listening'], route: '/read-listening' },
