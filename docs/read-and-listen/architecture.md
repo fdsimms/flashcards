@@ -795,16 +795,10 @@ aloud is never heard by the phone.
   learner already knows. Not run on a device yet: the lock screen controls and background playback
   are untested.
 
-- **Lines from your reading** (27 November 2026, the owner, from a mock; #302; `line_drill.py`,
-  `lesson.build_lines`, `LinesDrillCard.tsx`): a lesson of lines from texts read to the end in the last
-  30 days, made like a review, with no Claude call. The narrator asks for each line in English, a pause
-  sized to it follows, and the line's own recording answers (`Say.recording`), in the voice it was read
-  in, or its slow recording when the card's Slow lines is chosen (made the first time, as the reader's
-  Slow is); only the narrator's English is recorded new, so Azure bills only that and any slow line. Each line once, then all
-  again in reverse. Up to 20 lines of 3 to 12 words with a translation, at most 5 from a text, spread
-  through it, the most recent texts first, none drilled in the last 7 days; offered on the Listen tab
-  beside Review once there are 4. It's a lesson, so it plays locked, downloads, and takes the lesson
-  microphone settings and Again marks, and it never grades a card.
+- **Lines from your reading** (27 November 2026, #302) was removed on 3 December 2026 at the owner's
+  request: the owner never used it. The card, `POST /api/lessons/lines`, `line_drill.py`,
+  `lesson.build_lines` and `Say.recording` are gone. Lessons already made with that title stay in the
+  list and play as any lesson does.
 - **Your words** (28 November 2026, the owner, from a mock; `src/core/listenWords.ts`,
   `lesson.build_words`, `YourWordsCard.tsx`): the deck's words to hear with the screen locked. The
   phone picks them, since it has the freshest answers: notes with a card due today, soonest due first,
@@ -2373,6 +2367,15 @@ next episode is the top of the shelf.
   a character's name shows their description in place of "A name", with See all characters; the
   reader's header has a Characters button opening the sheet (in this episode first, then earlier),
   and the series page lists them. Display only: nothing here rates or writes a card.
+  **A character is kept under its Latin name, and the spellings its lines use are kept beside it**
+  (3 December 2026, by the owner, after Thai names showed as "A name" because Mali never matched
+  มะลิ). Each `xray` entry also carries `written`, the name as the lines write it (left out in a
+  language in Latin letters), kept in the character's `spellings` (`xray.add_spelling`); `tag_names`
+  matches a name word against the name and every spelling, and `visible` sends `written` so the
+  sheet titles a character มะลิ with Mali beside it. The request shows the spellings already kept
+  ("Mali (written มะลิ)"). A series saved before this has none, so once a run `Engine.fill_spellings`
+  asks Claude (the cheap model, `xray_spellings.py`, `call_costs` feature `xray_spellings`) which
+  name the lines mark is which character, and keeps an answer only if it is a name the lines mark.
 - **Not the container plot** (added 14 November 2026). With a small vocabulary nearly every text was
   someone opening a box or drawer, finding something, and a stranger arriving to explain it. Every
   request, dialogues included, now says that plot is overused unless the topic is about it, and to

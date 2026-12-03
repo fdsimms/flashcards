@@ -23,11 +23,16 @@ export interface MissReason {
 
 const MEANING: MissReason = { key: 'meaning', label: 'Meaning' };
 
+/** Thai only, and only on a note that has a classifier to get wrong (`missReasonsFor` drops it otherwise). */
+const CLASSIFIER_REASON = 'classifier';
+const CLASSIFIER: MissReason = { key: CLASSIFIER_REASON, label: 'Classifier' };
+
 const THAI: MissReason[] = [
   { key: 'tone', label: 'Tone' },
   { key: 'vowel-length', label: 'Vowel length' },
   { key: 'similar-letter', label: 'Similar letter' },
   { key: 'spelling', label: 'Spelling' },
+  CLASSIFIER,
   MEANING,
 ];
 
@@ -90,7 +95,10 @@ const CONFUSED: MissReason = { key: CONFUSED_REASON, label: 'Mixed up with anoth
 export function missReasonsFor(note: Note): MissReason[] {
   if (!isOmnilanguage(note)) return [];
   const code = speechLangFor(note)?.split('-')[0];
-  return [...((code && REASONS_BY_LANGUAGE[code]) || []), CONFUSED];
+  const own = (code && REASONS_BY_LANGUAGE[code]) || [];
+  // A classifier can only be wrong on a word that has one, or on a classifier itself.
+  const hasClassifier = !!(note.fields.Classifier ?? '').trim() || (note.fields.PartOfSpeech ?? '').toLowerCase() === 'classifier';
+  return [...own.filter((r) => r.key !== CLASSIFIER_REASON || hasClassifier), CONFUSED];
 }
 
 /** How many answers in a row without a reason it takes for its reminder to go. */

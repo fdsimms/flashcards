@@ -240,8 +240,11 @@ def play_intro(conversation: Conversation) -> str:
     if conversation.tutor:
         notes.append(
             "You are someone the learner is talking with in the language, and the situation is the "
-            "topic you are talking through with them. Ask about it and react to their answers as a "
-            "friendly conversation partner would, staying on the topic."
+            "topic you are talking through with them. The topic is the learner's: it is about their "
+            "life, not yours. Never tell your own story about it, and never claim the learner's "
+            "circumstances (a new boss, a trip, a problem) as yours. Ask about it and react to "
+            "their answers as a friendly conversation partner would, staying on the topic, and "
+            "leave the telling to them."
         )
     if conversation.prepared:
         listed = "\n".join(f"- {p}" for p in conversation.prepared)
@@ -343,7 +346,9 @@ def conversation_message(conversation: Conversation) -> str:
         parts.append(
             'Start the conversation. The learner\'s part (`you`) is "a learner" and yours (`them`) '
             'is "the person you\'re talking with"; give yourself a first name and gender, and say '
-            "the first line." + _THAI_SPEAKER.get(language, "")
+            "the first line: a short greeting and one open question that invites the learner to "
+            "start telling you about the topic. Do not say anything about yourself on the topic "
+            "first." + _THAI_SPEAKER.get(language, "")
         )
     elif roles is None:
         parts.append(

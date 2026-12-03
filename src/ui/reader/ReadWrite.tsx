@@ -142,7 +142,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, f
           <Help>A story told in episodes, with the same people and places, written from the words in your deck. Each new episode is written after you read the last one. Your pinned series stays pinned.</Help>
           <Field label="What should it be about?" placeholder="e.g. a small café on a rainy day" value={about} onChangeText={setAbout} maxLength={MAX_STORY_ABOUT_CHARS} returnKeyType="done" onSubmitEditing={startSeries} />
           <GenrePick genre={genre} onChange={setGenre} />
-          <Help>Leave the topic empty and Claude picks what the series is about. Every episode uses the same genre. It doesn't affect which words come up.</Help>
+          <Help>Leave the topic empty and Claude picks what the series is about. Every episode uses the same genre. Most words still come from your deck, but a few new ones may appear to fit the genre, e.g. "kiss" in a romance.</Help>
           {error ? <ErrorNote message={error} /> : null}
         </ScrollView>
       </Screen>
@@ -194,7 +194,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, f
         <Text style={{ ...type.footnote, color: c.textSecondary }}>Written by</Text>
         <Segments<TextModel> options={[{ value: 'claude-sonnet-5-5', label: 'Sonnet' }, { value: 'claude-haiku-5-5', label: 'Haiku' }]} value={model} onChange={setModel} />
         {error ? <ErrorNote message={error} /> : null}
-        <Help>Genre sets the kind of {kind}. Surprise me follows it too, and it doesn't change which words are used.</Help>
+        <Help>Genre sets the kind of {kind}. Surprise me follows it too. Most words still come from your deck, but a few new ones may appear to fit the genre, e.g. "kiss" in a romance.</Help>
         <Help>Takes about half a minute. It shows under Texts when it's ready.</Help>
       </ScrollView>
     </Screen>

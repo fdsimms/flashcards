@@ -1396,27 +1396,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/lessons/lines": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Make Lines Route
-         * @description Lines from your reading (line_drill.py): lines of texts read lately, asked for in English
-         *     and answered by their own recordings. Made in the background like a review.
-         */
-        post: operations["make_lines_route_api_lessons_lines_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/lessons/review": {
         parameters: {
             query?: never;
@@ -3429,23 +3408,6 @@ export interface components {
             text: string;
             /** English */
             english: string;
-        };
-        /** LinesDrillIn */
-        LinesDrillIn: {
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
-            /** Narrator */
-            narrator?: string | null;
-            /** Particle */
-            particle?: ("khrap" | "kha") | null;
-            /**
-             * Slow
-             * @default false
-             */
-            slow: boolean;
         };
         /** LinkIn */
         LinkIn: {
@@ -7543,43 +7505,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    make_lines_route_api_lessons_lines_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinesDrillIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
             };
             /** @description Validation Error */
             422: {

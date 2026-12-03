@@ -13,8 +13,8 @@ import type { Api, Language } from '../../reader/api';
 import { loadParticle } from '../../reader/lessonStorage';
 import type { Particle } from '../../reader/lessons';
 import { haptic } from '../haptics';
-import { Button, CheckboxRow, ErrorNote, Group, Help, PageTitle, Screen, SectionTitle, TextButton } from '../kit';
-import { readable, space } from '../theme';
+import { Button, CheckboxRow, ErrorNote, Group, Help, PageTitle, Screen, SectionTitle, Tag, TextButton } from '../kit';
+import { readable, space, useTheme } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import { WorkingLine } from '../WorkingMark';
 import { PlanSteps } from './CramBits';
@@ -161,8 +161,14 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
   };
   const done = (then: () => void = onDone) => then();
 
-  const row = (key: string, label: string, detail: string | undefined, i: number) => (
-    <CheckboxRow key={key} first={i === 0} label={label} detail={detail} checked={on(key)} onPress={() => toggle(key)} disabled={adding} />
+  const c = useTheme();
+  // A word the deck lacks gets a "New" tag after its text (the New count's blue), so it reads as a card that will be made.
+  const row = (key: string, label: string, detail: string | undefined, i: number, isNew = false) => (
+    <CheckboxRow
+      key={key} first={i === 0} label={label} detail={detail} checked={on(key)} onPress={() => toggle(key)} disabled={adding}
+      trailing={isNew ? <Tag text="New" color={c.countNew} fill={c.countNewFill} /> : undefined}
+      accessibilityLabel={isNew ? `${label}, ${detail ? `${detail}, ` : ''}new card` : undefined}
+    />
   );
   const fromTitle = mine?.titles.length ? `From ${mine.titles.join(', ')}` : 'From your talking points';
   const fromCount = offer.words.length + offer.newWords.length;
@@ -187,7 +193,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
             <SectionTitle>{`${fromTitle} · ${fromCount}`}</SectionTitle>
             <Group>
               {offer.words.map((w, i) => row(`w:${w.noteId}`, w.text, w.english, i))}
-              {offer.newWords.map((w, i) => row(`n:${w.word}`, w.word, `${w.english} · New card`, offer.words.length + i))}
+              {offer.newWords.map((w, i) => row(`n:${w.word}`, w.word, w.english, offer.words.length + i, true))}
             </Group>
           </>
         ) : null}
@@ -195,7 +201,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
         {suggested.length ? (
           <>
             <SectionTitle>{`Suggested · ${suggested.length}`}</SectionTitle>
-            <Group>{suggested.map((s: SuggestedWord, i) => row(`s:${s.candidate.text}`, s.candidate.text, [s.candidate.reading, s.candidate.english, s.note ? undefined : 'New card'].filter(Boolean).join(' · '), i))}</Group>
+            <Group>{suggested.map((s: SuggestedWord, i) => row(`s:${s.candidate.text}`, s.candidate.text, [s.candidate.reading, s.candidate.english].filter(Boolean).join(' · '), i, !s.note))}</Group>
           </>
         ) : null}
         {frames.length ? (

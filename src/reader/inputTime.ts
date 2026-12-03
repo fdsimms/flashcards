@@ -1,11 +1,11 @@
 // The home's This week card (src/ui/reader/ReadInputTime.tsx): how long each language was read and listened
 // to over the last week, so one that is getting very little shows. It reports what happened and sets no goal,
 // as the progress card does (progress.ts). Pure, so it's tested; nothing here grades a card.
-import type { InputTime, Language } from './api';
-import { LANGUAGES } from './languages';
+import type { GlossLanguage, InputTime } from './api';
+import { glossInfo } from './languages';
 
 export interface InputRow {
-  language: Language;
+  language: GlossLanguage;
   name: string;
   /** "48 min", or "Under 1 min" for a few seconds, or "0 min". */
   total: string;
@@ -40,7 +40,7 @@ export function inputRows(time: InputTime, now: Date): InputRow[] {
     const total = l.reading_seconds + l.listening_seconds;
     return {
       language: l.language,
-      name: LANGUAGES[l.language]?.name ?? l.language,
+      name: glossInfo(l.language).name,
       total: minutes(total),
       reading: l.reading_seconds / most,
       listening: l.listening_seconds / most,

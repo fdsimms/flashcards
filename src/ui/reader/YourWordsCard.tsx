@@ -7,7 +7,7 @@ import { space, type, useTheme } from '../theme';
 import { useListenWords } from '../useListenWords';
 
 /**
- * Your words on the Lessons tab, beside Lines from your reading (docs/read-and-listen/architecture.md,
+ * Your words on the Lessons tab (docs/read-and-listen/architecture.md,
  * "Your words"): the deck's words due today, then the ones started in the last two weeks, made into
  * a lesson to hear with the screen locked. Each word, a pause to recall it, its meaning and an
  * example; or Meaning first. Asked for here and made in the background like any lesson, then in the

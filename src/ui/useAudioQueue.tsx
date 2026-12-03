@@ -161,7 +161,7 @@ function useAudioQueueHost(): AudioQueueHost {
     if (starting.current !== mine) return;
     const first = firstLine(text.lines);
     if (first === null) {
-      setProblem(`${text.title} has no recording yet. Open it in Read & Listen to read it instead.`);
+      setProblem(`${text.title} has no recording yet. Open it on the Read tab to read it instead.`);
       return;
     }
     playingText.current = text;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StoryCharacter } from '../../src/reader/api';
-import { badgeLetter, characterOfWord, firstSeen, xraySections } from '../../src/reader/xray';
+import { badgeLetter, characterOfWord, firstSeen, nameParts, xraySections } from '../../src/reader/xray';
 
 const hanna: StoryCharacter = { name: 'Hanna', description: "Mia's neighbor.", first_episode: 2, here: true };
 const mia: StoryCharacter = { name: 'Mia', description: 'Moved here.', first_episode: 1, here: true };
@@ -33,7 +33,14 @@ it('words when a character was first seen', () => {
 });
 
 it('takes a badge letter from the name', () => {
-  expect(badgeLetter('hanna')).toBe('H');
-  expect(badgeLetter('  Аня')).toBe('А');
-  expect(badgeLetter('')).toBe('?');
+  expect(badgeLetter({ name: 'hanna' })).toBe('H');
+  expect(badgeLetter({ name: '  Аня' })).toBe('А');
+  expect(badgeLetter({ name: '' })).toBe('?');
+});
+
+it('a character the lines spell differently is titled by that spelling, with the Latin name beside it', () => {
+  expect(nameParts({ name: 'Mali', written: 'มะลิ' })).toEqual({ title: 'มะลิ', sub: 'Mali' });
+  expect(nameParts({ name: 'Hanna', written: '' })).toEqual({ title: 'Hanna', sub: null });
+  expect(nameParts({ name: 'Hanna' })).toEqual({ title: 'Hanna', sub: null });
+  expect(badgeLetter({ name: 'Mali', written: 'มะลิ' })).toBe('ม');
 });
