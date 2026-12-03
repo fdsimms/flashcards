@@ -27,6 +27,12 @@ def test_a_line_is_compared_as_the_app_compares_it():
     assert crams.text_key("é") == crams.text_key("é")
 
 
+def test_a_card_asked_for_is_being_written_until_a_note_of_the_cram_has_its_word():
+    asked = [{"text": "หัวหน้า", "english": "boss"}, {"text": "Project ", "english": "project"}, {"text": "ใหม่", "english": "new"}]
+    assert crams.pending_requests(cram("a", requested=asked), ["หัวหน้า", "project"]) == [asked[2]]
+    assert crams.pending_requests(cram("a"), ["หัวหน้า"]) == []
+
+
 def test_a_title_the_cram_has_gets_a_number():
     assert crams.free_title("Race day", ["Other"]) == "Race day"
     assert crams.free_title("Race day", ["race DAY", "Race day 2"]) == "Race day 3"
@@ -85,15 +91,19 @@ async def seed(cm, *items: dict, tagged: str | None = None) -> None:
 
 
 async def test_lists_and_reads_a_cram_with_its_words(client, cm):
-    await seed(cm, cram("thai-lesson", name="Thai lesson", language="th", themes=[{"title": "Race", "questions": [], "story": LINE}]),
+    asked = [{"text": "ตลาด", "english": "market"}, {"text": "ข้าว", "english": "rice"}]
+    await seed(cm, cram("thai-lesson", name="Thai lesson", language="th", themes=[{"title": "Race", "questions": [], "story": LINE}], requested=asked),
                cram("done", finishedAt="2026-11-20T10:00:00.000Z"), tagged="thai-lesson")
     listed = await call(client, "list_crams")
     assert [c["id"] for c in listed["crams"]] == ["thai-lesson"]
     [c] = listed["crams"]
     assert (c["tag"], c["words"], c["talking_points"]) == ("cram::thai-lesson", 1, ["Race"])
+    # ตลาด's note is in the cram, so only ข้าว is still being written, as the app counts it (`pendingRequests`).
+    assert c["being_written"] == 1
     assert [c["id"] for c in (await call(client, "list_crams", include_finished=True))["crams"]] == ["thai-lesson", "done"]
     full = await call(client, "get_cram", cram="Thai lesson")
     assert full["words"][0]["entry"] == "ตลาด" and full["words"][0]["meaning"] == "market"
+    assert full["being_written"] == [asked[1]]
     # A talking point kept before `says` reads its story as its one line, as the app does.
     assert full["talking_points"][0]["say"] == [LINE]
     assert "No cram" in await call_error(client, "get_cram", cram="nowhere")
