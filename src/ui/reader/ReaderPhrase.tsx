@@ -140,8 +140,10 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
         >
           <View accessibilityLabel={`Explanation of ${phrase}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
             <View style={{ flex: 1 }}>
-              {/* The phrase is the point of the popup, so it takes the card-back size; the line height keeps Thai tone marks from clipping. */}
-              <Text style={{ ...type.cardBack, lineHeight: 38, color: c.accent }}>{phrase}</Text>
+              {/* The phrase is the point of the popup, so it takes the card-back size; the line height keeps Thai tone marks from clipping.
+                  Two lines at most: a long phrase would otherwise fill the popup and leave the explanation and the conversation a sliver
+                  to scroll in. The whole phrase is still highlighted in the text, and read in full by the label above. */}
+              <Text numberOfLines={2} style={{ ...type.cardBack, lineHeight: 38, color: c.accent }}>{phrase}</Text>
             </View>
             <Tappable
               onPress={() => { haptic.tap(); onClose(); }}
