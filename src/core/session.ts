@@ -204,9 +204,9 @@ export function currentCard(queue: Queue, preferId?: string): Card | undefined {
 }
 
 /**
- * `next`, a queue rebuilt after an answer or an edit, with its mixed stretch (`Queue.main`) in the
- * order `prev`, the queue before it, had it in. Review rebuilds the queue after every answer, and
- * the mix (`intersperse`, order.ts) spaces new cards by how many cards are left: rebuilt each time,
+ * `next`, a queue built again during a session (an undo, an edit, its mixed stretch run out:
+ * sessionQueue.ts), with its mixed stretch (`Queue.main`) in the order `prev`, the queue before it,
+ * had it in. The mix (`intersperse`, order.ts) spaces new cards by how many cards are left: rebuilt each time,
  * the card on top is a new one only once fewer reviews are left than new cards, so 150 reviews
  * came before the first new card. Anki builds the queue once and takes cards off it; this gives
  * the same: a card still queued keeps its place, one that left (answered, buried, held) is dropped,

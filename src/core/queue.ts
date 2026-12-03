@@ -22,12 +22,17 @@ export interface Queue {
    * limit after it. `keepSessionOrder` (session.ts) holds it steady across rebuilds.
    */
   main: Card[];
+  /**
+   * Today's learning steps due past the learn-ahead limit: not in `order` yet, but they come up later
+   * in the session (`presentSession`, sessionQueue.ts). Left out by a queue that doesn't say.
+   */
+  later?: Card[];
 }
 
 const dueCache = new WeakMap<Card['sched'], { due: string; ms: number }>();
 /**
- * When the card is due, in milliseconds. The queue reads every card's due on each rebuild (after
- * every answer), so each schedule's parse is kept, and redone only if its `due` has changed.
+ * When the card is due, in milliseconds. The queue reads every card's due on each build (the deck
+ * list's and Review's), so each schedule's parse is kept, and redone only if its `due` has changed.
  */
 export function dueMs(c: Card): number {
   const hit = dueCache.get(c.sched);
@@ -57,6 +62,41 @@ export function isDue(card: Card, now: Date, dayStartsAtHour: number, dayEnd?: n
 
 export const isLearning = (c: Card) => c.sched.state === 1 || c.sched.state === 3;
 
+/** When a learning step comes up: its due, or for a card being previewed in a filtered deck (Anki's queue 4), its preview time. */
+export function shownAtMs(c: Card): number {
+  return c.previewDue ? new Date(c.previewDue).getTime() : dueMs(c);
+}
+
+/**
+ * Whether a card is one of today's learning steps, which the queue shows by the clock rather than in
+ * its mixed stretch: a step within the day due before the study day ends, or a card being previewed
+ * whose preview time comes today. `dayEnd` is `nextStudyDayStart` in milliseconds, for a caller
+ * that checks every card.
+ */
+export function isTodaysStep(card: Card, now: Date, dayStartsAtHour: number, dayEnd?: number): boolean {
+  const end = dayEnd ?? nextStudyDayStart(now, dayStartsAtHour).getTime();
+  if (card.previewDue) return shownAtMs(card) < end;
+  return isLearning(card) && !isInterdayLearning(card, dayStartsAtHour) && dueMs(card) < end;
+}
+
+/**
+ * Today's learning steps as the queue presents them, as Anki does: those due now come first, those
+ * within the learn-ahead limit after the mixed stretch, and the rest wait for their time. Each part
+ * has a card already answered before ahead of one never answered, then the earliest first.
+ */
+export function splitSteps(steps: readonly Card[], now: Date, learnAheadMinutes = 0): { now: Card[]; ahead: Card[]; later: Card[] } {
+  const at = now.getTime();
+  const until = at + learnAheadMinutes * 60000;
+  // Two steps due the same millisecond (a test's clock, or cards changed together) go by id, so a queue built
+  // from every card and one kept across answers (sessionQueue.ts) put them in the same order.
+  const order = (a: Card, b: Card) => Number(a.sched.reps === 0) - Number(b.sched.reps === 0) || shownAtMs(a) - shownAtMs(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return {
+    now: steps.filter((c) => shownAtMs(c) <= at).sort(order),
+    ahead: steps.filter((c) => shownAtMs(c) > at && shownAtMs(c) <= until).sort(order),
+    later: steps.filter((c) => shownAtMs(c) > until).sort(order),
+  };
+}
+
 /** The queue's due cards split as Anki's counts show them: learning (steps, including a card just missed) and reviews. */
 export function dueCounts(queue: Pick<Queue, 'due'>): { learning: number; reviews: number } {
   const learning = queue.due.filter(isLearning).length;
@@ -64,12 +104,12 @@ export function dueCounts(queue: Pick<Queue, 'due'>): { learning: number; review
 }
 
 /**
- * The header's counts for the moment after an answer, before the queue is rebuilt from it: the
- * queue as it was, without the answered card and the siblings it buried, and with the card back in
- * if it is now a learning step due within the learn-ahead window (what `treeQueue` gathers as
- * learning). Rebuilding blocks JS on a big deck, so the numbers wait for it otherwise (a missed
- * card's "again" ticked up a beat late). The rebuilt queue replaces this, so a case it can't know
- * (a filtered deck's preview, a limit the answer used up) only shows for that beat.
+ * The header's counts for the moment after an answer, before the queue is brought up to date with it
+ * (once the next card is drawn, Review's `settling`): the queue as it was, without the answered card
+ * and the siblings it buried, and with the card back in if it is now a learning step due within the
+ * learn-ahead window (what `treeQueue` gathers as learning), so a missed card's "again" doesn't tick
+ * up a beat late. The updated queue replaces this, so a case it can't know (a filtered deck's
+ * preview, a card the answer held back) only shows for that beat.
  */
 export function countsAfterAnswer(queue: Pick<Queue, 'due' | 'fresh'>, answered: Card, after: Card, buried: Card[], now: Date, learnAheadMinutes: number): Pick<Queue, 'due' | 'fresh'> {
   const gone = new Set([answered.id, ...buried.map((c) => c.id)]);
