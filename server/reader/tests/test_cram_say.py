@@ -12,3 +12,9 @@ def test_the_chat_so_far_is_what_the_next_question_is_asked_from() -> None:
     text = ask_message("The 5k", (Turn("claude", "How did it go?"), Turn("you", "Well.")))
     assert "Friend: How did it go?" in text and "Learner: Well." in text
     assert "What the lesson is for: The 5k" in text
+
+
+def test_a_long_reply_keeps_its_question() -> None:
+    long = "That sounds like a big change for the whole team, with a lot to get used to. " * 3
+    assert clean_question(long + "What has been hardest so far?") == "What has been hardest so far?"
+    assert clean_question("x" * (MAX_QUESTION + 1) + " no question mark here") == ""
