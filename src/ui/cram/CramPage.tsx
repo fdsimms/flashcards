@@ -27,8 +27,8 @@ import type { LineStanding } from './CramReadiness';
  * A cram's page, the plan for the day. A track of its four stages (Plan, Prepare, Lesson, Wrap up) and
  * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today.
  * Then Your plan, what was collected for it, one row each: Talking points, Words and phrases, Questions
- * to ask, and Plan more (planning's steps again). Then More ways to practice: whatever the Next
- * card isn't showing of Practice, Listen, Read a text, Rehearse and lesson mode. Once the lesson is over,
+ * to ask, and Plan more (planning's steps again). Then More ways to practice: Practice and lesson mode
+ * where the Next card isn't showing them, and one row that opens to Listen, Read a text and Rehearse. Once the lesson is over,
  * what was typed in it, to make cards from, and when it finishes by itself if it isn't finished (`autoFinished`).
  * How formal to be and the cram's Anki tag are under Edit. A cram with talking points is practiced by its lines:
  * the readiness card lists them, each with where it stands, and Words in your lines sorts the words they use
@@ -56,6 +56,7 @@ export function CramPage(props: {
   const [capProblem, setCapProblem] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const [tagProblem, setTagProblem] = useState<string>();
+  const [showOther, setShowOther] = useState(false);
   const lines = useMemo(() => (cram ? cramLines(cram) : []), [cram]);
   const lineLanguage = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
   const byLine = !!cram && practiceItems(cram, []).unit === 'line';
@@ -133,6 +134,8 @@ export function CramPage(props: {
     report.notInLine.length ? `${report.notInLine.length} in no line` : '',
   ].filter(Boolean).join(' · ') || 'You know them all' : '';
   const more = !cram.finishedAt && !over;
+  const practiceRow = anything && step.kind !== 'practice' && step.kind !== 'done' && !(step.kind === 'lesson' && step.practiceToo) && !(step.kind === 'start' && step.alsoPractice);
+  const lessonRow = step.kind !== 'lesson';
 
   return (
     // No native title: the large one is a single line and cut a long name short, so the name is a heading in the page.
@@ -199,18 +202,31 @@ export function CramPage(props: {
           <>
             <SectionTitle>More ways to practice</SectionTitle>
             <Group>
-              {anything && step.kind !== 'practice' && step.kind !== 'done' && !(step.kind === 'lesson' && step.practiceToo) && !(step.kind === 'start' && step.alsoPractice) ? (
-                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail="Words you miss come first. Practicing here doesn't change your cards." onPress={() => go('/cram-round')} />
+              {practiceRow ? (
+                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? "Lines you miss come first. Practicing here doesn't change your cards." : "Words you miss come first. Practicing here doesn't change your cards."} onPress={() => go('/cram-round')} />
               ) : null}
-              {step.kind !== 'listen' ? <CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} first={!anything || step.kind === 'practice' || step.kind === 'done' || (step.kind === 'lesson' && !!step.practiceToo) || (step.kind === 'start' && !!step.alsoPractice)} /> : null}
+              {lessonRow ? (
+                <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson mode" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
+              ) : null}
+              {/* Listen, Read a text and Rehearse fold into one row, opened in place so a lesson being made keeps its state. */}
               <NavRow
-                icon={{ name: 'book', color: c.teal }}
-                label="Read a text"
-                detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : !words.length ? "Needs words you've studied at least once." : 'A short text using some of these words.'}
-                disabled={!api || !language || !words.length}
-                onPress={() => { if (language) { haptic.tap(); props.onRead(language, words, { name: cramTextTopic(cram), about: cramTextAbout(cram) }); } }}
+                first={!practiceRow && !lessonRow}
+                icon={{ name: showOther ? 'chevron.up' : 'ellipsis.circle', color: c.accent }}
+                label={step.kind === 'listen' ? 'Read or rehearse' : step.kind === 'rehearse' ? 'Listen or read' : 'Listen, read or rehearse'}
+                detail={showOther ? undefined : 'Other ways to practice these.'}
+                onPress={() => { haptic.tap(); setShowOther(!showOther); }}
               />
-              {step.kind !== 'rehearse' ? (
+              {showOther && step.kind !== 'listen' ? <CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} /> : null}
+              {showOther ? (
+                <NavRow
+                  icon={{ name: 'book', color: c.teal }}
+                  label="Read a text"
+                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : !words.length ? "Needs words you've studied at least once." : 'A short text using some of these words.'}
+                  disabled={!api || !language || !words.length}
+                  onPress={() => { if (language) { haptic.tap(); props.onRead(language, words, { name: cramTextTopic(cram), about: cramTextAbout(cram) }); } }}
+                />
+              ) : null}
+              {showOther && step.kind !== 'rehearse' ? (
                 <NavRow
                   icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }}
                   label="Rehearse"
@@ -218,9 +234,6 @@ export function CramPage(props: {
                   disabled={!api || !language}
                   onPress={() => { if (language) openRehearsal(router, repo, cram, notes, language, { now, dayStartsAtHour: H }); }}
                 />
-              ) : null}
-              {step.kind !== 'lesson' ? (
-                <NavRow icon={{ name: 'calendar', color: c.accent }} label="Lesson mode" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
               ) : null}
             </Group>
           </>
