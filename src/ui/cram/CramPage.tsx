@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ScrollView, Text } from 'react-native';
 import {
-  cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
+  cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, hasPractice, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
 import { lineWordsReport, lineWordsToTag } from '../../core/cramLines';
 import { cramTextAbout } from '../../core/cramThemes';
@@ -122,7 +122,7 @@ export function CramPage(props: {
     phrases.length ? `${phrases.length} ${phrases.length === 1 ? 'phrase' : 'phrases'}` : '',
     pending.length ? `${pending.length} being written` : '',
   ].filter(Boolean).join(' · ') || 'None yet';
-  const anything = ids.length > 0 || phrases.length > 0 || lines.length > 0;
+  const anything = hasPractice(cram, ids);
   const readiness = cramReadiness(cram, ids, starting.unseen, clock);
   const lineIds = byLine ? lines.map((l) => l.id) : [];
   const ready = new Set(practiceProgress(cram, lineIds, clock).solid);

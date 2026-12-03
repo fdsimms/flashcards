@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carryOver, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
   afterCardsAsked, SOLID_PASSES, standInName, themeTopic, withThemes, dayChoices, lastCramLanguage, lastMissed, missedLately, parseCram, pendingRequests, practiceLabel, practiceProgress, practiceSummary, practiceWords, runningCramTags, searchNotes,
-  cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkLine, cramNextStep, cramStepText, lessonContents, stageOf, type CramTalk,
+  cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkLine, cramNextStep, cramStepText, hasPractice, lessonContents, stageOf, type CramTalk,
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
 } from '../../src/core/cram';
 import { makeCards } from '../../src/core/cards';
@@ -542,15 +542,29 @@ describe('the Next card', () => {
     expect(cramStepText({ kind: 'practice' }, cram(), ['a', 'b'], 'Thai', CLOCK)).toMatchObject({ headline: 'Practice 2 words', action: 'Practice' });
     expect(cramStepText({ kind: 'listen' }, c, ['a'], 'Thai', CLOCK).action).toBeUndefined();
     expect(cramStepText({ kind: 'rehearse' }, c, ['a'], 'Thai', CLOCK).help).toBe('Claude asks about Race day, and you try your answers.');
-    expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: '1 talking point, 1 word.', action: 'Start the lesson', secondary: 'Practice 6 lines' });
+    expect(cramStepText({ kind: 'lesson', practiceToo: true }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: '1 talking point, 6 lines.', action: 'Start the lesson', secondary: 'Practice 6 lines' });
     expect(cramStepText({ kind: 'finish' }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ action: 'Check off lines' });
     expect(cramStepText({ kind: 'finish' }, cram(), ['a'], 'Thai', CLOCK)).toMatchObject({ action: 'Check off words' });
     expect(cramStepText({ kind: 'lesson', practiceToo: false }, c, ['a'], 'Thai', CLOCK).secondary).toBeUndefined();
     expect(cramStepText({ kind: 'done', tomorrow: 'rehearse' }, c, ['a'], 'Thai', CLOCK)).toMatchObject({ help: 'Tomorrow: Rehearse with Claude.', secondary: 'Practice again' });
   });
   it('counts what the lesson holds', () => {
-    expect(lessonContents({ themes: [talk('A')], questions: [{ id: 'q', text: 'x' }], phrases: [{ text: 'p', english: 'p' }] }, 3, 'Thai')).toBe('1 talking point, 1 question about Thai, 1 phrase, 3 words.');
+    // Practiced by its lines: the lines, phrases among them, and no words, as lesson mode shows it.
+    expect(lessonContents({ themes: [talk('A')], questions: [{ id: 'q', text: 'x' }], phrases: [{ text: 'p', english: 'p' }] }, 3, 'Thai')).toBe('1 talking point, 1 question about Thai, 7 lines.');
+    expect(lessonContents({ phrases: [{ text: 'p', english: 'p' }] }, 3, 'Thai')).toBe('1 phrase, 3 words.');
     expect(lessonContents({}, 1, undefined)).toBe('1 word.');
+    expect(lessonContents({ questions: [{ id: 'q', text: 'x' }] }, 0, 'Thai')).toBe('1 question about Thai.');
+  });
+  it('offers Practice again to a cram practiced by its lines with no words of its own', () => {
+    const c = cram({ themes: [talk('Race day')] });
+    expect(hasPractice(c, [])).toBe(true);
+    expect(hasPractice(cram({ questions: [{ id: 'q', text: 'x' }] }), [])).toBe(false);
+    expect(cramStepText({ kind: 'done', tomorrow: 'practice' }, c, [], 'Thai', CLOCK).secondary).toBe('Practice again');
+  });
+  it("doesn't send a cram with only questions back to planning tomorrow", () => {
+    const c = cram({ questions: [{ id: 'q', text: 'x' }] });
+    expect(cramNextStep(c, [], new Date(2026, 10, 16, 10), H, { canListen: false, canRehearse: false, newToStart: 0 })).toEqual({ kind: 'done', tomorrow: undefined });
+    expect(cramStepText({ kind: 'done' }, c, [], 'Thai', CLOCK).help).toBe('Nothing more to do today.');
   });
   it('puts each step in its stage', () => {
     expect(['plan', 'practice', 'listen', 'rehearse', 'done', 'lesson', 'finish'].map((kind) => stageOf({ kind } as never))).toEqual(['plan', 'prepare', 'prepare', 'prepare', 'prepare', 'lesson', 'wrap']);

@@ -842,6 +842,15 @@ export function practiceItems(cram: Pick<Cram, 'themes' | 'phrases'>, noteIds: s
   return lines.some((l) => l.kind !== 'phrase') ? { ids: lines.map((l) => l.id), unit: 'line' } : { ids: noteIds, unit: 'word' };
 }
 
+/**
+ * Whether the cram has anything for Practice to ask: its lines, or for a cram practiced by word its
+ * words or phrases. The one check the Next card, its text and the page all use, so none offers
+ * Practice where another hides it.
+ */
+export function hasPractice(cram: Pick<Cram, 'themes' | 'phrases'>, noteIds: string[]): boolean {
+  return practiceItems(cram, noteIds).ids.length > 0 || (cram.phrases?.length ?? 0) > 0;
+}
+
 /** Whether a line was checked off as said in the lesson: a question in its talk's `asked`, a phrase in `usedPhrases`, the rest in `saidLines`. */
 export function lineSaid(cram: Pick<Cram, 'themes' | 'usedPhrases' | 'saidLines'>, line: PracticeLine): boolean {
   if (line.kind === 'ask') return !!cram.themes?.find((t) => t.title === line.talk)?.asked?.some((a) => textKey(a) === textKey(line.text));
@@ -1114,7 +1123,7 @@ export function cramNextStep(cram: Cram, noteIds: string[], now: Date, dayStarts
   const items = practiceItems(cram, noteIds);
   const toGo = practiceProgress(cram, items.unit === 'line' ? items.ids : noteIds, { now, dayStartsAtHour }).toGo.length;
   const practiced = practicedOn(cram, now, dayStartsAtHour);
-  const anything = items.ids.length > 0 || phrases > 0;
+  const anything = hasPractice(cram, noteIds);
   // New words come first, before the lesson's own day: a word met for the first time then has no review after it.
   if (days > 0 && can.newToStart > 0) return { kind: 'start', starting: can.newToStart, alsoPractice: anything };
   if (days === 0) return { kind: 'lesson', practiceToo: anything && !practiced && (toGo > 0 || !cram.rounds.length) };
@@ -1122,7 +1131,8 @@ export function cramNextStep(cram: Cram, noteIds: string[], now: Date, dayStarts
   const step = stepForDays(days, can);
   if (step === 'listen' && cram.listenedOn !== today) return { kind: 'listen' };
   if (step === 'rehearse' && cram.rehearsedOn !== today) return { kind: 'rehearse' };
-  const tomorrow = stepForDays(days - 1, can) ?? (anything ? 'practice' : 'plan');
+  // Something is planned by now (a question, a card being written), so tomorrow is never Plan.
+  const tomorrow = stepForDays(days - 1, can) ?? (anything ? 'practice' : undefined);
   return { kind: 'done', tomorrow };
 }
 
@@ -1132,20 +1142,27 @@ export type CramStage = 'plan' | 'prepare' | 'lesson' | 'wrap';
 /** Which stage a step belongs to. */
 export const stageOf = (step: CramStep): CramStage => (step.kind === 'plan' ? 'plan' : step.kind === 'lesson' ? 'lesson' : step.kind === 'finish' ? 'wrap' : 'prepare');
 
-/** What the lesson day's card says the lesson has: "3 talking points, 1 question about Thai, 14 words." */
+/**
+ * What the lesson day's card says the lesson has, as lesson mode shows it: "1 talking point, 10 lines."
+ * for a cram practiced by its lines (its phrases among them, and no words, which lesson mode doesn't
+ * show), else "1 question about Thai, 2 phrases, 14 words.", leaving out what it has none of.
+ */
 export function lessonContents(cram: Pick<Cram, 'themes' | 'questions' | 'phrases'>, words: number, languageName: string | undefined): string {
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const about = languageName ?? 'the language';
   const talks = cram.themes?.length ?? 0;
   const questions = cram.questions?.length ?? 0;
   const phrases = cram.phrases?.length ?? 0;
+  const lines = practiceItems(cram, []).unit === 'line' ? cramLines(cram).length : 0;
   const parts = [
     ...(talks ? [count(talks, 'talking point', 'talking points')] : []),
     ...(questions ? [count(questions, `question about ${about}`, `questions about ${about}`)] : []),
-    ...(phrases ? [count(phrases, 'phrase', 'phrases')] : []),
-    count(words, 'word', 'words'),
+    ...(lines ? [count(lines, 'line', 'lines')] : [
+      ...(phrases ? [count(phrases, 'phrase', 'phrases')] : []),
+      ...(words ? [count(words, 'word', 'words')] : []),
+    ]),
   ];
-  return `${parts.join(', ')}.`;
+  return parts.length ? `${parts.join(', ')}.` : 'Nothing planned for it.';
 }
 
 /** What a step is called when it's tomorrow's ("Tomorrow: Rehearse with Claude."). */
@@ -1158,8 +1175,7 @@ export interface CramStepText { headline: string; help: string; action?: string;
 
 /** The Next card's words for `step` (`cramNextStep`). The page and Today's card both show them. */
 export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], languageName: string | undefined, clock: CramClock): CramStepText {
-  const phrases = cram.phrases?.length ?? 0;
-  const anything = noteIds.length > 0 || phrases > 0;
+  const anything = hasPractice(cram, noteIds);
   const byLine = practiceItems(cram, noteIds).unit === 'line';
   switch (step.kind) {
     case 'plan':
