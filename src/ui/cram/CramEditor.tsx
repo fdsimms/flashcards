@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
 import {
-  CRAM_LANGUAGE_CHOICES, carryOver, cramDay, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, type Cram,
+  CRAM_LANGUAGE_CHOICES, carryOver, cramDay, cramLines, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, type CarryOver, type Cram,
 } from '../../core/cram';
 import { dayKeyOf, studyDayStart } from '../../core/day';
 import { failureText } from '../../core/failure';
@@ -124,7 +124,10 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
         addNew,
         ...(language ? { language } : {}),
         rounds: [],
-        ...(takeCarried ? { carriedIn: carried.noteIds } : {}),
+        ...(takeCarried && carried.noteIds.length ? { carriedIn: carried.noteIds } : {}),
+        // Lines not said last time come back as they were: the talking points and phrases left.
+        ...(takeCarried && carried.talks.length ? { themes: carried.talks } : {}),
+        ...(takeCarried && carried.phrases.length ? { phrases: carried.phrases } : {}),
       };
       const words = [...(takeCarried ? carried.noteIds : []), ...(missed ? missedIds : [])];
       await startCram(repo, cram, words, takeCarried ? carried.from : undefined);
@@ -224,7 +227,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
               {carried ? (
                 <CheckboxRow
                   first
-                  label={`${carried.noteIds.length === 1 ? '1 word' : `${carried.noteIds.length} words`} you didn't use last time`}
+                  label={carriedLabel(carried)}
                   detail={`From "${carried.from.name}"`}
                   checked={carry}
                   onPress={() => { haptic.select(); setCarry(!carry); }}
@@ -259,4 +262,13 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
       </ScrollView>
     </Screen>
   );
+}
+
+/** What "Start with" offers from the last cram: the lines not said there, or the words not used. */
+function carriedLabel(carried: CarryOver): string {
+  if (!carried.noteIds.length) {
+    const n = cramLines({ ...carried.from, themes: carried.talks, phrases: carried.phrases }).length;
+    return `${n === 1 ? '1 line' : `${n} lines`} you didn't get to last time`;
+  }
+  return `${carried.noteIds.length === 1 ? '1 word' : `${carried.noteIds.length} words`} you didn't use last time`;
 }

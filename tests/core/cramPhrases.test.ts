@@ -91,9 +91,10 @@ describe('where phrases reach', () => {
 
 describe('practice with phrases', () => {
   it('names the phrases in the Practice button', () => {
-    expect(practiceLabel(cram(), ['1', '2'], CLOCK, 3)).toBe('Practice 2 words and 3 phrases');
-    expect(practiceLabel(cram(), ['1', '2'], CLOCK, 1)).toBe('Practice 2 words and 1 phrase');
-    expect(practiceLabel(cram(), [], CLOCK, 2)).toBe('Practice 2 phrases');
+    const phrases = (n: number) => Array.from({ length: n }, (_, i) => ({ text: `p${i}`, english: `p${i}` }));
+    expect(practiceLabel(cram({ phrases: phrases(3) }), ['1', '2'], CLOCK)).toBe('Practice 2 words and 3 phrases');
+    expect(practiceLabel(cram({ phrases: phrases(1) }), ['1', '2'], CLOCK)).toBe('Practice 2 words and 1 phrase');
+    expect(practiceLabel(cram({ phrases: phrases(2) }), [], CLOCK)).toBe('Practice 2 phrases');
     expect(practiceLabel(cram(), ['1', '2'], CLOCK)).toBe('Practice 2 words');
   });
   it('sums up a cram of phrases alone', () => {

@@ -1,8 +1,9 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, ScrollView, View } from 'react-native';
-import { cramLanguageOf, cramNotes, meaningOf, MISSED_MAX, pendingRequests, withoutRequest, wordState, type Cram, type CramPhrase, type WordState } from '../../core/cram';
+import { cramLanguageOf, cramLines, cramNotes, hasTalkLines, meaningOf, MISSED_MAX, pendingRequests, withoutRequest, wordState, type Cram, type CramPhrase, type WordState } from '../../core/cram';
 import { hasFrames } from '../../core/cramFrames';
+import { lineWordsReport } from '../../core/cramLines';
 import { phraseIsUsed, withoutPhrase } from '../../core/cramPhrases';
 import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
@@ -23,6 +24,7 @@ import type { UndoState } from '../useUndo';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useSelection } from '../useSelection';
 import { Pill } from './CramBits';
+import { LineWordsSection } from './LineWords';
 import { useMissedLately } from './useMissedLately';
 
 /** How many words the list shows before Show all. */
@@ -74,6 +76,11 @@ export function CramWordList(props: {
   const approving = useRef(false);
   const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
   const sel = useSelection(noteIds);
+  // A cram practiced by its lines shows its lines' words first (`lineWordsReport`), the same report its page tags them from.
+  const report = useMemo(
+    () => (cram && !cram.finishedAt && hasTalkLines(cram) && language ? lineWordsReport({ cram, lines: cramLines(cram), notes: collection.notes, cards: collection.cards, language }) : undefined),
+    [cram, language, collection.notes, collection.cards],
+  );
   if (!cram || !collection.loaded) return <Screen title="Words and phrases" largeTitle={false}><Loading /></Screen>;
 
   const phrases = cram.phrases ?? [];
@@ -228,6 +235,18 @@ export function CramWordList(props: {
             ) : null}
             <NavRow icon={{ name: 'plus', color: c.accent }} label="Add a word or phrase" detail="Search your deck, or type something to say." onPress={() => go('/cram-words')} />
           </Group>
+        ) : null}
+        {report && !sel.selecting ? (
+          <LineWordsSection
+            report={report}
+            onEditNote={(nid) => props.onEditNote(nid, collection.reload)}
+            onMakeCard={props.readerApi ? (word) => go('/cram-words', { q: word, card: '1' }) : undefined}
+            onTakeOut={(ids) => {
+              haptic.tap();
+              setProblem(undefined);
+              setCramTag(repo, cram, ids, false).then(collection.reload, (e) => setProblem(failureText(e, { what: "Couldn't take the words out.", next: 'Try again.' })));
+            }}
+          />
         ) : null}
         {sel.selecting ? (
           <Group>

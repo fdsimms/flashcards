@@ -285,7 +285,9 @@ come off the count of new cards studied (`introducedTodayCards`), so they use no
 progress gate refuses them, as it does Custom Study's. The deck list and Review both pass it, a forecast passes
 `undefined`. **A word stops counting as solid after `SOLID_FRESH_DAYS` study days** (`practiceProgress`
 takes a clock), which a cram a couple of days out never sees: it is what gives a cram further out a
-refresher round before the day. **A new note joins only running crams in its own
+refresher round before the day. **A cram with talking points tags its lines' words that aren't known yet** (`lineWordsToTag`, `src/core/cramLines.ts`, when its page
+opens), so those get the cap and the new-card pacing above; a known word of a line isn't tagged, or its review would come
+sooner for nothing. Its practice is by line, and Missed it / Got it are no more a rating there than for a word. **A new note joins only running crams in its own
 language** (`runningCramTags`, the note editor and Approve all), or a batch approved in one
 language lands in every running cram.
 

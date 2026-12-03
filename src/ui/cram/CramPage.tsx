@@ -2,8 +2,9 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ScrollView, Text } from 'react-native';
 import {
-  cramLanguageOf, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, pendingRequests, practiceLabel, stageOf, textWords, withoutCapture, type Cram,
+  cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
+import { lineWordsReport, lineWordsToTag } from '../../core/cramLines';
 import { cramTextAbout } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
 import type { Api, Language } from '../../reader/api';
@@ -14,21 +15,25 @@ import { Button, Card as Box, ErrorNote, Group, Help, Loading, NavRow, PageTitle
 import { leaveScreen } from '../leaveScreen';
 import { PRACTICE_PATH } from '../tabPaths';
 import { readable, space, type, useTheme } from '../theme';
-import { capCramCards, saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
+import { capCramCards, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { StageTrack } from './CramBits';
 import { CramReadinessCard } from './CramReadiness';
 import { useCramIntroduced } from './useCramIntroduced';
 import { canListen, CramListen } from './CramListen';
 import { CramNext, openRehearsal } from './CramNext';
+import type { LineStanding } from './CramReadiness';
 
 /**
  * A cram's page, the plan for the day. A track of its four stages (Plan, Prepare, Lesson, Wrap up) and
  * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today.
  * Then Your plan, what was collected for it, one row each: Talking points, Words and phrases, Questions
- * to ask, and Plan more (planning's steps again). Then More ways to practice: whatever the Next
- * card isn't showing of Practice, Listen, Read a text, Rehearse and lesson mode. Once the lesson is over,
+ * to ask, and Plan more (planning's steps again). Then More ways to practice: Practice and lesson mode
+ * where the Next card isn't showing them, and one row that opens to Listen, Read a text and Rehearse. Once the lesson is over,
  * what was typed in it, to make cards from, and when it finishes by itself if it isn't finished (`autoFinished`).
- * How formal to be and the cram's Anki tag are under Edit.
+ * How formal to be and the cram's Anki tag are under Edit. A cram with talking points is practiced by its lines:
+ * the readiness card lists them, each with where it stands, and Words in your lines sorts the words they use
+ * (`lineWordsReport`). Opening it tags the words its lines use that aren't known yet (`lineWordsToTag`), so they
+ * get a review before the day and come first among new cards, like any word of the cram.
  * Opening it also puts any of its reviews scheduled after the day on the day (`capCramCards`), and
  * says so if that fails.
  */
@@ -50,6 +55,17 @@ export function CramPage(props: {
   const introduced = useCramIntroduced(repo, collection.cards, now, H);
   const [capProblem, setCapProblem] = useState<string>();
   const [problem, setProblem] = useState<string>();
+  const [tagProblem, setTagProblem] = useState<string>();
+  const [showOther, setShowOther] = useState(false);
+  const lines = useMemo(() => (cram ? cramLines(cram) : []), [cram]);
+  const lineLanguage = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
+  const byLine = !!cram && practiceItems(cram, []).unit === 'line';
+  const report = useMemo(
+    () => (cram && byLine && lineLanguage ? lineWordsReport({ cram, lines, notes: collection.notes, cards: collection.cards, language: lineLanguage }) : undefined),
+    [cram, byLine, lines, lineLanguage, collection.notes, collection.cards],
+  );
+  const toTag = cram && report && isRunning(cram, now, H) ? lineWordsToTag(cram, report) : [];
+  const toTagKey = toTag.join(',');
 
   // A cram deleted from its sheet: nothing left to show, so back to where crams are listed.
   useEffect(() => { if (loaded && !cram) leaveScreen(router, PRACTICE_PATH); }, [loaded, cram]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,6 +75,14 @@ export function CramPage(props: {
       (e) => setCapProblem(failureText(e, { what: "Couldn't make these words due by the cram's day.", next: 'Sync, then open the cram again.' })),
     );
   }, [repo, notes.length]);
+  // The words of the lines not known yet join the cram, once each time the list of them changes.
+  useEffect(() => {
+    if (!cram || !toTag.length) return;
+    setCramTag(repo, cram, toTag, true).then(
+      () => setTagProblem(undefined),
+      (e) => setTagProblem(failureText(e, { what: "Couldn't add the words of your lines to the cram.", next: 'Sync, then open the cram again.' })),
+    );
+  }, [repo, toTagKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cram || !collection.loaded) return <Screen><Loading /></Screen>;
 
   const api = props.readerApi;
@@ -98,8 +122,20 @@ export function CramPage(props: {
     phrases.length ? `${phrases.length} ${phrases.length === 1 ? 'phrase' : 'phrases'}` : '',
     pending.length ? `${pending.length} being written` : '',
   ].filter(Boolean).join(' · ') || 'None yet';
-  const anything = ids.length > 0 || phrases.length > 0;
+  const anything = ids.length > 0 || phrases.length > 0 || lines.length > 0;
+  const readiness = cramReadiness(cram, ids, starting.unseen, clock);
+  const lineIds = byLine ? lines.map((l) => l.id) : [];
+  const ready = new Set(practiceProgress(cram, lineIds, clock).solid);
+  const missedLast = lastMissed(cram);
+  const lineStandings: LineStanding[] = lines.map((line) => ({ line, state: ready.has(line.id) ? 'ready' : missedLast.has(line.id) ? 'missed' : 'todo' }));
+  const lineWordsDetail = report ? [
+    report.shaky.length ? `${report.shaky.length} still learning` : '',
+    report.notInDeck.length ? `${report.notInDeck.length} not in your deck` : '',
+    report.notInLine.length ? `${report.notInLine.length} in no line` : '',
+  ].filter(Boolean).join(' · ') || 'You know them all' : '';
   const more = !cram.finishedAt && !over;
+  const practiceRow = anything && step.kind !== 'practice' && step.kind !== 'done' && !(step.kind === 'lesson' && step.practiceToo) && !(step.kind === 'start' && step.alsoPractice);
+  const lessonRow = step.kind !== 'lesson';
 
   return (
     // No native title: the large one is a single line and cut a long name short, so the name is a heading in the page.
@@ -114,7 +150,7 @@ export function CramPage(props: {
         <PageTitle>{cram.name}</PageTitle>
         <Text style={{ ...type.subhead, color: c.textSecondary }}>{[`${when}, ${fullDate(cram)}`, language ? LANGUAGES[language].name : undefined].filter(Boolean).join(' · ')}</Text>
         {cram.finishedAt ? null : <StageTrack stage={stageOf(step)} />}
-        {running && ids.length ? <CramReadinessCard readiness={cramReadiness(cram, ids, starting.unseen, clock)} /> : null}
+        {running && readiness.total ? <CramReadinessCard readiness={readiness} lines={byLine ? lineStandings : []} /> : null}
 
         <Box style={cram.finishedAt ? undefined : { borderColor: c.accent }}>
           {cram.finishedAt ? (
@@ -130,15 +166,26 @@ export function CramPage(props: {
           )}
         </Box>
         {capProblem ? <ErrorNote message={capProblem} /> : null}
+        {tagProblem ? <ErrorNote message={tagProblem} /> : null}
 
         <SectionTitle>Your plan</SectionTitle>
         <Group>
           <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label={`Talking points · ${talks.length}`} detail={talks.length ? talks.map((t) => t.title).join(', ') : 'None yet'} onPress={() => go('/cram-talks')} />
-          <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words and phrases · ${thingsToSay}`} detail={wordsDetail} onPress={() => go('/cram-list')} />
+          {report && !cram.finishedAt ? (
+            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words in your lines · ${report.shaky.length + report.known.length}`} detail={lineWordsDetail} onPress={() => go('/cram-list')} />
+          ) : (
+            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words and phrases · ${thingsToSay}`} detail={wordsDetail} onPress={() => go('/cram-list')} />
+          )}
           <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions to ask · ${questions.length}`} detail={`About ${language ? LANGUAGES[language].name : 'the language'}: grammar, or how to say something.`} onPress={() => go('/cram-questions')} />
           {more ? <NavRow icon={{ name: 'sparkles', color: c.accent }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
         </Group>
 
+        {cram.lessonNotes ? (
+          <>
+            <SectionTitle>Lesson notes</SectionTitle>
+            <Box><Text selectable style={{ ...type.body, color: c.text }}>{cram.lessonNotes}</Text></Box>
+          </>
+        ) : null}
         {cram.captured?.length ? (
           <>
             <SectionTitle>From the lesson</SectionTitle>
@@ -155,18 +202,31 @@ export function CramPage(props: {
           <>
             <SectionTitle>More ways to practice</SectionTitle>
             <Group>
-              {anything && step.kind !== 'practice' && step.kind !== 'done' && !(step.kind === 'lesson' && step.practiceToo) && !(step.kind === 'start' && step.alsoPractice) ? (
-                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H }, phrases.length)} detail="Words you miss come first. Practicing here doesn't change your cards." onPress={() => go('/cram-round')} />
+              {practiceRow ? (
+                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? "Lines you miss come first. Practicing here doesn't change your cards." : "Words you miss come first. Practicing here doesn't change your cards."} onPress={() => go('/cram-round')} />
               ) : null}
-              {step.kind !== 'listen' ? <CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} first={!anything || step.kind === 'practice' || step.kind === 'done' || (step.kind === 'lesson' && !!step.practiceToo) || (step.kind === 'start' && !!step.alsoPractice)} /> : null}
+              {lessonRow ? (
+                <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson mode" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
+              ) : null}
+              {/* Listen, Read a text and Rehearse fold into one row, opened in place so a lesson being made keeps its state. */}
               <NavRow
-                icon={{ name: 'book', color: c.teal }}
-                label="Read a text"
-                detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : !words.length ? "Needs words you've studied at least once." : 'A short text using some of these words.'}
-                disabled={!api || !language || !words.length}
-                onPress={() => { if (language) { haptic.tap(); props.onRead(language, words, { name: cramTextTopic(cram), about: cramTextAbout(cram) }); } }}
+                first={!practiceRow && !lessonRow}
+                icon={{ name: showOther ? 'chevron.up' : 'ellipsis.circle', color: c.accent }}
+                label={step.kind === 'listen' ? 'Read or rehearse' : step.kind === 'rehearse' ? 'Listen or read' : 'Listen, read or rehearse'}
+                detail={showOther ? undefined : 'Other ways to practice these.'}
+                onPress={() => { haptic.tap(); setShowOther(!showOther); }}
               />
-              {step.kind !== 'rehearse' ? (
+              {showOther && step.kind !== 'listen' ? <CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} /> : null}
+              {showOther ? (
+                <NavRow
+                  icon={{ name: 'book', color: c.teal }}
+                  label="Read a text"
+                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : !words.length ? "Needs words you've studied at least once." : 'A short text using some of these words.'}
+                  disabled={!api || !language || !words.length}
+                  onPress={() => { if (language) { haptic.tap(); props.onRead(language, words, { name: cramTextTopic(cram), about: cramTextAbout(cram) }); } }}
+                />
+              ) : null}
+              {showOther && step.kind !== 'rehearse' ? (
                 <NavRow
                   icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }}
                   label="Rehearse"
@@ -175,16 +235,13 @@ export function CramPage(props: {
                   onPress={() => { if (language) openRehearsal(router, repo, cram, notes, language, { now, dayStartsAtHour: H }); }}
                 />
               ) : null}
-              {step.kind !== 'lesson' ? (
-                <NavRow icon={{ name: 'calendar', color: c.accent }} label="Lesson mode" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
-              ) : null}
             </Group>
           </>
         ) : null}
 
         {problem ? <ErrorNote message={problem} /> : null}
         {running ? <Help>{`These words come up for review by ${reviewByDay(cram, now, H)}. After that, they go back to their usual schedule.`}</Help> : null}
-        {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. Words not checked off go into your next cram.`}</Help> : null}
+        {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. ${byLine ? 'Lines' : 'Words'} not checked off go into your next cram.`}</Help> : null}
       </ScrollView>
     </Screen>
   );
@@ -192,10 +249,8 @@ export function CramPage(props: {
 
 /** What a finished cram's card says. */
 function finishedText(cram: Cram, crams: Cram[]): string {
-  const used = cram.used?.length ?? 0;
-  const unused = cram.unused?.length ?? 0;
-  const total = used + unused;
+  const { text, left } = finishedCounts(cram);
   const to = cram.carriedTo ? crams.find((x) => x.id === cram.carriedTo)?.name : undefined;
-  const rest = !unused ? '' : to ? ` The ${unused === 1 ? 'other went' : `other ${unused} went`} into ${to}.` : ` Your next cram can take the ${unused === 1 ? 'other one' : `other ${unused}`}.`;
-  return `${used} of ${total} ${total === 1 ? 'word' : 'words'} used.${rest}`;
+  const rest = !left ? '' : to ? ` The ${left === 1 ? 'other went' : `other ${left} went`} into ${to}.` : ` Your next cram can take the ${left === 1 ? 'other one' : `other ${left}`}.`;
+  return `${text}${rest}`;
 }

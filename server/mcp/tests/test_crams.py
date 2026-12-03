@@ -140,3 +140,44 @@ async def test_a_full_cram_and_a_finished_one(client, cm):
     p = await call(client, "add_cram_phrases", cram="full", phrases=[LINE])
     assert p["added"] == [] and p["did_not_fit"] == [LINE["text"]]
     assert "is finished" in await call_error(client, "add_cram_questions", cram="done", questions=["Anything?"])
+
+
+def test_a_crams_lines_are_listed_and_checked_off_as_the_app_does():
+    c = cram("a", themes=[{"title": "Work", "says": [LINE], "expects": [{"question": {"text": "งานยุ่งไหม", "english": "Busy?"},
+                                                                          "answer": {"text": "ยุ่งนิดหน่อย", "english": "A little."}}],
+                           "questions": [{"text": "คุณล่ะ", "english": "And you?"}]}],
+             phrases=[{"text": "อร่อยมาก", "english": "Really tasty"}])
+    lines = crams.cram_lines(c)
+    # The ids are the app's (`lineRoundId`, `phraseRoundId`), so a mark made here is the one lesson mode reads.
+    assert [(l["kind"], l["id"]) for l in lines] == [("say", f"line:{LINE['text']}"), ("answer", "line:ยุ่งนิดหน่อย"), ("ask", "line:คุณล่ะ"), ("phrase", "phrase:อร่อยมาก")]
+    assert crams.find_line(lines, "a LITTLE.")["kind"] == "answer"
+    assert crams.find_line(lines, "nothing") is None
+    marked = c
+    for line in lines:
+        marked = crams.with_line_said(marked, line)
+    assert marked["saidLines"] == [f"line:{LINE['text']}", "line:ยุ่งนิดหน่อย"]
+    assert marked["themes"][0]["asked"] == ["คุณล่ะ"] and marked["usedPhrases"] == ["อร่อยมาก"]
+    assert all(crams.line_said(marked, l) for l in lines)
+    assert crams.with_line_said(marked, lines[0]) == marked
+
+
+async def test_takes_lesson_notes_during_the_call(client, cm):
+    talk = {"title": "Work", "says": [LINE, {"text": "ผมต้องเตรียมตัว", "english": "I need to get ready."}], "questions": []}
+    await seed(cm, cram("thai-lesson", themes=[talk], questions=[{"id": "q1", "text": "How do I say busy?"}], captured=["ตลาด"]))
+    out = await call(client, "take_lesson_notes", cram="thai-lesson", jotted=["กดดัน", "ตลาด"], lines_said=["I went to Chiang Mai.", "something else"],
+                     questions_asked=["how do i say busy?", "Unplanned?"], notes="Use เพิ่ง before the verb.")
+    assert out["jotted"] == ["กดดัน"] and out["already_jotted"] == ["ตลาด"]
+    assert out["lines_said"] == [LINE["text"]] and out["lines_not_found"] == ["something else"]
+    assert [l["english"] for l in out["the_cram_lines"]] == ["I went to Chiang Mai.", "I need to get ready."]
+    assert out["questions_asked"] == ["how do i say busy?"] and out["questions_not_found"] == ["Unplanned?"]
+    await call(client, "take_lesson_notes", cram="thai-lesson", notes="Tutor: กดดัน is pressure.")
+    full = await call(client, "get_cram", cram="thai-lesson")
+    assert full["jotted_in_lesson"] == ["ตลาด", "กดดัน"]
+    assert full["lines_said"] == [LINE["text"]]
+    assert full["questions_to_ask"] == [{"text": "How do I say busy?", "asked": True}]
+    assert full["lesson_notes"] == "Use เพิ่ง before the verb.\nTutor: กดดัน is pressure."
+    stored = (await cm.read(lambda col: col.get_config(crams.CRAMS_KEY, {})))["thai-lesson"]
+    assert stored["saidLines"] == [f"line:{crams.text_key(LINE['text'])}"]
+    assert "Give something" in await call_error(client, "take_lesson_notes", cram="thai-lesson")
+    await seed(cm, cram("done", finishedAt="2026-11-20T10:00:00.000Z"))
+    assert "is finished" in await call_error(client, "take_lesson_notes", cram="done", notes="x")

@@ -8,8 +8,10 @@ what the app would.
 
 A sync sends the whole config of whichever side changed last, so an addition here can be overwritten when the phone has
 changes of its own it hasn't synced: the tools say to open Franki and let it sync, which sends the phone's first.
-Practice, the lesson's check marks and finishing stay the app's (a cram left unfinished finishes by itself three study days
-after its day). Nothing here writes a card or grades one.
+During the lesson, take_lesson_notes keeps what the learner says from a laptop on the call: words jotted down, lines said and
+questions asked (the same check marks lesson mode makes) and notes in their own words. Practice and finishing stay the app's (a
+cram left unfinished finishes by itself three study days after its day, with what was checked off). Nothing here writes a card
+or grades one.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ MAX_EXPECTS = 4  # cram_themes.MAX_EXPECTS
 MAX_ASKS = 4  # cram_themes.MAX_ASKS
 MAX_PHRASES = 60  # MAX_PHRASES in src/core/cramPhrases.ts
 MAX_QUESTION = 300
+MAX_NOTES = 4000  # the most a cram's lesson notes hold
 SYNC_NOTE = ("Franki reads this at its next sync. If the phone has changes it hasn't synced, open Franki first and let it sync, "
              "or its sync can replace this.")
 
@@ -103,6 +106,70 @@ def free_title(title: str, taken: list[str]) -> str:
     while f"{title} {n}".lower() in used:
         n += 1
     return f"{title} {n}"
+
+
+def cram_lines(cram: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every line of a cram as Franki practices and checks them off (`cramLines` in src/core/cram.ts): each talking point's lines
+    to say, answers and questions to ask, then the phrases, each with its round id; a line with no text or English is left out, and
+    the same text twice is one line."""
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def add(kind: str, line: Any, talk: str | None, rid: str | None = None) -> None:
+        if not isinstance(line, dict):
+            return
+        text, english = str(line.get("text") or ""), str(line.get("english") or "")
+        lid = rid or f"line:{text_key(text)}"
+        if not text.strip() or not english.strip() or lid in seen:
+            return
+        seen.add(lid)
+        out.append({"id": lid, "kind": kind, "text": text, "english": english, "talk": talk})
+
+    for t in cram.get("themes") or []:
+        if not isinstance(t, dict):
+            continue
+        title = t.get("title")
+        says = t.get("says") or ([t["story"]] if t.get("story") else [])
+        for line in says:
+            add("say", line, title)
+        for e in t.get("expects") or []:
+            if isinstance(e, dict):
+                add("answer", e.get("answer"), title)
+        for q in t.get("questions") or []:
+            add("ask", q, title)
+    for p in cram.get("phrases") or []:
+        if isinstance(p, dict):
+            add("phrase", p, None, f"phrase:{text_key(str(p.get('text') or ''))}")
+    return out
+
+
+def line_said(cram: dict[str, Any], line: dict[str, Any]) -> bool:
+    """Whether a line was checked off as said (`lineSaid`): a question in its talk's `asked`, a phrase in `usedPhrases`, the rest in `saidLines`."""
+    if line["kind"] == "ask":
+        talk = next((t for t in cram.get("themes") or [] if isinstance(t, dict) and t.get("title") == line["talk"]), None)
+        return any(text_key(str(a)) == text_key(line["text"]) for a in (talk or {}).get("asked") or [])
+    if line["kind"] == "phrase":
+        return text_key(line["text"]) in (cram.get("usedPhrases") or [])
+    return line["id"] in (cram.get("saidLines") or [])
+
+
+def with_line_said(cram: dict[str, Any], line: dict[str, Any]) -> dict[str, Any]:
+    """The cram with a line checked off as said where Franki reads it (`withLineSaid`); one already checked off is left as it is."""
+    if line_said(cram, line):
+        return cram
+    if line["kind"] == "ask":
+        themes = [{**t, "asked": [*(t.get("asked") or []), line["text"]]} if isinstance(t, dict) and t.get("title") == line["talk"] else t
+                  for t in cram.get("themes") or []]
+        return {**cram, "themes": themes}
+    if line["kind"] == "phrase":
+        return {**cram, "usedPhrases": [*(cram.get("usedPhrases") or []), text_key(line["text"])]}
+    return {**cram, "saidLines": [*(cram.get("saidLines") or []), line["id"]]}
+
+
+def find_line(lines: list[dict[str, Any]], ref: str) -> dict[str, Any] | None:
+    """The line a reference names: its text in the language or its English, ignoring case and spacing."""
+    key = text_key(ref)
+    return next((l for l in lines if text_key(l["text"]) == key), None) or next((l for l in lines if text_key(l["english"]) == key), None)
 
 
 def line_problem(raw: Any, what: str) -> tuple[dict[str, str] | None, str | None]:
@@ -228,7 +295,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         """One cram in full, by its id or name: its words (the notes with its tag, entry and meaning), its talking points (each with what the
         learner will `say`, the questions the other person may ask with an answer ready, and the questions to ask them, those asked in the lesson
         marked), its questions to ask about the language, its phrases (a sentence frame's marked with the frame), cards being written for it, words
-        jotted down in the lesson, what the learner said they want to talk about (`said`) and practice so far."""
+        jotted down in the lesson, the lines checked off as said there (`lines_said`) and its notes (`lesson_notes`), what the learner said they
+        want to talk about (`said`) and practice so far."""
         def run(col: Collection) -> dict[str, Any]:
             c = find_cram(crams_of(_stored(col)), cram)
             words = word_lines(col, c)
@@ -243,6 +311,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 "questions_to_ask": [{"text": q.get("text"), "asked": bool(q.get("asked"))} for q in c.get("questions") or [] if isinstance(q, dict)],
                 "phrases": c.get("phrases") or [], "being_written": pending_requests(c, [w["entry"] for w in words]),
                 "jotted_in_lesson": c.get("captured") or [], "said": c.get("facts") or "",
+                "lines_said": [l["text"] for l in cram_lines(c) if line_said(c, l)], "lesson_notes": c.get("lessonNotes") or "",
                 "practice_rounds": len(c.get("rounds") or []), "register": c.get("register"),
             }
         return await cm.read(run)
@@ -267,8 +336,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         other person's likely questions each with an answer ready ({question: {text, english}, answer: {text, english}}, at most 4), and `you_ask`:
         questions the learner asks the other person about their own life or views ({text, english}, at most 4). Write the lines in the
         language's own script, the way a person talks, from words the learner knows (get_cram lists the cram's; check_words checks others),
-        each answer must answer its question ("how was it?" gets how it was, not a restatement like "I just met them"), and never invent facts about their life: ask them first. A title the cram already has gets a number. Its words aren't tagged here:
-        add the cram's tag to the notes it uses with manage_tags. Nothing is saved if a line is wrong; the error says what to fix."""
+        each answer must answer its question ("how was it?" gets how it was, not a restatement like "I just met them"), and never invent facts about their life: ask them first. A title the cram already has gets a number. Franki practices a cram
+        with talking points by its lines, and tags the words its lines use that aren't known yet when the cram is opened. Nothing is saved if a line is wrong; the error says what to fix."""
         talk, problems = talking_point(title, say or [], they_may_ask or [], you_ask or [])
         if problems or not talk:
             raise ToolError("Nothing was saved. " + " ".join(problems))
@@ -277,6 +346,76 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             themes = [t for t in c.get("themes") or [] if isinstance(t, dict)]
             kept = {**talk, "title": free_title(talk["title"], [str(t.get("title", "")) for t in themes])}
             return {**c, "themes": [*themes, kept]}, {"talking_point": kept}
+
+        return await cm.write(add(cram, change))
+
+    @server.tool(annotations=WRITE)
+    async def take_lesson_notes(cram: str, jotted: list[str] | None = None, lines_said: list[str] | None = None,
+                                questions_asked: list[str] | None = None, notes: str | None = None) -> dict[str, Any]:
+        """Keeps notes on a cram's lesson (by its id or name) while it happens or just after, for a learner taking notes on a laptop during
+        the call; call it as often as they like, with whatever they mention. `jotted`: words or phrases that came up, as written (in the
+        language, or English for one to look up), which Franki offers to make cards from. `lines_said`: lines of the cram they got to say,
+        by their text or their English (get_cram lists them: say, they_may_ask's answers, you_ask, phrases); a question they asked from
+        you_ask counts too. `questions_asked`: the cram's questions about the language (questions_to_ask) that got asked, by their text.
+        `notes`: anything else in their words (a correction, what the tutor explained), added after the notes already there. These are the
+        check marks Franki's lesson mode makes, and Finish there (or finishing by itself) reads them: lines not said go into the next cram.
+        A line or question it can't find is listed, with nothing else left unsaved. While notes are taken here, don't check things off in
+        Franki's lesson mode too: a sync keeps whichever side changed last. A finished cram is refused."""
+        jots = [_plain(j) for j in jotted or [] if _plain(j)]
+        refs = [_plain(r) for r in lines_said or [] if _plain(r)]
+        asked = [_plain(q) for q in questions_asked or [] if _plain(q)]
+        note = (notes or "").strip()
+        if not jots and not refs and not asked and not note:
+            raise ToolError("Give something to keep: jotted, lines_said, questions_asked or notes.")
+        if any(len(j) > MAX_CHARS for j in jots):
+            raise ToolError(f"Nothing was saved. Keep each jotted word or phrase under {MAX_CHARS} characters, and put longer notes in notes.")
+
+        def change(c: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+            out: dict[str, Any] = {}
+            have = [str(x) for x in c.get("captured") or []]
+            keys = {text_key(x) for x in have}
+            added = []
+            for j in jots:
+                if text_key(j) not in keys:
+                    keys.add(text_key(j))
+                    added.append(j)
+            c = {**c, "captured": [*have, *added]} if added else c
+            if jots:
+                out["jotted"] = added
+                out["already_jotted"] = [j for j in jots if j not in added]
+            lines = cram_lines(c)
+            marked, missing = [], []
+            for ref in refs:
+                line = find_line(lines, ref)
+                if line:
+                    c = with_line_said(c, line)
+                    marked.append(line["text"])
+                else:
+                    missing.append(ref)
+            if refs:
+                out["lines_said"] = marked
+                if missing:
+                    out["lines_not_found"] = missing
+                    out["the_cram_lines"] = [{"text": l["text"], "english": l["english"]} for l in lines]
+            if asked:
+                qs = [dict(q) for q in c.get("questions") or [] if isinstance(q, dict)]
+                found, not_found = [], []
+                for ref in asked:
+                    q = next((q for q in qs if text_key(str(q.get("text", ""))) == text_key(ref)), None)
+                    (found if q else not_found).append(ref)
+                    if q:
+                        q["asked"] = True
+                c = {**c, "questions": qs} if found else c
+                out["questions_asked"] = found
+                if not_found:
+                    out["questions_not_found"] = not_found
+            if note:
+                kept = "\n".join(x for x in (str(c.get("lessonNotes") or "").strip(), note) if x)
+                if len(kept) > MAX_NOTES:
+                    raise ToolError(f"Nothing was saved. A cram's lesson notes hold {MAX_NOTES} characters; these would be {len(kept)}.")
+                c = {**c, "lessonNotes": kept}
+                out["lesson_notes"] = kept
+            return c, out
 
         return await cm.write(add(cram, change))
 

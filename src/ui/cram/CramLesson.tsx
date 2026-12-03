@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
-import { cramLanguageOf, cramNotes, meaningOf, talkSummary, withCapture, withoutCapture, withQuestionAsked, withTalkAsked, type Cram, type CramTalk } from '../../core/cram';
+import { cramLanguageOf, cramNotes, hasTalkLines, lineRoundId, lineSaid, linesSaid, meaningOf, talkSummary, withCapture, withLineSaid, withoutCapture, withQuestionAsked, type Cram, type CramTalk, type LineKind, type PracticeLine } from '../../core/cram';
 import { Stack } from 'expo-router';
 import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
@@ -27,12 +27,13 @@ import { withThaiLineHeight } from '../../core/script';
 /**
  * Lesson mode, during the day itself (a lesson, a trip, a talk with a friend), on one screen: the talking
  * points first (one open at a time, the first to begin with), each with what you'll say, the questions
- * the other person may ask with your answer, and the questions you ask to check off as they're asked; then the
- * questions about the language, checked off too; then the phrases, checked off as they're used; then
- * the words as big tiles, tapped when used (a
- * long press plays one). A field in the footer, always a tap away, jots down a word you heard,
- * kept on the cram to make cards from afterwards. Every tap is kept as it's made, so the screen can be
- * left and come back to. Finish ends the cram: the words not used go into the next cram.
+ * the other person may ask with your answer, and the questions you ask, each line checked off as it's said
+ * (`withLineSaid`, the marks the MCP's take_lesson_notes makes too); then the questions about the language,
+ * checked off too; then the phrases, checked off as they're used. A cram with no talking points has its
+ * words as big tiles instead, tapped when used (a long press plays one). A field in the footer, always a
+ * tap away, jots down a word you heard, kept on the cram to make cards from afterwards, and notes taken
+ * through the MCP are shown at the end. Every tap is kept as it's made, so the screen can be left and come
+ * back to. Finish ends the cram: the lines not said (or the words not used) go into the next cram.
  */
 export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; onDone: () => void }) {
   const c = useTheme();
@@ -104,8 +105,12 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
       setBusy(false);
     }
   };
-  const count = notes.filter((n) => used.has(n.id)).length;
-  const rest = notes.length - count;
+  // A cram with talking points is checked off by line, and its lines not said go into the next cram; one without, by word.
+  const byLine = hasTalkLines(cram);
+  const lineCount = linesSaid(cram);
+  const count = byLine ? lineCount.said : notes.filter((n) => used.has(n.id)).length;
+  const total = byLine ? lineCount.total : notes.length;
+  const rest = total - count;
   const asked = questions.filter((q) => q.asked).length;
   return (
     <Screen
@@ -128,7 +133,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
           />
           <Button label="Finish" onPress={finish} busy={busy} />
           <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>
-            {`${count} of ${notes.length} used.${rest ? ` ${rest === 1 ? '1 goes' : `${rest} go`} into your next cram.` : ''}`}
+            {`${count} of ${total} ${byLine ? 'said' : 'used'}.${rest ? ` ${rest === 1 ? '1 goes' : `${rest} go`} into your next cram.` : ''}`}
           </Text>
         </>
       )}
@@ -139,10 +144,11 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
           <LessonTalk
             key={talk.title}
             repo={repo}
+            cram={cram}
             talk={talk}
             open={opened === talk.title}
             onToggle={() => { haptic.select(); setOpenTalk(opened === talk.title ? null : talk.title); }}
-            onAsked={(text, on) => { haptic.select(); keep((now) => withTalkAsked(now, talk.title, text, on), "Couldn't save that check mark."); }}
+            onSaid={(line, on) => { haptic.select(); keep((now) => withLineSaid(now, line, on), "Couldn't save that check mark."); }}
             language={language}
             size={size}
             say={say}
@@ -181,8 +187,8 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
           </>
         ) : null}
 
-        <SectionTitle>{`Words · ${count} of ${notes.length} used`}</SectionTitle>
-        {notes.length ? (
+        {byLine ? null : <SectionTitle>{`Words · ${count} of ${notes.length} used`}</SectionTitle>}
+        {byLine ? null : notes.length ? (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {notes.map((note) => {
@@ -217,6 +223,12 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
           </>
         ) : <Help>This cram has no words yet.</Help>}
 
+        {cram.lessonNotes ? (
+          <>
+            <SectionTitle>Lesson notes</SectionTitle>
+            <Card><Text selectable style={{ ...type.body, color: c.text }}>{cram.lessonNotes}</Text></Card>
+          </>
+        ) : null}
         {captured.length ? <SectionTitle>New from the lesson</SectionTitle> : null}
         {captured.length ? (
           <Card>
@@ -233,13 +245,17 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   );
 }
 
-/** A talking point in lesson mode: folded to its title and what it holds, or open to what you'll say, the other person's questions with your answers, and yours to ask (checked off as asked). */
-function LessonTalk({ repo, talk, open, onToggle, onAsked, language, size, say, overline }: {
+/**
+ * A talking point in lesson mode: folded to its title and what it holds, or open to what you'll say, the other
+ * person's questions with your answers, and yours to ask, each line checked off as said (`withLineSaid`).
+ */
+function LessonTalk({ repo, cram, talk, open, onToggle, onSaid, language, size, say, overline }: {
   repo: Repo;
+  cram: Cram;
   talk: CramTalk;
   open: boolean;
   onToggle: () => void;
-  onAsked: (text: string, asked: boolean) => void;
+  onSaid: (line: PracticeLine, said: boolean) => void;
   language: ReturnType<typeof cramLanguageOf>;
   size: ReturnType<typeof useTalkSize>[0];
   say: (text: string) => void;
@@ -248,7 +264,15 @@ function LessonTalk({ repo, talk, open, onToggle, onAsked, language, size, say, 
   const c = useTheme();
   const unknown = talk.unknown ?? [];
   const glossFor = useTalkGlosses(useCardGlossing(repo), language, talk);
-  const asked = new Set(talk.asked ?? []);
+  const lineOf = (kind: LineKind, text: string, english: string): PracticeLine => ({ id: lineRoundId(text), kind, text, english, talk: talk.title });
+  const check = (line: PracticeLine, label: string) => {
+    const on = lineSaid(cram, line);
+    return (
+      <Tappable onPress={() => onSaid(line, !on)} hitSlop={space.s} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${label}: ${line.text}`} style={{ paddingTop: space.xs + 2 }}>
+        <Icon name={on ? 'checkmark.circle.fill' : 'circle'} size={22} color={on ? c.countDue : c.textTertiary} />
+      </Tappable>
+    );
+  };
   return (
     <Card style={{ gap: space.s }}>
       <Tappable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={talk.title} style={{ gap: space.xs, minHeight: 44, justifyContent: 'center' }}>
@@ -258,26 +282,37 @@ function LessonTalk({ repo, talk, open, onToggle, onAsked, language, size, say, 
       {open ? (
         <>
           {talk.says?.length ? <Text style={overline}>WHAT YOU'LL SAY</Text> : null}
-          {talk.says?.map((l) => <TalkLine key={l.text} text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(l.text, l.english)} />)}
+          {talk.says?.map((l) => {
+            const line = lineOf('say', l.text, l.english);
+            return (
+              <View key={l.text} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
+                {check(line, 'Said')}
+                <View style={{ flex: 1 }}>
+                  <TalkLine text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(l.text, l.english)} muted={lineSaid(cram, line)} />
+                </View>
+              </View>
+            );
+          })}
           {talk.expects?.length ? <Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text> : null}
           {talk.expects?.map((e) => (
             <View key={e.question.text}>
               <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.question.text, e.question.english)} />
-              <View style={{ borderLeftWidth: 3, borderLeftColor: c.accentFill, paddingLeft: space.s + 2, marginTop: 2 }}>
-                <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.answer.text, e.answer.english)} scale={0.9} />
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s, marginTop: 2 }}>
+                {check(lineOf('answer', e.answer.text, e.answer.english), 'Answered')}
+                <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: c.accentFill, paddingLeft: space.s + 2 }}>
+                  <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.answer.text, e.answer.english)} scale={0.9} muted={lineSaid(cram, lineOf('answer', e.answer.text, e.answer.english))} />
+                </View>
               </View>
             </View>
           ))}
           {talk.questions.length ? <Text style={{ ...overline, paddingTop: space.xs }}>YOU COULD ASK THEM</Text> : null}
           {talk.questions.map((q) => {
-            const on = asked.has(q.text);
+            const line = lineOf('ask', q.text, q.english);
             return (
               <View key={q.text} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-                <Tappable onPress={() => onAsked(q.text, !on)} hitSlop={space.s} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Asked: ${q.text}`} style={{ paddingTop: space.xs + 2 }}>
-                  <Icon name={on ? 'checkmark.circle.fill' : 'circle'} size={22} color={on ? c.countDue : c.textTertiary} />
-                </Tappable>
+                {check(line, 'Asked')}
                 <View style={{ flex: 1 }}>
-                  <TalkLine text={q.text} english={q.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(q.text, q.english)} muted={on} />
+                  <TalkLine text={q.text} english={q.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(q.text, q.english)} muted={lineSaid(cram, line)} />
                 </View>
               </View>
             );

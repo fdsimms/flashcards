@@ -4,8 +4,9 @@ import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { typeItAnswers } from '../../core/activeRecall';
 import { isOmnilanguage, renderCard } from '../../core/cards';
-import { cramLanguageOf, cramNotes, lastMissed, practiceWords, withRound } from '../../core/cram';
-import { isPhraseRoundId, phraseOfRoundId, phraseRoundId } from '../../core/cramPhrases';
+import { cramLanguageOf, cramNotes, isLineRoundId, lastMissed, lineOfRoundId, practiceWords, withRound, type PracticeLine } from '../../core/cram';
+import { cardsByNote, lineWordIndex, standingOf, wordsOfLine } from '../../core/cramLines';
+import { isPhraseRoundId } from '../../core/cramPhrases';
 import { answerWord, currentWord, isRoundDone, roundRecord, startRound, wordsLeft, type RoundState } from '../../core/cramRound';
 import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
@@ -30,15 +31,30 @@ import { useCardGlossing } from '../useCardGlossing';
 import { useCardGlosses } from '../useCardGlosses';
 import { useWordAudio } from '../useWordAudio';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { LineWordRow } from './LineWords';
 
-const phrasesInRound = (ids: string[]) => ids.some(isPhraseRoundId);
-const onlyPhrases = (ids: string[]) => ids.every(isPhraseRoundId);
+/** Whether a round id is a line's (a talking point's, or a phrase's), not a note's. */
+const isLineId = (id: string) => isLineRoundId(id) || isPhraseRoundId(id);
+
+/** What a round's items are called: "3 words", "1 line", "2 phrases", "4 words and phrases". */
+function itemsText(ids: string[], lines: (PracticeLine | undefined)[]): string {
+  const n = ids.length;
+  const words = ids.filter((id) => !isLineId(id)).length;
+  const phrasesOnly = lines.every((l) => !l || l.kind === 'phrase');
+  const noun = !words ? (phrasesOnly ? 'phrase' : 'line') : words === n ? 'word' : phrasesOnly ? 'words and phrases' : 'words and lines';
+  if (noun.includes(' ')) return `${n} ${noun}`;
+  return n === 1 ? `1 ${noun}` : `${n} ${noun}s`;
+}
 
 /**
- * Practicing a cram (src/core/cramRound.ts), any time: the words not solid yet (every word once all
- * are, `practiceWords`) and every phrase (English asked, the phrase said, then shown: `phraseRoundId`), each word's meaning asked and the word answered, typed or spoken where the
- * card is a word (Omnilanguage), then shown; Missed it brings it back a few words later, Got it takes
- * it out. Practice, never a rating: nothing here answers a card or changes its schedule
+ * Practicing a cram (src/core/cramRound.ts), any time, what isn't ready yet (`practiceWords`). A cram
+ * with talking points goes by its lines (`cramLines`): a line to say, a question to ask or a phrase has
+ * its English shown and the line said or typed, then shown beside what was said (`compareTypedAnswer`);
+ * an answer has the other person's question played in the language and the learner's own answer
+ * given, then the one prepared shown, with no comparison, since any answer that fits is right. Either
+ * way the line's words not known yet are listed under it (`wordsOfLine`). A cram without talking points
+ * goes by its words (each word's meaning asked and the word answered, typed or spoken where the card is
+ * a word, Omnilanguage) and its phrases. Missed it brings an item back a few later, Got it takes it out. Practice, never a rating: nothing here answers a card or changes its schedule
  * (tests/core/cramRound.test.ts), and the pass is kept in the cram only once every word is got.
  * Leaving before that asks first.
  */
@@ -73,17 +89,25 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   // The round is made once, from the words as they are when it opens.
   useEffect(() => {
     if (round || !cram || !collection.loaded) return;
-    // The notes not solid yet, then every phrase (a phrase has no solid state, so each round goes through them all).
-    setRound(startRound([...practiceWords(cram, cramNotes(cram, collection.notes).map((n) => n.id), clock), ...(cram.phrases ?? []).map(phraseRoundId)], lastMissed(cram)));
+    setRound(startRound(practiceWords(cram, cramNotes(cram, collection.notes).map((n) => n.id), clock), lastMissed(cram)));
   }, [cram, collection.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const byId = useMemo(() => new Map(collection.notes.map((n) => [n.id, n])), [collection.notes]);
   const wanted = useMemo(() => wantedLines(collection.notes), [collection.notes]);
   const noteId = round ? currentWord(round) : undefined;
-  const phrase = noteId && cram && isPhraseRoundId(noteId) ? phraseOfRoundId(cram, noteId) : undefined;
-  const onPhrase = !!noteId && isPhraseRoundId(noteId);
-  const note = noteId && !onPhrase ? byId.get(noteId) : undefined;
+  const onLine = !!noteId && isLineId(noteId);
+  const line = noteId && cram && onLine ? lineOfRoundId(cram, noteId) : undefined;
+  const note = noteId && !onLine ? byId.get(noteId) : undefined;
   const cramLanguage = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
+  const lineSpeech = cramLanguage ? LANGUAGES[cramLanguage].speech : undefined;
+  // The words of the line showing that aren't known yet, listed under it once it's shown.
+  const wordIndex = useMemo(() => (cramLanguage ? lineWordIndex(collection.notes, cramLanguage) : []), [collection.notes, cramLanguage]);
+  const noteCards = useMemo(() => cardsByNote(collection.cards), [collection.cards]);
+  const lineWords = useMemo(
+    () => (line ? wordsOfLine(line.text, wordIndex).map((n) => standingOf(n, noteCards.get(n.id) ?? [])).filter((w) => w.standing !== 'known') : []),
+    [line, wordIndex, noteCards],
+  );
+  const [questionEnglish, setQuestionEnglish] = useState(false);
   const omni = !!note && isOmnilanguage(note);
   // Meaning asked, word answered: the note's reverse card, whether or not it has one.
   const reverse = { kind: 'reverse' } as Card;
@@ -92,21 +116,23 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const glossFor = useCardGlosses(glossing, roundCards, byId);
   const rendered = note && omni ? renderCard(note, 'reverse', wanted.get(note.id)) : undefined;
   const plain = note && !omni ? missedCardText(note, noteTypes.get(note.model), 't0') : undefined;
-  const answers = note && omni ? typeItAnswers(note, reverse) : [];
+  const answers = line ? [line.text] : note && omni ? typeItAnswers(note, reverse) : [];
   const language = note ? readerLanguageOf(note) : undefined;
+  const speechLang = line ? lineSpeech : rendered?.speechLang;
+  const typeable = omni || (!!line && !!lineSpeech);
 
-  const spoken = useSpokenAnswer(rendered?.speechLang, {
+  const spoken = useSpokenAnswer(speechLang, {
     expected: answers,
     onBeforeListen: () => Keyboard.dismiss(),
     onHeard: (text) => { setSpokenIn(true); setTyped(text); },
   });
-  useEffect(() => { spoken.cancel(); setTyped(''); setSpokenIn(false); setRevealed(false); }, [noteId, turn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { spoken.cancel(); setTyped(''); setSpokenIn(false); setRevealed(false); setQuestionEnglish(false); }, [noteId, turn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A cram with no words has no round to do, and none is kept.
   const empty = !!round && round.noteIds.length === 0;
   const done = !!round && !empty && isRoundDone(round);
   usePreventRemove(!!round && !done && answered.current > 0, ({ repeat }) => {
-    Alert.alert('Stop practicing?', 'Your answers count only once every word is done.', [
+    Alert.alert('Stop practicing?', 'Your answers count only once you get through all of them.', [
       { text: 'Keep going', style: 'cancel' },
       { text: 'Stop', style: 'destructive', onPress: repeat },
     ]);
@@ -129,7 +155,12 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     spoken.cancel();
     setRevealed(true);
     if (note && language) playWord(headword(note), language).catch(() => undefined);
-    if (phrase && cramLanguage) phone.sayLine(phrase.text, LANGUAGES[cramLanguage].speech, false);
+    if (line && lineSpeech) phone.sayLine(line.text, lineSpeech, false);
+  };
+  const playQuestion = () => {
+    if (!line?.question || !lineSpeech) return;
+    haptic.tap();
+    phone.sayLine(line.question.text, lineSpeech, false);
   };
   const mark = (got: boolean) => {
     if (!round) return;
@@ -144,7 +175,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     return (
       <Screen title="Practice" largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
-          <Help>{`"${cram.name}" has no words or phrases yet. Add some from its page, then practice them.`}</Help>
+          <Help>{`"${cram.name}" has nothing to practice yet. Add a talking point or some words from its page, then practice them.`}</Help>
         </ScrollView>
       </Screen>
     );
@@ -153,11 +184,11 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
 
   if (done) {
     const missedNotes = round.missed.map((id) => byId.get(id)).filter((x): x is Note => !!x);
-    const missedPhrases = round.missed.flatMap((id) => phraseOfRoundId(cram, id) ?? []);
-    const missedCount = missedNotes.length + missedPhrases.length;
-    const noun = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
-    const missedWhat = [missedNotes.length ? noun(missedNotes.length, 'word', 'words') : '', missedPhrases.length ? noun(missedPhrases.length, 'phrase', 'phrases') : ''].filter(Boolean).join(' and ');
-    const gotAll = round.noteIds.length === 1 ? 'You got it the first time.' : `You got all ${phrasesInRound(round.noteIds) ? `${total} ${onlyPhrases(round.noteIds) ? 'phrases' : 'words and phrases'}` : `${total} words`} the first time.`;
+    const missedLines = round.missed.filter(isLineId).flatMap((id) => lineOfRoundId(cram, id) ?? []);
+    const missedCount = missedNotes.length + missedLines.length;
+    const missedIds = [...missedNotes.map((n) => n.id), ...missedLines.map((l) => l.id)];
+    const missedWhat = itemsText(missedIds, missedLines);
+    const gotAll = round.noteIds.length === 1 ? 'You got it the first time.' : `You got all ${itemsText(round.noteIds, round.noteIds.filter(isLineId).map((id) => lineOfRoundId(cram, id)))} the first time.`;
     return (
       <Screen title="Practice" largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
@@ -167,7 +198,13 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
               ? `You missed ${missedWhat} the first time. Practice again any time and ${missedCount === 1 ? "it'll" : "they'll"} come first.`
               : gotAll}
           </Help>
-          {missedCount ? <Help>{[...missedNotes.map(headword), ...missedPhrases.map((p) => p.text)].join(', ')}</Help> : null}
+          {missedNotes.length ? <Help>{missedNotes.map(headword).join(', ')}</Help> : null}
+          {missedLines.map((l) => (
+            <View key={l.id}>
+              <Text style={{ ...withThaiLineHeight(type.body, l.text), color: c.text }}>{l.text}</Text>
+              <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text>
+            </View>
+          ))}
           {problem ? (
             <ErrorNote message={problem} onRetry={() => { setProblem(undefined); setSaved(false); }} />
           ) : null}
@@ -176,7 +213,8 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     );
   }
 
-  const comparison = revealed && typed.trim() && answers.length ? compareTypedAnswer(answers, typed, rendered?.speechLang) : undefined;
+  // An answer to their question can be any that fits, so it's shown beside the prepared one, not compared with it.
+  const comparison = revealed && typed.trim() && answers.length && line?.kind !== 'answer' ? compareTypedAnswer(answers, typed, speechLang) : undefined;
   return (
     <Screen
       title="Practice"
@@ -188,29 +226,51 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         </View>
       ) : (
         <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-          {omni ? <SpeakButton spoken={spoken} /> : null}
+          {typeable ? <SpeakButton spoken={spoken} /> : null}
           <Button label={typed.trim() ? 'Check' : 'Show answer'} style={{ flex: 1 }} onPress={reveal} />
         </View>
       )}
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m, flexGrow: 1 }} keyboardDismissMode="interactive" {...scrollProps}>
-        <ProgressBar value={(total - wordsLeft(round)) / Math.max(1, total)} label={phrasesInRound(round.noteIds) ? "Words and phrases you've gotten so far" : "Words you've gotten so far"} />
+        <ProgressBar value={(total - wordsLeft(round)) / Math.max(1, total)} label={round.noteIds.some(isLineId) ? "Lines you've gotten so far" : "Words you've gotten so far"} />
         <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'right' }}>{`${wordsLeft(round)} left`}</Text>
-        {onPhrase ? (
-          phrase ? (
+        {onLine ? (
+          line ? (
             <Box style={{ gap: space.m }}>
-              <Text style={{ ...type.overline, color: c.textSecondary }}>{cramLanguage ? `Say it in ${languageName(cramLanguage)}` : 'Say it'}</Text>
-              <Text style={{ ...type.title, color: c.text }}>{phrase.english}</Text>
+              <Text style={{ ...type.overline, color: c.textSecondary }}>{lineOverline(line.kind, cramLanguage ? languageName(cramLanguage) : undefined)}</Text>
+              {line.kind === 'answer' && line.question ? (
+                <>
+                  <Text style={{ ...withThaiLineHeight(type.title, line.question.text), color: c.text }}>{line.question.text}</Text>
+                  <View style={{ flexDirection: 'row', gap: space.s }}>
+                    {lineSpeech ? <Button variant="secondary" label="Play the question" style={{ flex: 1 }} onPress={playQuestion} /> : null}
+                    {questionEnglish || revealed ? null : <Button variant="secondary" label="Show the English" style={{ flex: 1 }} onPress={() => setQuestionEnglish(true)} />}
+                  </View>
+                  {questionEnglish || revealed ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.question.english}</Text> : null}
+                </>
+              ) : (
+                <Text style={{ ...type.title, color: c.text }}>{line.english}</Text>
+              )}
+              {line.talk ? <Help>{line.talk}</Help> : null}
               {revealed ? (
                 <>
                   <View style={{ height: 1, backgroundColor: c.border }} />
-                  <Text style={{ ...withThaiLineHeight(type.title, phrase.text), color: c.text }}>{phrase.text}</Text>
-                  {phrase.reading ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{phrase.reading}</Text> : null}
+                  {line.kind === 'answer' ? <Text style={{ ...type.overline, color: c.textSecondary }}>Your answer, ready</Text> : null}
+                  <Text style={{ ...withThaiLineHeight(type.title, line.text), color: c.text }}>{line.text}</Text>
+                  {line.reading ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.reading}</Text> : null}
+                  {line.kind === 'answer' ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.english}</Text> : null}
+                  {line.kind === 'answer' && typed.trim() ? <Help>{`${spokenIn ? 'You said' : 'Yours'}: ${typed.trim()}`}</Help> : null}
                 </>
+              ) : null}
+              {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+              {revealed && lineWords.length ? (
+                <View style={{ gap: space.s }}>
+                  <Text style={{ ...type.overline, color: c.textSecondary }}>Words to watch</Text>
+                  {lineWords.map((w) => <LineWordRow key={w.note.id} word={w} />)}
+                </View>
               ) : null}
             </Box>
           ) : (
-            <Help>This phrase isn't in the cram anymore.</Help>
+            <Help>This line isn't in the cram anymore.</Help>
           )
         ) : !note ? (
           <Help>This word isn't in your decks anymore.</Help>
@@ -236,13 +296,21 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
             {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
           </Box>
         )}
-        {!revealed && omni ? (
+        {!revealed && typeable ? (
           <>
-            <Field label="Type it (or say it)" value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} autoCapitalize="none" autoCorrect={false} keyboardLanguage={rendered?.speechLang} placeholder="Type the word" />
-            {language ? <ListeningNote spoken={spoken} language={languageName(language)} /> : null}
+            <Field label="Type it (or say it)" value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speechLang} placeholder={line ? (line.kind === 'answer' ? 'Type your answer' : 'Type the line') : 'Type the word'} />
+            {language ?? cramLanguage ? <ListeningNote spoken={spoken} language={languageName((language ?? cramLanguage)!)} /> : null}
           </>
         ) : null}
       </ScrollView>
     </Screen>
   );
+}
+
+/** What a line asks for, over its prompt. */
+function lineOverline(kind: PracticeLine['kind'], language: string | undefined): string {
+  const inLanguage = language ? ` in ${language}` : '';
+  if (kind === 'answer') return 'They may ask';
+  if (kind === 'ask') return `Ask them${inLanguage}`;
+  return `Say it${inLanguage}`;
 }

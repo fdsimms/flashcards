@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { failureText } from '../../core/failure';
-import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../../core/cram';
+import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, dayName, finishedCounts, hasTalkLines, isAwaitingFinish, isRunning, type Cram } from '../../core/cram';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { canListen } from './CramListen';
@@ -50,7 +50,7 @@ export function CramList({ repo }: { repo: NoteStore }) {
   const open = (cram: Cram) => { if (openRow === cram.id) { setOpenRow(null); return; } haptic.tap(); router.push({ pathname: '/cram', params: { id: cram.id } }); };
   // What's next, as the cram's page and its Today card say it (`cramNextStep`).
   const detail = (cram: Cram) => {
-    if (isAwaitingFinish(cram, now, H)) return 'Over. Check off the words you used.';
+    if (isAwaitingFinish(cram, now, H)) return hasTalkLines(cram) ? 'Over. Check off the lines you said.' : 'Over. Check off the words you used.';
     if (!isRunning(cram, now, H) || !collection.loaded) return dayName(cram, now, H);
     const notes = cramNotes(cram, collection.notes);
     const language = cramLanguageOf(cram, collection.notes);
@@ -91,7 +91,7 @@ export function CramList({ repo }: { repo: NoteStore }) {
                   <NavRow
                     first={i === 0}
                     label={cram.name}
-                    detail={`${dayName(cram, now, H)}. ${cram.used?.length ?? 0} of ${(cram.used?.length ?? 0) + (cram.unused?.length ?? 0)} words used.`}
+                    detail={`${dayName(cram, now, H)}. ${finishedCounts(cram).text}`}
                     onPress={() => open(cram)}
                   />
                 </CramSwipe>
