@@ -18,7 +18,7 @@ import { nextInOrder, playOrder, stepLength, upNextOrder, type LengthStep } from
 import { shelfCards } from '../../reader/downloads';
 import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
 import { answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
-import { phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
+import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
 import { choicesView, holdsPlayAll } from '../../reader/choices';
 import { buildCheck, loggedScore, type CheckPicks, type CheckQuestion } from '../../reader/check';
 import { tapMode } from '../../reader/guess';
@@ -187,6 +187,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const [tapped, setTapped] = useState<Tapped | null>(null);
   // A phrase being selected (its last word not reached yet) or selected, explained beside it; it can run over several lines.
   const [phrase, setPhrase] = useState<PhrasePick | null>(null);
+  // The phrase popup opens with its question field ready: set by a gloss's Ask Claude, cleared whenever the phrase goes away.
+  const [askOnOpen, setAskOnOpen] = useState(false);
+  useEffect(() => { if (!phrase) setAskOnOpen(false); }, [phrase]);
   // Grammar points marked from the popover while reading, by id (ReadGrammarNote).
   const [grammarChosen, setGrammarChosen] = useState<Record<string, GrammarChoice>>({});
   const chooseGrammar = (id: string, state: GrammarChoice) => setGrammarChosen((prev) => ({ ...prev, [id]: state }));
@@ -1074,6 +1077,13 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         grammarChosen={grammarChosen}
         onGrammarChosen={chooseGrammar}
         flagged={tapped && session ? isFlagged(session, tapped.word.text) : false}
+        // The phrase popup on this one word: its explanation in this line, with the question field open. The popover is a modal, so it closes first.
+        onAsk={text && tapped && !problem && !listenOnly && locate(text.lines, tapped.word) ? () => {
+          const at = locate(text.lines, tapped.word);
+          setTapped(null);
+          if (at) setPhrase({ start: at, end: at });
+          setAskOnOpen(true);
+        } : null}
         onToggleFlag={review ? null : () => { if (tapped) setSession((s) => (s ? toggleFlag(s, tapped.word.text) : s)); }}
         onReveal={() => { if (tapped) setSession((s) => (s ? lookUp(s, tapped.word.text) : s)); }}
         onQuizAnswer={(right, picked) => { if (tapped?.guess?.quiz) { const answer = { quiz: tapped.guess.quiz, picked }; setSession((s) => (s ? answerQuiz(s, tapped.word.text, right, answer) : s)); } }}
@@ -1115,6 +1125,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           // Only into the deck of the language being read.
           mining={mining?.language === text.language ? mining : undefined}
           dock={wordPanel ? SIDE_PANEL_WIDTH : 0}
+          askFirst={askOnOpen}
           onClose={() => setPhrase(null)}
         />
       ) : null}
