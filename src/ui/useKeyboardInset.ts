@@ -7,12 +7,14 @@ import { Keyboard, LayoutAnimation, Platform } from 'react-native';
  * without that the padding lands in one frame while the keyboard is still sliding, and the
  * card shrinks and its content re-centers in a visible jump. `maxDuration` (ms) caps that
  * animation for a screen where the keyboard comes up on every question and the full slide reads as slow.
+ * `animate: false` skips the animation and applies the padding in one frame: on a plain View under the native
+ * stack, a button under the animated footer didn't receive its first tap (WaniKani's Check).
  */
-export function useKeyboardInset(maxDuration?: number) {
+export function useKeyboardInset(maxDuration?: number, animate = true) {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const move = (height: number, duration: number) => {
-      if (Platform.OS === 'ios' && duration > 0) {
+      if (animate && Platform.OS === 'ios' && duration > 0) {
         LayoutAnimation.configureNext({ duration: maxDuration ? Math.min(duration, maxDuration) : duration, update: { type: LayoutAnimation.Types.keyboard } });
       }
       setInset(height);
@@ -20,6 +22,6 @@ export function useKeyboardInset(maxDuration?: number) {
     const show = Keyboard.addListener('keyboardWillShow', (e) => move(e.endCoordinates.height, e.duration));
     const hide = Keyboard.addListener('keyboardWillHide', (e) => move(0, e.duration));
     return () => { show.remove(); hide.remove(); };
-  }, [maxDuration]);
+  }, [maxDuration, animate]);
   return inset;
 }
