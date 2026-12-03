@@ -8,7 +8,7 @@ import { deckTotals, type DeckTotals } from './deckTotals';
 import { isListeningCard } from './quietMode';
 import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
-import { dueMs, isBuried, isDue, isInterdayLearning, isLearning, studiable, type Queue, type StudiedToday } from './queue';
+import { dueMs, isBuried, isDue, isInterdayLearning, isLearning, isTodaysStep, splitSteps, studiable, type Queue, type StudiedToday } from './queue';
 import { paramsForDeck } from './scheduler';
 import { scaleLimits, vacationPlan, type VacationPlan, type VacationPrefs } from './vacation';
 import type { BurySettings, Card, CollectionSettings, DeckParams, DeckSettings, Note, StudyOrder } from './types';
@@ -348,13 +348,11 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
     return kind !== null && !!prev?.[kind];
   };
   // A card being previewed in a filtered deck (Anki's queue 4) comes back like a learning step, when its preview time comes.
-  const shownAt = (c: Card) => (c.previewDue ? new Date(c.previewDue).getTime() : dueMs(c));
   const previewing = all.filter((c) => c.previewDue);
   const rest = all.filter((c) => !c.previewDue);
   // A deck that only previews holds every card as a review, as Anki makes them when it fills one.
   const previewDeck = rootFiltered && !rootFiltered.reschedule;
-  const intraday = [...previewing, ...(previewDeck ? [] : rest.filter((c) => isLearning(c) && !isInterdayLearning(c, h)))]
-    .filter((c) => shownAt(c) < nextDay);
+  const intraday = [...previewing, ...(previewDeck ? [] : rest.filter(isLearning))].filter((c) => isTodaysStep(c, now, h, nextDay));
   for (const c of intraday) heldBack(c, null);
   // A skill card's review is taken whatever room is left, and uses none (`isSkillNote`); a new one shares the words' new
   // room like any new card. Either buries its siblings as any card does.
@@ -429,10 +427,7 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
     : gathered;
 
   // ---- presentation ----
-  const learnOrder = (a: Card, b: Card) => Number(a.sched.reps === 0) - Number(b.sched.reps === 0) || shownAt(a) - shownAt(b);
-  const ahead = now.getTime() + (input.learnAheadMinutes ?? 0) * 60000;
-  const learnNow = intraday.filter((c) => shownAt(c) <= now.getTime()).sort(learnOrder);
-  const learnAhead = intraday.filter((c) => shownAt(c) > now.getTime() && shownAt(c) <= ahead).sort(learnOrder);
+  const steps = splitSteps(intraday, now, input.learnAheadMinutes ?? 0);
   // With `batchBySubdeck`, each subdeck of the root (a language, in a Languages deck) is studied in one stretch, in name order,
   // with its own reviews, day-long learning and new cards mixed. Learning steps due now and within the
   // learn-ahead limit stay outside the stretch, so a missed card returns whatever the language.
@@ -444,10 +439,11 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   // The mix spreads new cards among the reviews, which would part a pair: put a partner back beside its card.
   const pairedMain = partnerOf?.size ? groupPartners(main, partnerOf, new Set(fresh.map((c) => c.id))) : main;
   return {
-    due: [...learnNow, ...interday, ...reviews, ...learnAhead],
+    due: [...steps.now, ...interday, ...reviews, ...steps.ahead],
     fresh,
-    order: [...learnNow, ...pairedMain, ...learnAhead],
+    order: [...steps.now, ...pairedMain, ...steps.ahead],
     main: pairedMain,
+    later: steps.later,
   };
 }
 

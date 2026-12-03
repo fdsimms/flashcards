@@ -38,9 +38,18 @@ export function hasCompounds(deck: string, notes: Iterable<Note>): boolean {
  * (SuppressFrontCard) and a part whose forward card is suspended never block, so a compound can't
  * wait forever for a word that isn't coming. A compound with a card already started keeps its schedule.
  */
+const waitsForParts = (n: Note, settings: Map<string, DeckSettings>): boolean =>
+  isOmnilanguage(n) && isCompound(n) && inheritedSetting(n.deck, settings, 'holdCompounds') === true;
+
+/** Whether any note is a compound in a deck holding compounds, so `heldCompoundCards` can hold anything at all. */
+export function holdsCompounds(notes: Iterable<Note>, settings: Map<string, DeckSettings>): boolean {
+  for (const n of notes) if (waitsForParts(n, settings)) return true;
+  return false;
+}
+
 export function heldCompoundCards(cards: readonly Card[], notes: readonly Note[], settings: Map<string, DeckSettings>): Set<string> {
   const held = new Set<string>();
-  const candidates = notes.filter((n) => isOmnilanguage(n) && isCompound(n) && inheritedSetting(n.deck, settings, 'holdCompounds') === true);
+  const candidates = notes.filter((n) => waitsForParts(n, settings));
   if (!candidates.length) return held;
 
   const cardsOf = new Map<string, Card[]>();

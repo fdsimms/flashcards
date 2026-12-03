@@ -1,12 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { studyDayStart } from '../core/day';
 import { headword, NEW_WORD_DAYS, type PracticeRecord } from '../core/forms';
-import { heldCards, lookalikeIndex, lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
-import { heldCompoundCards } from '../core/compoundHold';
-import { heldReverseCards } from '../core/reverseHold';
-import { heldSeriesCards } from '../core/seriesHold';
+import { heldByAnswer, heldNow } from '../core/answerHolds';
+import { lookalikeIndex, lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from '../core/types';
 import type { Repo } from '../db/repo';
 import { Card as Box, Help, SwitchRow } from './kit';
@@ -23,13 +21,8 @@ export function useReviewForms(repo: Repo, input: {
   deckSettings: Map<string, DeckSettings>;
   now: Date;
   dayStartsAtHour: number;
-  /**
-   * Just after an answer, while Review shows the next card from the queue as it was: the held cards
-   * stay as they were, and are worked out again, over every card, once that card is on screen.
-   */
-  settling: boolean;
 }) {
-  const { cards, notes, deckSettings, now, dayStartsAtHour: H, settling } = input;
+  const { cards, notes, deckSettings, now, dayStartsAtHour: H } = input;
   // The card on screen and whether its answer is shown are set by `showing`, once Review knows them:
   // the held cards decide which card that is, so they can't be inputs here.
   const [shown, setShown] = useState<{ card?: Card; note?: Note; revealed: boolean }>({ revealed: false });
@@ -48,14 +41,7 @@ export function useReviewForms(repo: Repo, input: {
   const noteOfCard = useMemo(() => new Map((cards ?? []).map((c) => [c.id, c.noteId])), [cards]);
   const index = useMemo(() => lookalikeIndex([...notes.values()]), [notes]);
   const seen = useMemo(() => seenEvents(recent, noteOfCard, practice), [recent, noteOfCard, practice]);
-  // The deck list holds back the same cards (`loadHeld`), so its counts match what opens here.
-  const lastHeld = useRef<Set<string> | undefined>(undefined);
-  const held = useMemo(() => {
-    if (settling && lastHeld.current) return lastHeld.current;
-    // With them, a new reverse card whose word isn't recognized yet (`heldReverseCards`), as `loadHeld` holds it.
-    lastHeld.current = cards ? new Set([...heldCards({ cards, deckOf, index, events: seen, settings: deckSettings, now, dayStartsAtHour: H }), ...heldReverseCards(cards, notes.values(), deckSettings), ...heldCompoundCards(cards, [...notes.values()], deckSettings), ...heldSeriesCards(cards, notes.values())]) : undefined;
-    return lastHeld.current;
-  }, [cards, deckOf, index, seen, deckSettings, now, H, settling]);
+  const holdInput = { notes, deckOf, index, events: seen, settings: deckSettings, dayStartsAtHour: H };
 
   const { card, note, revealed } = shown;
   // The lookalike that may have given this card's answer away, once it's shown (`soonerOffer`).
@@ -66,7 +52,11 @@ export function useReviewForms(repo: Repo, input: {
   const soonerOn = !!card && !notSooner.has(card.id);
 
   return {
-    held,
+    /**
+     * Every card held back at `at` (`heldNow`), over every card: the deck list holds back the same cards
+     * (`loadHeld`), so its counts match what opens here. Review asks for it when it builds the queue.
+     */
+    heldFor: (all: readonly Card[], at: Date) => heldNow(all, { ...holdInput, now: at }),
     /** The forms practice history, which a tense card's questions are chosen from (missed forms first). */
     practice,
     /** A practice answer just kept (a tense card's), so the next round, and what's been seen, count it. */
@@ -82,17 +72,13 @@ export function useReviewForms(repo: Repo, input: {
     /** A seen word for lookalikes: called after each answer is written. */
     answered: (entry: ReviewLogEntry) => setRecent((r) => [...r, entry]),
     /**
-     * Whether `entry`, once `answered`, holds `card` back, as `held` will once the queue is rebuilt: as a
-     * lookalike of the word just answered (`heldCards` for that one card), or as a reverse card whose
-     * forward card the answer put back in progress (`heldReverseCards`), or as a compound whose part
-     * it did (`heldCompoundCards`), or as the next word of a series the answer started (`heldSeriesCards`), all over `cards` as the answer left them, `changed`. So Review can tell whether the queue rebuilt after an answer will have it.
+     * Whether `entry`, once `answered`, holds a card back, as `heldFor` will at the next build
+     * (`heldByAnswer`, worked out from the answered note alone), with `changed` the cards the answer
+     * wrote. Review takes those cards out of the session along with the siblings it buried.
      */
     holdsAfter: (entry: ReviewLogEntry, when: Date, changed: readonly Card[]) => {
-      const events = seenEvents([...recent, entry], noteOfCard, practice);
-      const now = new Map(changed.map((c) => [c.id, c]));
-      const after = (cards ?? []).map((c) => now.get(c.id) ?? c);
-      const reverse = new Set([...heldReverseCards(after, notes.values(), deckSettings), ...heldCompoundCards(after, [...notes.values()], deckSettings), ...heldSeriesCards(after, notes.values())]);
-      return (card: Card) => reverse.has(card.id) || heldCards({ cards: [card], deckOf, index, events, settings: deckSettings, now: when, dayStartsAtHour: H }).size > 0;
+      const noteId = noteOfCard.get(entry.cardId) ?? changed.find((c) => c.id === entry.cardId)?.noteId ?? '';
+      return heldByAnswer(noteId, cards ?? [], changed, { ...holdInput, events: seenEvents([...recent, entry], noteOfCard, practice), now: when });
     },
     /** An answer taken back: it no longer counts as seeing the word. */
     undone: (cardId: string) => setRecent((r) => {

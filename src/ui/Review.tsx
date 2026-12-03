@@ -31,6 +31,7 @@ import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleSe
 import { dueDateLabel, parseDueDate } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, upNext, type AnswerRecord, type CardAction } from '../core/session';
+import { afterAnswer, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
 import { setCardStatesUndoable, undoCardAction } from '../anki/cardUndo';
 import { ankiWrites, reviewWrites } from '../core/writeQueue';
 import { DEFAULT_QUIET_CHOICE, isListeningCard, quietEndsText, quietHeldIds, quietHolds, startQuiet, type QuietChoice } from '../core/quietMode';
@@ -183,6 +184,8 @@ type ReviewSheet =
   | { key: string; kind: 'ask'; card: CardForClaude }
   | { key: string; kind: 'agentFlag'; noteId: string; cardId: string };
 const confusedSheetFor = (noteId: string): ReviewSheet => ({ key: `confused:${noteId}`, kind: 'confused', noteId });
+/** No subdecks yet, before the queue is first built: one set, so the card's language isn't worked out again each render. */
+const NO_SUBDECKS: ReadonlySet<string> = new Set();
 
 /**
  * Studies `deck` and its subdecks. Each card is scheduled with its own deck's FSRS settings, and
@@ -314,8 +317,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const toldDropped = useRef(0);
   const [preferId, setPreferId] = useState<string>();
   // Just after an answer: the card the queue expected next (`upNext`) is shown at once, from the queue
-  // as it was, and the queue and the lookalike hold are rebuilt from the answer once that card is on
-  // screen (below), so they don't hold it up. Held for the answer it followed (`at`, the answers given),
+  // as it was, and the queue is brought up to date with the answer once that card is on screen
+  // (below), so even that doesn't hold it up. Held for the answer it followed (`at`, the answers given),
   // so an undo meanwhile drops it. `preferId` keeps that card on screen once the queue is rebuilt.
   const [settling, setSettling] = useState<{ at: number; next: Card; queue: Queue; cards: Card[]; now: Date; /** The header's counts with the answer in them (`countsAfterAnswer`), since `queue` is still from before it. */ counts: Pick<Queue, 'due' | 'fresh'> } | null>(null);
   const settle = settling && settling.at === history.length ? settling : null;
@@ -402,9 +405,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     return () => { stale = true; };
   }, [repo, deck, reloads, reloadKey]);
 
-  // Lookalikes (src/ui/ReviewForms.tsx): held lookalikes, and the offer to show a card sooner.
-  // While settling, as the queue being shown was built: the hold is rebuilt with the queue.
-  const forms = useReviewForms(repo, { cards: settle?.cards ?? cards, notes, deckSettings, now: settle?.now ?? now, dayStartsAtHour: H, settling: !!settle });
+  // Lookalikes (src/ui/ReviewForms.tsx): the cards held back when the queue is built, and the offer to show a card sooner.
+  const forms = useReviewForms(repo, { cards: settle?.cards ?? cards, notes, deckSettings, now: settle?.now ?? now, dayStartsAtHour: H });
   // The reasons chosen on Again, and the "Last time" reminder they bring back (src/core/misses.ts).
   const misses = useMissMarks(repo);
   // Words linked as ones that get mixed up (src/core/confusedPairs.ts), and the sheet that links one.
@@ -415,35 +417,72 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   // Running crams: a review of one of their words isn't put off past the cram's day (src/core/cram.ts).
   const { crams } = useCrams(repo as NoteStore);
   const deckOf = useMemo(() => new Map([...notes.values()].map((n) => [n.id, n.deck])), [notes]);
-  // The queue as last built, for this deck and study day: each rebuild keeps its order (`keepSessionOrder`).
-  const sessionQueue = useRef<{ key: string; queue: Queue } | undefined>(undefined);
-  // Held back for the queue only: `forms.held` is the lookalike hold, which the done screen counts apart from this one.
-  const quietIds = useMemo(() => quietHeldIds(cards ?? undefined, quiet.active), [cards, quiet.active]);
-  const queueHeld = useMemo(() => (quietIds.size ? new Set([...(forms.held ?? []), ...quietIds]) : forms.held), [forms.held, quietIds]);
+  // The session's queue (src/core/sessionQueue.ts): built from every card (`treeQueue`) when the deck opens,
+  // reloads, or anything but an answer changes the cards (undo, the menu, an edit), and after an answer only
+  // changed by it (`afterAnswer`), as Anki keeps its queue. Building it held up the next card and Show answer
+  // on a big collection. `inputs` are what a build reads that an answer doesn't change: one of them changing
+  // builds it again. Each answer's change to `cards` is kept by the array it made (`answerSteps`), so a
+  // build can tell an answer's cards from anything else's.
+  const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string> } | undefined>(undefined);
+  const answerSteps = useRef(new WeakMap<Card[], { from: Card[]; step: AnswerStep }>());
   const rebuilt = useMemo(() => {
     if (!cards || settle) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
+    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, quiet.active, deckOf];
+    const prev = built.current;
+    // The answers since the last build: back from `cards`, one step at a time, to the cards it was built for.
+    const steps: AnswerStep[] = [];
+    let from: Card[] = cards;
+    while (prev && from !== prev.cards) {
+      const answered = answerSteps.current.get(from);
+      if (!answered) break;
+      steps.unshift(answered.step);
+      from = answered.from;
+    }
+    if (prev && from === prev.cards && prev.key === key && inputs.every((v, i) => v === prev.inputs[i])) {
+      const session = steps.reduce(afterAnswer, prev.session);
+      const queue = presentSession(session, now, collection.learnAheadMinutes);
+      // Built again once its mixed stretch runs out, or there's nothing to show (the done screen and its counts):
+      // a card a hold has since let in, or room a progress gate has freed, comes then, as on opening the deck.
+      if ((session.main.length || !prev.session.main.length) && queue.order.length) {
+        built.current = { ...prev, cards, session, queue };
+        timing.queueTook(performance.now() - started);
+        return built.current;
+      }
+    }
+    const lookalikes = forms.heldFor(cards, now);
+    const quietIds = quietHeldIds(cards, quiet.active);
+    // Held back for the queue: the lookalike hold, which the done screen counts apart, and Quiet mode's listening cards.
+    const held = quietIds.size ? new Set([...lookalikes, ...quietIds]) : lookalikes;
     // A card the rebuilt queue leaves out only because an answer used up a limit stays in the session (`keepSessionOrder`): still new, or still a due review, and not held, buried or suspended.
     const liveById = new Map(cards.map((cd) => [cd.id, cd]));
     const stillQueued = (old: Card) => {
       const cd = liveById.get(old.id);
-      return cd && studiable([cd]).length && !isBuried(cd, now, H) && !queueHeld?.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
+      return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
-    const q = keepSessionOrder(sessionQueue.current?.key === key ? sessionQueue.current.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held: queueHeld, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+    const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
+      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
-    sessionQueue.current = { key, queue: q };
+    const byDeck = groupByDeck(cards, deckOf);
+    built.current = {
+      key, inputs, cards, session: sessionOf(queue), queue,
+      // Reviews a lookalike seen today holds until tomorrow, and the ones Quiet mode holds, for the done screen (`heldDue`).
+      heldToday: heldDue(deck, byDeck, lookalikes, now, H),
+      quietToday: quietIds.size ? heldDue(deck, byDeck, quietIds, now, H) : 0,
+      // Every card's home deck, for the language marked on each card: an answer moves no card to another deck.
+      subdecks: studiedSubdecks(cards.map((cd) => untiered(cardHomeDeck(cd, deckOf.get(cd.noteId) ?? ''))), deck),
+    };
     timing.queueTook(performance.now() - started);
-    return q;
-  }, [cards, notes, allParams, studied, introduced, crams, deckSettings, collection, deck, now, queueHeld, vacation, settle]); // eslint-disable-line react-hooks/exhaustive-deps
-  const queue = settle ? settle.queue : rebuilt;
+    return built.current;
+  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, quiet.active, deckOf, settle]); // eslint-disable-line react-hooks/exhaustive-deps
+  const queue = settle ? settle.queue : rebuilt?.queue ?? null;
   // The counts in the header: from the answer at once while the queue is being rebuilt from it.
   const headerCounts = settle ? settle.counts : queue;
-  // Reviews a lookalike seen today holds until tomorrow, for the done screen (`heldDue`).
-  const heldToday = useMemo(() => (cards ? heldDue(deck, groupByDeck(cards, deckOf), forms.held, now, H) : 0), [cards, deckOf, deck, forms.held, now, H]);
-  // Reviews Quiet mode is holding, for the done screen.
-  const quietToday = useMemo(() => (cards && quietIds.size ? heldDue(deck, groupByDeck(cards, deckOf), quietIds, now, H) : 0), [cards, deckOf, deck, quietIds, now, H]);
+  // While settling, as the queue being shown was built.
+  const lastBuilt = rebuilt ?? built.current;
+  const heldToday = lastBuilt?.heldToday ?? 0;
+  const quietToday = lastBuilt?.quietToday ?? 0;
   // Quiet mode: start it for a length (the card's chip uses the default), turn it off, or pick (the header chip and the menu).
   const startQuietMode = (choice: QuietChoice) => {
     const when = new Date();
@@ -586,9 +625,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   useEffect(() => { forms.showing({ card: current, note, revealed }); }, [current, note, revealed, forms.showing]); // eslint-disable-line react-hooks/exhaustive-deps
   // A deck that holds several languages (Languages: Polish, Thai, German...) marks each card with its own. A frequency tier ("Thai::Tier 3") is part of its language, not a language of its own, so it's looked past.
   const tintOf = useDeckTint();
-  // Every card's home deck: from the cards the queue being shown was built from, so it waits with the queue.
-  const deckCards = settle?.cards ?? cards;
-  const subdecks = useMemo(() => studiedSubdecks((deckCards ?? []).map((cd) => untiered(cardHomeDeck(cd, deckOf.get(cd.noteId) ?? ''))), deck), [deckCards, deckOf, deck]);
+  // The decks the cards are in, from the last build of the queue (above).
+  const subdecks = lastBuilt?.subdecks ?? NO_SUBDECKS;
   const cardLanguage = useMemo((): CardLanguage | undefined => {
     const sub = current && note ? subdeckOf(untiered(cardHomeDeck(current, note.deck)), deck) : null;
     if (!sub || subdecks.size < 2) return undefined;
@@ -883,7 +921,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     if (!redo) haptic.answer();
     if (!redo) cardMotion.current?.flash(rating);
     try {
-      // Rebuilding the queue for the next card blocks JS for a while on a big deck, and the haptic's
+      // Working out the answer and drawing the next card block JS for a moment, and the haptic's
       // native call isn't sent until that's done. One frame here lets the haptic and the flash out first.
       if (!redo) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const when = new Date();
@@ -938,9 +976,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       if (!redo) void ownHook.answered(nt);
       if (!redo && !preview) onAnswered?.(nt, rating);
       forms.answered({ cardId: cur.id, ...res.log });
-      // Functional update: `cards` from this render's closure is stale once the awaits return.
-      const changed = new Map([updated, ...buried].map((c) => [c.id, c]));
-      setCards((prev) => prev && prev.map((c) => changed.get(c.id) ?? c));
       lastAnswered.current = cur;
       // The last answer stays on the line above the buttons until the next one, to undo or change. A
       // redo's card isn't the one `intervals` is for, so its buttons' intervals are worked out here.
@@ -949,11 +984,27 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       else if (!preview) stopSuggestion.answered(cur, nt, rating, when);
       missCover.show(missMnemonic(nt, rating, !!preview) ?? null);
       lastAnswer.show(preview ? null : { cardId: cur.id, rating, interval: (redo || graded ? previewIntervals(cur.sched, when, params, answerContext(cur, when)) : intervals)?.[rating], word: headword(nt) });
-      // The next card goes up now, from the queue as it was, and the queue is rebuilt once it's on
+      // The next card goes up now, from the queue as it was, and the queue is brought up to date once it's on
       // screen (`settling`). Not while the last answer is still settling (that queue still has its
       // card), nor for a Change to Good or Again's `redo` (its queue is from before the undo).
       const buriedIds = new Set(siblings.map((sb) => sb.id));
       const heldAfter = forms.holdsAfter({ cardId: cur.id, ...res.log }, when, [updated, ...buried]);
+      // The session's queue after this answer (`afterAnswer`, applied when the queue is next read): the card
+      // and its buried siblings leave it, so do the cards the answer holds back, and the card comes back if
+      // it's one of today's learning steps now. Functional update: `cards` from this render's closure is stale
+      // once the awaits return. Each array made is kept with its step, so the build knows it for an answer's.
+      const step: AnswerStep = {
+        changed: [updated, ...buried],
+        leaves: (cd) => buriedIds.has(cd.id) || heldAfter(cd),
+        returns: (cd) => comesBackToday(cd, { root: deck, noteDeck: deckOf.get(cd.noteId) ?? '', now: when, dayStartsAtHour: H }) && !quietHolds(cd, quiet.active),
+      };
+      const changed = new Map(step.changed.map((c) => [c.id, c]));
+      setCards((prev) => {
+        if (!prev) return prev;
+        const next = prev.map((c) => changed.get(c.id) ?? c);
+        answerSteps.current.set(next, { from: prev, step });
+        return next;
+      });
       const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, quiet.active)) : undefined;
       // A marked card whose return is due comes up before the queue's next card (the queue is rebuilt as usual).
       const comesBack = !redo && !preview ? cram.answered(cur.id, rating, !next, usableAfter(new Map([updated, ...buried].map((cd) => [cd.id, cd])), pool)) : undefined;

@@ -30,7 +30,7 @@ export const REVIEW = {
 /** FNV-1a, 64 bits, over each value's bytes (as Anki's SQL `fnvhash` does over little-endian i64s). */
 export function fnvHash(...values: (bigint | string)[]): bigint {
   // The 64-bit state as four 16-bit limbs (h0 lowest), multiplied in plain numbers: the queue hashes
-  // every due card on every rebuild, and a BigInt multiply per byte was most of an answer's wait on
+  // every due card on every build, and a BigInt multiply per byte was most of an answer's wait on
   // the phone, whose engine (Hermes) does BigInt slowly. The offset basis is 0xcbf29ce484222325.
   let h0 = 0x2325, h1 = 0x8422, h2 = 0x9ce4, h3 = 0xcbf2;
   const step = (byte: number) => {
@@ -230,9 +230,9 @@ function perCard<T>(key: (c: Card) => T): (c: Card) => T {
 }
 
 /**
- * Anki's tie-break for every review order, fnvhash(id, mod), kept per card between rebuilds of the
- * queue (each answer rebuilds it): a card not answered meanwhile is the same object, with the same
- * hash. The id, mod and day it was worked out from are kept with it and checked.
+ * Anki's tie-break for every review order, fnvhash(id, mod), kept per card between builds of the
+ * queue (the deck list's and Review's): a card not answered meanwhile is the same object, with the
+ * same hash. The id, mod and day it was worked out from are kept with it and checked.
  */
 const shuffleCache = new WeakMap<Card, { ankiId?: string; ankiMod?: number; day: string; hash: bigint }>();
 function shuffleKey(c: Card, day: string): bigint {
