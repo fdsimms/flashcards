@@ -36,6 +36,7 @@ export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-have': { text: 'He _', form: 'perfect · participle', point: 'es.present_perfect' },
   'i-had': { text: 'Había _', form: 'perfect · participle', point: 'es.pluperfect' },
   'i-am-doing': { text: 'Estoy _', form: 'progressive · gerund', point: 'es.progressive' },
+  'favorite': { text: 'El _ es mi favorito', genders: { m: { text: 'El _ es mi favorito' }, f: { text: 'La _ es mi favorita' } } },
 };
 
 export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
@@ -53,6 +54,7 @@ export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'he-will': { text: 'Il _', form: 'future · il', point: 'fr.future' },
   'he-would-do': { text: 'Il _', form: 'conditional · il', point: 'fr.conditional' },
   'want-him-to': { text: "Je veux qu'il _", form: 'subjunctive · il', point: 'fr.subjunctive' },
+  'favorite': { text: 'Le _ est mon préféré', genders: { m: { text: 'Le _ est mon préféré' }, f: { text: 'La _ est ma préférée' } } },
 };
 
 // The verb ends the clause, as in Ich kann morgen kommen.
@@ -69,6 +71,8 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-had': { text: 'Ich hatte _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.pluperfect' },
   // The first clause is fixed; what is practiced is the verb going to the end after weil, the modal last of all.
   'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate' },
+  // Favorit is masculine whatever the word, so only the article changes.
+  'favorite': { text: 'Der _ ist mein Favorit', genders: { m: { text: 'Der _ ist mein Favorit' }, f: { text: 'Die _ ist mein Favorit' }, n: { text: 'Das _ ist mein Favorit' } } },
 };
 
 // "You should" is left out: Polish says it with a form that changes for the listener's gender.
@@ -79,6 +83,8 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'want-to': { text: 'Chcę _' },
   // About a man, so the verb's form doesn't depend on who is speaking: "I" in the past changes with the speaker's gender.
   'he-has': { text: 'On już _', form: 'past · on', point: 'pl.past' },
+  // The noun left unsaid after ulubiony, as in speech ("Kawa to moja ulubiona").
+  'favorite': { text: '_ to mój ulubiony', genders: { m: { text: '_ to mój ulubiony' }, f: { text: '_ to moja ulubiona' }, n: { text: '_ to moje ulubione' } } },
 };
 
 // After a modal the infinitive has no å, as in Jeg kan komme.
@@ -91,4 +97,6 @@ export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-did': { text: 'Jeg _', form: 'past · jeg', point: 'nb.past' },
   'i-have': { text: 'Jeg har _', form: 'perfect · participle', point: 'nb.perfect' },
   'i-had': { text: 'Jeg hadde _', form: 'perfect · participle', point: 'nb.pluperfect' },
+  // Favoritten min whatever the word's gender, so no agreeing.
+  'favorite': { text: '_ er favoritten min' },
 };

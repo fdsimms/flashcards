@@ -359,3 +359,32 @@ describe('words a pattern leaves out', () => {
   });
 
 });
+
+describe('a frame whose words agree with its word', () => {
+  const word = (text: string, gender: FrameFiller['gender'], meaning = 'coffee', roman?: string): FrameFiller => ({ id: text, text, meaning, categories: ['food'], ...(gender ? { gender } : {}), ...(roman ? { roman } : {}) });
+  const saying = (language: 'es' | 'fr' | 'de' | 'el' | 'nb') => frameSaying(language, 'favorite')!;
+
+  it('takes only a word with a gender it has a sentence for', () => {
+    const words = [word('café', 'm'), word('pizza', 'f'), word('agua', undefined), word('x', 'n')];
+    expect(fillersFor(words, saying('es')).map((w) => w.text)).toEqual(['café', 'pizza']);
+    expect(fillersFor(words, saying('de')).map((w) => w.text)).toEqual(['café', 'pizza', 'x']);
+    // Norwegian's sentence agrees with nothing, so any word of the kind fits.
+    expect(fillersFor(words, saying('nb'))).toHaveLength(4);
+  });
+
+  it("says the sentence for the word's gender, with its article and not the Entry's", () => {
+    expect(frameView('es', { frame: 'favorite', filler: word('café', 'm') })?.text).toBe('El café es mi favorito');
+    expect(frameView('es', { frame: 'favorite', filler: word('la pizza', 'f', 'pizza') })?.text).toBe('La pizza es mi favorita');
+    expect(frameView('de', { frame: 'favorite', filler: word('Brot', 'n', 'bread') })?.text).toBe('Das Brot ist mein Favorit');
+    expect(frameView('el', { frame: 'favorite', filler: word('σοκολάτα', 'f', 'chocolate', 'sokoláta') })?.roman).toEqual({ before: 'I ', slot: 'sokoláta', after: ' íne i agapiméni mu' });
+  });
+
+  it("drops French le and la's vowel before a vowel or an h", () => {
+    expect(frameView('fr', { frame: 'favorite', filler: word('eau', 'f', 'water') })?.text).toBe("L'eau est ma préférée");
+    expect(frameView('fr', { frame: 'favorite', filler: word('fromage', 'm', 'cheese') })?.text).toBe('Le fromage est mon préféré');
+  });
+
+  it('starts the English with a capital when the word comes first', () => {
+    expect(frameView('nb', { frame: 'favorite', filler: word('kaffe', 'm') })).toMatchObject({ english: 'Coffee is my favorite.', text: 'Kaffe er favoritten min' });
+  });
+});
