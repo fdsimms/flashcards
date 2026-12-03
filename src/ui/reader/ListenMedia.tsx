@@ -10,20 +10,17 @@ import { haptic } from '../haptics';
 import { Icon, Tappable } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, placeholderCover, useCoverTint } from './Cover';
-import { ReadListenAgain } from './ReadListenAgain';
 import { useFollowedShows } from './useFollowedShows';
 
 /**
- * The top of the Listen tab, above its audio lessons (ReadLessons' `header`): the podcasts followed
- * with their new episodes, the videos and podcast episodes added (the shelf's own texts that open on
- * Watch, `ownByTab`), and finished texts to hear again. Videos and Podcasts each show only while
- * their switch is on (Settings, Reading and listening), with an Add that opens the same sheet a link
- * shared to Franki does. Read again each time the tab comes into view, so a video just added or a
- * show just opened shows its new state. A shelf that can't be read leaves the rows out; the lessons
- * below say when the server can't be reached.
+ * What the Listen tab's Watch & listen page shows, read once for the tab: the podcasts followed with
+ * their new episodes, and the videos and podcast episodes added (the shelf's own texts that open on
+ * Watch, `ownByTab`). Videos and Podcasts each show only while their switch is on (Settings, Reading
+ * and listening), so `any` says whether the page has anything to offer. Read again each time the tab
+ * comes into view, so a video just added or a show just opened shows its new state. A shelf that
+ * can't be read leaves the rows out; the lessons say when the server can't be reached.
  */
-export function ListenMedia({ api, language }: { api: Api; language: GlossLanguage }) {
-  const router = useRouter();
+export function useListenMedia(api: Api, language: GlossLanguage) {
   const problem = useConnectionProblem();
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [visits, setVisits] = useState(0);
@@ -38,13 +35,20 @@ export function ListenMedia({ api, language }: { api: Api; language: GlossLangua
   }, [api]));
   const shelfLanguage = shelf?.language ?? language;
   const { followed, counts } = useFollowedShows(api, shelfLanguage, on.podcasts, visits);
-
-  const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
-  const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
-  const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
   const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
+  return { on, any: on.videos || on.podcasts, followed, counts, videos, episodes, canAdd, shelfLanguage };
+}
+export type ListenMediaState = ReturnType<typeof useListenMedia>;
+
+/** The Watch & listen page: shows followed, videos and podcast episodes, as rows of covers. */
+export function ListenWatch({ media }: { media: ListenMediaState }) {
+  const router = useRouter();
+  const { on, followed, counts, videos, episodes, canAdd } = media;
+  const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
+  const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
+  const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
 
   return (
     <View style={{ gap: space.l }}>
@@ -67,12 +71,6 @@ export function ListenMedia({ api, language }: { api: Api; language: GlossLangua
           {episodes.length === 0 ? <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} /> : null}
         </CoverRow>
       ) : null}
-
-      <ReadListenAgain
-        api={api}
-        language={shelfLanguage}
-        onPlay={([first, ...rest]) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: first, listen: rest }) } })}
-      />
     </View>
   );
 }

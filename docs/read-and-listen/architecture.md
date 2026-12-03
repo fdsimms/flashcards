@@ -199,7 +199,7 @@ Franki's (Client, below).
 - **Listen again** (15 November 2026, the owner chose from a mock). Hearing a text again a few days
   later, with the words hidden, is the spaced, repeated listening the research supports, and by then
   it's easy to follow, so the listen-only gate (rated "About right") is lifted for a text already read.
-  Listen shows a Hear again row ("2 texts", with a play button and Not now) for the finished texts due, up to three at a
+  Listen shows a Hear again card ("From your reading", with a play button and Not now) for the finished texts due, up to three at a
   time, oldest first, and let go 30 days after it was read (`relisten.py`, `GET /api/relisten`).
   **How often is a setting, Hear texts again** (15 November 2026, the owner's: reading a new episode
   every day, three more listens each is a daily pile, and the research gives 3 to 4 passes for
@@ -2006,11 +2006,16 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   series, texts, your own texts, books, photos, Reread. Its + has a series, dialogue or story written
   or a text of your own; it no longer offers A video or A podcast.
 - **Listen** (the `(lessons)` group and `/lessons` path, kept so links to it still work) is anything
-  taken in mostly by ear: Shows you follow (each with its new-episode count, a tap opening its
-  episodes), Videos and Podcasts (the own texts with a video or an episode, `ownByTab`), Hear again,
-  then the audio lessons as before (`ListenMedia.tsx` as `ReadLessons`' header). Videos and Podcasts
-  each show only while their switch is on, with an Add, and an empty row offers the first one. With
-  both off, Listen is the old Lessons tab with Hear again above it.
+  taken in mostly by ear, in two pages under a segmented control (`ListenTab.tsx`; 3 December 2026,
+  the owner left the choice to me after seeing a mock of four segments, two, and Hear again moved to
+  Read). **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`).
+  **Watch & listen** (`ListenMedia.tsx`) is Shows you follow (each with its new-episode count, a tap
+  opening its episodes), Videos and Podcasts (the own texts with a video or an episode, `ownByTab`).
+  Videos and Podcasts each show only while their switch is on, with an Add, and an empty row offers the
+  first one. With both off there is no control and Listen is the old Lessons tab. It opens on Lessons
+  each time. Hear again is a card, not a segment and not a row of covers: its texts are ones read on
+  the Read tab, so the card says "From your reading", and it plays them all (Play both), with Not now.
+  A single text is played from Past texts.
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.
 - The followed shows and their counts come from `useFollowedShows`, which A podcast's Following
