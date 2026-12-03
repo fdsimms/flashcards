@@ -44,8 +44,9 @@ const POPUP_MAX_SHARE = 0.6;
  * Read & Listen).
  *
  * The popup opens on whichever side of the phrase has more room, chosen once, so it doesn't jump
- * from below to above when the answer arrives and it grows. Its height is capped: the heading and
- * the buttons stay put and the explanation between them scrolls.
+ * from below to above when the answer arrives and it grows. Its height is capped: the phrase and
+ * the explanation scroll together (a long phrase can be scrolled past), and the close button and the
+ * buttons stay put.
  *
  * "Ask a question" opens a field under the explanation, and Claude's answers stack under it
  * (`usePhraseQuestions`; the server keeps them for 2 hours, never graded or added to the deck).
@@ -138,25 +139,9 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
           from={0.96}
           style={{ maxHeight, backgroundColor: c.surface, borderWidth: hairline, borderColor: c.border, borderRadius: radius.l, ...smooth, padding: space.m, gap: space.s, ...lift(c, 'high') }}
         >
-          <View accessibilityLabel={`Explanation of ${phrase}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-            <View style={{ flex: 1 }}>
-              {/* The phrase is the point of the popup, so it takes the card-back size; the line height keeps Thai tone marks from clipping. */}
-              <Text style={{ ...type.cardBack, lineHeight: 38, color: c.accent }}>{phrase}</Text>
-            </View>
-            <Tappable
-              onPress={() => { haptic.tap(); onClose(); }}
-              accessibilityRole="button"
-              accessibilityLabel="Close the phrase"
-              scaleTo={0.92}
-              style={{ minWidth: MIN_TAP, minHeight: MIN_TAP, marginTop: -space.s, marginRight: -space.s, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <View style={{ width: 28, height: 28, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="xmark" size={12} color={c.textSecondary} weight="bold" />
-              </View>
-            </Tappable>
-          </View>
-          {/* Only this part scrolls; the heading above and the buttons below stay. */}
+          {/* The heading scrolls with the explanation, so a long phrase can be scrolled past instead of taking the popup; only the close button and the buttons below stay. */}
           <ScrollView
+            accessibilityLabel={`Explanation of ${phrase}`}
             ref={body}
             style={{ flexGrow: 0, flexShrink: 1 }}
             contentContainerStyle={{ gap: space.s }}
@@ -165,6 +150,9 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
             // A new question or answer comes into view; the explanation arriving doesn't scroll.
             onContentSizeChange={() => { if (questions.turns.length) body.current?.scrollToEnd({ animated: true }); }}
           >
+            {/* The phrase is the point of the popup, so it takes the card-back size; the line height keeps Thai tone marks from clipping.
+                The right padding keeps it clear of the close button. */}
+            <Text style={{ ...type.cardBack, lineHeight: 38, color: c.accent, paddingRight: MIN_TAP - space.s }}>{phrase}</Text>
             {error ? (
               <ErrorNote message={error} onRetry={() => load(simple)} />
             ) : answer === null ? (
@@ -194,6 +182,17 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
               </>
             )}
           </ScrollView>
+          <Tappable
+            onPress={() => { haptic.tap(); onClose(); }}
+            accessibilityRole="button"
+            accessibilityLabel="Close the phrase"
+            scaleTo={0.92}
+            style={{ position: 'absolute', top: space.xs, right: space.xs, minWidth: MIN_TAP, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <View style={{ width: 28, height: 28, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="xmark" size={12} color={c.textSecondary} weight="bold" />
+            </View>
+          </Tappable>
           {answer !== null && !error && asking ? (
             <PhraseAskField asking={questions.asking} followUp={questions.turns.length > 0} onSend={(q) => questions.send(q)} />
           ) : null}

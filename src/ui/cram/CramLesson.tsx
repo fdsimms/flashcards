@@ -16,7 +16,10 @@ import { cramsNow, finishCram, saveCram, useCollection, useCrams } from '../useC
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useWordAudio } from '../useWordAudio';
 import { phraseIsUsed, withPhraseUsed } from '../../core/cramPhrases';
+import type { Repo } from '../../db/repo';
 import { TalkLine } from './TalkLine';
+import { useCardGlossing } from '../useCardGlossing';
+import { useTalkGlosses } from './useTalkGlosses';
 import { talkSizeMenu, useTalkSize } from './talkSize';
 import { useTextFont } from '../textMenu';
 import { withThaiLineHeight } from '../../core/script';
@@ -135,6 +138,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
         {talks.map((talk) => (
           <LessonTalk
             key={talk.title}
+            repo={repo}
             talk={talk}
             open={opened === talk.title}
             onToggle={() => { haptic.select(); setOpenTalk(opened === talk.title ? null : talk.title); }}
@@ -230,7 +234,8 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
 }
 
 /** A talking point in lesson mode: folded to its title and what it holds, or open to what you'll say, the other person's questions with your answers, and yours to ask (checked off as asked). */
-function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overline }: {
+function LessonTalk({ repo, talk, open, onToggle, onAsked, language, size, say, overline }: {
+  repo: Repo;
   talk: CramTalk;
   open: boolean;
   onToggle: () => void;
@@ -242,6 +247,7 @@ function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overli
 }) {
   const c = useTheme();
   const unknown = talk.unknown ?? [];
+  const glossFor = useTalkGlosses(useCardGlossing(repo), language, talk);
   const asked = new Set(talk.asked ?? []);
   return (
     <Card style={{ gap: space.s }}>
@@ -252,13 +258,13 @@ function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overli
       {open ? (
         <>
           {talk.says?.length ? <Text style={overline}>WHAT YOU'LL SAY</Text> : null}
-          {talk.says?.map((l) => <TalkLine key={l.text} text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} />)}
+          {talk.says?.map((l) => <TalkLine key={l.text} text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(l.text, l.english)} />)}
           {talk.expects?.length ? <Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text> : null}
           {talk.expects?.map((e) => (
             <View key={e.question.text}>
-              <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} />
+              <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.question.text, e.question.english)} />
               <View style={{ borderLeftWidth: 3, borderLeftColor: c.accentFill, paddingLeft: space.s + 2, marginTop: 2 }}>
-                <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} scale={0.9} />
+                <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.answer.text, e.answer.english)} scale={0.9} />
               </View>
             </View>
           ))}
@@ -271,7 +277,7 @@ function LessonTalk({ talk, open, onToggle, onAsked, language, size, say, overli
                   <Icon name={on ? 'checkmark.circle.fill' : 'circle'} size={22} color={on ? c.countDue : c.textTertiary} />
                 </Tappable>
                 <View style={{ flex: 1 }}>
-                  <TalkLine text={q.text} english={q.english} language={language} size={size} unknown={unknown} onSay={say} muted={on} />
+                  <TalkLine text={q.text} english={q.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(q.text, q.english)} muted={on} />
                 </View>
               </View>
             );

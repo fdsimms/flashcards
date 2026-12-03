@@ -113,7 +113,7 @@ export function NowPlaying() {
           <Icon name={lesson ? 'waveform' : 'book.fill'} size={26} color={c.accentInk} />
         </View>
 
-        <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : 'Opens the text in Read & Listen'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
+        <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : 'Opens the text in Read'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>
         </Tappable>
@@ -182,7 +182,7 @@ export function NowPlaying() {
           <PlayerToggle icon="list.bullet" label="Up Next" on={false} accessibilityLabel={`Up Next: ${queue.queue.next.length} after this`} onPress={() => router.push('/up-next')} />
         </View>
 
-        <Button label={lesson ? 'Open the lesson' : 'Open in Read & Listen'} variant="secondary" onPress={open} />
+        <Button label={lesson ? 'Open the lesson' : 'Open in Read'} variant="secondary" onPress={open} />
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}
       </ScrollView>
     </Screen>

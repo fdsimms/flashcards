@@ -113,7 +113,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
         return;
       }
       if (!what.text) return;
-      phoneSpeech.sayWord(what.text, rendered.speechLang);
+      phoneSpeech.sayWord(what.text, rendered.speechLang, rendered.normalSpeed);
     },
     [rendered, phoneSpeech, self.stopTake, wake, quiet.active],
   );
@@ -127,7 +127,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     await stopSpeechIfRunning();
     await setAudioModeAsync(idleMode()).catch(() => undefined);
     if (mine !== speakSeq.current) return;
-    phoneSpeech.sayWord(text, speech);
+    phoneSpeech.sayWord(text, speech, true);
   }, [phoneSpeech, self.stopTake, quiet.active]);
   // Turning Quiet mode on stops what's playing.
   useEffect(() => {

@@ -150,6 +150,7 @@ export const CARD_THEMES: Record<string, { key: string; label: string }> = {
   'vowel-length': { key: 'vowel-length', label: 'Vowel length' },
   'similar-letter': { key: 'similar-letter', label: 'Similar letters' },
   spelling: { key: 'spelling', label: 'Spelling' },
+  classifier: { key: 'classifier', label: 'Classifiers' },
   meaning: { key: 'meaning', label: 'Meanings' },
   gender: { key: 'gender', label: 'Gender' },
   stress: { key: 'stress', label: 'Stress' },

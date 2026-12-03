@@ -26,7 +26,7 @@ type Laid = { y?: number; width?: number };
  * the line between them, so the sentence shows where it splits. The card's own word keeps its
  * highlight. Tapping a word only shows it: nothing is graded or written (reader/cardGlosses.ts).
  */
-export function CardSentence({ gloss, segments, style, furigana, center, classes }: {
+export function CardSentence({ gloss, segments, style, furigana, center, classes, newWords }: {
   gloss: SentenceGloss; segments?: Segment[]; style: TextStyle;
   /** Centered, for a headword's parts (it is set in the middle of the card, as the word is). */
   center?: boolean;
@@ -34,6 +34,8 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
   classes?: ClassSpan[];
   /** The furigana setting, once the answer shows: each word's reading (its gloss's `translit`) over its kanji. */
   furigana?: FuriganaSetting;
+  /** Words not studied yet (a cram line's), whose dots are drawn in the new-card blue. */
+  newWords?: string[];
 }) {
   const c = useTheme();
   const pieces = sentencePieces(gloss.words, segments);
@@ -84,7 +86,7 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
         const startsLine = i === 0 || !breaks[i - 1] || !box || !boxes[i - 1] || Math.abs((boxes[i - 1] as Box).y - box.y) >= 1;
         const left = startsLine ? 0 : TICK_GAP;
         const right = tick ? TICK_GAP : 0;
-        const dotColor = piece.marked ? c.accent : c.textTertiary;
+        const dotColor = piece.marked ? c.accent : newWords?.some((w) => w.toLowerCase() === piece.word.text.toLowerCase()) ? c.countNew : c.textTertiary;
         const ringed = tapped?.index === i;
         return [(
           <View key={i} onLayout={(e) => lay(i, { y: e.nativeEvent.layout.y })} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
