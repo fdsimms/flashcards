@@ -59,7 +59,7 @@ export type WordKanji = { char: string; meanings: string[]; on: string[]; kun: s
  * A character of a series as X-Ray shows them, as far as the episode being read (server/reader/src/franki_reader/xray.py):
  * a few facts from the episodes up to it and nothing later. `here` is whether they turn up in the open text.
  */
-export type StoryCharacter = { name: string; description: string; first_episode: number; here?: boolean };
+export type StoryCharacter = { name: string; description: string; first_episode: number; here?: boolean; /** How the lines write the name when that isn't `name` (Thai's มะลิ for Mali). Empty or absent for a language in Latin letters, and from a server older than it. */ written?: string };
 
 export type Word = {
   text: string;
@@ -259,6 +259,10 @@ export type JournalCheckRequest = Schemas['JournalCheckIn'];
 // A sentence to say (server/reader sentences.py), built around a word reviewed today or still young.
 // `grammar`: the grammar point set to Practice that the sentence uses, when it uses one (absent from an older server).
 export type SentencePrompt = { id: number; word: string; meaning: string; sentence: string; english: string; reviewed_today: boolean; grammar?: { id: string; name: string } | null };
+
+// Why a round of sentences came back empty (server/reader sentences.wait_reason): Claude is writing them, the day's
+// calls are used up, the language has no words to write about yet, or the server has no Claude key. Null with sentences.
+export type SentenceWait = 'writing' | 'capped' | 'no_words' | 'no_key';
 
 // Situations (server/reader situations.py): a scene talked through with Claude. The app holds the conversation
 // and sends it with each turn; the server keeps nothing. `roles` come with the first turn and go back with every
@@ -570,7 +574,7 @@ export type DifficultyLevel = 'harder' | 'standard' | 'easier';
 // difficulty new texts are written at.
 // Time spent in each language over the last `days` (server store.input_time), most first: texts read, texts played with
 // their words hidden, and lessons played to the end. It only reports.
-export type InputTime = { days: number; languages: { language: Language; reading_seconds: number; listening_seconds: number; last_read_at: string | null }[] };
+export type InputTime = { days: number; languages: { language: GlossLanguage; reading_seconds: number; listening_seconds: number; last_read_at: string | null }[] };
 
 // A line from a text read that uses a card's word (server reading_lines.py), for the card's answer side.
 /** `word`: the word as the line has it, to mark there; missing from a server older than it. */
@@ -630,8 +634,6 @@ export type AudioLesson = {
 
 /** A review on offer (server lesson.build_review): phrases noted in earlier lessons, and which lessons they're from. */
 export type LessonReview = { phrases: number; lessons: { title: string; count: number }[] };
-// Lines from your reading on offer (server/reader line_drill.py): how many lines, about how long, and from which texts.
-export type LinesDrillOffer = { lines: number; minutes: number; texts: { title: string; count: number }[] };
 
 // A text read to the end, to read or listen to again.
 export type PastText = {
@@ -915,7 +917,7 @@ export function createApi(
     // Audio lessons, newest first, and the languages the server can make them in. One is asked for by a scene and
     // made in the background (poll `lessons` until it's ready or failed).
     lessons: async (language?: Language) => {
-      const out = await call<{ languages: Language[]; lessons: AudioLesson[]; review?: LessonReview | null; lines?: LinesDrillOffer | null }>('GET', language === undefined ? '/api/lessons' : `/api/lessons?language=${language}`);
+      const out = await call<{ languages: Language[]; lessons: AudioLesson[]; review?: LessonReview | null }>('GET', language === undefined ? '/api/lessons' : `/api/lessons?language=${language}`);
       return { ...out, languages: out.languages.filter(isKnownLanguage) as Language[] };
     },
     // `narrator`: an English voice for this lesson's narration; left out, the server's own.
@@ -957,11 +959,6 @@ export function createApi(
     // Makes the review on offer from the phrases noted (no Claude call); returns its id, made in the background like a lesson.
     makeReview: async (language: Language, narrator?: string, particle?: 'khrap' | 'kha') => {
       const response = await send('POST', '/api/lessons/review', { language, ...(narrator ? { narrator } : {}), ...(particle ? { particle } : {}) });
-      return ((await response.json()) as { id: number }).id;
-    },
-    // Makes Lines from your reading: lines of texts read lately, asked in English and answered by their own recordings, the slow ones with `slow` (no Claude call).
-    makeLinesDrill: async (language: Language, narrator?: string, particle?: 'khrap' | 'kha', slow = false) => {
-      const response = await send('POST', '/api/lessons/lines', { language, ...(narrator ? { narrator } : {}), ...(particle ? { particle } : {}), ...(slow ? { slow } : {}) });
       return ((await response.json()) as { id: number }).id;
     },
     // Makes Your words: words picked from the deck on the phone (src/core/listenWords.ts), each said with a pause to recall
@@ -1167,7 +1164,7 @@ export function createApi(
     deleteJournalEntry: (id: number) => call<void>('DELETE', `/api/journal/${id}`),
     // Sentences to say, one a word; more are written in the background. `writing` is false when the server can't write any.
     sentences: (language: Language, count: number) =>
-      call<{ sentences: SentencePrompt[]; writing: boolean }>('POST', '/api/sentences', { language, count }),
+      call<{ sentences: SentencePrompt[]; wait: SentenceWait | null }>('POST', '/api/sentences', { language, count }),
     // A take of the owner's (base64 WAV) scored against the text it should say. The take isn't kept.
     situationScenes: (language: Language) => call<string[]>('GET', `/api/situations/scenes?language=${language}`),
     // `speak` false asks for no recording: the app reads the line with the phone's voice (the Azure voices setting is off).

@@ -219,7 +219,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
               value={mode}
               onChange={(next) => { setProblem(undefined); setMode(next); }}
             />
-            <Help>{cram.untitled ? `${name} ${phraseMode ? 'phrases' : 'words'} to talk about. What you pick is added to the cram.` : `For ${cram.name}`}</Help>
+            <Help>{cram.untitled ? `${name} ${phraseMode ? 'phrases' : 'words'} to talk about. What you pick is added to the cram.` : `For "${cram.name}"`}</Help>
             <Field
               label="Focus (optional)"
               value={focus}

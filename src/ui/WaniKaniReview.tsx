@@ -45,8 +45,6 @@ import { WaniKaniMissList } from './WaniKaniMisses';
 import { CardContent, CardTools, hasMnemonicPanel, MnemonicsPanel, QuestionBand, subjectColor } from './WaniKaniCard';
 import { RateButton, WrongAnswerActions, wrongActionsWidth } from './WaniKaniAnswerParts';
 
-/** The longest the card's resize after the keyboard may take (ms). */
-const KEYBOARD_SLIDE_MS = 150;
 /** How long a new typed question keeps the keyboard's last height reserved while waiting for it to show (ms). */
 const KEYBOARD_HOLD_MS = 600;
 
@@ -220,8 +218,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   // The typing box sits in the footer, so the screen is padded by the keyboard, as in Review.
   const insets = useSafeAreaInsets();
   const header = useHeaderInset();
-  // Capped: the keyboard comes up on every question, and its full slide made each new card feel slow.
-  const keyboard = useKeyboardInset(KEYBOARD_SLIDE_MS);
+  // Not animated: Check ignored its first tap while the footer was laid out through the keyboard's LayoutAnimation.
+  const keyboard = useKeyboardInset(undefined, false);
 
   // One player for WaniKani's recordings, released when the screen closes. It reports to `sounding`,
   // which is how `wake` tells a word played right after another from one after a quiet stretch.
@@ -723,7 +721,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           </Text>
           {lessonsNext ? <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{`${next.lessons} ${next.lessons === 1 ? 'lesson' : 'lessons'} next`}</Text> : null}
           {droppedNote()}
-          {next.held && prefs.maxApprentice !== null ? <LessonsPausedNote apprentice={next.apprentice} limit={prefs.maxApprentice} /> : null}
+          {/* Not while `checking`: `next` still holds the counts from before these reviews, and the note would show them and then change. */}
+          {!checking && next.held && prefs.maxApprentice !== null ? <LessonsPausedNote apprentice={next.apprentice} limit={prefs.maxApprentice} /> : null}
           <WaniKaniMissList missed={missedItems(study.session)} subjects={subjects} />
           </ScrollView>
         </Reveal>

@@ -66,7 +66,7 @@ function Tile({ example: e }: { example: ExampleTile }) {
         <Tappable
           onPress={() => { haptic.tap(); source.onOpen(); }}
           accessibilityRole="link"
-          accessibilityLabel={`From ${source.title}. Open the text`}
+          accessibilityLabel={`From "${source.title}". Open the text`}
           hitSlop={{ top: space.s, bottom: space.s }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingTop: space.s, borderTopWidth: hairline, borderTopColor: c.border, alignSelf: 'stretch' }}
         >

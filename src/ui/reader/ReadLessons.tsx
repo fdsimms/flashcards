@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Alert, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
-import { ApiError, type Api, type AudioLesson, type Language, type LessonReview, type LinesDrillOffer } from '../../reader/api';
-import { LinesDrillCard } from './LinesDrillCard';
+import { ApiError, type Api, type AudioLesson, type Language, type LessonReview } from '../../reader/api';
 import { YourWordsCard } from './YourWordsCard';
 import { LANGUAGES } from '../../reader/languages';
 import { anyMaking, lessonDetail, POLL_MS, type Particle } from '../../reader/lessons';
@@ -53,8 +52,6 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
   const [askError, setAskError] = useState<string | null>(null);
   // The review on offer, and asking for it.
   const [review, setReview] = useState<LessonReview | null>(null);
-  // Lines from your reading on offer (LinesDrillCard).
-  const [lines, setLines] = useState<LinesDrillOffer | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   // The row slid open on its Delete action; one at a time.
@@ -80,7 +77,6 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
       if (languageNow.current !== language) return;
       setLessons(listed.lessons);
       setReview(listed.review ?? null);
-      setLines(listed.lines ?? null);
       setError(null);
     } catch (e) {
       if (languageNow.current !== language) return;
@@ -174,7 +170,6 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
         {above ? <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text }}>Audio lessons</Text> : null}
         {review ? <LessonReviewCard review={review} onMake={makeReview} busy={reviewing} error={reviewError} /> : null}
         {deck ? <YourWordsCard api={api} language={language} deck={deck} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
-        {lines ? <LinesDrillCard api={api} language={language} offer={lines} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
         <Card>
           <Field
             label="New lesson"
@@ -212,7 +207,7 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
                     open={openLesson === l.id}
                     onOpenChange={(open) => setOpenLesson(open ? l.id : null)}
                     onFullSwipe={() => confirmDelete(l)}
-                    action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete ${l.title}`} onPress={() => { setOpenLesson(null); confirmDelete(l); }} />}
+                    action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete "${l.title}"`} onPress={() => { setOpenLesson(null); confirmDelete(l); }} />}
                   >
                     <NavRow
                       first={i === 0}
@@ -221,7 +216,7 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
                       // Tapping a row that's slid open closes it, rather than opening the lesson.
                       onPress={() => (openLesson === l.id ? setOpenLesson(null) : l.state === 'ready' ? onOpen(l) : confirmDelete(l))}
                       onLongPress={l.state === 'ready' ? () => queueMenu(lessonItem(l)) : undefined}
-                      action={l.state === 'failed' ? { icon: 'trash', label: `Delete ${l.title}`, onPress: () => confirmDelete(l) } : l.state === 'ready' ? downloadButton(l) : undefined}
+                      action={l.state === 'failed' ? { icon: 'trash', label: `Delete "${l.title}"`, onPress: () => confirmDelete(l) } : l.state === 'ready' ? downloadButton(l) : undefined}
                     />
                   </SwipeToReveal>
                 )}

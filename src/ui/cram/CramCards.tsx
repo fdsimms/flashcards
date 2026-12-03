@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { studyDayKey } from '../../core/day';
 import type { NoteStore } from '../../anki/noteService';
-import { dayName, isAwaitingFinish, isDismissedToday, isRunning, type Cram } from '../../core/cram';
+import { dayName, daysUntil, isAwaitingFinish, isDismissedToday, isRunning, type Cram } from '../../core/cram';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { useApp } from '../AppContext';
@@ -18,7 +18,7 @@ import { useCramIntroduced } from './useCramIntroduced';
  * Today's cards for crams (src/core/cram.ts), under the day's count: one for each running cram, and
  * once a cram's day is over, one asking which words were used. Each shows the cram's Next card
  * (`CramNext`), the same one its page leads with, so the two never disagree. A tap on its title opens
- * the cram. Each has an X that hides it for the rest of the study day (`dismissedOn`). Nothing shows
+ * the cram (with the cram's date and a chevron, except on the lesson's day). Each has an X that hides it for the rest of the study day (`dismissedOn`). Nothing shows
  * without one. A cram whose step is an item of Today's plan (`exceptId`) has no card: the plan is
  * where it's done from, and this card is for crams in another language, or with the plan off.
  */
@@ -43,17 +43,19 @@ function CramCard({ repo, cram, now, dayStartsAtHour: H }: { repo: NoteStore; cr
     [cram, collection.notes, collection.cards, introduced, reader.api, now, H],
   );
   const language = collection.loaded ? known : undefined;
+  // On the lesson's day the headline already says "Lesson today", so the date and chevron would only repeat it.
+  const onLessonDay = daysUntil(cram, now, H) === 0;
   return (
     <Card style={{ borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-        <HoverPressable onPress={open} accessibilityRole="button" accessibilityLabel={`Cram for ${cram.name}, ${dayName(cram, now, H)}. Opens the cram.`} style={({ pressed }) => ({ flex: 1, gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
+        <HoverPressable onPress={open} accessibilityRole="button" accessibilityLabel={`Cram for "${cram.name}", ${dayName(cram, now, H)}. Opens the cram.`} style={({ pressed }) => ({ flex: 1, gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-            <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cram for ${cram.name}`}</Text>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{dayName(cram, now, H)}</Text>
-            <Icon name="chevron.right" size={13} color={c.textTertiary} weight="semibold" />
+            <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cram for "${cram.name}"`}</Text>
+            {onLessonDay ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{dayName(cram, now, H)}</Text>}
+            {onLessonDay ? null : <Icon name="chevron.right" size={13} color={c.textTertiary} weight="semibold" />}
           </View>
         </HoverPressable>
-        <CloseButton label={`Dismiss ${cram.name} until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
+        <CloseButton label={`Dismiss "${cram.name}" until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
       </View>
       {collection.loaded ? <CramNext repo={repo} api={reader.api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage={false} /> : null}
     </Card>

@@ -10,6 +10,8 @@ import { Card, Icon, Tappable } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { TalkLine } from './TalkLine';
+import { useCardGlossing } from '../useCardGlossing';
+import { useTalkGlosses } from './useTalkGlosses';
 
 /**
  * A talking point on a cram's page. Folded, it's its title and what it holds ("3 to say · 2 they may
@@ -33,7 +35,7 @@ export function CramTalk({ repo, talk, language, size, open, onToggle, onMenu }:
           <Text style={overline}>{talk.title.toUpperCase()}</Text>
           {!open ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{talkSummary(talk)}</Text> : null}
         </Tappable>
-        <Tappable onPress={onMenu} hitSlop={(MIN_TAP - 22) / 2} accessibilityRole="button" accessibilityLabel={`More for ${talk.title}`}>
+        <Tappable onPress={onMenu} hitSlop={(MIN_TAP - 22) / 2} accessibilityRole="button" accessibilityLabel={`More for "${talk.title}"`}>
           <Icon name="ellipsis.circle" size={22} color={c.accent} />
         </Tappable>
       </View>
@@ -55,22 +57,23 @@ export function TalkBody({ repo, talk, language, size }: { repo: Repo; talk: Tal
   const info = language ? LANGUAGES[language] : undefined;
   const say = (text: string) => { if (info) phone.sayLine(text, info.speech, false); };
   const unknown = talk.unknown ?? [];
+  const glossFor = useTalkGlosses(useCardGlossing(repo), language, talk);
   const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };
   return (
     <>
       {talk.says?.length ? <Text style={overline}>WHAT YOU'LL SAY</Text> : null}
-      {talk.says?.map((l) => <TalkLine key={l.text} text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} />)}
+      {talk.says?.map((l) => <TalkLine key={l.text} text={l.text} english={l.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(l.text, l.english)} />)}
       {talk.expects?.length ? <Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text> : null}
       {talk.expects?.map((e) => (
         <View key={e.question.text}>
-          <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} />
+          <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.question.text, e.question.english)} />
           <View style={{ borderLeftWidth: 3, borderLeftColor: c.accentFill, paddingLeft: space.s + 2, marginTop: 2 }}>
-            <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} scale={0.9} />
+            <TalkLine text={e.answer.text} english={e.answer.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.answer.text, e.answer.english)} scale={0.9} />
           </View>
         </View>
       ))}
       {talk.questions.length ? <Text style={{ ...overline, paddingTop: space.xs }}>YOU COULD ASK THEM</Text> : null}
-      {talk.questions.map((q) => <TalkLine key={q.text} text={q.text} english={q.english} language={language} size={size} unknown={unknown} onSay={say} />)}
+      {talk.questions.map((q) => <TalkLine key={q.text} text={q.text} english={q.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(q.text, q.english)} />)}
     </>
   );
 }

@@ -1,4 +1,3 @@
-import { File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { examplesOf } from '../core/examples';
 import { htmlToText } from '../core/html';
@@ -6,6 +5,7 @@ import type { Card, Note } from '../core/types';
 import type { Api, GlossLanguage, Language, Word } from '../reader/api';
 import { cardLanguage, glossesOf, glossKey, glossRequests, keptForDisk, parseKept, partsHeadword, partsKey } from '../reader/cardGlosses';
 import type { Pronunciation } from '../reader/mining';
+import { kept, loadKept, rememberGlosses } from './keptGlosses';
 
 /** What a card needs to gloss its example sentence: Read & Listen's server, its decks, and what a popover's buttons do. */
 export type CardGlossing = {
@@ -25,34 +25,6 @@ export type SentenceGloss = Omit<CardGlossing, 'decks' | 'glossDecks'> & {
   language: GlossLanguage; words: Word[]; parts?: true;
   /** The sentence's English (the headword's Meaning, for its parts): what a looked-up word's meaning is asked in the sense of. */
   english?: string;
-};
-
-// Kept on the phone (the newest KEPT_SENTENCES, in the documents folder), so a sentence studied
-// again needs no call, and a session that can't reach the server (the subway) still shows what an
-// earlier one fetched, after the app has been closed too.
-const kept = new Map<string, Word[]>();
-const keptFile = () => new File(Paths.document, 'card-glosses.json');
-let loaded: Promise<void> | null = null;
-const loadKept = () => {
-  loaded ??= (async () => {
-    try {
-      const f = keptFile();
-      // Fetched before the file was read wins: it's the newer answer.
-      if (f.exists) for (const [key, words] of parseKept(JSON.parse(await f.text()))) if (!kept.has(key)) kept.set(key, words);
-    } catch {
-      // Nothing kept: the server is asked as before.
-    }
-  })();
-  return loaded;
-};
-const saveKept = () => {
-  try {
-    const f = keptFile();
-    if (!f.exists) f.create();
-    f.writeSync(JSON.stringify(keptForDisk(kept)));
-  } catch {
-    // Still kept for as long as the app runs.
-  }
 };
 
 /**
@@ -77,8 +49,7 @@ export function useCardGlosses(glossing: CardGlossing | undefined, cards: Card[]
       const askAgain = () => { for (const key of keys) asked.current.delete(key); };
       glossing.api.glosses(request.language, request.sentences).then((answer) => {
         if (!answer.ready) { askAgain(); return; }
-        for (const [key, words] of glossesOf(request, answer.sentences)) { kept.delete(key); kept.set(key, words); }
-        void loadKept().then(saveKept);
+        rememberGlosses(glossesOf(request, answer.sentences));
         if (mounted.current) setVersion((v) => v + 1);
       }, askAgain);
     }

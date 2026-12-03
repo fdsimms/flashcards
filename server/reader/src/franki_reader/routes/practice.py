@@ -123,7 +123,16 @@ def router(ctx: AppContext) -> APIRouter:
             full,
             practiced(body.language),
         )
+        if write_sentences is None:
+            return {"sentences": served, "wait": "no_key"}
+        wait = (
+            None
+            if served
+            else sentences.wait_reason(
+                engine.conn, body.language, words, engine.clock, sentences_writing
+            )
+        )
         background.add_task(top_up_sentences, body.language, words)
-        return {"sentences": served, "writing": write_sentences is not None}
+        return {"sentences": served, "wait": wait}
 
     return routes

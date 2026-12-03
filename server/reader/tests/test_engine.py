@@ -10,7 +10,7 @@ import pytest
 from franki_speech import WordMark
 from scripted import BAD, ENTRIES, IN_RANGE, WITHOUT_KIN, ScriptedModel
 
-from franki_reader import store, xray
+from franki_reader import store, xray, xray_spellings
 from franki_reader.difficulty import Difficulty
 from franki_reader.engine import (
     MISSED_FLOOR,
@@ -1449,3 +1449,38 @@ def test_a_story_episode_is_written_at_the_story_effort_and_a_plain_text_is_not(
 
     run(write)
     assert text_model.efforts_seen == [None]
+
+
+def test_a_series_kept_before_spellings_are_matched_to_the_names_its_lines_mark() -> None:
+    first = {
+        **IN_RANGE,
+        "series": "Noi's stall",
+        "lines": [{**IN_RANGE["lines"][0], "text": "~นก~|" + IN_RANGE["lines"][0]["text"]}]
+        + IN_RANGE["lines"][1:],
+        "xray": [{"name": "Noi", "fact": "Sells noodles."}, {"name": "Woman", "fact": "A guest."}],
+    }
+    e = engine(ScriptedModel(first))
+
+    async def start() -> int:
+        story = e.start_story("a noodle stall")
+        await settle(e)
+        return story.id
+
+    story_id = run(start)
+    asked: list[xray_spellings.SpellingsRequest] = []
+
+    async def write(
+        request: xray_spellings.SpellingsRequest,
+    ) -> tuple[dict[str, str], Usage]:
+        asked.append(request)
+        # A spelling the lines never mark is dropped by `clean`, as the real call does.
+        answer = {"matches": [{"name": "Noi", "written": "นก"}, {"name": "Woman", "written": "ผี"}]}
+        return xray_spellings.clean(answer, request), Usage(100, 50)
+
+    e.write_spellings = write
+    run(lambda: e.fill_spellings("th"))
+    run(lambda: e.fill_spellings("th"))  # asked once, not every pass
+    assert len(asked) == 1 and [m.written for m in asked[0].marks] == ["นก"]
+    story = store.get_story(e.conn, story_id)
+    assert story is not None
+    assert {c["name"]: c["spellings"] for c in story.characters} == {"Noi": ["นก"], "Woman": []}

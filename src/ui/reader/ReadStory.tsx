@@ -8,12 +8,13 @@ import { saidAs } from '../../reader/wordAudio';
 import type { EpisodeOrder } from '../../reader/prefs';
 import { MakingSteps } from '../MakingCard';
 import { textSteps } from '../../reader/making';
-import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyPlace, type EpisodeRow } from '../../reader/stories';
+import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyName, storyPlace, type EpisodeRow } from '../../reader/stories';
 import { loadSeasonChoices, prefs, savePrefs, saveSeasonChoices } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { Button, Divider, ErrorNote, Group, Icon, Screen, SectionTitle } from '../kit';
 import { SkeletonList } from '../Skeleton';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
+import { withThaiLineHeight } from '../../core/script';
 import { SERIES_TITLE, useCoverTint } from './Cover';
 import { PracticeWordRow } from './PracticeWordPill';
 import { ReadSeasonHeader } from './ReadSeasonHeader';
@@ -99,7 +100,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
     setOrder(next);
     savePrefs({ episodeOrder: next });
   };
-  const name = story ? story.title || 'Your series' : 'Series';
+  const name = story ? storyName(story) : 'Series';
   const end = () => Alert.alert(`End "${name}"?`, 'No more episodes are written. The ones you have stay on this page, and you can continue it later.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'End series', style: 'destructive', onPress: () => change(() => api.endStory(storyId), "Couldn't end this series. Try again.") },
@@ -142,7 +143,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
           <>
             <View style={{ padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
               <Text style={{ ...type.overline, color: c.accentInk }}>{overline}</Text>
-              <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{name}</Text>
+              <Text accessibilityRole="header" style={{ ...withThaiLineHeight(SERIES_TITLE, name), color: c.text }}>{name}</Text>
               {story.about ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{story.about}</Text> : null}
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{storyPlace(story)}</Text>
               {next && next.stretch.length > 0 ? (
@@ -230,7 +231,7 @@ function EpisodeLine({ row, first, onOpen, onReadAgain, onQueue }: { row: Episod
       onLongPress={onQueue}
       accessibilityRole="button"
       accessibilityState={{ disabled: !tappable }}
-      accessibilityLabel={`Episode ${row.episode}. ${row.title}. ${detail}`}
+      accessibilityLabel={`Episode ${row.episode}. "${row.title}". ${detail}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : 'transparent', opacity: tappable ? 1 : 0.6 })}
     >
       {first ? null : <Divider inset={space.l + 30 + space.m} />}
@@ -238,7 +239,7 @@ function EpisodeLine({ row, first, onOpen, onReadAgain, onQueue }: { row: Episod
         <Text style={{ ...type.subhead, fontWeight: '700', color: ready ? c.onAccent : c.textSecondary }}>{row.episode}</Text>
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.text }}>{row.title}</Text>
+        <Text style={{ ...withThaiLineHeight(type.headline, row.title), color: c.text }}>{row.title}</Text>
         {row.kind === 'read' ? null : writing && row.kind === 'next' ? <MakingSteps steps={textSteps(row.stage)} /> : <Text style={{ ...type.footnote, color: ready ? c.countDue : c.textSecondary }}>{detail}</Text>}
       </View>
       {row.kind === 'read' ? <Icon name="checkmark" size={16} color={c.goodInk} weight="bold" /> : null}

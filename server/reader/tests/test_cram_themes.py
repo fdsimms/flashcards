@@ -222,6 +222,14 @@ def test_questions_and_lines_must_be_in_the_languages_script() -> None:
     assert [s.text for s in t.says] == ["คุณชอบกินเผ็ดไหม"]
 
 
+def test_a_thai_repetition_mark_is_attached_to_its_word() -> None:
+    thai = Seeds((PoolWord("n1", "ยุ่ง", "busy", "deck"),), (), (), (), False)
+    spaced = {"text": "คุณมีวิธีทำงานยุ่ง ๆ ยังไงบ้างครับ", "english": "How do you handle busy work?"}
+    raw = {"themes": [theme(words=[0], new_words=[], asks=[spaced, {**spaced, "text": "ยุ่งๆ ไหม"}])]}
+    t = clean_themes(raw, thai, "th")[0]
+    assert [q.text for q in t.asks] == ["คุณมีวิธีทำงานยุ่งๆ ยังไงบ้างครับ", "ยุ่งๆ ไหม"]
+
+
 def test_titles_are_trimmed_unique_and_not_taken() -> None:
     raw = {
         "themes": [

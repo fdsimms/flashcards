@@ -35,7 +35,7 @@ from franki_reader.gender import thai_fits
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, citation_form
 from franki_reader.lesson import MAX_CHARS, Learner, tokens
-from franki_reader.lesson_words import is_written
+from franki_reader.lesson_words import attach_repeat_mark, is_written
 from franki_reader.lexicon import Entry
 from franki_reader.reader import gloss_for
 from franki_reader.register import DEFAULT, Register, instruction
@@ -257,7 +257,9 @@ learner did or felt (a question like "how did you feel after your run?" is one t
 would ask the learner, so it goes in expects).
 - expects: 1 to {max_expects} questions the other person is likely to ask the learner about the theme, \
 each with an answer the learner could give (one or two short sentences, in the first person), \
-both in {language} with the English.
+both in {language} with the English. The answer must actually answer the question asked: a "how was" \
+question gets how it was (good, tiring, stressful), a "why" gets a reason. It never just restates \
+the situation ("I just met them" does not answer "How was meeting your new boss?").
 - says: {says}{thai}
 
 Everything the learner says (the asks, the answers and the says lines) is for speaking aloud with \
@@ -425,7 +427,7 @@ def _line(raw: Any, language: Code) -> Line | None:
     text written in the language's own script."""
     if not isinstance(raw, dict):
         return None
-    text, english = _plain(raw.get("text")), _plain(raw.get("english"))
+    text, english = attach_repeat_mark(_plain(raw.get("text"))), _plain(raw.get("english"))
     if not text or not english or len(text) > MAX_CHARS or len(english) > MAX_CHARS:
         return None
     return Line(text, english) if is_written(text, language) else None

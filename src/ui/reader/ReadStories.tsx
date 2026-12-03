@@ -2,7 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { ApiError, type Api, type StoryListItem } from '../../reader/api';
-import { storyNext, storyPlace, storyWriting } from '../../reader/stories';
+import { storyName, storyNext, storyPlace, storyWriting } from '../../reader/stories';
 import { EmptyState, ErrorNote, Group, NavRow, Screen, SectionTitle } from '../kit';
 import { SkeletonList } from '../Skeleton';
 import { readable, space, type } from '../theme';
@@ -93,7 +93,7 @@ export function ReadStories({ api, onStory, onNew }: {
 }
 
 function StoryRow({ story, first, onPress }: { story: StoryListItem; first: boolean; onPress: () => void }) {
-  const name = story.title || 'Your series';
+  const name = storyName(story);
   const next = storyNext(story);
   const writing = storyWriting(story);
   const detail = [storyPlace(story), writing ?? next?.text].filter(Boolean).join(' · ');

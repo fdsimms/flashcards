@@ -33,7 +33,7 @@ function PickedDeck({ row, onOptions }: { row: DeckRow; onOptions: (deck: string
     <SidePanel
       label="Deck"
       empty=""
-      footer={<Button label="Study" accessibilityLabel={`Study ${row.name}`} onPress={study} />}
+      footer={<Button label="Study" accessibilityLabel={`Study "${row.name}"`} onPress={study} />}
     >
       <Text selectable style={{ ...type.cardBack, color: c.text }}>{row.name}</Text>
       <DeckFigures row={row} />

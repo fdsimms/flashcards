@@ -298,9 +298,11 @@ marked words, ideas) is in the current language, the `language` setting.
                                       owner's tap, never kept
     POST  /api/sentences              {language, count?} sentences to say (sentences.py), one a
                                       word, reviewed-today words first: {sentences: [{id, word,
-                                      meaning, sentence, english, reviewed_today}], writing}. More
+                                      meaning, sentence, english, reviewed_today}], wait}. More
                                       are written in the background; never a word waiting for its
-                                      review
+                                      review. `wait` is null with sentences, else why none:
+                                      writing (a call is running or starting), capped (the day's
+                                      calls are used), no_words, or no_key
     GET   /api/situations/scenes      ?language= scenes to pick from for Situations (situations.py):
                                       everyday situations, best fit to the deck first (Thai)
     GET   /api/grammar-topics         ?language= "Your topics" (grammar_topics.py): grammar pages
@@ -349,11 +351,7 @@ marked words, ideas) is in the current language, the `language` setting.
                                       joining (while making), error, duration_ms,
                                       created_at, phrases, dialogue, pauses: [[start, end]]
                                       ms where the learner speaks, or null until found in an older
-                                      lesson (found in the background)}], review, lines: the
-                                      drill on offer (line_drill.py) or null}, newest first
-    POST  /api/lessons/lines          {language, narrator?, particle?} Lines from your reading: a
-                                      lesson of lines from texts read lately, asked in English and
-                                      answered by their own recordings, no Claude call: {id}
+                                      lesson (found in the background)}], review}, newest first
     POST  /api/lessons/topics         {language, phrases?: [{text, english}], shown?: [str]} ideas for
                                       a lesson's scene, written by Claude: {topics: [str]}, never
                                       one already made as a lesson or in `shown`. 503 without
@@ -486,6 +484,7 @@ from franki_reader import (
     wanikani_senses,
     word_lookup,
     written_points,
+    xray_spellings,
 )
 from franki_reader.collection import AnkiDeck, SyncSettings
 from franki_reader.cram_themes import WriteThemes
@@ -749,6 +748,7 @@ def production_app() -> FastAPI:
     write_grammar_lesson: grammar_lessons.WriteLesson | None = None
     write_point: written_points.WritePoint | None = None
     write_translation: own_text.WriteTranslation | None = None
+    write_spellings: xray_spellings.WriteSpellings | None = None
     read_topic_image: topic_image.ReadTopic | None = None
     read_photo: photo_text.ReadPhoto | None = None
     write_vocab: vocab_check.WriteVocab | None = None
@@ -788,6 +788,7 @@ def production_app() -> FastAPI:
         write_grammar_lesson = grammar_lessons.claude_lessons(client)
         write_point = written_points.claude_points(client)
         write_translation = own_text.claude_translation(client)
+        write_spellings = xray_spellings.claude_spellings(client)
         read_topic_image = topic_image.claude_topic_reader(client)
         read_photo = photo_text.claude_photo_reader(client)
         write_vocab = vocab_check.claude_vocab(client)
@@ -871,6 +872,7 @@ def production_app() -> FastAPI:
         read_wanikani=wanikani_reader(wanikani_token) if wanikani_token else None,
         write_point=write_point,
         write_translation=write_translation,
+        write_spellings=write_spellings,
     )
     engine.count_existing_audio()
     return create_app(

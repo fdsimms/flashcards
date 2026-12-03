@@ -79,6 +79,12 @@ describe('reading aloud', () => {
     expect(wordSpeech(voices, settings, undefined)).toEqual({ rate: OMNI_RATE });
   });
 
+  it('reads a skill card at normal speed unless a speed was chosen for its language', () => {
+    expect(wordSpeech(voices, settings, 'th-TH', true)).toEqual({ language: 'th-TH', voice: undefined, rate: 1 });
+    expect(wordSpeech(voices, settings, undefined, true)).toEqual({ rate: 1 });
+    expect(wordSpeech(voices, settings, 'es-MX', true).rate).toBe(0.7);
+  });
+
   it("puts a template's own voice and speed before the chosen ones, as Anki does", () => {
     const tag = (voices: string[], speed: number, lang = 'es_ES') => ({ text: 'x', lang, voices, speed });
     expect(tagSpeech(voices, settings, tag([], 1))).toEqual({ language: 'es-ES', voice: 'com.apple.voice.premium.es-ES.Marisol', rate: 0.7 });

@@ -53,7 +53,7 @@ export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; i
             (n) => { if (n < says.length) editLine(talk, n); },
           );
         } else if (i === options.length - 2) {
-          Alert.alert(`Remove ${talk.title}?`, 'What you would say and its questions are removed from the cram. Its words stay.', [
+          Alert.alert(`Remove "${talk.title}"?`, 'What you would say and its questions are removed from the cram. Its words stay.', [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Remove', style: 'destructive', onPress: () => void keep(withoutTalk(cram, talk.title), "Couldn't remove the talking point.") },
           ]);

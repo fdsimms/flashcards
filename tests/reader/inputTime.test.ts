@@ -17,6 +17,10 @@ describe('inputRows', () => {
     expect(rows.every((r) => r.note === '')).toBe(true);
   });
 
+  it('names Toki Pona, which has no voices, rather than showing its code', () => {
+    expect(inputRows(time([lang('tok', 600, 0)]), NOW)[0].name).toBe('Toki Pona');
+  });
+
   it('says when a language with no time this week was last read', () => {
     const rows = inputRows(time([
       lang('pl', 0, 0, new Date(2026, 10, 5, 9).toISOString()),

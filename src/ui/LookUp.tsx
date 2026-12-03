@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, Text, View } from 'react-native';
 import { scriptLanguage } from '../core/shareInbox';
 import { ApiError, type GlossLanguage, type ReadingLine, type Word } from '../reader/api';
 import { glossInfo } from '../reader/languages';
+import { useDeckHasWord } from './useDeckHasWord';
 import { canAdd, formOf, lookedUpWords, lookUpStatus, wordIn } from '../reader/lookUp';
 import { saidAs } from '../reader/wordAudio';
 import { Button, Card, ErrorNote, Field, Help, Screen, Select } from './kit';
@@ -119,8 +120,12 @@ export function LookUp({ glossing, initial, toolbar, readerLanguage }: {
 }
 
 /** One word: its dictionary form, meaning, where it stands, a line from the learner's reading, and Hear it and Add to deck. */
-function WordCard({ word, language, glossing }: { word: Word; language: GlossLanguage; glossing: CardGlossing }) {
+function WordCard({ word: glossed, language, glossing }: { word: Word; language: GlossLanguage; glossing: CardGlossing }) {
   const c = useTheme();
+  // A word the deck has as a new card reads as unknown to the server; the phone's collection knows better.
+  const unstudiedInDeck = useDeckHasWord(glossed, language);
+  // The same object between renders unless the deck's answer changes it: the effect below runs on a new one.
+  const word = useMemo(() => (unstudiedInDeck ? { ...glossed, deck: true } : glossed), [glossed, unstudiedInDeck]);
   const [meaning, setMeaning] = useState<string | null | undefined>(word.gloss ?? undefined);
   const [line, setLine] = useState<ReadingLine | null>(null);
 
@@ -154,7 +159,7 @@ function WordCard({ word, language, glossing }: { word: Word; language: GlossLan
       <View style={{ alignSelf: 'flex-start', paddingHorizontal: space.s, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.fill }}>
         <Text style={{ ...type.caption, fontWeight: '600', color: c.textSecondary }}>{lookUpStatus(word)}</Text>
       </View>
-      {line ? <Help>{`From your reading, ${line.title}: ${line.line}`}</Help> : null}
+      {line ? <Help>{`From your reading, "${line.title}": ${line.line}`}</Help> : null}
       <View style={{ flexDirection: 'row', gap: space.s }}>
         <Button size="small" variant="secondary" icon="play.fill" label="Hear it" style={{ flex: 1 }} onPress={() => glossing.onPlayWord(word.text, language, saidAs(language, word.text, word.translit))} />
         {canAdd(word) ? (

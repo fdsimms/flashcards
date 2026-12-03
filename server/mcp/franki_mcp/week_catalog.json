@@ -16,6 +16,10 @@
    "key": "spelling",
    "label": "Spelling"
   },
+  "classifier": {
+   "key": "classifier",
+   "label": "Classifiers"
+  },
   "meaning": {
    "key": "meaning",
    "label": "Meanings"

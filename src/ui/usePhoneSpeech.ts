@@ -85,7 +85,7 @@ export function usePhoneSpeech(repo: Repo) {
   };
   return useMemo(() => ({
     /** An Omnilanguage card's word, in its note's language. */
-    sayWord: (text: string, lang: string | undefined) => afterWake(() => speakUntilStarted(text, wordSpeech(voices.current, settings.current, lang))),
+    sayWord: (text: string, lang: string | undefined, normalSpeed = false) => afterWake(() => speakUntilStarted(text, wordSpeech(voices.current, settings.current, lang, normalSpeed))),
     /** A line of conversation (Situations), in its language: at the chosen speed, or that times `slow` (`SLOW_RATE`) for a slow one. */
     sayLine: async (text: string, lang: string, slow: boolean) => {
       await stopSpeechIfRunning();
