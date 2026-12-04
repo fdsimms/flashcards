@@ -19,6 +19,8 @@ from franki_reader.coverage import Checker
 from franki_reader.generator import CHEAP_MODEL, MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.register import DEFAULT, Register, instruction
+from franki_reader.speaker import rule as speaker_rule
+from franki_reader.speaker import voice_of
 
 # A cram lesson teaches up to 15 phrases, each with its parts, plus a dialogue; in Thai that ran past
 # 4000 tokens and the JSON was cut off, which `_ask_claude` reported as "didn't answer".
@@ -145,7 +147,12 @@ _UNDERSTAND = (
     "directions, an answer), taught like the others and in the dialogue word for word.\n"
 )
 
-_NEUTRAL = "- The learner may be a man or a woman, so use no form that changes with the speaker's gender.\n"
+
+def _gender_rule(language: Code, learner: lesson.Learner | None) -> str:
+    """The rule for A's own forms (speaker.rule), as a line of the request's rules."""
+    said = speaker_rule(language, learner)
+    return f"- {said}\n" if said else ""
+
 
 # Thai's polite particle and its word for "I" depend on the speaker's gender, so a Thai lesson is
 # written for the learner's own: every phrase taught carries the learner's particle, which is the
@@ -211,9 +218,10 @@ def _language_note(language: Code, learner: lesson.Learner, register: Register =
     return ""
 
 
-def _speakers(language: Code, learner: lesson.Learner) -> tuple[str, str]:
-    """Who A and B are: the learner is A, and in every language but Thai that is a man."""
-    if language == "th" and learner == "female":
+def _speakers(language: Code, learner: lesson.Learner | None) -> tuple[str, str]:
+    """Who A and B are: the learner is A, a man or a woman as they chose (Speaking about yourself),
+    and a man until they do."""
+    if voice_of(learner) == "female":
         return "a woman", "a man"
     return "a man", "a woman"
 
@@ -374,11 +382,13 @@ class LessonFailed(Exception):
 # Asks Claude for a lesson's content: the language, the scene, what to say about the last attempt
 # (empty the first time) and whose part the learner plays. Returns Claude's raw answer and what the
 # call cost.
-WritePlan = Callable[[Code, str, str, lesson.Learner, Register], Awaitable[tuple[Any, Usage]]]
+WritePlan = Callable[
+    [Code, str, str, lesson.Learner | None, Register], Awaitable[tuple[Any, Usage]]
+]
 # The same, for a lesson around the learner's own words and phrases (the language, the scene, the
 # phrases, the feedback, the learner, the register).
 WriteGiven = Callable[
-    [Code, str, tuple[lesson.Phrase, ...], str, lesson.Learner, Register],
+    [Code, str, tuple[lesson.Phrase, ...], str, lesson.Learner | None, Register],
     Awaitable[tuple[Any, Usage]],
 ]
 
@@ -397,13 +407,13 @@ _RETRY_WORDS = (
 
 
 def request_message(
-    language: Code, scene: str, learner: lesson.Learner = "male", register: Register = DEFAULT
+    language: Code, scene: str, learner: lesson.Learner | None = None, register: Register = DEFAULT
 ) -> str:
     a, b = _speakers(language, learner)
     return _REQUEST.format(
         a=a,
         b=b,
-        gender_rule="" if language == "th" else _NEUTRAL,
+        gender_rule=_gender_rule(language, learner),
         language=LANGUAGES[language].name,
         scene=scene,
         low=4,
@@ -416,7 +426,7 @@ def request_message(
         rp_low=lesson.MIN_ROLEPLAY_A * 2 - 1,
         rp_high=lesson.MAX_ROLEPLAY,
         parts=lesson.MAX_PARTS,
-        note=_language_note(language, learner, register),
+        note=_language_note(language, voice_of(learner), register),
         register_rule=instruction(register),
     )
 
@@ -425,14 +435,15 @@ def given_request_message(
     language: Code,
     scene: str,
     given: tuple[lesson.Phrase, ...],
-    learner: lesson.Learner = "male",
+    learner: lesson.Learner | None = None,
     register: Register = DEFAULT,
 ) -> str:
     a, b = _speakers(language, learner)
+    said = speaker_rule(language, learner)
     note = (
-        _thai_given_note(learner)
+        _thai_given_note(voice_of(learner))
         if language == "th"
-        else _language_note(language, learner, register)
+        else _language_note(language, voice_of(learner), register) + (f"\n\n{said}" if said else "")
     )
     return _GIVEN_REQUEST.format(
         a=a,
@@ -504,7 +515,7 @@ async def write_given_plan(
     language: Code,
     scene: str,
     given: tuple[lesson.Phrase, ...],
-    learner: lesson.Learner = "male",
+    learner: lesson.Learner | None = None,
     lexicon: Checker | None = None,
     register: Register = DEFAULT,
 ) -> tuple[lesson.Plan, Usage]:
@@ -518,7 +529,9 @@ async def write_given_plan(
     return await _first_usable(
         ask,
         lambda raw: lesson.clean_given_plan(raw, scene, given),
-        lambda plan: thai_problems(plan, learner, phrases=False) if language == "th" else [],
+        lambda plan: (
+            thai_problems(plan, voice_of(learner), phrases=False) if language == "th" else []
+        ),
         lambda plan: craft_problems(plan, language, phrases=False),
         _RETRY_GIVEN,
         lexicon,
@@ -529,7 +542,7 @@ async def write_plan(
     write: WritePlan,
     language: Code,
     scene: str,
-    learner: lesson.Learner = "male",
+    learner: lesson.Learner | None = None,
     lexicon: Checker | None = None,
     register: Register = DEFAULT,
 ) -> tuple[lesson.Plan, Usage]:
@@ -546,7 +559,7 @@ async def write_plan(
     return await _first_usable(
         ask,
         lambda raw: lesson.clean_plan(raw, scene),
-        lambda plan: thai_problems(plan, learner) if language == "th" else [],
+        lambda plan: thai_problems(plan, voice_of(learner)) if language == "th" else [],
         lambda plan: craft_problems(plan, language),
         _RETRY.format(n=lesson.MIN_PHRASES),
         lexicon,
@@ -605,7 +618,7 @@ def _numbered(items: list[tuple[str, str]]) -> str:
     return "\n".join(f"{i}. {t} ({e})" for i, (t, e) in enumerate(items, 1)) or "(none)"
 
 
-def review_message(language: Code, learner: lesson.Learner, plan: lesson.Plan) -> str:
+def review_message(language: Code, learner: lesson.Learner | None, plan: lesson.Plan) -> str:
     a, b = _speakers(language, learner)
     return _REVIEW.format(
         language=LANGUAGES[language].name,
@@ -674,7 +687,7 @@ def apply_review(raw: dict[str, Any], plan: lesson.Plan, found: Any, *, phrases:
 async def _review_claude(
     client: anthropic.AsyncAnthropic,
     language: Code,
-    learner: lesson.Learner,
+    learner: lesson.Learner | None,
     raw: Any,
     plan: lesson.Plan | None,
     *,
@@ -747,7 +760,11 @@ async def _ask_claude(
 
 def claude_plan(client: anthropic.AsyncAnthropic) -> WritePlan:
     async def write(
-        language: Code, scene: str, feedback: str, learner: lesson.Learner, register: Register
+        language: Code,
+        scene: str,
+        feedback: str,
+        learner: lesson.Learner | None,
+        register: Register,
     ) -> tuple[Any, Usage]:
         request = request_message(language, scene, learner, register)
         raw, used = await _ask_claude(client, request, feedback)
@@ -763,7 +780,7 @@ def claude_given_plan(client: anthropic.AsyncAnthropic) -> WriteGiven:
         scene: str,
         given: tuple[lesson.Phrase, ...],
         feedback: str,
-        learner: lesson.Learner,
+        learner: lesson.Learner | None,
         register: Register,
     ) -> tuple[Any, Usage]:
         request = given_request_message(language, scene, given, learner, register)

@@ -2699,6 +2699,8 @@ export interface components {
              * @default
              */
             reference: string;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
         };
         /** BookAddedOut */
         BookAddedOut: {
@@ -3199,6 +3201,8 @@ export interface components {
             entry_id?: number | null;
             /** Key */
             key?: string | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
         };
         /** JournalCheckOut */
         JournalCheckOut: {
@@ -3364,6 +3368,8 @@ export interface components {
             narrator?: string | null;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
             /** Register */
             register?: ("casual" | "everyday" | "formal") | null;
             /** Phrases */
@@ -3562,6 +3568,8 @@ export interface components {
             entries: components["schemas"]["QueuedEntry"][];
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
         };
         /** OwnAddedOut */
         OwnAddedOut: {
@@ -3704,6 +3712,8 @@ export interface components {
             register?: ("casual" | "everyday" | "formal") | null;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
         };
         /** PhrasesOut */
         PhrasesOut: {
@@ -3910,6 +3920,8 @@ export interface components {
             narrator?: string | null;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
         };
         /** SearchOut */
         SearchOut: {
@@ -4106,6 +4118,8 @@ export interface components {
             remember: boolean;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
         };
         /** SituationLine */
         SituationLine: {
@@ -4268,6 +4282,8 @@ export interface components {
             register?: ("casual" | "everyday" | "formal") | null;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
             /**
              * Facts
              * @default
@@ -4452,6 +4468,8 @@ export interface components {
             text: string;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
         };
         /** WordLookupIn */
         WordLookupIn: {
@@ -4591,6 +4609,8 @@ export interface components {
             narrator?: string | null;
             /** Particle */
             particle?: ("khrap" | "kha") | null;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
             /** Words */
             words: components["schemas"]["YourWordIn"][];
             /**

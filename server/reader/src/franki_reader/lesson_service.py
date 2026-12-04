@@ -22,6 +22,7 @@ from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lesson_audio import LessonAudioFailed, Rendered, Speak
 from franki_reader.lesson_writer import LessonFailed, WriteGiven, WritePlan
 from franki_reader.register import DEFAULT, Register
+from franki_reader.speaker import voice_of
 from franki_reader.tts import TtsFailed, billed_chars
 
 log = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ async def make_lesson(
     lessons_dir: Path,
     now: Callable[[], datetime],
     narrator: str | None = None,
-    learner: lesson.Learner = "male",
+    learner: lesson.Learner | None = None,
     register: Register = DEFAULT,
     renderer: Renderer = lesson_audio.render,
     lexicon: Checker | None = None,
@@ -116,7 +117,7 @@ async def make_lesson(
         lesson_id,
         language,
         plan,
-        lesson.build_script(plan, learner),
+        lesson.build_script(plan, voice_of(learner)),
         synthesize=synthesize,
         voices=voices,
         lessons_dir=lessons_dir,

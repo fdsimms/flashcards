@@ -20,7 +20,9 @@ from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
+from franki_reader.lesson import Learner
 from franki_reader.spaced import common_words, fold, lemma
+from franki_reader.speaker import judge_note
 
 MAX_TOKENS = 2000
 MAX_ATTEMPT = 1200  # characters of the owner's writing sent
@@ -97,6 +99,8 @@ class AttemptRequest:
     meaning: str = ""  # frame: the kinds of word that go in the gap
     english: str = ""  # translate: the English the learner was asked to say
     reference: str = ""  # translate: the sentence written for it
+    # Whose forms the learner uses about themselves (speaker.py); None when they haven't said.
+    learner: Learner | None = None
 
 
 # The checked answer, and what asking for it cost.
@@ -111,6 +115,8 @@ def attempt_message(request: AttemptRequest) -> str:
     else:
         lines.append(f"Asked to say: {request.english}")
         lines.append(f"Written for the exercise: {request.reference}")
+    if judged := judge_note(request.language, request.learner):
+        lines.append(judged)
     lines.append(f"The learner wrote: {request.attempt[:MAX_ATTEMPT]}")
     return "\n".join(lines)
 

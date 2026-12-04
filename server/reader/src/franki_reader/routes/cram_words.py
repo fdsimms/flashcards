@@ -11,6 +11,7 @@ from franki_reader.lesson import MAX_CHARS
 from franki_reader.lexicon import lexicon_from
 from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
+from franki_reader.speaker import Speaker, learner_of
 
 
 class WordsIn(BaseModel):
@@ -43,6 +44,9 @@ class PhrasesIn(BaseModel):
     register_level: Register | None = Field(default=None, alias="register")
     # Thai only: the learner's polite ending, so the phrases are in their gender.
     particle: Literal["khrap", "kha"] | None = None
+    # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
+    # not chosen yet, and an older app sends only `particle`.
+    speaker: Speaker | None = None
 
 
 class PhraseOut(BaseModel):
@@ -144,7 +148,7 @@ def router(ctx: AppContext) -> APIRouter:
             ),
             exclude=tuple(dict.fromkeys(" ".join(p.split()) for p in body.exclude if p.strip())),
             register=body.register_level or settings.register,
-            learner="female" if body.language == "th" and body.particle == "kha" else "male",
+            learner=learner_of(body.language, body.speaker, body.particle),
         )
         try:
             found, used = await cram_phrases.suggest_phrases(

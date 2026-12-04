@@ -278,3 +278,23 @@ def test_a_pattern_is_checked_against_its_english() -> None:
         "/api/production/check", json={**body, "english": "Can I have ___?"}, headers=AUTH
     )
     assert got.status_code == 200 and got.json() == FRAME_JUDGED
+
+
+def test_the_learners_speaker_goes_with_the_check() -> None:
+    seen: list[AttemptRequest] = []
+
+    async def check(request: AttemptRequest) -> tuple[dict[str, Any], Usage]:
+        seen.append(request)
+        return JUDGED, COST
+
+    app, _ = client(check)
+    body = {
+        "kind": "translate",
+        "language": "pl",
+        "attempt": "Byłam tam.",
+        "english": "I was there.",
+    }
+    for speaker in ("feminine", None):
+        sent = {**body, "speaker": speaker} if speaker else body
+        assert app.post("/api/production/check", json=sent, headers=AUTH).status_code == 200
+    assert [r.learner for r in seen] == ["female", None]

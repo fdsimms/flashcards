@@ -32,6 +32,7 @@ from franki_reader.lesson_words import (
     clean,
 )
 from franki_reader.register import DEFAULT, Register, instruction
+from franki_reader.speaker import says_note, voice_of
 
 MAX_TOKENS = 2500
 # How many phrases one ask returns, how many of the cram's words and earlier phrases are sent, and
@@ -80,7 +81,7 @@ class PhraseSeeds:
     # Phrases already on the cram or already shown, which are left out.
     exclude: tuple[str, ...] = ()
     register: Register = DEFAULT
-    learner: Learner = "male"
+    learner: Learner | None = None
 
 
 # The phrases Claude wrote for the seeds, and what asking cost.
@@ -111,7 +112,7 @@ def claude_phrases(client: anthropic.AsyncAnthropic) -> WritePhrases:
     }
 
     async def write(language: Code, seeds: PhraseSeeds) -> tuple[list[Candidate], Usage]:
-        thai = (THAI_MAN if seeds.learner == "male" else THAI_WOMAN) if language == "th" else ""
+        thai = says_note(language, seeds.learner, THAI_MAN, THAI_WOMAN)
         system = SYSTEM.format(
             language=LANGUAGES[language].name,
             count=MAX_PHRASES_ASKED,
@@ -177,7 +178,7 @@ async def suggest_phrases(
     for phrase in found:
         if phrase.text in taken:
             continue
-        if language == "th" and not thai_fits(tokens(phrase.text), seeds.learner):
+        if language == "th" and not thai_fits(tokens(phrase.text), voice_of(seeds.learner)):
             continue
         unknown = len(unknown_words(phrase.text, checker, offered)) if checker else 0
         if unknown > MAX_UNKNOWN:

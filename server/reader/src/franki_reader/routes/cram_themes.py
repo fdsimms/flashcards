@@ -11,6 +11,7 @@ from franki_reader.lesson import MAX_CHARS
 from franki_reader.lexicon import lexicon_from
 from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
+from franki_reader.speaker import Speaker, learner_of
 
 
 class PoolIn(BaseModel):
@@ -44,6 +45,9 @@ class ThemesIn(BaseModel):
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
     # audio lessons use. The lines are the learner's own words, so they are written for their gender.
     particle: Literal["khrap", "kha"] | None = None
+    # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
+    # not chosen yet, and an older app sends only `particle`.
+    speaker: Speaker | None = None
     # What really happened, in the learner's words (the cram's note): the lines and answers keep to it.
     facts: str = Field(default="", max_length=cram_themes.MAX_FACTS)
     # What the learner wants to talk about, in their English: one theme is written from it alone,
@@ -131,7 +135,7 @@ def router(ctx: AppContext) -> APIRouter:
             stretch=body.stretch,
             topic=" ".join(body.topic.split()),
             register=body.register_level or store.load_settings(engine.conn).register,
-            learner="female" if body.language == "th" and body.particle == "kha" else "male",
+            learner=learner_of(body.language, body.speaker, body.particle),
             deck=cram_themes.deck_of(entries),
             facts=" ".join(body.facts.split()),
             said=" ".join(body.said.split()),

@@ -419,3 +419,12 @@ def test_journal_slips_count_from_practice_starting_within_the_window() -> None:
     assert engine.grammar_progress("pl.past").journal_slips == 1
     clock.now = NOW + timedelta(days=rotation.JOURNAL_DAYS + 1)
     assert engine.grammar_progress("pl.past").journal_slips == 0
+
+
+def test_the_learners_speaker_goes_with_a_check() -> None:
+    seen: list[CheckRequest] = []
+    app, _ = client(checker(seen))
+    for speaker in ("masculine", None):
+        body = {"language": "pl", "text": TEXT, **({"speaker": speaker} if speaker else {})}
+        assert app.post("/api/journal/check", json=body, headers=AUTH).status_code == 200
+    assert [r.learner for r in seen] == ["male", None]

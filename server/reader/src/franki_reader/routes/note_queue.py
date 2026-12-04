@@ -13,6 +13,7 @@ from franki_reader import (
 )
 from franki_reader.languages import Code
 from franki_reader.routes.context import AppContext
+from franki_reader.speaker import Speaker, learner_of
 
 
 class HeardIn(BaseModel):
@@ -63,6 +64,9 @@ class NoteQueueIn(BaseModel):
     # Thai only: the learner's polite particle, khrap (a man's) or kha (a woman's), so the Context
     # sentence is written for them. Left out, khrap; any other language ignores it.
     particle: Literal["khrap", "kha"] | None = None
+    # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
+    # not chosen yet, and an older app sends only `particle`.
+    speaker: Speaker | None = None
 
 
 class WordLookupIn(BaseModel):
@@ -187,7 +191,7 @@ def router(ctx: AppContext) -> APIRouter:
             body.deck,
             entries,
             engine.clock(),
-            "female" if body.language == "th" and body.particle == "kha" else "male",
+            learner_of(body.language, body.speaker, body.particle),
             heard,
             wanikani,
         )
