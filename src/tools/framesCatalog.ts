@@ -1,7 +1,7 @@
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { ENGLISH_FORMS } from './englishVerbs';
 import { GRAMMAR_POINTS } from '../core/grammar';
-import { builtinFrames, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP } from './frames';
+import { builtinFrames, CASE_FORM_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP } from './frames';
 import { MAX_ENGLISH, MAX_ID, MAX_PATTERN, ROMAN_LANGUAGES, SLOT_MARK } from './userFrames';
 
 /**
@@ -18,6 +18,8 @@ export function framesCatalog() {
     /** How a frame's English can word the slot's word (`inflect`), and the forms of a verb a pattern can ask for in each language whose notes have them (`form`). */
     englishForms: [...ENGLISH_FORMS],
     formLabels: Object.fromEntries(Object.entries(FORM_LABELS).map(([l, labels]) => [l, [...labels]])),
+    /** The case forms of a noun a pattern can ask for, in each language whose noun notes have them (`form` too). */
+    caseFormLabels: Object.fromEntries(Object.entries(CASE_FORM_LABELS).map(([l, labels]) => [l, [...labels]])),
     /** The catalog's grammar points a pattern can be practice for (`point`), each with its language, its name (its card's title) and its place in the order they start in. */
     points: Object.fromEntries(GRAMMAR_POINTS.map((p) => [p.id, { language: p.language, name: p.name, level: p.level ?? null }])),
     themes: FRAME_THEMES.map((t) => ({ id: t.id, title: t.title })),

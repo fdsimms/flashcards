@@ -825,7 +825,7 @@
       "word_named": true,
       "language": "pl",
       "name": "Future with będę",
-      "level": 4,
+      "level": 5,
       "note": "Will be doing",
       "example": "będę czytać, będzie padać",
       "explanation": "**Będę** with an imperfective verb makes the future of an action in progress or repeated: **będę czytać**, \"I'll be reading\". The forms are **będę, będziesz, będzie, będziemy, będziecie, będą**.\n\nAfter będę you can use the infinitive or the past form that agrees with the subject: **będę pracować** or **będę pracowała**. Both are correct.\n\nPerfective verbs make their future without będę: their present forms already mean the future, **przeczytam**, \"I'll read (it through)\".\n\nOn its own, będę is the future of być, \"to be\": **będę w domu**, \"I'll be at home\".",
@@ -838,7 +838,7 @@
       "word_named": true,
       "language": "pl",
       "name": "Conditional (by)",
-      "level": 5,
+      "level": 6,
       "note": "Would",
       "example": "chciałbym, gdyby",
       "explanation": "The conditional adds **-by-** and a person ending to the past form: **chciałbym**, \"I'd like\" (said by a man); **chciałabym** (by a woman); **zrobiłby**, \"he would do\".\n\nIn a condition, **gdyby** starts the if part, also with the past form: **gdybym miał czas, poszedłbym**, \"if I had time, I'd go\".\n\nThe by can move forward in the sentence: **ja bym chciał** means the same as **chciałbym**.\n\nIt's the polite way to ask: **czy mógłby pan mi pomóc?**, \"could you help me, sir?\"",
@@ -858,6 +858,20 @@
       "related": []
     },
     {
+      "id": "pl.negation",
+      "language": "pl",
+      "name": "Negation and the genitive",
+      "level": 4,
+      "note": "Saying you don't have, want or do something",
+      "example": "nie mam kawy, nie piję herbaty, nie ma chleba",
+      "explanation": "Put **nie** before a verb, and a word it puts in the accusative changes to the genitive: **Mam kawę.** \"I have coffee.\" **Nie mam kawy.** \"I don't have coffee.\" That's every verb that takes the accusative: **mieć**, **jeść**, **pić**, **lubić**, **kupować**, **widzieć** and the rest.\n\n**Nie ma** says something isn't there, and takes the genitive too: **Nie ma chleba.** \"There's no bread.\"\n\nA word in any other case stays as it is: **Nie pomagam bratu.** \"I'm not helping my brother.\"\n\nMost words end in **-y**, **-i**, **-a** or **-u**: **kawa** becomes **kawy**, **wino** becomes **wina**, **sok** becomes **soku**.",
+      "related": [
+        "pl.genitive",
+        "pl.accusative"
+      ],
+      "known": true
+    },
+    {
       "id": "pl.modals",
       "language": "pl",
       "name": "Want, must, can + infinitive",
@@ -873,7 +887,7 @@
       "id": "pl.accusative",
       "language": "pl",
       "name": "Accusative",
-      "level": 6,
+      "level": 7,
       "note": "The direct object, and where to after w and na",
       "example": "czytam książkę, idę na pocztę",
       "forms": [
@@ -890,7 +904,7 @@
       "id": "pl.locative",
       "language": "pl",
       "name": "Locative",
-      "level": 7,
+      "level": 8,
       "note": "Where something is, and what it's about",
       "example": "w domu, na stole, o bracie",
       "forms": [
@@ -907,7 +921,7 @@
       "id": "pl.genitive",
       "language": "pl",
       "name": "Genitive",
-      "level": 8,
+      "level": 9,
       "note": "Of, after a negative, after numbers and many prepositions",
       "example": "dom brata, nie mam czasu, pięć minut",
       "forms": [
@@ -924,7 +938,7 @@
       "id": "pl.perfective",
       "language": "pl",
       "name": "Perfective verbs",
-      "level": 9,
+      "level": 10,
       "note": "A whole action, done or to be done",
       "example": "przeczytałem książkę, zadzwonię jutro",
       "explanation": "Most Polish verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Przeczytałem książkę**, \"I read the book (all of it)\"; **zadzwonię jutro**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**przeczytam**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**czytać, przeczytać**; **pisać, napisać**); others change the stem (**kupować, kupić**; **dawać, dać**). The deck lists each verb's partner.",
@@ -938,7 +952,7 @@
       "id": "pl.imperfective",
       "language": "pl",
       "name": "Imperfective verbs",
-      "level": 10,
+      "level": 11,
       "note": "An action in progress, repeated, or in general",
       "example": "czytałem cały wieczór, będę dzwonić codziennie",
       "explanation": "An imperfective verb is about the action itself rather than its result: going on (**czytałem cały wieczór**, \"I was reading all evening\"), repeated (**będę dzwonić codziennie**, \"I'll call every day\"), or just whether it happened (**czytałeś tę książkę?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\nThe compound future (**będę** plus a verb) is only for imperfective verbs: **będę czytać**, but **przeczytam**. A negative command usually takes the imperfective: **nie dzwoń**, \"don't call\".",
@@ -952,7 +966,7 @@
       "id": "pl.dative",
       "language": "pl",
       "name": "Dative",
-      "level": 11,
+      "level": 12,
       "note": "To or for someone, and how they feel",
       "example": "daję bratu książkę, jest mi zimno",
       "forms": [
@@ -969,7 +983,7 @@
       "id": "pl.instrumental",
       "language": "pl",
       "name": "Instrumental",
-      "level": 12,
+      "level": 13,
       "note": "With, by means of, and what someone is",
       "example": "piszę długopisem, z bratem, jestem lekarzem",
       "forms": [

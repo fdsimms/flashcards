@@ -137,6 +137,8 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'should', theme: 'grammar', english: 'You should {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'please-do', theme: 'help', english: 'Please {}.', slot: ['action'], kind: 'statement', verb: true },
   { id: 'add-too', theme: 'grammar', english: "I'd like {} too.", slot: ['thing', 'food'], kind: 'statement' },
+  { id: 'i-have-no', theme: 'grammar', english: "I don't have any {}.", slot: ['thing', 'food'], kind: 'statement' },
+  { id: 'there-is-no', theme: 'grammar', english: "There's no {}.", slot: ['thing', 'food'], kind: 'statement' },
   // Said only in a grammar point's card (grammarCards.ts): the plain, negative and past sentences of a point, which no language has as a frame of its own.
   { id: 'will-do', theme: 'grammar', english: "I'll {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'wont', theme: 'grammar', english: "I won't {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
@@ -268,6 +270,20 @@ export const FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
 };
 
 /**
+ * The case forms of a noun a pattern can ask for (Nie mam _ takes `genitive · singular`: nie mam kawy), in each language
+ * whose noun notes carry them, by the Forms field's line: the noun tables the MCP fills it from (server/mcp forms.py's
+ * POLISH_CASES and the rest, which its tests hold this list to), the cases the case cards ask (`CASE_LADDERS`).
+ */
+export const CASE_FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
+  pl: persons(['nominative', 'genitive', 'dative', 'accusative', 'instrumental', 'locative', 'vocative'], ['singular', 'plural']),
+  ru: persons(['nominative', 'genitive', 'dative', 'accusative', 'instrumental', 'prepositional'], ['singular', 'plural']),
+  el: persons(['nominative', 'genitive', 'accusative', 'vocative'], ['singular', 'plural']),
+};
+
+/** Every form a pattern can ask for in a language (`FramePattern.form`): a verb's (`FORM_LABELS`) or a noun's case (`CASE_FORM_LABELS`). */
+export const patternForms = (language: Language): readonly string[] => [...(FORM_LABELS[language] ?? []), ...(CASE_FORM_LABELS[language] ?? [])];
+
+/**
  * Forms a note's Forms field doesn't list, made from one it does: たい changes like an い adjective, so 食べたい gives
  * 食べたくない and 食べたかった. `drop` is the ending taken off the written form and its reading, `add` what goes on.
  */
@@ -306,7 +322,7 @@ export interface FramePattern {
   kind?: SentenceKind;
   verb?: boolean;
   inflect?: EnglishForm;
-  /** Under it, for a language whose words change with the sentence (a Japanese or a Spanish verb): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`, `preterite · yo`). A word without that form does not fit. One of the language's `FORM_LABELS`. */
+  /** Under it, for a language whose words change with the sentence (a Japanese or a Spanish verb, a Polish noun): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`, `preterite · yo`, `genitive · singular`). A word without that form does not fit. One of the language's `patternForms`. */
   form?: string;
   /**
    * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), one of the catalog's in the pattern's own language. The point's

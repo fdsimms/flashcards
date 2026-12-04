@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
 import { GRAMMAR_POINTS } from '../core/grammar';
-import { CATEGORY_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
+import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, patternForms, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
 import type { EnglishForm } from '../tools/englishVerbs';
 import { languageOfDeck } from '../tools/skills';
 import type { WritingCheck } from '../reader/api';
@@ -81,9 +81,9 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
 
   const taken = useMemo(() => new Set([...FRAMES.map((f) => f.id), ...(all?.frames ?? []).map((f) => f.id)].filter((x) => x !== id)), [all, id]);
   const needsRoman = !!found && (ROMAN_LANGUAGES as string[]).includes(found.language);
-  // The language's grammar points, in the order they're learned, and the forms of a verb its notes have (none for most languages).
+  // The language's grammar points, in the order they're learned, and the forms of a verb or a noun its notes have (none for most languages).
   const points = useMemo(() => (found ? GRAMMAR_POINTS.filter((g) => g.language === found.language).sort((a, b) => (a.level ?? 0) - (b.level ?? 0)) : []), [found]);
-  const forms = found ? FORM_LABELS[found.language] ?? [] : [];
+  const forms = found ? patternForms(found.language) : [];
   const candidate: UserFrame | undefined = found ? {
     id: id ?? makeUserFrameId(english, taken),
     theme, english: fromTyped(english, '{}'), slot, kind,
@@ -217,13 +217,13 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
               <Section
                 title="Grammar"
                 footer={<Help>{point
-                  ? `Turn on Starts later for a negative or past sentence. It joins the card once you know the plain sentences well.${form ? ' With a verb form chosen, only verbs whose note has that form are asked.' : ''}`
+                  ? `Turn on Starts later for a negative or past sentence. It joins the card once you know the plain sentences well.${form ? ' With a form chosen, only words whose note has that form are asked.' : ''}`
                   : points.length
                     ? 'Choose a grammar point when this sentence is practice for it. The point gets a card in your reviews that asks its sentences, and this frame has no card of its own.'
-                    : 'With a verb form chosen, only verbs whose note has that form are asked.'}</Help>}
+                    : 'With a form chosen, only words whose note has that form are asked.'}</Help>}
               >
                 {points.length ? <Select label="Practice for" options={[NO_POINT, ...points.map((g) => g.name)]} value={points.find((g) => g.id === point)?.name ?? NO_POINT} onChange={(name) => { const chosen = points.find((g) => g.name === name)?.id; setPoint(chosen); if (!chosen) setLater(false); }} /> : null}
-                {forms.length ? <Select label="Verb form" options={[NO_FORM, ...forms]} value={form ?? NO_FORM} onChange={(label) => setForm(label === NO_FORM ? undefined : label)} /> : null}
+                {forms.length ? <Select label="Form of the word" options={[NO_FORM, ...forms]} value={form ?? NO_FORM} onChange={(label) => setForm(label === NO_FORM ? undefined : label)} /> : null}
                 {point ? <Group><SwitchRow first label="Starts later" value={later} onValueChange={setLater} /></Group> : null}
               </Section>
             ) : null}

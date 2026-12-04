@@ -22,6 +22,7 @@ CASE_AND_ASPECT = frozenset(
         "locative",
         "perfective",
         "imperfective",
+        "negation",
     }
 )
 
@@ -50,6 +51,7 @@ def test_every_language_with_cases_has_its_points() -> None:
         "ru.perfective",
         "ru.imperfective",
         "pl.genitive",
+        "pl.negation",
         "pl.dative",
         "pl.accusative",
         "pl.instrumental",
@@ -113,6 +115,8 @@ def test_a_preposition_settles_a_russian_case_its_word_leaves_open() -> None:
 POLISH = [
     ("Czytam książkę.", "pl.accusative", ["książkę"]),
     ("Nie mam czasu.", "pl.genitive", ["czasu"]),
+    ("Nie mam czasu.", "pl.negation", ["nie mam czasu"]),
+    ("Nie piję zimnej wody.", "pl.negation", ["nie piję zimnej wody"]),
     ("Spaceruję z psem i kotem.", "pl.instrumental", ["psem", "kotem"]),
     ("Mówimy o bracie i o szkole.", "pl.locative", ["szkole"]),
     ("Daję mu książkę.", "pl.accusative", ["książkę"]),
@@ -133,6 +137,9 @@ def test_polish_words_that_could_be_another_case_or_aspect_are_left_alone() -> N
     # nie: "not" and a pronoun's accusative; mu: "to him" and an interjection; mamie: dative or
     # locative.
     assert found("Domu parku nie mam, mu, mamie.", "pl") == {}
+    # A negated verb's object only: not a word a preposition puts in the genitive, nor one in
+    # another case.
+    assert "pl.negation" not in found("Nie idę do sklepu. Nie pomagam bratu.", "pl")
     # The present is imperfective in every verb, and być isn't a choice.
     assert found("Czytam i piszę. Był tu i będzie.", "pl") == {}
 

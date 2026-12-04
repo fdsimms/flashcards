@@ -223,16 +223,20 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      2026): a pattern with `speakers` (Polish "Już _", zrobiłem or zrobiłam, for `pl.past`) is said in
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).
      Which word fits does the same with a sentence's `speaker`, each written in both versions.
-   - **49 of the catalog's 83 points have a card** (3 December 2026). Thai 10 (all of them),
+   - **50 of the catalog's 84 points have a card** (4 December 2026). Thai 10 (all of them),
      Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
      the causative), Spanish 8 (preterite, progressive, present perfect, imperfect, future,
      conditional, present subjunctive, pluperfect), French 6 (near future, passé composé,
      imperfect, future, conditional, subjunctive), German 6 (perfect, past, verb-last clauses,
      future, pluperfect, subjunctive II with würde), Greek 5 (the past, θα, να, perfect,
-     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 1 (the past, said of
-     "he" so the form doesn't turn on the speaker's gender). A point gets a card when a pattern
+     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 2 (the past, said of
+     "he" and of yourself; negation and the genitive). A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).
+   - **A pattern can ask a noun's case form** (4 December 2026): `form` is a verb's line
+     (`FORM_LABELS`) or a Polish, Russian or Greek noun's (`CASE_FORM_LABELS`, `genitive · singular`),
+     so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
+     so "I don't like _" asks only nouns, never an activity's verb.
    - **A point that needs two clauses keeps one slot**: the other clause is fixed ("If I ___,
      I'll tell you.", ___たら、教えます; "I'm staying because I have to ___.", Ich bleibe, weil
      ich ___ muss), so the sentence stays short and only the point's own half changes.
@@ -269,6 +273,11 @@ finders like any other: Russian genitive, dative, accusative, instrumental and p
 Polish genitive, dative, accusative, instrumental and locative; perfective and imperfective verbs
 in both; German accusative, dative and genitive; Greek genitive and accusative. Each case point
 links its Forms group, so Forms practice names it.
+
+Polish negation and the genitive (`pl.negation`, 4 December 2026) is found the same way: **nie**,
+its verb, and a word after it that can be in the genitive, or the noun after an adjective there
+(nie mam czasu, nie piję zimnej wody), never one a preposition takes (nie idę do sklepu). It is a
+point of its own beside the genitive so it can have a card.
 
 - **Found only where it can't be anything else.** A false find is worse than none: under Don't
   know it it sends a good draft back, and in Sentences it names grammar the line doesn't use.

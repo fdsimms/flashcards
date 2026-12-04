@@ -85,6 +85,12 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'he-has': { text: 'On już _', form: 'past · on', point: 'pl.past' },
   // Said of yourself, so the past takes the speaker's gender: zrobiłem or zrobiłam (Speaking about yourself).
   'have-done': { text: 'Już _', form: 'past · ja (m)', point: 'pl.past', speakers: { masculine: { text: 'Już _', form: 'past · ja (m)' }, feminine: { text: 'Już _', form: 'past · ja (f)' } } },
+  // Negation and the genitive: a verb that takes the accusative takes the genitive once it has nie (mam kawę, nie mam kawy).
+  // An activity in dont-like's slot is a verb, which has no genitive, so only nouns are asked.
+  'dont-have': { text: 'Nie mamy _', form: 'genitive · singular', point: 'pl.negation' },
+  'i-have-no': { text: 'Nie mam _', form: 'genitive · singular', point: 'pl.negation' },
+  'there-is-no': { text: 'Nie ma _', form: 'genitive · singular', point: 'pl.negation' },
+  'dont-like': { text: 'Nie lubię _', form: 'genitive · singular', point: 'pl.negation' },
   // The noun left unsaid after ulubiony, as in speech ("Kawa to moja ulubiona").
   'favorite': { text: '_ to mój ulubiony', genders: { m: { text: '_ to mój ulubiony' }, f: { text: '_ to moja ulubiona' }, n: { text: '_ to moje ulubione' } } },
 };
