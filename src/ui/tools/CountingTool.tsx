@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { choiceText, COUNT_MAXES, countChoices, countKey, knownCountNouns, missingCounters, nounGloss, randomCount, type CountMode, type CountQuestion } from '../../tools/counting';
@@ -9,7 +9,7 @@ import type { Phrase } from '../../tools/phrase';
 import { toolPrefs } from '../../tools/storage';
 import { COUNTING, toolLanguage } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { answerLook, Icon, Tappable } from '../kit';
+import { answerLook, Icon, Tappable, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -18,7 +18,7 @@ import { AnswerContent, RuleLine, Status, ToolScreen, useAnswer, useToolLanguage
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
-import { romanLanguage, withThaiLineHeight } from '../../core/script';
+import { romanLanguage } from '../../core/script';
 
 const MODES: { value: CountMode; label: string }[] = [{ value: 'say', label: 'Say it' }, { value: 'pick', label: 'Pick' }];
 
@@ -117,7 +117,7 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
     <View style={{ alignItems: 'center', gap: space.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.l }}>
         <Text maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 48, fontVariant: ['tabular-nums'], color: c.text }}>{question?.n}</Text>
-        {noun ? <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...withThaiLineHeight(type.cardFront, noun.cue.text), color: c.text, flexShrink: 1 }}>{noun.cue.text}</Text> : null}
+        {noun ? <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.cardFront, color: c.text, flexShrink: 1 }}>{noun.cue.text}</Text> : null}
       </View>
       {noun?.cue.roman ? <Text accessibilityLanguage={romanLanguage(noun.cue.roman, LANGUAGES[language].speech)} style={{ ...type.subhead, color: c.textSecondary }}>{noun.cue.roman}</Text> : null}
       {noun ? <Text style={{ ...type.subhead, color: c.text }}>{nounGloss(noun)}</Text> : null}

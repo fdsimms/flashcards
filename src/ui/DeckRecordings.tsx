@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
 import { recordNotes, type RecordDeps } from '../anki/recordService';
 import { isOmnilanguage } from '../core/cards';
 import { failureText } from '../core/failure';
@@ -9,7 +8,7 @@ import type { Note } from '../core/types';
 import { languageName } from '../core/voices';
 import type { Repo } from '../db/repo';
 import { loadRecordingVoices, type VoiceSource } from './RecordAudio';
-import { Button, Card, ErrorNote, Help } from './kit';
+import { Button, Card, ErrorNote, Help, Text } from './kit';
 import { type, useTheme } from './theme';
 
 const notes = (n: number) => (n === 1 ? '1 note' : `${n} notes`);

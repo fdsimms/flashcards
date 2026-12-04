@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, ScrollView, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Modal, ScrollView, View, type StyleProp, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Api, FormPrimer, Language, Word } from '../../reader/api';
 import { aboutWord, pieces } from '../../reader/formPrimer';
 import { haptic } from '../haptics';
 import { MakingBody } from '../MakingCard';
-import { ErrorNote, Icon, SheetHeader, Tappable } from '../kit';
+import { ErrorNote, Icon, SheetHeader, Tappable, Text } from '../kit';
 import { hairline, radius, space, type, useTheme, smooth } from '../theme';
 import { failureText } from '../../core/failure';
 

@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Text } from 'react-native';
 import { DEFAULT_PRIORITY_DAYS, DEFAULT_PRIORITY_PERCENT, MAX_PRIORITY_DAYS, parsePriorityNumber, priorityMatchCount, prioritySettings, tagCounts } from '../core/priority';
 import type { DeckSettings, Note } from '../core/types';
-import { Card, Field, Group, Help, Section, SwitchRow } from './kit';
+import { Card, Field, Group, Help, Section, SwitchRow, Text } from './kit';
 import { TagTokenField } from './TagTokenField';
 import { type, useTheme } from './theme';
 

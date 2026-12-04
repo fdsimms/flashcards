@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
-import { Icon, Tappable } from './kit';
+import { Animated, Easing, View } from 'react-native';
+import { Icon, Tappable, Text } from './kit';
 import { useReduceMotion } from './motion';
 import { lift, radius, smooth, space, type, useTheme } from './theme';
 

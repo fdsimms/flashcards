@@ -1,7 +1,7 @@
 import { useAudioPlayer } from 'expo-audio';
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
+import { Alert, Keyboard, ScrollView, TextInput, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
@@ -18,7 +18,7 @@ import { speedFor } from '../../reader/prefs';
 import { loadParticle } from '../../reader/lessonStorage';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Icon, Screen, Tappable } from '../kit';
+import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useTrackedPlayer } from '../useSoundingButton';
 import { useOutputWake } from '../useOutputWake';

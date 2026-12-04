@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Alert, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Language, type LessonReview } from '../../reader/api';
 import { YourWordsCard } from './YourWordsCard';
 import { LANGUAGES } from '../../reader/languages';
 import { anyMaking, lessonDetail, POLL_MS, type Particle } from '../../reader/lessons';
 import { lessonRequestWords } from '../../core/lessonWords';
-import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal, Text } from '../kit';
 import { LessonMakingRow } from './LessonMakingRow';
 import { LessonReviewCard } from './LessonReviewCard';
 import { LessonTopics } from './LessonTopics';

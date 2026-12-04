@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView, Text, View } from 'react-native';
+import { ActionSheetIOS, Alert, ScrollView, View } from 'react-native';
 import { fieldNames } from '../anki/duplicates';
 import type { NoteStore } from '../anki/noteService';
 import { applyFindReplaceRecorded, previewFindReplace, type FindPreview, type FindTarget } from '../anki/upkeepService';
@@ -8,7 +8,7 @@ import { failureText } from '../core/failure';
 import { findProblem } from '../core/findReplace';
 import { notePreview } from '../core/noteEditing';
 import { haptic } from './haptics';
-import { Button, Card, Field, Group, Help, NavRow, Screen, SECTION_GAP, SwitchRow } from './kit';
+import { Button, Card, Field, Group, Help, NavRow, Screen, SECTION_GAP, SwitchRow, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import type { UndoState } from './useUndo';

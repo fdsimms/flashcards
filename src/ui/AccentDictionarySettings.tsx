@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
 import { ACCENT_CREDIT, ACCENT_DICTIONARY } from '../core/accentDictionary';
 import { failureText } from '../core/failure';
 import { sizeText } from '../core/fontDownloads';
 import { downloadAccentDictionary, hasAccentDictionary, removeAccentDictionary } from './accentDictionaryFile';
 import { haptic } from './haptics';
-import { Button, ErrorNote, Group, Help, Section, ValueRow } from './kit';
+import { Button, ErrorNote, Group, Help, Section, Text, ValueRow } from './kit';
 import { SettingAnchor } from './settingFocus';
 import { type, useTheme } from './theme';
 

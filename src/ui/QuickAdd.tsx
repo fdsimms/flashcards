@@ -1,10 +1,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, usePreventRemove } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-native';
+import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { failureText } from '../core/failure';
 import { steadyBuild, type SteadyCache } from '../core/steady';
-import { withThaiLineHeight } from '../core/script';
 import {
   addWord, asTyped, counts, MAX_QUEUED, parseWordList, splitLine, wordState,
   type FoundWord, type QuickWord, type WordState,
@@ -12,7 +11,7 @@ import {
 import { QUEUED_MODEL } from '../reader/noteQueue';
 import { deckShortName } from './deckShortName';
 import { haptic } from './haptics';
-import { Button, Card, Chip, CloseButton, Divider, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Select, Tappable, TextButton } from './kit';
+import { Button, Card, Chip, CloseButton, Divider, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Select, Tappable, Text, TextButton } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
@@ -371,7 +370,7 @@ function WordRow({ word, first, state, filled, language, inDeck, refusal, onRemo
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: MIN_TAP + space.m, paddingLeft: space.l }}>
       {first ? null : <Divider inset={space.l} />}
       <View style={{ flex: 1, gap: space.xs, paddingVertical: space.s }}>
-        <Text style={{ ...withThaiLineHeight(type.body, word.entry), color: c.text }}>{word.entry}</Text>
+        <Text style={{ ...type.body, color: c.text }}>{word.entry}</Text>
         {line ? <Text style={{ ...type.footnote, color }}>{line}</Text> : null}
         {state === 'inDeck' && !refusal ? (
           <TextButton label="Add anyway" accessibilityLabel={`Add ${word.entry} anyway`} onPress={onAnyway} style={{ alignSelf: 'flex-start' }} />
@@ -433,7 +432,7 @@ function FoundWords({ found, language, added, onAdd }: {
             >
               {i === 0 ? null : <Divider inset={space.l} />}
               <View style={{ flex: 1, gap: space.xs }}>
-                <Text style={{ ...withThaiLineHeight(type.body, w.entry), color: c.text }}>{w.entry}</Text>
+                <Text style={{ ...type.body, color: c.text }}>{w.entry}</Text>
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>{w.note ? `${w.meaning} (${w.note})` : w.meaning}</Text>
               </View>
               <Icon name={on ? 'checkmark.circle.fill' : 'plus.circle'} size={22} color={c.accent} />

@@ -1,13 +1,13 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import { createDeck, DeckRefused } from '../anki/deckService';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { NOTE_LANGUAGES, noteLanguageOfDeck } from '../core/cards';
 import { failureText } from '../core/failure';
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
-import { Button, Card, ErrorNote, Field, Help, Screen, Select, SwitchRow } from './kit';
+import { Button, Card, ErrorNote, Field, Help, Screen, Select, SwitchRow, Text } from './kit';
 import { backToDecks } from './leaveScreen';
 import { readable, space, type, useTheme } from './theme';
 

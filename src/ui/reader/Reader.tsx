@@ -1,7 +1,7 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Alert, AppState, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Length, type PastText, type ReaderText, type Settings, type TextStage, type Word } from '../../reader/api';
 import { heardIn } from '../../reader/heardLine';
 import { countOutsideDeck, isName, isOutsideDeck, underFloor } from '../../reader/deckWords';
@@ -54,7 +54,7 @@ import { LinePitchLine } from './LinePitchLine';
 import { useConnectionProblem } from '../connection';
 import { recordExtraRead } from '../../tools/extrasStorage';
 import type { ReaderPlayerHost } from '../useReaderPlayer';
-import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, TextButton } from '../kit';
+import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, Text, TextButton } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { textSteps } from '../../reader/making';
 import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';

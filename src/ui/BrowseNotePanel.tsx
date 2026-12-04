@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { noteDetail } from '../core/noteDetail';
-import { withThaiLineHeight } from '../core/script';
 import type { Card, Note, NoteType } from '../core/types';
 import type { Repo } from '../db/repo';
-import { Button, Divider, Group, NavRow } from './kit';
+import { Button, Divider, Group, NavRow, Text } from './kit';
 import { SidePanel } from './SidePanel';
 import { space, type, useTheme } from './theme';
 
@@ -53,14 +52,14 @@ export function BrowseNotePanel({ repo, note, cards, now, dayStartsAtHour, onEdi
         </View>
       )}
     >
-      <Text selectable style={{ ...withThaiLineHeight(type.cardBack, detail.title), color: c.text }}>{detail.title || '(empty)'}</Text>
+      <Text selectable style={{ ...type.cardBack, color: c.text }}>{detail.title || '(empty)'}</Text>
       {detail.fields.length ? (
         <Group>
           {detail.fields.map((f, i) => (
             <View key={f.name} accessible accessibilityLabel={`${f.name}: ${f.value}`} style={{ paddingVertical: space.m, paddingHorizontal: space.l, gap: space.xs }}>
               {i === 0 ? null : <Divider inset={space.l} />}
               <Text style={{ ...type.caption, color: c.textSecondary }}>{f.name}</Text>
-              <Text selectable style={{ ...withThaiLineHeight(type.body, f.value), color: c.text }}>{f.value}</Text>
+              <Text selectable style={{ ...type.body, color: c.text }}>{f.value}</Text>
             </View>
           ))}
         </Group>

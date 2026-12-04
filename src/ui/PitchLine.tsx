@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import Svg, { Line, Path } from 'react-native-svg';
 import { decodeForPitch, PITCH_SAMPLE_RATE } from '../../modules/audio-samples';
 import { htmlToText } from '../core/html';

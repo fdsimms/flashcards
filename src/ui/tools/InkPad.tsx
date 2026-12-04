@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Text, View, type GestureResponderEvent } from 'react-native';
+import { View, type GestureResponderEvent } from 'react-native';
+import { Text } from '../kit';
 import Svg, { Line, Path } from 'react-native-svg';
 import { japaneseFont, thaiVerticalRoom } from '../../core/script';
 import type { Language } from '../../reader/api';

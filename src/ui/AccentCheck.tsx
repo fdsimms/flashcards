@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import { dropOfAccent, markedReading } from '../core/accentDictionary';
 import { accentCheckLabel, accentPattern, type AccentCheck as Check } from '../core/pitchAccent';
 import { radius, space, type, useTheme } from './theme';

@@ -1,7 +1,7 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, AppState, Keyboard, Linking, Pressable, ScrollView, Text, TextInput, useColorScheme, View, type TextInputInstance } from 'react-native';
+import { ActionSheetIOS, Alert, AppState, Keyboard, Linking, Pressable, ScrollView, TextInput, useColorScheme, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { studyDayStart } from '../core/day';
 import { steadyBuild, type SteadyCache } from '../core/steady';
@@ -23,7 +23,7 @@ import { localAudioUri } from '../wanikani/storage';
 import { madeOf, SUBJECT_TYPE_NAMES, withComponents, type Assignment, type Subject } from '../wanikani/subjects';
 import { useKeyboardInset } from './useKeyboardInset';
 import { haptic } from './haptics';
-import { Button, Count, Icon, Loading, ProgressBar, Screen } from './kit';
+import { Button, Count, Icon, Loading, ProgressBar, Screen, Text } from './kit';
 import { LessonsPausedNote } from './LessonsPausedNote';
 import { Reveal } from './motion';
 import { ReviewFooter } from './ReviewFooter';

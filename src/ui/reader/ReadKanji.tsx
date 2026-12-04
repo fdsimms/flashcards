@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { WordKanji } from '../../reader/api';
 import { KANJI_CREDIT, kanjiSpoken, meaningsLine, readingsLine } from '../../reader/kanji';
-import { Tag } from '../kit';
+import { Tag, Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useKanjiLevels } from '../useKanjiLevels';
 

@@ -1,8 +1,8 @@
 import React from 'react';
-import { ActionSheetIOS, Text, View } from 'react-native';
+import { ActionSheetIOS, View } from 'react-native';
 import type { MissReason } from '../core/misses';
 import { haptic } from './haptics';
-import { Icon, Tappable } from './kit';
+import { Icon, Tappable, Text } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { hairline, radius, smooth, space, type, useTheme } from './theme';
 

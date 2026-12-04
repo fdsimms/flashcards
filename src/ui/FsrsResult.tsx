@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import type { ApplyResult, EvaluateResult, Fit, OptimizeResult } from '../anki/fsrsOptimize';
 import { chosenLabel, fitVerdict, fromReviews, logLoss, nothingToApply, rmse, serverDate, type FsrsProposal } from '../core/fsrsFit';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { FitVerdictCard, RescheduleChoice, useRescheduleCount } from './FsrsApplyChoice';
-import { Button, Group, Help, Screen, SECTION_GAP, TextButton, ValueRow } from './kit';
+import { Button, Group, Help, Screen, SECTION_GAP, Text, TextButton, ValueRow } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { useFsrsServer } from './useFsrsServer';
 import { dateLabel, WeightsRow } from './WeightsRow';

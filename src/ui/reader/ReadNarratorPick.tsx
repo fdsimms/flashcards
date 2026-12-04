@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Stack } from 'expo-router';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import { azureVoiceName } from '../../core/voices';
 import type { Api, AzureVoice } from '../../reader/api';
 import { saveNarrator } from '../../reader/lessonStorage';
 import { narratorVoices, sampleLine, searchVoices, type Gender } from '../../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from '../AzureVoices';
-import { ErrorNote, Group, Help, Loading, Screen, Section, Segments } from '../kit';
+import { ErrorNote, Group, Help, Loading, Screen, Section, Segments, Text } from '../kit';
 import { space, type, useTheme, readable } from '../theme';
 
 /**

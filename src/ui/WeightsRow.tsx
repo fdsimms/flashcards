@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { weightsText } from '../core/fsrsFit';
-import { Divider } from './kit';
+import { Divider, Text } from './kit';
 import { space, type, useTheme } from './theme';
 
 /** A date as the FSRS sheets write it: "Dec 1, 2026". */

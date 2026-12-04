@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Word } from '../../reader/api';
 import { haptic } from '../haptics';
-import { Tappable } from '../kit';
+import { Tappable, Text } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
 
 /**

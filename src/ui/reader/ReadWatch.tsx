@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActionSheetIOS, Alert, Linking, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActionSheetIOS, Alert, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
 import { heardIn, type Heard } from '../../reader/heardLine';
@@ -13,7 +13,7 @@ import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, t
 import { saidAs } from '../../reader/wordAudio';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable } from '../kit';
+import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { WordView, type ReadTextStyle } from './ReadWord';

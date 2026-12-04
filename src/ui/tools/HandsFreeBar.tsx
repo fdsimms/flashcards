@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { router } from 'expo-router';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import { handsFreeStatus, REVIEW_MS } from '../../reader/handsFree';
 import { haptic } from '../haptics';
-import { Button, Help, Icon, Tappable } from '../kit';
+import { Button, Help, Icon, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import type { useHandsFree } from './useHandsFree';

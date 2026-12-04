@@ -1,11 +1,11 @@
 import { useAudioPlayer } from 'expo-audio';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { grammarPoint } from '../../core/grammar';
 import type { Api, GrammarLesson, GrammarLessonExample, Language } from '../../reader/api';
 import { GrammarExamples } from '../GrammarExamples';
-import { Button, ErrorNote, Help, Loading, Screen, SectionTitle, Card } from '../kit';
+import { Button, ErrorNote, Help, Loading, Screen, SectionTitle, Card, Text } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
 import { space, type, useTheme, readable } from '../theme';

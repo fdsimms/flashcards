@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { ApiError, type Api, type CommonCount, type Language, type Settings, type VocabBank } from '../../reader/api';
-import { withThaiLineHeight } from '../../core/script';
 import { LANGUAGES, commonLabel } from '../../reader/languages';
 import {
   KNOWN_SHARE, QUESTIONS, bandLabel, choicesFor, estimate, missedWords, nextItem, rememberSeen, type Asked, type Reply, type VocabItem,
@@ -11,7 +10,7 @@ import { vocabWatch } from '../../reader/vocabWatch';
 import { haptic } from '../haptics';
 import { PlayPill } from '../PlayButton';
 import { Reveal } from '../motion';
-import { Button, Card, Divider, ErrorNote, Group, Help, Icon, ProgressBar, Screen, SectionTitle, Tappable } from '../kit';
+import { Button, Card, Divider, ErrorNote, Group, Help, Icon, ProgressBar, Screen, SectionTitle, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
 
 const POLL_MS = 3000;
@@ -241,7 +240,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
                     >
                       {i ? <Divider inset={space.l} /> : null}
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
-                        <Text selectable style={{ ...withThaiLineHeight(type.callout, m.item.word), color: c.text, flexShrink: 1 }}>{m.item.word}</Text>
+                        <Text selectable style={{ ...type.callout, color: c.text, flexShrink: 1 }}>{m.item.word}</Text>
                         <Text style={{ ...type.callout, color: c.textSecondary, flexShrink: 1, textAlign: 'right' }}>{m.item.meaning}</Text>
                       </View>
                       <Text style={{ ...type.footnote, color: c.textSecondary }}>
@@ -277,7 +276,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
         <Reveal key={item.word} rise={10} style={{ gap: space.m }}>
           <Card style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.xs }}>
             <Text style={{ ...type.footnote, color: c.textSecondary }}>What does this mean?</Text>
-            <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...withThaiLineHeight(type.cardFront, item.word), color: c.text, textAlign: 'center' }}>{item.word}</Text>
+            <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.cardFront, color: c.text, textAlign: 'center' }}>{item.word}</Text>
             <View style={{ marginTop: space.s }}>
               <PlayPill label={`Play ${item.word}`} onPlay={() => onPlayWord(item.word, language, item.reading)} speech={LANGUAGES[language].speech} />
             </View>

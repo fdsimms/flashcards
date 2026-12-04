@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { FRIENDS, rememberedFor, type Memory } from '../../reader/justTalk';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Help, TextButton } from '../kit';
+import { Button, Help, Text, TextButton } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View, type TextStyle } from 'react-native';
+import { View, type TextStyle } from 'react-native';
+import { Text } from './kit';
 import { comparisonLine, type DiffPart, type TypedComparison } from '../core/typedCompare';
 import { hasThai, japaneseFont, thaiTextStyle } from '../core/script';
 import { Reveal } from './motion';

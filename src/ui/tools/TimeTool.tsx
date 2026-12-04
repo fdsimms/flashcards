@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import { TIME_MODES, type TimeMode } from '../../tools/prefs';
 import { timePatterns } from '../../tools/patterns';
@@ -8,7 +8,7 @@ import { timeRule } from '../../tools/rules';
 import { clockText, heardAs, MINUTE_STEPS, randomTime, type ClockTime, type MinuteStep } from '../../tools/time';
 import { toolPrefs } from '../../tools/storage';
 import { TIME_SAYERS } from '../../tools/tools';
-import { Button } from '../kit';
+import { Button, Text } from '../kit';
 import { haptic } from '../haptics';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';

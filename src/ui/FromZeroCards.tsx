@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { meaningOf } from '../core/cram';
 import { isInDeck } from '../core/deckTree';
 import { failureText } from '../core/failure';
@@ -10,7 +10,7 @@ import { LANGUAGES } from '../reader/languages';
 import { useApp } from './AppContext';
 import { endFromZero, hidePath, makePathLesson, openFirstWords } from './fromZeroActions';
 import { useFromZero } from './fromZeroStorage';
-import { Card, Icon, Meter, Tappable, TextButton } from './kit';
+import { Card, Icon, Meter, Tappable, Text, TextButton } from './kit';
 import { LESSONS_PATH } from './tabPaths';
 import { radius, space, type, useTheme } from './theme';
 import { useCollection } from './useCrams';

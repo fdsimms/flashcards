@@ -1,6 +1,6 @@
 import { useRouter, usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { DEFAULT_GATE_CAP } from '../core/config';
 import { failureText } from '../core/failure';
 import { groupByDeck, inProgressCount, isInDeck } from '../core/deckTree';
@@ -34,7 +34,7 @@ import { DeckBatchOptions } from './DeckBatchOptions';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
 import { DeckSlowAnswerOptions } from './DeckSlowAnswerOptions';
-import { Card, Field, Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import { Card, Field, Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_GAP, Section, SwitchRow, Text } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 

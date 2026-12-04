@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { PracticeRecord } from '../../core/forms';
 import { grammarPoint } from '../../core/grammar';
 import { knowItReason, pointPractice, POINT_PRACTICE_DAYS, practiceSince, suggestKnowIt } from '../../core/grammarPage';
@@ -12,7 +12,7 @@ import { GrammarExamples } from '../GrammarExamples';
 import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanation';
 import { haptic } from '../haptics';
 import { grammarTag } from '../grammarTag';
-import { Card, ErrorNote, Group, HeaderAction, Help, NavRow, Screen, SectionTitle, Segments, Tag, Tappable } from '../kit';
+import { Card, ErrorNote, Group, HeaderAction, Help, NavRow, Screen, SectionTitle, Segments, Tag, Tappable, Text } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
 import { hairline, radius, space, type, useTheme, readable, smooth } from '../theme';

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, cramNotes, hasTalkLines, lineRoundId, lineSaid, linesSaid, meaningOf, talkSummary, withCapture, withLineSaid, withoutCapture, withQuestionAsked, type Cram, type CramTalk, type LineKind, type PracticeLine } from '../../core/cram';
 import { Stack } from 'expo-router';
@@ -8,7 +8,7 @@ import { headword } from '../../core/forms';
 import { talkTextStyle } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, Loading, RemovableChip, Screen, SectionTitle, Tappable } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, Loading, RemovableChip, Screen, SectionTitle, Tappable, Text } from '../kit';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -22,7 +22,6 @@ import { useCardGlossing } from '../useCardGlossing';
 import { useTalkGlosses } from './useTalkGlosses';
 import { talkSizeMenu, useTalkSize } from './talkSize';
 import { useTextFont } from '../textMenu';
-import { withThaiLineHeight } from '../../core/script';
 
 /**
  * Lesson mode, during the day itself (a lesson, a trip, a talk with a friend), on one screen: the talking
@@ -211,7 +210,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }}>
-                      <Text style={{ ...withThaiLineHeight(type.title, word), ...inLanguage, color: on ? c.goodInk : c.text, flex: 1 }}>{word || 'Untitled'}</Text>
+                      <Text style={{ ...type.title, ...inLanguage, color: on ? c.goodInk : c.text, flex: 1 }}>{word || 'Untitled'}</Text>
                       {on ? <Icon name="checkmark.circle.fill" size={18} color={c.countDue} /> : null}
                     </View>
                     {meaning ? <Text numberOfLines={2} style={{ ...type.footnote, color: c.textSecondary }}>{meaning}</Text> : null}

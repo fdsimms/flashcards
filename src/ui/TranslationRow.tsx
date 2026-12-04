@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 
 /**

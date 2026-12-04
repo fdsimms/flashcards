@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { markWords, talkPieces } from '../../core/cramThemes';
 import type { Language } from '../../reader/api';
 import { scaledFontSize, talkTextStyle, type TextSize } from '../../reader/fonts';
@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { CardSentence } from '../CardSentence';
 import type { SentenceGloss } from '../useCardGlosses';
-import { Tappable } from '../kit';
+import { Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**

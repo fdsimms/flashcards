@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { takeClock } from '../core/selfRecording';
-import { Icon, Tappable } from './kit';
+import { Icon, Tappable, Text } from './kit';
 import { MicButton } from './SpeakButton';
 import { hairline, MIN_TAP, radius, space, type, useTheme } from './theme';
 import type { SelfRecording } from './useSelfRecording';

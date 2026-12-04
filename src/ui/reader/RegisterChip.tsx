@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../kit';
 import { registerLabel } from '../../reader/register';
 import { radius, space, type, useTheme } from '../theme';
 

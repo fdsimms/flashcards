@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
 import { GRAMMAR_POINTS } from '../core/grammar';
 import { CATEGORY_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
@@ -10,7 +10,7 @@ import { applyUserFrames, frameCheckRequest, fromTyped, makeUserFrameId, NO_USER
 import { LANGUAGES } from '../reader/languages';
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
-import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
+import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

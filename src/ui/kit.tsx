@@ -1,8 +1,8 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, LayoutAnimation, Pressable, Switch, Text, TextInput, useColorScheme, View,
+  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput, useColorScheme, View,
   type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useConnectionProblem } from './connection';
 import { splitFailure } from '../core/failure';
-import { withThaiLineHeight } from '../core/script';
+import { showsThai, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
 import { showsHomeButton } from './homeButton';
 import { useKeyboardLanguage } from './useKeyboardLanguage';
@@ -29,6 +29,31 @@ import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, type Co
  * The shared pieces every screen is built from, so a header, a button or a card looks the same
  * everywhere. Reach for these before styling a Pressable or a box by hand.
  */
+
+/** True inside a `Text`, so a `Text` nested in it passes its style through. */
+const InText = createContext(false);
+const opensForThai = (t: unknown) => t === React.Fragment || t === Text || t === RNText;
+
+/**
+ * react-native's `Text`, with the same props, which every screen uses instead
+ * (`tests/noBareText.test.ts`). When what it shows has Thai, its line height and padding grow to
+ * `withThaiLineHeight`'s (`thaiRoomOver`), since a `type.*` style alone clips Thai's tone marks,
+ * lower vowels and ฎ/ฏ tails. It reads its children: strings, arrays, fragments and nested `Text`,
+ * not what another component draws (`CardSentence` given a sentence), which spreads
+ * `withThaiLineHeight` itself. Only the outermost `Text` adds room: a nested one is inline, where iOS
+ * ignores padding and line height. The padding sits outside the lines, so `numberOfLines` still
+ * counts lines and the ellipsis is unchanged; each line is just taller.
+ */
+export function Text(props: React.ComponentProps<typeof RNText>) {
+  const nested = useContext(InText);
+  if (nested) return <RNText {...props} />;
+  const room = showsThai(props.children, opensForThai) ? thaiRoomOver(StyleSheet.flatten(props.style) ?? {}) : null;
+  return (
+    <InText.Provider value>
+      <RNText {...props} style={room ? [props.style, room] : props.style} />
+    </InText.Provider>
+  );
+}
 
 /**
  * An SF Symbol, the icon set iOS itself uses. Decorative: whatever holds it carries the label.
@@ -824,7 +849,7 @@ export function CheckboxRow({ label, detail, checked, onPress, first, big, color
       {first ? null : <Divider inset={space.l} />}
       <Icon name={checked ? 'checkmark.circle.fill' : 'circle'} size={big ? 26 : 22} color={checked ? color ?? c.accent : c.textTertiary} weight="regular" />
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...withThaiLineHeight(big ? type.headline : type.body, label), ...labelSize, color: checked && big ? c.textSecondary : c.text }}>{label}</Text>
+        <Text style={{ ...(big ? type.headline : type.body), ...labelSize, color: checked && big ? c.textSecondary : c.text }}>{label}</Text>
         {detail ? <Text numberOfLines={2} style={{ ...(big ? type.subhead : type.footnote), color: c.textSecondary }}>{detail}</Text> : null}
       </View>
       {trailing}
@@ -849,7 +874,7 @@ export function RemovableChip({ label, detail, onRemove, accessibilityLabel, lab
       hitSlop={{ top: 4, bottom: 4 }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: 36, paddingVertical: space.xs, paddingLeft: space.m, paddingRight: space.s, borderRadius: radius.pill, backgroundColor: c.accentFill }}
     >
-      <Text style={{ ...withThaiLineHeight(type.subhead, label), ...labelStyle, color: c.accentInk }}>{label}</Text>
+      <Text style={{ ...type.subhead, ...labelStyle, color: c.accentInk }}>{label}</Text>
       {detail ? <Text style={{ ...type.caption, color: c.textSecondary }}>{detail}</Text> : null}
       <Icon name="xmark" size={12} color={c.accentInk} weight="semibold" />
     </Tappable>

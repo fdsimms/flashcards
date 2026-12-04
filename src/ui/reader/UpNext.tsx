@@ -1,10 +1,10 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
-import { Animated, Image, PanResponder, ScrollView, Text, View } from 'react-native';
+import { Animated, Image, PanResponder, ScrollView, View } from 'react-native';
 import { dropIndex, itemDetail, keyOf, languageOf, shiftFor, titleOf, type QueueItem } from '../../reader/audioQueue';
 import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
-import { EmptyState, Group, HeaderAction, Icon, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal, SwitchRow, Tappable } from '../kit';
+import { EmptyState, Group, HeaderAction, Icon, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal, SwitchRow, Tappable, Text } from '../kit';
 import { lift, MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';

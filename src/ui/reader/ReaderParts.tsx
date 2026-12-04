@@ -1,8 +1,8 @@
 import React from 'react';
 import type { SFSymbol } from 'expo-symbols';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { Figure } from '../Figure';
 

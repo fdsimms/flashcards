@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { MATURE_DAYS, percent, type AnswerButtons, type ButtonCounts, type HourAnswers, type Rate, type RetentionRow } from '../core/stats';
-import { Card as Box, Help } from './kit';
+import { Card as Box, Help, Text } from './kit';
 import { Bars } from './StatsBars';
 import { hairline, space, type, useTheme } from './theme';
 

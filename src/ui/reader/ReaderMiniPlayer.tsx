@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { itemDetail, moreAfter, titleOf } from '../../reader/audioQueue';
 import { clock } from '../../reader/lessons';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { LessonScrubber } from './LessonScrubber';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';

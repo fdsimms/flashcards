@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import { Button, Help } from '../kit';
+import { View } from 'react-native';
+import { Button, Help, Text } from '../kit';
 import { PitchLine } from '../PitchLine';
 import { RecordYourself } from '../RecordYourself';
 import { radius, space, type, useTheme } from '../theme';

@@ -1,13 +1,13 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { GOAL_DAYS, goalUnitOf, parseDailyGoal, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit } from '../core/dailyGoal';
 import { failureText } from '../core/failure';
 import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
 import { Bars } from './StatsBars';
 import { DeckBudgetShare, type BudgetShare } from './DeckBudgetShare';
-import { Card, ErrorNote, Field, Group, Help, Section, Segments, SwitchRow } from './kit';
+import { Card, ErrorNote, Field, Group, Help, Section, Segments, SwitchRow, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { radius, space, type, useTheme } from './theme';
 

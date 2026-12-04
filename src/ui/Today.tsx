@@ -1,13 +1,13 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, RefreshControl, ScrollView, View } from 'react-native';
 import { deckListTotals, todayDeckRows, type DeckRow } from '../core/deckTree';
 import { todayProgress } from '../core/todaySummary';
 import { EmptyDeckCard } from './EmptyDeckCard';
 import { groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
 import { DeckRowLink } from './DeckRowView';
 import { useStableCallback } from './useStableCallback';
-import { Group, Icon, Loading, Screen } from './kit';
+import { Group, Icon, Loading, Screen, Text } from './kit';
 import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
 import type { StudiedToday } from './useTodaySummary';
 import { NewWordsCards } from './NewWordsCard';

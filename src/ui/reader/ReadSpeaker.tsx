@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../kit';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { ReaderText } from '../../reader/api';
 import { drawCharacter, HEAD_ORIGIN, speakerCharacter, VIEW_BOX, type Shape, type Tone } from '../../reader/characters';

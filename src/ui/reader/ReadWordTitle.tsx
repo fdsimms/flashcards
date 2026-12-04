@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../kit';
 import { ipaNote } from '../../reader/languages';
 import type { Pronunciation } from '../../reader/mining';
 import { prefs } from '../../reader/storage';

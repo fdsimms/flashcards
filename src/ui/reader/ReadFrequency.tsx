@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../kit';
 import { BAR_COUNT, wordFrequency } from '../../reader/frequency';
 import type { Word } from '../../reader/api';
 import { radius, space, type, useTheme } from '../theme';

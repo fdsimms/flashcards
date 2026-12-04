@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SoFar } from '../../reader/api';
 import { awayText, recapsShown, RECENT_EPISODES, WELCOME_BACK_DAYS } from '../../reader/welcomeBack';
 import { haptic } from '../haptics';
-import { Button, Card, Icon, SectionTitle, SheetHeader, Tappable, TextButton } from '../kit';
+import { Button, Card, Icon, SectionTitle, SheetHeader, Tappable, Text, TextButton } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 import { XrayCard } from './ReaderXray';
 

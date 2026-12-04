@@ -1,8 +1,8 @@
 import React from 'react';
-import { Alert, Linking, ScrollView, Text, useWindowDimensions } from 'react-native';
+import { Alert, Linking, ScrollView, useWindowDimensions } from 'react-native';
 import { failureText } from '../core/failure';
 import { REMINDER_MINUTES, type ReminderPrefs } from '../core/reminder';
-import { Card, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { Card, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { badgeAllowed, notificationsAllowed, reminderTime, saveReminder, useReminderPrefs } from './studyReminder';
 import { space, type, useTheme, readable } from './theme';
 import { Wheel, WheelBand, wheelScale } from './tools/Wheel';

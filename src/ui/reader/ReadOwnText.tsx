@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Keyboard, ScrollView, Text, TextInput, useColorScheme, View } from 'react-native';
+import { Keyboard, ScrollView, TextInput, useColorScheme, View } from 'react-native';
 import { type Api, ApiError, GlossLanguage, type Language, MAX_OWN_TITLE_CHARS, type OwnTextPreview } from '../../reader/api';
 import { flaggedName, glossInfo, isGlossOnly, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { scriptLanguage, shareSource, type SharedItem } from '../../core/shareInbox';
 import { charCount, costText, coverageNote, listenTime, moreNewWords, newWordsTitle, partsNote, percentKnown, tooLong } from '../../reader/ownText';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Help, Meter, Screen, Select } from '../kit';
+import { Button, Card, ErrorNote, Field, Help, Meter, Screen, Select, Text } from '../kit';
 import { hairline, MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 

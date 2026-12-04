@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import { Button, ErrorNote, Help } from '../kit';
+import { View } from 'react-native';
+import { Button, ErrorNote, Help, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 
 export type KeepState = 'idle' | 'saving' | 'kept' | 'failed';

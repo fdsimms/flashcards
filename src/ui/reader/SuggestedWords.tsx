@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
-import { withThaiLineHeight } from '../../core/script';
 import type { Api, Language, WordSuggestions } from '../../reader/api';
 import {
   firstTicked, suggestionDetail, suggestionSections, tickedEntries, wordsToTick,
@@ -10,7 +9,7 @@ import { rankFrequency } from '../../reader/frequency';
 import { connection } from '../connection';
 import { haptic } from '../haptics';
 import { FrequencyMeter } from './FrequencyMeter';
-import { Button, CloseButton, Divider, EmptyState, ErrorNote, Group, Help, Icon, Loading, Screen, SectionTitle, Tappable } from '../kit';
+import { Button, CloseButton, Divider, EmptyState, ErrorNote, Group, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 
 /**
@@ -146,7 +145,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
                       >
                         <Icon name={on ? 'checkmark.circle.fill' : 'circle'} size={24} color={on ? c.accent : c.controlEdge} />
                         <View style={{ flex: 1, gap: space.xs }}>
-                          <Text style={{ ...withThaiLineHeight(type.body, w.word), color: c.text }}>{w.word}</Text>
+                          <Text style={{ ...type.body, color: c.text }}>{w.word}</Text>
                           {detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : null}
                         </View>
                         <FrequencyMeter frequency={frequency} />

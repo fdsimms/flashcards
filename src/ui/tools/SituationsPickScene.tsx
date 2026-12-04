@@ -1,10 +1,10 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, TextInput, View, useColorScheme } from 'react-native';
+import { TextInput, View, useColorScheme } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Language, SituationFocus } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { Button, ErrorNote, Group, Loading, NavRow, TextButton } from '../kit';
+import { Button, ErrorNote, Group, Loading, NavRow, Text, TextButton } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';

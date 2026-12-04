@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import type { FixProposal } from '../core/fixCard';
 import { htmlToText } from '../core/html';
 import { radius, smooth, space, type, useTheme } from './theme';

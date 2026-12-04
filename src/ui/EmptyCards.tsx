@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { deleteEmptyCardsRecorded, loadEmptyCards, type NoteWithEmptyCards } from '../anki/emptyCards';
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
 import { notePreview } from '../core/noteEditing';
-import { Button, Card, Help, Loading, Screen, SECTION_GAP } from './kit';
+import { Button, Card, Help, Loading, Screen, SECTION_GAP, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import type { UndoState } from './useUndo';
 

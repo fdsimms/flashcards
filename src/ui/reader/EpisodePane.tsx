@@ -1,10 +1,10 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import React, { useEffect } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
 import type { PodcastRef } from '../../reader/api';
 import { videoLength } from '../../reader/video';
 import { haptic } from '../haptics';
-import { Icon, Meter, Tappable } from '../kit';
+import { Icon, Meter, Tappable, Text } from '../kit';
 import { idleMode, LISTENING_MODE } from '../listeningAudio';
 import { radius, space, type, useTheme } from '../theme';
 import { useOutputWake } from '../useOutputWake';

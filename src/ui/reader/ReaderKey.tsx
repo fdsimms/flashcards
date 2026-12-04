@@ -1,11 +1,11 @@
 import React from 'react';
-import { Modal, ScrollView, Switch, Text, View } from 'react-native';
+import { Modal, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { GlossLanguage } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { HIGHLIGHT_ABOUT, MARK_INFO, type Example, type Mark } from '../../reader/marks';
 import { haptic } from '../haptics';
-import { SheetHeader } from '../kit';
+import { SheetHeader, Text } from '../kit';
 import { WordView, type ReadTextStyle } from './ReadWord';
 import { hairline, radius, space, type, useTheme, smooth } from '../theme';
 

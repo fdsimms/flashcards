@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Text } from 'react-native';
 import { ApiError, type Api, type GrammarList, type GrammarPoint } from '../../reader/api';
 import { jlptLevels, jlptName, knownThroughLevel } from '../../reader/grammar';
-import { Card, ErrorNote, Segments } from '../kit';
+import { Card, ErrorNote, Segments, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**

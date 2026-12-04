@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { haptic } from '../haptics';
-import { Divider, Icon } from '../kit';
+import { Divider, Icon, Text } from '../kit';
 import { useSoundingButton } from '../useSoundingButton';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { HoverPressable } from '../hover';

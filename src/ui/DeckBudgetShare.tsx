@@ -1,9 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { GoalResult } from '../core/dailyGoal';
 import { BUDGET_LEVELS, levelOf, type BudgetLevel, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
-import { Group, NavRow, Segments } from './kit';
+import { Group, NavRow, Segments, Text } from './kit';
 import { radius, space, type, useTheme } from './theme';
 
 const LEVEL_LABEL: Record<BudgetLevel, string> = { less: 'Less', normal: 'Normal', more: 'More' };

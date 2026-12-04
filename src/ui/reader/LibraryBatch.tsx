@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { batchTotals, minutesText, skippedNote, type Checked } from '../../reader/library';
 import { costText } from '../../reader/ownText';
-import { Card, Help, Meter } from '../kit';
+import { Card, Help, Meter, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**

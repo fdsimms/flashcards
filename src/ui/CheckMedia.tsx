@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import type { MediaCheck } from '../anki/mediaCheck';
 import { deleteUnusedMedia, runMediaCheck } from '../anki/mediaCheckService';
@@ -7,7 +7,7 @@ import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { listMedia, removeMedia } from '../media/mediaFiles';
-import { Button, Card, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
+import { Button, Card, Help, Loading, Screen, Section, SECTION_GAP, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import type { UndoState } from './useUndo';
 

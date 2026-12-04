@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { cardInfo, type CardInfo as Info, type HistoryEntry } from '../core/cardInfo';
 import { flagName } from '../core/cardState';
@@ -11,7 +11,7 @@ import { durationText } from '../core/stats';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
-import { Divider, Group, Loading, Screen, SectionTitle } from './kit';
+import { Divider, Group, Loading, Screen, SectionTitle, Text } from './kit';
 import { space, type, useTheme, readable } from './theme';
 
 const RATINGS = ['', 'Again', 'Hard', 'Good', 'Easy'];

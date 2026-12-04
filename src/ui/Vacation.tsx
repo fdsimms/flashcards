@@ -1,10 +1,10 @@
 import React from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
 import {
   activeMode, chooseLength, chooseMode, VACATION_LENGTHS, VACATION_NEW_CHOICES, VACATION_REVIEW_CHOICES, type VacationMode, type VacationPrefs,
 } from '../core/vacation';
-import { Card, Help, Loading, Screen, SECTION_GAP, Section, Segments } from './kit';
+import { Card, Help, Loading, Screen, SECTION_GAP, Section, Segments, Text } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { vacationDate } from './vacationNotice';
 import { saveVacation, useStudyToday, useVacationPrefs } from './vacationPrefs';

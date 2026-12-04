@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { languageCue } from '../core/languageCue';
 import type { CardKind } from '../core/types';
-import { Icon } from './kit';
+import { Icon, Text } from './kit';
 import { radius, space, type, useTheme, type Colors } from './theme';
 
 /** The pill's tint by which way the card asks: gold to recognize the word, violet to produce it, plain to hear it. */

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Text, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { haptic } from './haptics';
 import { HoverPressable } from './hover';
-import { Divider, Group } from './kit';
+import { Divider, Group, Text } from './kit';
 import { MIN_TAP, space, type, useTheme } from './theme';
 
 /** How many missed rows the list shows before "Show all". */

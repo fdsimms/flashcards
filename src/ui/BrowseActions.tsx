@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Text, View } from 'react-native';
+import { ActionSheetIOS, Alert, View } from 'react-native';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import type { RecordedChange } from '../anki/changeUndo';
 import type { NoteStore } from '../anki/noteService';
@@ -13,7 +13,7 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import { keepBrowseScope, scopeLabel } from './browseScope';
 import { haptic } from './haptics';
-import { Button, Field, SwitchRow } from './kit';
+import { Button, Field, SwitchRow, Text } from './kit';
 import type { UndoState } from './useUndo';
 import { space, type, useTheme } from './theme';
 

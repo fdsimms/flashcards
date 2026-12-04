@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { LESSON_MAX_WORDS } from '../../core/cram';
 import { failureText } from '../../core/failure';
@@ -8,7 +8,7 @@ import { hasLessonWord, pickerWords, PICKER_ROWS, WORD_FILTERS, type WordFilter 
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { CheckboxRow, ErrorNote, Field, Loading, Screen, Segments } from '../kit';
+import { CheckboxRow, ErrorNote, Field, Loading, Screen, Segments, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { useCollection, useCramClock } from '../useCrams';
 import { useLessonWords } from './useLessonWords';

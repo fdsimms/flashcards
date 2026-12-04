@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { hasThai, japaneseFont, thaiTextStyle } from '../../core/script';
 import { readerLanguageOf } from '../../core/leechHint';
 import {
@@ -12,7 +12,7 @@ import { TONE_NAMES, type Tone } from '../../tools/thai/script';
 import { loadNorwegianTones } from '../norwegianTonesFile';
 import { useLanguageFont } from '../AppFont';
 import { haptic } from '../haptics';
-import { answerLook, type AnswerState, Button, Card, Help, Icon, Meter, Tappable } from '../kit';
+import { answerLook, type AnswerState, Button, Card, Help, Icon, Meter, Tappable, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';

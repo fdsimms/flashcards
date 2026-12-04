@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { DEFAULT_LISTEN_COUNT, LISTEN_COUNTS, LISTEN_MIN, listenMinutes, listenSummary, type ListenCount } from '../../core/listenWords';
 import { ApiError, type Api, type Language } from '../../reader/api';
-import { Button, Card, ErrorNote, Segments, Tag } from '../kit';
+import { Button, Card, ErrorNote, Segments, Tag, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { useListenWords } from '../useListenWords';
 

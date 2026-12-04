@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { CATEGORY_LABELS, CATEGORY_TAG_PREFIX, categoryTag, FRAME_CATEGORIES, framesIn, MIN_FILLERS, NO_CATEGORY } from '../tools/frames';
 import { frameWordCounts, languageOfDeck, type FrameWordCounts } from '../tools/skills';
 import { useApp } from './AppContext';
-import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP } from './kit';
+import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { hairline, readable, space, type, useTheme } from './theme';
 

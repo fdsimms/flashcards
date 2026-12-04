@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ScrollView, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Text } from '../kit';
 import { haptic } from '../haptics';
 import { space, type, useTheme } from '../theme';
 

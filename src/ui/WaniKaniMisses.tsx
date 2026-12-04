@@ -1,9 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { JAPANESE_FONT } from '../core/script';
 import { missedItems } from '../wanikani/session';
 import { primaryMeaning, readingGroups, type Subject } from '../wanikani/subjects';
-import { Tag } from './kit';
+import { Tag, Text } from './kit';
 import { space, type, useTheme } from './theme';
 import { MISSED_ROW, MissedDivider, MissedList } from './MissedList';
 

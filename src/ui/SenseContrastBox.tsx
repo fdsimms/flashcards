@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { ContrastRow } from '../core/senseContrast';
 import { hasThai, thaiTextStyle, type ThaiTextSize } from '../core/script';
-import { CloseButton, TextButton } from './kit';
+import { CloseButton, Text, TextButton } from './kit';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from './theme';
 
 /** What the box's rows do, from `useSenseContrast`. Without it the pairs are shown as text only (a cram round). */

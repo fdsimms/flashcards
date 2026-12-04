@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from './haptics';
-import { Button, ErrorNote, Field, Icon, SheetHeader, Tappable, TextButton } from './kit';
+import { Button, ErrorNote, Field, Icon, SheetHeader, Tappable, Text, TextButton } from './kit';
 import { MIN_TAP, radius, space, type, useTheme, smooth } from './theme';
 import { AskingText } from './AskingText';
 import { failureText } from '../core/failure';

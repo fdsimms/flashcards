@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hasCyrillic, hasThai, japaneseFont, romanLanguage, parseThaiTextSize, THAI_TEXT_CHOICES, thaiTextStyle, withThaiLineHeight } from '../../src/core/script';
+import { createElement, Fragment } from 'react';
+import { hasCyrillic, hasThai, japaneseFont, romanLanguage, parseThaiTextSize, showsThai, THAI_TEXT_CHOICES, thaiRoomOver, thaiTextStyle, withThaiLineHeight } from '../../src/core/script';
 
 describe('hasThai', () => {
   it('finds Thai script', () => {
@@ -59,6 +60,38 @@ describe('withThaiLineHeight', () => {
   it('leaves other text alone', () => {
     const base = { fontSize: 34 };
     expect(withThaiLineHeight(base, 'July')).toBe(base);
+  });
+});
+
+describe('thaiRoomOver', () => {
+  it("adds withThaiLineHeight's line height and padding to a size-only or iOS-leading style", () => {
+    expect(thaiRoomOver({ fontSize: 34 })).toEqual({ lineHeight: 51, paddingTop: 9, paddingBottom: 7 });
+    // type.body: 22 grows to 26.
+    expect(thaiRoomOver({ fontSize: 17, lineHeight: 22 })).toEqual({ lineHeight: 26, paddingTop: 4, paddingBottom: 3 });
+  });
+  it('makes nothing smaller that the style already set', () => {
+    expect(thaiRoomOver({ ...thaiTextStyle('large') })).toEqual({ lineHeight: 34, paddingTop: 6, paddingBottom: 4 });
+    expect(thaiRoomOver({ fontSize: 17, lineHeight: 30, paddingVertical: 8 })).toEqual({ lineHeight: 30, paddingTop: 8, paddingBottom: 8 });
+    expect(thaiRoomOver({ fontSize: 17, padding: 2, paddingBottom: 10 })).toEqual({ lineHeight: 26, paddingTop: 4, paddingBottom: 10 });
+  });
+  it("leaves a percentage padding alone, and a style with no size", () => {
+    expect(thaiRoomOver({ fontSize: 17, paddingTop: '5%' })).toEqual({ lineHeight: 26, paddingBottom: 3 });
+    expect(thaiRoomOver({ lineHeight: 22 })).toBeNull();
+  });
+});
+
+describe('showsThai', () => {
+  const Inline = () => null;
+  const Other = () => null;
+  const opens = (t: unknown) => t === Fragment || t === Inline;
+  it('finds Thai in strings, arrays, fragments and the elements it opens', () => {
+    expect(showsThai('สูง', opens)).toBe(true);
+    expect(showsThai(['Word: ', 'ทั้ง'], opens)).toBe(true);
+    expect(showsThai(createElement(Fragment, null, 'a', createElement(Inline, null, ['b', createElement(Inline, null, 'กฎ')])), opens)).toBe(true);
+  });
+  it("doesn't see into other components, and finds nothing in other text", () => {
+    expect(showsThai(createElement(Other, { children: 'สูง' } as object), opens)).toBe(false);
+    expect(showsThai(['July', 7, null, false, undefined, createElement(Inline, null, 'x')], opens)).toBe(false);
   });
 });
 

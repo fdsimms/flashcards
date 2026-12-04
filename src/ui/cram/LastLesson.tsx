@@ -1,10 +1,9 @@
 import React, { useMemo } from 'react';
-import { Text } from 'react-native';
 import { meaningOf, type LastLesson } from '../../core/cram';
 import { lineWordIndex, notesForWords } from '../../core/cramLines';
 import type { Note } from '../../core/types';
 import type { Language } from '../../reader/api';
-import { Card, Group, Help, NavRow, SectionTitle } from '../kit';
+import { Card, Group, Help, NavRow, SectionTitle, Text } from '../kit';
 import { type, useTheme } from '../theme';
 
 /**

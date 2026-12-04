@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { goalTarget, type GoalResult } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
@@ -8,7 +8,7 @@ import type { DeckParams, DeckSettings } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
-import { Card, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, TextButton } from './kit';
+import { Card, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { addToBudget, removeFromBudget, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
 import { useKeyboardScroll } from './useKeyboardScroll';

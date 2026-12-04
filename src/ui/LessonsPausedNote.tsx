@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import { Card, Icon } from './kit';
+import { View } from 'react-native';
+import { Card, Icon, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 
 /**

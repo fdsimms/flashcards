@@ -1,12 +1,12 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { saveNoteTypeLook } from '../anki/noteTypeService';
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
 import { drawnByFranki, templateProblems } from '../core/noteTypeEdits';
 import type { NoteType } from '../core/types';
-import { Button, Card, ErrorNote, Field, Help, Loading, Screen, SectionTitle, Tag } from './kit';
+import { Button, Card, ErrorNote, Field, Help, Loading, Screen, SectionTitle, Tag, Text } from './kit';
 import { readable, space, type as typeScale, useTheme } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardScroll } from './useKeyboardScroll';

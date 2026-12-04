@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, textKey } from '../../core/cram';
 import { phraseKey, withPhraseEdited } from '../../core/cramPhrases';
@@ -7,7 +7,7 @@ import { failureText } from '../../core/failure';
 import { ROMANIZED_LESSON_LANGUAGES } from '../../core/lessonWords';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Help, Loading, Screen } from '../kit';
+import { Button, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
