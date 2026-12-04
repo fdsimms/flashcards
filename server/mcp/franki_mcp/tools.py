@@ -1171,13 +1171,22 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                          if col.decks.config_dict_for_deck_id(d.id)["id"] == conf["id"])
         return conf, sharing
 
+    def _named_preset(col: Collection, name: str) -> dict[str, Any]:
+        found = next((c for c in col.decks.all_config() if c["name"] == name), None)
+        if found is None:
+            names = sorted(c["name"] + ("" if col.decks.decks_using_config(c) else " (no decks)")
+                           for c in col.decks.all_config() if TIER_PRESET_KEY not in c)
+            raise ToolError(f'There\'s no preset called "{name}". Presets: {", ".join(names)}.')
+        return found
+
     def _order_label(choices: dict[int, str], conf: dict[str, Any], key: str) -> str:
         """A preset's display-order choice as the app's Deck options names it; an unknown number reads as Anki's default."""
         return choices.get(int(conf.get(key) or 0), choices[0])
 
     @server.tool(annotations=READ)
-    async def get_fsrs_settings(deck: str) -> dict[str, Any]:
-        """A deck's options preset: its FSRS parameters, desired retention, daily limits and the
+    async def get_fsrs_settings(deck: str | None = None, preset: str | None = None) -> dict[str, Any]:
+        """A deck's options preset, or a preset by name (`preset`, one or the other), which also reads a
+        preset no deck uses (fsrs_overview lists those as `unused`): its FSRS parameters, desired retention, daily limits and the
         other decks that share it. `new_per_day_set_by_daily_goal` lists the decks on it whose new
         cards per day Franki sets itself each study day (a daily goal on Deck options), which
         new_per_day here doesn't reach. It also names the preset's display order: how new cards are
@@ -1195,10 +1204,18 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         the parameters there. On a parent, `tier_decks_following_it` lists the tiers that take
         its parameters."""
 
+        if (deck is None) == (preset is None):
+            raise ToolError("Pass deck (whose preset to read) or preset (a preset's name), not both.")
+
         def run(col: Collection) -> dict[str, Any]:
-            conf, sharing = _preset(col, deck)
+            if deck is not None:
+                conf, sharing = _preset(col, deck)
+            else:
+                conf = _named_preset(col, preset)
+                sharing = sorted(col.decks.name(d) for d in col.decks.decks_using_config(conf))
             auto = fsrs.read_auto(col).get(str(conf["id"]), {})
-            parent = fsrs.tier_parent(col, deck)
+            marker = conf.get(TIER_PRESET_KEY)
+            parent = col.decks.name(int(marker["deck"])) if marker else None
             return {
                 **({"params_follow_deck": parent} if parent else {"tier_decks_following_it": fsrs.tier_decks(col, conf)}),
                 "new_weights_ready": auto.get("ready"), "last_weights_change": auto.get("last"),
@@ -1518,7 +1535,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         follow it, listed apart), how many reviews its history has (`enough_reviews` is Anki's
         suggested 1,000; a fit on fewer is noise), desired retention and how well its weights fit
         that history (log loss and RMSE in percent, lower is better). With optimize=true each row
-        also has `new_fit`, what Anki's optimizer would reach, which is slower. Saves nothing; to
+        also has `new_fit`, what Anki's optimizer would reach, which is slower. Presets no deck uses
+        come last, marked `unused` (read one with get_fsrs_settings(preset=...)). Saves nothing; to
         apply new weights use optimize_fsrs on the parent deck. To see which deck on a preset fits
         worse than the rest, use fsrs_deck_fit."""
         return await cm.read(lambda col: fsrs.overview(col, optimize))

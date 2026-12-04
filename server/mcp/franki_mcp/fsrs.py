@@ -164,7 +164,8 @@ def overview(col: Collection, optimize: bool = False) -> list[dict[str, Any]]:
     """
     Every preset a deck uses (a frequency tier's follows its parent's, so it isn't listed), with the decks
     on it, how many reviews its history has (its tiers' included), how well its weights fit that history
-    and, with `optimize`, what Anki's optimizer would reach. Saves nothing. Worst fit first.
+    and, with `optimize`, what Anki's optimizer would reach. Saves nothing. Worst fit first, then the
+    presets no deck uses (`unused`), by name.
     """
     out = []
     for conf in _checked_presets(col):
@@ -180,7 +181,11 @@ def overview(col: Collection, optimize: bool = False) -> list[dict[str, Any]]:
             found = optimize_preset(col, conf, sharing)
             row["new_fit"], row["new_params_differ"] = found["new_fit"], found["changed"]
         out.append(row)
-    return sorted(out, key=lambda r: -(r["current_fit"] or {"log_loss": -1})["log_loss"])
+    out.sort(key=lambda r: -(r["current_fit"] or {"log_loss": -1})["log_loss"])
+    # Presets no deck uses, last: left behind when their decks moved, and readable only by name.
+    unused = [c for c in col.decks.all_config() if TIER_PRESET_KEY not in c and not col.decks.decks_using_config(c)]
+    return out + [{"preset": c["name"], "decks_sharing_it": [], "unused": True, "desired_retention": c.get("desiredRetention")}
+                  for c in sorted(unused, key=lambda c: c["name"])]
 
 
 def deck_fit(col: Collection, deck: str, optimize: bool = False) -> dict[str, Any]:
