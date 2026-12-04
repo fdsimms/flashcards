@@ -277,6 +277,16 @@ describe('skill cards', () => {
     const built = queueInput({ cramNew: undefined, ownLimitsFor: () => undefined, notes, cards, params: new Map(), studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
     expect(built.skillCards.size).toBe(3);
   });
+
+  it('queueInput reads notes given as a one-shot iterator as it reads an array', () => {
+    // Review passes its Map's `values()`: every read after the first used to find no notes at all.
+    const cards = newCards(4);
+    const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Thai', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: i < 3 ? ['skill'] : [] }));
+    const base = { cramNew: undefined, ownLimitsFor: () => undefined, cards, params: new Map(), studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
+    const fromIterator = queueInput({ ...base, notes: new Map(notes.map((n) => [n.id, n])).values() });
+    expect(fromIterator.skillCards).toEqual(queueInput({ ...base, notes }).skillCards);
+    expect(fromIterator.skillCards.size).toBe(3);
+  });
 });
 
 describe('deckRows', () => {
