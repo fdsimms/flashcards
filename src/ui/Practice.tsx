@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Stack } from 'expo-router';
 import { ScrollView } from 'react-native';
 import type { Api, Language } from '../reader/api';
@@ -24,29 +25,33 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
   const quiet = useQuiet();
   const problem = useConnectionProblem();
   const [saved, setLanguage] = useAppLanguage();
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const language = listLanguage(saved, studied);
   // Before a language is chosen, the one with the most cards is the app's from here on, so the tools and the other tabs open in it too.
   const first = studied[0];
   useEffect(() => { if (!saved && first) setLanguage(language); }, [saved, first]); // eslint-disable-line react-hooks/exhaustive-deps -- the decks' first language is what decides
   const menu = [...studied, ...TOOL_LANGUAGES.filter((l) => !studied.includes(l))];
   const name = LANGUAGES[language].name;
+  // Kept while what it shows is the same (src/core/steady.ts): the tab stays mounted under every pushed
+  // screen and re-renders on each change to the shared state, and a new toolbar rebuilds its native header.
+  const toolbar = steadyBuild(toolbarCache.current, { language, name, menu, setLanguage, onSettings }, (p) => (
+    <>
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.Menu icon={FLAG_IMAGES[p.language]} iconRenderingMode="original" accessibilityLabel={`Language: ${p.name}. Change the language`}>
+        {p.menu.map((l) => (
+          <Stack.Toolbar.MenuAction key={l} isOn={l === p.language} onPress={() => p.setLanguage(l)}>{flaggedName(l)}</Stack.Toolbar.MenuAction>
+        ))}
+      </Stack.Toolbar.Menu>
+    </Stack.Toolbar>
+    <Stack.Toolbar placement="right">
+      <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Practice settings" onPress={p.onSettings} />
+    </Stack.Toolbar>
+    </>
+  ));
   return (
     <Screen
       title="Practice"
-      toolbar={(
-        <>
-        <Stack.Toolbar placement="left">
-          <Stack.Toolbar.Menu icon={FLAG_IMAGES[language]} iconRenderingMode="original" accessibilityLabel={`Language: ${name}. Change the language`}>
-            {menu.map((l) => (
-              <Stack.Toolbar.MenuAction key={l} isOn={l === language} onPress={() => setLanguage(l)}>{flaggedName(l)}</Stack.Toolbar.MenuAction>
-            ))}
-          </Stack.Toolbar.Menu>
-        </Stack.Toolbar>
-        <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Practice settings" onPress={onSettings} />
-        </Stack.Toolbar>
-        </>
-      )}
+      toolbar={toolbar}
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
         {/* Crams are about the decks' own words, in any language, so they sit apart from the tools. */}

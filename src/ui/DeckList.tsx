@@ -1,5 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
@@ -127,6 +128,7 @@ export function DeckList(props: {
   // Edit mode: rows show a delete button and a handle to drag them by, and don't open.
   const [editing, setEditing] = useState(false);
   const syncTap = useSyncTap(props.sync, props.extra?.refresh);
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const backup = props.sync ? undefined : props.backup;
   // A screen with room for it (measured, since the iPad's sidebar takes part of the window) shows the deck picked beside the list.
   const [width, setWidth] = useState(0);
@@ -153,34 +155,51 @@ export function DeckList(props: {
   const onMenu = useStableCallback((deck: string) => props.onDeckMenu(deck));
   const onAction = useStableCallback((deck: string, action: DeckAction) => props.onDeckAction(deck, action));
   const onToggle = useStableCallback((deck: string) => props.onToggleCollapsed?.(deck));
+  // Kept while what it shows is the same (src/core/steady.ts): the deck list stays mounted under every
+  // pushed screen and re-renders on each change to the shared state, and a new toolbar rebuilds its native header.
+  const toolbar = steadyBuild(toolbarCache.current, {
+    editing,
+    undo: !editing && props.undo ? {
+      next: props.undo.next && { label: props.undo.next.label, summary: props.undo.next.summary },
+      redoNext: props.undo.redoNext && { label: props.undo.redoNext.label, summary: props.undo.redoNext.summary },
+      undo: props.undo.undo, redo: props.undo.redo,
+    } : undefined,
+    sync: props.sync ? { busy: syncTap.busy, tap: syncTap.tap } : undefined,
+    accent: c.accent,
+    canEdit: groups.length > 0,
+    doneEditing: () => { haptic.tap(); setEditing(false); },
+    startEditing: () => { setOpenDeck(null); setEditing(true); },
+    onQuickAdd: props.onQuickAdd, onBrowse: props.onBrowse, onSettings: props.onSettings, onNewDeck: props.onNewDeck,
+    onNewFilteredDeck: props.onNewFilteredDeck, onStats: props.onStats, onLookUp: props.onLookUp,
+  }, (p) => (
+    <Stack.Toolbar placement="right">
+      {/* Undo (useUndo.ts) only while there's something to take back or do again: a sixth button for that while. */}
+      {p.undo ? undoMenu(p.undo) : null}
+      {p.editing ? (
+        <Stack.Toolbar.Button accessibilityLabel="Done editing decks" onPress={p.doneEditing}>Done</Stack.Toolbar.Button>
+      ) : null}
+      {!p.editing && p.sync ? (
+        <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={p.sync.busy} tintColor={p.sync.busy ? p.accent : undefined} accessibilityLabel={p.sync.busy ? 'Syncing' : 'Sync now'} onPress={p.sync.tap} />
+      ) : null}
+      {!p.editing ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Quick add words" onPress={p.onQuickAdd} /> : null}
+      {!p.editing ? <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Browse and search notes" onPress={p.onBrowse} /> : null}
+      {!p.editing ? <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Decks settings" onPress={p.onSettings} /> : null}
+      {/* What's used less often than adding to or opening a deck, so the bar stays at five buttons (six while Undo is there). */}
+      {!p.editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats or look up a word">
+        <Stack.Toolbar.MenuAction icon="rectangle.stack.badge.plus" onPress={p.onNewDeck}>New deck</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={p.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>
+        {p.canEdit ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={p.startEditing}>Edit decks</Stack.Toolbar.MenuAction> : null}
+        <Stack.Toolbar.MenuAction icon="chart.bar" onPress={p.onStats}>Stats</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="character.magnify" onPress={p.onLookUp}>Look up a word</Stack.Toolbar.MenuAction>
+      </Stack.Toolbar.Menu> : null}
+    </Stack.Toolbar>
+  ));
   return (
     <Screen
       title="Decks"
       leadingTitle
       floating={props.undo?.offer && !editing ? <HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /> : undefined}
-      toolbar={
-        <Stack.Toolbar placement="right">
-          {/* Undo (useUndo.ts) only while there's something to take back or do again: a sixth button for that while. */}
-          {!editing && props.undo ? undoMenu(props.undo) : null}
-          {editing ? (
-            <Stack.Toolbar.Button accessibilityLabel="Done editing decks" onPress={() => { haptic.tap(); setEditing(false); }}>Done</Stack.Toolbar.Button>
-          ) : null}
-          {!editing && props.sync ? (
-            <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={syncTap.busy} tintColor={syncTap.busy ? c.accent : undefined} accessibilityLabel={syncTap.busy ? 'Syncing' : 'Sync now'} onPress={syncTap.tap} />
-          ) : null}
-          {!editing ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Quick add words" onPress={props.onQuickAdd} /> : null}
-      {!editing ? <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Browse and search notes" onPress={props.onBrowse} /> : null}
-          {!editing ? <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Decks settings" onPress={props.onSettings} /> : null}
-          {/* What's used less often than adding to or opening a deck, so the bar stays at five buttons (six while Undo is there). */}
-          {!editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats or look up a word">
-            <Stack.Toolbar.MenuAction icon="rectangle.stack.badge.plus" onPress={props.onNewDeck}>New deck</Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={props.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>
-            {groups.length ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={() => { setOpenDeck(null); setEditing(true); }}>Edit decks</Stack.Toolbar.MenuAction> : null}
-                <Stack.Toolbar.MenuAction icon="chart.bar" onPress={props.onStats}>Stats</Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction icon="character.magnify" onPress={props.onLookUp}>Look up a word</Stack.Toolbar.MenuAction>
-          </Stack.Toolbar.Menu> : null}
-        </Stack.Toolbar>
-      }
+      toolbar={toolbar}
     >
       <View ref={header.ref} onLayout={(e) => { setWidth(e.nativeEvent.layout.width); header.onLayout(); }} style={{ flex: 1 }}>
       <ScrollView
