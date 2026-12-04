@@ -44,7 +44,7 @@ describe('wordGrammar', () => {
   it('builds the box from labeled key forms: the pattern and a cell per form, leaving what it takes to the pill under the word', () => {
     const g = wordGrammar(note({
       Entry: 'dzwonić', KeyForms: 'pattern: Imperfective. Endings -ę, -isz.<br>I: dzwonię<br>perfective: zadzwonić (zadzwonię)<br>takes: do + genitive (dzwonić do kogoś)',
-    }));
+    }), false, []);
     expect(g).toEqual({
       pattern: 'Imperfective. Endings -ę, -isz.',
       cells: [
@@ -55,32 +55,32 @@ describe('wordGrammar', () => {
     expect(grammarText(g!)).toBe('Imperfective. Endings -ę, -isz.\nI: dzwonię\nperfective: zadzwonić (zadzwonię)');
   });
   it('says "none" for a field marked as having no form, and marks nothing in it', () => {
-    const g = wordGrammar(note({ Entry: 'Ruhm', Plural: '-', Genitive: 'des Ruhmes' }));
+    const g = wordGrammar(note({ Entry: 'Ruhm', Plural: '-', Genitive: 'des Ruhmes' }), false, []);
     expect(g?.cells).toEqual([{ label: 'plural', value: 'none' }, { label: 'genitive', value: 'des Ruhmes' }]);
     expect(isNoForm(' - ')).toBe(true);
     expect(isNoForm('-er')).toBe(false);
   });
   it("adds the fields that hold one form each, unless a line already names that form", () => {
-    const german = wordGrammar(note({ Entry: 'die Einstellung', Plural: 'Einstellungen', Genitive: 'der Einstellung', KeyForms: 'plural: Einstellungen (no singular use)' }));
+    const german = wordGrammar(note({ Entry: 'die Einstellung', Plural: 'Einstellungen', Genitive: 'der Einstellung', KeyForms: 'plural: Einstellungen (no singular use)' }), false, []);
     // The article isn't part of the word a form is compared with.
     expect(german?.cells).toEqual([
       { label: 'plural', value: 'Einstellungen', detail: 'no singular use', segments: [{ text: 'Einstellung', marked: false }, { text: 'en', marked: true }] },
       { label: 'genitive', value: 'der Einstellung' },
     ]);
     // "perfect: hat abgeworfen" says which auxiliary; without it the Auxiliary field is its own cell.
-    expect(wordGrammar(note({ KeyForms: 'perfect: hat abgeworfen', Auxiliary: 'haben' }))?.cells.map((c) => c.label)).toEqual(['perfect']);
-    expect(wordGrammar(note({ KeyForms: 'past: warf ab', Auxiliary: 'haben' }))?.cells.map((c) => c.label)).toEqual(['past', 'auxiliary']);
-    expect(wordGrammar(note({ AspectPartner: 'добиться' }))?.cells).toEqual([{ label: 'aspect pair', value: 'добиться' }]);
+    expect(wordGrammar(note({ KeyForms: 'perfect: hat abgeworfen', Auxiliary: 'haben' }), false, [])?.cells.map((c) => c.label)).toEqual(['perfect']);
+    expect(wordGrammar(note({ KeyForms: 'past: warf ab', Auxiliary: 'haben' }), false, [])?.cells.map((c) => c.label)).toEqual(['past', 'auxiliary']);
+    expect(wordGrammar(note({ AspectPartner: 'добиться' }), false, [])?.cells).toEqual([{ label: 'aspect pair', value: 'добиться' }]);
     // A verb tagged with its aspect gives its partner the other one.
-    expect(wordGrammar({ ...note({ AspectPartner: 'jeść' }), tags: ['perfective'] })?.cells[0].aspect).toBe('imperfective');
+    expect(wordGrammar({ ...note({ AspectPartner: 'jeść' }), tags: ['perfective'] }, false, [])?.cells[0].aspect).toBe('imperfective');
   });
   it('takes the verb class as the pattern when no line gives one, and shows an unlabeled line whole', () => {
-    expect(wordGrammar(note({ VerbClass: 'strong', KeyForms: 'warf ab' }))).toEqual({ pattern: 'strong', cells: [{ label: 'key forms', value: 'warf ab', wide: true }] });
-    expect(wordGrammar(note({ VerbClass: 'strong', KeyForms: 'pattern: Strong verb. The prefix ab splits off.' }))?.pattern).toBe('Strong verb. The prefix ab splits off.');
+    expect(wordGrammar(note({ VerbClass: 'strong', KeyForms: 'warf ab' }), false, [])).toEqual({ pattern: 'strong', cells: [{ label: 'key forms', value: 'warf ab', wide: true }] });
+    expect(wordGrammar(note({ VerbClass: 'strong', KeyForms: 'pattern: Strong verb. The prefix ab splits off.' }), false, [])?.pattern).toBe('Strong verb. The prefix ab splits off.');
   });
   it("leaves a Thai noun's counting word to its own box, and is undefined with nothing to show", () => {
-    expect(wordGrammar(note({ Classifier: 'แห่ง' }), true)).toBeUndefined();
-    expect(wordGrammar(note({ Classifier: '個' }))?.cells).toEqual([{ label: 'counting word', value: '個' }]);
-    expect(wordGrammar(note({}))).toBeUndefined();
+    expect(wordGrammar(note({ Classifier: 'แห่ง' }), true, [])).toBeUndefined();
+    expect(wordGrammar(note({ Classifier: '個' }), false, [])?.cells).toEqual([{ label: 'counting word', value: '個' }]);
+    expect(wordGrammar(note({}), false, [])).toBeUndefined();
   });
 });

@@ -320,7 +320,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   const front: Block[] = [];
   const back: Block[] = [];
 
-  const detail = (): Block[] => {
+  const detail = (shownForms: readonly string[] = []): Block[] => {
     const b: Block[] = [];
     const gender = t(note, 'Gender');
     // "neutral" says a word is ordinary, which a chip needn't: the field keeps it, to tell ordinary from never judged.
@@ -347,7 +347,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
         return { label: w, value: countedExample(t(note, 'Entry'), w), ...(known ? { counts: { roman: known.roman, what: known.counts } } : {}) };
       }) });
     // What kind of word it is and its forms, each under its name (wordGrammar.ts): the verb class is its top line, not a chip.
-    const grammar = wordGrammar(note, counting.length > 0);
+    const grammar = wordGrammar(note, counting.length > 0, shownForms);
     if (grammar) pushIf(b, grammarText(grammar), 'Grammar', undefined, undefined, { role: 'grammar', ...(grammar.pattern ? { pattern: grammar.pattern } : {}), cells: grammar.cells });
     // What helps remember the word itself comes before the example sentence that uses it.
     pushIf(b, t(note, 'Mnemonic'), 'Mnemonic', undefined, undefined, { field: 'Mnemonic' });
@@ -437,7 +437,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(back, pronunciation, undefined, undefined, pronunciationTap, { role: 'pronunciation' });
     pushIf(back, kana, undefined, undefined, 'Show reading', { role: 'reading' });
     pushContrast(back);
-    back.push(...detail());
+    back.push(...detail(noun ? nounForms(noun) : []));
     return { front: { blocks: front }, back: { blocks: back, speak: say }, speechLang };
   }
 

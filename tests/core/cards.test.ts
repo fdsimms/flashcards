@@ -39,6 +39,12 @@ describe('cards', () => {
     const fr = renderCard(omniNote({ Entry: 'arbre', Language: 'french', Meaning: 'tree', PartOfSpeech: 'noun', Gender: 'm' }), 'reverse');
     expect(fr.back.blocks[0]).toMatchObject({ text: 'arbre', prefix: 'un', forms: [] });
   });
+  it('leaves a Grammar row out when the answer already shows that form under the word', () => {
+    const note = omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' });
+    // The meaning → word back lists the plural under the word, so Grammar doesn't repeat it; the word → meaning back has no such line.
+    expect(renderCard(note, 'reverse').back.blocks.some((b) => b.role === 'grammar')).toBe(false);
+    expect(renderCard(note, 'forward').back.blocks.find((b) => b.role === 'grammar')?.cells?.map((c) => c.label)).toEqual(['plural']);
+  });
   it('gives a Thai noun counted with two, in the extras shade', () => {
     const r = renderCard(omniNote({ Entry: 'โต๊ะ', Language: 'thai', Meaning: 'table', PartOfSpeech: 'noun', Classifier: 'ตัว' }), 'reverse');
     expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'With two and its classifier']);

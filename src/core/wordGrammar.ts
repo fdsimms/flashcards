@@ -103,9 +103,10 @@ const FIELD_CELLS: [field: string, label: string][] = [
 
 /**
  * The note's Grammar box, or undefined when it has nothing to put in one. `countedApart` is for a
- * Thai noun, whose counting word the card shows counted in its own box (cards.ts).
+ * Thai noun, whose counting word the card shows counted in its own box (cards.ts). `shownForms` are
+ * the forms the answer already shows under the word (`nounForms`): a cell that only repeats one is left out.
  */
-export function wordGrammar(note: Note, countedApart = false): WordGrammar | undefined {
+export function wordGrammar(note: Note, countedApart: boolean, shownForms: readonly string[]): WordGrammar | undefined {
   const text = (name: string) => htmlToText(note.fields[name] ?? '');
   const entry = text('Entry');
   const word = (leadingArticle(entry)?.rest ?? entry).trim();
@@ -127,8 +128,11 @@ export function wordGrammar(note: Note, countedApart = false): WordGrammar | und
     const partnerAspect = field === 'AspectPartner' ? aspectOfTags(note.tags) : undefined;
     cells.push(isNoForm(value) ? { label, value: 'none' } : { ...cell(label, value), ...(partnerAspect ? { aspect: otherAspect(partnerAspect) } : {}) });
   }
+  const key = (form: string) => (leadingArticle(form)?.rest ?? form).trim().toLowerCase();
+  const shown = new Set(shownForms.map(key));
+  const rest = cells.filter((c) => !shown.has(key(c.value)));
   const pattern = parsed.pattern ?? (text('VerbClass') || undefined);
-  return pattern || cells.length ? { ...(pattern ? { pattern } : {}), cells } : undefined;
+  return pattern || rest.length ? { ...(pattern ? { pattern } : {}), cells: rest } : undefined;
 }
 
 /** The box as plain text, a line each: what a screen reader or a search reads. */
