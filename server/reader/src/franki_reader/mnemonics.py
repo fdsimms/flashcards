@@ -13,7 +13,7 @@ from typing import Any, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
@@ -112,11 +112,14 @@ def claude_mnemonics(client: anthropic.AsyncAnthropic) -> MakeMnemonics:
         except anthropic.APIError as e:
             raise MnemonicsFailed(didnt_answer(e, ". Try again in a moment.")) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise MnemonicsFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
             raise MnemonicsFailed(
                 "Claude didn't give any hints for this word. Write your own.", used
-            )
+            ) from e
         try:
             hints = clean(json.loads(text).get("hints"))
         except (json.JSONDecodeError, AttributeError) as e:

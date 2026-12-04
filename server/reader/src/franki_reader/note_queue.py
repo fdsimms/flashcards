@@ -43,7 +43,7 @@ from franki_speech.icons import icon_drawing
 from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wrong, wrong_syllables
 
 from franki_reader import store
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.kana_ipa import first_reading, ipa_of_reading
 from franki_reader.languages import LANGUAGES, Code, Gender, citation_form
@@ -953,9 +953,12 @@ def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
         except anthropic.APIError as e:
             raise FillFailed(didnt_answer(e, ".")) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise FillFailed(f"Claude didn't write these ({response.stop_reason}).", used)
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise FillFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise FillFailed(f"Claude didn't write these ({e.reason}).", used) from e
         try:
             notes = json.loads(text).get("notes")
         except (json.JSONDecodeError, AttributeError) as e:

@@ -14,7 +14,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from franki_reader import gender, lesson
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.coverage import Checker
 from franki_reader.generator import CHEAP_MODEL, MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
@@ -699,8 +699,9 @@ async def _review_claude(
     except anthropic.APIError:
         return Usage()
     used = usage_of(response)
-    text = next((b.text for b in response.content if b.type == "text"), None)
-    if response.stop_reason in ("refusal", "max_tokens") or text is None:
+    try:
+        text = answer_text(response)
+    except NoAnswer:
         return used
     try:
         found = json.loads(text).get("problems")
@@ -730,13 +731,14 @@ async def _ask_claude(
     except anthropic.APIError as e:
         raise LessonFailed(didnt_answer(e, ". Try again in a moment.")) from e
     used = usage_of(response)
-    text = next((b.text for b in response.content if b.type == "text"), None)
-    if response.stop_reason == "max_tokens":
+    try:
+        text = answer_text(response)
+    except CutOff as e:
         raise LessonFailed(
             "The lesson came out too long to finish. Try again with fewer words.", used
-        )
-    if response.stop_reason == "refusal" or text is None:
-        raise LessonFailed("Claude didn't answer. Try again in a moment.", used)
+        ) from e
+    except NoAnswer as e:
+        raise LessonFailed("Claude didn't answer. Try again in a moment.", used) from e
     try:
         return json.loads(text), used
     except json.JSONDecodeError as e:

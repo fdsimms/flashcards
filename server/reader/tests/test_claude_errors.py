@@ -1,10 +1,22 @@
 import logging
+from types import SimpleNamespace
+from typing import Any
 
 import anthropic
 import httpx2
 import pytest
 
-from franki_reader.claude_errors import SPEND_LIMIT, didnt_answer, spend_limit_message
+from franki_reader.claude_errors import (
+    CUT_OFF,
+    SPEND_LIMIT,
+    CutOff,
+    NoAnswer,
+    Refused,
+    answer_text,
+    didnt_answer,
+    is_cut_off,
+    spend_limit_message,
+)
 
 
 def bad_request(message: str) -> anthropic.BadRequestError:
@@ -42,3 +54,37 @@ def test_a_failed_call_logs_the_apis_own_message(caplog: pytest.LogCaptureFixtur
         didnt_answer(e, doing="explain kot")
     assert "Claude couldn't explain kot: BadRequestError" in caplog.text
     assert "text content blocks must be non-empty" in caplog.text
+
+
+def answered(stop_reason: str, text: str | None) -> Any:
+    content = [] if text is None else [SimpleNamespace(type="text", text=text)]
+    return SimpleNamespace(stop_reason=stop_reason, content=content)
+
+
+def test_an_answer_is_its_text() -> None:
+    assert answer_text(answered("end_turn", '{"ok": true}')) == '{"ok": true}'
+
+
+def test_a_refusal_is_refused() -> None:
+    with pytest.raises(Refused):
+        answer_text(answered("refusal", "I can't"))
+
+
+def test_an_answer_cut_off_is_told_apart_from_a_refusal() -> None:
+    with pytest.raises(CutOff) as cut:
+        answer_text(answered("max_tokens", '{"words"'))
+    assert not isinstance(cut.value, Refused)
+    assert "cut off" in CUT_OFF
+    assert is_cut_off(answered("max_tokens", "")) and not is_cut_off(answered("end_turn", ""))
+
+
+def test_a_cut_off_answer_can_be_kept_for_a_caller_that_shows_part_of_one() -> None:
+    assert answer_text(answered("max_tokens", "Kot is"), keep_cut_off=True) == "Kot is"
+    with pytest.raises(CutOff):
+        answer_text(answered("max_tokens", None), keep_cut_off=True)
+
+
+def test_no_text_is_no_answer_with_its_reason() -> None:
+    with pytest.raises(NoAnswer) as none:
+        answer_text(answered("end_turn", None))
+    assert type(none.value) is NoAnswer and none.value.reason == "end_turn"

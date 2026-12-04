@@ -15,7 +15,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from franki_reader import lesson
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
@@ -120,9 +120,12 @@ def claude_topics(client: anthropic.AsyncAnthropic) -> WriteTopics:
                 didnt_answer(e, ". Try again in a moment.", doing="suggest lesson topics")
             ) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise TopicsFailed("Claude didn't answer. Try again in a moment.", used)
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise TopicsFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise TopicsFailed("Claude didn't answer. Try again in a moment.", used) from e
         try:
             return json.loads(text), used
         except json.JSONDecodeError as e:

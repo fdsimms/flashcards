@@ -23,7 +23,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
 from franki_reader import grammar, grammar_topics, store
-from franki_reader.claude_errors import spend_limit_message
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, spend_limit_message
 from franki_reader.coverage import Checker, is_word, parse_line
 from franki_reader.gender import thai_fits
 from franki_reader.generator import MODEL, Usage, system_prompt, usage_of
@@ -191,9 +191,12 @@ def claude_lessons(client: anthropic.AsyncAnthropic) -> WriteLesson:
                 spend_limit_message(e) or "Claude didn't answer. Try again in a moment."
             ) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise LessonFailed(FAILED, used)
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise LessonFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise LessonFailed(FAILED, used) from e
         try:
             answer = json.loads(text)
         except json.JSONDecodeError as e:

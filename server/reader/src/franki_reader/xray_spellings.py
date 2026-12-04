@@ -15,7 +15,7 @@ from typing import Any, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
@@ -113,9 +113,12 @@ def claude_spellings(client: anthropic.AsyncAnthropic) -> WriteSpellings:
         except anthropic.APIError as e:
             raise SpellingsFailed(didnt_answer(e, ".", doing="match character names")) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise SpellingsFailed("Claude didn't match the names.", used)
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise SpellingsFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise SpellingsFailed("Claude didn't match the names.", used) from e
         try:
             answer = json.loads(text)
         except json.JSONDecodeError as e:

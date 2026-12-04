@@ -42,7 +42,15 @@ from franki_reader.cast import (
     quote_problems,
 )
 from franki_reader.characters import CHARACTERS
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import (
+    CUT_OFF,
+    CutOff,
+    NoAnswer,
+    Refused,
+    answer_text,
+    didnt_answer,
+    is_cut_off,
+)
 from franki_reader.coverage import MINIMUM, Checker, Coverage, check, line_names, parse_line
 from franki_reader.crowding import crowding
 from franki_reader.difficulty import DEFAULT_FLOOR
@@ -67,7 +75,7 @@ from franki_reader.xray import Told
 TextModel = Literal["claude-sonnet-5-5", "claude-haiku-5-5"]
 MODEL: TextModel = "claude-sonnet-5-5"
 # For short, checked or low-stakes calls (glosses, word forms, IPA, hints, questions). Haiku has no
-# server-side refusal fallback, so calls to it send none and handle stop_reason "refusal" themselves.
+# server-side refusal fallback, so calls to it send none and handle a refusal themselves.
 CHEAP_MODEL: TextModel = "claude-haiku-5-5"
 
 # What every prompt that asks for an English rendering says about its shape: a language with no
@@ -1503,18 +1511,19 @@ def claude_ask(
     async def ask(messages: list[dict[str, Any]]) -> tuple[dict[str, Any], list[Any], Usage]:
         response = await call(messages, effort, MAX_TOKENS)
         used = usage_of(response)
-        if response.stop_reason == "max_tokens":
+        if is_cut_off(response):
             # Most likely thinking used the budget. Both calls are paid for, so both are counted.
             log.warning("Response cut off at %d tokens; asking again", MAX_TOKENS)
             response = await call(messages, RETRY_EFFORT, RETRY_MAX_TOKENS)
             used += usage_of(response)
-        if response.stop_reason == "refusal":
-            raise GenerationFailed("Claude declined to write this text", used)
-        if response.stop_reason == "max_tokens":
-            raise GenerationFailed("The response was cut off", used)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if text is None:
-            raise GenerationFailed("The response had no text", used)
+        try:
+            text = answer_text(response)
+        except Refused as e:
+            raise GenerationFailed("Claude declined to write this text", used) from e
+        except CutOff as e:
+            raise GenerationFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise GenerationFailed("The response had no text", used) from e
         try:
             draft = json.loads(text)
         except json.JSONDecodeError as e:

@@ -14,7 +14,7 @@ from typing import Any, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
@@ -128,11 +128,14 @@ def claude_word_lookup(client: anthropic.AsyncAnthropic) -> LookUpWords:
                 didnt_answer(e, ". Try again in a moment.", doing="look up words")
             ) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise LookupFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
             raise LookupFailed(
                 f"Claude didn't find a {name} word for that. Try saying it another way.", used
-            )
+            ) from e
         try:
             words = clean(json.loads(text).get("words"))
         except (json.JSONDecodeError, AttributeError) as e:

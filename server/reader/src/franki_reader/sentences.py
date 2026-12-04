@@ -35,7 +35,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
 from franki_reader import grammar, store
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
 from franki_reader.coverage import Checker, is_word
 from franki_reader.generator import MODEL, Usage, system_prompt, usage_of
 from franki_reader.languages import LANGUAGES, Code
@@ -315,9 +315,10 @@ def claude_sentences(client: anthropic.AsyncAnthropic) -> WriteSentences:
         except anthropic.APIError as e:
             raise SentencesFailed(didnt_answer(e)) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise SentencesFailed(f"No sentences ({response.stop_reason})", used)
+        try:
+            text = answer_text(response)
+        except NoAnswer as e:
+            raise SentencesFailed(f"No sentences ({e.reason})", used) from e
         try:
             sentences = json.loads(text).get("sentences")
         except (json.JSONDecodeError, AttributeError) as e:
