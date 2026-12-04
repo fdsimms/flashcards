@@ -30,6 +30,8 @@ class SituationRoles(BaseModel):
 class SituationLine(BaseModel):
     speaker: situations.Speaker
     text: str = Field(min_length=1, max_length=situations.MAX_LINE)
+    # One of theirs that asked the learner to say the line before it again.
+    repeat: bool = False
 
 
 class SituationFocus(BaseModel):
@@ -71,7 +73,12 @@ class SituationIn(BaseModel):
 
     def conversation(self, default: Register) -> situations.Conversation:
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
-        lines = tuple(situations.Line(ln.speaker, " ".join(ln.text.split())) for ln in self.lines)
+        lines = tuple(
+            situations.Line(
+                ln.speaker, " ".join(ln.text.split()), ln.repeat and ln.speaker == "them"
+            )
+            for ln in self.lines
+        )
         focus = (
             situations.Focus(" ".join(self.focus.title.split()), " ".join(self.focus.lead.split()))
             if self.focus and self.focus.title.strip()
@@ -171,6 +178,7 @@ def router(ctx: AppContext) -> APIRouter:
             ),
             "unknown": unknown,
             "done": line["done"],
+            "repeat": line["repeat"],
             "audio": audio,
         }
         if "roles" in line:

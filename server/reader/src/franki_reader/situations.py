@@ -47,6 +47,7 @@ MAX_REHEARSAL_WORDS = (
 MAX_REHEARSAL_WORD = 200  # characters in one of them, with its meaning
 MAX_PREPARED = 16  # lines of a cram's talking points a rehearsal is given
 MAX_PREPARED_LINE = 240  # characters in one of them, with its label
+MAX_REPEATS = 3  # times in one conversation the other person may ask the learner to say it again
 MAX_MEMORY = 20  # things Just talk's partner remembers about the learner, sent with each turn
 MAX_MEMORY_LINE = 200  # characters in one of them
 MAX_NEW_MEMORY = 5  # things worth remembering that one conversation's feedback may add
@@ -55,6 +56,9 @@ FEEDBACK_TOKENS = 6000
 
 Speaker = Literal["them", "you"]
 GENDERS = ("male", "female")
+
+# Written after a partner line in the feedback's conversation when it asked the learner to repeat.
+REPEAT_MARK = "[asked to repeat]"
 
 _PLAY = """\
 You are playing one side of a spoken conversation with a learner of {language}, as practice. The
@@ -66,6 +70,10 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful native speaker would, and where it's natural, use the {language} word for it in your reply.
+If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
+what you asked, or not {language} at all), do what a real person would: ask them to say it again,
+in one short line in {language}, and set `repeat`. Only then. A line that is wrong or clumsy but
+that you understand is answered as usual, and `repeat` stays false.
 Don't correct the learner during the conversation. When the situation has naturally come to an end
 (the order is taken, the ride is over), say a natural closing line and set `done`. Plain text only:
 no `|`, asterisks, tildes or em dashes.
@@ -89,6 +97,10 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful friend would, and where it's natural, use the {language} word for it in your reply.
+If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
+what you asked, or not {language} at all), do what a friend on the phone would: ask them to say it
+again, in one short line in {language}, and set `repeat`. Only then. A line that is wrong or
+clumsy but that you understand is answered as usual, and `repeat` stays false.
 Don't correct the learner during the conversation. Never end the conversation yourself: only when
 the learner says goodbye, say a natural goodbye and set `done`. Plain text only: no `|`,
 asterisks, tildes or em dashes.
@@ -115,6 +127,8 @@ START_SCHEMA: dict[str, Any] = {
             },
         },
         "done": {"type": "boolean"},
+        # Their line asks the learner to say the last one again (it wasn't understood).
+        "repeat": {"type": "boolean"},
     },
     "required": ["you", "them", "name", "gender", "line", "english", "glosses", "done"],
     "additionalProperties": False,
@@ -122,9 +136,9 @@ START_SCHEMA: dict[str, Any] = {
 TURN_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        k: START_SCHEMA["properties"][k] for k in ("line", "english", "glosses", "done")
+        k: START_SCHEMA["properties"][k] for k in ("line", "english", "glosses", "done", "repeat")
     },
-    "required": ["line", "english", "glosses", "done"],
+    "required": ["line", "english", "glosses", "done", "repeat"],
     "additionalProperties": False,
 }
 
@@ -145,6 +159,9 @@ FEEDBACK_SYSTEM = (
     "(as the language says it), then words their partner used that they likely didn't know. Each is "
     'the dictionary form (`word`), its English (`english`) and `why`: "asked" or "heard". Do not '
     "use em dashes."
+    f" {REPEAT_MARK} after a partner line means the partner could not understand the learner line"
+    ' before it and asked for it again: that line was not understood, so it can\'t be "right", and'
+    " its `note` says what made it unclear."
 )
 
 FEEDBACK_SCHEMA: dict[str, Any] = {
@@ -227,6 +244,8 @@ class Roles:
 class Line:
     speaker: Speaker
     text: str
+    # One of theirs that asked the learner to say the line before it again.
+    repeat: bool = False
 
 
 @dataclass(frozen=True)
@@ -410,6 +429,17 @@ _THAI_SPEAKER = {
 }
 
 
+def may_ask_to_repeat(conversation: Conversation) -> bool:
+    """Whether the other person's next line may ask the learner to say it again: not twice in a
+    row, so a second unclear try is answered as well as it can be, and not past `MAX_REPEATS` in
+    one conversation, so a rough patch doesn't turn into a string of "say that again".
+    """
+    theirs = [ln for ln in conversation.lines if ln.speaker == "them"]
+    if theirs and theirs[-1].repeat:
+        return False
+    return sum(ln.repeat for ln in theirs) < MAX_REPEATS
+
+
 def conversation_message(conversation: Conversation) -> str:
     """The user message of a turn: the parts, then the conversation so far."""
     roles = conversation.roles
@@ -452,6 +482,11 @@ def conversation_message(conversation: Conversation) -> str:
         for line in conversation.lines:
             who = roles.name if line.speaker == "them" else "Learner"
             parts.append(f"{who}: {line.text}")
+        if not may_ask_to_repeat(conversation):
+            parts.append(
+                "Don't ask the learner to say it again this time: answer what you made of their "
+                "line as well as you can, and keep `repeat` false."
+            )
         parts.append(f"Say {roles.name}'s next line.")
     return "\n".join(parts)
 
@@ -485,7 +520,8 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
         "line": line[:MAX_LINE],
         "english": english.strip()[:MAX_LINE],
         "glosses": glosses,
-        "done": answer.get("done") is True,
+        "done": answer.get("done") is True and answer.get("repeat") is not True,
+        "repeat": answer.get("repeat") is True and "you" not in answer,
     }
     if "you" in answer:
         roles = {k: answer.get(k) for k in ("you", "them", "name", "gender")}
@@ -501,7 +537,17 @@ async def next_line(
     play: Play, entries: list[Entry], conversation: Conversation, checker: Checker
 ) -> tuple[dict[str, Any], list[str], Usage]:
     """Their next line, sent back once naming its unknown words when it has more than
-    `MAX_UNKNOWN`. Returns the cleaned line, its unknown words and what both calls cost."""
+    `MAX_UNKNOWN`. Returns the cleaned line, its unknown words and what both calls cost. A request
+    to repeat that `may_ask_to_repeat` doesn't allow is kept as an ordinary line."""
+    line, unknown, used = await _next_line(play, entries, conversation, checker)
+    if line["repeat"] and not may_ask_to_repeat(conversation):
+        line = {**line, "repeat": False}
+    return line, unknown, used
+
+
+async def _next_line(
+    play: Play, entries: list[Entry], conversation: Conversation, checker: Checker
+) -> tuple[dict[str, Any], list[str], Usage]:
     raw, used = await play(entries, conversation, "")
     line = clean_line(raw)
     # A first turn sets the parts; without them the app can't carry on.
@@ -585,7 +631,7 @@ def feedback_message(conversation: Conversation) -> str:
     parts.append("The conversation:")
     for i, line in enumerate(conversation.lines):
         who = f"Learner line {i}" if line.speaker == "you" else (roles.name if roles else "Partner")
-        parts.append(f"{who}: {line.text}")
+        parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
     return "\n".join(parts)
 
 

@@ -4116,6 +4116,11 @@ export interface components {
             speaker: "them" | "you";
             /** Text */
             text: string;
+            /**
+             * Repeat
+             * @default false
+             */
+            repeat: boolean;
         };
         /** SituationRoles */
         SituationRoles: {

@@ -16,7 +16,9 @@ from franki_reader.engine import Engine
 from franki_reader.generator import Usage
 from franki_reader.lexicon import Entry, lexicon_from
 from franki_reader.situations import (
+    MAX_REPEATS,
     MAX_UNKNOWN,
+    REPEAT_MARK,
     Conversation,
     Line,
     Roles,
@@ -27,6 +29,7 @@ from franki_reader.situations import (
     clean_line,
     conversation_message,
     feedback_message,
+    may_ask_to_repeat,
     next_line,
     unknown_words,
     word_list,
@@ -149,6 +152,88 @@ def test_the_first_line_is_kept_when_the_second_try_fails() -> None:
     many = {**TURN, "line": "ทอนทุเรียนมังคุดเงาะครับ"}
     line, unknown, _, _ = run_next(many, SituationFailed("no", COST))
     assert line["line"] == many["line"] and "ทอน" in unknown
+
+
+# ==== Asking to say it again ====
+
+# Short on purpose: the test deck knows few words, and more than two unknown ones sends a line back.
+UNCLEAR: dict[str, Any] = {**TURN, "line": "ครับ", "repeat": True}
+
+
+def run_repeat(conversation: Conversation, answer: dict[str, Any]) -> dict[str, Any]:
+    async def play(
+        entries: list[Entry], conversation: Conversation, feedback: str
+    ) -> tuple[dict[str, Any], Usage]:
+        return answer, COST
+
+    return asyncio.run(next_line(play, ENTRIES, conversation, CHECKER))[0]
+
+
+def test_a_request_to_say_it_again_is_kept_and_never_ends_the_scene() -> None:
+    assert clean_line(TURN)["repeat"] is False  # type: ignore[index]
+    cleaned = clean_line({**UNCLEAR, "done": True})
+    assert cleaned is not None and cleaned["repeat"] is True and cleaned["done"] is False
+    assert run_repeat(talk(("you", "กวนจ่าย")), UNCLEAR)["repeat"] is True
+
+
+def test_the_other_person_asks_once_then_answers_the_second_try() -> None:
+    asked = talk(
+        ("them", "รับอะไรดีครับ"), ("you", "กวนจ่าย"), ("them", UNCLEAR["line"]), ("you", "ขอ")
+    )
+    conversation = replace(
+        asked, lines=asked.lines[:2] + (Line("them", UNCLEAR["line"], True), asked.lines[3])
+    )
+    assert may_ask_to_repeat(talk(("you", "กวนจ่าย"))) is True
+    assert may_ask_to_repeat(conversation) is False
+    assert "Don't ask the learner to say it again" in conversation_message(conversation)
+    assert run_repeat(conversation, UNCLEAR)["repeat"] is False  # an asked-twice line is ordinary
+
+
+def test_the_other_person_stops_asking_after_a_few_in_one_conversation() -> None:
+    lines: list[Line] = []
+    for _ in range(MAX_REPEATS):
+        lines += [
+            Line("you", "ก"),
+            Line("them", "ขอโทษครับ", True),
+            Line("you", "ข"),
+            Line("them", "ครับ"),
+        ]
+    lines.append(Line("you", "ค"))
+    conversation = replace(talk(), lines=tuple(lines))
+    assert may_ask_to_repeat(conversation) is False
+    assert may_ask_to_repeat(replace(conversation, lines=conversation.lines[4:])) is True
+
+
+def test_feedback_marks_the_line_that_wasnt_understood() -> None:
+    conversation = replace(
+        talk(), lines=(Line("you", "กวนจ่าย"), Line("them", "ขอโทษครับ", True), Line("you", "ขอ"))
+    )
+    message = feedback_message(conversation)
+    assert f"Noi: ขอโทษครับ {REPEAT_MARK}" in message and "Learner line 2: ขอ" in message
+
+
+def test_the_turn_endpoint_takes_which_lines_asked_to_repeat_and_says_when_one_did() -> None:
+    play, seen = playing(UNCLEAR, UNCLEAR)
+    app = client(play)
+    body = {
+        "language": "th",
+        "scene": SCENE,
+        "roles": {"you": "a customer", "them": "the vendor", "name": "Noi", "gender": "male"},
+        "lines": [
+            {"speaker": "them", "text": "รับอะไรดีครับ"},
+            {"speaker": "you", "text": "กวนจ่าย"},
+        ],
+    }
+    got = app.post("/api/situations/turn", json={**body, "speak": False}, headers=AUTH).json()
+    assert got["repeat"] is True and got["done"] is False
+    assert seen[0].lines[0].repeat is False
+    body["lines"] = [
+        *body["lines"],
+        {"speaker": "them", "text": UNCLEAR["line"], "repeat": True},
+        {"speaker": "you", "text": "ขอ"},
+    ]
+    app.post("/api/situations/turn", json={**body, "speak": False}, headers=AUTH)
+    assert seen[1].lines[2].repeat is True
 
 
 # ==== Feedback ====
