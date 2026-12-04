@@ -280,6 +280,11 @@ describe('categories', () => {
     expect(firstSense('(finance) bank, shore')).toBe('bank');
     expect(firstSense('coffee shop')).toBe('coffee shop');
   });
+  it('takes the first item of a numbered meaning, so "1." is not read as the verb', () => {
+    expect(firstSense('1. to shop 2. to act.')).toBe('to shop');
+    expect(firstSense('1) bank 2) shore')).toBe('bank');
+    expect(firstSense('1.5 liters')).toBe('1.5 liters');
+  });
 });
 
 describe('the Grammar words frames', () => {
