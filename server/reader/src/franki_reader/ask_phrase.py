@@ -14,7 +14,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam
 
 from franki_reader.ask_card import MAX_TURNS, Turn
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.explain import CALIBRATION, ENGLISH, IN_LANGUAGE, line_label, whole_text
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
@@ -113,10 +113,17 @@ def claude_ask_phrase(client: anthropic.AsyncAnthropic) -> AskPhrase:
                 didnt_answer(e, ". Try again in a moment.", doing="answer a phrase question")
             ) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason == "refusal" or not text or not text.strip():
-            raise AskPhraseFailed("Claude didn't answer that. Try asking it another way.", used)
         # An answer cut off at the limit is still shown, since most of it is useful.
+        try:
+            text = answer_text(response, keep_cut_off=True)
+        except CutOff as e:
+            raise AskPhraseFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise AskPhraseFailed(
+                "Claude didn't answer that. Try asking it another way.", used
+            ) from e
+        if not text.strip():
+            raise AskPhraseFailed("Claude didn't answer that. Try asking it another way.", used)
         return text.strip(), used
 
     return ask

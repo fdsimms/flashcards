@@ -27,7 +27,7 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.coverage import Checker, is_word
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import MODEL, Usage, usage_of
@@ -697,9 +697,12 @@ async def _ask(
     except anthropic.APIError as e:
         raise SituationFailed(didnt_answer(e, ". Try again in a moment.")) from e
     used = usage_of(response)
-    text = next((b.text for b in response.content if b.type == "text"), None)
-    if response.stop_reason in ("refusal", "max_tokens") or text is None:
-        raise SituationFailed("Claude didn't answer. Try again in a moment.", used)
+    try:
+        text = answer_text(response)
+    except CutOff as e:
+        raise SituationFailed(CUT_OFF, used) from e
+    except NoAnswer as e:
+        raise SituationFailed("Claude didn't answer. Try again in a moment.", used) from e
     try:
         answer = json.loads(text)
     except json.JSONDecodeError as e:

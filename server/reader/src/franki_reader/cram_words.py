@@ -15,7 +15,7 @@ from typing import cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import CHEAP_MODEL, REGISTERS, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code, citation_form
 from franki_reader.lesson_words import (
@@ -92,9 +92,12 @@ def claude_suggest_words(client: anthropic.AsyncAnthropic) -> SuggestWords:
                 didnt_answer(e, ". Try again in a moment.", doing="suggest words")
             ) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise LessonWordsFailed("Claude didn't suggest any words. Try again.", used)
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise LessonWordsFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise LessonWordsFailed("Claude didn't suggest any words. Try again.", used) from e
         try:
             answer = json.loads(text)
         except json.JSONDecodeError as e:

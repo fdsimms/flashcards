@@ -226,6 +226,7 @@ def test_claude_feedback_fails_with_its_cost_when_cut_off() -> None:
         finish(claude_feedback(fake)(talk(("you", "ครับ"))))  # type: ignore[arg-type]
     except SituationFailed as e:
         assert e.usage.cost_usd() > 0
+        assert "cut off" in str(e)  # not "Claude didn't answer", which a retry can't fix
     else:
         raise AssertionError("expected SituationFailed")
 

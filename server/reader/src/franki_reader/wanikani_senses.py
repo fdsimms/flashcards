@@ -23,7 +23,7 @@ from typing import Any, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 
 log = logging.getLogger(__name__)
@@ -206,9 +206,12 @@ def claude_senses(client: anthropic.AsyncAnthropic) -> SortSenses:
         except anthropic.APIError as e:
             raise SensesFailed(didnt_answer(e, doing="sort WaniKani's meanings into senses")) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise SensesFailed("Claude didn't sort the meanings.", used)
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise SensesFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise SensesFailed("Claude didn't sort the meanings.", used) from e
         try:
             answer = json.loads(text)
         except json.JSONDecodeError as e:

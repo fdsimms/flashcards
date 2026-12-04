@@ -26,7 +26,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from franki_reader import store
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
 from franki_reader.coverage import Checker, is_word, segment_line
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.ipa import ipa_of, table
@@ -221,9 +221,10 @@ def claude_ipa(client: anthropic.AsyncAnthropic) -> WriteIpa:
         except anthropic.APIError as e:
             raise IpaFailed(didnt_answer(e)) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise IpaFailed(f"No IPA ({response.stop_reason})", used)
+        try:
+            text = answer_text(response)
+        except NoAnswer as e:
+            raise IpaFailed(f"No IPA ({e.reason})", used) from e
         try:
             words = json.loads(text).get("words")
         except (json.JSONDecodeError, AttributeError) as e:

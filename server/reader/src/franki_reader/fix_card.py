@@ -13,7 +13,7 @@ from typing import Any, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
-from franki_reader.claude_errors import didnt_answer
+from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
@@ -157,9 +157,12 @@ def claude_fix_card(client: anthropic.AsyncAnthropic) -> FixCard:
                 didnt_answer(e, ". Try again in a moment.", doing="suggest a fix for a card")
             ) from e
         used = usage_of(response)
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if response.stop_reason in ("refusal", "max_tokens") or text is None:
-            raise FixCardFailed("Claude didn't suggest a fix. Try again in a moment.", used)
+        try:
+            text = answer_text(response)
+        except CutOff as e:
+            raise FixCardFailed(CUT_OFF, used) from e
+        except NoAnswer as e:
+            raise FixCardFailed("Claude didn't suggest a fix. Try again in a moment.", used) from e
         try:
             answer = json.loads(text)
         except json.JSONDecodeError as e:
