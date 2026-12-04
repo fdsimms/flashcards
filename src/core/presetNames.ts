@@ -16,7 +16,7 @@ export const deckCount = (n: number) => (n === 0 ? 'No decks' : n === 1 ? '1 dec
 
 /** The line under the Preset row on Anki options: who else a change reaches. */
 export function presetShareLine(decks: number): string {
-  return decks <= 1 ? 'Only this deck uses it.' : `Used by ${deckCount(decks)}. Changes here apply to all of them.`;
+  return decks <= 1 ? 'Only this deck uses it.' : `Used by ${deckCount(decks)}, including this one. Changes here apply to all of them.`;
 }
 
 /**
