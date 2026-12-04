@@ -13,7 +13,8 @@ import { useWordAudio } from './useWordAudio';
  */
 export function useCardGlossing(repo: Repo): CardGlossing | undefined {
   const { reader: { settings, api } } = useApp();
-  const playWord = useWordAudio(repo);
+  // A card's words are seldom tapped: the notes are read at the first, not while the screen opens.
+  const playWord = useWordAudio(repo, { notesAtFirstWord: true });
   const addWord = useAddMinedWord();
   const decks = settings?.decks;
   const glossOnlyDecks = settings?.glossOnlyDecks;

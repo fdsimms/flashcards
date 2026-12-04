@@ -15,9 +15,12 @@ import { trackPlayer } from './useSoundingButton';
  * Plays a word tapped in Read & Listen: the recording on its deck note when it has one and the
  * file is on the phone, else the phone's voice for the language (Settings, Voices). Neither
  * calls a server. The deck's notes are read once, when the reader opens, and each language's
- * recordings are indexed the first time one of its words is played.
+ * recordings are indexed the first time one of its words is played. With `notesAtFirstWord` they're
+ * read at the first word played instead: a card screen (Review) opens on a read of every note of its
+ * own, and a second one beside it held that up, for words that are seldom tapped there.
  */
-export function useWordAudio(repo: Repo) {
+export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) {
+  const lazy = !!opts?.notesAtFirstWord;
   const phone = usePhoneSpeech(repo);
   const notes = useRef<Promise<Note[]> | null>(null);
   const indexes = useRef(new Map<GlossLanguage, Map<string, string>>());
@@ -28,10 +31,13 @@ export function useWordAudio(repo: Repo) {
   const latest = useRef(0);
 
   useEffect(() => {
-    notes.current = repo.listNotes();
-    notes.current.catch(() => undefined);
+    notes.current = null;
+    if (!lazy) {
+      notes.current = repo.listNotes();
+      notes.current.catch(() => undefined);
+    }
     return () => { untrack.current?.(); untrack.current = null; player.current?.remove(); player.current = null; Speech.stop(); };
-  }, [repo]);
+  }, [repo, lazy]);
 
   // `say`: what to speak in place of the word when there's no recording, e.g. a Japanese word's kana,
   // since a phone voice reads kanji one at a time (絶対 as ぜつ たい).
@@ -39,6 +45,7 @@ export function useWordAudio(repo: Repo) {
     let index = indexes.current.get(language);
     if (!index) {
       // Without the notes the word is still read by the phone's voice.
+      if (lazy) notes.current ??= repo.listNotes();
       index = recordingIndex(await (notes.current ?? Promise.resolve([])).catch(() => []), language);
       indexes.current.set(language, index);
     }
@@ -64,5 +71,5 @@ export function useWordAudio(repo: Repo) {
     latest.current++;
     const info = glossInfo(language);
     phone.sayWord(say ?? what.text, info.voice ?? info.speech);
-  }, [phone, wake]);
+  }, [phone, wake, lazy, repo]);
 }
