@@ -612,6 +612,15 @@ def test_vengo_is_venir_not_vengar() -> None:
     assert lexicon.entry_of("vengaré") == "vengar"
 
 
+def test_an_entrys_own_spelling_beats_another_entrys_lemma() -> None:
+    # simplemma takes έλα (come!) to έρχομαι, and έλα! sorts before έρχομαι: it used to claim the
+    # key, so έρχομαι and its past forms (ήρθες, you came) were glossed "come! (imperative)".
+    lexicon = lexicon_of("el", ["έλα!", "έρχομαι"], common=0)
+    assert lexicon.entry_of("έρχομαι") == "έρχομαι"
+    assert lexicon.entry_of("ήρθες") == "έρχομαι"
+    assert lexicon.entry_of("έλα") == "έλα!"
+
+
 def test_forms_simplemma_takes_to_the_wrong_verb() -> None:
     from franki_reader.spaced import lemma
 

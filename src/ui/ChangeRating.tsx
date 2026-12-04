@@ -1,16 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import type { SFSymbol } from 'expo-symbols';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { RatingValue } from '../core/scheduler';
 import { haptic } from './haptics';
-import { Tappable, Text } from './kit';
+import { Icon, Tappable, Text } from './kit';
 import { Pop, Reveal } from './motion';
 import { radius, smooth, type, useTheme } from './theme';
 
 /**
  * The last answer, as one line above the answer buttons: what it was and for which word ("kot · Good · 24d") and three
  * icon buttons, Undo, Undo with a check (change it to Good) and Undo with an X (change it to
- * Again). It stays until the next answer replaces it. A tap on one of the buttons is confirmed in the
+ * Again), and, while the answer is showing, a button that turns the card back to its front (`onFlipBack`). It stays until the next answer replaces it. A tap on one of the buttons is confirmed in the
  * line's place for a moment ("Changed to Good") with its own haptic, since the line otherwise looks
  * the same afterward. While a button is held it is tinted in its own color (green for Good, red for
  * Again), and the confirmation is a pill in that tint whose icon springs in. Review does the changes (an undo and an answer in one step); this never reaches
@@ -77,7 +78,7 @@ function flatten(fill: string, ground: string): string {
 }
 
 /** One of the line's icon buttons. While held it takes a disc of `fill` and draws its arrow in `ink`. */
-function LineButton({ onPress, label, badge, ink, fill }: { onPress: () => void; label: string; badge?: { kind: 'check' | 'x'; color: string }; ink: string; fill: string }) {
+function LineButton({ onPress, label, badge, ink, fill, glyph }: { onPress: () => void; label: string; badge?: { kind: 'check' | 'x'; color: string }; ink: string; fill: string; glyph?: SFSymbol }) {
   const c = useTheme();
   const [held, setHeld] = useState(false);
   return (
@@ -90,7 +91,7 @@ function LineButton({ onPress, label, badge, ink, fill }: { onPress: () => void;
       scaleTo={0.9}
       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, backgroundColor: held ? fill : 'transparent', ...smooth }}
     >
-      <UndoIcon color={held ? ink : c.textSecondary} cutout={held ? flatten(fill, c.bg) : c.bg} badge={badge} />
+      {glyph ? <Icon name={glyph} size={22} color={held ? ink : c.textSecondary} /> : <UndoIcon color={held ? ink : c.textSecondary} cutout={held ? flatten(fill, c.bg) : c.bg} badge={badge} />}
     </Tappable>
   );
 }
@@ -99,7 +100,7 @@ function LineButton({ onPress, label, badge, ink, fill }: { onPress: () => void;
  * Put at the top of Review's footer. A change to the rating the answer already has isn't offered:
  * no check after Good, no X after Again, so each label below is always true.
  */
-export function LastAnswerLine({ last, notice, onUndo, onChange }: { last: LastAnswer | null; notice: AnswerNotice | null; onUndo: () => void; onChange: (to: RatingValue) => void }) {
+export function LastAnswerLine({ last, notice, onUndo, onChange, onFlipBack }: { last: LastAnswer | null; notice: AnswerNotice | null; onUndo: () => void; onChange: (to: RatingValue) => void; onFlipBack?: () => void }) {
   const c = useTheme();
   const name = last ? NAMES[last.rating] : '';
   const said = notice === 'good' ? { text: 'Changed to Good', color: c.goodInk, fill: c.goodFill, badge: { kind: 'check', color: c.goodInk } as const }
@@ -107,7 +108,7 @@ export function LastAnswerLine({ last, notice, onUndo, onChange }: { last: LastA
     : notice === 'undone' ? { text: 'Answer undone', color: c.text, fill: c.fill, badge: undefined }
     : null;
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minHeight: 44 }}>
       {said ? (
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}>
           <Reveal key={notice} rise={0} duration={150} style={{ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, paddingLeft: 8, paddingRight: 12, borderRadius: radius.pill, backgroundColor: said.fill, ...smooth }}>
@@ -120,6 +121,7 @@ export function LastAnswerLine({ last, notice, onUndo, onChange }: { last: LastA
           Last answer: <Text style={{ fontWeight: '600', color: c.text }}>{[last.word, name, last.interval].filter(Boolean).join(' · ')}</Text>
         </Text>
       ) : null}
+      {onFlipBack ? <LineButton onPress={onFlipBack} label="Show the front of the card again" ink={c.text} fill={c.fill} glyph="rectangle.2.swap" /> : null}
       {last ? (
         <>
           <LineButton onPress={onUndo} label="Undo the last answer" ink={c.text} fill={c.fill} />

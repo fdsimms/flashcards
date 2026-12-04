@@ -42,8 +42,8 @@ import { trackPlayer } from './useSoundingButton';
 import { StagePopup } from './StagePopup';
 import { useStagePopups } from './useStagePopups';
 import { WaniKaniMissList } from './WaniKaniMisses';
-import { CardContent, CardTools, hasMnemonicPanel, MnemonicsPanel, QuestionBand, subjectColor } from './WaniKaniCard';
-import { RateButton, WrongAnswerActions, wrongActionsWidth } from './WaniKaniAnswerParts';
+import { CardContent, CardTools, hasMnemonicPanel, MnemonicsPanel, QuestionBand, subjectColor, type WrongActions } from './WaniKaniCard';
+import { RateButton } from './WaniKaniAnswerParts';
 
 /** How long a new typed question keeps the keyboard's last height reserved while waiting for it to show (ms). */
 const KEYBOARD_HOLD_MS = 600;
@@ -519,7 +519,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   };
 
   // A wrong typed answer the learner knows was right (a typo, a slip of the keys) is counted right from the
-  // icons inside the box (`WrongAnswerActions`), and for a meaning optionally kept as a synonym on WaniKani too.
+  // icons in the card's corner (`CardTools`), and for a meaning optionally kept as a synonym on WaniKani too.
   // The save counts at once here and is sent when WaniKani can be reached (useWaniKani's `changeSynonym`).
   // `savedFrom` is the queue the saving answer was given from, so undoing that answer takes the synonym back.
   const savedFrom = useRef<{ queue: Study['session']['queue']; subjectId: number; synonym: string } | null>(null);
@@ -742,20 +742,20 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
 
   let footer: React.ReactNode;
   let tapToShow = false;
+  let wrongActions: WrongActions | undefined;
   if (lesson) {
     // The last lesson of a batch leads into its quiz.
     footer = <Button label={study.session.queue[1]?.kind === 'lesson' ? 'Next' : 'Start the quiz'} onPress={() => answer(true)} />;
   } else if (isTyped(study.typed, question.kind)) {
     const result = verdict?.result;
-    // What a wrong answer can still become, as icons inside the answer box (WrongAnswerActions), so nothing is added above it.
+    // What a wrong answer can still become, as icons in the card's corner (CardTools), so nothing is added above the box.
     const onSave = canSaveMeaning(question) && typed.trim() ? saveMeaning : undefined;
     const onAskLater = canAskLater(study.session) ? askLaterAfterMiss : undefined;
-    const wrongActions = result === 'wrong' && canMarkCorrect(question);
+    if (result === 'wrong' && canMarkCorrect(question)) wrongActions = { typed: typed.trim(), onCountRight: () => answer(true), onSave, onAskLater };
     footer = (
       <ReviewFooter>
         {retry ? <Text style={{ ...type.subhead, color: c.warning, textAlign: 'center' }}>{retry}</Text> : null}
         {verdict?.result === 'correct' && verdict.close ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>Close enough: check the spelling.</Text> : null}
-        <View>
         <TextInput
           ref={answerBox}
           value={typed}
@@ -781,14 +781,11 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           style={{
             ...type.body, textAlign: 'center', ...smooth, borderRadius: radius.m, borderWidth: hairline, minHeight: MIN_TAP,
             paddingHorizontal: space.m, paddingVertical: space.s,
-            paddingRight: space.m + (wrongActions ? wrongActionsWidth(1 + (onSave ? 1 : 0) + (onAskLater ? 1 : 0)) : 0),
             color: result ? c.onRating : c.text,
             backgroundColor: result === 'correct' ? c.good : result === 'wrong' ? c.again : c.surface,
             borderColor: result ? 'transparent' : c.border,
           }}
         />
-        {wrongActions ? <WrongAnswerActions typed={typed.trim()} onCountRight={() => answer(true)} onSave={onSave} onAskLater={onAskLater} /> : null}
-        </View>
         <Button
           label={!verdict ? 'Check' : finishes || result === 'wrong' ? 'Next' : 'Next question'}
           onPress={check}
@@ -842,8 +839,9 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           {/* What's asked, at the card's foot beside the answer: light for the meaning, dark for the reading. */}
           {question.kind !== 'lesson' ? <QuestionBand kind={question.kind} /> : null}
           {/* In the card's corner, not in its flow, so the answer keeps the height. Play is the reading's, as before. */}
-          {showMeaning || showReading ? (
+          {showMeaning || showReading || wrongActions ? (
             <CardTools
+              wrong={wrongActions}
               onPlay={showReading && audioUrl(subject) ? () => { haptic.tap(); play(audioUrl(subject)); } : undefined}
               onMnemonics={!lesson && hasMnemonicPanel(subject, showMeaning, showReading) ? () => { haptic.tap(); setPanel(true); } : undefined}
             />

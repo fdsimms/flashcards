@@ -92,7 +92,7 @@ describe('repo', () => {
     const undone = await repo.addReview({ cardId: card.id, ...log, rating: 3 });
     await repo.addReview({ cardId: card.id, ...log, rating: 3 });
     await repo.deleteReview(undone);
-    expect(await repo.listMissAnswers()).toEqual([{ cardId: card.id, miss: 'tone' }, { cardId: card.id }]);
+    expect(await repo.listMissAnswers()).toEqual([{ cardId: card.id, reviewedAt: log.reviewedAt, miss: 'tone' }, { cardId: card.id, reviewedAt: log.reviewedAt }]);
   });
 
   it('lists a deck with its subdecks, not decks that merely share a prefix', async () => {

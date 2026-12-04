@@ -591,10 +591,10 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     async listMissAnswers() {
       // Every answer on a card that has had a reason chosen, oldest first: the reminder counts the
       // answers that came after it. The id orders them, as a review's time can repeat to the second.
-      const rows = await db.getAllAsync<{ card_id: string; miss: string | null }>(
-        'SELECT card_id, miss FROM reviews WHERE card_id IN (SELECT card_id FROM reviews WHERE miss IS NOT NULL) ORDER BY id',
+      const rows = await db.getAllAsync<{ card_id: string; reviewed_at: string; miss: string | null }>(
+        'SELECT card_id, reviewed_at, miss FROM reviews WHERE card_id IN (SELECT card_id FROM reviews WHERE miss IS NOT NULL) ORDER BY id',
       );
-      return rows.map((r) => ({ cardId: r.card_id, ...(r.miss != null ? { miss: r.miss } : {}) }));
+      return rows.map((r) => ({ cardId: r.card_id, reviewedAt: r.reviewed_at, ...(r.miss != null ? { miss: r.miss } : {}) }));
     },
     async saveDeckParams(params) {
       await transact(db, async () => {

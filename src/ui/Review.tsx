@@ -65,8 +65,6 @@ import { Side } from './CardSide';
 import { CardStateChips } from './CardStateChips';
 import { cueLanguageFor } from '../core/languageCue';
 import { LanguageCue } from './LanguageCue';
-import { MemoryStrength } from './MemoryStrength';
-import { fragilePercent } from '../core/memoryStrength';
 import { stateChip } from '../core/stateChip';
 import { isLiveLeech } from '../core/leechRecovery';
 import { useCardGlosses, type CardGlossing } from './useCardGlosses';
@@ -128,6 +126,7 @@ import { useConfusedPairs } from './useConfusedPairs';
 import { OwnHookField, TypeItButton, useOwnHook } from './ReviewActive';
 import { useFieldEdit } from './useFieldEdit';
 import { useSenseContrast } from './useSenseContrast';
+import { answeredSince } from '../core/senseMarks';
 import { useSenseMarks } from './useSenseMarks';
 import { SenseCount, SenseReminder } from './SenseMarks';
 import { isSenseMiss, senseCountLabel } from '../core/senseMarks';
@@ -270,6 +269,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const [allParams, setAllParams] = useState<Map<string, DeckParams>>(new Map());
   // While "Read a text with these words" waits for the sync that sends today's answers first.
   const [openingText, setOpeningText] = useState(false);
+  const sessionStart = useRef(new Date().toISOString()); // when this review session began (senseMarks' answeredSince)
   const openingRef = useRef(false); // set at once, where the state only shows after a render
   // The Anki collection's day start, learn-ahead limit and v3 options.
   const [collection, setCollection] = useState<CollectionSettings>(DEFAULT_COLLECTION_SETTINGS);
@@ -643,8 +643,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   // The card's own deck decides its FSRS settings, not the deck being studied.
   // A drill card's maximum interval is a week (`answerParams`), whatever its preset says, unless it is one thing to know (`drillCapped`).
   const cardParams = note && current ? answerParams(paramsForDeck(cardHomeDeck(current, note.deck), allParams), note, !drillCapped(note.tags)) : undefined;
-  // A shaky review card says so on its answer (display only: nothing here reads into the rating or the queue).
-  const fragile = revealed && current ? fragilePercent(current, new Date(), cardParams?.weights ?? []) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
   const [typed, setTyped] = useState('');
@@ -742,7 +740,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     return { ...drawn, front: { ...drawn.front, blocks: withToneMark(drawn.front.blocks, entry, toneMark(tones)) }, back: { ...drawn.back, blocks: back } };
   }, [current, note, page, wanted, readingLineFor, accentDictionary, norwegianTones]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
-  const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined);
+  const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined, current ? answeredSince(misses.times.get(current.id), sessionStart.current) : false);
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
   const wordRuns = rendered ? cardWordRuns([...rendered.front.blocks, ...rendered.back.blocks], furigana) : null;
   // The fuzz seed and load balancer for answering the current card, as Anki has them: the buttons show what an answer does.
@@ -820,7 +818,14 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     return () => sub.remove();
   }, []);
   // Each card, and each time a card comes back, starts with an empty box.
-  useEffect(() => { if (!revealed) setTyped(''); }, [showing, revealed]);
+  // After a flip back (`flipBack`) the box keeps what was typed.
+  const flippedFrom = useRef<string | undefined>(undefined);
+  const keptTyped = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (revealed) return;
+    setTyped(flippedFrom.current === showing ? keptTyped.current ?? '' : '');
+    keptTyped.current = undefined;
+  }, [showing, revealed]);
   // Type it (activeRecall.ts): the box a reverse card's word is typed into, opened from beside Show answer.
   const [typing, setTyping] = useState(false);
   // Whether the box was last filled by speaking (Answer by speaking, src/core/speaking.ts), for "You said".
@@ -1552,13 +1557,23 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     );
   }
 
+  // Turns an answered-looking card back to its front (the flip back button), keeping what was typed for when it's shown again.
+  const flipBack = () => {
+    haptic.select();
+    Keyboard.dismiss();
+    flippedFrom.current = showing;
+    keptTyped.current = typed;
+    setRevealedAt(undefined);
+  };
   const reveal = () => {
     timing.revealPressed();
     Keyboard.dismiss();
     // A take made from memory ends here, quietly, so the answer's own recording plays.
     self.stop(false);
     // Typed and spoken answers take their own time, so they aren't measured.
-    setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
+    // Turning back to the front and showing the answer again isn't a slower answer: the first measurement stands.
+    if (flippedFrom.current === showing) flippedFrom.current = undefined;
+    else setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
     // The answer's own side: held if the volume is too loud now, whatever the question's side did.
     // Started after the back has painted: setting up the player runs on the JS thread and held the flip up.
@@ -1621,6 +1636,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
   // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
   const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
+  // A skill drill steps back through its own questions instead (`SkillBackButton`), and re-shows its answer on its own.
+  const canFlipBack = revealed && !drill && (!!rendered || !!page);
   const footer = revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -2029,7 +2046,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} /> : null}{footer}</ReviewFooter>}
+      footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice || canFlipBack ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
@@ -2101,7 +2118,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
                 <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
                 <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
-                {fragile !== undefined ? <MemoryStrength percent={fragile} /> : null}
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>

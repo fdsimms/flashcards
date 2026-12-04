@@ -282,6 +282,10 @@ class SpacedLexicon:
         # fold to one key, each find their own
         self._exact: dict[str, str] = {}
         self._markers: set[str] = set()  # articles and the like, taken off studied entries
+        # Keys worked out from an entry (its lemma, a reflexive verb without "se"), added after every
+        # entry's own spelling: otherwise one entry's lemma can take another entry's spelling, and
+        # έλα! (whose lemma is έρχομαι) sorts first and became the gloss of έρχομαι and of ήρθες.
+        derived: list[tuple[str, str]] = []
         for entry in sorted(self.known):
             for key in self._keys(entry):
                 if len(key) > 1:
@@ -294,10 +298,12 @@ class SpacedLexicon:
                     if _is_word(piece) and fold(piece, self.code) == word:
                         self._exact.setdefault(piece, entry)
                 self._entries.setdefault(word, entry)
-                self._entries.setdefault(self._lemma(word), entry)
+                derived.append((self._lemma(word), entry))
                 if self.rules.reflexive and re.search(rf"[aei]r{self.rules.reflexive}$", word):
                     # A reflexive verb (cerciorarse) also matches its forms without "se".
-                    self._entries.setdefault(word[: -len(self.rules.reflexive)], entry)
+                    derived.append((word[: -len(self.rules.reflexive)], entry))
+        for derived_key, derived_entry in derived:
+            self._entries.setdefault(derived_key, derived_entry)
         # The words of withheld entries (lexicon_from) and their lemmas: unknown in any form, even
         # a common word's. Their articles aren't kept as markers.
         markers = set(self._markers)

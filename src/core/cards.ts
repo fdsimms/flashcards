@@ -1,5 +1,5 @@
 import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText } from './nounAnswer';
-import { maskWord } from './answerMask';
+import { maskMeaning, maskWord } from './answerMask';
 import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
 import { genderArticle, genderOf, pluralGender, pluralWord, spokenEntry, verbMarker } from './gender';
@@ -411,7 +411,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     // Picture first: the word is recalled from the thing itself, not by translating the English, which waits
     // behind a tap for a picture that isn't clear.
     // The Meaning, Sense and hint may quote the word itself ("to sign up (melde seg på)"), which is the answer here.
-    const asked = maskWord(meaning, entry);
+    const asked = maskMeaning(meaning, entry);
     // A noun's gender, for the screen to underline the English in when the learner turned that on (Settings, Decks and cards).
     const cue = genderOf(t(note, 'Gender'));
     const genderCue = cue ? { genderCue: cue } : {};
@@ -422,7 +422,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, maskWord(t(note, 'Sense'), entry), undefined, undefined, undefined, { role: 'sense' });
     // "year" could be asked as とし or as the counter 年; the answer is a counter only if the front says so.
     if (t(note, 'PartOfSpeech').toLowerCase() === 'classifier') pushIf(front, COUNTER_CUE, undefined, undefined, undefined, { role: 'sense' });
-    // What a noun's answer gives besides the word (nounAnswer.ts): "With der, die or das, and the plural".
+    // What a noun's answer gives besides the word (nounAnswer.ts): "Remember the article and the plural".
     const noun = nounAnswer(note, lang2);
     if (noun) pushIf(front, noun.cue, undefined, undefined, undefined, { role: 'sense' });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.
