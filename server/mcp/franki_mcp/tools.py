@@ -383,6 +383,12 @@ def _check_fields(nt: dict[str, Any], fields: dict[str, str]) -> None:
         raise ToolError(f'"{nt["name"]}" has no field {", ".join(repr(u) for u in unknown)}. Its fields: {", ".join(known)}.')
 
 
+def _check_field_name(name: str) -> None:
+    """Anki's own rule for a field name: a template couldn't name one that broke it."""
+    if not name or name[0] in "#/^" or any(ch in name for ch in ':"{}'):
+        raise ToolError('A field name can\'t be empty, start with #, / or ^, or hold :, ", { or }.')
+
+
 def _house_style(refused: list[str]) -> str:
     """Why an Omnilanguage note wasn't written, and the way out."""
     return ("Not written: it departs from the house style (note_guide has it). " + " ".join(refused)
@@ -416,6 +422,12 @@ class NewNote(BaseModel):
 class CardTemplate(BaseModel):
     front: str | None = Field(default=None, description="The question side's template.")
     back: str | None = Field(default=None, description="The answer side's template, usually starting {{FrontSide}}<hr id=answer>.")
+
+
+class NewCardType(BaseModel):
+    name: str = Field(description='The card type\'s name, e.g. "Card 1" or "Reply".')
+    front: str = Field(description="The question side's template, naming fields as {{Field}}.")
+    back: str = Field(description="The answer side's template, usually starting {{FrontSide}}<hr id=answer>.")
 
 
 FilteredOrder = Literal[
@@ -1543,6 +1555,61 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         return await cm.read(run)
 
     @server.tool(annotations=WRITE)
+    async def create_note_type(
+        name: str,
+        fields: list[str],
+        card_types: list[NewCardType],
+        css: str | None = None,
+    ) -> dict[str, Any]:
+        """Makes a new note type, as Anki's Manage Note Types > Add does: its fields in order (the
+        first is the sort field, and add_notes refuses a duplicate of it), one card per card type for
+        each note, and its styling (CSS; left out, Anki's default). A new note type syncs like any
+        other change, with no full sync (unlike add_field). Use it when no type fits the cards, rather
+        than writing styling into every note; update_note_type changes it later. Anki refuses a
+        template that's broken (a field that doesn't exist, a front that names no field)."""
+        clean = name.strip()
+        if not clean:
+            raise ToolError("Give the note type a name.")
+        names = [f.strip() for f in fields]
+        if not names:
+            raise ToolError("Give at least one field.")
+        for f in names:
+            _check_field_name(f)
+        lowered = [f.lower() for f in names]
+        twice = sorted({f for f, low in zip(names, lowered) if lowered.count(low) > 1})
+        if twice:
+            raise ToolError(f'Each field needs its own name: {", ".join(repr(t) for t in twice)} is given twice.')
+        if not card_types:
+            raise ToolError("Give at least one card type.")
+        type_names = [t.name.strip() for t in card_types]
+        if any(not t for t in type_names) or len({t.lower() for t in type_names}) < len(type_names):
+            raise ToolError("Each card type needs a name of its own.")
+
+        def run(col: Collection) -> dict[str, Any]:
+            mm = col.models
+            taken = next((n.name for n in mm.all_names_and_ids() if n.name.lower() == clean.lower()), None)
+            if taken:
+                raise ToolError(f'There\'s already a note type called "{taken}". Change it with update_note_type, or pick another name.')
+            nt = mm.new(clean)
+            for f in names:
+                mm.add_field(nt, mm.new_field(f))
+            for t, type_name in zip(card_types, type_names):
+                tmpl = mm.new_template(type_name)
+                tmpl["qfmt"], tmpl["afmt"] = t.front, t.back
+                mm.add_template(nt, tmpl)
+            if css is not None:
+                nt["css"] = css
+            try:
+                mm.add_dict(nt)
+            except Exception as e:  # noqa: BLE001 - Anki's template check says what's wrong
+                raise ToolError(f"Anki refused the note type: {e}") from e
+            made = mm.by_name(clean)
+            assert made is not None
+            return {"note_type": made["name"], "fields": mm.field_names(made), "card_types": [t["name"] for t in made["tmpls"]]}
+
+        return await cm.write(run)
+
+    @server.tool(annotations=WRITE)
     async def update_note_type(
         note_type: str,
         card_types: dict[str, CardTemplate] | None = None,
@@ -1591,8 +1658,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 "Ask the user to sync Anki on their computer, AnkiMobile and Franki first, then call again with "
                 "every_device_synced=true."
             )
-        if not name or name[0] in "#/^" or any(ch in name for ch in ':"{}'):
-            raise ToolError('A field name can\'t be empty, start with #, / or ^, or hold :, ", { or }.')
+        _check_field_name(name)
 
         def run(col: Collection) -> dict[str, Any]:
             nt = _note_type(col, note_type)

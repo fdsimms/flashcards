@@ -435,6 +435,27 @@ async def test_changes_templates_and_styling_without_a_full_sync(client, desktop
     assert found == "<div class=q>{{Front}}</div>"
 
 
+async def test_creates_a_note_type_without_a_full_sync(client, desktop):
+    reply = {"name": "Reply", "front": "<div class=ask>{{Ask}}</div>", "back": "{{FrontSide}}<hr id=answer>{{Replies}}"}
+    made = await call(client, "create_note_type", name="Reply", fields=["Ask", "Replies"], card_types=[reply], css=".ask { font-size: 28px; }")
+    assert made == {"note_type": "Reply", "fields": ["Ask", "Replies"], "card_types": ["Reply"]}
+    nt = await call(client, "get_note_type", note_type="Reply")
+    assert nt["card_types"][0]["front"] == reply["front"] and nt["css"] == ".ask { font-size: 28px; }"
+
+    assert 'already a note type called "Reply"' in await call_error(client, "create_note_type", name="reply", fields=["A"], card_types=[reply])
+    assert "given twice" in await call_error(client, "create_note_type", name="Twice", fields=["A", "a"], card_types=[reply])
+    assert "can't be empty" in await call_error(client, "create_note_type", name="Colon", fields=["A:B"], card_types=[reply])
+    assert "Anki refused" in await call_error(client, "create_note_type", name="Broken", fields=["Ask"],
+                                              card_types=[{"name": "Card 1", "front": "{{Nope}}", "back": "x"}])
+    assert not any(t["note_type"] in ("Twice", "Colon", "Broken") for t in (await call(client, "list_note_types"))["note_types"])
+
+    added = await call(client, "add_notes", notes=[{"deck": TRIVIA, "note_type": "Reply", "fields": {"Ask": "กินข้าวหรือยัง", "Replies": "กินแล้ว"}}])
+    assert added["results"][0]["cards"] == 1
+    out = desktop.run("sync")
+    assert "full" not in str(out).lower()
+    assert "Reply" in [row[1] for row in desktop.run("dump")["dump"]["notetypes"]]
+
+
 async def test_filtered_decks(client):
     made = await call(client, "filtered_deck", action="create", name="Cram", search=f'"deck:{TRIVIA}"', order="random", reschedule=False)
     assert made["cards"] > 0
