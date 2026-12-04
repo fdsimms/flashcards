@@ -22,6 +22,11 @@ export const MAX_PRIORITY_DAYS = 365;
  * one card, and like any boost it never adds cards beyond the daily limit.
  */
 export const SKILL_WORDS_TAG = 'skill::words';
+/**
+ * The same share goes to the new words a waiting sentence frames or grammar card could use
+ * (`slotWordsWanted`, src/tools/slotWords.ts): a card held for "5 more food words" gets its food words
+ * started first, and stops pulling them once it has enough.
+ */
 export const SKILL_WORDS_PERCENT = 25;
 
 const DAY_MS = 86400000;
@@ -119,8 +124,9 @@ export interface Boost {
  * The boost for each deck studied: its tagged notes still inside their window, and the cap. The
  * deck list and the review screen both call this, so a deck never counts cards it opens without.
  * A tagged note Franki hasn't recorded yet (`planPriorityStamps` writes it) counts from now.
+ * `slotWords` is `slotWordsWanted`'s answer: required, so neither screen can leave it out.
  */
-export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckSettings>; now: Date }): (root: string) => Boost | undefined {
+export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckSettings>; now: Date; slotWords: ReadonlySet<string> }): (root: string) => Boost | undefined {
   const notes = [...a.notes];
   const memo = new Map<string, Boost | undefined>();
   return (root) => {
@@ -137,8 +143,9 @@ export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckS
       }
       if (noteIds.size) result = { noteIds, percent: s.percent };
     }
-    // A skill's words come first whatever the deck's own setting says, and share one boost with its tagged notes: the larger share wins.
-    const skillWords = notes.filter((n) => isInDeck(n.deck, root) && n.tags.includes(SKILL_WORDS_TAG));
+    // A skill's words, and the words a waiting frame or grammar card needs, come first whatever the deck's own setting
+    // says, and share one boost with its tagged notes: the larger share wins.
+    const skillWords = notes.filter((n) => isInDeck(n.deck, root) && (n.tags.includes(SKILL_WORDS_TAG) || a.slotWords.has(n.id)));
     if (skillWords.length) {
       result = { noteIds: new Set([...(result?.noteIds ?? []), ...skillWords.map((n) => n.id)]), percent: Math.max(result?.percent ?? 0, SKILL_WORDS_PERCENT) };
     }
