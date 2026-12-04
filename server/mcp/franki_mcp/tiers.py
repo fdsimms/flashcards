@@ -225,7 +225,8 @@ def _untier(col: Collection, deck: str, apply: bool) -> dict[str, Any]:
     """Moves a deck's cards back out of its tier subdecks and removes the empty subdecks. A tier subdeck is
     removed only once nothing is in it (a card in a filtered deck still counts), so no card is ever deleted
     with it. The presets made for the tiers stay, unused and with daily filing off: Anki makes every device do a
-    full sync when a preset is deleted, so that is left to the user, and filing the deck again reuses them."""
+    full sync when a preset is deleted, so deleting them is `delete_presets`' job, once the user has synced every
+    device, and filing the deck again reuses them."""
     did = deck_id(col, deck)
     deck = col.decks.name(did)
     tiers = sorted((n.name, n.id) for n in col.decks.all_names_and_ids() if n.name.startswith(deck + "::") and TIER_NAME.match(n.name[len(deck) + 2 :]))
@@ -330,7 +331,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         """Undoes tier_deck_by_frequency for a deck: moves its cards back out of the `Tier N` subdecks into
         the deck itself, stops the daily filing, and removes the empty tier subdecks. The options presets made for
         the tiers (`<deck> · Tier N`) are left, unused: Anki makes every device do a full sync when a preset is
-        deleted, so delete them in Anki's deck options if you want them gone; filing the deck again reuses
+        deleted, so remove them with delete_presets if you want them gone; filing the deck again reuses
         them. The deck's own preset is untouched. A tier subdeck that still holds a card (one in a filtered
         deck) is kept, listed under `kept_decks`, and no card is deleted.
         `preview` (the default) changes nothing and says how many cards would move; apply with

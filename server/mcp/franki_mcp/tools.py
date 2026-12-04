@@ -1389,6 +1389,69 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
         return await cm.write(run)
 
+    @server.tool(annotations=WRITE)
+    async def rename_preset(preset: str, new_name: str) -> dict[str, Any]:
+        """Renames an options preset, as Anki's deck options do. Every deck on it keeps it under the new
+        name, and the change syncs like any other (no full sync). A frequency tier's preset is named
+        after its deck by tier_deck_by_frequency, so it is refused, and so is a name another preset
+        already has."""
+        name = new_name.strip()
+        if not name:
+            raise ToolError("The new name can't be empty.")
+
+        def run(col: Collection) -> dict[str, Any]:
+            conf = _named_preset(col, preset)
+            if TIER_PRESET_KEY in conf:
+                raise ToolError(f'"{preset}" belongs to a deck\'s frequency tiers, which name it. Leave it as it is.')
+            taken = next((c for c in col.decks.all_config() if c["name"].casefold() == name.casefold() and c["id"] != conf["id"]), None)
+            if taken is not None:
+                raise ToolError(f'There\'s already a preset called "{taken["name"]}". Choose another name.')
+            if conf["name"] == name:
+                return {"preset": name, "renamed": False}
+            conf["name"] = name
+            col.decks.update_config(conf)
+            return {"preset": name, "renamed": True, "was": preset, "decks": sorted(col.decks.name(d) for d in col.decks.decks_using_config(conf))}
+
+        return await cm.write(run)
+
+    @server.tool(annotations=DESTRUCTIVE)
+    async def delete_presets(presets: list[str], every_device_synced: bool = False) -> dict[str, Any]:
+        """Deletes options presets that no deck uses. Anki treats this as a change to the collection's
+        structure, so (like add_field) the whole collection is uploaded to the sync server, replacing its
+        copy, and every other device has to download it at its next sync; anything a device hadn't synced
+        yet is lost in that download. So before calling: ask the user to sync every device, and pass
+        every_device_synced=true only once they say they have. Afterwards, tell them to sync each device
+        and choose Download when asked. All the presets go in one upload, so name them all in one call.
+        A preset any deck still uses is refused, naming the decks (move them with set_deck_preset first),
+        and so is Anki's Default. Nothing is deleted unless every preset named can be."""
+        if not presets:
+            raise ToolError("Name at least one preset to delete.")
+        if not every_device_synced:
+            raise ToolError(
+                "Deleting a preset makes every device download the whole collection, losing anything it hasn't synced. "
+                "Ask the user to sync Anki on their computer, AnkiMobile and Franki first, then call again with "
+                "every_device_synced=true."
+            )
+
+        def run(col: Collection) -> dict[str, Any]:
+            found = [_named_preset(col, p) for p in dict.fromkeys(presets)]
+            for conf in found:
+                if conf["id"] == 1:
+                    raise ToolError("Anki's Default preset can't be deleted.")
+                if using := sorted(col.decks.name(d) for d in col.decks.decks_using_config(conf)):
+                    raise ToolError(f'"{conf["name"]}" is still used by {", ".join(using)}. Move them to another preset with set_deck_preset first. Nothing was deleted.')
+            for conf in found:
+                col.decks.remove_config(conf["id"])
+            return {"deleted": [c["name"] for c in found]}
+
+        out = await cm.change_schema(run)
+        out["next"] = (
+            "The collection was uploaded to the sync server. Sync each other device now and choose Download "
+            "when it asks: Anki on the computer, AnkiMobile and Franki (Franki downloads on its own unless it "
+            "has changes the server lacks, and then asks)."
+        )
+        return out
+
     @server.tool(annotations=READ)
     async def get_progress_gates() -> dict[str, Any]:
         """The decks with a Franki progress gate: new cards come in only while fewer than `cap` cards
