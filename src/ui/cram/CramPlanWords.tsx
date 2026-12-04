@@ -10,7 +10,7 @@ import { cramWordsRequest, suggestedWords, wordsToLeaveOut, type SuggestedWord }
 import { failureText, Refusal } from '../../core/failure';
 import type { LessonWordCandidate } from '../../core/lessonWords';
 import type { Api, Language } from '../../reader/api';
-import { loadParticle } from '../../reader/lessonStorage';
+import { loadParticle } from '../speakerPref';
 import type { Particle } from '../../reader/lessons';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Group, Help, PageTitle, Screen, SectionTitle, Tag, TextButton } from '../kit';

@@ -12,9 +12,11 @@ import { space, type, useTheme, readable } from './theme';
 import { supportedLocales } from './useSpokenAnswer';
 import { AccentDictionarySettings } from './AccentDictionarySettings';
 import { pitchEveryLanguage } from './pitchPrefs';
+import { SpeakerSetting } from './SpeakerSetting';
 
 /**
- * Settings, Speaking: Answer by speaking (src/core/speaking.ts), off until turned on, Record yourself's
+ * Settings, Speaking: Answer by speaking (src/core/speaking.ts), off until turned on, Speaking about
+ * yourself (SpeakerSetting.tsx), Record yourself's
  * pitch line in every language (pitchPrefs.ts), and which of
  * the app's languages this iPhone can hear. Whether a language is heard on the phone or by Apple's
  * servers isn't something iOS says, so the list doesn't either.
@@ -63,6 +65,7 @@ export function SpeakingSettings({ repo, setting }: {
             />
           </Group>
         </Section>
+        <SpeakerSetting />
         <SettingAnchor id="pitchLine">
         <Section
           title="Record yourself"

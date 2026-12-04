@@ -1,21 +1,20 @@
 import React from 'react';
 import { azureVoiceName } from '../../core/voices';
 import type { Language } from '../../reader/api';
-import { LANGUAGES } from '../../reader/languages';
 import type { Particle } from '../../reader/lessons';
-import { Card, Group, Help, NavRow, Segments } from '../kit';
+import { Group, Help, NavRow } from '../kit';
 import { SettingAnchor } from '../settingFocus';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { LessonTurnSettings } from './LessonTurnSettings';
 
 /** Settings, Audio lessons: how audio lessons sound. Kept here, with Read & Listen's other screens, because it reads its types. */
-export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, language, particle, onParticle, onOpen }: {
+export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, language, particle, onOpen }: {
   readerOn: boolean;
   narrator: string;
   defaultNarrator?: string;
   language: Language;
+  /** Thai's polite ending, from Speaking about yourself (Settings, Speaking), where it's changed. */
   particle: Particle;
-  onParticle: (particle: Particle) => void;
   onOpen: (route: string) => void;
 }) {
   // The same settings as the lesson player's switches, held by the shared player (useLessonWaits, useLessonTurns).
@@ -47,25 +46,16 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
         lesson. You can also change these on each lesson's screen.
       </Help>
       {language === 'th' ? (
-        <SettingAnchor id="particle">
-          <Card>
-            <Segments
-              options={[
-                { value: 'khrap', label: 'ครับ (khrap)', accessibilityLabel: "Khrap, a man's polite ending" },
-                { value: 'kha', label: 'ค่ะ (kha)', accessibilityLabel: "Kha, a woman's polite ending" },
-              ]}
-              value={particle}
-              onChange={onParticle}
-            />
-            <Help>
-              Every phrase you learn ends with this polite word, said in {particle === 'khrap' ? "the man's" : "the woman's"} voice, and
-              you play {particle === 'khrap' ? 'the man' : 'the woman'} in the conversation at the end. It applies to lessons you make from now on.
-            </Help>
-          </Card>
-        </SettingAnchor>
-      ) : (
-        <Help>{`The Thai polite ending is chosen here when lessons are in Thai. They're in ${LANGUAGES[language].name} now; change the language from the flag on the Listen tab.`}</Help>
-      )}
+        <>
+          <Group>
+            <NavRow first label="Speaking about yourself" detail={particle === 'khrap' ? 'ครับ (khrap)' : 'ค่ะ (kha)'} onPress={() => onOpen('/speaking?setting=speaker')} />
+          </Group>
+          <Help>
+            Every phrase you learn ends with this polite word, said in {particle === 'khrap' ? "the man's" : "the woman's"} voice, and
+            you play {particle === 'khrap' ? 'the man' : 'the woman'} in the conversation at the end. It applies to lessons you make from now on.
+          </Help>
+        </>
+      ) : null}
     </>
   );
 }

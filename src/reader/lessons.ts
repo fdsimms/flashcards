@@ -2,6 +2,7 @@
 // its player say about a lesson, and the arithmetic of the player's skip buttons. A lesson is made
 // by the server in the background and played as one MP3; nothing here grades a card or writes a
 // note. Pure, so it's tested.
+import type { Speaker } from '../core/speaker';
 import type { AudioLesson, Language, LessonReview, LessonStage } from './api';
 import { stepsAt, type StageStep } from './making';
 
@@ -85,9 +86,9 @@ export function parseNarrator(raw: string | null): string {
 /** The polite ending a Thai lesson is made for: khrap (ครับ, a man's) or kha (ค่ะ, a woman's). */
 export type Particle = 'khrap' | 'kha';
 
-/** The ending as kept, khrap for anything else (the server's own default). */
-export function parseParticle(raw: string | null): Particle {
-  return raw === 'kha' ? 'kha' : 'khrap';
+/** The ending for Speaking about yourself (src/core/speaker.ts): ค่ะ for feminine forms, and ครับ otherwise, the server's own default until one is chosen. */
+export function particleOf(speaker: Speaker | null): Particle {
+  return speaker === 'feminine' ? 'kha' : 'khrap';
 }
 
 /** About how long a review of `phrases` runs: each asked twice, about 8 seconds a time. */

@@ -8,7 +8,7 @@ import { failureText } from '../../core/failure';
 import type { LessonWordCandidate } from '../../core/lessonWords';
 import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { loadParticle } from '../../reader/lessonStorage';
+import { loadParticle } from '../speakerPref';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Segments, Text, TextButton } from '../kit';
 import { readable, space, type, useTheme } from '../theme';

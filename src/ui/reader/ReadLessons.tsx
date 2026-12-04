@@ -37,9 +37,9 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
   above?: React.ReactNode;
   /** Drawn in place of the lessons when the tab is on another page, full width so its rows of covers run to the screen's edges. The lessons keep loading behind it. */
   page?: React.ReactNode;
-  /** The English voice chosen to narrate, or '' for the server's own (chosen in Settings, Audio lessons). */
+  /** The English voice chosen to narrate, or '' for the server's own (Speaking about yourself, in Settings, Speaking). */
   narrator: string;
-  /** A Thai lesson's polite ending, which also decides the voice you repeat after (chosen in Settings, Audio lessons). */
+  /** A Thai lesson's polite ending, which also decides the voice you repeat after (Speaking about yourself, in Settings, Speaking). */
   particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
 }) {

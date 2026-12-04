@@ -10,6 +10,7 @@ import { useQuietRefresh } from './quietPrefs';
 import { useCramCap } from './useCrams';
 import { useDailyGoals } from './dailyGoals';
 import { useTimeBudget } from './timeBudget';
+import { useSpeakerPref } from './speakerPref';
 import { useCollapsedDecks, type CollapsedDecks } from './useCollapsedDecks';
 import { useConnection } from './connection';
 import { useAppLanguageSync } from './useAppLanguage';
@@ -96,6 +97,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useSilentSwitchAudio();
   useOwedAnswers(repo);
   const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, afterSync);
+  useSpeakerPref(repo, syncing);
   useSyncMoments(repo, !!syncSettings?.enabled, sync, refresh);
   useConnection(syncSettings?.enabled ? normalizeEndpoint(syncSettings.server) : undefined);
   const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour, syncSettings !== undefined);

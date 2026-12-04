@@ -5,7 +5,7 @@ import type { Language } from '../reader/api';
 import {
   drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type GrammarStep,
 } from '../tools/skills';
-import { loadParticle } from '../reader/lessonStorage';
+import { loadParticle } from './speakerPref';
 import type { Particle } from '../reader/lessons';
 import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
 import { lessonExamples } from '../tools/grammarCards';
@@ -57,7 +57,7 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
 }
 
 /**
- * The polite ending Thai lessons use (Settings, Audio lessons), which Sentence frames follow. Read from the phone once when a
+ * The polite ending Thai lessons use (Speaking about yourself, in Settings, Speaking), which Sentence frames follow. Read from the phone once when a
  * drill starts and held here: it is loaded long before an answer is shown, and a change reaches the next card.
  */
 let particle: Particle = 'khrap';

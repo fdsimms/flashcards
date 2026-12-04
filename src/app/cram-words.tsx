@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { loadParticle } from '../reader/lessonStorage';
+import { loadParticle } from '../ui/speakerPref';
 import { quickAddDecks } from '../reader/noteQueue';
 import { useApp } from '../ui/AppContext';
 import { CramWords } from '../ui/cram/CramWords';

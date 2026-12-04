@@ -10,7 +10,7 @@ import type { Api, CramTheme } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { keptLines } from '../../reader/corrections';
 import { loadKept } from '../../reader/correctionsStorage';
-import { loadParticle } from '../../reader/lessonStorage';
+import { loadParticle } from '../speakerPref';
 import { loadToolMarks } from '../../tools/storage';
 import { toolById } from '../../tools/tools';
 import { haptic } from '../haptics';

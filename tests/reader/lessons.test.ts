@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { anyMaking, atEnd, clock, lessonDetail, lessonsOffered, parseNarrator, parseParticle, progressOf, reviewDetail, reviewMinutes, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
+import { anyMaking, atEnd, clock, lessonDetail, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
 
 const lesson = (over: Partial<AudioLesson> = {}): AudioLesson => ({
   id: 1, language: 'fr', scene: 'a café', title: 'At the café', state: 'ready', error: '',
@@ -109,12 +109,11 @@ describe('parseNarrator', () => {
   });
 });
 
-describe('parseParticle', () => {
-  it('keeps kha and reads anything else as khrap', () => {
-    expect(parseParticle('kha')).toBe('kha');
-    expect(parseParticle('khrap')).toBe('khrap');
-    expect(parseParticle(null)).toBe('khrap');
-    expect(parseParticle('x')).toBe('khrap');
+describe('particleOf', () => {
+  it('ends with kha for feminine forms and khrap otherwise, until one is chosen too', () => {
+    expect(particleOf('feminine')).toBe('kha');
+    expect(particleOf('masculine')).toBe('khrap');
+    expect(particleOf(null)).toBe('khrap');
   });
 });
 
