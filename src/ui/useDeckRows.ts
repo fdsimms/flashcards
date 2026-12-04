@@ -9,6 +9,7 @@ import { quietActive } from '../core/quietMode';
 import { reviewWrites } from '../core/writeQueue';
 import { backupStatus, oldestAdded } from '../db/backup';
 import { boostFor } from '../core/priority';
+import { slotWordsWanted } from '../tools/slotWords';
 import { applyPriorityStamps } from '../db/priorityStamps';
 import { cramNewCards, noteAddedAt } from '../core/cram';
 import { ankiToday } from '../core/order';
@@ -69,7 +70,7 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
     const vacation = await loadVacation();
     // A running cram's new words are counted as the review screen offers them (`cramNewCards`).
     const cramNew = cramNewCards({ crams: await loadCrams(repo), notes, cards, introducedToday: introducedTodayCards({ cards, reviews, revlog, now, dayStartsAtHour: collection.dayStartsAtHour }), now, dayStartsAtHour: collection.dayStartsAtHour });
-    const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), collection, now, held, quiet, vacation, boostFor: boostFor({ notes, settings, now }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
+    const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), collection, now, held, quiet, vacation, boostFor: boostFor({ notes, settings, now, slotWords: slotWordsWanted(notes, cards) }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
     lastRead.current = { notes, cards };
     setDecks(rows);
     snapshot.save(rows, now, collection.dayStartsAtHour);

@@ -204,6 +204,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    - **Points start in the catalog's order** (`level`), each once the ones before it have settled
      or can't start for want of words (`releasable`). A card waits for five sentences its plain
      frames can make from the deck (`pointMissing`), as a frames card waits for five words.
+     While either waits, the deck's new words that fit its slots come first in Review, with the
+     skill words' quarter of new cards (`slotWordsWanted`, `boostFor`), and stop once it has enough.
    - **No weekly cap** (`drillCapped`, `answerParams`): a point's sentences are a pattern each,
      so a Good says the pattern is known and FSRS spaces it like a word.
    - **A frame a point asks has no card of its own.** None is written for it, and one written

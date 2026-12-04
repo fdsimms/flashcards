@@ -1,0 +1,56 @@
+import { isInDeck } from '../core/deckTree';
+import { SKILL_TAG } from '../core/skillTag';
+import type { Card, Note } from '../core/types';
+import type { Language } from '../reader/api';
+import { fillersFor, frameSaying, type FrameSaying } from './frames';
+import { framesOfPoint } from './grammarCards';
+import { drillOfTags, fillerOf, fillersIn, knownIn, missingByCard, skillLanguageDeck, verbsIn, type FramesStep, type GrammarStep } from './skills';
+
+type SlotCard = Pick<Card, 'id' | 'noteId' | 'suspended' | 'retired'> & { sched: Pick<Card['sched'], 'state' | 'scheduledDays'> };
+
+/**
+ * The notes whose new cards a waiting sentence frames or grammar card could use: words not studied yet that fit one of
+ * the card's slots (`fillersFor`, the same test the card's own count makes). The queue puts them first with the skill
+ * words' share (`boostFor`), so a card waiting on "5 more food words" gets them without the learner setting anything.
+ * A card waits when `missingByCard` says so, the same answer Skill cards and Sentence frames show.
+ */
+export function slotWordsWanted(notes: Iterable<Note>, cards: Iterable<SlotCard>): Set<string> {
+  const allNotes = [...notes];
+  const allCards = [...cards];
+  const byId = new Map(allNotes.map((n) => [n.id, n]));
+  const slotCards = allCards.filter((c) => {
+    if (c.retired) return false;
+    const group = drillOfTags(byId.get(c.noteId)?.tags ?? [])?.step.group;
+    return group === 'frames' || group === 'grammar';
+  });
+  const out = new Set<string>();
+  if (!slotCards.length) return out;
+  const waiting = missingByCard(slotCards, byId, knownIn(allNotes, allCards), fillersIn(allNotes, allCards), verbsIn(allNotes, allCards));
+  if (!waiting.size) return out;
+
+  // A word is wanted while it still has a card to start: one new, not suspended and not retired.
+  const unstarted = new Set<string>();
+  for (const c of allCards) if (c.sched.state === 0 && !c.suspended && !c.retired) unstarted.add(c.noteId);
+  const candidates = allNotes.filter((n) => unstarted.has(n.id) && !n.tags.includes(SKILL_TAG));
+
+  // The slots every waiting card asks for, by language deck, so each word is read once however many cards wait.
+  const wanted = new Map<string, { language: Language; sayings: FrameSaying[] }>();
+  for (const c of slotCards) {
+    if (!waiting.has(c.id)) continue;
+    const n = byId.get(c.noteId)!;
+    const drill = drillOfTags(n.tags)!;
+    const ids = drill.step.group === 'grammar' ? framesOfPoint(drill.language, (drill.step as GrammarStep).point, false) : [(drill.step as FramesStep).frame];
+    const deck = skillLanguageDeck(n.deck);
+    const found = wanted.get(deck) ?? { language: drill.language, sayings: [] };
+    for (const id of ids) { const s = frameSaying(drill.language, id); if (s) found.sayings.push(s); }
+    wanted.set(deck, found);
+  }
+  for (const [deck, { language, sayings }] of wanted) {
+    for (const w of candidates) {
+      if (out.has(w.id) || !isInDeck(w.deck, deck)) continue;
+      const filler = fillerOf(w, language);
+      if (filler && sayings.some((s) => fillersFor([filler], s).length > 0)) out.add(w.id);
+    }
+  }
+  return out;
+}
