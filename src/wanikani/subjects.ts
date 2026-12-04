@@ -34,14 +34,18 @@ export interface PronunciationAudio {
   voiceActorId: number;
 }
 
+/** One drawable file of a radical's picture; `fallback` is the other format, drawn when this one fails to load. */
+export interface RadicalPicture { url: string; svg: boolean }
+export type RadicalImage = RadicalPicture & { fallback?: RadicalPicture };
+
 export interface Subject {
   id: number;
   type: SubjectType;
   level: number;
   /** Null for a radical drawn only as an image. */
   characters: string | null;
-  /** A radical's picture, when it has no characters: an SVG unless WaniKani still sends a PNG. */
-  image?: { url: string; svg: boolean };
+  /** A radical's picture, when it has no characters: a PNG when WaniKani sends one, else an SVG. */
+  image?: RadicalImage;
   meanings: Meaning[];
   /** WaniKani's extra answers: whitelisted ones count as right, blacklisted ones as wrong. */
   auxiliaryMeanings: { meaning: string; type: 'whitelist' | 'blacklist' }[];
@@ -119,7 +123,10 @@ export function parseSubject(resource: unknown): Subject | null {
   const png = images.filter((i) => i.contentType === 'image/png').sort((x, y) => y.pixels - x.pixels)[0];
   const svgs = images.filter((i) => i.contentType === 'image/svg+xml');
   const svg = svgs.find((i) => i.inlineStyles) ?? svgs[0];
-  const image = png ? { url: png.url, svg: false } : svg ? { url: svg.url, svg: true } : undefined;
+  // The other format rides along, since a picture that one phone can't draw as a PNG may draw as an SVG.
+  const image: RadicalImage | undefined = png
+    ? { url: png.url, svg: false, ...(svg ? { fallback: { url: svg.url, svg: true } } : {}) }
+    : svg ? { url: svg.url, svg: true } : undefined;
   return {
     id,
     type: type as SubjectType,
