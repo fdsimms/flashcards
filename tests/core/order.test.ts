@@ -73,6 +73,20 @@ describe("Anki's study order", () => {
     expect(gatherNew(cards, 0, ctx(decks), (c) => c.id !== 'a5').map((c) => c.id)).toEqual(['c2', 'b0', 'b1']);
   });
 
+  it('stops asking about cards once nothing more can be taken, in either gather', () => {
+    const cards = [card('a1', { position: 1 }), card('b2', { position: 2 }), card('c3', { position: 3 })];
+    const decks = { a1: 'P', b2: 'P::One', c3: 'P::Two' };
+    for (const priority of [0, 1]) {
+      const asked: string[] = [];
+      let n = 0;
+      const gathered = gatherNew(cards, priority, ctx(decks), (c) => { asked.push(c.id); return ++n > 0; }, () => n >= 2);
+      expect(gathered.map((c) => c.id)).toEqual(['a1', 'b2']);
+      expect(asked).toEqual(['a1', 'b2']);
+    }
+    // Full from the start: nothing is asked about.
+    expect(gatherNew(cards, 0, ctx(decks), () => { throw new Error('asked'); }, () => true)).toEqual([]);
+  });
+
   it('sorts reviews by due day by default, then by a stable shuffle', () => {
     const day = (d: number) => new Date(2026, 10, d, 9).toISOString();
     const cards = [card('x', {}, { due: day(11), state: 2 }), card('y', {}, { due: day(9), state: 2 }), card('z', {}, { due: day(10), state: 2 })];
