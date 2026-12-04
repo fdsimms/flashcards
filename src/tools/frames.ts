@@ -1,5 +1,6 @@
 import type { Language } from '../reader/api';
 import { leadingArticle, type Gender } from '../core/gender';
+import type { Speaker } from '../core/speaker';
 import { inFormOf, type EnglishForm } from './englishVerbs';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
 import { GREEK_FRAMES } from './greek/frames';
@@ -324,12 +325,36 @@ export interface FramePattern {
   genders?: Partial<Record<Gender, { text: string; roman?: string }>>;
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
+  /**
+   * The sentence for each speaker, where the learner says it about themselves and its words change with who speaks
+   * (Polish "Już zrobiłem" or "Już zrobiłam"): what's here replaces `text`, `roman` and `form` for a learner who chose
+   * those forms (Speaking about yourself, src/core/speaker.ts, through `setSpeakerForms`), and the pattern is left out
+   * until a choice is made. `text`, `roman` and `form` above stay the masculine's, for listing the frame. Set in the
+   * app's own patterns only.
+   */
+  speakers?: Partial<Record<Speaker, { text: string; roman?: string; form?: string }>>;
 }
 
 /** The patterns the app ships, by language and frame. */
 export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES, es: SPANISH_FRAMES, fr: FRENCH_FRAMES, de: GERMAN_FRAMES, pl: POLISH_FRAMES, nb: NORWEGIAN_FRAMES, el: GREEK_FRAMES };
 
-const livePatterns: Partial<Record<Language, Record<string, FramePattern>>> = Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, p]) => [l, { ...p }]));
+type Patterns = Partial<Record<Language, Record<string, FramePattern>>>;
+
+/** Speaking about yourself, as `setSpeakerForms` was last told: null until the learner chooses. */
+let speaker: Speaker | null = null;
+/** The patterns as given, before each is said for `speaker` (`FramePattern.speakers`). */
+let givenPatterns: Patterns = Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, p]) => [l, { ...p }]));
+
+/** The patterns as `speaker` says them: one with `speakers` takes its sentence for them, and is left out with none. */
+function saidByNow(patterns: Patterns): Patterns {
+  return Object.fromEntries(Object.entries(patterns).map(([l, byFrame]) => [l, Object.fromEntries(Object.entries(byFrame ?? {}).flatMap(([id, p]) => {
+    if (!p.speakers) return [[id, p]];
+    const own = speaker ? p.speakers[speaker] : undefined;
+    return own ? [[id, { ...p, text: own.text, roman: own.roman, form: own.form }]] : [];
+  }))]));
+}
+
+const livePatterns: Patterns = saidByNow(givenPatterns);
 export const FRAME_PATTERNS: Partial<Record<Language, Readonly<Record<string, FramePattern>>>> = livePatterns;
 
 const listeners = new Set<() => void>();
@@ -344,10 +369,28 @@ export function onFramesChanged(listener: () => void): () => void {
 export function replaceFrames(frames: readonly Frame[], patterns: Partial<Record<Language, Record<string, FramePattern>>>): void {
   liveFrames.length = 0;
   liveFrames.push(...frames);
+  givenPatterns = patterns;
+  sayPatterns();
+}
+
+function sayPatterns(): void {
   for (const k of Object.keys(livePatterns)) delete livePatterns[k as Language];
-  Object.assign(livePatterns, patterns);
+  Object.assign(livePatterns, saidByNow(givenPatterns));
   listeners.forEach((l) => l());
 }
+
+/**
+ * Speaking about yourself (src/core/speaker.ts), which the patterns with `speakers` follow, and which Which word fits
+ * draws by (`speakerForms`). Set by the app whenever the choice is read or changed (src/ui/speakerPref.ts).
+ */
+export function setSpeakerForms(next: Speaker | null): void {
+  if (next === speaker) return;
+  speaker = next;
+  sayPatterns();
+}
+
+/** The choice `setSpeakerForms` was last given: null until the learner makes one. */
+export const speakerForms = (): Speaker | null => speaker;
 
 /** The app's own frames and patterns, copied, for `applyUserFrames` to add to. */
 export const builtinFrames = (): { frames: Frame[]; patterns: Partial<Record<Language, Record<string, FramePattern>>> } => ({

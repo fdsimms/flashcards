@@ -15,3 +15,6 @@ export const SPEAKERS: readonly { value: Speaker; label: string }[] = [
 export function parseSpeaker(raw: unknown): Speaker | null {
   return raw === 'masculine' || raw === 'feminine' ? raw : null;
 }
+
+/** Whether something written for one speaker (a sentence with `speaker`) is said by this one: anything not written for one is said by everyone, and something written for one is left out until a choice is made. */
+export const saidBy = (item: { speaker?: Speaker }, speaker: Speaker | null): boolean => !item.speaker || item.speaker === speaker;

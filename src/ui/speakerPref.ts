@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import type { Speaker } from '../core/speaker';
 import type { AnkiLink } from '../db/ankiLink';
 import { particleOf, type Particle } from '../reader/lessons';
+import { setSpeakerForms } from '../tools/frames';
 
 type SpeakerRepo = Pick<AnkiLink, 'ankiSpeaker' | 'setAnkiSpeaker'>;
 
 /**
  * Speaking about yourself (src/core/speaker.ts), held for code that has no repo to ask: Thai's polite
- * ending (lessonStorage.ts's `loadParticle`) is read in a dozen places. AppContext hands it the open
+ * ending (`loadParticle`) is read in a dozen places, and frames and Which word fits follow it
+ * (`setSpeakerForms`, src/tools/frames.ts), which this keeps told. AppContext hands it the open
  * repo (`useSpeakerPref`); the value itself lives in the collection (AnkiLink's `ankiSpeaker`).
  */
 let repo: SpeakerRepo | undefined;
@@ -32,6 +34,7 @@ async function read(r: SpeakerRepo): Promise<Speaker | null> {
 }
 
 function publish(speaker: Speaker | null): void {
+  setSpeakerForms(speaker);
   for (const l of listeners) l(speaker);
 }
 

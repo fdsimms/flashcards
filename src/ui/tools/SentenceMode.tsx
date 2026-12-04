@@ -5,6 +5,7 @@ import { headword } from '../../core/forms';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
 import { aspectOwnId, aspectSentences } from '../../tools/aspectExamples';
+import { speakerForms } from '../../tools/frames';
 import { tenseVerbOf } from '../../tools/tenseCards';
 import { contrastKey, contrastSetsFor, contrastTitle, inScope, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
 import type { Retries } from '../../tools/retry';
@@ -88,7 +89,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   const speech = useAnswer(repo, language);
 
   const ask = (from: ContrastSet[], current: ContrastQuestion | undefined) => {
-    const draw = () => nextContrast(from, only, recent.current, Math.random);
+    const draw = () => nextContrast(from, only, recent.current, speakerForms(), Math.random);
     const q = retries.next(scope, current && contrastKey(current), draw) ?? draw();
     if (q) recent.current = [...recent.current, contrastKey(q)].slice(-RECENT);
     setQuestion(q);

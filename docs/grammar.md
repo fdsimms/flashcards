@@ -217,6 +217,10 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      อาจจะ (might), ว่าจะ (planning to), Ich kann, Je voudrais. The first build put those in the
      point's card, which made one card of several things to know; `uncoverable` gives such a
      frame's old card back.
+   - **A sentence said of yourself follows Speaking about yourself** (Settings, Speaking; 4 December
+     2026): a pattern with `speakers` (Polish "Już _", zrobiłem or zrobiłam, for `pl.past`) is said in
+     the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).
+     Which word fits does the same with a sentence's `speaker`, each written in both versions.
    - **49 of the catalog's 83 points have a card** (3 December 2026). Thai 10 (all of them),
      Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
      the causative), Spanish 8 (preterite, progressive, present perfect, imperfect, future,

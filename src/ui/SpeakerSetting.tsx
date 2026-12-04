@@ -8,7 +8,8 @@ import { speakerPref } from './speakerPref';
 
 /**
  * Settings, Speaking's "Speaking about yourself" (src/core/speaker.ts): the forms the learner uses
- * about themselves. Thai's polite ending follows it everywhere a Thai phrase is made for them.
+ * about themselves. Frames and Which word fits follow it (`setSpeakerForms`), and Thai's polite ending
+ * everywhere a Thai phrase is made for them.
  */
 export function SpeakerSetting() {
   const speaker = speakerPref.use();
@@ -25,8 +26,8 @@ export function SpeakerSetting() {
         title="Speaking about yourself"
         footer={(
           <Help>
-            {'Thai phrases made for you end with the polite word that matches: ครับ or ค่ะ. That includes audio lessons, drills, Situations and crams.'}
-            {speaker === null ? ' Until you choose, Thai uses ครับ.' : ''}
+            {'Drills use these forms in sentences about yourself: zrobiłem or zrobiłam in Polish, cansado or cansada in Spanish. Thai phrases made for you end with the polite word that matches: ครับ or ค่ะ. That includes audio lessons, drills, Situations and crams.'}
+            {speaker === null ? " Until you choose, drills leave out sentences that need it, and Thai uses ครับ." : ''}
           </Help>
         )}
       >

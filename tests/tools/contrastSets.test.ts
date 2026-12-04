@@ -27,7 +27,8 @@ describe('every Which word fits set', () => {
   it('puts one gap in each sentence, an answer from the set, English, and no repeat', () => {
     for (const [language, sets] of all) {
       for (const set of sets) {
-        const texts = set.sentences.map((s) => s.tokens.join(' '));
+        // A sentence and its other speaker's version (`speaker`) can share their text, the gap's form being what changes.
+        const texts = set.sentences.map((s) => `${s.speaker ?? ''}:${s.tokens.join(' ')}`);
         expect(new Set(texts).size, set.id).toBe(texts.length);
         set.sentences.forEach((s, i) => {
           const where = `${set.id}: ${s.tokens.join(' ')}`;

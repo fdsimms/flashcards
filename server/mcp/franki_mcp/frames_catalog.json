@@ -2841,6 +2841,21 @@
     "form": "past · on",
     "point": "pl.past"
    },
+   "have-done": {
+    "text": "Już _",
+    "form": "past · ja (m)",
+    "point": "pl.past",
+    "speakers": {
+     "masculine": {
+      "text": "Już _",
+      "form": "past · ja (m)"
+     },
+     "feminine": {
+      "text": "Już _",
+      "form": "past · ja (f)"
+     }
+    }
+   },
    "favorite": {
     "text": "_ to mój ulubiony",
     "genders": {

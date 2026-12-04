@@ -1,3 +1,4 @@
+import type { Speaker } from '../../core/speaker';
 import type { ContrastSentence, ContrastSet, ContrastWord } from '../contrasts';
 
 /*
@@ -60,8 +61,8 @@ const ROMAN: Record<string, string> = {
   'หรือยัง': 'rǔue-yang', 'หมด': 'mòt', 'ขอบคุณ': 'khàawp-khun',
 };
 
-/** A sentence from its words (spaces between them), the index of the word that fits, and its English. */
-function s(words: readonly ContrastWord[], text: string, answer: number, english: string): ContrastSentence {
+/** A sentence from its words (spaces between them), the index of the word that fits, its English, and who says it where that changes its words (`ContrastSentence.speaker`). */
+function s(words: readonly ContrastWord[], text: string, answer: number, english: string, speaker?: Speaker): ContrastSentence {
   const tokens = text.split(' ').filter(Boolean);
   const roman: string[] = [];
   for (const t of tokens) {
@@ -69,13 +70,13 @@ function s(words: readonly ContrastWord[], text: string, answer: number, english
     if (t === 'ๆ') { roman.push(roman[roman.length - 1] ?? '?'); continue; }
     roman.push(t === '_' ? (words[answer]?.roman ?? '?') : (ROMAN[t] ?? '?'));
   }
-  return { tokens, answer, english, roman: roman.join(' ') };
+  return { tokens, answer, english, roman: roman.join(' '), ...(speaker ? { speaker } : {}) };
 }
 
-/** A set: its words, then its sentences as [text, answer, English]. */
-function set(id: string, words: ContrastWord[], sentences: [string, number, string][]): ContrastSet {
+/** A set: its words, then its sentences as [text, answer, English, who says it]. */
+function set(id: string, words: ContrastWord[], sentences: [string, number, string, Speaker?][]): ContrastSet {
   const romanized = words.map((w) => ({ ...w, roman: ROMAN[w.word] }));
-  return { id, words: romanized, sentences: sentences.map(([text, answer, english]) => s(romanized, text, answer, english)) };
+  return { id, words: romanized, sentences: sentences.map(([text, answer, english, speaker]) => s(romanized, text, answer, english, speaker)) };
 }
 
 /** Every token the sentences use that ROMAN lacks: a test keeps this empty. */
@@ -99,8 +100,9 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
     ['ฉัน จะ เรียน _ จะ พูด ได้', 1, "I'll keep studying until I can speak it."],
     ['เด็ก ร้องไห้ _ หลับ ไป', 0, 'The child cried until she fell asleep.'],
     ['ห้าม เปิด _ จะ ถึง วันเกิด', 1, "Don't open it until your birthday."],
-    ['ผม จะ อยู่ ที่นี่ _ คุณ จะ กลับ มา', 1, "I'll stay here until you come back."],
+    ['ผม จะ อยู่ ที่นี่ _ คุณ จะ กลับ มา', 1, "I'll stay here until you come back.", 'masculine'],
     ['เขา หัวเราะ _ น้ำตา ไหล', 0, 'She laughed until she cried.'],
+    ['ฉัน จะ อยู่ ที่นี่ _ คุณ จะ กลับ มา', 1, "I'll stay here until you come back.", 'feminine'],
   ]),
   set('th-ruu', [
     { word: 'รู้', rule: 'To know a fact or a piece of information. Often รู้ว่า, "know that".' },
@@ -108,14 +110,16 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
   ], [
     ['ฉัน _ ว่า เขา อยู่ ที่ไหน', 0, 'I know where he lives.'],
     ['คุณ _ ผู้หญิง คน นั้น ไหม', 1, 'Do you know that woman?'],
-    ['ผม ไม่ _ ร้าน นี้', 1, "I don't know this shop."],
+    ['ผม ไม่ _ ร้าน นี้', 1, "I don't know this shop.", 'masculine'],
     ['เขา ไม่ _ ว่า จะ ทำ อะไร', 0, "He doesn't know what to do."],
-    ['ยินดี ที่ ได้ _ ครับ', 1, 'Nice to meet you.'],
+    ['ยินดี ที่ ได้ _ ครับ', 1, 'Nice to meet you.', 'masculine'],
     ['คุณ _ ไหม ว่า กี่ โมง แล้ว', 0, 'Do you know what time it is?'],
     ['ฉัน _ เขา มา สิบ ปี แล้ว', 1, "I've known him for ten years."],
     ['ใคร _ คำตอบ บ้าง', 0, 'Who knows the answer?'],
     ['คุณ _ เชียงใหม่ ไหม', 1, 'Do you know Chiang Mai?'],
     ['ฉัน _ ว่า คุณ เหนื่อย', 0, "I know you're tired."],
+    ['ฉัน ไม่ _ ร้าน นี้', 1, "I don't know this shop.", 'feminine'],
+    ['ยินดี ที่ ได้ _ ค่ะ', 1, 'Nice to meet you.', 'feminine'],
   ]),
   set('th-cold', [
     { word: 'หนาว', rule: 'Cold weather, or a person feeling cold. หน้าหนาว is winter.' },
@@ -141,13 +145,14 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
     ['ห้องน้ำ _ ข้างบน', 2, 'The bathroom is upstairs.'],
     ['นี่ _ บ้าน ของ ฉัน', 1, 'This is my house.'],
     ['แม่ _ ที่ บ้าน', 2, 'Mom is at home.'],
-    ['ผม _ คน อเมริกัน', 0, "I'm American."],
+    ['ผม _ คน อเมริกัน', 0, "I'm American.", 'masculine'],
     ['เขา _ หวัด', 0, 'He has a cold.'],
     ['เมืองหลวง ของ ไทย _ กรุงเทพฯ', 1, 'The capital of Thailand is Bangkok.'],
     ['เขา กำลัง กิน ข้าว _', 2, "He's eating right now."],
     ['ปัญหา _ เรา ไม่ มี เงิน', 1, "The problem is we don't have any money."],
     ['ร้าน กาแฟ _ ตรงข้าม ธนาคาร', 2, 'The café is across from the bank.'],
     ['เขา _ หมอ ที่ โรงพยาบาล นี้', 0, "He's a doctor at this hospital."],
+    ['ฉัน _ คน อเมริกัน', 0, "I'm American.", 'feminine'],
   ]),
   set('th-kha', [
     { word: 'คะ', rule: "High tone. Ends a woman's question, or follows a name when calling someone." },
@@ -173,13 +178,15 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
     ['หิว จัง / _ กิน ข้าว มันไก่', 0, "I'm so hungry. I want to eat chicken rice."],
     ['ลูกค้า _ ห้อง สอง เตียง', 2, 'The customer wants a room with two beds.'],
     ['ขับ รถ _ ใส่ เข็มขัดนิรภัย', 1, 'You have to wear a seatbelt when you drive.'],
-    ['คุณ _ อะไร คะ', 2, 'What would you like?'],
+    ['คุณ _ อะไร คะ', 2, 'What would you like?', 'feminine'],
     ['ฉัน ไม่ _ กลับ บ้าน เลย / สนุก มาก', 0, "I don't want to go home at all. It's so fun."],
     ['เด็ก ทุก คน _ ไป โรงเรียน', 1, 'Every child has to go to school.'],
     ['บริษัท _ พนักงาน ใหม่ สาม คน', 2, 'The company needs three new employees.'],
     ['ร้อน จัง / _ ไป ว่ายน้ำ', 0, "It's so hot. I want to go swimming."],
     ['ยา นี้ _ กิน หลัง อาหาร', 1, 'This medicine has to be taken after meals.'],
-    ['ผม _ ความช่วยเหลือ', 2, 'I need help.'],
+    ['ผม _ ความช่วยเหลือ', 2, 'I need help.', 'masculine'],
+    ['คุณ _ อะไร ครับ', 2, 'What would you like?', 'masculine'],
+    ['ฉัน _ ความช่วยเหลือ', 2, 'I need help.', 'feminine'],
   ]),
   set('th-gaw', [
     { word: 'ก็', rule: 'Then, also: the second half of "if... then", or "too" and "either" with เหมือนกัน.' },
@@ -195,7 +202,8 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
     ['ไม่ เป็นไร / ฉัน _ ไม่ รู้ เหมือนกัน', 0, "It's fine. I don't know either."],
     ['เสร็จ _', 2, 'Done!'],
     ['ถ้า ไม่ ชอบ / _ ไม่ ต้อง กิน', 0, "If you don't like it, you don't have to eat it."],
-    ['ผม ลืม กระเป๋าตังค์ / _ ต้อง กลับ ไป เอา', 1, 'I forgot my wallet, so I have to go back for it.'],
+    ['ผม ลืม กระเป๋าตังค์ / _ ต้อง กลับ ไป เอา', 1, 'I forgot my wallet, so I have to go back for it.', 'masculine'],
+    ['ฉัน ลืม กระเป๋าตังค์ / _ ต้อง กลับ ไป เอา', 1, 'I forgot my wallet, so I have to go back for it.', 'feminine'],
   ]),
   set('th-see', [
     { word: 'ดู', rule: 'To watch or look at, on purpose.' },
@@ -253,8 +261,9 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
     ['คุณ คุย _ เขา หรือยัง', 0, 'Have you talked with him yet?'],
     ['ฉัน อยู่ _ แฟน', 0, 'I live with my partner.'],
     ['ร้าน นี้ อาหาร อร่อย _ ราคา ไม่ แพง', 1, 'The food here is good and not expensive.'],
-    ['ผม เห็น ด้วย _ คุณ', 0, 'I agree with you.'],
+    ['ผม เห็น ด้วย _ คุณ', 0, 'I agree with you.', 'masculine'],
     ['เธอ ฉลาด _ ใจดี', 1, "She's smart and kind."],
     ['เขา ตื่น เช้า _ ออกไป วิ่ง', 1, 'He got up early and went for a run.'],
+    ['ฉัน เห็น ด้วย _ คุณ', 0, 'I agree with you.', 'feminine'],
   ]),
 ];

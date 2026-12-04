@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRAME_THEMES } from '../../src/tools/frames';
+import { FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 
@@ -50,6 +50,25 @@ describe('every language', () => {
     expect(pointOnly).toContain('not-want-to');
     expect(pointOnly).not.toContain('want-to');
     expect(framesIn('th').map((s) => s.frame.id)).toEqual(FRAMES.map((f) => f.id).filter((id) => !pointOnly.includes(id) || !!FRAME_PATTERNS.th?.[id]));
+  });
+});
+
+describe('Speaking about yourself', () => {
+  it('leaves a sentence said of yourself out until a choice is made, then says it with that form', () => {
+    expect(speakerForms()).toBeNull();
+    expect(frameSaying('pl', 'have-done')).toBeUndefined();
+    setSpeakerForms('feminine');
+    expect(frameSaying('pl', 'have-done')?.form).toBe('past · ja (f)');
+    expect(frameSaying('pl', 'have-done')?.pattern.text).toBe('Już _');
+    setSpeakerForms('masculine');
+    expect(frameSaying('pl', 'have-done')?.form).toBe('past · ja (m)');
+    // The owner's frames are put in from the given patterns, and said for the choice too.
+    const { frames, patterns } = builtinFrames();
+    replaceFrames(frames, patterns);
+    expect(frameSaying('pl', 'have-done')?.form).toBe('past · ja (m)');
+    setSpeakerForms(null);
+    expect(frameSaying('pl', 'have-done')).toBeUndefined();
+    expect(frameSaying('pl', 'he-has')?.form).toBe('past · on');
   });
 });
 
