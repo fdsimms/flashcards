@@ -54,6 +54,11 @@ Once a change is complete and verified (`npm run verify` green, the feature exer
 possible), open a PR without waiting to be asked. Skip it only for a concrete reason (the work is
 incomplete, checks are red, or the user said to hold off), and say why.
 
+**Then turn on auto-merge** (`gh api -X PUT repos/fdsimms/flashcards/pulls/{n}/ccr/auto_merge -f
+merge_method=merge`) so it merges once CI is green, unless the owner has an open question or
+asked to see it first. Turn it off before asking one later. If GitHub refuses, say so; never
+merge by hand.
+
 **Before every push to a branch whose PR you opened, check that the PR hasn't merged:** commits
 pushed after it merged never reach `main`. If it has, cut a fresh branch from `origin/main` and open
 a new PR. `.githooks/pre-push` (set up by `npm install`) refuses such a push.
@@ -67,7 +72,7 @@ touch disjoint files and either can merge first. If unsure, combine them.
 
 **Other sessions merge into `main` while your PR is open, so keep the overlap small.** Several
 sessions work in parallel, mostly in the same few screens, and every PR that lands first turns
-yours into a conflict for the owner to see.
+yours into a conflict.
 - **Merge `origin/main` into your branch before every push**, then run `npm run verify`, not only
   when GitHub reports a conflict.
 - **Don't widen a shared hub; give the feature a file of its own.** App-wide state is a hook in its
@@ -75,8 +80,7 @@ yours into a conflict for the owner to see.
   more lines in AppContext's own body, its value or its dependency list. Likewise a route stays a
   thin wrapper, and a screen's new part is a component beside it rather than more lines inside one
   big render.
-- **Keep a PR's life short:** open it once it's verified, and don't keep adding new issues to an
-  open one; the longer it's open, the more of `main` it has to catch up with.
+- **Keep a PR's life short:** don't keep adding new issues to an open one.
 
 **Write the PR body as a record of decisions, not a to-do list.** Each item you'd put under "Not
 done", "Not changed", "Not covered", "Not included", "Left out", "Known limits", "Not in this PR" or
@@ -117,8 +121,8 @@ Code that was already dead before you arrived is a different case: ask before re
 
 **Never file a GitHub issue without asking first**, unless the user directly asked for one. For
 every piece of adjacent work you decided not to do, ask with three options: fix it now, file an
-issue, or leave it. A "What's left" section in a PR body is not a decision; it's a decision
-avoided, whatever its heading says (see "Write the PR body as a record of decisions").
+issue, or leave it. A "What's left" section isn't a decision ("Write the PR body as a record of
+decisions").
 
 **Offer to write down a rule when a fix's cause isn't obvious from the code** and a future reader
 would plausibly repeat the mistake. Say in one line what it would say and where, and let the user
