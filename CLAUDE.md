@@ -54,10 +54,9 @@ Once a change is complete and verified (`npm run verify` green, the feature exer
 possible), open a PR without waiting to be asked. Skip it only for a concrete reason (the work is
 incomplete, checks are red, or the user said to hold off), and say why.
 
-**Before pushing a follow-up fix to a PR you opened, check whether it already merged**
-(`git fetch origin main && git merge-base --is-ancestor <branch> origin/main`). Commits pushed to a
-merged branch never reach `main`. If it merged, cut a fresh branch from `origin/main` and open a new
-PR; if not, push to the existing one.
+**Before every push to a branch whose PR you opened, check that the PR hasn't merged:** commits
+pushed after it merged never reach `main`. If it has, cut a fresh branch from `origin/main` and open
+a new PR. `.githooks/pre-push` (set up by `npm install`) refuses such a push.
 
 **Target every PR at `main`; never base one on another PR's branch.** A PR stacked on a sibling
 merges into that branch once the sibling has landed, and its work never reaches `main`. When work
