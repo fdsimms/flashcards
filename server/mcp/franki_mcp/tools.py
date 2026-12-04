@@ -1183,7 +1183,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         new_per_day here doesn't reach. It also names the preset's display order: how new cards are
         gathered across decks (`new_card_gather_order`), how the gathered ones are sorted
         (`new_card_sort_order`), and whether new cards and day-long learning mix with reviews, which
-        decide how soon a new card, a released reverse card included, comes up. `new_weights_ready` is
+        decide how soon a new card, a released reverse card included, comes up. `bury_new_siblings`,
+        `bury_review_siblings` and `bury_interday_learning_siblings` are Deck options' Burying
+        switches: on, a card's siblings (other cards of its note) wait until the next day once it's
+        studied. `new_weights_ready` is
         what the monthly check found and Franki is waiting to be told about (the user applies them or
         keeps the current ones in Franki, or here with set_fsrs_settings), and `last_weights_change`
         the weights before and after the latest change, with when (seconds since 1970). A frequency
@@ -1210,6 +1213,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 "new_cards_mix": _order_label(MIXES, conf, "newMix"),
                 "day_long_learning_mix": _order_label(MIXES, conf, "interdayLearningMix"),
                 "review_order": _order_label(REVIEW_ORDERS, conf, "reviewOrder"),
+                "bury_new_siblings": bool(conf["new"].get("bury", False)),
+                "bury_review_siblings": bool(conf["rev"].get("bury", False)),
+                "bury_interday_learning_siblings": bool(conf.get("buryInterdayLearning", False)),
             }
 
         return await cm.read(run)
@@ -1222,12 +1228,17 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         reviews_per_day: int | None = None,
         params: list[float] | None = None,
         new_card_gather_order: str | None = None,
+        bury_new_siblings: bool | None = None,
+        bury_review_siblings: bool | None = None,
+        bury_interday_learning_siblings: bool | None = None,
         reschedule: bool = False,
     ) -> dict[str, Any]:
         """Changes a deck's options preset, which every deck sharing it uses (get_fsrs_settings
         lists them; tell the user first). new_card_gather_order is how new cards are gathered, named
         as get_fsrs_settings shows it ("Deck", "Ascending position", "Random cards"...); the tier
-        presets of a deck filed into frequency tiers get it too. desired_retention is 0.7 to 0.99. Saved as Anki's deck
+        presets of a deck filed into frequency tiers get it too. The three bury_ switches are Deck
+        options' Burying ones, as get_fsrs_settings names them; a frequency tier has a preset of its
+        own, so set them on the tier deck. desired_retention is 0.7 to 0.99. Saved as Anki's deck
         options save it: a new retention or new params reach the cards' memory states, and with
         reschedule (Anki's "Reschedule cards on change") every review card on the preset also gets
         a new due date for them; ask the user before turning it on, and say how many
@@ -1256,6 +1267,12 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 inner.reviews_per_day = reviews_per_day
             if gather is not None:
                 inner.new_card_gather_priority = gather
+            if bury_new_siblings is not None:
+                inner.bury_new = bury_new_siblings
+            if bury_review_siblings is not None:
+                inner.bury_reviews = bury_review_siblings
+            if bury_interday_learning_siblings is not None:
+                inner.bury_interday_learning = bury_interday_learning_siblings
             if params is not None:
                 # Anki's deck options keep the parameters in the FSRS-6 field whatever their count
                 # (19 are FSRS-5's), and schedule with that field over the older ones.
