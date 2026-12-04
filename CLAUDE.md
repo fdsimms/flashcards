@@ -167,6 +167,8 @@ Screens build it with `failureText` (`src/core/failure.ts`): an error written fo
 PR descriptions or issue bodies: use a period, colon, comma or parentheses. Code comments are
 exempt from both.
 
+**One fact per line; no dots between facts.** "Deck · 7 of 7 due" wraps mid-phrase on a phone. Give each fact its own line, render an optional part only when it exists instead of `.join(" · ")`, or cut a fact.
+
 **Never offer an input a code path can drop without saying so.** A file the importer can't read is
 refused with the reason; warnings past the display limit are counted ("and 12 more warnings"), not
 cut off silently. A field that's shown gets honored, refused inline with the reason, or not shown.
