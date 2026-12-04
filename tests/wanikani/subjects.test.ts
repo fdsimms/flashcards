@@ -49,7 +49,7 @@ describe('reading subjects', () => {
       img('small.png', 'image/png', { dimensions: '32x32' }),
       img('big.png', 'image/png', { dimensions: '1024x1024' }),
       img('a.svg', 'image/svg+xml', { inline_styles: true }),
-    ]).image).toEqual({ url: 'big.png', svg: false });
+    ]).image).toEqual({ url: 'big.png', svg: false, fallback: { url: 'a.svg', svg: true } });
     expect(withImages([
       img('plain.svg', 'image/svg+xml', { inline_styles: false }),
       img('styled.svg', 'image/svg+xml', { inline_styles: true }),
