@@ -261,7 +261,7 @@ export interface RenderedSide {
     toneMark?: string;
     /** What a noun's meaning → word answer gives after the word, on its line: ", die Tische", ", domu, domów" (nounAnswer.ts). */
     extras?: string;
-    /** `extras` are a count (Thai's two and classifier, written straight after the word): the screen draws them in their own shade, as an article is. */
+    /** The `prefix` and `extras` are a count (Thai's two and classifier, written with no space): the screen draws them in their own shade, as an article is. */
     extrasCounted?: boolean;
     /** A word written with its stress mark (the Stress field), split around the stressed vowel for the screen to color (stress.ts). */
     stress?: Segment[];
