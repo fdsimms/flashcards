@@ -25,6 +25,16 @@ export function maskWord(text: string, word: string): string {
 }
 
 /**
+ * A Meaning for a front: `maskWord`, except that a Meaning with nothing left but the mask is kept as
+ * written. A cognate (August for august, taxi for taksi) is the whole question, and the front is
+ * blank without it.
+ */
+export function maskMeaning(meaning: string, word: string): string {
+  const masked = maskWord(meaning, word);
+  return masked.replace(new RegExp(escape(MASK), 'g'), '').replace(/[\p{P}\p{S}\s]+/gu, '') ? masked : meaning;
+}
+
+/**
  * Whether two words share enough of their start to hand over the answer: a common beginning of at
  * least four letters that is at least half of the shorter word (заболеть and заболевать share
  * заболе, six of eight letters; esperar and aguardar share nothing).
