@@ -185,10 +185,10 @@ describe('skill cards in the collection', () => {
     expect(skillDrafts('pl', 'Polish', ['consonants'])).toEqual([]);
   });
 
-  it('has the phone read a consonant\'s name on its front and a vowel\'s example word on its back', () => {
+  it('has the phone read a consonant\'s name and a vowel\'s example word on the back only', () => {
     const [ko] = skillDrafts('th', 'Thai', ['consonants']);
-    expect(ko.fields.Front).toContain('[anki:tts lang=th_TH]กอ ไก่[/anki:tts]');
-    expect(ko.fields.Back).not.toContain('[anki:tts');
+    expect(ko.fields.Front).not.toContain('[anki:tts');
+    expect(ko.fields.Back).toContain('[anki:tts lang=th_TH]กอ ไก่[/anki:tts]');
     // The answer is in the class's color, and the question isn't, which would give it away.
     expect(ko.fields.Back).toContain(`color:${CLASS_COLORS.mid}`);
     expect(ko.fields.Front).not.toContain(CLASS_COLORS.mid);
@@ -216,7 +216,7 @@ describe('skill cards in the collection', () => {
     const [ko] = skillDrafts('th', 'Thai', ['consonants']);
     const old = {
       id: 'n1', deck: 'Thai::Skills', model: 'Basic', tags: ko.tags,
-      fields: { Front: '<div style="font-size:64px">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>', Back: '<div><b style="color:#3a9a96">● Middle class</b></div><div>old</div>' },
+      fields: { Front: '<div style="font-size:64px">ก</div><div>Which class?</div>', Back: '<div><b style="color:#3a9a96">● Middle class</b></div><div>old</div>' },
     };
     const [up] = skillUpgrades([old]);
     expect(up.note.id).toBe('n1');
@@ -237,12 +237,12 @@ describe('skill cards in the collection', () => {
     }
   });
 
-  it('keeps the answer out of the question, and gives the counter card sound on both sides', () => {
+  it('keeps the answer out of the question, and gives the counter card sound on its back only', () => {
     const [kasa] = skillDrafts('ja', 'Japanese', ['classifiers']);
     expect(kasa.fields.Front).toMatch(/How do you say 3 \w+\?/);
     expect(kasa.fields.Front).not.toContain('Say three of them');
     expect(kasa.fields.Back).toContain('[anki:tts lang=ja_JP]');
-    expect(skillDrafts('ja', 'Japanese', ['classifiers']).every((d) => d.fields.Front.includes('[anki:tts lang=ja_JP]'))).toBe(true);
+    expect(skillDrafts('ja', 'Japanese', ['classifiers']).some((d) => d.fields.Front.includes('[anki:tts'))).toBe(false);
   });
 
   it('gives each language its own first field, so the same step in two languages is two notes', () => {
@@ -469,18 +469,18 @@ describe('dates and money drills', () => {
     expect(skillDrafts('th', 'Thai', ['cases'])).toEqual([]);
   });
 
-  it('reads every counter card aloud in its language, a Japanese one from its kana', () => {
+  it('reads every counter card aloud on its back only, in its language, a Japanese one from its kana', () => {
     for (const language of ['ja'] as const) {
       const cards = skillDrafts(language, language, ['classifiers']);
       expect(cards.length, language).toBeGreaterThan(0);
       for (const d of cards) {
-        expect(d.face!.frontSpeak, language).toBeTruthy();
+        expect(d.fields.Front, language).not.toContain('[anki:tts');
         expect(d.face!.backSpeak, language).toBeTruthy();
-        expect(d.fields.Front + d.fields.Back, language).toContain('[anki:tts lang=');
+        expect(d.fields.Back, language).toContain('[anki:tts lang=');
       }
     }
     const umbrella = skillDrafts('ja', 'Japanese', ['classifiers']).find((d) => d.fields.Front.includes('傘'))!;
-    expect(umbrella.face).toMatchObject({ frontSpeak: 'かさ', backSpeak: 'かさがさんぼん' });
+    expect(umbrella.face).toMatchObject({ backSpeak: 'かさがさんぼん' });
     expect(umbrella.fields.Back).toContain('[anki:tts lang=ja_JP]かさがさんぼん[/anki:tts]');
   });
 
@@ -489,8 +489,8 @@ describe('dates and money drills', () => {
     expect(po.fields.Back).toContain('Po obiedzie idziemy na spacer.');
     expect(po.fields.Back).toContain('After lunch we go for a walk.');
     expect(po.fields.Back).toContain('[anki:tts lang=pl_PL]Po obiedzie idziemy na spacer.[/anki:tts]');
-    expect(po.fields.Front).toContain('[anki:tts lang=pl_PL]po[/anki:tts]');
-    expect(po.face).toMatchObject({ frontSpeak: 'po', backSpeak: 'Po obiedzie idziemy na spacer.' });
+    expect(po.fields.Front).not.toContain('[anki:tts');
+    expect(po.face).toMatchObject({ backSpeak: 'Po obiedzie idziemy na spacer.' });
     expect(po.face!.back).toContainEqual({ text: 'Po obiedzie idziemy na spacer.', role: 'example' });
     expect(po.face!.back).toContainEqual({ text: 'After lunch we go for a walk.', role: 'exampleTranslation', tapLabel: 'Show translation' });
     // The audio tag doesn't change the card's key, so a deck's existing cards are upgraded rather than added again.
@@ -1032,8 +1032,10 @@ describe('skill cards drawn natively', () => {
     expect(card.speechLang).toBe(LANGUAGES.th.speech);
   });
 
-  it('speaks what the page would: the letter on the front, the example on a vowel card back', () => {
-    expect(skillCardOf(noteOf('th', 'consonants', 0))!.front.speak).toBeTruthy();
+  it('speaks only on the back, so the learner thinks how it is said before flipping', () => {
+    const consonant = skillCardOf(noteOf('th', 'consonants', 0))!;
+    expect(consonant.front.speak).toBeUndefined();
+    expect(consonant.back.speak).toBeTruthy();
     const vowel = skillCardOf(noteOf('th', 'vowels', 0))!;
     expect(vowel.front.speak).toBeUndefined();
     expect(vowel.back.speak).toBeTruthy();
