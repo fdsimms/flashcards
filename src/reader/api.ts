@@ -8,6 +8,7 @@
 // that, and an alias here in place of the hand-written type.
 
 import { OfflineError } from '../core/connection';
+import type { Speaker } from '../core/speaker';
 import { Refusal } from '../core/failure';
 import type { DrillQuestionIn, GrammarAnswer } from '../core/grammarDrills';
 import type { LessonWordCandidate } from '../core/lessonWords';
@@ -773,14 +774,34 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 /** Where a recording plays from: the server, with the passphrase, or a file kept on the phone (offlineApi.ts). */
 export type AudioSource = { uri: string; headers?: Record<string, string> };
 
+/**
+ * The requests that write or check what the learner says about themselves, which carry Speaking about
+ * yourself (`speaker`, src/core/speaker.ts; server/reader's speaker.py): lessons and their words,
+ * crams, the note queue's Context sentences, Situations, and Claude's checks of what was written.
+ */
+export const SPEAKER_PATHS: ReadonlySet<string> = new Set([
+  '/api/lessons', '/api/lessons/review', '/api/lessons/your-words', '/api/lessons/words',
+  '/api/cram/themes', '/api/cram/phrases', '/api/note-queue',
+  '/api/situations/turn', '/api/situations/feedback', '/api/production/check', '/api/journal/check',
+]);
+
+/** `body` with the learner's speaker, for a request in SPEAKER_PATHS once they've chosen; as it was otherwise. */
+export function withSpeaker(path: string, body: unknown, speaker: Speaker | null): unknown {
+  if (!speaker || !SPEAKER_PATHS.has(path) || !body || typeof body !== 'object' || Array.isArray(body)) return body;
+  return { ...body, speaker };
+}
+
 // `onUnauthorized` runs when the server rejects the passphrase (it was changed on the server), so
 // the app can forget it and ask again instead of failing every call. `fetchImpl` has no default:
-// the app's goes through the connection guard (`guardedFetch`, src/ui/connection.ts).
+// the app's goes through the connection guard (`guardedFetch`, src/ui/connection.ts). `speaker` is
+// read as each request in SPEAKER_PATHS is sent (`withSpeaker`), so one held offline goes with the
+// choice as it is when it's sent.
 export function createApi(
   baseUrl: string,
   passphrase: string,
   fetchImpl: Fetch,
   onUnauthorized?: () => void,
+  speaker?: () => Promise<Speaker | null>,
 ) {
   const root = baseUrl.replace(/\/+$/, '');
 
@@ -796,7 +817,10 @@ export function createApi(
     return (await response.json()) as T;
   }
 
-  async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  async function send(method: string, path: string, given?: unknown): Promise<Response> {
+    const body = speaker && method === 'POST' && SPEAKER_PATHS.has(path)
+      ? withSpeaker(path, given, await speaker().catch(() => null))
+      : given;
     let response: Response;
     try {
       response = await fetchImpl(root + path, {

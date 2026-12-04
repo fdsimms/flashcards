@@ -39,6 +39,7 @@ from franki_reader.lesson_words import attach_repeat_mark, is_written
 from franki_reader.lexicon import Entry
 from franki_reader.reader import gloss_for
 from franki_reader.register import DEFAULT, Register, instruction
+from franki_reader.speaker import says_note, voice_of
 
 MAX_TOKENS = 6000
 # One ask gives up after this long and is not retried by the SDK (it would wait 10 minutes, twice
@@ -124,7 +125,7 @@ class Seeds:
     # How casual or formal the learner's lines sound.
     register: Register = DEFAULT
     # Who says the learner's lines: Thai's "I" and polite ending change with it.
-    learner: Learner = "male"
+    learner: Learner | None = None
     # Every studied word of the language, for the cached block (`deck_block`).
     deck: tuple[Candidate, ...] = ()
     # What the learner says really happened, in their words: the says lines and answers keep to it.
@@ -394,7 +395,7 @@ def system_message(
     stretch: bool,
     topic: bool = False,
     register: Register = DEFAULT,
-    learner: Learner = "male",
+    learner: Learner | None = None,
     facts: bool = False,
     said: bool = False,
     frames: bool = False,
@@ -414,7 +415,7 @@ def system_message(
         topic=TOPIC if topic and not said else "",
         facts=(SAID_FACTS if said else FACTS if facts else "") + (FRAMES if frames else ""),
         register=instruction(register),
-        thai=(THAI_MAN if learner == "male" else THAI_WOMAN) if language == "th" else "",
+        thai=says_note(language, learner, THAI_MAN, THAI_WOMAN),
     )
 
 
@@ -437,7 +438,7 @@ def _said(raw: Any, seeds: Seeds, language: Code) -> Line | None:
     """A line the learner says: as `_line`, and in Thai only when it's in their gender (the
     learner's own words, said as the other gender, are dropped, not repaired)."""
     line = _line(raw, language)
-    if line and language == "th" and not thai_fits(tokens(line.text), seeds.learner):
+    if line and language == "th" and not thai_fits(tokens(line.text), voice_of(seeds.learner)):
         return None
     return line
 

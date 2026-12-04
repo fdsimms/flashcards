@@ -47,6 +47,7 @@ from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, 
 from franki_reader.generator import MODEL, Usage, usage_of
 from franki_reader.kana_ipa import first_reading, ipa_of_reading
 from franki_reader.languages import LANGUAGES, Code, Gender, citation_form
+from franki_reader.speaker import says_note
 
 log = logging.getLogger(__name__)
 
@@ -505,14 +506,14 @@ class FillFailed(Exception):
 
 class WriteNotes(Protocol):
     """Writes the fields for (entry, the owner's meaning or "") pairs in a language, and what that cost.
-    `learner` is whose Thai the sentences are written as, and only Thai reads it; `wanikani` is the
+    `learner` is whose words the sentences are written as (speaker.py), None when not known; `wanikani` is the
     entries handed off from WaniKani, which are also asked whether they're worth a card."""
 
     def __call__(
         self,
         language: Code,
         asked: list[tuple[str, str]],
-        learner: Gender,
+        learner: Gender | None,
         wanikani: frozenset[str] = frozenset(),
     ) -> Awaitable[tuple[list[Any], Usage]]: ...
 
@@ -818,7 +819,7 @@ async def fill_pending(
         if not todo:
             return filled
         language = todo[0].language
-        # A word queued for a woman's Thai isn't written in the same call as a man's.
+        # A word queued for a woman's forms isn't written in the same call as a man's.
         learner = todo[0].learner
         batch = [n for n in todo if n.language == language and n.learner == learner][:BATCH]
         tried.update(n.id for n in batch)
@@ -931,7 +932,7 @@ def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
     async def write(
         language: Code,
         asked: list[tuple[str, str]],
-        learner: Gender,
+        learner: Gender | None,
         wanikani: frozenset[str] = frozenset(),
     ) -> tuple[list[Any], Usage]:
         messages = [{"role": "user", "content": request_message(language, asked, wanikani)}]
@@ -941,9 +942,7 @@ def claude_notes(client: anthropic.AsyncAnthropic) -> WriteNotes:
                 max_tokens=MAX_TOKENS,
                 system=_SYSTEM.format(
                     language=LANGUAGES[language].name,
-                    thai=(THAI_MAN if learner == "male" else THAI_WOMAN)
-                    if language == "th"
-                    else "",
+                    thai=says_note(language, learner, THAI_MAN, THAI_WOMAN),
                 ),
                 messages=cast(list[BetaMessageParam], messages),
                 output_config=output_config,

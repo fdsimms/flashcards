@@ -25,6 +25,7 @@ import anthropic
 from franki_reader import grammar
 from franki_reader.generator import Usage
 from franki_reader.languages import LANGUAGES, Code
+from franki_reader.lesson import Learner
 from franki_reader.production import (
     MAX_CHARS,
     VERDICTS,
@@ -32,6 +33,7 @@ from franki_reader.production import (
     _hints,
     ask_structured,
 )
+from franki_reader.speaker import judge_note
 
 MAX_ENTRY = 2000  # characters of an entry
 MAX_PROMPT = 200
@@ -93,6 +95,8 @@ class CheckRequest:
     language: Code
     text: str
     prompt: str = ""
+    # Whose forms the learner uses about themselves (speaker.py); None when they haven't said.
+    learner: Learner | None = None
 
 
 # The checked entry, and what asking for it cost.
@@ -204,6 +208,8 @@ def message(request: CheckRequest) -> str:
     lines = []
     if request.prompt:
         lines.append(f"What they set out to write about: {request.prompt[:MAX_PROMPT]}")
+    if judged := judge_note(request.language, request.learner):
+        lines.append(judged)
     lines.append(f"The entry:\n{request.text[:MAX_ENTRY]}")
     return "\n".join(lines)
 

@@ -22,6 +22,7 @@ from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, 
 from franki_reader.generator import MODEL, REGISTERS, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lesson import MAX_CHARS, Learner
+from franki_reader.speaker import says_note
 
 MAX_TOKENS = 1500
 MAX_CANDIDATES = 5
@@ -145,9 +146,9 @@ class Candidate:
     register: str = ""
 
 
-# The candidates for what was typed in a language, for a learner of that gender (it matters in Thai
-# only), and what asking cost.
-FindWords = Callable[[Code, str, Learner], Awaitable[tuple[list[Candidate], Usage]]]
+# The candidates for what was typed in a language, for a learner of that gender, or None when they
+# haven't said (speaker.py), and what asking cost.
+FindWords = Callable[[Code, str, Learner | None], Awaitable[tuple[list[Candidate], Usage]]]
 
 
 def clean(answer: dict[str, Any], language: Code, limit: int = MAX_CANDIDATES) -> list[Candidate]:
@@ -189,9 +190,11 @@ def claude_find_words(client: anthropic.AsyncAnthropic) -> FindWords:
         "format": {"type": "json_schema", "schema": SCHEMA},
     }
 
-    async def find(language: Code, typed: str, learner: Learner) -> tuple[list[Candidate], Usage]:
+    async def find(
+        language: Code, typed: str, learner: Learner | None
+    ) -> tuple[list[Candidate], Usage]:
         system = SYSTEM.format(
-            thai=(THAI_MAN if learner == "male" else THAI_WOMAN) if language == "th" else "",
+            thai=says_note(language, learner, THAI_MAN, THAI_WOMAN),
             language=LANGUAGES[language].name,
             reading=READINGS.get(language, "left empty (the spelling already shows the sound)"),
             commonness=", ".join(COMMONNESS),

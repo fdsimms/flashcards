@@ -13,6 +13,7 @@ from franki_reader import journal, journal_store, production, store
 from franki_reader.languages import Code
 from franki_reader.routes.context import AppContext
 from franki_reader.routes.views import instant
+from franki_reader.speaker import Speaker, learner_of
 from franki_reader.stretch import pick_stretch
 from franki_reader.study_day import study_day
 
@@ -25,6 +26,9 @@ class JournalCheckIn(BaseModel):
     entry_id: int | None = None
     # The phone's own id for a new entry, so one sent twice (held offline) is checked once.
     key: str | None = Field(default=None, max_length=64)
+    # Speaking about yourself (speaker.py): the learner's own forms, checked by them. Left out, not
+    # chosen yet (or an older app), and a form of either is right.
+    speaker: Speaker | None = None
 
 
 class JournalMistakeOut(BaseModel):
@@ -215,7 +219,8 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(503, NO_CLAUDE)
         language = before.language if before else body.language
         prompt = before.prompt if before else body.prompt.strip()
-        request = journal.CheckRequest(language, text, prompt)
+        learner = learner_of(language, body.speaker, None)
+        request = journal.CheckRequest(language, text, prompt, learner)
         try:
             checked, used = await check_entry(request)
         except production.ProductionFailed as e:

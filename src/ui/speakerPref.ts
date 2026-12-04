@@ -52,6 +52,11 @@ export const speakerPref = {
     await repoReady;
     return current!;
   },
+  /** The choice as read so far, without waiting for the repo: null until it's open. For Read & Listen's
+   * requests (`createApi`), which must not wait on a repo that failed to open. */
+  async now(): Promise<Speaker | null> {
+    return current ?? null;
+  },
   /** Saves the choice; throws when it can't be saved, and the caller says why. */
   async save(speaker: Speaker): Promise<void> {
     await repoReady;
