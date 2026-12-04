@@ -18,7 +18,8 @@ describe('settings pages', () => {
 
   it('finds a setting by its label, a keyword or a word prefix', () => {
     expect(searchSettings('reminder').map((e) => e.id)).toEqual(['reminder']);
-    expect(searchSettings('khrap').map((e) => e.id)).toEqual(['particle']);
+    expect(searchSettings('khrap').map((e) => e.id)).toEqual(['speaker']);
+    expect(searchSettings('pronouns').map((e) => e.id)).toEqual(['speaker']);
     expect(searchSettings('narr').map((e) => e.id)).toEqual(['narrator']);
     expect(searchSettings('wait answer').map((e) => e.id)).toEqual(['lessonWait']);
     expect(searchSettings('autoplay').map((e) => e.id)).toEqual(['keepPlaying']);

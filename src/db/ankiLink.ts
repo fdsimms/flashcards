@@ -18,6 +18,8 @@ import { fsrsAutoFromConfig } from '../anki/fsrsAuto';
 import type { FsrsAuto } from '../core/fsrsFit';
 import type { WeekFocus } from '../core/week';
 import { NATIVE_OFF, nativeConfigFromValue, setAnkiNativeRecordings, type NativeRecordingsConfig } from '../anki/nativeRecordings';
+import { setAnkiSpeaker, speakerFromValue } from '../anki/speaker';
+import { parseSpeaker, type Speaker } from '../core/speaker';
 import { setAnkiSkillSettings, skillSettingsByName, type SkillSettings } from '../anki/skillSettings';
 import { ankiFolder, keptCollectionFile, pathOf, workFolder } from '../anki/files';
 import {
@@ -171,6 +173,14 @@ export interface AnkiLink {
   ankiNativeRecordings(): Promise<NativeRecordingsConfig>;
   /** Saves that setting in the kept collection; nothing without one. */
   setAnkiNativeRecordings(config: NativeRecordingsConfig, now?: Date): Promise<void>;
+  /**
+   * Speaking about yourself (`src/core/speaker.ts`): the collection's value, or this phone's own
+   * when the collection has none (none is kept, or it was chosen before one was); null until chosen.
+   * Read without the lock.
+   */
+  ankiSpeaker(): Promise<Speaker | null>;
+  /** Saves that choice on this phone and, when there is a kept collection, in it, where a sync carries it. */
+  setAnkiSpeaker(speaker: Speaker, now?: Date): Promise<void>;
   /** For backup and restore, which carry the kept collection: let go of the file, and take it back. */
   detachAnki(): Promise<void>;
   attachAnki(): Promise<void>;
@@ -605,6 +615,19 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
     setAnkiNativeRecordings: async (config, now = new Date()) => {
       if (!keptCollectionFile().exists) return;
       await lockAnki(() => link.withSyncConnection((c) => setAnkiNativeRecordings(c, config, now)));
+    },
+
+    async ankiSpeaker() {
+      await attach();
+      const row = attached ? await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.speaker) : null;
+      const own = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'speaker'");
+      return speakerFromValue(row?.val) ?? parseSpeaker(own?.value);
+    },
+
+    setAnkiSpeaker: async (speaker, now = new Date()) => {
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('speaker', ?)", speaker);
+      if (!keptCollectionFile().exists) return;
+      await lockAnki(() => link.withSyncConnection((c) => setAnkiSpeaker(c, speaker, now)));
     },
 
     detachAnki: detach,

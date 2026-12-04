@@ -7,7 +7,7 @@ import { notesStillThere } from '../core/noteEditing';
 import { reviewWrites } from '../core/writeQueue';
 import type { Repo } from '../db/repo';
 import { holdWords } from '../reader/heldNotes';
-import { loadParticle } from '../reader/lessonStorage';
+import { loadParticle } from './speakerPref';
 import { noteQueueStore, type DroppedWord } from '../reader/noteQueueStore';
 import { alreadyInDeck, isWorking, reviewTarget } from '../reader/noteQueue';
 import { useApp } from './AppContext';

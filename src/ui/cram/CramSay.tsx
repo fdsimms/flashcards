@@ -8,7 +8,7 @@ import { talkOf, themeDeckWords, themesRequest, themeWords, type ThemeWord } fro
 import { failureText } from '../../core/failure';
 import type { NoteStore } from '../../anki/noteService';
 import type { Api, CramTheme } from '../../reader/api';
-import { loadParticle } from '../../reader/lessonStorage';
+import { loadParticle } from '../speakerPref';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Field, Group, Help, Icon, NavRow, PageTitle, Screen, Segments, Tappable, Text, TextButton } from '../kit';

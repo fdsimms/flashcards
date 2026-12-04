@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
-import { loadParticle } from '../reader/lessonStorage';
+import { loadParticle } from '../ui/speakerPref';
 import { useApp } from '../ui/AppContext';
 import { LessonWordAdd } from '../ui/reader/LessonWordAdd';
 import { leaveScreen } from '../ui/leaveScreen';

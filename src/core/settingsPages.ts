@@ -24,7 +24,7 @@ export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { id: 'today', title: 'Today', summary: "Today's plan, study reminder, vacation mode" },
   { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, daily time budget, deck options, Check Database' },
   { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
-  { id: 'lessons', title: 'Audio lessons', summary: 'Narrator, waiting for and hearing your answers, Thai polite ending' },
+  { id: 'lessons', title: 'Audio lessons', summary: 'Narrator, waiting for and hearing your answers' },
   { id: 'practice', title: 'Practice', summary: 'Stroke order' },
 ];
 
@@ -59,6 +59,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'muteInSilentMode', page: 'settings', label: 'Mute in Silent Mode', keywords: ['silent switch', 'ring', 'ringer', 'mute', 'sound', 'quiet'], route: '/voices' },
   { id: 'volumeWarning', page: 'settings', label: 'Warn when the volume is above', keywords: ['volume', 'loud', 'speaker', 'sound', 'warning'], route: '/voices' },
   { id: 'speaking', page: 'settings', label: 'Speaking', keywords: ['answer by speaking', 'microphone', 'dictation', 'recognizer'], route: '/speaking' },
+  { id: 'speaker', page: 'settings', label: 'Speaking about yourself', keywords: ['gender', 'masculine', 'feminine', 'pronouns', 'man', 'woman', 'thai polite ending', 'khrap', 'kha', 'krap', 'ครับ', 'ค่ะ', 'politeness'], route: '/speaking' },
   { id: 'pitchLine', page: 'settings', label: 'Pitch line in every language', keywords: ['record yourself', 'tone', 'intonation', 'pitch accent', 'pronunciation'], route: '/speaking' },
   { id: 'accentDictionary', page: 'settings', label: 'Japanese accent dictionary', keywords: ['pitch accent', 'accent', 'japanese', 'kanjium', 'reading', 'download'], route: '/speaking' },
   { id: 'norwegianTones', page: 'settings', label: 'Norwegian tone dictionary', keywords: ['tone', 'word tone', 'norwegian', 'nb uttale', 'pitch', 'dictionary'], route: '/speaking' },
@@ -118,7 +119,6 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'lessonWait', page: 'lessons', label: 'Wait for my answer', keywords: ['pause', 'continue', 'stop', 'respond', 'audio lessons'] },
   { id: 'lessonListen', page: 'lessons', label: 'Carry on when I stop talking', keywords: ['microphone', 'hands-free', 'listen', 'audio lessons'] },
   { id: 'lessonPlayBack', page: 'lessons', label: 'Play my answer back', keywords: ['microphone', 'record', 'hear yourself', 'take', 'audio lessons'] },
-  { id: 'particle', page: 'lessons', label: 'Thai polite ending', keywords: ['khrap', 'kha', 'krap', 'ครับ', 'ค่ะ', 'man', 'woman', 'politeness'] },
 
   { id: 'strokeOrder', page: 'practice', label: 'Stroke order (Japanese)', keywords: ['writing by hand', 'kanji', 'kana', 'strokes', 'kanjivg', 'download'] },
 ];

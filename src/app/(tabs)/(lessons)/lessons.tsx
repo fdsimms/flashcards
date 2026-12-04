@@ -20,7 +20,7 @@ export default function LessonsRoute() {
   const router = useRouter();
   const { reader } = useApp();
   const narrator = useNarrator();
-  const [particle] = useParticle();
+  const particle = useParticle();
   const [saved, pick] = useAppLanguage();
   const text = useTextFont(saved ?? spokenLanguage(reader.settings?.language) ?? 'fr');
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});

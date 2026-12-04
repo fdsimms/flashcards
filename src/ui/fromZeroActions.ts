@@ -1,7 +1,7 @@
 import type { useRouter } from 'expo-router';
 import { endPath, FIRST_WORDS, FROM_ZERO_NEW_PER_DAY, lessonScene, nextLessonWords, startPath, updatePath, type DeckWord, type FromZero } from '../core/fromZero';
 import type { Api, CommonCount, Language, Settings } from '../reader/api';
-import { loadParticle } from '../reader/lessonStorage';
+import { loadParticle } from './speakerPref';
 import { updateFromZero } from './fromZeroStorage';
 
 /**

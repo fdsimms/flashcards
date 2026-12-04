@@ -15,7 +15,7 @@ export default function SettingsPageRoute() {
   const { page, setting } = useLocalSearchParams<{ page?: string; setting?: string }>();
   const { repo, reader } = useApp();
   const narrator = useNarrator();
-  const [particle, setParticle] = useParticle();
+  const particle = useParticle();
   const info = settingsPage(page);
   const open = (route: string) => router.push(route as never);
   if (!info) return <Redirect href="/settings" />;
@@ -33,7 +33,6 @@ export default function SettingsPageRoute() {
           defaultNarrator={reader.settings?.voices?.en?.male}
           language={spokenLanguage(reader.settings?.language) ?? 'fr'}
           particle={particle}
-          onParticle={setParticle}
           onOpen={open}
         />
       )}

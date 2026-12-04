@@ -14,7 +14,7 @@ import { keep, keepable } from '../../reader/corrections';
 import { loadKept, saveKept } from '../../reader/correctionsStorage';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
-import { loadParticle } from '../../reader/lessonStorage';
+import { loadParticle } from '../speakerPref';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextInput } from '../kit';

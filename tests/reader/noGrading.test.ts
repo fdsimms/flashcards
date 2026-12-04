@@ -57,6 +57,8 @@ const EXEMPT: Record<string, string[]> = {
   ],
   // The lesson word picker lists the decks' notes to choose a lesson's words from, and imports only the NoteStore type; it reads, and writes nothing.
   'the audio lesson word picker, which imports only the NoteStore type': ['src/ui/reader/LessonWordPicker.tsx'],
+  // Speaking about yourself, which Thai's polite ending follows: it imports only the AnkiLink type, and saves that one setting.
+  'Speaking about yourself, which imports only the AnkiLink type': ['src/ui/speakerPref.ts'],
   // Linking an aspect partner already in the deck (usePairFollowUps, after a verb is saved in the note
   // editor or approved from the queue) is the one save outside them: it happens once "Link them" is
   // tapped in the alert that names both. That tap is the approval; every new note still opens in the
