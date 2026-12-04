@@ -173,6 +173,24 @@ export function nounExtrasText(a: NounAnswer): string {
   return a.extras.map((e) => `, ${e.answers[0]}`).join('');
 }
 
+/** The forms a noun's answer lists after the word, in order: ["boken", "bøker"]. Empty for a count (Thai's classifier), which stays on the word's line. */
+export const nounForms = (a: NounAnswer): string[] => (extrasAreCounted(a) ? [] : a.extras.map((e) => e.answers[0]));
+
+/**
+ * A form split for the answer's forms line: what it shares with the word (dimmed), then what changes
+ * (bold). "tilbakemeldingen" of "tilbakemelding" is stem "tilbakemelding", ending "en"; a leading
+ * article ("die" in "die Tische") is kept apart as `lead`. A form that shares less than two letters
+ * with the word (bok, bøker), or nothing past it, has no stem: it is shown whole, undimmed.
+ */
+export function splitForm(word: string, form: string): { lead: string; stem: string; ending: string } {
+  const lead = TYPED_ARTICLES.exec(form)?.[0] ?? '';
+  const tail = form.slice(lead.length);
+  let n = 0;
+  while (n < tail.length && n < word.length && tail[n].toLowerCase() === word[n].toLowerCase()) n++;
+  if (n < 2 || n === tail.length) return { lead, stem: '', ending: tail };
+  return { lead, stem: tail.slice(0, n), ending: tail.slice(n) };
+}
+
 export type PartVerdict = 'right' | 'almost' | 'wrong' | 'missing';
 
 export interface PartCheck {

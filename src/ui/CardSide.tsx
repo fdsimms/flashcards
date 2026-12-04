@@ -5,6 +5,7 @@ import { GENDER_WORDS, SHOW_MEANING } from '../core/cards';
 import { NoteIcon } from './NoteIcon';
 import { NOT_PREFIX } from '../core/synonyms';
 import { leadingArticle, withArticle, type Gender } from '../core/gender';
+import { splitForm } from '../core/nounAnswer';
 import type { Segment } from '../core/highlight';
 import { DEFAULT_THAI_TEXT_SIZE, hasCyrillic, hasThai,japaneseFont, thaiTextStyle, withThaiLineHeight, type ThaiTextSize } from '../core/script';
 import { toneSpans, type Tone } from '../core/toneColors';
@@ -70,6 +71,30 @@ function ToneSpans({ text, c }: { text: string; c: Colors }) {
  * A word with its leading article (der, la, ο) in its gender's color, when the note names a gender and the word has one;
  * a Thai word with each syllable's first consonant in its class's color (Reading the script's), given `classes`.
  */
+/**
+ * A noun's other forms under the word (the definite and the plural, the genitive), smaller than the word:
+ * what each shares with it is dimmed, so only the ending that changes stands out. The tone mark goes
+ * after the last form, where it was on the word's line.
+ */
+function FormsLine({ word, forms, toneMark, c }: { word: string; forms: string[]; toneMark?: string; c: Colors }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline', columnGap: space.s, marginTop: space.xs }}>
+      {forms.map((f, k) => {
+        const s = splitForm(word, f);
+        return (
+          <React.Fragment key={k}>
+            {k > 0 ? <Text style={{ ...type.body, color: c.textDim }}>·</Text> : null}
+            <Text style={{ ...type.body, color: c.text, textAlign: 'center' }}>
+              {s.lead}<Text style={{ color: s.stem ? c.textDim : c.text }}>{s.stem}</Text><Text style={{ fontWeight: s.stem ? '600' : '400' }}>{s.ending}</Text>
+              {k === forms.length - 1 && toneMark ? <Text style={{ color: c.accentInk }}>{toneMark}</Text> : null}
+            </Text>
+          </React.Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
 function EntryText({ text, gender, classes, stress, c }: { text: string; gender?: Gender; classes?: ClassSpan[]; stress?: Segment[]; c: Colors }) {
   if (classes) return <>{classes.map((s, k) => (s.cls ? <Text key={k} style={{ color: CLASS_COLORS[s.cls] }}>{s.text}</Text> : s.text))}</>;
   if (stress) return <StressText segments={stress} c={c} />;
@@ -456,21 +481,21 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                 <Ruby runs={wordRuns} style={{ ...type.cardFront, ...ja(b.text), color: c.text }} rubyColor={c.textSecondary} center />
               ) : b.emphasis && which === 'back' && headwordGloss(gloss, b.text) ? (
                 // A compound's parts, each tapped for its meaning as an example sentence's words are (CardSentence).
-                b.extras !== undefined ? (
-                  // A noun's answer: the article and what follows the word (nounAnswer.ts) on the compound's line.
+                b.extras !== undefined || b.forms ? (
+                  // A noun's answer: the article, and a count after the word (nounAnswer.ts) on the compound's line.
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }}>
                     {b.prefix ? <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), color: b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: '600' }}>{b.prefix} </Text> : null}
                     <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} classes={b.classes} />
-                    <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), fontWeight: '400', color: b.extrasCounted ? c.accentInk : c.text }}>{b.extras}</Text>
+                    {b.extras ? <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), fontWeight: '400', color: b.extrasCounted ? c.accentInk : c.text }}>{b.extras}</Text> : null}
                   </View>
                 ) : <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} center classes={b.classes} />
               ) : b.emphasis ? (
                 <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : type.cardFront, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
                   {b.prefix ? <Text style={{ color: b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
                   <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} stress={b.stress} c={c} />
-                  {/* What a noun's answer gives besides the word (nounAnswer.ts), lighter than the word itself. */}
+                  {/* A count after the word (nounAnswer.ts), lighter than the word itself. */}
                   {b.extras ? <Text style={{ fontWeight: '400', ...(b.extrasCounted ? { color: c.accentInk } : null) }}>{b.extras}</Text> : null}
-                  {b.toneMark && (which === 'back' || revealed) ? (
+                  {b.toneMark && !b.forms?.length && (which === 'back' || revealed) ? (
                     // "¹/²": the slash is set smaller so it doesn't tower over the superscript figures, and raised (a plain "/" sits on the baseline, under figures at the top of the line).
                     <Text style={{ color: c.accentInk }}>
                       {b.toneMark.split('/').map((part, k) => (k === 0 ? part : <Text key={k}>{' '}<View style={{ transform: [{ translateY: -10 }] }}><Text style={{ fontSize: 18, lineHeight: 22, fontWeight: '400', color: c.accentInk }}>/</Text></View>{' '}{part}</Text>))}
@@ -489,6 +514,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                     : <Text key={k} style={{ ...(boxed ? { ...type.subhead, lineHeight: 21 } : b.role === 'transliteration' ? { ...type.title, fontWeight: '500', lineHeight: 28 } : { ...type.body, lineHeight: 24 }), ...ja(ln), ...(TONE_LETTERS.test(ln) ? { fontFamily: undefined } : null), color: boxed ? c.textBody : b.role === 'transliteration' ? c.text : c.textSecondary, textAlign: b.label ? undefined : 'center', ...cue }}>{b.tones ? <ToneSpans text={ln} c={c} /> : b.stress ? <StressText segments={b.stress} c={c} /> : ln}</Text>))}
                 </View>
               )}
+              {b.emphasis && b.forms?.length ? <FormsLine word={b.text} forms={b.forms} toneMark={b.toneMark && (which === 'back' || revealed) && !(which === 'back' && headwordGloss(gloss, b.text)) ? b.toneMark : undefined} c={c} /> : null}
             </View>
           </View>
         ));

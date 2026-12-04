@@ -259,8 +259,10 @@ export interface RenderedSide {
     classes?: ClassSpan[];
     /** A Norwegian word's tone, written after it once the answer shows ("²"; norwegianTones.ts, `toneMark`). */
     toneMark?: string;
-    /** What a noun's meaning → word answer gives after the word, on its line: ", die Tische", ", domu, domów" (nounAnswer.ts). */
+    /** A count after the word (Thai's two and classifier), written straight after it on its line (nounAnswer.ts). */
     extras?: string;
+    /** The forms a noun's meaning → word answer gives after the word (the definite and the plural, the genitive): shown on a smaller line under it, not on the word's own line (nounAnswer.ts, `nounForms`). */
+    forms?: string[];
     /** `extras` are a count (Thai's two and classifier, written straight after the word): the screen draws them in their own shade, as an article is. */
     extrasCounted?: boolean;
     /** A word written with its stress mark (the Stress field), split around the stressed vowel for the screen to color (stress.ts). */

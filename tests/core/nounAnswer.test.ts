@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkNounTyped, nounAnswer, nounAnswerText, nounExtrasText, nounRating, typedWordOf } from '../../src/core/nounAnswer';
+import { checkNounTyped, nounAnswer, nounAnswerText, nounExtrasText, nounForms, nounRating, splitForm, typedWordOf } from '../../src/core/nounAnswer';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>): Note => ({ id: 'n', deck: 'D', model: 'Omnilanguage', fields: { PartOfSpeech: 'noun', ...fields }, tags: [] });
@@ -116,5 +116,21 @@ describe('checking what was typed', () => {
     expect(typedWordOf(a, 'หมาตัว')).toBe('หมา');
     expect(verdicts('หมาตัว', a)).toEqual(['right']);
     expect(verdicts('หมา, อัน', a)).toEqual(['wrong']);
+  });
+
+  it('forms line: what each form shares with the word is the stem, the rest is the ending', () => {
+    expect(splitForm('tilbakemelding', 'tilbakemeldingen')).toEqual({ lead: '', stem: 'tilbakemelding', ending: 'en' });
+    expect(splitForm('Tisch', 'die Tische')).toEqual({ lead: 'die ', stem: 'Tisch', ending: 'e' });
+    expect(splitForm('dom', 'domów')).toEqual({ lead: '', stem: 'dom', ending: 'ów' });
+    // An umlaut or a vowel change leaves one letter in common: shown whole.
+    expect(splitForm('bok', 'bøker')).toEqual({ lead: '', stem: '', ending: 'bøker' });
+    // A form that is a prefix of the word (a plural-only noun's genitive) has no ending: shown whole.
+    expect(splitForm('spodnie', 'spodni')).toEqual({ lead: '', stem: '', ending: 'spodni' });
+  });
+
+  it('forms: the first spelling of each extra, and none for a Thai count', () => {
+    const bok = nounAnswer(note({ Entry: 'bok', Gender: 'f', Plural: 'bøker', Forms: 'definite · singular: boken' }), 'nb')!;
+    expect(nounForms(bok)).toEqual(['boken', 'bøker']);
+    expect(nounForms(nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!)).toEqual([]);
   });
 });
