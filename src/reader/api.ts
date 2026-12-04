@@ -268,13 +268,13 @@ export type SentenceWait = 'writing' | 'capped' | 'no_words' | 'no_key';
 // and sends it with each turn; the server keeps nothing. `roles` come with the first turn and go back with every
 // one after it.
 export type SituationRoles = { you: string; them: string; name: string; gender: 'male' | 'female' };
-export type SituationLine = { speaker: 'them' | 'you'; text: string };
+export type SituationLine = { speaker: 'them' | 'you'; text: string; /* one of theirs that asked the learner to say the line before it again */ repeat?: boolean };
 // `focus`: a grammar topic the scene practices (Your topics), so the other person uses it and the feedback comments on it.
 export type SituationFocus = { title: string; lead: string };
 export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha' };
 // One of their lines: its words split and glossed as a text's are, the words that count as unknown, whether it
 // ends the scene, and its recording's key (null without one).
-export type SituationTurn = { line: string; english: string; words: Word[]; unknown: string[]; done: boolean; audio: string | null; /* null when not recorded: Azure's voices are off, or it failed */ roles?: SituationRoles };
+export type SituationTurn = { line: string; english: string; words: Word[]; unknown: string[]; done: boolean; /* they asked the learner to say the last line again: they couldn't make out what it meant */ repeat?: boolean; audio: string | null; /* null when not recorded: Azure's voices are off, or it failed */ roles?: SituationRoles };
 export type SituationFeedback = {
   lines: {
     index: number; verdict: WritingVerdict; corrected: string; note: string;

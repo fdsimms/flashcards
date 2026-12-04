@@ -13521,6 +13521,11 @@
             "maxLength": 400,
             "minLength": 1,
             "title": "Text"
+          },
+          "repeat": {
+            "type": "boolean",
+            "title": "Repeat",
+            "default": false
           }
         },
         "type": "object",

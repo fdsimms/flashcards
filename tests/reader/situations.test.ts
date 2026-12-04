@@ -25,6 +25,13 @@ describe('a conversation', () => {
     });
   });
 
+  it('sends which of their lines asked the owner to say it again, so the server can cap them', () => {
+    let chat = withTheirs(startChat('th', 'x'), turn('รับอะไรดีครับ', { roles }));
+    chat = withTheirs(withMine(chat, 'กวนจ่าย'), turn('ขอโทษครับ พูดอีกทีได้ไหมครับ', { repeat: true }));
+    chat = withTheirs(withMine(chat, 'ขอน้ำครับ'), turn('ได้ครับ', { repeat: false }));
+    expect(conversationOf(chat).lines.map((l) => l.repeat)).toEqual([undefined, undefined, true, undefined, undefined]);
+  });
+
   it('takes back the last line of the owner\'s to send again', () => {
     const chat = withMine(withTheirs(startChat('th', 'x'), turn('a', { roles })), 'ขอ');
     expect(withoutMine(chat)).toEqual({ chat: withTheirs(startChat('th', 'x'), turn('a', { roles })), text: 'ขอ' });

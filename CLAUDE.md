@@ -87,7 +87,7 @@ that changes what a screen looks like or how it moves says `Mock: <shown and pic
 `Mock: skipped, <why it's too small to need one>`.
 
 **A step left for the owner gets a dundundun task.** A tool to run once (`mark_irregular_forms` over notes
-already there), a server step (a new `.env` setting) or a rebuild (`npm run ios:device`) is forgotten as a
+already there) or a server step (a new `.env` setting) is forgotten as a
 line in a PR or a chat. Create it in the owner's Inbox with the `dundundun` MCP's `create_task` with
 `inbox: true` (then `confirm_change`), so they choose when: the action as its title, and in its notes what
 to run, why, and what it waits for (the merge, the deploy). Say in the PR you made it; without the MCP, ask

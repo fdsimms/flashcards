@@ -617,6 +617,15 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`).
   Slow with Azure on is `POST /api/situations/slow` (`{language, gender, line}`), a clip of its own
   (`tts.SLOW_RATE`) recorded the first time and billed like any recording; if it can't be made, the
   normal clip plays stretched to 0.65. "Heard only" hides their words behind Show the text.
+- **The other person asks you to say it again when they can't tell what you meant** (4 December 2026, the
+  owner: "the interlocutor should maybe ask you to repeat yourself if your response doesn't make very much
+  sense"). The turn schema has `repeat`; the prompts (`_PLAY`, `_CHAT`) allow it only for a line too unclear
+  to understand (garbled, unrelated, or not the language), and a wrong or clumsy line they follow is answered
+  as usual. That also covers the recognizer mishearing the learner. `may_ask_to_repeat` caps it, once the
+  server can't see anything but the lines: never twice in a row, and at most `MAX_REPEATS` (3) a conversation;
+  an unallowed request comes back as an ordinary line, and the turn's message tells them not to ask. The app
+  marks such a line (`repeat` on a `them` line, `conversationOf`) so the server can count; it ends a scene
+  never. The feedback sees it as `[asked to repeat]` after that line and never calls the line before it right.
 - **The owner's lines** may hold an English word in [brackets] for a word they don't know; Claude
   answers as a helpful native speaker would. No correction during the conversation.
 - **Finish** (`POST /api/situations/feedback`): each of the owner's lines with a verdict, the line
