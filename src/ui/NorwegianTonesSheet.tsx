@@ -68,7 +68,7 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
             </Tappable>
           ))}
         </Card>
-        <Help>Words of one syllable are always tone 1. "Tone 1 or 2" means the word is said both ways, with different meanings. The small ¹ or ² after a word is the same tone.</Help>
+        <Help>One-syllable words always use tone 1. "Tone 1 or 2" means the word can be said either way, and the meaning changes with the tone. A small ¹ or ² after a word shows which tone it uses.</Help>
       </ScrollView>
     </Screen>
   );
