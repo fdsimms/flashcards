@@ -3694,8 +3694,9 @@ class QueuedNote:
     # words it could be, as {"spelling", "meaning"} (note_queue.Spelled).
     spelling: str = ""
     alternatives: list[dict[str, str]] = field(default_factory=list)
-    # Whose Thai the Context sentence is written as; "male" for any other language.
-    learner: Gender = "male"
+    # Whose words the Context sentence is written as (speaker.py), or None when the learner hasn't
+    # said; stored as "" then. A row from before every language followed it says "male".
+    learner: Gender | None = None
     # Where it was heard, for a word added from a text; None for one typed in.
     heard: QueuedHeard | None = None
     # Which sentence-frame slot a noun or verb fits (note_queue.CATEGORIES), or "none"; empty when Claude didn't say.
@@ -3730,7 +3731,7 @@ def _queued(row: tuple[Any, ...]) -> QueuedNote:
         datetime.fromisoformat(row[9]) if row[9] else None,
         row[10],
         json.loads(row[11]),
-        "female" if row[12] == "female" else "male",
+        "female" if row[12] == "female" else "male" if row[12] == "male" else None,
         _heard_of(row[13]),
         row[14],
         row[15],
@@ -3746,12 +3747,12 @@ def add_queued(
     deck: str,
     entries: list[tuple[str, str]],
     now: datetime,
-    learner: Gender = "male",
+    learner: Gender | None = None,
     heard: Sequence[QueuedHeard | None] = (),
     wanikani: Sequence[QueuedWaniKani | None] = (),
 ) -> list[int]:
     """Words to be filled in, as (entry, the owner's own meaning or ""), in the order given.
-    `learner` is whose Thai the sentences are written as (Thai only), `heard` where each was
+    `learner` is whose words the sentences are written as (speaker.py), `heard` where each was
     heard, entry for entry (shorter, or empty, for words typed in), and `wanikani` the same for words
     handed off from WaniKani.
 
@@ -3786,7 +3787,7 @@ def add_queued(
                     entry,
                     meaning,
                     now.isoformat(),
-                    learner,
+                    learner or "",
                     _heard_json(heard[i] if i < len(heard) else None),
                     _wanikani_json(from_wanikani),
                 ),

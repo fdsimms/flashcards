@@ -40,6 +40,7 @@ from franki_reader.coverage import Checker, is_word
 from franki_reader.generator import MODEL, Usage, system_prompt, usage_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lexicon import Entry
+from franki_reader.speaker import either_speaker
 from franki_reader.stretch import pick_stretch
 
 log = logging.getLogger(__name__)
@@ -63,7 +64,7 @@ One word off the list is fine when grammar needs it. Give:
 - english: the sentence in natural English
 
 Write plain text: no `|`, no asterisks, no tildes. Vary the situations, and don't repeat a sentence.
-Do not use em dashes.
+Do not use em dashes.{speaker}
 {grammar}
 The words:
 {words}"""
@@ -128,6 +129,7 @@ def request_message(language: Code, words: list[Entry], practice: tuple[str, ...
     )
     return _REQUEST.format(
         grammar=_GRAMMAR.format(points=points) if points else "",
+        speaker=f"\n{said}" if (said := either_speaker(language)) else "",
         language=LANGUAGES[language].name,
         low=MIN_WORDS,
         high=MAX_WORDS - 2,

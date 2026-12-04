@@ -14,6 +14,7 @@ from franki_reader import (
 from franki_reader.languages import Code
 from franki_reader.lexicon import Entry
 from franki_reader.routes.context import AppContext
+from franki_reader.speaker import Speaker, learner_of
 from franki_reader.stretch import reviewed_words
 from franki_reader.stretch import waiting as waiting_for_review
 
@@ -25,6 +26,9 @@ class AttemptIn(BaseModel):
     meaning: str = Field(default="", max_length=300)
     english: str = Field(default="", max_length=500)
     reference: str = Field(default="", max_length=500)
+    # Speaking about yourself (speaker.py): the learner's own forms, checked by them. Left out, not
+    # chosen yet (or an older app), and a form of either is right.
+    speaker: Speaker | None = None
 
 
 class SentencesIn(BaseModel):
@@ -63,6 +67,7 @@ def router(ctx: AppContext) -> APIRouter:
             body.meaning.strip(),
             body.english.strip(),
             body.reference.strip(),
+            learner_of(body.language, body.speaker, None),
         )
         try:
             answer, used = await check_attempt(request)

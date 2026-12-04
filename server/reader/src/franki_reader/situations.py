@@ -27,6 +27,7 @@ from typing import Any, Literal, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTextBlockParam
 
+from franki_reader import speaker
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.coverage import Checker, is_word
 from franki_reader.gender import wrong_gender_words
@@ -36,6 +37,7 @@ from franki_reader.lesson import Learner
 from franki_reader.lexicon import Entry
 from franki_reader.production import MAX_CHARS, VERDICTS
 from franki_reader.register import DEFAULT, Register, instruction
+from franki_reader.speaker import voice_of
 
 MAX_UNKNOWN = 2  # words in one of their lines outside the known ones
 MAX_LINES = 40  # lines in a conversation
@@ -269,8 +271,9 @@ class Conversation:
     words: tuple[str, ...] = ()
     # How casual or formal the other person's lines are, and what the feedback judges them against.
     register: Register = DEFAULT
-    # Whether the learner is a man or a woman, which Thai's "I" and polite ending follow.
-    learner: Learner = "male"
+    # Whether the learner is a man or a woman (speaker.py), which their own forms follow and Thai's
+    # "I" and polite ending; None until they choose, and then a Thai learner is judged as a man.
+    learner: Learner | None = None
     # The other person is the one the learner is talking with about the scene (a cram's rehearsal),
     # not someone the scene calls for. Named for the tutor it was first built around.
     tutor: bool = False
@@ -353,6 +356,11 @@ def play_intro(conversation: Conversation) -> str:
         )
     if conversation.register != DEFAULT:
         notes.append(f"Register for your lines: {instruction(conversation.register)}")
+    if conversation.learner is not None and (
+        said := speaker.rule(conversation.language, conversation.learner)
+    ):
+        # Fixed for a conversation, so it stays in the cached start.
+        notes.append(said)
     if not notes:
         return intro
     head, _, words = intro.rpartition("The word list")
@@ -401,7 +409,9 @@ def feedback_system(conversation: Conversation) -> str:
             " how natural each line is for that register, not for everyday speech."
         )
     if conversation.language == "th":
-        text += _THAI_ROMANIZATION + _THAI_LEARNER[conversation.learner]
+        text += _THAI_ROMANIZATION + _THAI_LEARNER[voice_of(conversation.learner)]
+    elif judged := speaker.judge_note(conversation.language, conversation.learner):
+        text += f" {judged}"
     if conversation.friend and conversation.remember:
         text += _REMEMBER
     return text

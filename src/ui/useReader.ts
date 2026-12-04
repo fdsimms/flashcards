@@ -5,6 +5,7 @@ import { lessonsGone } from '../reader/downloads';
 import { withOffline } from '../reader/offlineApi';
 import { connection, guardedFetch, useBackOnline } from './connection';
 import { heldReader } from './held';
+import { speakerPref } from './speakerPref';
 import { downloads } from './reader/readerDownloads';
 
 export interface ReaderState {
@@ -73,7 +74,7 @@ export function useReader(server: string | undefined, dayStartsAtHour: number, s
       clearPassphrase().catch(() => undefined);
       setPassphrase(null);
       setNotice('The passphrase changed on the server. Enter the new one.');
-    })
+    }, speakerPref.now)
     : null), [server, passphrase]);
   // The settings as last read, for the offline answers (switching language offline); a ref, since
   // they're read when a call is made, not when the wrapper is.

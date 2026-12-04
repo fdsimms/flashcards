@@ -9194,6 +9194,21 @@
             "maxLength": 500,
             "title": "Reference",
             "default": ""
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           }
         },
         "type": "object",
@@ -10612,6 +10627,21 @@
               }
             ],
             "title": "Key"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           }
         },
         "type": "object",
@@ -11108,6 +11138,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           },
           "register": {
             "anyOf": [
@@ -11732,6 +11777,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           }
         },
         "type": "object",
@@ -12112,6 +12172,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           }
         },
         "type": "object",
@@ -12690,6 +12765,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           }
         },
         "type": "object",
@@ -13497,6 +13587,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           }
         },
         "type": "object",
@@ -13971,6 +14076,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           },
           "facts": {
             "type": "string",
@@ -14479,6 +14599,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           }
         },
         "type": "object",
@@ -14877,6 +15012,21 @@
               }
             ],
             "title": "Particle"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
           },
           "words": {
             "items": {

@@ -24,6 +24,7 @@ from franki_reader.lesson_audio import LessonAudioFailed
 from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
 from franki_reader.routes.views import instant
+from franki_reader.speaker import Speaker, learner_of, voice_of
 
 # Audio lessons being made at once: each is a dozen calls to Azure, which rate-limits.
 MAX_MAKING = 2
@@ -43,6 +44,9 @@ class LessonIn(BaseModel):
     # decides the voice they repeat after, who speaks as A in the role-play, and the particle every
     # phrase carries. Left out, khrap; any other language ignores it.
     particle: Literal["khrap", "kha"] | None = None
+    # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
+    # not chosen yet, and an older app sends only `particle`.
+    speaker: Speaker | None = None
     # How casual or formal the lesson sounds; the Settings default when left out.
     # Named `register_level` because a pydantic model has a `register` of its own (ABCMeta's).
     register_level: Register | None = Field(default=None, alias="register")
@@ -62,6 +66,9 @@ class ReviewIn(BaseModel):
     language: Code
     narrator: str | None = Field(default=None, max_length=100)
     particle: Literal["khrap", "kha"] | None = None
+    # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
+    # not chosen yet, and an older app sends only `particle`.
+    speaker: Speaker | None = None
 
 
 class YourWordIn(BaseModel):
@@ -93,6 +100,9 @@ class WordIn(BaseModel):
     # Thai only: the learner's polite particle, as for a lesson, so a sentence is written for a man
     # (ผม, ครับ) or a woman. Left out, khrap; any other language ignores it.
     particle: Literal["khrap", "kha"] | None = None
+    # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
+    # not chosen yet, and an older app sends only `particle`.
+    speaker: Speaker | None = None
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -190,7 +200,7 @@ def router(ctx: AppContext) -> APIRouter:
             now=engine.clock,
             narrator=narrator,
             lexicon=engine.snapshot(body.language)[1],
-            learner="female" if body.language == "th" and body.particle == "kha" else "male",
+            learner=learner_of(body.language, body.speaker, body.particle),
             register=body.register_level or store.load_settings(engine.conn).register,
             given=given,
             write_given=write_given_lesson,
@@ -243,7 +253,7 @@ def router(ctx: AppContext) -> APIRouter:
             candidates, used = await find_lesson_words(
                 body.language,
                 typed,
-                "female" if body.language == "th" and body.particle == "kha" else "male",
+                learner_of(body.language, body.speaker, body.particle),
             )
         except lesson_words.LessonWordsFailed as e:
             keep_failed_cost("lesson_words", body.language, e.usage)
@@ -358,7 +368,7 @@ def router(ctx: AppContext) -> APIRouter:
             lessons_dir=lessons_dir,
             now=engine.clock,
             narrator=narrator,
-            learner="female" if body.language == "th" and body.particle == "kha" else "male",
+            learner=voice_of(learner_of(body.language, body.speaker, body.particle)),
         )
         return {"id": review_id}
 
@@ -416,7 +426,7 @@ def router(ctx: AppContext) -> APIRouter:
             lessons_dir=lessons_dir,
             now=engine.clock,
             narrator=narrator,
-            learner="female" if body.language == "th" and body.particle == "kha" else "male",
+            learner=voice_of(learner_of(body.language, body.speaker, body.particle)),
         )
         return {"id": lesson_id}
 

@@ -42,6 +42,7 @@ from franki_reader.generator import MODEL, Usage, system_prompt, usage_of
 from franki_reader.grammar import Point
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lexicon import Entry
+from franki_reader.speaker import either_speaker
 
 log = logging.getLogger(__name__)
 
@@ -77,7 +78,7 @@ slangy or very casual either, unless the {name} is itself a formal or written fo
 
 before + answer + after must read as the whole sentence{spacing}. Write plain text: no `|`, no
 asterisks, no tildes. Vary the verbs, people and situations, and don't repeat a sentence. Do not
-use em dashes."""
+use em dashes.{speaker}"""
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -170,6 +171,7 @@ def request_message(language: Code, point: Point, count: int) -> str:
         note=point.note,
         wrong=WRONG,
         rivals=_rivals_note(point),
+        speaker=f"\n\n{said}" if (said := either_speaker(language)) else "",
         spacing=", spaces included" if spaced else ", with no spaces between words",
     )
 

@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { ApiError, createApi, readerAddress, settingsFromServer, type Shelf } from '../../src/reader/api';
+import { ApiError, createApi, readerAddress, settingsFromServer, SPEAKER_PATHS, withSpeaker, type Shelf } from '../../src/reader/api';
 
 type Call = { url: string; init: RequestInit };
 
@@ -346,4 +348,31 @@ test("lessons, stories and input time leave out a language this build doesn't kn
   expect(await createApi('https://x', 'p', stories.impl).stories()).toEqual({ language: 'th', stories: [] });
   const time = fakeFetch(json({ days: 7, languages: [{ language: 'xx', reading_seconds: 1, listening_seconds: 0, last_read_at: null }] }));
   expect((await createApi('https://x', 'p', time.impl).inputTime()).languages).toEqual([]);
+});
+
+test('the learner\'s speaker goes with a request that writes or checks their own words, once chosen', async () => {
+  expect(withSpeaker('/api/journal/check', { language: 'pl' }, 'feminine')).toEqual({ language: 'pl', speaker: 'feminine' });
+  expect(withSpeaker('/api/journal/check', { language: 'pl' }, null)).toEqual({ language: 'pl' });
+  expect(withSpeaker('/api/topics', { name: 'Taxi' }, 'feminine')).toEqual({ name: 'Taxi' });
+
+  const calls: Call[] = [];
+  const impl = async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    return json({ id: 1, name: 'Taxi', ready: 0, items: [] });
+  };
+  const api = createApi('https://x', 'p', impl, undefined, async () => 'masculine');
+  await api.addTopic('Taxi');
+  await api.queueNotes('pl', 'Polski', [{ entry: 'być', meaning: '' }]);
+  expect(JSON.parse(calls[0].init.body as string)).toEqual({ name: 'Taxi' });
+  expect(JSON.parse(calls[1].init.body as string).speaker).toBe('masculine');
+});
+
+test('every speaker path is a route the server takes it on', () => {
+  const schema = readFileSync(join(__dirname, '../../server/reader/openapi.json'), 'utf8');
+  const paths = JSON.parse(schema).paths as Record<string, { post?: { requestBody?: { content: { 'application/json': { schema: { $ref: string } } } } } }>;
+  const schemas = JSON.parse(schema).components.schemas as Record<string, { properties?: Record<string, unknown> }>;
+  for (const path of SPEAKER_PATHS) {
+    const ref = paths[path]?.post?.requestBody?.content['application/json'].schema.$ref ?? '';
+    expect(schemas[ref.split('/').pop() ?? '']?.properties, path).toHaveProperty('speaker');
+  }
 });

@@ -17,6 +17,7 @@ from franki_reader.languages import (
 from franki_reader.reader import render_sentence
 from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
+from franki_reader.speaker import Speaker, learner_of
 from franki_reader.suggestions import suggest
 
 
@@ -70,6 +71,9 @@ class SituationIn(BaseModel):
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
     # audio lessons use. The learner's own lines are judged and corrected as that speaker's.
     particle: Literal["khrap", "kha"] | None = None
+    # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
+    # not chosen yet, and an older app sends only `particle`.
+    speaker: Speaker | None = None
 
     def conversation(self, default: Register) -> situations.Conversation:
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
@@ -104,7 +108,7 @@ class SituationIn(BaseModel):
             focus,
             words,
             self.register_level or default,
-            "female" if self.language == "th" and self.particle == "kha" else "male",
+            learner_of(self.language, self.speaker, self.particle),
             self.partner == "tutor",
             prepared,
             friend,
