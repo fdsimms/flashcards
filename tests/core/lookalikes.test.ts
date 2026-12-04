@@ -164,6 +164,16 @@ describe('heldCards', () => {
     const off = new Map([[ES, { keepLookalikesApart: false }]]);
     expect(heldCards({ ...base, settings: off, cards: [card('b')], events }).size).toBe(0);
   });
+  it('goes by the latest sighting of a lookalike, whatever order the sightings come in', () => {
+    const latest = new Date(2026, 10, 11, 9);
+    // Months of practice before it, and one after the window's start but before the latest.
+    const events = [seen('a', new Date(2026, 10, 11, 6)), seen('a', latest, 'practice'), ...Array.from({ length: 50 }, (_, i) => seen('a', new Date(2026, 6, 1 + i), 'practice'))];
+    expect(heldCards({ ...base, cards: [card('b', review(new Date(2026, 10, 11, 7)))], events }).size).toBe(1);
+    // Answered at the latest sighting or after it: already had its turn.
+    expect(heldCards({ ...base, cards: [card('b', review(latest))], events }).size).toBe(0);
+    // Only old sightings: nothing in the window.
+    expect(heldCards({ ...base, cards: [card('b')], events: events.slice(2) }).size).toBe(0);
+  });
 });
 
 describe('lookalikeSettings', () => {

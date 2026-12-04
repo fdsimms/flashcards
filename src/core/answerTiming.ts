@@ -48,3 +48,46 @@ export function timingLine(latest: AnswerTiming | undefined, recentShown: readon
   ].filter((p): p is string => p !== null);
   return parts.length ? parts.join(' ') : null;
 }
+
+/**
+ * Opening a deck, in milliseconds, shown with the answer timing until the first answer: where the time
+ * between the tap and the first card went. Times are from the tap that opened the deck where the
+ * screen that opened it marked one, else from the review screen's first render.
+ */
+export interface OpenTiming {
+  /** From the tap to the review screen's first frame. Missing when no tap was marked. */
+  screen?: number;
+  /** Reading the cards, notes, settings and today's answers, after any answer still being written. */
+  reads?: number;
+  /** Working out today's counts and the load balancer's days from what was read. */
+  counts?: number;
+  /** Working out the cards held back: lookalikes, reverse and listening cards, compounds, a series. */
+  holds?: number;
+  /** Building the queue from the rest. */
+  queue?: number;
+  /** From the tap (else the first render) to the first card on screen. */
+  card?: number;
+  /** Whether `card` counts from the tap. */
+  fromTap?: boolean;
+  /** Loads after the first before the first card showed: a sync's changes landing, or a screen closing over it. */
+  again?: number;
+}
+
+/**
+ * The opening's line: "Opening: Screen: 3100 ms after the tap. Reading: 1800 ms. Counts: 300 ms. Holds:
+ * 200 ms. Queue: 150 ms. First card: 5200 ms after the tap. Loaded 2 times." Null until the first card.
+ */
+export function openLine(o: OpenTiming | undefined): string | null {
+  if (!o || o.card === undefined) return null;
+  const ms = (v: number) => `${Math.round(v)} ms`;
+  const parts = [
+    o.screen !== undefined ? `Screen: ${ms(o.screen)} after the tap.` : null,
+    o.reads !== undefined ? `Reading: ${ms(o.reads)}.` : null,
+    o.counts !== undefined ? `Counts: ${ms(o.counts)}.` : null,
+    o.holds !== undefined ? `Holds: ${ms(o.holds)}.` : null,
+    o.queue !== undefined ? `Queue: ${ms(o.queue)}.` : null,
+    `First card: ${ms(o.card)}${o.fromTap ? ' after the tap' : ''}.`,
+    o.again ? `Loaded ${o.again + 1} times.` : null,
+  ].filter((p): p is string => p !== null);
+  return `Opening: ${parts.join(' ')}`;
+}

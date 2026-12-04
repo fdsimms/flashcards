@@ -27,7 +27,7 @@ import { useNoteEditor, type NoteEditorResult, type NoteEditorTarget } from './u
 import { useOpenRepo } from './useOpenRepo';
 import { useOwedAnswers } from './useOwedAnswers';
 import { useSilentSwitchAudio } from './useSilentSwitchAudio';
-import { useSync } from './useSync';
+import { useSync, type SyncOptions } from './useSync';
 import { useSyncMoments } from './useSyncMoments';
 import { useUserFrames } from './useUserFrames';
 import { useUndo, type UndoState } from './useUndo';
@@ -55,7 +55,7 @@ interface AppValue {
   ankiUnsent: number;
   syncSettings?: SyncSettings;
   syncing: boolean;
-  sync: (opts?: { afterRunning?: boolean; force?: 'upload' | 'download' }) => Promise<string | undefined>;
+  sync: (opts?: SyncOptions) => Promise<string | undefined>;
   reloadSync: () => Promise<void>;
   /** Loads the deck list's rows again. A failure is kept in `loadProblem`, not thrown. */
   refresh: () => Promise<void>;
@@ -92,10 +92,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const repo = opened.repo;
   const collapse = useCollapsedDecks(repo);
   const load = useLoadProblem();
-  const { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh, takeRead } = useDeckRows(repo, collapse, load);
+  const { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh, afterSync, takeRead } = useDeckRows(repo, collapse, load);
   useSilentSwitchAudio();
   useOwedAnswers(repo);
-  const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, refresh);
+  const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, afterSync);
   useSyncMoments(repo, !!syncSettings?.enabled, sync, refresh);
   useConnection(syncSettings?.enabled ? normalizeEndpoint(syncSettings.server) : undefined);
   const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour, syncSettings !== undefined);

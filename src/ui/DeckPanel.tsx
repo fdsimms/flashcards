@@ -8,6 +8,7 @@ import { SidePanel } from './SidePanel';
 import { type, useTheme } from './theme';
 import { useDeckOverview } from './useDeckOverview';
 import { useOpenOnce } from './useOpenOnce';
+import { markDeckTap } from './useAnswerTiming';
 
 /**
  * The deck picked on the Decks tab, beside the list on a wide screen (SidePanel.tsx): what's due
@@ -26,7 +27,7 @@ export function DeckPanel({ row, onOptions }: { /** The deck picked; none, and t
 function PickedDeck({ row, onOptions }: { row: DeckRow; onOptions: (deck: string) => void }) {
   const c = useTheme();
   const router = useRouter();
-  const study = useOpenOnce(() => router.push({ pathname: '/review', params: { deck: row.deck } }));
+  const study = useOpenOnce(() => { markDeckTap(); router.push({ pathname: '/review', params: { deck: row.deck } }); });
   const overview = useDeckOverview(row.deck, row.name);
   return (
     <SidePanel

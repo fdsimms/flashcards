@@ -92,7 +92,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'genderCue', page: 'decks', label: "Show a noun's gender on the English side", keywords: ['gender color', 'article', 'masculine', 'feminine', 'neuter', 'reverse card'] },
   { id: 'showIntervals', page: 'decks', label: 'Show intervals on answer buttons', keywords: ['next review time', 'estimate', 'hide'] },
   { id: 'showRemaining', page: 'decks', label: 'Show remaining card count', keywords: ['due count', 'counts', 'hide', 'numbers'] },
-  { id: 'answerTiming', page: 'decks', label: 'Show answer timing', keywords: ['diagnostic', 'speed', 'slow', 'lag', 'milliseconds'] },
+  { id: 'answerTiming', page: 'decks', label: 'Show answer timing', keywords: ['diagnostic', 'speed', 'slow', 'lag', 'milliseconds', 'opening', 'loading'] },
   { id: 'flagNames', page: 'decks', label: 'Flag names', keywords: ['rename flag', 'flags', 'red', 'colors'], route: '/flag-names' },
   { id: 'thaiSize', page: 'decks', label: 'Thai text size', keywords: ['script', 'larger', 'bigger'], route: '/thai-text-size' },
   { id: 'furigana', page: 'decks', label: 'Furigana', keywords: ['kanji', 'reading', 'japanese', 'ruby'], route: '/furigana' },

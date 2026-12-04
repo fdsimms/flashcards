@@ -300,9 +300,11 @@ export function sortReviews(cards: Card[], order: number, ctx: SortContext): Car
  * New cards in a preset's gather order: deck by deck (decks in name order, parents first) or
  * across all decks at once, by position or shuffled. `admit` is asked about each card in turn and
  * decides, by the limits, whether it's taken; gathering by deck moves to the next deck once a
- * deck's own limit is spent, as Anki does.
+ * deck's own limit is spent, as Anki does. `full` says nothing more can be taken (the root's room is
+ * spent, and `admit` would refuse every card left without a side effect): gathering stops there,
+ * rather than sorting thousands of new cards for none of them to be taken, for every deck counted.
  */
-export function gatherNew(cards: Card[], priority: number, ctx: SortContext, admit: (card: Card) => boolean): Card[] {
+export function gatherNew(cards: Card[], priority: number, ctx: SortContext, admit: (card: Card) => boolean, full?: () => boolean): Card[] {
   // Anki's SQL seeds these with knuth_salt(today) and sorts the hash signed.
   const salt: bigint | string = ctx.ankiToday !== undefined ? knuthSalt(ctx.ankiToday) : studyDayKey(ctx.now, ctx.dayStartsAtHour);
   const hash = (id: string | undefined) => signed(fnvHash(idValue(id), salt));
@@ -313,11 +315,23 @@ export function gatherNew(cards: Card[], priority: number, ctx: SortContext, adm
   const byRandomNote = (a: Card, b: Card) => cmpBig(noteHash(a), noteHash(b)) || cardOrd(a) - cardOrd(b) || byCardId(a, b);
   const byRandomCard = (a: Card, b: Card) => cmpBig(cardHash(a), cardHash(b)) || byCardId(a, b);
   const taken: Card[] = [];
-  const take = (list: Card[]) => { for (const c of list) if (admit(c)) taken.push(c); };
+  const take = (list: Card[]) => {
+    for (const c of list) {
+      if (full?.()) return;
+      if (admit(c)) taken.push(c);
+    }
+  };
   if (priority === GATHER.deck || priority === GATHER.deckThenRandomNotes) {
-    const decks = [...new Set(cards.map(ctx.deckOf))].sort(compareDeckNames);
-    for (const deck of decks) {
-      take(cards.filter((c) => ctx.deckOf(c) === deck).sort(priority === GATHER.deck ? byPosition : byRandomNote));
+    // Grouped in one pass, each deck's cards in the order given: filtering every card once per deck
+    // was decks x cards, run for every deck the list counts.
+    const byDeckName = new Map<string, Card[]>();
+    for (const c of cards) {
+      const deck = ctx.deckOf(c);
+      (byDeckName.get(deck) ?? byDeckName.set(deck, []).get(deck)!).push(c);
+    }
+    for (const deck of [...byDeckName.keys()].sort(compareDeckNames)) {
+      if (full?.()) break;
+      take(byDeckName.get(deck)!.sort(priority === GATHER.deck ? byPosition : byRandomNote));
     }
     return taken;
   }
@@ -327,7 +341,7 @@ export function gatherNew(cards: Card[], priority: number, ctx: SortContext, adm
     [GATHER.randomNotes]: byRandomNote,
     [GATHER.randomCards]: byRandomCard,
   }[priority] ?? byPosition;
-  take([...cards].sort(sort));
+  if (!full?.()) take([...cards].sort(sort));
   return taken;
 }
 

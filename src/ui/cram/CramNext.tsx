@@ -13,6 +13,7 @@ import { type, useTheme } from '../theme';
 import { DECKS_PATH } from '../tabPaths';
 import { cramsNow, saveCram, useCramClock } from '../useCrams';
 import { CramListen } from './CramListen';
+import { markDeckTap } from '../useAnswerTiming';
 
 /**
  * A cram's Next card: the one thing `cramNextStep` asks for today, in `cramStepText`'s words, with its
@@ -45,7 +46,7 @@ export function CramNext({ repo, api, cram, notes, language, step, dayStartsAtHo
         if (!onPage) router.push({ pathname: '/cram', params: { id: cram.id } });
         go(api ? '/cram-say' : '/cram-plan-words');
         return;
-      case 'start': haptic.tap(); router.push(startDeck ? { pathname: '/review', params: { deck: startDeck } } : DECKS_PATH); return;
+      case 'start': haptic.tap(); if (startDeck) markDeckTap(); router.push(startDeck ? { pathname: '/review', params: { deck: startDeck } } : DECKS_PATH); return;
       case 'practice': go('/cram-round'); return;
       case 'rehearse': if (language) openRehearsal(router, repo, cram, notes, language, clock); return;
       case 'lesson': case 'finish': go('/cram-lesson'); return;

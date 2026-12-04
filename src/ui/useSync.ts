@@ -3,6 +3,7 @@ import { Alert, AppState, type AlertButton } from 'react-native';
 import { syncProgress } from '../anki/sync/progress';
 import { fullSyncPrompt, reportText, syncErrorText, type FullSyncQuestion } from '../anki/sync/runSync';
 import { syncNow } from '../anki/syncService';
+import { collectionChanged, type SyncDone } from '../core/collectionChanged';
 import type { AnkiLink, SyncSettings } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { normalizeEndpoint } from '../anki/sync/client';
@@ -10,6 +11,13 @@ import { SyncError } from '../anki/sync/protocol';
 import { originOf } from '../core/connection';
 import { connection, probe, useBackOnline } from './connection';
 import { reviewOpen } from './reviewOpen';
+
+export interface SyncOptions {
+  afterRunning?: boolean;
+  force?: 'upload' | 'download';
+  /** When the review this sync follows closed (`Date.now()`): see `recountAfterSync`. */
+  recountUnlessSince?: number;
+}
 
 /**
  * Sync as the app runs it: one at a time, its settings and progress for the screens, and the
@@ -22,7 +30,7 @@ import { reviewOpen } from './reviewOpen';
  * Review's answers behind it) waiting on a dead connection. It syncs again when the connection
  * comes back (src/ui/connection.ts).
  */
-export function useSync(repo: (Repo & AnkiLink) | null, onSynced: () => void) {
+export function useSync(repo: (Repo & AnkiLink) | null, onSynced: (sync: SyncDone) => void) {
   const [settings, setSettings] = useState<SyncSettings>();
   const [syncing, setSyncing] = useState(false);
   const running = useRef(false);
@@ -47,9 +55,10 @@ export function useSync(repo: (Repo & AnkiLink) | null, onSynced: () => void) {
   /**
    * Syncs if sync is on and none is running. Returns what happened, as a line to show. With
    * `afterRunning`, a sync already running is waited for and then another is run, since the
-   * running one may have started before the answers this caller needs sent.
+   * running one may have started before the answers this caller needs sent. `recountUnlessSince`
+   * is for the sync on leaving a review (`recountAfterSync`).
    */
-  const sync = useCallback(async (opts?: { afterRunning?: boolean; force?: 'upload' | 'download' }): Promise<string | undefined> => {
+  const sync = useCallback(async (opts?: SyncOptions): Promise<string | undefined> => {
     if (!repo) return undefined;
     if (opts?.afterRunning) while (running.current) await over.current;
     if (running.current) return undefined;
@@ -65,6 +74,8 @@ export function useSync(repo: (Repo & AnkiLink) | null, onSynced: () => void) {
     }
     if (!enabled) return undefined;
     setSyncing(true);
+    // Whether the server sent anything: Franki's cards are rewritten from it only then (collectionChanged.ts).
+    const changesBefore = collectionChanged.get();
     let origin: string | undefined;
     try {
       const address = normalizeEndpoint((await repo.syncSettings()).server);
@@ -87,7 +98,7 @@ export function useSync(repo: (Repo & AnkiLink) | null, onSynced: () => void) {
       try {
         await reload();
       } finally {
-        onSynced();
+        onSynced({ received: collectionChanged.get() !== changesBefore, recountUnlessSince: opts?.recountUnlessSince });
       }
     }
   }, [repo, reload, onSynced]);

@@ -236,16 +236,28 @@ export function heldCards(input: {
 }): Set<string> {
   const held = new Set<string>();
   if (!input.events.length) return held;
+  // Each word's latest sighting, read once: the only one the hold can turn on. Scanning the events
+  // for each card is cards x events, and Review's events hold every forms practice answer ever given.
+  const lastSeen = new Map<string, number>();
+  for (const e of input.events) {
+    const at = e.at.getTime();
+    if (at > (lastSeen.get(e.noteId) ?? -Infinity)) lastSeen.set(e.noteId, at);
+  }
   const perDeck = new Map<string, LookalikeSettings>();
+  const since = new Map<number, number>();
   for (const c of input.cards) {
     if (c.sched.state !== 0 && c.sched.state !== 2) continue;
-    if (!input.index.has(c.noteId)) continue;
+    const related = input.index.get(c.noteId);
+    if (!related) continue;
     const deck = input.deckOf.get(c.noteId) ?? '';
     const s = perDeck.get(deck) ?? perDeck.set(deck, lookalikeSettings(deck, input.settings)).get(deck)!;
     if (!s.keepApart) continue;
-    const seen = latestLookalike(c.noteId, input.index, input.events, windowStart(input.now, input.dayStartsAtHour, s.days));
+    let seen = -Infinity;
+    for (const id of related) seen = Math.max(seen, lastSeen.get(id) ?? -Infinity);
+    const from = since.get(s.days) ?? since.set(s.days, windowStart(input.now, input.dayStartsAtHour, s.days).getTime()).get(s.days)!;
+    if (seen < from) continue;
     // A card answered since its lookalike was seen has already had its turn.
-    if (seen && !(c.sched.lastReview && new Date(c.sched.lastReview) >= seen.at)) held.add(c.id);
+    if (!(c.sched.lastReview && new Date(c.sched.lastReview).getTime() >= seen)) held.add(c.id);
   }
   return held;
 }

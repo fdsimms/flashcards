@@ -368,7 +368,9 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const gatherFresh = (cards: Card[], limit = Number.POSITIVE_INFINITY) => {
     let n = 0;
     return sortNew(
-      gatherNew(cards, order.newGatherPriority, ctx, (c) => n < limit && hasRoom(c, 'new') && !heldBack(c, 'new') && admit(c, 'new') && ++n > 0),
+      gatherNew(cards, order.newGatherPriority, ctx, (c) => n < limit && hasRoom(c, 'new') && !heldBack(c, 'new') && admit(c, 'new') && ++n > 0,
+        // The root is on every card's path, so with its room spent no card has room, and none is asked about further.
+        () => n >= limit || nodes.get(root)!.new <= 0),
       order.newSortOrder, ctx,
     );
   };
@@ -488,12 +490,15 @@ export function queueInput(a: {
   /** Study each subdeck in one stretch (`DeckSettings.batchBySubdeck`, read for the deck being opened). */
   batchBySubdeck?: boolean;
 }): TreeQueueInput {
-  const deckOfNote = new Map([...a.notes].map((n) => [n.id, n.deck]));
+  // Read once: `notes` may be a one-shot iterator (Review passes a Map's `values()`), and several
+  // reads below each go through it, so every one after the first found no notes.
+  const notes = [...a.notes];
+  const deckOfNote = new Map(notes.map((n) => [n.id, n.deck]));
   const todayKey = studyDayKey(a.now, a.collection.dayStartsAtHour);
   const vacation = vacationPlan(a.vacation, a.now, a.collection.dayStartsAtHour);
   return {
     cardsByDeck: groupByDeck(a.cards, deckOfNote),
-    skillCards: skillCardIds(a.notes, a.cards),
+    skillCards: skillCardIds(notes, a.cards),
     limitsFor: (d) => {
       const p = paramsForDeck(d, a.params);
       const limits = deckLimits(p, ownDefaults(a.ownLimitsFor(d)), todayKey);
@@ -516,8 +521,8 @@ export function queueInput(a: {
     boostFor: a.boostFor,
     vacation,
     batchBySubdeck: a.batchBySubdeck,
-    partnerOf: aspectPartners(a.notes),
-    releasedFirst: releasedReverseCards(a.cards, a.notes),
+    partnerOf: aspectPartners(notes),
+    releasedFirst: releasedReverseCards(a.cards, notes),
     cramNew: a.cramNew,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { median, TIMING_SAMPLES, timingLine, withSample } from '../../src/core/answerTiming';
+import { median, openLine, TIMING_SAMPLES, timingLine, withSample } from '../../src/core/answerTiming';
 
 describe('answer timing', () => {
   it('takes the middle value, or the mean of the middle two', () => {
@@ -26,5 +26,17 @@ describe('answer timing', () => {
     // A flip is known before the answer is pressed, so it can stand alone or lead the answer's.
     expect(timingLine({ flip: 312.4 }, [])).toBe('Flip: 312 ms.');
     expect(timingLine({ flip: 90, shown: 48 }, [48])).toBe('Flip: 90 ms. Card shown: 48 ms.');
+  });
+});
+
+describe('openLine', () => {
+  it('waits for the first card', () => {
+    expect(openLine(undefined)).toBeNull();
+    expect(openLine({ reads: 100 })).toBeNull();
+  });
+  it('gives each step known, and the first card from the tap when one was marked', () => {
+    expect(openLine({ screen: 3100.4, reads: 1800, counts: 300, holds: 200, queue: 150, card: 5200, fromTap: true, again: 1 }))
+      .toBe('Opening: Screen: 3100 ms after the tap. Reading: 1800 ms. Counts: 300 ms. Holds: 200 ms. Queue: 150 ms. First card: 5200 ms after the tap. Loaded 2 times.');
+    expect(openLine({ reads: 90, card: 400 })).toBe('Opening: Reading: 90 ms. First card: 400 ms.');
   });
 });

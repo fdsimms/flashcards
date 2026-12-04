@@ -14,9 +14,9 @@ import { backToDecks } from '../ui/leaveScreen';
 import { Review } from '../ui/Review';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
 import { PlanNextCard } from '../ui/TodayPlanCard';
-import { useTodayPlan } from '../ui/useTodayPlan';
 import { useCardGlossing } from '../ui/useCardGlossing';
 import { useReadWithWords } from '../ui/useReadWithWords';
+import { markDeckTap } from '../ui/useAnswerTiming';
 
 /** Studies the deck named by the `deck` parameter, and its subdecks. */
 export default function ReviewRoute() {
@@ -27,18 +27,20 @@ export default function ReviewRoute() {
   useEffect(() => { if (deck) lastStudiedDeck.save(deck); }, [deck]);
   // Leaving the app while here doesn't sync, so Undo still works on coming back (reviewOpen.ts).
   useReviewOpen();
-  // Sync when leaving, however it's left: the Back button, the swipe, or "Back to decks".
+  // Sync when leaving, however it's left: the Back button, the swipe, or "Back to decks". With when
+  // the screen closed (out of view, or now), so a sync that brings nothing doesn't count the deck list
+  // a second time when it has counted since (`recountAfterSync`).
   const syncRef = useRef(sync);
   syncRef.current = sync;
   const left = useRef(false);
+  const outOfViewAt = useRef<number | undefined>(undefined);
   useEffect(() => {
     left.current = false;
-    return () => { left.current = true; syncRef.current(); };
+    return () => { left.current = true; syncRef.current({ recountUnlessSince: outOfViewAt.current ?? Date.now() }); };
   }, []);
   // A Read & Listen language's deck: the session can end with a text practicing its words.
   // (`decks` is missing from a server older than the deck setting.)
   const language = readerSettings?.decks ? languageOfDeck(deck, readerSettings.decks) : null;
-  const plan = useTodayPlan();
   const readWithWords = useReadWithWords();
   const practice = readerSettings?.decks && language ? {
     languageDeck: readerSettings.decks[language],
@@ -52,8 +54,10 @@ export default function ReviewRoute() {
   const [reloadKey, setReloadKey] = useState(0);
   const firstFocus = useRef(true);
   useFocusEffect(useCallback(() => {
-    if (firstFocus.current) { firstFocus.current = false; return; }
-    setReloadKey((k) => k + 1);
+    outOfViewAt.current = undefined;
+    if (firstFocus.current) firstFocus.current = false;
+    else setReloadKey((k) => k + 1);
+    return () => { outOfViewAt.current = Date.now(); };
   }, []));
   // And when a sync changed the cards under it: another device's answers, or the sync at launch
   // finishing after the deck was opened. Answering from the copy loaded before would write over them.
@@ -81,11 +85,11 @@ export default function ReviewRoute() {
   }
   return (
     <Review
-      repo={repo} deck={deck} onAnswered={wanikani.credit} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={<PlanNextCard plan={plan} />} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
+      repo={repo} deck={deck} onAnswered={wanikani.credit} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={<PlanNextCard />} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
       nextDeck={nextDeck?.split('::').pop()}
-      onNextDeck={nextDeck ? () => router.replace({ pathname: '/review', params: { deck: nextDeck } }) : undefined}
+      onNextDeck={nextDeck ? () => { markDeckTap(); router.replace({ pathname: '/review', params: { deck: nextDeck } }); } : undefined}
       earlierDeck={earlierDeck?.split('::').pop()}
-      onEarlierDeck={earlierDeck ? () => router.replace({ pathname: '/review', params: { deck: earlierDeck } }) : undefined}
+      onEarlierDeck={earlierDeck ? () => { markDeckTap(); router.replace({ pathname: '/review', params: { deck: earlierDeck } }); } : undefined}
       onCustomStudy={() => router.push({ pathname: '/custom-study', params: { deck } })}
       onSkillCards={() => router.push({ pathname: '/skill-cards', params: { deck } })}
       onBrowse={() => router.push({ pathname: '/browse', params: { deck } })}

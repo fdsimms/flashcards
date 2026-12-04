@@ -9,6 +9,7 @@ import { Button, Card, EmptyState, Group, NavRow, Screen, Text, TextButton } fro
 import { readable, space, type, useTheme } from './theme';
 import { useDeckOverview } from './useDeckOverview';
 import { useOpenOnce } from './useOpenOnce';
+import { markDeckTap } from './useAnswerTiming';
 
 /** What's due and new today in a deck, as two figures: its row's own counts, so the overview and the list agree. */
 export function DeckFigures({ row }: { row: DeckRow }) {
@@ -60,7 +61,7 @@ export function DeckOverviewParts({ overview }: { overview: ReturnType<typeof us
  */
 export function DeckOverview({ deck }: { deck: string }) {
   const router = useRouter();
-  const study = useOpenOnce(() => router.push({ pathname: '/review', params: { deck } }));
+  const study = useOpenOnce(() => { markDeckTap(); router.push({ pathname: '/review', params: { deck } }); });
   const { decks, undo } = useApp();
   const row = decks.find((r) => r.deck === deck);
   const overview = useDeckOverview(deck, row?.name ?? deck);

@@ -26,6 +26,7 @@ import { useCollection, useCrams } from './useCrams';
 import { useListenWords } from './useListenWords';
 import { useStudyDay } from './useStudyDay';
 import { useWeekState } from './weekStorage';
+import { markDeckTap } from './useAnswerTiming';
 
 /** How long after one tap on an item another one is taken as the same tap. */
 const OPEN_GAP_MS = OPEN_AGAIN_MS;
@@ -210,6 +211,7 @@ export function useTodayPlan() {
     switch (item.kind) {
       case 'reviews':
       case 'new':
+        markDeckTap();
         router.push({ pathname: '/review', params: { deck: deck.deck } });
         return undefined;
       case 'read':
