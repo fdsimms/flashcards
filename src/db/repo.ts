@@ -56,7 +56,7 @@ export interface Repo {
    * Every answer logged here on a card that has had a reason chosen (`ReviewLogEntry.miss`), oldest
    * first, with that reason if the answer had one: what a card's "Last time" reminder is read from.
    */
-  listMissAnswers(): Promise<{ cardId: string; miss?: string }[]>;
+  listMissAnswers(): Promise<{ cardId: string; reviewedAt: string; miss?: string }[]>;
   /** Replaces the FSRS settings of the decks given; other decks keep theirs. */
   saveDeckParams(params: Map<string, DeckParams>): Promise<void>;
   listDeckParams(): Promise<Map<string, DeckParams>>;
@@ -340,7 +340,7 @@ export class MemoryRepo implements Repo {
     const withMiss = new Set([...this.reviews.values()].filter((r) => r.miss).map((r) => r.cardId));
     return [...this.reviews].sort(([a], [b]) => a - b)
       .filter(([, r]) => withMiss.has(r.cardId))
-      .map(([, r]) => ({ cardId: r.cardId, ...(r.miss ? { miss: r.miss } : {}) }));
+      .map(([, r]) => ({ cardId: r.cardId, reviewedAt: r.reviewedAt, ...(r.miss ? { miss: r.miss } : {}) }));
   }
   async listReviews(since: Date) {
     return [...this.reviews.values()]

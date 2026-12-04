@@ -192,17 +192,31 @@ function ToolButton({ icon, label, onPress }: { icon: React.ComponentProps<typeo
   );
 }
 
+/** What a typed answer judged wrong can still become, as buttons under the card's other tools. `onSave` is only for a meaning, `onAskLater` only while the item can still go back in the pile. */
+export type WrongActions = { typed: string; onCountRight: () => void; onSave?: () => void; onAskLater?: () => void };
+
 /**
  * Play and Mnemonics as small round icon buttons in the card's top corner, out of the way of the
  * answer, so a card read above the keyboard keeps its height for the answer. Each is absent when it
- * has nothing to do (no recording, no mnemonic).
+ * has nothing to do (no recording, no mnemonic). Once a typed answer is judged wrong, its options
+ * (count it right, save it as a meaning, ask later) stack under them, so they add no height. Each
+ * has a spoken label, since counting a typo as right is a decision made with the answer in front of you.
  */
-export function CardTools({ onPlay, onMnemonics }: { onPlay?: () => void; onMnemonics?: () => void }) {
-  if (!onPlay && !onMnemonics) return null;
+export function CardTools({ onPlay, onMnemonics, wrong }: { onPlay?: () => void; onMnemonics?: () => void; wrong?: WrongActions }) {
+  if (!onPlay && !onMnemonics && !wrong) return null;
   return (
-    <View style={{ position: 'absolute', top: 0, right: 0, flexDirection: 'row' }}>
-      {onPlay ? <ToolButton icon="speaker.wave.2.fill" label="Play the word" onPress={onPlay} /> : null}
-      {onMnemonics ? <ToolButton icon="lightbulb" label="Show mnemonics" onPress={onMnemonics} /> : null}
+    <View style={{ position: 'absolute', top: 0, right: 0, alignItems: 'flex-end' }}>
+      <View style={{ flexDirection: 'row' }}>
+        {onPlay ? <ToolButton icon="speaker.wave.2.fill" label="Play the word" onPress={onPlay} /> : null}
+        {onMnemonics ? <ToolButton icon="lightbulb" label="Show mnemonics" onPress={onMnemonics} /> : null}
+      </View>
+      {wrong ? (
+        <>
+          <ToolButton icon="checkmark" label={wrong.typed ? `Count "${wrong.typed}" as right` : 'Count my answer as right'} onPress={wrong.onCountRight} />
+          {wrong.onSave ? <ToolButton icon="bookmark" label={`Save "${wrong.typed}" as a correct meaning`} onPress={wrong.onSave} /> : null}
+          {wrong.onAskLater ? <ToolButton icon="clock.arrow.circlepath" label="Ask later" onPress={wrong.onAskLater} /> : null}
+        </>
+      ) : null}
     </View>
   );
 }

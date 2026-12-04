@@ -742,7 +742,7 @@ export function framesRowDetail(language: Language): string | undefined {
 }
 
 /** A skill card's two sides as Review draws them natively (`skillCardOf`): the same facts as the note's Front and Back, as the blocks every card is drawn from. */
-export interface SkillFace { front: RenderedSide['blocks']; back: RenderedSide['blocks']; frontSpeak?: string; backSpeak?: string }
+export interface SkillFace { front: RenderedSide['blocks']; back: RenderedSide['blocks']; backSpeak?: string }
 
 export interface SkillDraft {
   fields: { Front: string; Back: string };
@@ -861,7 +861,7 @@ export function skillCardOf(note: Note): RenderedCard | undefined {
   }
   const face = faces.get(skillFrontKey(note.fields.Front ?? ''));
   if (!face || /\[sound:/.test(`${note.fields.Front}${note.fields.Back}`)) return undefined;
-  return { front: { blocks: face.front, speak: face.frontSpeak }, back: { blocks: face.back, speak: face.backSpeak }, speechLang: LANGUAGES[language].speech, normalSpeed: true };
+  return { front: { blocks: face.front }, back: { blocks: face.back, speak: face.backSpeak }, speechLang: LANGUAGES[language].speech, normalSpeed: true };
 }
 
 /** The notes adding `groups` in `language` writes, in order. */
@@ -874,12 +874,12 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
       for (const c of CONSONANTS) {
         drafts.push({
           fields: {
-            Front: `${tile(c.letter, 64)}${thaiSpeech(c.say)}${quiet('Which class?', 'font-size:1em;', SKILL_ASK_CLASS)}`,
-            Back: `${pill(`● ${CLASS_NAMES[c.cls]} class`, CLASS_COLORS[c.cls])}<div style="margin-top:10px"><b>${esc(c.name)}</b> · ${esc(c.word)}</div>${quiet(esc(c.meaning))}`,
+            Front: `${tile(c.letter, 64)}${quiet('Which class?', 'font-size:1em;', SKILL_ASK_CLASS)}`,
+            Back: `${pill(`● ${CLASS_NAMES[c.cls]} class`, CLASS_COLORS[c.cls])}<div style="margin-top:10px"><b>${esc(c.name)}</b> · ${esc(c.word)}</div>${thaiSpeech(c.say)}${quiet(esc(c.meaning))}`,
           },
           face: {
-            front: [groupChip(`Consonant classes`), { text: c.letter, emphasis: true }, ask('Which class?')], frontSpeak: c.say,
-            back: [{ role: 'answerPill', text: `● ${CLASS_NAMES[c.cls]} class`, color: CLASS_COLORS[c.cls] }, { role: 'transliteration', text: `${c.name} · ${c.word}`, tones: true }, { text: c.meaning }],
+            front: [groupChip(`Consonant classes`), { text: c.letter, emphasis: true }, ask('Which class?')],
+            back: [{ role: 'answerPill', text: `● ${CLASS_NAMES[c.cls]} class`, color: CLASS_COLORS[c.cls] }, { role: 'transliteration', text: `${c.name} · ${c.word}`, tones: true }, { text: c.meaning }], backSpeak: c.say,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::consonants`, lang],
           suspended: false,
@@ -918,8 +918,8 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         // Every language with counters is read in its own voice. Japanese is read from its kana, since a voice can read a number with its counter wrongly in kanji.
         const locale = LANGUAGES[language].speech;
         const spoken = (p: { text: string; roman?: string }) => (counting.pickByReading && p.roman ? p.roman : p.text);
-        const cueSpoken = spoken(noun.cue);
         const saidSpoken = spoken(said);
+        // The front is silent: hearing the noun before counting it gives away how it is said, and the answer is what's recalled. The back reads the counted phrase.
         // The rule is a sentence about this counter ("คน (khon) counts people.") and then the one about word order every noun shares: the
         // first is the panel, in bold at the counter it opens with, and the second is a quiet line under it.
         const [what, ...order] = rule ? rule.split(/(?<=\.) /) : [];
@@ -927,12 +927,11 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const ruleHtml = whatHtml ? `<div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:${NEUTRAL_TINT};text-align:left">${whatHtml}${order.length ? quiet(esc(order.join(' ')), 'margin-top:4px;font-size:.75em;') : ''}</div>` : '';
         drafts.push({
           fields: {
-            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${speechTag(cueSpoken, locale)}${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', countAsk(noun.meaning))}</div>`,
+            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', countAsk(noun.meaning))}</div>`,
             Back: `<div style="font-size:1.5em;font-weight:700">${esc(said.text)}</div>${speechTag(saidSpoken, locale)}${said.roman ? quiet(esc(said.roman), 'font-size:1em;') : ''}${ruleHtml}`,
           },
           face: {
             front: [groupChip(cls.title), { text: noun.cue.text, emphasis: true }, ...(noun.cue.roman ? [{ role: 'transliteration' as const, text: noun.cue.roman, tones: speaks }] : []), { role: 'chips', text: noun.meaning, chips: [noun.meaning] }, ask(countAsk(noun.meaning))],
-            frontSpeak: cueSpoken,
             back: [{ text: said.text, emphasis: true }, ...(said.roman ? [{ role: 'transliteration' as const, text: said.roman, tones: speaks }] : []), ...(what ? [{ role: 'note' as const, text: [what, ...order].join(' ') }] : [])],
             backSpeak: saidSpoken,
           },
@@ -951,12 +950,11 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const locale = LANGUAGES[language].speech;
         drafts.push({
           fields: {
-            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div>${speechTag(g.word, locale)}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(g.meaning)}</div>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
+            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div><div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(g.meaning)}</div>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
             Back: `${pill(caseName(g.case))}<div style="margin-top:10px">${esc(head)}</div>${also.length ? quiet(esc(also.join(' ')), 'font-size:1em;') : ''}<div style="margin-top:14px;font-size:1.2em">${esc(g.example.text)}</div>${speechTag(g.example.text, locale)}${quiet(esc(g.example.translation), 'font-size:1em;')}`,
           },
           face: {
             front: [groupChip('Which case'), { text: governorId(g), emphasis: true }, { role: 'chips', text: g.meaning, chips: [g.meaning] }, ask('Which case does it take?')],
-            frontSpeak: g.word,
             back: [{ role: 'answerPill', text: caseName(g.case) }, { text: head }, ...(also.length ? [{ text: also.join(' ') }] : []), { text: g.example.text, role: 'example' }, { text: g.example.translation, role: 'exampleTranslation', tapLabel: 'Show translation' }],
             backSpeak: g.example.text,
           },

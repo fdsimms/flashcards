@@ -52,6 +52,16 @@ export function lastMissedSenses(answers: MissAnswers, count: number): number[] 
   return numbers.every((n) => Number.isInteger(n) && n >= 1 && n <= count) ? numbers : [];
 }
 
+/**
+ * Whether the card's latest answer was given at or after `since` (the moment this review session
+ * began; `times` are the answers' ISO times, in step with the answers). The front's "Show the ones you
+ * got" is only offered then: an answer from an earlier session is too old for the list to help.
+ */
+export function answeredSince(times: readonly string[] | undefined, since: string): boolean {
+  const at = times?.[times.length - 1];
+  return !!at && at >= since;
+}
+
 const COUNTS = ['', 'one', 'two', 'three', 'four', 'five'];
 
 /** The two halves of the front's reminder: how many senses there are, and how many were missed, never which. Null with none missed. */

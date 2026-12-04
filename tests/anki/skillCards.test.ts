@@ -69,7 +69,7 @@ describe('adding skill cards', () => {
     await addSkillCards(store, { ...add, groups: ['consonants'] });
     const ko = [...store.notes.values()].find((n) => n.tags.includes('skill::consonants') && skillFrontKey(n.fields.Front) === 'ก')!;
     const current = { ...ko.fields };
-    await saveNote(store, { id: ko.id, deck: ko.deck, model: ko.model, tags: ko.tags, fields: { Front: '<div style="font-size:64px">ก</div><div>[anki:tts lang=th_TH]กอ ไก่[/anki:tts]</div><div>Which class?</div>', Back: '<div>old</div>' } }, NOW);
+    await saveNote(store, { id: ko.id, deck: ko.deck, model: ko.model, tags: ko.tags, fields: { Front: '<div style="font-size:64px">ก</div><div>Which class?</div>', Back: '<div>old</div>' } }, NOW);
     const before = store.notes.size;
     const again = await addSkillCards(store, { ...add, groups: ['consonants'] });
     expect(again).toMatchObject({ added: 0, upgraded: 1 });

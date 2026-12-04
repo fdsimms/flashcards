@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { activeMisses, missReasonsFor, missReminder } from '../../src/core/misses';
-import { carriedRecalled, isSenseMiss, lastMissedSenses, numberedSenses, senseCountLabel, senseMissKey, senseReminder, senseReminderParts, sensesGot } from '../../src/core/senseMarks';
+import { carriedRecalled, isSenseMiss, lastMissedSenses, numberedSenses, senseCountLabel, senseMissKey, senseReminder, senseReminderParts, answeredSince, sensesGot } from '../../src/core/senseMarks';
 import { omniNote } from '../support/fixtures';
 
 describe('senseMarks', () => {
@@ -42,6 +42,13 @@ describe('senseMarks', () => {
     expect(lastMissedSenses(['sense:3'], 2)).toEqual([]);
     expect(lastMissedSenses(['sense:2'], 0)).toEqual([]);
     expect(lastMissedSenses(['sense:x'], 3)).toEqual([]);
+  });
+
+  it('lists the senses got only for an answer given this session', () => {
+    expect(answeredSince(['2026-12-04T07:50:00.000Z'], '2026-12-04T07:40:00.000Z')).toBe(true);
+    expect(answeredSince(['2026-12-03T20:00:00.000Z'], '2026-12-04T07:40:00.000Z')).toBe(false);
+    expect(answeredSince([], '2026-12-04T07:40:00.000Z')).toBe(false);
+    expect(answeredSince(undefined, '2026-12-04T07:40:00.000Z')).toBe(false);
   });
 
   it('says how many senses were missed and never which', () => {

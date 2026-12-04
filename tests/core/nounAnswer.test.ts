@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkNounTyped, nounAnswer, nounAnswerText, nounRating, typedWordOf } from '../../src/core/nounAnswer';
+import { checkNounTyped, nounAnswer, nounAnswerText, nounExtrasText, nounRating, typedWordOf } from '../../src/core/nounAnswer';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>): Note => ({ id: 'n', deck: 'D', model: 'Omnilanguage', fields: { PartOfSpeech: 'noun', ...fields }, tags: [] });
@@ -7,11 +7,11 @@ const note = (fields: Record<string, string>): Note => ({ id: 'n', deck: 'D', mo
 describe('what a noun\'s meaning → word card asks', () => {
   it('German: the article and the plural', () => {
     const a = nounAnswer(note({ Entry: 'Tisch', Gender: 'm', Plural: 'Tische' }), 'de')!;
-    expect(a.cue).toBe('With der, die or das, and the plural');
+    expect(a.cue).toBe('Remember the article and the plural');
     expect(nounAnswerText(a)).toBe('der Tisch, die Tische');
     // No plural (Ruhm): the article alone.
     const ruhm = nounAnswer(note({ Entry: 'Ruhm', Gender: 'm', Plural: '-' }), 'de')!;
-    expect([ruhm.cue, nounAnswerText(ruhm)]).toEqual(['With der, die or das', 'der Ruhm']);
+    expect([ruhm.cue, nounAnswerText(ruhm)]).toEqual(['Remember the article', 'der Ruhm']);
   });
 
   it('Polish: the genitive and genitive plural, from KeyForms first and else Forms', () => {
@@ -31,31 +31,35 @@ describe('what a noun\'s meaning → word card asks', () => {
     expect(nounAnswerText(nounAnswer(note({ Entry: 'arbre', Gender: 'm' }), 'fr')!)).toBe('un arbre');
     expect(nounAnswerText(nounAnswer(note({ Entry: "l'école", Gender: 'f' }), 'fr')!)).toBe('une école');
     const v = nounAnswer(note({ Entry: 'vacances', Gender: 'f pl' }), 'fr')!;
-    expect([v.cue, nounAnswerText(v)]).toEqual(['With des', 'des vacances']);
+    expect([v.cue, nounAnswerText(v)]).toEqual(['Remember the article', 'des vacances']);
   });
 
   it('Spanish, Greek, Norwegian: the article, keeping one an Entry is written with', () => {
     expect(nounAnswerText(nounAnswer(note({ Entry: 'mesa', Gender: 'f' }), 'es')!)).toBe('la mesa');
     expect(nounAnswerText(nounAnswer(note({ Entry: 'el agua', Gender: 'f' }), 'es')!)).toBe('el agua');
     expect(nounAnswerText(nounAnswer(note({ Entry: 'σπίτι', Gender: 'n' }), 'el')!)).toBe('το σπίτι');
-    expect(nounAnswer(note({ Entry: 'bok', Gender: 'f' }), 'nb')!.cue).toBe('With en, ei or et');
+    expect(nounAnswer(note({ Entry: 'bok', Gender: 'f' }), 'nb')!.cue).toBe('Remember the article');
   });
 
   it('Norwegian: the article, the definite form and the plural, from Forms', () => {
     const bil = nounAnswer(note({ Entry: 'bil', Gender: 'm', Forms: 'definite · singular: bilen<br>indefinite · plural: biler<br>definite · plural: bilene' }), 'nb')!;
-    expect([bil.cue, nounAnswerText(bil)]).toEqual(['With en, ei or et, the definite form and the plural', 'en bil, bilen, biler']);
+    expect([bil.cue, nounAnswerText(bil)]).toEqual(['Remember the article, the definite form and the plural', 'en bil, bilen, biler']);
     // A Plural field written by hand comes first; a feminine's definite is right in either spelling.
     const bok = nounAnswer(note({ Entry: 'bok', Gender: 'f', Plural: 'bøker', Forms: 'definite · singular: boken' }), 'nb')!;
     expect(nounAnswerText(bok)).toBe('ei bok, boken, bøker');
     expect(bok.extras[0].answers).toEqual(['boken', 'boka']);
     expect(checkNounTyped(bok, 'en bok boka bøker').parts.map((p) => p.verdict)).toEqual(['right', 'right', 'right']);
     // With no forms yet, the article alone.
-    expect(nounAnswer(note({ Entry: 'hus', Gender: 'n' }), 'nb')!.cue).toBe('With en, ei or et');
+    expect(nounAnswer(note({ Entry: 'hus', Gender: 'n' }), 'nb')!.cue).toBe('Remember the article');
   });
 
   it('Thai: the classifier', () => {
     const a = nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!;
-    expect([a.cue, nounAnswerText(a)]).toEqual(['With its classifier', 'หมา, ตัว']);
+    expect([a.cue, nounAnswerText(a), nounExtrasText(a)]).toEqual(['With two and its classifier', 'หมาสองตัว', 'สองตัว']);
+    // Typed with the number, without it, or after a comma: the same answer.
+    for (const typed of ['หมาสองตัว', 'หมา สอง ตัว', 'หมาตัว', 'หมา, ตัว', 'หมา, สองตัว']) expect(checkNounTyped(a, typed)).toMatchObject({ wordRight: true, parts: [{ verdict: 'right' }] });
+    expect(checkNounTyped(a, 'หมา, สองคน').parts[0].verdict).toBe('wrong');
+    expect(typedWordOf(a, 'หมาสองตัว')).toBe('หมา');
   });
 
   it('nothing for a word that isn\'t a noun, a gender it can\'t name, or a language that asks nothing more', () => {

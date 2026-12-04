@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskWord, sharesStem } from '../../src/core/answerMask';
+import { maskMeaning, maskWord, sharesStem } from '../../src/core/answerMask';
 import { renderCard } from '../../src/core/cards';
 import { wantedLine } from '../../src/core/synonyms';
 import { omniNote } from '../support/fixtures';
@@ -16,9 +16,18 @@ describe('maskWord', () => {
   });
 });
 
+describe('maskMeaning', () => {
+  it('keeps a meaning that is only the word, and masks one that merely quotes it', () => {
+    expect(maskMeaning('August', 'august')).toBe('August');
+    expect(maskMeaning('taxi.', 'taxi')).toBe('taxi.');
+    expect(maskMeaning('to sign up (melde seg på)', 'melde')).toBe('to sign up (___ seg på)');
+  });
+});
+
 describe('sharesStem', () => {
   it('catches an aspect pair and not unrelated synonyms', () => {
     expect(sharesStem('заболеть', 'заболевать')).toBe(true);
+    expect(sharesStem('удивиться', 'удивляться')).toBe(true);
     expect(sharesStem('esperar', 'aguardar')).toBe(false);
     expect(sharesStem('идти', 'ходить')).toBe(false);
   });
@@ -29,6 +38,11 @@ describe('reverse card front', () => {
     const n = omniNote({ Entry: 'melde', Meaning: 'to sign up (melde seg på)', Language: 'Norwegian', GenerateReverse: 'y' });
     const front = renderCard(n, 'reverse').front.blocks.map((b) => b.text).join('\n');
     expect(front).not.toContain('melde');
+  });
+  it('still shows a meaning spelled like the word (a cognate)', () => {
+    const n = omniNote({ Entry: 'august', Meaning: 'August', Language: 'Norwegian', GenerateReverse: 'y' });
+    const front = renderCard(n, 'reverse').front.blocks.map((b) => b.text).join('\n');
+    expect(front).toContain('August');
   });
   it('does not quote the word in its Sense or leech hint', () => {
     const n = omniNote({ Entry: 'melde', Meaning: 'to report', Sense: 'not melde seg på', LeechHint: 'melde sounds like "melody"', Language: 'Norwegian', GenerateReverse: 'y' });

@@ -9,10 +9,11 @@ import type { SenseMarking, SenseVerdict } from './SenseMarks';
  * answer, the reason to keep with whichever rating is pressed (`miss`), and what the card's latest
  * answer left to remind about. Only a card whose answer shows a numbered Meaning has any (a forward
  * or audio card; a reverse card's prompt is the senses). `answers` is the card's own log (useMissMarks).
+ * `listGot` is whether the senses recalled may be listed (the latest answer was given this session).
  * `turn` names this showing of the card (the card and how many answers the session has), so a card that
  * comes back after its answer, or after an undo, starts with nothing tapped.
  */
-export function useSenseMarks(turn: string | undefined, rendered: RenderedCard | undefined, answers: MissAnswers | undefined) {
+export function useSenseMarks(turn: string | undefined, rendered: RenderedCard | undefined, answers: MissAnswers | undefined, listGot: boolean) {
   const senses = useMemo(() => rendered?.back.blocks.find((b) => b.senses)?.senses ?? [], [rendered]);
   const last = useMemo(() => lastMissedSenses(answers ?? [], senses.length), [answers, senses.length]);
   // Senses recalled on the card's latest answer start checked, so only the missed one is left to say (carriedRecalled).
@@ -40,6 +41,6 @@ export function useSenseMarks(turn: string | undefined, rendered: RenderedCard |
     /** The reason an answer given now keeps, or undefined with no sense tapped. */
     miss: senses.length ? senseMissKey(marked) : undefined,
     /** The front's line and what its tap shows, or null with nothing missed last time. */
-    reminder: parts ? { ...parts, text: senseReminder(senses.length, last)!, got: sensesGot(senses, last), missed: last.length } : null,
+    reminder: parts ? { ...parts, text: senseReminder(senses.length, last)!, got: listGot ? sensesGot(senses, last) : [], gotCount: senses.length - last.length, missed: last.length } : null,
   };
 }

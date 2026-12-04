@@ -92,10 +92,10 @@ export function SenseCount({ text }: { text: string }) {
  * Under the card's front when its last answer marked a sense: one card saying how many senses there
  * are and how many were missed, never which. The dots count them the same way (a check per sense got,
  * a dashed "?" per sense missed, in that order whichever it was). "Show the ones you got" lists the
- * others, for when it's not clear which one is missing; each card's line starts closed (Review keys it
+ * others, for when it's not clear which one is missing, but only when the answer was given this session (`got` is empty otherwise); each card's line starts closed (Review keys it
  * by card).
  */
-export function SenseReminder({ text, title, detail, got, missed }: { text: string; title: string; detail: string; got: string[]; missed: number }) {
+export function SenseReminder({ text, title, detail, got, gotCount, missed }: { text: string; title: string; detail: string; got: string[]; gotCount: number; missed: number }) {
   const c = useTheme();
   const [open, setOpen] = useState(false);
   const dot = { minWidth: 24, minHeight: 24, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' } as const;
@@ -108,7 +108,7 @@ export function SenseReminder({ text, title, detail, got, missed }: { text: stri
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: space.xs + 2 }}>
-          {got.map((_, k) => (
+          {Array.from({ length: gotCount }, (_, k) => (
             <View key={`got${k}`} style={{ ...dot, backgroundColor: c.good }}>
               <Icon name="checkmark" size={12} weight="bold" color={c.onRating} />
             </View>

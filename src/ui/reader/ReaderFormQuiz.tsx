@@ -166,7 +166,7 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
                   <Icon name={right ? 'checkmark' : 'xmark'} size={12} color={c.surface} weight="bold" />
                 </View>
                 <Text style={{ ...type.headline, color: c.text, flex: 1 }}>
-                  {right ? 'Right' : result === 'accents' ? `The letters are right, but the accents aren't. The text has "${word.text}".` : `The text has "${word.text}".`}
+                  {right ? 'Right' : result === 'accents' ? `The letters are right, but the accents aren't. The text says "${word.text}".` : `The text says "${word.text}".`}
                 </Text>
               </View>
               {form ? (

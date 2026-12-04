@@ -19,7 +19,8 @@ import type { Note } from './types';
  *   definite is taken in either spelling (boka, boken), as its article is (ei, en).
  * - Polish: the genitive and the genitive plural, always. Russian: the genitive. Their ten/ta/to and
  *   этот stay as the card already shows them, never asked (the owner's choice, 2 December 2026).
- * - Thai: the classifier.
+ * - Thai: the classifier, counted with two (โต๊ะสองตัว), so the answer rehearses noun + number + classifier.
+ *   Two, never one: one flips the order (โต๊ะตัวหนึ่ง) and has its own forms (เอ็ด).
  *
  * Read from the note as it is (Gender, Plural, KeyForms, Forms, Classifier); a part the note has no
  * value for is left out, never guessed. Display and practice only: the tap still rates.
@@ -33,7 +34,7 @@ export interface NounExtra {
 }
 
 export interface NounAnswer {
-  /** The line under the meaning on the front: "With der, die or das, and the plural". */
+  /** The line under the meaning on the front: "Remember the article and the plural". */
   cue: string;
   /** The article the answer must start with, where the language asks one (der, un, el). */
   article?: string;
@@ -44,16 +45,17 @@ export interface NounAnswer {
   extras: NounExtra[];
 }
 
-/** The languages whose article is part of the answer, and the words the cue names. */
-const ARTICLE_CUES: Record<string, string> = {
-  de: 'der, die or das', es: 'el or la', el: 'ο, η or το', nb: 'en, ei or et', fr: 'un or une',
-};
+/** The languages whose article is part of the answer (French's own is handled apart, as un or une). */
+const ARTICLE_LANGUAGES = new Set(['de', 'es', 'el', 'nb']);
 
 /** French asks the indefinite article, which never drops its vowel (un arbre, une école). */
 const FRENCH_INDEFINITE: Partial<Record<Gender, string>> = { m: 'un', f: 'une' };
 
 /** The Gender field's values for a noun that has only a plural (pl, mpl, m pl, f pl, n pl). */
 const isPluralOnly = (gender: string) => /\bm?pl\b/i.test(gender.trim());
+
+/** The number Thai's answer counts with: the answer shows it before the classifier, and Type it accepts it. */
+export const THAI_COUNT_NUMBER = 'สอง';
 
 const plain = (note: Note, field: string) => htmlToText(note.fields[field] ?? '').trim();
 
@@ -103,7 +105,7 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
     const bare = split ? split.rest.trim() : entry;
     const indefinite = pluralOnly ? 'des' : gender ? FRENCH_INDEFINITE[gender] : undefined;
     if (indefinite) { article = indefinite; word = bare; }
-  } else if (ARTICLE_CUES[lang] && !pluralOnly) {
+  } else if (ARTICLE_LANGUAGES.has(lang) && !pluralOnly) {
     const shown = genderArticle(lang, gender, entry);
     const split = leadingArticle(entry);
     // An Entry written with its own article (el agua, en bok) keeps it: that is how an exception is written.
@@ -137,33 +139,37 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
     if (classifiers.length) extras.push({ label: 'classifier', answers: classifiers });
   }
 
-  const cue = cueFor(lang, article, extras, pluralOnly);
+  const cue = cueFor(lang, article, extras);
   const otherArticles = lang === 'nb' && article === 'ei' ? ['en'] : [];
   return cue ? { cue, ...(article ? { article } : {}), ...(otherArticles.length ? { otherArticles } : {}), word, extras } : undefined;
 }
 
-function cueFor(lang: string, article: string | undefined, extras: NounExtra[], pluralOnly: boolean): string | undefined {
+function cueFor(lang: string, article: string | undefined, extras: NounExtra[]): string | undefined {
   const labels = extras.map((e) => e.label);
-  if (lang === 'th') return labels.length ? 'With its classifier' : undefined;
+  if (lang === 'th') return labels.length ? 'With two and its classifier' : undefined;
   if (lang === 'pl' || lang === 'ru') {
     if (!labels.length) return undefined;
     return labels.length > 1 ? 'With the genitive and genitive plural' : 'With the genitive';
   }
   if (!article) return undefined;
-  const articles = lang === 'fr' && pluralOnly ? 'des' : ARTICLE_CUES[lang];
+  // The cue says to give the article, not which one: naming "un or une" read as a grammar note of its own.
   if (labels.includes('definite')) {
-    return labels.includes('plural') ? `With ${articles}, the definite form and the plural` : `With ${articles}, and the definite form`;
+    return labels.includes('plural') ? 'Remember the article, the definite form and the plural' : 'Remember the article and the definite form';
   }
-  return labels.includes('plural') ? `With ${articles}, and the plural` : `With ${articles}`;
+  return labels.includes('plural') ? 'Remember the article and the plural' : 'Remember the article';
 }
 
 /** The answer as one line: "der Tisch, die Tische". */
 export function nounAnswerText(a: NounAnswer): string {
-  return [a.article ? withArticle(a.article, a.word) : a.word, ...a.extras.map((e) => e.answers[0])].join(', ');
+  return `${a.article ? withArticle(a.article, a.word) : a.word}${nounExtrasText(a)}`;
 }
+
+/** Whether the extras are a count (Thai's two and classifier), written straight after the word and drawn in their own shade. */
+export const extrasAreCounted = (a: NounAnswer): boolean => a.extras.some((e) => e.label === 'classifier');
 
 /** What the answer shows after the word on its own line: ", die Tische". Empty with no extras. */
 export function nounExtrasText(a: NounAnswer): string {
+  if (extrasAreCounted(a)) return `${THAI_COUNT_NUMBER}${a.extras[0].answers[0]}`;
   return a.extras.map((e) => `, ${e.answers[0]}`).join('');
 }
 
@@ -186,6 +192,9 @@ export interface NounCheck {
 /** Every article a learner might type before a noun, so the word is compared without it. */
 const TYPED_ARTICLES = /^(der|die|das|den|dem|des|ein|eine|el|la|lo|los|las|le|les|un|une|des|ο|η|το|οι|τα|en|ei|et|ten|ta|to|te|ci|этот|эта|это|эти)\s+|^l['’]/iu;
 
+/** A typed Thai word without the number it was counted with: โต๊ะสอง → โต๊ะ (never the whole word, if that is all there is). */
+const withoutCount = (word: string): string => (word.length > THAI_COUNT_NUMBER.length && word.endsWith(THAI_COUNT_NUMBER) ? word.slice(0, -THAI_COUNT_NUMBER.length) : word);
+
 /**
  * Splits what was typed into the word and its extras: at commas, and with none, at spaces ("dom domu domów",
  * "der Tisch die Tische": an extra's own space is kept by matching the extras from the end). Thai has no spaces,
@@ -198,7 +207,7 @@ function typedParts(typed: string, a: NounAnswer): string[] {
     const t = typed.replace(/\s+/g, '');
     for (const extra of a.extras) {
       const tail = extra.answers.find((c) => t.endsWith(c) && t.length > c.length);
-      if (tail) return [t.slice(0, -tail.length), tail];
+      if (tail) return [withoutCount(t.slice(0, -tail.length)), tail];
     }
     return parts;
   }
@@ -245,7 +254,8 @@ export function checkNounTyped(a: NounAnswer, typed: string, wordAnswers: readon
     parts.push({ label: 'article', expected: a.article, given: typedArticle, verdict: !typedArticle ? 'missing' : right ? 'right' : 'wrong' });
   }
   a.extras.forEach((e, i) => {
-    const given = rest[i] ?? '';
+    // "โต๊ะ, สองตัว": the number is the one the answer shows, not part of the classifier.
+    const given = e.label === 'classifier' ? (rest[i] ?? '').replace(new RegExp(`^${THAI_COUNT_NUMBER}(?=.)`), '') : rest[i] ?? '';
     parts.push({ label: e.label, expected: e.answers[0], given, verdict: verdict(e.answers, given) });
   });
   return { wordRight, parts };
