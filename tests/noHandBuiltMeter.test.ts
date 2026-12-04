@@ -30,7 +30,7 @@ describe('hand-built meters', () => {
 
   it('scans the screens', () => {
     expect(files.length).toBeGreaterThan(5);
-    expect(files.some((f) => rel(f) === 'src/ui/MemoryStrength.tsx')).toBe(true);
+    expect(files.some((f) => rel(f) === 'src/ui/WordsKnown.tsx')).toBe(true);
   });
 
   it('matches what it is meant to catch', () => {
