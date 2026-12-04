@@ -471,9 +471,9 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                   {/* What a noun's answer gives besides the word (nounAnswer.ts), lighter than the word itself. */}
                   {b.extras ? <Text style={{ fontWeight: '400' }}>{b.extras}</Text> : null}
                   {b.toneMark && (which === 'back' || revealed) ? (
-                    // "¹/²": the slash is set smaller, so it doesn't tower over the superscript figures.
+                    // "¹/²": the slash is set smaller so it doesn't tower over the superscript figures, and raised (a plain "/" sits on the baseline, under figures at the top of the line).
                     <Text style={{ color: c.accentInk }}>
-                      {b.toneMark.split('/').map((part, k) => (k === 0 ? part : <Text key={k}>{' '}<Text style={{ fontSize: 18, fontWeight: '400' }}>/</Text>{' '}{part}</Text>))}
+                      {b.toneMark.split('/').map((part, k) => (k === 0 ? part : <Text key={k}>{' '}<View style={{ transform: [{ translateY: -10 }] }}><Text style={{ fontSize: 18, lineHeight: 22, fontWeight: '400', color: c.accentInk }}>/</Text></View>{' '}{part}</Text>))}
                     </Text>
                   ) : null}
                 </Text>
