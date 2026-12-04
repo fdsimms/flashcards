@@ -40,6 +40,9 @@ export async function reloadCrams(repo: NoteStore): Promise<Cram[]> {
   const fresh = await repo.listCrams();
   // A save or delete while it read is newer than what it read: keep that.
   if (started !== changes) return crams;
+  // Read again at every deck-list count: the same crams keep the same array, or every screen holding
+  // them works again for nothing (Review builds its whole queue again, the report reads every card).
+  if (isLoaded && JSON.stringify(fresh) === JSON.stringify(crams)) return crams;
   crams = fresh;
   isLoaded = true;
   loaded = Promise.resolve();
