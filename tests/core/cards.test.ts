@@ -34,10 +34,16 @@ describe('cards', () => {
   it('asks a noun\'s article and plural on the reverse card, and gives them with the word', () => {
     const r = renderCard(omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' }), 'reverse');
     expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'Remember the article and the plural']);
-    expect(r.back.blocks[0]).toMatchObject({ text: 'Tisch', prefix: 'der', extras: ', die Tische' });
+    expect(r.back.blocks[0]).toMatchObject({ text: 'Tisch', prefix: 'der', forms: ['die Tische'] });
     // French asks un or une, so the answer shows it in place of le or l'.
     const fr = renderCard(omniNote({ Entry: 'arbre', Language: 'french', Meaning: 'tree', PartOfSpeech: 'noun', Gender: 'm' }), 'reverse');
-    expect(fr.back.blocks[0]).toMatchObject({ text: 'arbre', prefix: 'un', extras: '' });
+    expect(fr.back.blocks[0]).toMatchObject({ text: 'arbre', prefix: 'un', forms: [] });
+  });
+  it('leaves a Grammar row out when the answer already shows that form under the word', () => {
+    const note = omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' });
+    // The meaning → word back lists the plural under the word, so Grammar doesn't repeat it; the word → meaning back has no such line.
+    expect(renderCard(note, 'reverse').back.blocks.some((b) => b.role === 'grammar')).toBe(false);
+    expect(renderCard(note, 'forward').back.blocks.find((b) => b.role === 'grammar')?.cells?.map((c) => c.label)).toEqual(['plural']);
   });
   it('gives a Thai noun counted with two, in the extras shade', () => {
     const r = renderCard(omniNote({ Entry: 'โต๊ะ', Language: 'thai', Meaning: 'table', PartOfSpeech: 'noun', Classifier: 'ตัว' }), 'reverse');
@@ -47,6 +53,7 @@ describe('cards', () => {
     expect(renderCard(omniNote({ Entry: 'คน', Language: 'thai', Meaning: 'person', PartOfSpeech: 'noun', Classifier: 'คน' }), 'reverse').back.blocks[0]).toMatchObject({ text: 'คน', prefix: 'สอง', extras: '', extrasCounted: true });
     // A German plural is not a count, so it keeps the word's own shade.
     expect(renderCard(omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' }), 'reverse').back.blocks[0].extrasCounted).toBeUndefined();
+    expect(renderCard(omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' }), 'reverse').back.blocks[0]).toMatchObject({ forms: ['die Tische'] });
   });
   it('strips HTML and sound tags', () => {
     const r = renderCard(omniNote({ Meaning: 'a <b>book</b><br>(noun) [sound:x.mp3]' }), 'forward');

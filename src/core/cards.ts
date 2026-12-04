@@ -1,4 +1,4 @@
-import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText, nounPrefixText } from './nounAnswer';
+import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText, nounForms, nounPrefixText } from './nounAnswer';
 import { maskMeaning, maskWord } from './answerMask';
 import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
@@ -320,7 +320,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   const front: Block[] = [];
   const back: Block[] = [];
 
-  const detail = (): Block[] => {
+  const detail = (shownForms: readonly string[] = []): Block[] => {
     const b: Block[] = [];
     const gender = t(note, 'Gender');
     // "neutral" says a word is ordinary, which a chip needn't: the field keeps it, to tell ordinary from never judged.
@@ -347,7 +347,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
         return { label: w, value: countedExample(t(note, 'Entry'), w), ...(known ? { counts: { roman: known.roman, what: known.counts } } : {}) };
       }) });
     // What kind of word it is and its forms, each under its name (wordGrammar.ts): the verb class is its top line, not a chip.
-    const grammar = wordGrammar(note, counting.length > 0);
+    const grammar = wordGrammar(note, counting.length > 0, shownForms);
     if (grammar) pushIf(b, grammarText(grammar), 'Grammar', undefined, undefined, { role: 'grammar', ...(grammar.pattern ? { pattern: grammar.pattern } : {}), cells: grammar.cells });
     // What helps remember the word itself comes before the example sentence that uses it.
     pushIf(b, t(note, 'Mnemonic'), 'Mnemonic', undefined, undefined, { field: 'Mnemonic' });
@@ -366,7 +366,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   };
 
   // Anki's template puts the same word before the noun wherever it is shown (the Omnilanguage template).
-  const pushEntry = (blocks: Block[], shown = entry, over: { prefix?: string; extras?: string; counted?: boolean } = {}) => pushIf(blocks, shown, undefined, true, undefined, { ...((over.prefix ?? prefix) ? { prefix: over.prefix ?? prefix } : {}), ...(over.extras !== undefined ? { extras: over.extras } : {}), ...(over.counted ? { extrasCounted: true } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
+  const pushEntry = (blocks: Block[], shown = entry, over: { prefix?: string; extras?: string; forms?: string[]; counted?: boolean } = {}) => pushIf(blocks, shown, undefined, true, undefined, { ...((over.prefix ?? prefix) ? { prefix: over.prefix ?? prefix } : {}), ...(over.extras !== undefined ? { extras: over.extras } : {}), ...(over.forms ? { forms: over.forms } : {}), ...(over.counted ? { extrasCounted: true } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
 
   // The note's picture (the Icon field: an emoji or a Tabler icon's path data, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.
@@ -430,14 +430,14 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one, and a noun with what the
     // front asked of it on the same line: its article, plural, genitive or classifier (nounAnswer.ts).
-    if (noun) pushEntry(back, noun.word === entry ? stressed || entry : noun.word, { ...(noun.article ? { prefix: noun.article } : nounPrefixText(noun) ? { prefix: nounPrefixText(noun) } : {}), extras: nounExtrasText(noun), ...(extrasAreCounted(noun) ? { counted: true } : {}) });
+    if (noun) pushEntry(back, noun.word === entry ? stressed || entry : noun.word, { ...(noun.article ? { prefix: noun.article } : nounPrefixText(noun) ? { prefix: nounPrefixText(noun) } : {}), ...(extrasAreCounted(noun) ? { extras: nounExtrasText(noun), counted: true } : { forms: nounForms(noun) }) });
     else pushEntry(back, stressed || entry);
     pushTakes(back);
     pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });
     pushIf(back, pronunciation, undefined, undefined, pronunciationTap, { role: 'pronunciation' });
     pushIf(back, kana, undefined, undefined, 'Show reading', { role: 'reading' });
     pushContrast(back);
-    back.push(...detail());
+    back.push(...detail(noun ? nounForms(noun) : []));
     return { front: { blocks: front }, back: { blocks: back, speak: say }, speechLang };
   }
 
