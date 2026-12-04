@@ -13,6 +13,7 @@ import { RollingNumber, useReduceMotion } from './motion';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { HoverPressable } from './hover';
 import type { DeckAction, ShownRow } from './DeckList';
+import { markDeckTap } from './useAnswerTiming';
 
 /** The round button that shows or hides subdecks: its chevron turns a quarter when they're hidden. */
 function Disclosure({ open, fill, color }: { open: boolean; fill: string; color: string }) {
@@ -267,6 +268,7 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
           if (open) { e.preventDefault(); onOpenChange(deck, false); }
           else if (onPick) { e.preventDefault(); onPick(deck); }
           else if (!ok()) e.preventDefault();
+          else markDeckTap();
         }}
       >
         <Link.Trigger>

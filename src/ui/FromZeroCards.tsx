@@ -15,6 +15,7 @@ import { LESSONS_PATH } from './tabPaths';
 import { radius, space, type, useTheme } from './theme';
 import { useCollection } from './useCrams';
 import { useOpenOnce } from './useOpenOnce';
+import { markDeckTap } from './useAnswerTiming';
 
 /** The words of the deck a path is on, in the order they came, and whether each is studied. */
 export function usePathWords(path: FromZero | undefined): { words: DeckWord[]; loaded: boolean } {
@@ -41,7 +42,7 @@ export function FromZeroCards() {
 function FromZeroCard({ path }: { path: FromZero }) {
   const c = useTheme();
   const router = useRouter();
-  const study = useOpenOnce(() => router.push({ pathname: '/review', params: { deck: path.deck } }));
+  const study = useOpenOnce(() => { markDeckTap(); router.push({ pathname: '/review', params: { deck: path.deck } }); });
   const { reader } = useApp();
   const api = reader.api;
   const { words, loaded } = usePathWords(path);

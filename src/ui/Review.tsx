@@ -358,6 +358,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     setLoadError(null);
     let stale = false;
     (async () => {
+      const readFrom = performance.now();
       // Answers still being written (Review's queue) are in the database before it's read.
       await reviewWrites.idle();
       const seen = writes.current;
@@ -375,6 +376,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const ankiDay = ankiToday(now, cs.dayStartsAtHour, cs.collectionCreated, cs.creationOffset);
       const ankiCounters = ankiDay === undefined ? undefined : await repo.ankiDeckStudied(ankiDay);
       if (stale) return;
+      const countFrom = performance.now();
+      timing.opened('reads', countFrom - readFrom);
       const today = studiedToday({ notes: n, cards: c, reviews, revlog, now, dayStartsAtHour: cs.dayStartsAtHour, ankiCounters: ankiCounters?.length ? ankiCounters : undefined });
       loadedDay.current = studyDayKey(now, cs.dayStartsAtHour);
       setCollection(cs);
@@ -399,6 +402,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
         c, (card) => paramsForDeck(cardHomeDeck(card, deckOfNote.get(card.noteId) ?? ''), params)?.presetId,
         (card) => loadDayIndex(card, now, cs.dayStartsAtHour, dayNumber),
       );
+      timing.opened('counts', performance.now() - countFrom);
       setCards(c);
     })().catch((e) => { if (!stale) setLoadError(failureText(e, { what: "Couldn't load this deck.", next: 'Try again.' })); });
     // A newer load (focus and the note editor closing both start one) supersedes this one.
@@ -451,8 +455,10 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
         return built.current;
       }
     }
+    const holdsFrom = performance.now();
     const lookalikes = forms.heldFor(cards, now);
     const quietIds = quietHeldIds(cards, quiet.active);
+    const holdsTook = performance.now() - holdsFrom;
     // Held back for the queue: the lookalike hold, which the done screen counts apart, and Quiet mode's listening cards.
     const held = quietIds.size ? new Set([...lookalikes, ...quietIds]) : lookalikes;
     // A card the rebuilt queue leaves out only because an answer used up a limit stays in the session (`keepSessionOrder`): still new, or still a due review, and not held, buried or suspended.
@@ -474,6 +480,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       subdecks: studiedSubdecks(cards.map((cd) => untiered(cardHomeDeck(cd, deckOf.get(cd.noteId) ?? ''))), deck),
     };
     timing.queueTook(performance.now() - started);
+    timing.opened('holds', holdsTook);
+    timing.opened('queue', performance.now() - started - holdsTook);
     return built.current;
   }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, quiet.active, deckOf, settle]); // eslint-disable-line react-hooks/exhaustive-deps
   const queue = settle ? settle.queue : rebuilt?.queue ?? null;

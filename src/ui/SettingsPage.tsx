@@ -193,7 +193,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
           <NavRow label="Empty Cards" detail="Cards whose front would show nothing" onPress={() => onOpen('/empty-cards')} />
         </Group>
       </Section>
-      <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Stays on until Franki is closed.</Help>}>
+      <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Until the first answer, the line also shows how long the deck took to open, and which steps took the time. Stays on until Franki is closed.</Help>}>
         <Group>
           <SettingAnchor id="answerTiming" row>
             <SwitchRow first label="Show answer timing" value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
