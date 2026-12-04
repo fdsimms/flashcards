@@ -1,4 +1,4 @@
-import { nounAnswer, nounExtrasText } from './nounAnswer';
+import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText } from './nounAnswer';
 import { maskWord } from './answerMask';
 import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
@@ -259,7 +259,6 @@ export function autoplayFor(card: RenderedCard, revealed: boolean, presetAutopla
 
 /** The Gender field's one-letter values, as words for a chip. Any other value is shown as written. */
 /** "Two" in Thai, the number a counted example uses. */
-const THAI_TWO = 'สอง';
 
 /**
  * The counted example for one counting word: the noun, "two", then the counting word. A word that
@@ -270,7 +269,7 @@ const THAI_TWO = 'สอง';
 export const COUNTER_CUE = 'Counter word';
 
 export function countedExample(entry: string, counter: string): string {
-  return `${entry === counter ? '' : entry}${THAI_TWO}${counter}`;
+  return `${entry === counter ? '' : entry}${THAI_COUNT_NUMBER}${counter}`;
 }
 
 /**
@@ -367,7 +366,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   };
 
   // Anki's template puts the same word before the noun wherever it is shown (the Omnilanguage template).
-  const pushEntry = (blocks: Block[], shown = entry, over: { prefix?: string; extras?: string } = {}) => pushIf(blocks, shown, undefined, true, undefined, { ...((over.prefix ?? prefix) ? { prefix: over.prefix ?? prefix } : {}), ...(over.extras !== undefined ? { extras: over.extras } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
+  const pushEntry = (blocks: Block[], shown = entry, over: { prefix?: string; extras?: string; counted?: boolean } = {}) => pushIf(blocks, shown, undefined, true, undefined, { ...((over.prefix ?? prefix) ? { prefix: over.prefix ?? prefix } : {}), ...(over.extras !== undefined ? { extras: over.extras } : {}), ...(over.counted ? { extrasCounted: true } : {}), ...(prefixGender ? { prefixGender } : {}), gender: genderOf(t(note, 'Gender')), ...(kana && speechLang?.startsWith('ja') ? { reading: kana } : {}), ...(classes && shown === entry ? { classes } : {}), ...(stress && shown === stressed ? { stress } : {}) });
 
   // The note's picture (the Icon field: an emoji or a Tabler icon's path data, noteIcon.ts). It goes with the meaning on an
   // answer side, where the learner meets it with what it stands for, and first on the reverse card's front.
@@ -431,7 +430,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one, and a noun with what the
     // front asked of it on the same line: its article, plural, genitive or classifier (nounAnswer.ts).
-    if (noun) pushEntry(back, noun.word === entry ? stressed || entry : noun.word, { ...(noun.article ? { prefix: noun.article } : {}), extras: nounExtrasText(noun) });
+    if (noun) pushEntry(back, noun.word === entry ? stressed || entry : noun.word, { ...(noun.article ? { prefix: noun.article } : {}), extras: nounExtrasText(noun), ...(extrasAreCounted(noun) ? { counted: true } : {}) });
     else pushEntry(back, stressed || entry);
     pushTakes(back);
     pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkNounTyped, nounAnswer, nounAnswerText, nounRating, typedWordOf } from '../../src/core/nounAnswer';
+import { checkNounTyped, nounAnswer, nounAnswerText, nounExtrasText, nounRating, typedWordOf } from '../../src/core/nounAnswer';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>): Note => ({ id: 'n', deck: 'D', model: 'Omnilanguage', fields: { PartOfSpeech: 'noun', ...fields }, tags: [] });
@@ -55,7 +55,11 @@ describe('what a noun\'s meaning → word card asks', () => {
 
   it('Thai: the classifier', () => {
     const a = nounAnswer(note({ Entry: 'หมา', Classifier: 'ตัว' }), 'th')!;
-    expect([a.cue, nounAnswerText(a)]).toEqual(['With its classifier', 'หมา, ตัว']);
+    expect([a.cue, nounAnswerText(a), nounExtrasText(a)]).toEqual(['With two and its classifier', 'หมาสองตัว', 'สองตัว']);
+    // Typed with the number, without it, or after a comma: the same answer.
+    for (const typed of ['หมาสองตัว', 'หมา สอง ตัว', 'หมาตัว', 'หมา, ตัว', 'หมา, สองตัว']) expect(checkNounTyped(a, typed)).toMatchObject({ wordRight: true, parts: [{ verdict: 'right' }] });
+    expect(checkNounTyped(a, 'หมา, สองคน').parts[0].verdict).toBe('wrong');
+    expect(typedWordOf(a, 'หมาสองตัว')).toBe('หมา');
   });
 
   it('nothing for a word that isn\'t a noun, a gender it can\'t name, or a language that asks nothing more', () => {
