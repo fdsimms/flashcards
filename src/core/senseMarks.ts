@@ -1,3 +1,4 @@
+import { studyDayKey } from './day';
 import type { MissAnswers } from './misses';
 
 /**
@@ -10,7 +11,7 @@ import type { MissAnswers } from './misses';
  * takes it back with the answer. Like every miss reason it is a reminder only: nothing that
  * schedules or builds the queue reads it, the rating is the learner's tap, and it isn't written
  * into the Anki collection. The reminder is read from the card's latest answer each time, never
- * stored, so it goes after the next answer without a mark.
+ * stored, so it goes after the next answer without a mark, and on a new study day (`sameDayAnswers`).
  *
  * Pure: the screen gathers the answers.
  */
@@ -50,6 +51,18 @@ export function lastMissedSenses(answers: MissAnswers, count: number): number[] 
   if (!isSenseMiss(last)) return [];
   const numbers = last.slice(PREFIX.length).split(',').map(Number);
   return numbers.every((n) => Number.isInteger(n) && n >= 1 && n <= count) ? numbers : [];
+}
+
+/**
+ * The card's answers for the missed-sense reminder: only while its latest answer was given in the
+ * current study day, since the reminder is for the same day's learning steps. On a new day the card
+ * has been away long enough that "you missed one last time" is stale, so it starts clean. `times` are
+ * the answers' ISO times, in step with `answers`.
+ */
+export function sameDayAnswers(answers: MissAnswers | undefined, times: readonly string[] | undefined, now: Date, dayStartsAtHour: number): MissAnswers | undefined {
+  const at = times?.[times.length - 1];
+  if (!answers?.length || !at) return undefined;
+  return studyDayKey(new Date(at), dayStartsAtHour) === studyDayKey(now, dayStartsAtHour) ? answers : undefined;
 }
 
 const COUNTS = ['', 'one', 'two', 'three', 'four', 'five'];

@@ -128,6 +128,7 @@ import { useConfusedPairs } from './useConfusedPairs';
 import { OwnHookField, TypeItButton, useOwnHook } from './ReviewActive';
 import { useFieldEdit } from './useFieldEdit';
 import { useSenseContrast } from './useSenseContrast';
+import { sameDayAnswers } from '../core/senseMarks';
 import { useSenseMarks } from './useSenseMarks';
 import { SenseCount, SenseReminder } from './SenseMarks';
 import { isSenseMiss, senseCountLabel } from '../core/senseMarks';
@@ -742,7 +743,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     return { ...drawn, front: { ...drawn.front, blocks: withToneMark(drawn.front.blocks, entry, toneMark(tones)) }, back: { ...drawn.back, blocks: back } };
   }, [current, note, page, wanted, readingLineFor, accentDictionary, norwegianTones]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
-  const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined);
+  const senseMarks = useSenseMarks(showing, rendered, current ? sameDayAnswers(misses.log.get(current.id), misses.times.get(current.id), new Date(), H) : undefined);
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
   const wordRuns = rendered ? cardWordRuns([...rendered.front.blocks, ...rendered.back.blocks], furigana) : null;
   // The fuzz seed and load balancer for answering the current card, as Anki has them: the buttons show what an answer does.

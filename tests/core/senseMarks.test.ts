@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { activeMisses, missReasonsFor, missReminder } from '../../src/core/misses';
-import { carriedRecalled, isSenseMiss, lastMissedSenses, numberedSenses, senseCountLabel, senseMissKey, senseReminder, senseReminderParts, sensesGot } from '../../src/core/senseMarks';
+import { carriedRecalled, isSenseMiss, lastMissedSenses, numberedSenses, senseCountLabel, senseMissKey, senseReminder, senseReminderParts, sameDayAnswers, sensesGot } from '../../src/core/senseMarks';
 import { omniNote } from '../support/fixtures';
 
 describe('senseMarks', () => {
@@ -42,6 +42,15 @@ describe('senseMarks', () => {
     expect(lastMissedSenses(['sense:3'], 2)).toEqual([]);
     expect(lastMissedSenses(['sense:2'], 0)).toEqual([]);
     expect(lastMissedSenses(['sense:x'], 3)).toEqual([]);
+  });
+
+  it('drops the answers for the reminder once the study day has changed', () => {
+    const answers = ['sense:2'];
+    const at = ['2026-12-03T20:00'];
+    expect(sameDayAnswers(answers, at, new Date(2026, 11, 3, 22), 4)).toBe(answers);
+    expect(sameDayAnswers(answers, at, new Date(2026, 11, 4, 2), 4)).toBe(answers);
+    expect(sameDayAnswers(answers, at, new Date(2026, 11, 4, 7, 55), 4)).toBeUndefined();
+    expect(sameDayAnswers(answers, undefined, new Date(2026, 11, 3, 22), 4)).toBeUndefined();
   });
 
   it('says how many senses were missed and never which', () => {
