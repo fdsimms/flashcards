@@ -19,6 +19,7 @@ describe('maskWord', () => {
 describe('sharesStem', () => {
   it('catches an aspect pair and not unrelated synonyms', () => {
     expect(sharesStem('заболеть', 'заболевать')).toBe(true);
+    expect(sharesStem('удивиться', 'удивляться')).toBe(true);
     expect(sharesStem('esperar', 'aguardar')).toBe(false);
     expect(sharesStem('идти', 'ходить')).toBe(false);
   });
