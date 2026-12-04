@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
-import { hasCyrillic, hasThai, japaneseFont, romanLanguage, parseThaiTextSize, showsThai, THAI_TEXT_CHOICES, thaiRoomOver, thaiTextStyle, withThaiLineHeight } from '../../src/core/script';
+import { hasCyrillic, hasThai, inputShowsThai, isThaiLanguage, japaneseFont, romanLanguage, parseThaiTextSize, showsThai, THAI_TEXT_CHOICES, thaiInputRoomOver, thaiRoomOver, thaiTextStyle, withThaiLineHeight } from '../../src/core/script';
 
 describe('hasThai', () => {
   it('finds Thai script', () => {
@@ -92,6 +92,60 @@ describe('showsThai', () => {
   it("doesn't see into other components, and finds nothing in other text", () => {
     expect(showsThai(createElement(Other, { children: 'สูง' } as object), opens)).toBe(false);
     expect(showsThai(['July', 7, null, false, undefined, createElement(Inline, null, 'x')], opens)).toBe(false);
+  });
+});
+
+describe('isThaiLanguage', () => {
+  it('reads the primary subtag of a speech tag or a keyboard language', () => {
+    expect(isThaiLanguage('th-TH')).toBe(true);
+    expect(isThaiLanguage('th')).toBe(true);
+    expect(isThaiLanguage('TH_th')).toBe(true);
+    expect(isThaiLanguage('en-US')).toBe(false);
+    expect(isThaiLanguage('tha')).toBe(false);
+    expect(isThaiLanguage(undefined)).toBe(false);
+    expect(isThaiLanguage(null)).toBe(false);
+  });
+});
+
+describe('inputShowsThai', () => {
+  it('gives a Thai field its room before anything is typed', () => {
+    expect(inputShowsThai({ language: 'th-TH', value: '' })).toBe(true);
+    expect(inputShowsThai({ language: 'th', value: 'hello' })).toBe(true);
+  });
+  it('reads the text of a field in another or no language, and the placeholder only while empty', () => {
+    expect(inputShowsThai({ value: 'สูง' })).toBe(true);
+    expect(inputShowsThai({ language: 'en-US', value: 'means สูง' })).toBe(true);
+    expect(inputShowsThai({ defaultValue: 'ทั้ง' })).toBe(true);
+    expect(inputShowsThai({ value: '', placeholder: 'e.g. สวัสดี' })).toBe(true);
+    expect(inputShowsThai({ value: 'tall', placeholder: 'e.g. สวัสดี' })).toBe(false);
+    expect(inputShowsThai({ value: '', placeholder: 'Type the word' })).toBe(false);
+    expect(inputShowsThai({})).toBe(false);
+  });
+});
+
+describe('thaiInputRoomOver', () => {
+  it("gives a multiline field thaiRoomOver's line height and padding, as a Text", () => {
+    const style = { fontSize: 17, lineHeight: 22, paddingVertical: 8, minHeight: 44 };
+    expect(thaiInputRoomOver(style, true)).toEqual(thaiRoomOver(style));
+    expect(thaiInputRoomOver(style, true)).toEqual({ lineHeight: 26, paddingTop: 8, paddingBottom: 8 });
+  });
+  it('gives a single-line field a taller minHeight, never a line height or padding', () => {
+    // Review's typed answer: type.body with its own padding and MIN_TAP grows from 44 to 46.
+    expect(thaiInputRoomOver({ fontSize: 17, lineHeight: 22, paddingVertical: 8, minHeight: 44 }, false)).toEqual({ minHeight: 46 });
+    // type.reading with padding and no minHeight: the line plus the padding plus Thai's room on both sides.
+    expect(thaiInputRoomOver({ fontSize: 20, lineHeight: 28, paddingVertical: 8 }, false)).toEqual({ minHeight: 54 });
+    // No line height: the font's own line box, about 1.2 times its size.
+    expect(thaiInputRoomOver({ fontSize: 17 }, false)).toEqual({ minHeight: 29 });
+    expect(thaiInputRoomOver({ fontSize: 17, padding: 2, paddingBottom: 6 }, false)).toEqual({ minHeight: 37 });
+  });
+  it('makes no minHeight smaller than the style set', () => {
+    expect(thaiInputRoomOver({ fontSize: 17, lineHeight: 22, minHeight: 36 }, false)).toEqual({ minHeight: 36 });
+  });
+  it("leaves a single-line field alone when its padding or minHeight is a percentage, or it has no size", () => {
+    expect(thaiInputRoomOver({ fontSize: 17, paddingTop: '5%' }, false)).toBeNull();
+    expect(thaiInputRoomOver({ fontSize: 17, minHeight: '10%' }, false)).toBeNull();
+    expect(thaiInputRoomOver({ lineHeight: 22 }, false)).toBeNull();
+    expect(thaiInputRoomOver({ lineHeight: 22 }, true)).toBeNull();
   });
 });
 
