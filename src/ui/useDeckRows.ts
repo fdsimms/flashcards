@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { recountAfterSync, type SyncDone } from '../core/collectionChanged';
 import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { studyDayStart } from '../core/day';
 import { listedDecks } from '../core/deckNames';
@@ -24,7 +25,8 @@ import { loadVacation } from './vacationPrefs';
  * The deck list's rows and what is read with them: the backup reminder's line, the answers not yet
  * in Anki, and the collection's "Next day starts at". `refresh` loads them all again; a failure is
  * kept in `load` (useLoadProblem), not thrown. The rows are shown from the last snapshot until the
- * first real load lands (useDeckSnapshot).
+ * first real load lands (useDeckSnapshot). `afterSync` loads them again after a sync, or only the
+ * answers not yet in Anki when the rows still hold (`recountAfterSync`).
  */
 export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load: ReturnType<typeof useLoadProblem>) {
   const [decks, setDecks] = useState<DeckRow[]>([]);
@@ -33,12 +35,15 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
   const snapshot = useDeckSnapshot(repo, setDecks, collapse);
   // The collection's "Next day starts at", for counting marked words added per study day.
   const [dayStartsAtHour, setDayStartsAtHour] = useState(DAY_STARTS_AT_HOUR);
+  // When the latest count began reading, once Review's answers were written.
+  const countedFrom = useRef<number | undefined>(undefined);
 
   const refresh = useCallback(() => load.guard(async () => {
     if (!repo) return;
     // Review shows the next card before its answer is written; counting before the writes land
     // would show a deck with counts its review screen won't open with.
     await reviewWrites.idle();
+    countedFrom.current = Date.now();
     const now = new Date();
     const collection = await repo.collectionSettings();
     setDayStartsAtHour(collection.dayStartsAtHour);
@@ -66,5 +71,13 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
     collapse.load();
   }), [repo, collapse.load, snapshot.save, load.guard]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { decks, backup, ankiUnsent, dayStartsAtHour, refresh };
+  const afterSync = useCallback((done: SyncDone): Promise<void> => {
+    if (recountAfterSync(done, countedFrom.current)) return refresh();
+    // The sync sent this phone's answers: only the count of those still to send changed. Not through
+    // `load.guard`, whose success would clear a failed count's problem.
+    if (!repo) return Promise.resolve();
+    return repo.ankiStatus().then((s) => setAnkiUnsent(s.unsent), () => undefined);
+  }, [repo, refresh]);
+
+  return { decks, backup, ankiUnsent, dayStartsAtHour, refresh, afterSync };
 }

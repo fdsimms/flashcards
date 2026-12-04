@@ -26,13 +26,16 @@ export default function ReviewRoute() {
   useEffect(() => { if (deck) lastStudiedDeck.save(deck); }, [deck]);
   // Leaving the app while here doesn't sync, so Undo still works on coming back (reviewOpen.ts).
   useReviewOpen();
-  // Sync when leaving, however it's left: the Back button, the swipe, or "Back to decks".
+  // Sync when leaving, however it's left: the Back button, the swipe, or "Back to decks". With when
+  // the screen closed (out of view, or now), so a sync that brings nothing doesn't count the deck list
+  // a second time when it has counted since (`recountAfterSync`).
   const syncRef = useRef(sync);
   syncRef.current = sync;
   const left = useRef(false);
   useEffect(() => {
+  const outOfViewAt = useRef<number | undefined>(undefined);
     left.current = false;
-    return () => { left.current = true; syncRef.current(); };
+    return () => { left.current = true; syncRef.current({ recountUnlessSince: outOfViewAt.current ?? Date.now() }); };
   }, []);
   // A Read & Listen language's deck: the session can end with a text practicing its words.
   // (`decks` is missing from a server older than the deck setting.)
@@ -50,8 +53,10 @@ export default function ReviewRoute() {
   const [reloadKey, setReloadKey] = useState(0);
   const firstFocus = useRef(true);
   useFocusEffect(useCallback(() => {
-    if (firstFocus.current) { firstFocus.current = false; return; }
-    setReloadKey((k) => k + 1);
+    outOfViewAt.current = undefined;
+    if (firstFocus.current) firstFocus.current = false;
+    else setReloadKey((k) => k + 1);
+    return () => { outOfViewAt.current = Date.now(); };
   }, []));
   // And when a sync changed the cards under it: another device's answers, or the sync at launch
   // finishing after the deck was opened. Answering from the copy loaded before would write over them.
