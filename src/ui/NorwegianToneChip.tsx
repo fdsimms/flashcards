@@ -1,8 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Text } from 'react-native';
 import { haptic } from './haptics';
-import { Icon, Tappable } from './kit';
+import { Icon, Tappable, Text } from './kit';
 import { hairline, radius, space, type, useTheme } from './theme';
 
 /**

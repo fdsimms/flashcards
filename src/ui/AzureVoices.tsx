@@ -1,12 +1,11 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
 import { failureText } from '../core/failure';
 import { recordingName } from '../core/recording';
 import type { Api, AzureVoice } from '../reader/api';
 import { isMultilingual, voiceNotes, voiceTag } from '../reader/storyCast';
-import { CheckRow, Help } from './kit';
+import { CheckRow, Help, Text } from './kit';
 import { useTheme } from './theme';
 import { useOutputWake } from './useOutputWake';
 

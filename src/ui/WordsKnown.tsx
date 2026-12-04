@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { cardHomeDeck } from '../core/deckTree';
 import { paramsForDeck } from '../core/scheduler';
 import type { Card, DeckParams, Note } from '../core/types';
 import { wordsKnown, wordsLine } from '../core/wordsKnown';
-import { Card as Box, Help } from './kit';
+import { Card as Box, Help, Text } from './kit';
 import { radius, space, type, useTheme } from './theme';
 
 /**

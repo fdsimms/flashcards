@@ -1,12 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { groupSummary, PRESET_GROUPS, type PresetGroup } from '../core/presetMore';
 import { presetShareLine } from '../core/presetNames';
 import { ownValuesNote } from '../core/presetOptions';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
-import { Card, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from './kit';
+import { Card, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';

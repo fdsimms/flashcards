@@ -1,9 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { exampleSpans, type IpaSound } from '../tools/ipaGuide';
-import { Tappable } from './kit';
+import { Tappable, Text } from './kit';
 import { PlayDot } from './PlayCircle';
 import { space, type, useTheme } from './theme';
 

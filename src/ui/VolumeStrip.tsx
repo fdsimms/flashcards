@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import { volumeText } from '../core/volumeWarning';
 import { haptic } from './haptics';
-import { CloseButton, Icon, Tappable } from './kit';
+import { CloseButton, Icon, Tappable, Text } from './kit';
 import { useReduceMotion } from './motion';
 import { lift, radius, smooth, space, type, useTheme } from './theme';
 

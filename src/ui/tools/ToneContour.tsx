@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { TONE_NAMES, TONES, type Tone } from '../../tools/thai/script';
-import { answerLook, Icon, Tappable } from '../kit';
+import { answerLook, Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**

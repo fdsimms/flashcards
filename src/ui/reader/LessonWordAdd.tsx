@@ -1,19 +1,18 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { candidateWord, lessonWordHint, noCandidatesText, type LessonWordCandidate } from '../../core/lessonWords';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Help, RemovableChip, Screen, Tappable } from '../kit';
+import { Button, Card, ErrorNote, Field, Help, RemovableChip, Screen, Tappable, Text } from '../kit';
 import { CandidateChips } from '../cram/CramBits';
 import { radius, smooth, readable, space, type, useTheme } from '../theme';
 import { useLessonWords } from './useLessonWords';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { leaveScreen } from '../leaveScreen';
 import { LESSONS_PATH } from '../tabPaths';
-import { withThaiLineHeight } from '../../core/script';
 
 /**
  * Type a word for an audio lesson: for words from a tutor or a book that aren't in a deck. It joins
@@ -108,7 +107,7 @@ export function LessonWordAdd({ language, findWords }: { language: Language; fin
                     // The border is always there, clear when not picked, so picking a card doesn't shift its text.
                     style={{ gap: space.xs, backgroundColor: on ? c.accentFill : c.fill, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: space.m - 2 }}
                   >
-                    <Text style={{ ...withThaiLineHeight(type.title, cand.text), color: c.text }}>{cand.text}</Text>
+                    <Text style={{ ...type.title, color: c.text }}>{cand.text}</Text>
                     <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join(' · ')}</Text>
                     <CandidateChips word={cand} />
                   </Tappable>

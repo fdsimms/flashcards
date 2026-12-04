@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { ipaBreakdown } from '../tools/ipaGuide';
 import { IpaSoundRow } from './IpaSoundRow';
-import { Card, Group, Help, NavRow, Screen } from './kit';
+import { Card, Group, Help, NavRow, Screen, Text } from './kit';
 import { sheetClose } from './sheetClose';
 import { readable, space, type, useTheme } from './theme';
 

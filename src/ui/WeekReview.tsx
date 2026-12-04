@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { failureText } from '../core/failure';
 import { readerLanguageOf } from '../core/leechHint';
@@ -18,7 +18,7 @@ import { flaggedName, LANGUAGES } from '../reader/languages';
 import { FLAG_IMAGES } from './flagImages';
 import { Figure } from './Figure';
 import { haptic } from './haptics';
-import { Card, Divider, ErrorNote, Group, Help, Icon, Loading, Meter, Screen, Tappable } from './kit';
+import { Card, Divider, ErrorNote, Group, Help, Icon, Loading, Meter, Screen, Tappable, Text } from './kit';
 import { radius, readable, space, type, useTheme } from './theme';
 import { sendMisses } from './missSync';
 import { markWeekSeen, saveWeekFocus, useWeekState } from './weekStorage';

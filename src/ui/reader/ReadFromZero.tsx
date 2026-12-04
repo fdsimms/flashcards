@@ -1,12 +1,11 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Text } from 'react-native';
 import { studiedCount, TEXTS_AT } from '../../core/fromZero';
 import type { GlossLanguage } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { usePathWords } from '../FromZeroCards';
 import { useFromZero } from '../fromZeroStorage';
-import { Button, Card, Meter } from '../kit';
+import { Button, Card, Meter, Text } from '../kit';
 import { LESSONS_PATH } from '../tabPaths';
 import { space, type, useTheme } from '../theme';
 

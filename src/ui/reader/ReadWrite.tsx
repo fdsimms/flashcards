@@ -1,13 +1,13 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Keyboard, ScrollView, Text, View } from 'react-native';
+import { Keyboard, ScrollView, View } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { ApiError, MAX_STORY_ABOUT_CHARS, MAX_TOPIC_CHARS, type Api, type GlossLanguage, type TextModel } from '../../reader/api';
 import type { Genre } from '../../reader/genre';
 import { glossInfo } from '../../reader/languages';
 import { surprisePick } from '../../reader/shelf';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Tappable } from '../kit';
+import { Button, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Tappable, Text } from '../kit';
 import { WorkingLine } from '../WorkingMark';
 import { hairline, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useCoverTint } from './Cover';

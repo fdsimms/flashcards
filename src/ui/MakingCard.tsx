@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Easing, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, View } from 'react-native';
 import type { StageStep } from '../reader/making';
-import { Card, Icon } from './kit';
+import { Card, Icon, Text } from './kit';
 import { Pop, useReduceMotion } from './motion';
 import { MARK, WorkingMark } from './WorkingMark';
 import { space, type, useTheme } from './theme';

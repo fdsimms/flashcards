@@ -1,8 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { FRIENDS } from '../../reader/justTalk';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
 import { FriendBadge } from './JustTalkCard';
 

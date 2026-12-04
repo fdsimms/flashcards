@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import Svg, { Path } from 'react-native-svg';
 import { PICTURE_BOX, type Picture } from '../core/noteIcon';
 import { useTheme } from './theme';

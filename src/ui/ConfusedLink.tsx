@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isOmnilanguage } from '../core/cards';
 import { differingSegments, partnerIndex, partnerSummary, type ConfusedPair } from '../core/confusedPairs';
@@ -11,7 +11,7 @@ import type { Card, Note } from '../core/types';
 import { LANGUAGES } from '../reader/languages';
 import { linkCandidates, mixupLanguage, mixupSet, searchWords, type MixupWord } from '../tools/mixups';
 import { haptic } from './haptics';
-import { Button, Divider, ErrorNote, Field, Group, Help, Icon, SheetHeader, Tag, Tappable } from './kit';
+import { Button, Divider, ErrorNote, Field, Group, Help, Icon, SheetHeader, Tag, Tappable, Text } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { useFont } from './AppFont';
 

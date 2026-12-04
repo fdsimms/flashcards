@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { ApiError, createApi, readerAddress } from '../../reader/api';
 import { guardedFetch } from '../connection';
 import { savePassphrase } from '../../reader/storage';
-import { Button, Card, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, SwitchRow } from '../kit';
+import { Button, Card, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, SwitchRow, Text } from '../kit';
 import { space, type, useTheme, readable } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 

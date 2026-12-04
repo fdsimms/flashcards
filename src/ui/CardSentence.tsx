@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { PixelRatio, Pressable, Text, View, type TextStyle } from 'react-native';
+import { PixelRatio, Pressable, View, type TextStyle } from 'react-native';
+import { Text } from './kit';
 import { furiganaRuns, hasRuby, shownRuns, type FuriganaSetting } from '../core/furigana';
 import type { Segment } from '../core/highlight';
 import { classSpansBetween, type ClassSpan } from '../core/thaiClass';

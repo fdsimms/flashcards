@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
 import { steadyBuild, type SteadyCache } from '../core/steady';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { useDeckDrag } from './DeckDrag';
@@ -10,7 +10,7 @@ import { haptic } from './haptics';
 import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
 import type { UndoState } from './useUndo';
-import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Tappable } from './kit';
+import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Tappable, Text } from './kit';
 import { Reveal } from './motion';
 import { useHeaderInset } from './useHeaderInset';
 import { useStableCallback } from './useStableCallback';

@@ -1,11 +1,11 @@
 import React from 'react';
-import { Pressable, Text, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
+import { Pressable, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import type { TextGrammar, Word } from '../../reader/api';
 import { wordFontSize, type ReadFont } from '../../reader/fonts';
 import type { HideableMark } from '../../reader/marks';
 import { slotWidth, type SlotView } from '../../reader/formQuiz';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { FadeIn } from '../motion';
 import { MIN_TAP, radius, useTheme, smooth } from '../theme';
 

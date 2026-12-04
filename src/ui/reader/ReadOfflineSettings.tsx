@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
 import { usageText } from '../../reader/downloads';
 import type { OfflineDownloads } from '../../reader/prefs';
 import { prefs, savePrefs } from '../../reader/storage';
-import { Button, Help, SectionTitle, Segments } from '../kit';
+import { Button, Help, SectionTitle, Segments, Text } from '../kit';
 import { downloadNow } from './ShelfDownloads';
 import { downloads, useDownloads } from './readerDownloads';
 import { type, useTheme } from '../theme';

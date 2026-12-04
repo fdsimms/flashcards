@@ -1,12 +1,12 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { talkSummary, type CramTalk as Talk } from '../../core/cram';
 import type { Repo } from '../../db/repo';
 import type { Language } from '../../reader/api';
 import type { TextSize } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Card, Icon, Tappable } from '../kit';
+import { Card, Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { TalkLine } from './TalkLine';

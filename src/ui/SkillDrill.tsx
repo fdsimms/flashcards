@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
@@ -17,7 +17,7 @@ import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
-import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, TextButton } from './kit';
+import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';

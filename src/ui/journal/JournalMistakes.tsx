@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { compareTyped } from '../../core/typedCompare';
 import type { Api, JournalKind, Language } from '../../reader/api';
 import { kindPractice } from '../../reader/journal';
 import { LANGUAGES } from '../../reader/languages';
 import { CASE_LANGUAGES } from '../../tools/cases';
-import { Button, Card, ErrorNote, Help, Loading, Screen, Segments } from '../kit';
+import { Button, Card, ErrorNote, Help, Loading, Screen, Segments, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { TypedDiff } from '../TypedDiff';
 

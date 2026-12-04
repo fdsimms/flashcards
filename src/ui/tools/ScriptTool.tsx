@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../kit';
 import { japaneseFont, thaiVerticalRoom } from '../../core/script';
 import { LANGUAGES } from '../../reader/languages';
 import type { Phrase } from '../../tools/phrase';

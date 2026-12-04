@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { TOTALS_LABELS, type DeckTotals } from '../core/deckTotals';
 import { waitingForParts } from '../core/compoundHold';
 import { waitingForWord } from '../core/reverseHold';
 import { waitingForSeries } from '../core/seriesHold';
 import type { Repo } from '../db/repo';
 import type { DeckRow } from '../core/deckTree';
-import { Card, Help, Screen } from './kit';
+import { Card, Help, Screen, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 
 /**

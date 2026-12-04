@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import { type Api, type GlossLanguage } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { canPick, itemState, MAX_BATCH, prepareLabel, rowDetail, skippedNote, toggled } from '../../reader/library';
@@ -8,7 +8,7 @@ import { videoLength, youtubeLink } from '../../reader/video';
 import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
 import type { Playlist } from '../../reader/youtubePlaylist';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, TextButton } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, Text, TextButton } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { BatchProgress, BatchReview } from './LibraryBatch';
 import { usePrepareBatch } from './usePrepareBatch';

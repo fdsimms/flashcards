@@ -1,6 +1,6 @@
 import { useAudioPlayer } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { Api, GlossLanguage, ReaderText, TextLine } from '../../reader/api';
 import { canSteer, checkScore, isRight, steersDifficulty, type CheckPicks, type CheckQuestion } from '../../reader/check';
 import { choiceText } from '../../reader/choices';
@@ -10,7 +10,7 @@ import { hasSlow } from '../../reader/prefs';
 import { prefs, savePrefs } from '../../reader/storage';
 import { saidAs } from '../../reader/wordAudio';
 import { haptic } from '../haptics';
-import { answerLook, Button, Card, Chip, Help, Icon, ProgressBar, Segments, Tappable } from '../kit';
+import { answerLook, Button, Card, Chip, Help, Icon, ProgressBar, Segments, Tappable, Text } from '../kit';
 import { Reveal } from '../motion';
 import { PlayPill } from '../PlayButton';
 import { useSoundingButton, useTrackedPlayer } from '../useSoundingButton';

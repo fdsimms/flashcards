@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { SFSymbol } from 'expo-symbols';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { LineScrubber } from './LineScrubber';
 import { LOOP_BREAK_NOTE, repeatBadge } from '../../reader/playback';
 import { isSlow, RATES } from '../../reader/playbackRate';
@@ -8,7 +8,7 @@ import { haptic } from '../haptics';
 import { LoopTextIcon, RepeatLineIcon, StartOverIcon } from './PlayerIcons';
 import { idleRecording, RecordIconButton, RecordYourself } from '../RecordYourself';
 import type { SelfRecording } from '../useSelfRecording';
-import { Icon, Segments, Tappable } from '../kit';
+import { Icon, Segments, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme } from '../theme';
 import { PlayCircle } from '../PlayCircle';
 

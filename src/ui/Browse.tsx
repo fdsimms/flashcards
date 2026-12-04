@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { SearchBarCommands } from 'react-native-screens';
 import type { NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded } from '../anki/changeUndo';
@@ -19,7 +19,7 @@ import { markerText, noteMarkers, type NoteMarker } from '../core/noteMarkers';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
-import { Chip, Divider, EmptyState, ErrorNote, Icon, Loading, Screen, SwipeAction, SwipeToReveal } from './kit';
+import { Chip, Divider, EmptyState, ErrorNote, Icon, Loading, Screen, SwipeAction, SwipeToReveal, Text } from './kit';
 import { haptic } from './haptics';
 import { SelectBar } from './SelectBar';
 import { useSelection } from './useSelection';
@@ -33,7 +33,6 @@ import { undoMenu } from './UndoMenu';
 import { keepBrowseScope, scopeLabel } from './browseScope';
 import type { UndoState } from './useUndo';
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../core/wide';
-import { withThaiLineHeight } from '../core/script';
 
 /** What the empty list says the search box takes, besides words. */
 const SYNTAX_HINT = 'Search also takes Anki\'s syntax, e.g. deck:Polski, tag:verb, note:Basic, is:new, flag:1, added:7, Front:kot*, "or", "-" for not, and parentheses.';
@@ -303,7 +302,7 @@ function NoteRow({ note, markers, first, last, selecting, selected, shows, open,
       {first ? null : <Divider inset={space.l} />}
       {selecting ? <Icon name={selected ? 'checkmark.circle.fill' : 'circle'} size={22} color={selected ? c.accent : c.textTertiary} weight="regular" /> : null}
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text numberOfLines={1} style={{ ...withThaiLineHeight(type.body, front), color: c.text }}>{front || '(empty)'}</Text>
+        <Text numberOfLines={1} style={{ ...type.body, color: c.text }}>{front || '(empty)'}</Text>
         {back ? <Text numberOfLines={1} style={{ ...type.subhead, color: c.textSecondary }}>{back}</Text> : null}
         <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{note.deck}</Text>
         {markers.length ? (

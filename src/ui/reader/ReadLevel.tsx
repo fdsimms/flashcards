@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { failureText } from '../../core/failure';
 import { ApiError, type Api, type GlossLanguage, type Level } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { bandLabel, bandShare, CHART_DAYS, chartPoints, levelSummary, speechPercent } from '../../reader/level';
-import { Card, ErrorNote, Help, Loading, Meter, Screen, Section, SECTION_GAP, Tappable } from '../kit';
+import { Card, ErrorNote, Help, Loading, Meter, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
 import { haptic } from '../haptics';
 import { radius, readable, space, type, useTheme } from '../theme';
 

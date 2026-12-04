@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
 import { LANGUAGES } from '../../reader/languages';
@@ -9,7 +9,7 @@ import { tenseVerbOf } from '../../tools/tenseCards';
 import { contrastKey, contrastSetsFor, contrastTitle, inScope, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
 import type { Retries } from '../../tools/retry';
 import { haptic } from '../haptics';
-import { Button, Card, Chip, ErrorNote, Help, Loading } from '../kit';
+import { Button, Card, Chip, ErrorNote, Help, Loading, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';

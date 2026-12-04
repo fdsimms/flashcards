@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { answerStreaks, type Calendar, type CalendarDay } from '../core/stats';
-import { Card as Box, Help } from './kit';
+import { Card as Box, Help, Text } from './kit';
 import { haptic } from './haptics';
 import { type, space, useTheme } from './theme';
 

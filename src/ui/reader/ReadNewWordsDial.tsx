@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ApiError, type Api, type DifficultyLevel } from '../../reader/api';
 import { levelOf, newWordsStepNote, stepLevel, type NewWordsStep } from '../../reader/difficulty';
-import { ErrorNote, Help, Segments } from '../kit';
+import { ErrorNote, Help, Segments, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /** What the dial keeps across a remount, owned by the reader and cleared when a new text loads. */

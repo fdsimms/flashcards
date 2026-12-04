@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import { shapeName, toneCheckLabel, type SyllableCheck } from '../core/toneCheck';
 import { hairline, radius, space, type, useTheme } from './theme';
 

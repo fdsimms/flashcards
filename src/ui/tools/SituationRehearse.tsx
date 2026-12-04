@@ -1,10 +1,10 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { RegisterLevel } from '../../reader/registerLevel';
 import { LANGUAGES } from '../../reader/languages';
 import type { Partner, Rehearsal } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Button, Card, Help, Screen, Segments, Tag } from '../kit';
+import { Button, Card, Help, Screen, Segments, Tag, Text } from '../kit';
 import { RegisterPicker } from '../reader/RegisterPicker';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { HandsFreeStart } from './HandsFreeBar';

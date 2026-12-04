@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
-import { Keyboard, Text, View, type TextInputInstance } from 'react-native';
+import { Keyboard, View, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import { checkDigits, questionKey, questionText, randomQuestion, type NumberKind, type NumberQuestion } from '../../tools/number';
 import type { AnswerMode } from '../../tools/listen';
@@ -9,7 +9,7 @@ import { numberRule } from '../../tools/rules';
 import { toolPrefs } from '../../tools/storage';
 import { NUMBER_SAYERS, toolLanguage } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Field } from '../kit';
+import { Field, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';

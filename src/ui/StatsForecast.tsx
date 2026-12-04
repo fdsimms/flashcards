@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { DeckLimits } from '../core/deckTree';
 import { currentLimits, forecastRoots, limitDecks, passRate, type Forecast } from '../core/forecast';
 import type { Answer, DayDue } from '../core/stats';
@@ -7,7 +7,7 @@ import type { Card, DeckParams, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
-import { Card as Box, Chip, Help, Icon, Tappable } from './kit';
+import { Card as Box, Chip, Help, Icon, Tappable, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { Bars } from './StatsBars';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';

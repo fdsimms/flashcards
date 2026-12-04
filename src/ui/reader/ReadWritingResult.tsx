@@ -1,9 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
 import type { WritingCheck } from '../../reader/api';
 import { verdictLine } from '../../reader/production';
-import { Icon } from '../kit';
+import { Icon, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import { TypedDiff } from '../TypedDiff';

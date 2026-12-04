@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { haptic } from './haptics';
-import { Icon, Tappable, TextButton } from './kit';
+import { Icon, Tappable, Text, TextButton } from './kit';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from './theme';
 
 /** What the learner said about one sense on this answer. A sense with no verdict counts as recalled (nothing is kept for it). */

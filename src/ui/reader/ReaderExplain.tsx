@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { noteWithExample } from '../../core/grammar';
 import { ApiError, type Api, type ExplainPoint, type GrammarChoice, type GrammarState, type LineGrammar } from '../../reader/api';
 import { GRAMMAR_CHOICES, grammarStateWord } from '../../reader/grammar';
 import { prefs } from '../../reader/storage';
 import { grammarTag } from '../grammarTag';
-import { HeaderAction, Tappable, ErrorNote, Segments, Tag } from '../kit';
+import { HeaderAction, Tappable, ErrorNote, Segments, Tag, Text } from '../kit';
 import { MakingBody } from '../MakingCard';
 import { haptic } from '../haptics';
 import { hairline, radius, space, type, useTheme, smooth } from '../theme';

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import { Field } from './kit';
+import { View } from 'react-native';
+import { Field, Text } from './kit';
 import { space, type, useTheme } from './theme';
 
 /** A typed option on Anki options' pages: the field, then what's wrong with it, or else its hint. */

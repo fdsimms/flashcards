@@ -1,10 +1,10 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { heardSoFar, speakerLabel, type ScriptEntry } from '../../reader/lessonScript';
 import { haptic } from '../haptics';
-import { Divider, Group, Tappable } from '../kit';
+import { Divider, Group, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /** How many of the latest things said the transcript shows. */

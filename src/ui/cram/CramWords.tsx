@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { addableNotes, cramLanguageOf, cramNotes, cramTag, meaningOf, noteAddedAt, searchNotes, withRequest } from '../../core/cram';
 import { addPhrases, type PhraseAddition } from '../../core/cramPhrases';
@@ -13,7 +13,7 @@ import type { Note } from '../../core/types';
 import type { Language, QueuedNote } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { CheckboxRow, ErrorNote, Field, Group, Help, Loading, NavRow, Screen } from '../kit';
+import { CheckboxRow, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Text } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';

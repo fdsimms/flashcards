@@ -1,6 +1,6 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
+import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { typeItAnswers } from '../../core/activeRecall';
 import { isOmnilanguage, renderCard } from '../../core/cards';
@@ -12,7 +12,7 @@ import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
 import { readerLanguageOf } from '../../core/leechHint';
 import { missedCardText } from '../../core/missedCard';
-import { DEFAULT_THAI_TEXT_SIZE, type ThaiTextSize, withThaiLineHeight } from '../../core/script';
+import { DEFAULT_THAI_TEXT_SIZE, type ThaiTextSize } from '../../core/script';
 import { wantedLines } from '../../core/synonyms';
 import { compareTypedAnswer } from '../../core/typedCompare';
 import type { Card, Note, NoteType } from '../../core/types';
@@ -21,7 +21,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { Side } from '../CardSide';
 import { haptic } from '../haptics';
-import { Button, Card as Box, ErrorNote, Field, Help, Loading, ProgressBar, Screen } from '../kit';
+import { Button, Card as Box, ErrorNote, Field, Help, Loading, ProgressBar, Screen, Text } from '../kit';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { readable, space, type, useTheme } from '../theme';
 import { TypedDiff } from '../TypedDiff';
@@ -210,7 +210,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
           {missedNotes.length ? <Help>{missedNotes.map(headword).join(', ')}</Help> : null}
           {missedLines.map((l) => (
             <View key={l.id}>
-              <Text style={{ ...withThaiLineHeight(type.body, l.text), color: c.text }}>{l.text}</Text>
+              <Text style={{ ...type.body, color: c.text }}>{l.text}</Text>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text>
             </View>
           ))}
@@ -249,7 +249,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
               <Text style={{ ...type.overline, color: c.textSecondary }}>{lineOverline(line.kind, cramLanguage ? languageName(cramLanguage) : undefined)}</Text>
               {line.kind === 'answer' && line.question ? (
                 <>
-                  <Text style={{ ...withThaiLineHeight(type.title, line.question.text), color: c.text }}>{line.question.text}</Text>
+                  <Text style={{ ...type.title, color: c.text }}>{line.question.text}</Text>
                   <View style={{ flexDirection: 'row', gap: space.s }}>
                     {lineSpeech ? <Button variant="secondary" label="Play the question" style={{ flex: 1 }} onPress={playQuestion} /> : null}
                     {questionEnglish || revealed ? null : <Button variant="secondary" label="Show the English" style={{ flex: 1 }} onPress={() => setQuestionEnglish(true)} />}
@@ -264,7 +264,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
                 <>
                   <View style={{ height: 1, backgroundColor: c.border }} />
                   {line.kind === 'answer' ? <Text style={{ ...type.overline, color: c.textSecondary }}>Your answer, ready</Text> : null}
-                  <Text style={{ ...withThaiLineHeight(type.title, line.text), color: c.text }}>{line.text}</Text>
+                  <Text style={{ ...type.title, color: c.text }}>{line.text}</Text>
                   {line.reading ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.reading}</Text> : null}
                   {line.kind === 'answer' ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.english}</Text> : null}
                   {line.kind === 'answer' && typed.trim() ? <Help>{`${spokenIn ? 'You said' : 'Yours'}: ${typed.trim()}`}</Help> : null}

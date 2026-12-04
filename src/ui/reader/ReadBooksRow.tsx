@@ -1,10 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Text } from 'react-native';
 import type { Api, BookListItem, GlossLanguage } from '../../reader/api';
 import { bookProgress } from '../../reader/books';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, placeholderCover, useCoverTint } from './Cover';
 

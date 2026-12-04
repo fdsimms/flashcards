@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
+import { ScrollView, TextInput, View, useColorScheme } from 'react-native';
 import { failureText } from '../core/failure';
 import { ApiError, type Api, type GrammarTopic, type GrammarTopicRow, type Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { prefs } from '../reader/storage';
 import { TOPIC_TITLE_MAX, topicIdeas, topicTitle } from '../reader/topics';
-import { Button, Chip, ErrorNote, Help, Screen } from './kit';
+import { Button, Chip, ErrorNote, Help, Screen, Text } from './kit';
 import { TopicImagePicker, type PickedImage } from './TopicImagePicker';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ApiError, type Api, type GrammarList } from '../../reader/api';
 import { grammarStepNote, hasPracticeRoom, stepGrammarUses, type GrammarStep } from '../../reader/shelf';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Segments } from '../kit';
+import { Button, ErrorNote, Help, Segments, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 
 /** What the dial keeps across a remount, owned by the reader and cleared when a new text loads. */

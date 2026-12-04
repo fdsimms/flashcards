@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Word } from '../../reader/api';
 import { inDeck, meaningOf } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { RegisterChip } from './RegisterChip';
 

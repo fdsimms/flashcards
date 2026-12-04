@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ASPECT_MISS_RATING, aspectVerdict, type Aspect } from '../core/aspectCheck';
 import { haptic } from './haptics';
-import { answerLook, Tappable } from './kit';
+import { answerLook, Tappable, Text } from './kit';
 import { MIN_TAP, aspectColor, hairline, radius, space, type, useTheme } from './theme';
 
 /**

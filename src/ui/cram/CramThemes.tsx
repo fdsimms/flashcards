@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, talkSummary, themeTopic } from '../../core/cram';
 import { frameLines } from '../../core/cramFrames';
@@ -14,7 +14,7 @@ import { loadParticle } from '../../reader/lessonStorage';
 import { loadToolMarks } from '../../tools/storage';
 import { toolById } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, PageTitle, Screen, Segments, Tag, Tappable, TextButton } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, Loading, PageTitle, Screen, Segments, Tag, Tappable, Text, TextButton } from '../kit';
 import { MIN_TAP, hairline, readable, space, type, useTheme, type Colors } from '../theme';
 import { useCollection, useCrams } from '../useCrams';
 import { PlanSteps } from './CramBits';

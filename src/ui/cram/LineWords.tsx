@@ -1,10 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { meaningOf } from '../../core/cram';
 import type { LineWord, LineWordsReport } from '../../core/cramLines';
 import { headword } from '../../core/forms';
-import { withThaiLineHeight } from '../../core/script';
-import { Button, Group, Help, NavRow, Tag } from '../kit';
+import { Button, Group, Help, NavRow, Tag, Text } from '../kit';
 import { space, type, useTheme, type Colors } from '../theme';
 
 /** The tag a word of a line wears: Leech, New (not started) or Still learning; a known word wears none. */
@@ -28,7 +27,7 @@ export function LineWordRow({ word }: { word: LineWord }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ ...withThaiLineHeight(type.body, text), color: c.text }}>{text}</Text>
+        <Text style={{ ...type.body, color: c.text }}>{text}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary }} numberOfLines={2}>{meaningOf(word.note)}</Text>
       </View>
       <StandingTag word={word} />

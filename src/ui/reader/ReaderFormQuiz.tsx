@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, Text, TextInput, View, useColorScheme, type TextInputInstance } from 'react-native';
+import { Modal, ScrollView, TextInput, View, useColorScheme, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import type { Api, FormExplanation, Language, Word } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { checkForm, formParts, markDecider, type FormCheck, type Settled } from '../../reader/formQuiz';
 import { usePrimers } from './ReadFormSheet';
-import { Button, ErrorNote, Icon, SheetHeader, TextButton } from '../kit';
+import { Button, ErrorNote, Icon, SheetHeader, Text, TextButton } from '../kit';
 import { useKeyboardInset } from '../useKeyboardInset';
 import { useKeyboardLanguage } from '../useKeyboardLanguage';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from '../theme';

@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, Text, TextInput, useColorScheme, View, type ViewInstance } from 'react-native';
+import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, TextInput, useColorScheme, View, type ViewInstance } from 'react-native';
 import { flagLabel, flagName, flagNames, noteCards, type CardState } from '../core/cardState';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import { repositionProblem } from '../core/browseActions';
@@ -151,7 +151,7 @@ import { NounParts } from './NounParts';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
-import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable } from './kit';
+import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable, Text } from './kit';
 import { Pop, Reveal } from './motion';
 import { LastAnswerLine, buttonHaptic, useLastAnswer } from './ChangeRating';
 import { HoldStrip, useHoldOffer } from './HoldUndo';

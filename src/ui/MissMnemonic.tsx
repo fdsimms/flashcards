@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MissMnemonic } from '../core/missMnemonic';
-import { Button } from './kit';
+import { Button, Text } from './kit';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { READABLE_WIDTH } from '../core/wide';

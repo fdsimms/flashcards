@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import type { StageChange } from '../wanikani/srs';
 import type { Slot } from '../wanikani/stagePopups';
-import { Icon } from './kit';
+import { Icon, Text } from './kit';
 import { useReduceMotion } from './motion';
 import { hairline, radius, smooth, space, type, useTheme } from './theme';
 

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { countWeightsReschedule } from '../anki/presetsService';
 import { failureText } from '../core/failure';
 import { rescheduleChoice, type FitVerdict } from '../core/fsrsFit';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
-import { CheckRow, ErrorNote, Group, Help, Section } from './kit';
+import { CheckRow, ErrorNote, Group, Help, Section, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 
 /**

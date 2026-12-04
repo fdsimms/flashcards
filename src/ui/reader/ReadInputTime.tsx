@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import type { Api, InputTime } from '../../reader/api';
 import { inputRowLabel, inputRows } from '../../reader/inputTime';
-import { Card } from '../kit';
+import { Card, Text } from '../kit';
 import { Reveal } from '../motion';
 import { radius, space, type, useTheme } from '../theme';
 

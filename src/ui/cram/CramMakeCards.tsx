@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { afterCardsAsked, cramLanguageOf } from '../../core/cram';
 import { failureText, Refusal } from '../../core/failure';
@@ -8,13 +8,12 @@ import { noCandidatesText, type LessonWordCandidate } from '../../core/lessonWor
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, Screen, Tappable } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
 import { CandidateChips } from './CramBits';
 import { radius, smooth, readable, space, type, useTheme } from '../theme';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { useWordInDeck } from '../useWordInDeck';
 import { WorkingLine } from '../WorkingMark';
-import { withThaiLineHeight } from '../../core/script';
 
 type Lookup = { state: 'finding' } | { state: 'found'; list: LessonWordCandidate[] } | { state: 'failed'; why: string };
 
@@ -169,7 +168,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
                       style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: on ? c.accentFill : c.fill, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: space.m - 2 }}
                     >
                       <View style={{ flex: 1, gap: space.xs }}>
-                        <Text style={{ ...withThaiLineHeight(type.title, cand.text), color: c.text }}>{cand.text}</Text>
+                        <Text style={{ ...type.title, color: c.text }}>{cand.text}</Text>
                         <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join(' · ')}</Text>
                         {there ? <Text style={{ ...type.footnote, color: c.textSecondary }}>In your deck</Text> : <CandidateChips word={cand} />}
                       </View>

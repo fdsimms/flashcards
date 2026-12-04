@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { GUESS_HINT, type TapMode } from '../../reader/guess';
 import { haptic } from '../haptics';
-import { Button, Icon } from '../kit';
+import { Button, Icon, Text } from '../kit';
 import { Collapse } from '../motion';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { HoverPressable } from '../hover';

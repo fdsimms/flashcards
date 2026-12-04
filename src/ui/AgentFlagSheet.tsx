@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AGENT_FLAG_REASONS, FLAG_NOTE_MAX, canFixNow, type AgentFlagReason } from '../core/agentFlag';
 import { failureText } from '../core/failure';
 import type { AskTurn } from '../core/askCard';
 import { REPLY_MAX, followUpThread, threadAfter, type FixProposal } from '../core/fixCard';
-import { Button, Chip, ErrorNote, Field, SheetHeader } from './kit';
+import { Button, Chip, ErrorNote, Field, SheetHeader, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { AskingText } from './AskingText';

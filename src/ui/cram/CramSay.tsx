@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { cramLanguageOf, themeTopic, withThemes } from '../../core/cram';
 import { frameLines } from '../../core/cramFrames';
 import { answersFromTurns, canAskMore, freeTitle, hasAnswer, questionRequest, saidFromText, saidFromTurns, SAY_SAID_MAX, SAY_TURN_CHARS, type SayTurn } from '../../core/cramSay';
@@ -11,7 +11,7 @@ import type { Api, CramTheme } from '../../reader/api';
 import { loadParticle } from '../../reader/lessonStorage';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Group, Help, Icon, NavRow, PageTitle, Screen, Segments, Tappable, TextButton } from '../kit';
+import { Button, Card, ErrorNote, Field, Group, Help, Icon, NavRow, PageTitle, Screen, Segments, Tappable, Text, TextButton } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { SpeakButton } from '../SpeakButton';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
@@ -21,7 +21,6 @@ import { PlanSteps } from './CramBits';
 import { TalkBody } from './CramTalk';
 import { setThemeState } from './themeStore';
 import { useTalkSize } from './talkSize';
-import { withThaiLineHeight } from '../../core/script';
 import { WorkingLine } from '../WorkingMark';
 
 type Stage = 'write' | 'ask' | 'result';
@@ -279,7 +278,7 @@ function Chat({ turns, draft, onDraft, onSend, asking, spoken }: {
       <View style={{ gap: space.s }}>
         {turns.map((t, i) => (
           <View key={i} style={{ maxWidth: '85%', alignSelf: t.asker === 'claude' ? 'flex-start' : 'flex-end', borderRadius: radius.l, ...smooth, paddingVertical: space.s + 1, paddingHorizontal: space.m, backgroundColor: t.asker === 'claude' ? c.surface : c.accentFill, borderWidth: t.asker === 'claude' ? 1 : 0, borderColor: c.border }}>
-            <Text style={{ ...withThaiLineHeight(type.callout, t.text), color: c.text }}>{t.text}</Text>
+            <Text style={{ ...type.callout, color: c.text }}>{t.text}</Text>
           </View>
         ))}
         {asking ? <WorkingLine text="Thinking of a question" /> : null}

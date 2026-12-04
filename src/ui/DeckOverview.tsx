@@ -1,11 +1,11 @@
 import { Stack, useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { DeckRow } from '../core/deckTree';
 import { useApp } from './AppContext';
 import { DeckTotalsCard } from './DeckCounts';
 import { HoldStrip } from './HoldUndo';
-import { Button, Card, EmptyState, Group, NavRow, Screen, TextButton } from './kit';
+import { Button, Card, EmptyState, Group, NavRow, Screen, Text, TextButton } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { useDeckOverview } from './useDeckOverview';
 import { useOpenOnce } from './useOpenOnce';

@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { studyDayKey } from '../../core/day';
 import type { NoteStore } from '../../anki/noteService';
 import { dayName, daysUntil, isAwaitingFinish, isDismissedToday, isRunning, type Cram } from '../../core/cram';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { useApp } from '../AppContext';
-import { Card, CloseButton, Icon } from '../kit';
+import { Card, CloseButton, Icon, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { cramStepNow } from './cramStepNow';

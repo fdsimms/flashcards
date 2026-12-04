@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { CramReadiness, PracticeLine } from '../../core/cram';
-import { withThaiLineHeight } from '../../core/script';
 import { haptic } from '../haptics';
-import { Card, Meter, TextButton } from '../kit';
+import { Card, Meter, Text, TextButton } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
 
 /** A line on the readiness card, with where it stands: ready, missed in the last round, or still to practice. */
@@ -55,7 +54,7 @@ export function CramReadinessCard({ readiness, lines = [] }: { readiness: CramRe
         >
           <View style={{ width: 8, height: 8, marginTop: space.s, borderRadius: radius.pill, backgroundColor: dot(state) }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ ...withThaiLineHeight(type.body, line.text), color: c.text }}>{line.text}</Text>
+            <Text style={{ ...type.body, color: c.text }}>{line.text}</Text>
             <Text style={{ ...type.footnote, color: c.textSecondary }}>{line.kind === 'answer' && line.question ? `${line.question.english} ${line.english}` : line.english}</Text>
           </View>
         </View>

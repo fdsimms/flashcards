@@ -1,10 +1,10 @@
 import * as Speech from 'expo-speech';
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Repo } from '../../db/repo';
-import { japaneseFont, romanLanguage, withThaiLineHeight } from '../../core/script';
+import { japaneseFont, romanLanguage } from '../../core/script';
 import type { Language } from '../../reader/api';
 import { LANGUAGES, flaggedName } from '../../reader/languages';
 import { FLAG_IMAGES } from '../flagImages';
@@ -13,7 +13,7 @@ import type { ToolPrefs } from '../../tools/prefs';
 import { loadToolPrefs, saveToolPrefs, toolPrefs } from '../../tools/storage';
 import { toolLanguage, type ToolInfo } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Icon, Screen, Tappable } from '../kit';
+import { Button, Icon, Screen, Tappable, Text } from '../kit';
 import { Reveal } from '../motion';
 import { hairline, MIN_TAP, space, type, useTheme, readable } from '../theme';
 import { useLanguageFont } from '../AppFont';
@@ -232,7 +232,7 @@ export function AnswerContent({ answer, rule, onPlay, centered }: { answer: Answ
     <Reveal style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
         <View style={{ flex: 1, gap: space.xs }}>
-          <Text selectable accessibilityLanguage={speech} style={{ ...withThaiLineHeight(type.cardBack, answer.everyday.text), color: c.text, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.text) }}>{answer.everyday.text}</Text>
+          <Text selectable accessibilityLanguage={speech} style={{ ...type.cardBack, color: c.text, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.text) }}>{answer.everyday.text}</Text>
           {answer.everyday.roman ? <Text accessibilityLanguage={romanLanguage(answer.everyday.roman, speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.roman) }}>{answer.everyday.roman}</Text> : null}
         </View>
         {centered ? null : <PlayButton label="Play the answer" onPress={() => onPlay(answer.everyday)} />}
@@ -296,7 +296,7 @@ export function Ways({ title, phrases, onPlay }: { title: string; phrases: Phras
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP }}
         >
           <View style={{ flex: 1, gap: space.xs }}>
-            <Text accessibilityLanguage={speech} style={{ ...withThaiLineHeight(type.body, p.text), color: c.text, ...ja(p.text) }}>{p.text}</Text>
+            <Text accessibilityLanguage={speech} style={{ ...type.body, color: c.text, ...ja(p.text) }}>{p.text}</Text>
             {p.roman || p.note ? (
               <Text style={{ ...type.footnote, color: c.textSecondary, ...ja(p.roman ?? '') }}>{[p.roman, p.note].filter(Boolean).join(' · ')}</Text>
             ) : null}

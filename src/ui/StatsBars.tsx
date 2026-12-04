@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './kit';
 import { haptic } from './haptics';
 import { Grow } from './motion';
 import { hairline, space, type, useTheme } from './theme';

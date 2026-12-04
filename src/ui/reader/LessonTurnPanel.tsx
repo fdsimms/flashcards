@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { haptic } from '../haptics';
-import { Divider, Group, Icon, Tappable } from '../kit';
+import { Divider, Group, Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme } from '../theme';
 import type { LessonTurns } from '../useLessonTurns';
 

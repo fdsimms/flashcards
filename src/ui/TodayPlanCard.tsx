@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { PlanItem } from '../tools/plan';
 import { haptic } from './haptics';
-import { Button, Card, Divider, ErrorNote, Help, Icon, Tappable } from './kit';
+import { Button, Card, Divider, ErrorNote, Help, Icon, Tappable, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 import type { useTodayPlan } from './useTodayPlan';
 

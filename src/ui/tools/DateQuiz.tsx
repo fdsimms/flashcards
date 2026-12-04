@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Text, View, type TextInputInstance } from 'react-native';
+import { Keyboard, View, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
 import { checkTyped, type Check, type Segment } from '../../tools/answer';
@@ -7,11 +7,11 @@ import type { CalendarDate, DateParts, DateSaying } from '../../tools/date';
 import { acceptedForms, dateOptions, quizCalendarStart, sameDate, usualSpelling, type DateMode, type DateOption } from '../../tools/dateQuiz';
 import type { Phrase } from '../../tools/phrase';
 import { haptic } from '../haptics';
-import { answerLook, Field, Icon, Tappable } from '../kit';
+import { answerLook, Field, Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { CalendarMonth, dateLabel, dateWords } from './CalendarMonth';
 import { RuleLine, Status, Ways } from './ToolScreen';
-import { romanLanguage, withThaiLineHeight } from '../../core/script';
+import { romanLanguage } from '../../core/script';
 
 /**
  * Saying dates besides saying it aloud: pick the phrase, type it, or read the phrase and tap the
@@ -286,7 +286,7 @@ export function TapFront({ quiz, saying, date, weekStartsOn }: { quiz: DateQuiz;
   return (
     <View style={{ gap: space.l, width: '100%' }}>
       <View style={{ gap: space.xs, alignItems: 'center' }}>
-        <Text selectable accessibilityLanguage={LANGUAGES[quiz.language].speech} style={{ ...withThaiLineHeight(type.cardBack, saying.everyday.text), color: c.text, textAlign: 'center' }}>{saying.everyday.text}</Text>
+        <Text selectable accessibilityLanguage={LANGUAGES[quiz.language].speech} style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{saying.everyday.text}</Text>
         {answered && saying.everyday.roman ? <Text accessibilityLanguage={romanLanguage(saying.everyday.roman, LANGUAGES[quiz.language].speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{saying.everyday.roman}</Text> : null}
       </View>
       <CalendarMonth

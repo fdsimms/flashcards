@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from './kit';
 import { progressText } from '../anki/sync/progress';
 import { Reveal } from './motion';
 import { hairline, lift, radius, space, type, useTheme } from './theme';

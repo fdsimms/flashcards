@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActionSheetIOS, Text, View } from 'react-native';
+import { ActionSheetIOS, View } from 'react-native';
 import { withQuestion, withoutQuestion, type Cram } from '../../core/cram';
 import { failureText } from '../../core/failure';
 import { talkTextStyle, type TextSize } from '../../reader/fonts';
@@ -7,7 +7,7 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import type { NoteStore } from '../../anki/noteService';
 import { haptic } from '../haptics';
-import { Card, Divider, ErrorNote, Field, Group, Icon, SectionTitle, Tappable } from '../kit';
+import { Card, Divider, ErrorNote, Field, Group, Icon, SectionTitle, Tappable, Text } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 import { saveCram } from '../useCrams';
 

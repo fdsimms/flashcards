@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../kit';
 import type { Language } from '../../reader/api';
 import type { Phrase } from '../../tools/phrase';
 import { randomWord } from '../../tools/script';

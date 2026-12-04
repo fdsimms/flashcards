@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, TextInput, View, useColorScheme } from 'react-native';
+import { TextInput, View, useColorScheme } from 'react-native';
 import { failureText } from '../../core/failure';
 import { compareTyped } from '../../core/typedCompare';
 import { asksAnotherTry, checksBeforeShowing } from '../../reader/production';
@@ -9,7 +9,7 @@ import { useKeyboardLanguage } from '../useKeyboardLanguage';
 import { markLine, roundLine, roundProgress, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
 import { splitAtMeaning } from '../../tools/sentenceWord';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, Tappable } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, Loading, Tappable, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { WritingFirstTry, WritingResult } from '../reader/ReadWritingResult';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';

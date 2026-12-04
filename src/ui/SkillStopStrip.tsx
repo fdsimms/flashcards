@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Text, View } from 'react-native';
+import { Alert, Animated, Easing, View } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import type { NoteStore } from '../anki/noteService';
 import { setStepStopped } from '../anki/skillCards';
@@ -9,7 +9,7 @@ import type { Card, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import { cleanWeeks, drillCapped, drillOfTags, STOP_SUGGESTED_AFTER } from '../tools/skills';
 import { haptic } from './haptics';
-import { Tappable } from './kit';
+import { Tappable, Text } from './kit';
 import { useReduceMotion } from './motion';
 import { lift, radius, smooth, space, type, useTheme } from './theme';
 

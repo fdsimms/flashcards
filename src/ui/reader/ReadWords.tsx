@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { ApiError, type Api, type MarkedWord } from '../../reader/api';
 import { ipaNote, meaningOf, wordStatus } from '../../reader/languages';
 import { ReadKanji } from './ReadKanji';
 import { ReadWordTitle } from './ReadWordTitle';
-import { Button, Card, EmptyState, ErrorNote, Help, Loading, Screen } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Help, Loading, Screen, Text } from '../kit';
 import { hairline, space, type, useTheme, readable } from '../theme';
 
 /**
