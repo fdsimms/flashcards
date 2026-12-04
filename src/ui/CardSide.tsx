@@ -461,7 +461,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }}>
                     {b.prefix ? <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), color: b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: '600' }}>{b.prefix} </Text> : null}
                     <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} classes={b.classes} />
-                    <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), fontWeight: '400', color: c.text }}>{b.extras}</Text>
+                    <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), fontWeight: '400', color: b.extrasCounted ? c.accentInk : c.text }}>{b.extras}</Text>
                   </View>
                 ) : <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} center classes={b.classes} />
               ) : b.emphasis ? (
@@ -469,7 +469,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                   {b.prefix ? <Text style={{ color: b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
                   <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} stress={b.stress} c={c} />
                   {/* What a noun's answer gives besides the word (nounAnswer.ts), lighter than the word itself. */}
-                  {b.extras ? <Text style={{ fontWeight: '400' }}>{b.extras}</Text> : null}
+                  {b.extras ? <Text style={{ fontWeight: '400', ...(b.extrasCounted ? { color: c.accentInk } : null) }}>{b.extras}</Text> : null}
                   {b.toneMark && (which === 'back' || revealed) ? (
                     // "¹/²": the slash is set smaller so it doesn't tower over the superscript figures, and raised (a plain "/" sits on the baseline, under figures at the top of the line).
                     <Text style={{ color: c.accentInk }}>

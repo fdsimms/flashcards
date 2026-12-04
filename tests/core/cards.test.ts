@@ -39,6 +39,13 @@ describe('cards', () => {
     const fr = renderCard(omniNote({ Entry: 'arbre', Language: 'french', Meaning: 'tree', PartOfSpeech: 'noun', Gender: 'm' }), 'reverse');
     expect(fr.back.blocks[0]).toMatchObject({ text: 'arbre', prefix: 'un', extras: '' });
   });
+  it('gives a Thai noun counted with two, in the extras shade', () => {
+    const r = renderCard(omniNote({ Entry: 'โต๊ะ', Language: 'thai', Meaning: 'table', PartOfSpeech: 'noun', Classifier: 'ตัว' }), 'reverse');
+    expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'With two and its classifier']);
+    expect(r.back.blocks[0]).toMatchObject({ text: 'โต๊ะ', extras: 'สองตัว', extrasCounted: true });
+    // A German plural is not a count, so it keeps the word's own shade.
+    expect(renderCard(omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' }), 'reverse').back.blocks[0].extrasCounted).toBeUndefined();
+  });
   it('strips HTML and sound tags', () => {
     const r = renderCard(omniNote({ Meaning: 'a <b>book</b><br>(noun) [sound:x.mp3]' }), 'forward');
     expect(r.back.blocks.find((b) => b.text.startsWith('a book'))?.text).toBe('a book\n(noun)');
