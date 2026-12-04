@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkNounTyped, nounAnswer, nounAnswerText, nounExtrasText, nounForms, nounRating, splitForm, typedWordOf } from '../../src/core/nounAnswer';
+import { checkNounTyped, nounAnswer, nounAnswerText, nounExtrasText, nounForms, nounPrefixText, nounRating, splitForm, typedWordOf } from '../../src/core/nounAnswer';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>): Note => ({ id: 'n', deck: 'D', model: 'Omnilanguage', fields: { PartOfSpeech: 'noun', ...fields }, tags: [] });
@@ -60,6 +60,15 @@ describe('what a noun\'s meaning → word card asks', () => {
     for (const typed of ['หมาสองตัว', 'หมา สอง ตัว', 'หมาตัว', 'หมา, ตัว', 'หมา, สองตัว']) expect(checkNounTyped(a, typed)).toMatchObject({ wordRight: true, parts: [{ verdict: 'right' }] });
     expect(checkNounTyped(a, 'หมา, สองคน').parts[0].verdict).toBe('wrong');
     expect(typedWordOf(a, 'หมาสองตัว')).toBe('หมา');
+  });
+
+  it('Thai: a noun that is its own classifier is counted without repeating it', () => {
+    const a = nounAnswer(note({ Entry: 'คน', Classifier: 'คน' }), 'th')!;
+    expect([a.cue, nounAnswerText(a), nounExtrasText(a), nounPrefixText(a), a.extras]).toEqual(['With two and its classifier', 'สองคน', '', 'สอง', []]);
+    for (const typed of ['คน', 'สองคน', 'สอง คน', 'คนสองคน']) expect(checkNounTyped(a, typed)).toMatchObject({ wordRight: true, parts: [] });
+    expect(typedWordOf(a, 'สองคน')).toBe('คน');
+    // Another classifier of the same noun is still asked apart from it.
+    expect(nounAnswer(note({ Entry: 'คน', Classifier: 'คน, ท่าน' }), 'th')!.selfCounted).toBe(true);
   });
 
   it('nothing for a word that isn\'t a noun, a gender it can\'t name, or a language that asks nothing more', () => {

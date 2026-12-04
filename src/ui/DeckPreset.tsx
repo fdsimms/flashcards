@@ -39,19 +39,19 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
     <Screen title="Anki options">
       {!preset ? <Loading error={loadError} onRetry={retry} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
-          <Section footer={<Help>{presetShareLine(preset.decks.length)}</Help>}>
+          <Section title={deck} footer={<Help>{presetShareLine(preset.decks.length)}</Help>}>
             <Group>
               <NavRow first label="Preset" detail={preset.presetName} onPress={onPresets} />
             </Group>
           </Section>
-          <Section title="Options">
+          <Section title="Options" footer={<Help>{preset.decks.length <= 1 ? 'These options change only this deck.' : `These options change all ${preset.decks.length} decks. This deck only changes just ${deck}.`}</Help>}>
             <Group>
               {PRESET_GROUPS.map((g, i) => (
                 <NavRow key={g.id} first={i === 0} label={g.title} detail={groupSummary(g.id, preset)} onPress={() => onOpen(g.id)} />
               ))}
             </Group>
           </Section>
-          <Section title={preset.decks.length === 1 ? 'Applies to 1 deck' : `Applies to ${preset.decks.length} decks`} footer={<Help>This deck only is the one group that changes {deck} alone.</Help>}>
+          <Section title={preset.decks.length === 1 ? 'Applies to 1 deck' : `Applies to ${preset.decks.length} decks`}>
             <Card>
               {preset.decks.map((d) => {
                 const note = ownValuesNote(d.own);

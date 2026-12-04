@@ -43,6 +43,8 @@ describe('cards', () => {
     const r = renderCard(omniNote({ Entry: 'โต๊ะ', Language: 'thai', Meaning: 'table', PartOfSpeech: 'noun', Classifier: 'ตัว' }), 'reverse');
     expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'With two and its classifier']);
     expect(r.back.blocks[0]).toMatchObject({ text: 'โต๊ะ', extras: 'สองตัว', extrasCounted: true });
+    // A noun that is its own classifier takes the number before it, so the classifier isn't said twice.
+    expect(renderCard(omniNote({ Entry: 'คน', Language: 'thai', Meaning: 'person', PartOfSpeech: 'noun', Classifier: 'คน' }), 'reverse').back.blocks[0]).toMatchObject({ text: 'คน', prefix: 'สอง', extras: '', extrasCounted: true });
     // A German plural is not a count, so it keeps the word's own shade.
     expect(renderCard(omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' }), 'reverse').back.blocks[0].extrasCounted).toBeUndefined();
     expect(renderCard(omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' }), 'reverse').back.blocks[0]).toMatchObject({ forms: ['die Tische'] });

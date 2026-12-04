@@ -14,7 +14,7 @@ describe('preset names', () => {
   it('counts decks and says who a change reaches', () => {
     expect([0, 1, 3].map(deckCount)).toEqual(['No decks', '1 deck', '3 decks']);
     expect(presetShareLine(1)).toBe('Only this deck uses it.');
-    expect(presetShareLine(3)).toBe('Used by 3 decks. Changes here apply to all of them.');
+    expect(presetShareLine(3)).toBe('Used by 3 decks, including this one. Changes here apply to all of them.');
   });
 
   it('says what Remove and a move to another preset will do', () => {

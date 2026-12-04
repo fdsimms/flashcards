@@ -43,6 +43,11 @@ export interface NounAnswer {
   /** The word without its article. */
   word: string;
   extras: NounExtra[];
+  /**
+   * Thai: the noun is its own classifier (คน, วัน, ครั้ง). The count is สองคน, not คนสองคน, so the number goes before
+   * the word and there is no classifier to ask apart from it (`countedExample` leaves the noun off the same way).
+   */
+  selfCounted?: boolean;
 }
 
 /** The languages whose article is part of the answer (French's own is handled apart, as un or une). */
@@ -99,6 +104,7 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
   const extras: NounExtra[] = [];
   let article: string | undefined;
   let word = entry;
+  let selfCounted = false;
 
   if (lang === 'fr') {
     const split = leadingArticle(entry);
@@ -136,17 +142,18 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
     if (plural.length) extras.push({ label: 'plural', answers: plural });
   } else if (lang === 'th') {
     const classifiers = plain(note, 'Classifier').split(/[,;、/\n]+/).map((w) => w.trim()).filter((w) => w && !isNoForm(w));
-    if (classifiers.length) extras.push({ label: 'classifier', answers: classifiers });
+    if (classifiers.length && classifiers.includes(word)) selfCounted = true;
+    else if (classifiers.length) extras.push({ label: 'classifier', answers: classifiers });
   }
 
-  const cue = cueFor(lang, article, extras);
+  const cue = cueFor(lang, article, extras, selfCounted);
   const otherArticles = lang === 'nb' && article === 'ei' ? ['en'] : [];
-  return cue ? { cue, ...(article ? { article } : {}), ...(otherArticles.length ? { otherArticles } : {}), word, extras } : undefined;
+  return cue ? { cue, ...(article ? { article } : {}), ...(otherArticles.length ? { otherArticles } : {}), word, extras, ...(selfCounted ? { selfCounted } : {}) } : undefined;
 }
 
-function cueFor(lang: string, article: string | undefined, extras: NounExtra[]): string | undefined {
+function cueFor(lang: string, article: string | undefined, extras: NounExtra[], selfCounted: boolean): string | undefined {
   const labels = extras.map((e) => e.label);
-  if (lang === 'th') return labels.length ? 'With two and its classifier' : undefined;
+  if (lang === 'th') return labels.length || selfCounted ? 'With two and its classifier' : undefined;
   if (lang === 'pl' || lang === 'ru') {
     if (!labels.length) return undefined;
     return labels.length > 1 ? 'With the genitive and genitive plural' : 'With the genitive';
@@ -161,14 +168,20 @@ function cueFor(lang: string, article: string | undefined, extras: NounExtra[]):
 
 /** The answer as one line: "der Tisch, die Tische". */
 export function nounAnswerText(a: NounAnswer): string {
-  return `${a.article ? withArticle(a.article, a.word) : a.word}${nounExtrasText(a)}`;
+  return `${nounPrefixText(a)}${a.article ? withArticle(a.article, a.word) : a.word}${nounExtrasText(a)}`;
 }
 
-/** Whether the extras are a count (Thai's two and classifier), written straight after the word and drawn in their own shade. */
-export const extrasAreCounted = (a: NounAnswer): boolean => a.extras.some((e) => e.label === 'classifier');
+/** Whether the answer is a count (Thai's two and classifier), written with no spaces and drawn in its own shade. */
+export const extrasAreCounted = (a: NounAnswer): boolean => !!a.selfCounted || a.extras.some((e) => e.label === 'classifier');
+
+/** What the answer shows before the word: Thai's two, for a noun that is its own classifier (สองคน). */
+export function nounPrefixText(a: NounAnswer): string {
+  return a.selfCounted ? THAI_COUNT_NUMBER : '';
+}
 
 /** What the answer shows after the word on its own line: ", die Tische". Empty with no extras. */
 export function nounExtrasText(a: NounAnswer): string {
+  if (a.selfCounted) return '';
   if (extrasAreCounted(a)) return `${THAI_COUNT_NUMBER}${a.extras[0].answers[0]}`;
   return a.extras.map((e) => `, ${e.answers[0]}`).join('');
 }
@@ -246,7 +259,14 @@ function typedParts(typed: string, a: NounAnswer): string[] {
 
 /** The word as typed, without what follows it: what Type it's letter-by-letter comparison is drawn for. */
 export function typedWordOf(a: NounAnswer, typed: string): string {
-  return typedParts(typed.trim(), a)[0] ?? '';
+  return typedParts(uncounted(typed.trim(), a), a)[0] ?? '';
+}
+
+/** A self-counted Thai noun typed as its count (สองคน, or คนสองคน): just the word, which is also its classifier. */
+function uncounted(typed: string, a: NounAnswer): string {
+  if (!a.selfCounted) return typed;
+  const t = typed.replace(/\s+/g, '');
+  return t === `${a.word}${THAI_COUNT_NUMBER}${a.word}` || t === `${THAI_COUNT_NUMBER}${a.word}` ? a.word : typed;
 }
 
 function verdict(expected: string[], given: string): PartVerdict {
@@ -260,7 +280,7 @@ function verdict(expected: string[], given: string): PartVerdict {
  * itself (its romanization, a kana reading), as Type it already takes them. Display and the outline only.
  */
 export function checkNounTyped(a: NounAnswer, typed: string, wordAnswers: readonly string[] = []): NounCheck {
-  const [first = '', ...rest] = typedParts(typed.trim(), a);
+  const [first = '', ...rest] = typedParts(uncounted(typed.trim(), a), a);
   const m = TYPED_ARTICLES.exec(first);
   const typedArticle = m ? m[0].trim().replace(/['’]$/, '') : '';
   const typedWord = m ? first.slice(m[0].length).trim() : first;

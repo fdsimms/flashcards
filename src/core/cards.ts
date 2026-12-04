@@ -1,4 +1,4 @@
-import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText, nounForms } from './nounAnswer';
+import { THAI_COUNT_NUMBER, extrasAreCounted, nounAnswer, nounExtrasText, nounForms, nounPrefixText } from './nounAnswer';
 import { maskMeaning, maskWord } from './answerMask';
 import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
@@ -430,7 +430,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one, and a noun with what the
     // front asked of it on the same line: its article, plural, genitive or classifier (nounAnswer.ts).
-    if (noun) pushEntry(back, noun.word === entry ? stressed || entry : noun.word, { ...(noun.article ? { prefix: noun.article } : {}), ...(extrasAreCounted(noun) ? { extras: nounExtrasText(noun), counted: true } : { forms: nounForms(noun) }) });
+    if (noun) pushEntry(back, noun.word === entry ? stressed || entry : noun.word, { ...(noun.article ? { prefix: noun.article } : nounPrefixText(noun) ? { prefix: nounPrefixText(noun) } : {}), ...(extrasAreCounted(noun) ? { extras: nounExtrasText(noun), counted: true } : { forms: nounForms(noun) }) });
     else pushEntry(back, stressed || entry);
     pushTakes(back);
     pushIf(back, translit, undefined, undefined, 'Show transliteration', { role: 'transliteration', tones: isThai });
