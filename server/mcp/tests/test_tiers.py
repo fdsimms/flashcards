@@ -206,6 +206,44 @@ async def test_optimizing_a_tiered_deck_reads_its_tiers_and_hands_the_result_bac
         assert fit["deck"] == f"{THAI}::Tier 1" and fit["preset"] == "Thai preset" and "reviews" in fit
 
 
+async def test_tiers_follow_their_deck_to_another_preset_and_a_change_made_elsewhere(cm, desktop):
+    from franki_mcp import fsrs
+
+    server = MCPServer("test")
+    tools.register(server, cm, None)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        words = json.loads(request.content)["words"]
+        return httpx.Response(200, json={"ranks": {w: (50 if "น้ำ" in w else None) for w in words}})
+
+    tiers.register(server, cm, ReaderClient(SETTINGS, httpx.AsyncClient(transport=httpx.MockTransport(handler))))
+    async with Client(server) as c:
+        await call(c, "tier_deck_by_frequency", deck=THAI, language="th", field="Front", bands=[100], retentions=[0.9, 0.8], preview=False)
+        other = [round(0.2 + i / 10, 4) for i in range(21)]
+        await call(c, "set_fsrs_settings", deck="🧠 Trivia", params=other)
+        # Moving the deck takes its tiers to the new preset's weights, and keeps their own retention.
+        out = await call(c, "set_deck_preset", decks=[THAI], preset="Moved", copy_from="🧠 Trivia")
+        assert out["tier_presets_given_its_params"] == [f"{THAI} · Tier 1", f"{THAI} · Tier 2"]
+        got = await call(c, "get_fsrs_settings", deck=f"{THAI}::Tier 2")
+        assert got["params"] == pytest.approx(other) and got["desired_retention"] == 0.8
+        # Weights changed elsewhere (Anki's deck options, the app) are found and handed to the tiers, once.
+        changed = [round(0.3 + i / 10, 4) for i in range(21)]
+
+        def change_in_anki(col):
+            conf = col.decks.config_dict_for_deck_id(col.decks.id_for_name(THAI))
+            conf["fsrsParams6"] = changed
+            col.decks.update_config(conf)
+
+        await cm.write(change_in_anki)
+        assert len(await cm.read(fsrs.stale_tier_presets)) == 2
+        assert await cm.write(fsrs.sync_tier_params) == [f"{THAI} · Tier 1", f"{THAI} · Tier 2"]
+        assert await cm.read(fsrs.stale_tier_presets) == []
+        got = await call(c, "get_fsrs_settings", deck=f"{THAI}::Tier 1")
+        assert got["params"] == pytest.approx(changed) and got["desired_retention"] == 0.9
+        # Moving a deck with no tiers reports none.
+        assert "tier_presets_given_its_params" not in await call(c, "set_deck_preset", decks=["🧠 Trivia"], preset="Moved")
+
+
 async def test_files_every_language_that_can_be_and_says_why_it_skipped_the_others(cm, desktop):
     esperar, inventadear, casa, hola = omni(desktop)
     # A note of another type in the deck is left where it is, not a reason to refuse the deck.

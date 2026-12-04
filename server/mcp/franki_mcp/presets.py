@@ -5,8 +5,10 @@ Each tier subdeck of a filed deck has a preset of its own, marked with `TIER_PRE
 keys it doesn't know in a preset and syncs them). The mark says which deck it belongs to by id, so
 two decks that share one preset (Default) still get tier presets of their own, and a renamed deck
 keeps its tiers. A tier preset copies the deck's preset when it's made and keeps its FSRS
-parameters in step with it afterwards (`fsrs.save_tier_params`); its limits, steps and retention
-are the user's to change.
+parameters in step with it afterwards: at once when they're saved here (`fsrs.save_tier_params`) or
+the deck moves to another preset (`set_deck_preset`), and within a day of a change made in Anki or
+the app (`fsrs.sync_tier_params`, run by the daily loop). Its limits, steps and retention are the
+user's to change.
 """
 
 from __future__ import annotations

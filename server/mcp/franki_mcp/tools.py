@@ -1324,7 +1324,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         retention. With no preset by that name, one is made as a copy of `copy_from`'s preset (a deck
         name: its FSRS parameters, retention, limits and steps). Only the decks named move, and their
         subdecks with include_subdecks; the preset they leave keeps its other decks. A frequency tier
-        subdeck keeps the preset its tiers use, and a filtered deck has none, so both are refused."""
+        subdeck keeps the preset its tiers use, and a filtered deck has none, so both are refused. A
+        deck filed into tiers takes them along: their presets get the new preset's FSRS parameters
+        (`tier_presets_given_its_params` names them), and keep their own retention and limits."""
 
         def run(col: Collection) -> dict[str, Any]:
             dids = [_deck_id(col, d) for d in decks]
@@ -1362,7 +1364,11 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 assert deck is not None
                 col.decks.set_config_id_for_deck_dict(deck, conf["id"])
                 moved.append({"deck": col.decks.name(did), "was_on": before["name"]})
-            return {"preset": preset, "created": created, "moved": moved}
+            out: dict[str, Any] = {"preset": preset, "created": created, "moved": moved}
+            # A deck filed into frequency tiers takes its tiers to the new preset's FSRS parameters.
+            if synced := fsrs.sync_tier_params(col):
+                out["tier_presets_given_its_params"] = synced
+            return out
 
         return await cm.write(run)
 

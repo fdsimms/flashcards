@@ -121,7 +121,9 @@ and never the server's files, so searches, note adds, scheduling and sync behave
 - **FSRS parameters are saved as Anki's deck options save them** (`fsrs.py`, `save_params`: `update_deck_configs`,
   which works every card's memory state out again and reschedules when asked), never with the legacy
   `update_config`, which writes the parameters alone and leaves the cards on states from the old ones; a deck's
-  frequency tiers take them the same way. The app's Optimize asks `POST /franki/fsrs` (the only route the app
+  frequency tiers take them the same way. Anki and the app schedule a tier's cards with the tier preset's own copy, so
+  every path that changes the deck's weights or moves it to another preset must reach the tiers: the MCP's own saves and
+  `set_deck_preset` do at once, and the daily loop's `sync_tier_params` catches a change made in Anki or the app. The app's Optimize asks `POST /franki/fsrs` (the only route the app
   calls), accepted with the app's sync key, the SHA-1 of `ANKI_USER:ANKI_PASSWORD`, so no other secret is kept.
 - **The monthly FSRS check never changes a preset** (`fsrs.py`, `auto_optimize`, looked for daily by `auto_optimize_loop`): a
   preset with Anki's suggested 1,000 reviews is optimized once a month, and weights that fit better (a lower log loss) wait
