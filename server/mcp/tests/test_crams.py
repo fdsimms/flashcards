@@ -8,7 +8,7 @@ import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
-from franki_mcp import crams
+from franki_mcp import crams, speaker
 from mcp.server.mcpserver.exceptions import ToolError
 
 pytestmark = pytest.mark.anyio
@@ -189,3 +189,15 @@ async def test_shows_what_was_brought_in_from_the_last_lesson(client, cm):
     await seed(cm, cram("next-lesson", lastLesson=last))
     assert (await call(client, "get_cram", cram="next-lesson"))["from_last_lesson"] == last
 
+
+
+async def test_a_cram_says_which_forms_the_learners_own_lines_take(client, cm):
+    await seed(cm, cram("polish", language="pl"), cram("thai", language="th"), cram("german", language="de"))
+    # Not chosen yet: Polish asks for no form that changes, Thai for a man's, as Franki does.
+    assert "no form that changes" in (await call(client, "get_cram", cram="polish"))["learner"]
+    assert "ครับ" in (await call(client, "get_cram", cram="thai"))["learner"]
+    await cm.write(lambda col: col.set_config(speaker.SPEAKER_KEY, "feminine"))
+    assert "feminine forms" in (await call(client, "get_cram", cram="polish"))["learner"]
+    assert "ค่ะ" in (await call(client, "get_cram", cram="thai"))["learner"]
+    # A language whose forms don't change with the speaker has nothing to say.
+    assert "learner" not in await call(client, "get_cram", cram="german")

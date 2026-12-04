@@ -9,6 +9,7 @@ import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
+from franki_mcp import speaker
 
 pytestmark = pytest.mark.anyio
 
@@ -152,3 +153,10 @@ async def test_cards_a_note_no_longer_makes_are_counted_then_deleted(client, des
     desktop.run("sync")
     cards = [c for c in desktop.run("dump")["dump"]["cards"] if c[1] in (one, two)]
     assert len(cards) == 2
+
+
+async def test_the_guide_says_whose_forms_a_learners_sentence_takes(client, cm):
+    assert "learner" not in await call(client, "note_guide", language="german")
+    await cm.write(lambda col: col.set_config(speaker.SPEAKER_KEY, "masculine"))
+    assert "masculine forms" in (await call(client, "note_guide", language="polski"))["learner"]
+    assert "ผม" in (await call(client, "note_guide", language="thai"))["learner"]
