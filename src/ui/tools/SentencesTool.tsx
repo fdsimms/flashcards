@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { TextInput, View, useColorScheme } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 import { failureText } from '../../core/failure';
 import { compareTyped } from '../../core/typedCompare';
 import { asksAnotherTry, checksBeforeShowing } from '../../reader/production';
 import type { Language, SentencePrompt, SentenceWait, WritingCheck } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { useKeyboardLanguage } from '../useKeyboardLanguage';
 import { markLine, roundLine, roundProgress, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
 import { splitAtMeaning } from '../../tools/sentenceWord';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, Tappable, Text } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, Loading, Tappable, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { WritingFirstTry, WritingResult } from '../reader/ReadWritingResult';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
@@ -61,7 +60,6 @@ export function SentencesTool({ tool, repo, readerApi }: ToolScreenProps) {
   const [language, setLanguage] = useToolLanguage(tool);
   const answer = useAnswer(repo, language);
   const name = LANGUAGES[language].name;
-  const keyboardLang = useKeyboardLanguage(LANGUAGES[language].speech);
   const [loaded, setLoaded] = useState<{ language: Language; sentences: SentencePrompt[]; wait: SentenceWait | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState<LineRound>(() => startRound([]));
@@ -247,7 +245,7 @@ export function SentencesTool({ tool, repo, readerApi }: ToolScreenProps) {
             <SpeakButton spoken={spoken} size="hero" />
             <ListeningNote spoken={spoken} language={name} />
             <TextInput
-              {...keyboardLang}
+              keyboardLanguage={LANGUAGES[language].speech}
               value={typed}
               onChangeText={setTyped}
               multiline

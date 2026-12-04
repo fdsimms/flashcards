@@ -303,7 +303,7 @@ export function lift(c: Colors, depth: 'low' | 'high' = 'low') {
 /**
  * Text sizes, after iOS's own text styles. Text still grows with the system text size, so a
  * box holding text never gets a fixed height: give it padding or a minHeight instead.
- * Their line boxes are too short for Thai, so text is kit's `Text`, which adds the room (`tests/noBareText.test.ts`).
+ * Their line boxes are too short for Thai, so text is kit's `Text` and a field kit's `TextInput`, which add the room (`tests/noBareText.test.ts`).
  */
 export const type = {
   largeTitle: { fontSize: 34, fontWeight: '700', letterSpacing: 0.4 },
