@@ -3,8 +3,7 @@ import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import type { DeckRow } from '../core/deckTree';
-import { backupReminderPlan, oldestAdded } from '../db/backup';
-import { noteAddedAt } from '../core/cram';
+import { backupReminderPlan } from '../db/backup';
 import type { AppRepo } from './AppContext';
 import { landInstantly } from '../core/linkLanding';
 import { launchSplash } from './launchSplash';
@@ -51,14 +50,13 @@ export function useBackupReminderOn(): boolean | undefined {
 // close together mustn't interleave their cancels and adds, or write from a time that's gone stale.
 let queue: Promise<void> = Promise.resolve();
 
-function reschedule(repo: AppRepo, on: boolean, hasCards: boolean, dayStartsAtHour: number): Promise<void> {
+function reschedule(repo: AppRepo, on: boolean, firstAddedAt: number | null, dayStartsAtHour: number): Promise<void> {
   queue = queue.then(async () => {
     const pending = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(pending
       .filter((n) => n.identifier.startsWith(ID_PREFIX))
       .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
     if (!on) return;
-    const firstAddedAt = hasCards ? oldestAdded((await repo.listNotes()).map(noteAddedAt)) : null;
     const plan = backupReminderPlan({ lastBackupAt: await repo.lastBackupAt(), firstAddedAt, now: new Date(), dayStartsAtHour });
     for (const [i, r] of plan.entries()) {
       await Notifications.scheduleNotificationAsync({
@@ -78,13 +76,15 @@ function reschedule(repo: AppRepo, on: boolean, hasCards: boolean, dayStartsAtHo
  * each time the deck list is recounted (the Backup screen asks for one after a backup), and opens
  * Backup when a reminder is tapped, including the tap that launched the app.
  */
-export function useBackupReminder(repo: AppRepo | undefined, decks: DeckRow[], dayStartsAtHour: number): void {
+export function useBackupReminder(repo: AppRepo | undefined, decks: DeckRow[], firstAddedAt: number | null | undefined, dayStartsAtHour: number): void {
   const on = useBackupReminderOn();
   const router = useRouter();
+  // `decks` is only the sign of a recount; `firstAddedAt` comes from the same recount (useDeckRows),
+  // since reading every note again here doubled the work of each one.
   useEffect(() => {
-    if (!repo || on === undefined) return;
-    reschedule(repo, on, decks.length > 0, dayStartsAtHour);
-  }, [repo, on, decks, dayStartsAtHour]);
+    if (!repo || on === undefined || firstAddedAt === undefined) return;
+    reschedule(repo, on, firstAddedAt, dayStartsAtHour);
+  }, [repo, on, decks, firstAddedAt, dayStartsAtHour]);
 
   const tap = Notifications.useLastNotificationResponse();
   const opened = useRef<string>(undefined);
