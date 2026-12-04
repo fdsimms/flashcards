@@ -1,5 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { ApiError, type Api, type TextStage, type GlossLanguage, type Language, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
 import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
@@ -101,6 +102,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   const [past, setPast] = useState<PastText[]>([]);
   // Offline the shelf is the texts kept on the phone (reader/offlineApi.ts), and what needs the server is left out.
   const problem = useConnectionProblem();
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const kept = useDownloads();
   const saving = useSaving().texts;
   const markOf = (id: number): SavedState | null => {
@@ -239,34 +241,39 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
 
   const language = shelf?.language ?? picked ?? knownLanguage;
   const name = language ? glossInfo(language).name : 'Read';
+  // Kept while what it shows is the same (src/core/steady.ts): the tab stays mounted under every pushed
+  // screen and re-renders on each change to the shared state, and a new toolbar rebuilds its native header.
+  const toolbar = steadyBuild(toolbarCache.current, {
+    language, name, languages: shelf?.languages ?? [], offline: !!problem, changeLanguage, onNew, onSettings,
+  }, (p) => (
+    <>
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Menu icon={p.language ? FLAG_IMAGES[p.language] : 'globe'} iconRenderingMode="original" accessibilityLabel={`Language: ${p.name}. Change the language`}>
+          {p.languages.map((l) => (
+            <Stack.Toolbar.MenuAction
+              key={l.code}
+              isOn={l.code === p.language}
+              subtitle={l.ready > 0 ? `${l.ready} ready` : undefined}
+              onPress={() => p.changeLanguage(l.code)}
+            >
+              {flaggedName(l.code)}
+            </Stack.Toolbar.MenuAction>
+          ))}
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
+      <Stack.Toolbar placement="right">
+        {/* Writing needs the server, so offline there's no +. */}
+        {p.offline ? null : <Stack.Toolbar.Button icon="plus" accessibilityLabel={`Add a ${p.name} text`} onPress={p.onNew} />}
+        <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Read & Listen settings" onPress={p.onSettings} />
+      </Stack.Toolbar>
+    </>
+  ));
 
   return (
     <Screen
       title={name}
       largeTitle={false}
-      toolbar={(
-        <>
-          <Stack.Toolbar placement="left">
-            <Stack.Toolbar.Menu icon={language ? FLAG_IMAGES[language] : 'globe'} iconRenderingMode="original" accessibilityLabel={`Language: ${name}. Change the language`}>
-              {(shelf?.languages ?? []).map((l) => (
-                <Stack.Toolbar.MenuAction
-                  key={l.code}
-                  isOn={l.code === language}
-                  subtitle={l.ready > 0 ? `${l.ready} ready` : undefined}
-                  onPress={() => changeLanguage(l.code)}
-                >
-                  {flaggedName(l.code)}
-                </Stack.Toolbar.MenuAction>
-              ))}
-            </Stack.Toolbar.Menu>
-          </Stack.Toolbar>
-          <Stack.Toolbar placement="right">
-            {/* Writing needs the server, so offline there's no +. */}
-            {problem ? null : <Stack.Toolbar.Button icon="plus" accessibilityLabel={`Add a ${name} text`} onPress={onNew} />}
-            <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Read & Listen settings" onPress={onSettings} />
-          </Stack.Toolbar>
-        </>
-      )}
+      toolbar={toolbar}
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
