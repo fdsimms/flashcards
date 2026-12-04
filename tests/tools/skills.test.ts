@@ -237,12 +237,12 @@ describe('skill cards in the collection', () => {
     }
   });
 
-  it('keeps the answer out of the question, and gives the counter card sound on both sides', () => {
+  it('keeps the answer out of the question, and gives the counter card sound on its back only', () => {
     const [kasa] = skillDrafts('ja', 'Japanese', ['classifiers']);
     expect(kasa.fields.Front).toMatch(/How do you say 3 \w+\?/);
     expect(kasa.fields.Front).not.toContain('Say three of them');
     expect(kasa.fields.Back).toContain('[anki:tts lang=ja_JP]');
-    expect(skillDrafts('ja', 'Japanese', ['classifiers']).every((d) => d.fields.Front.includes('[anki:tts lang=ja_JP]'))).toBe(true);
+    expect(skillDrafts('ja', 'Japanese', ['classifiers']).some((d) => d.fields.Front.includes('[anki:tts'))).toBe(false);
   });
 
   it('gives each language its own first field, so the same step in two languages is two notes', () => {
@@ -469,18 +469,19 @@ describe('dates and money drills', () => {
     expect(skillDrafts('th', 'Thai', ['cases'])).toEqual([]);
   });
 
-  it('reads every counter card aloud in its language, a Japanese one from its kana', () => {
+  it('reads every counter card aloud on its back only, in its language, a Japanese one from its kana', () => {
     for (const language of ['ja'] as const) {
       const cards = skillDrafts(language, language, ['classifiers']);
       expect(cards.length, language).toBeGreaterThan(0);
       for (const d of cards) {
-        expect(d.face!.frontSpeak, language).toBeTruthy();
+        expect(d.face!.frontSpeak, language).toBeUndefined();
+        expect(d.fields.Front, language).not.toContain('[anki:tts');
         expect(d.face!.backSpeak, language).toBeTruthy();
-        expect(d.fields.Front + d.fields.Back, language).toContain('[anki:tts lang=');
+        expect(d.fields.Back, language).toContain('[anki:tts lang=');
       }
     }
     const umbrella = skillDrafts('ja', 'Japanese', ['classifiers']).find((d) => d.fields.Front.includes('傘'))!;
-    expect(umbrella.face).toMatchObject({ frontSpeak: 'かさ', backSpeak: 'かさがさんぼん' });
+    expect(umbrella.face).toMatchObject({ backSpeak: 'かさがさんぼん' });
     expect(umbrella.fields.Back).toContain('[anki:tts lang=ja_JP]かさがさんぼん[/anki:tts]');
   });
 

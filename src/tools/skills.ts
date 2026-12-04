@@ -918,8 +918,8 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         // Every language with counters is read in its own voice. Japanese is read from its kana, since a voice can read a number with its counter wrongly in kanji.
         const locale = LANGUAGES[language].speech;
         const spoken = (p: { text: string; roman?: string }) => (counting.pickByReading && p.roman ? p.roman : p.text);
-        const cueSpoken = spoken(noun.cue);
         const saidSpoken = spoken(said);
+        // The front is silent: hearing the noun before counting it gives away how it is said, and the answer is what's recalled. The back reads the counted phrase.
         // The rule is a sentence about this counter ("คน (khon) counts people.") and then the one about word order every noun shares: the
         // first is the panel, in bold at the counter it opens with, and the second is a quiet line under it.
         const [what, ...order] = rule ? rule.split(/(?<=\.) /) : [];
@@ -927,12 +927,11 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const ruleHtml = whatHtml ? `<div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:${NEUTRAL_TINT};text-align:left">${whatHtml}${order.length ? quiet(esc(order.join(' ')), 'margin-top:4px;font-size:.75em;') : ''}</div>` : '';
         drafts.push({
           fields: {
-            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${speechTag(cueSpoken, locale)}${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', countAsk(noun.meaning))}</div>`,
+            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', countAsk(noun.meaning))}</div>`,
             Back: `<div style="font-size:1.5em;font-weight:700">${esc(said.text)}</div>${speechTag(saidSpoken, locale)}${said.roman ? quiet(esc(said.roman), 'font-size:1em;') : ''}${ruleHtml}`,
           },
           face: {
             front: [groupChip(cls.title), { text: noun.cue.text, emphasis: true }, ...(noun.cue.roman ? [{ role: 'transliteration' as const, text: noun.cue.roman, tones: speaks }] : []), { role: 'chips', text: noun.meaning, chips: [noun.meaning] }, ask(countAsk(noun.meaning))],
-            frontSpeak: cueSpoken,
             back: [{ text: said.text, emphasis: true }, ...(said.roman ? [{ role: 'transliteration' as const, text: said.roman, tones: speaks }] : []), ...(what ? [{ role: 'note' as const, text: [what, ...order].join(' ') }] : [])],
             backSpeak: saidSpoken,
           },
