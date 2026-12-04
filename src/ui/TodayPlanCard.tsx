@@ -5,7 +5,7 @@ import type { PlanItem } from '../tools/plan';
 import { haptic } from './haptics';
 import { Button, Card, Divider, ErrorNote, Help, Icon, Tappable, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
-import type { useTodayPlan } from './useTodayPlan';
+import { useTodayPlan } from './useTodayPlan';
 
 type Plan = ReturnType<typeof useTodayPlan>;
 
@@ -87,8 +87,11 @@ export function TodayPlanCard({ plan }: { plan: Plan }) {
 /**
  * The end of a review: the plan's next item not done yet, past reviews and new words, with a button
  * that opens it, as its row on Today does. Nothing when the plan is off or everything in it is done.
+ * It works out the plan itself, so only once it's shown: the plan reads every note and card, and in
+ * the review route it held up opening a deck and redrew the whole review screen as each read landed.
  */
-export function PlanNextCard({ plan }: { plan: Plan }) {
+export function PlanNextCard() {
+  const plan = useTodayPlan();
   const c = useTheme();
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
