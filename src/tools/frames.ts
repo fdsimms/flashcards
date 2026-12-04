@@ -389,6 +389,12 @@ export function setSpeakerForms(next: Speaker | null): void {
   sayPatterns();
 }
 
+/**
+ * A frame's pattern as given, for any speaker (`speakers` not applied): what an Anki card's back lists, which mustn't
+ * change with the choice, since the MCP writes the same backs from the catalog (server/mcp/franki_mcp/skills.py).
+ */
+export const givenPattern = (language: Language, frameId: string): FramePattern | undefined => givenPatterns[language]?.[frameId];
+
 /** The choice `setSpeakerForms` was last given: null until the learner makes one. */
 export const speakerForms = (): Speaker | null => speaker;
 
