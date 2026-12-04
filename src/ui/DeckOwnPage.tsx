@@ -99,7 +99,7 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
       {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Help>{`These are ${deck}'s own and win over the preset's. The other decks on "${preset.presetName}" keep theirs.`}</Help>
-          <Section title="This deck" footer={<Help>Leave a field empty to use the preset's.</Help>}>
+          <Section title={deck} footer={<Help>Leave a field empty to use the preset's.</Help>}>
             <Card>
               {field('newLimit', 'New cards per day', newByGoal
                 ? { editable: false, hint: 'Set by your daily goal. Turn the goal off in Deck options to set it yourself.' }
