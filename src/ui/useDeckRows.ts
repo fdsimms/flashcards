@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { studyDayStart } from '../core/day';
 import { listedDecks } from '../core/deckNames';
@@ -14,7 +14,7 @@ import { ankiToday } from '../core/order';
 import type { AppRepo } from './AppContext';
 import { loadHeld } from './lookalikeHold';
 import { loadQuiet } from './quietPrefs';
-import { loadCrams } from './useCrams';
+import { loadCrams, type CollectionRead } from './useCrams';
 import type { CollapsedDecks } from './useCollapsedDecks';
 import { useDeckSnapshot } from './useDeckSnapshot';
 import type { useLoadProblem } from './useLoadProblem';
@@ -32,6 +32,10 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
   const [ankiUnsent, setAnkiUnsent] = useState(0);
   // When the first word was added (`oldestAdded`), null with no cards; undefined until the first load.
   const [firstAddedAt, setFirstAddedAt] = useState<number | null>();
+  // The latest recount's read of every note and card, handed once to the cram cap (`takeRead`) so it
+  // needn't read them again, then let go rather than held between recounts.
+  const lastRead = useRef<CollectionRead>(undefined);
+  const takeRead = useCallback(() => { const read = lastRead.current; lastRead.current = undefined; return read; }, []);
   const snapshot = useDeckSnapshot(repo, setDecks, collapse);
   // The collection's "Next day starts at", for counting marked words added per study day.
   const [dayStartsAtHour, setDayStartsAtHour] = useState(DAY_STARTS_AT_HOUR);
@@ -61,6 +65,7 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
     // A running cram's new words are counted as the review screen offers them (`cramNewCards`).
     const cramNew = cramNewCards({ crams: await loadCrams(repo), notes, cards, introducedToday: introducedTodayCards({ cards, reviews, revlog, now, dayStartsAtHour: collection.dayStartsAtHour }), now, dayStartsAtHour: collection.dayStartsAtHour });
     const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), collection, now, held, quiet, vacation, boostFor: boostFor({ notes, settings, now }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
+    lastRead.current = { notes, cards };
     setDecks(rows);
     snapshot.save(rows, now, collection.dayStartsAtHour);
     const firstAdded = cards.length ? oldestAdded(notes.map(noteAddedAt)) : null;
@@ -70,5 +75,5 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
     collapse.load();
   }), [repo, collapse.load, snapshot.save, load.guard]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh };
+  return { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh, takeRead };
 }

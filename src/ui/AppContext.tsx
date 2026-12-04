@@ -92,7 +92,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const repo = opened.repo;
   const collapse = useCollapsedDecks(repo);
   const load = useLoadProblem();
-  const { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh } = useDeckRows(repo, collapse, load);
+  const { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh, takeRead } = useDeckRows(repo, collapse, load);
   useSilentSwitchAudio();
   useOwedAnswers(repo);
   const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, refresh);
@@ -106,7 +106,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useAutoBackup(repo ?? undefined, decks, dayStartsAtHour);
   useVacationRefresh(refresh);
   useQuietRefresh(refresh);
-  useCramCap(repo, decks);
+  useCramCap(repo, decks, takeRead);
   useDailyGoals(repo, decks, refresh);
   useTimeBudget(repo, decks, refresh);
   useUserFrames(repo, decks);
