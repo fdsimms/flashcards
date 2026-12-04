@@ -65,8 +65,6 @@ import { Side } from './CardSide';
 import { CardStateChips } from './CardStateChips';
 import { cueLanguageFor } from '../core/languageCue';
 import { LanguageCue } from './LanguageCue';
-import { MemoryStrength } from './MemoryStrength';
-import { fragilePercent } from '../core/memoryStrength';
 import { stateChip } from '../core/stateChip';
 import { isLiveLeech } from '../core/leechRecovery';
 import { useCardGlosses, type CardGlossing } from './useCardGlosses';
@@ -643,8 +641,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   // The card's own deck decides its FSRS settings, not the deck being studied.
   // A drill card's maximum interval is a week (`answerParams`), whatever its preset says, unless it is one thing to know (`drillCapped`).
   const cardParams = note && current ? answerParams(paramsForDeck(cardHomeDeck(current, note.deck), allParams), note, !drillCapped(note.tags)) : undefined;
-  // A shaky review card says so on its answer (display only: nothing here reads into the rating or the queue).
-  const fragile = revealed && current ? fragilePercent(current, new Date(), cardParams?.weights ?? []) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
   const [typed, setTyped] = useState('');
@@ -2101,7 +2097,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
                 <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
                 <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
-                {fragile !== undefined ? <MemoryStrength percent={fragile} /> : null}
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>

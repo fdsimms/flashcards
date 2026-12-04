@@ -26,13 +26,14 @@ export function maskWord(text: string, word: string): string {
 
 /**
  * Whether two words share enough of their start to hand over the answer: a common beginning of at
- * least four letters that is at least half of the shorter word (заболеть and заболевать share
- * заболе, six of eight letters; esperar and aguardar share nothing).
+ * least four letters that is at least two fifths of the shorter word (заболеть and заболевать share
+ * заболе, six of eight letters; удивиться and удивляться share only удив, four of nine, which is
+ * still the same verb in its other aspect; esperar and aguardar share nothing).
  */
 export function sharesStem(a: string, b: string): boolean {
   const x = [...a.normalize('NFC').toLocaleLowerCase()];
   const y = [...b.normalize('NFC').toLocaleLowerCase()];
   let n = 0;
   while (n < x.length && n < y.length && x[n] === y[n]) n++;
-  return n >= Math.min(4, Math.min(x.length, y.length)) && n * 2 >= Math.min(x.length, y.length);
+  return n >= Math.min(4, Math.min(x.length, y.length)) && n * 5 >= Math.min(x.length, y.length) * 2;
 }
