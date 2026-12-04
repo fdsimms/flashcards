@@ -103,6 +103,56 @@ export function showsThai(node: unknown, opens: (type: unknown) => boolean): boo
   return false;
 }
 
+/** Whether `language` (a speech tag, th-TH, or a bare th) is Thai. */
+export const isThaiLanguage = (language: string | null | undefined): boolean => language?.split(/[-_]/)[0]?.toLowerCase() === 'th';
+
+/**
+ * Whether a text field needs Thai's room. A field for Thai (`language`, the keyboard it asks for)
+ * always does, so the room is there before the first letter and the box doesn't grow as the learner
+ * starts typing. Any other field does when its text has Thai, or its placeholder while it's empty.
+ */
+export function inputShowsThai({ language, value, defaultValue, placeholder }: { language?: string | null; value?: string; defaultValue?: string; placeholder?: string }): boolean {
+  if (isThaiLanguage(language)) return true;
+  return hasThai((value ?? defaultValue) || (placeholder ?? ''));
+}
+
+/** The parts of a flattened text field style `thaiInputRoomOver` reads. */
+export interface ThaiInputStyle extends ThaiRoomStyle {
+  minHeight?: unknown;
+}
+
+/**
+ * What kit's `TextInput` lays over its flattened style when it needs Thai's room, never making
+ * smaller what the style already set. A `multiline` field (a UITextView) takes `thaiRoomOver`'s line
+ * height and padding, as a `Text` does.
+ *
+ * A single-line field (a UITextField) takes neither. React Native's iOS TextInput sets a line height
+ * as the paragraph's minimum and maximum line height with no baseline offset (RCTAttributedTextUtils.mm;
+ * TextInput never calls `RCTApplyBaselineOffset`, which centres a `Text`'s lines), so in a
+ * UITextField the extra height lands above the glyphs and the typed text, placeholder and caret
+ * sit off centre. The fix for the old architecture (facebook/react-native#37465, #38359) went with
+ * it, and the new architecture's (commit acf8672, "center TextInput text, placeholder, and caret
+ * when lineHeight > fontSize") isn't in 0.88.1, the version here. Padding is
+ * no better: it insets the editing rect the text is laid out in, so where the style's `minHeight`
+ * already sets the box's height, more padding leaves the glyphs less room, not more. A taller
+ * `minHeight` grows the box itself, and UITextField centres its line in it: the room is split
+ * evenly, so the line gets twice the larger side's room, on top of the style's own padding. Null
+ * where it can't be worked out (no `fontSize`, a padding or `minHeight` in percent).
+ */
+export function thaiInputRoomOver(flat: ThaiInputStyle, multiline: boolean): { lineHeight: number; paddingTop?: number; paddingBottom?: number } | { minHeight: number } | null {
+  if (multiline) return thaiRoomOver(flat);
+  if (typeof flat.fontSize !== 'number') return null;
+  const points = (v: unknown): number | undefined => (v === undefined || v === null ? 0 : typeof v === 'number' ? v : undefined);
+  const top = points(flat.paddingTop ?? flat.paddingVertical ?? flat.padding);
+  const bottom = points(flat.paddingBottom ?? flat.paddingVertical ?? flat.padding);
+  const min = points(flat.minHeight);
+  if (top === undefined || bottom === undefined || min === undefined) return null;
+  const room = thaiVerticalRoom(flat.fontSize);
+  // The font's own line box when the style sets none (iOS's system font is about 1.2 times its size).
+  const line = Math.max(flat.lineHeight ?? 0, Math.ceil(flat.fontSize * 1.2));
+  return { minHeight: Math.max(min, top + bottom + line + 2 * Math.max(room.paddingTop, room.paddingBottom)) };
+}
+
 /** A stored setting read back; anything unrecognized is the default. */
 export function parseThaiTextSize(raw: string | null | undefined): ThaiTextSize {
   return THAI_TEXT_CHOICES.some((c) => c.value === raw) ? (raw as ThaiTextSize) : DEFAULT_THAI_TEXT_SIZE;

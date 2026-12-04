@@ -1,8 +1,8 @@
 /**
- * Screens draw text with kit's `Text` (`src/ui/kit.tsx`), never react-native's. Most `type.*` sizes
- * set no line height or iOS's own, which clips Thai's tone marks, lower vowels and ฎ/ฏ tails, and
- * kit's `Text` gives Thai the taller line it needs wherever a deck word turns up. Fixed one screen at
- * a time, it kept coming back on the next screen.
+ * Screens draw text with kit's `Text` and `TextInput` (`src/ui/kit.tsx`), never react-native's. Most
+ * `type.*` sizes set no line height or iOS's own, which clips Thai's tone marks, lower vowels and ฎ/ฏ
+ * tails, and kit's give Thai the room it needs wherever a deck word turns up or is typed. Fixed one
+ * screen at a time, it kept coming back on the next screen.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -13,6 +13,8 @@ const UI = join(ROOT, 'src', 'ui');
 const APP = join(ROOT, 'src', 'app');
 // `Text` among a value import's names from react-native (`Text as Label` too; `TextInput` and `type TextStyle` aren't it).
 const BARE_TEXT = /import\s*\{[^}]*(?<![\w.]|type\s)Text(?![\w])[^}]*\}\s*from\s*'react-native'/;
+// The same for `TextInput` (`type TextInputInstance` and `type TextInputProps` aren't it).
+const BARE_INPUT = /import\s*\{[^}]*(?<![\w.]|type\s)TextInput(?![\w])[^}]*\}\s*from\s*'react-native'/;
 // Comments may quote such an import (AppFont.tsx explains its patch with one).
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
@@ -32,10 +34,19 @@ describe('text in screens', () => {
     expect(BARE_TEXT.test("import { TextInput, View, type TextStyle } from 'react-native';")).toBe(false);
     expect(BARE_TEXT.test("import { type Text } from 'react-native';")).toBe(false);
     expect(BARE_TEXT.test("import { Button, Text } from './kit';")).toBe(false);
+    expect(BARE_INPUT.test("import { ScrollView, TextInput, View } from 'react-native';")).toBe(true);
+    expect(BARE_INPUT.test("import {\n  TextInput as Input,\n} from 'react-native';")).toBe(true);
+    expect(BARE_INPUT.test("import { View, type TextInputInstance, type TextInputProps } from 'react-native';")).toBe(false);
+    expect(BARE_INPUT.test("import { Text, TextInput } from './kit';")).toBe(false);
   });
 
   it("imports Text from kit, not react-native, so Thai isn't clipped", () => {
     const hits = files.map(rel).filter((f) => f !== 'src/ui/kit.tsx' && BARE_TEXT.test(code(readFileSync(join(ROOT, f), 'utf8'))));
     expect(hits, "Import Text from src/ui/kit.tsx instead: it gives Thai the taller line a type.* style doesn't, so tone marks and lower vowels aren't clipped").toEqual([]);
+  });
+
+  it("imports TextInput from kit, not react-native, so typed Thai isn't clipped", () => {
+    const hits = files.map(rel).filter((f) => f !== 'src/ui/kit.tsx' && BARE_INPUT.test(code(readFileSync(join(ROOT, f), 'utf8'))));
+    expect(hits, "Import TextInput from src/ui/kit.tsx instead: it gives typed Thai the room a type.* style doesn't, and takes keyboardLanguage for the field's keyboard").toEqual([]);
   });
 });

@@ -20,14 +20,16 @@ const CHECK_PATH = '/read-vocab-check';
  */
 export function useVocabReady() {
   const router = useRouter();
-  const pathname = usePathname();
   const { reader } = useApp();
   const language = reader.settings?.language;
+  // No `usePathname` here: Today calls this, and the pathname would re-render Today (and rebuild its
+  // header) on every push anywhere in the app. Nothing is waited on while the check is open: its
+  // screen clears the watch as it opens and starts it only as it's left (ReadVocabCheck).
   const watch = useSyncExternalStore(vocabWatch.subscribe, vocabWatch.get);
   // The check opens on the language being read, so a banner for another one would open the wrong
   // questions: drop it. Reaching the check again from that language's settings shows its state.
   const stale = !!watch && watch.state !== 'waiting' && watch.language !== language;
-  if (!watch || watch.state === 'waiting' || stale || pathname === CHECK_PATH) return { watch, stale, banner: null };
+  if (!watch || watch.state === 'waiting' || stale) return { watch, stale, banner: null };
   const name = LANGUAGES[watch.language].name;
   const ready = watch.state === 'ready';
   return {
@@ -96,7 +98,7 @@ export function VocabReadyBanner() {
 
   // Today shows it in its own stack, beside the sync problem, so it never covers either.
   // On Today the banner sits in the screen's own stack instead of floating.
-  if (!banner || pathname === TODAY_PATH) return null;
+  if (!banner || pathname === TODAY_PATH || pathname === CHECK_PATH) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + space.s, left: space.l, right: space.l }}>
       <VocabReadyCard banner={banner} />

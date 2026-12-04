@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, TextInput, View, useColorScheme } from 'react-native';
+import { Alert, View, useColorScheme } from 'react-native';
 import { withMnemonic } from '../core/leechHint';
 import { failureText } from '../core/failure';
 import type { Note } from '../core/types';
 import { saveNote, type NoteStore } from '../anki/noteService';
 import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
-import { Icon, Tappable, Text } from './kit';
+import { Icon, Tappable, Text, TextInput } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 

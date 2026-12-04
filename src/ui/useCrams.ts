@@ -40,12 +40,14 @@ export async function reloadCrams(repo: NoteStore): Promise<Cram[]> {
   const fresh = await repo.listCrams();
   // A save or delete while it read is newer than what it read: keep that.
   if (started !== changes) return crams;
-  // Read again at every deck-list count: the same crams keep the same array, or every screen holding
-  // them works again for nothing (Review builds its whole queue again, the report reads every card).
-  if (isLoaded && JSON.stringify(fresh) === JSON.stringify(crams)) return crams;
-  crams = fresh;
+  const wasLoaded = isLoaded;
   isLoaded = true;
   loaded = Promise.resolve();
+  // Every recount reads them again, and nearly always finds them as they were: kept as the same array
+  // and nobody told, since a new one re-renders each screen listening and re-runs what depends on it
+  // (useCramsReport reads every note and card again).
+  if (wasLoaded && JSON.stringify(fresh) === JSON.stringify(crams)) return crams;
+  crams = fresh;
   notify();
   return crams;
 }
@@ -198,21 +200,29 @@ export async function deleteCram(repo: NoteStore, cram: Cram, notes: Note[]): Pr
  * Date (memory state kept; a Manual entry in the review log, as Anki writes). Waits for Review's
  * answers to be written first, so it reads each card as answered. Returns how many cards it moved.
  */
-export function capCramCards(repo: NoteStore): Promise<number> {
+export function capCramCards(repo: NoteStore, seen?: CollectionRead): Promise<number> {
   // One pass at a time: each reads the cards after the one before has moved them, so a card isn't
   // given Set Due Date twice (a second Manual row in Anki's review log).
-  const run = capping.then(() => capOnce(repo), () => capOnce(repo));
+  const run = capping.then(() => capOnce(repo, seen), () => capOnce(repo, seen));
   capping = run.then(() => undefined, () => undefined);
   return run;
 }
 
 let capping: Promise<void> = Promise.resolve();
 
-async function capOnce(repo: NoteStore): Promise<number> {
+/** The notes and cards a deck list recount read, after Review's answers were written (useDeckRows). */
+export interface CollectionRead { notes: Note[]; cards: Card[] }
+
+async function capOnce(repo: NoteStore, seen?: CollectionRead): Promise<number> {
   const all = await loadCrams(repo);
   const now = new Date();
   const { dayStartsAtHour } = await repo.collectionSettings();
   if (!all.some((c) => isRunning(c, now, dayStartsAtHour))) return 0;
+  // A recount's own read nearly always finds nothing to move, and then the whole collection needn't be
+  // read again for every recount while a cram runs. Skipping on it is safe: Review caps each answer as
+  // it's given, and anything else that changes cards recounts again. Whatever it does find is planned
+  // again below from a fresh read, never moved from this copy.
+  if (seen && !cardsToCap(all, seen.notes, seen.cards, now, dayStartsAtHour).size) return 0;
   // The cards are read again for each group, after any answer still being written: an answer given
   // while an earlier group was being moved (each waits its turn for the collection) may have lapsed
   // a card, and Set Due Date from the copy read before would make it a review due on the cram's day.
@@ -236,12 +246,14 @@ async function capOnce(repo: NoteStore): Promise<number> {
  * in one line. A failure is left for the cram's page to show, which runs the cap itself when opened;
  * an auto-finish that fails is tried again at the next count.
  */
-export function useCramCap(repo: NoteStore | null, decks: DeckRow[]): void {
+export function useCramCap(repo: NoteStore | null, decks: DeckRow[], takeRead: () => CollectionRead | undefined): void {
   useEffect(() => {
     if (!repo) return;
+    // What the recount that made these rows read, so the cap needn't read it all again (`capOnce`).
+    const seen = takeRead();
     reloadCrams(repo)
       .then(() => autoFinishCrams(repo).catch(() => 0))
-      .then(() => capCramCards(repo))
+      .then(() => capCramCards(repo, seen))
       .catch(() => undefined);
-  }, [repo, decks]);
+  }, [repo, decks]); // eslint-disable-line react-hooks/exhaustive-deps -- takeRead is stable
 }

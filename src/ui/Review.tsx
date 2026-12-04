@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, TextInput, useColorScheme, View, type ViewInstance } from 'react-native';
+import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, useColorScheme, View, type ViewInstance } from 'react-native';
 import { flagLabel, flagName, flagNames, noteCards, type CardState } from '../core/cardState';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import { repositionProblem } from '../core/browseActions';
@@ -136,7 +136,6 @@ import { ListeningNote, SpeakButton } from './SpeakButton';
 import { spokenAnswerNote } from '../core/speaking';
 import { answerKeyboard } from '../core/keyboardLanguage';
 import { stripExpected } from '../core/typeAnswer';
-import { useKeyboardLanguage } from './useKeyboardLanguage';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { languageName } from '../core/voices';
 import { TypedDiff } from './TypedDiff';
@@ -151,7 +150,7 @@ import { NounParts } from './NounParts';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
-import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable, Text } from './kit';
+import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable, Text, TextInput } from './kit';
 import { Pop, Reveal } from './motion';
 import { LastAnswerLine, buttonHaptic, useLastAnswer } from './ChangeRating';
 import { HoldStrip, useHoldOffer } from './HoldUndo';
@@ -831,7 +830,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const typeInExpected = page?.typeAnswer?.expected;
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
-  const typedKeyboard = useKeyboardLanguage(typedTag);
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
   const spoken = useSpokenAnswer(rendered?.speechLang, {
@@ -1674,7 +1672,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       {page?.typeAnswer || (typing && typeItWord) ? (
         <TextInput
           key={current.id}
-          {...typedKeyboard}
+          keyboardLanguage={typedTag}
           value={typed}
           onChangeText={(t) => { setTyped(t); setSpokenIn(false); }}
           onSubmitEditing={reveal}

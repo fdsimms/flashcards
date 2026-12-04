@@ -7,6 +7,7 @@ import { EmptyDeckCard } from './EmptyDeckCard';
 import { groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
 import { DeckRowLink } from './DeckRowView';
 import { useStableCallback } from './useStableCallback';
+import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Group, Icon, Loading, Screen, Text } from './kit';
 import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
 import type { StudiedToday } from './useTodaySummary';
@@ -149,6 +150,7 @@ export function Today(props: {
   // The deck whose row is slid open on its Options action; one at a time.
   const [openDeck, setOpenDeck] = useState<string | null>(null);
   const syncTap = useSyncTap(props.sync, props.extra?.refresh);
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   // Stable, so a tap on one row redraws that row and not the whole list (DeckRowLink is memoized).
   const onOpenChange = useStableCallback((deck: string, open: boolean) => setOpenDeck(open ? deck : null));
   const onOptions = useStableCallback((deck: string) => props.onOptions(deck));
@@ -165,19 +167,25 @@ export function Today(props: {
   const ownDecks = props.decks.filter((r) => !props.filteredDecks?.has(r.deck));
   const firstEmpty = !props.extra && ownDecks.length && ownDecks.every((r) => r.cards === 0) ? ownDecks[0].deck : undefined;
   const ready = props.ready !== false;
+  // Kept while what it shows is the same (src/core/steady.ts): Today stays mounted under every pushed
+  // screen and re-renders on each change to the shared state, and a new toolbar rebuilds its native header.
+  const toolbar = steadyBuild(toolbarCache.current, {
+    sync: props.sync ? { busy: syncTap.busy, tap: syncTap.tap } : undefined,
+    accent: c.accent, onLookUp: props.onLookUp, onSettings: props.onSettings,
+  }, (p) => (
+    <Stack.Toolbar placement="right">
+      {p.sync ? (
+        <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={p.sync.busy} tintColor={p.sync.busy ? p.accent : undefined} accessibilityLabel={p.sync.busy ? 'Syncing' : 'Sync now'} onPress={p.sync.tap} />
+      ) : null}
+      <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Look up a word" onPress={p.onLookUp} />
+      <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Today settings" onPress={p.onSettings} />
+    </Stack.Toolbar>
+  ));
   return (
     <Screen
       title="Today"
       leadingTitle
-      toolbar={
-        <Stack.Toolbar placement="right">
-          {props.sync ? (
-            <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={syncTap.busy} tintColor={syncTap.busy ? c.accent : undefined} accessibilityLabel={syncTap.busy ? 'Syncing' : 'Sync now'} onPress={syncTap.tap} />
-          ) : null}
-          <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Look up a word" onPress={props.onLookUp} />
-          <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Today settings" onPress={props.onSettings} />
-        </Stack.Toolbar>
-      }
+      toolbar={toolbar}
     >
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1 }}>
       {!ready ? <TodaySkeleton /> : (

@@ -2,7 +2,7 @@ import { Stack, useNavigation, useRouter } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput, useColorScheme, View,
+  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, View,
   type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useConnectionProblem } from './connection';
 import { splitFailure } from '../core/failure';
-import { showsThai, thaiRoomOver } from '../core/script';
+import { inputShowsThai, showsThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
 import { showsHomeButton } from './homeButton';
 import { useKeyboardLanguage } from './useKeyboardLanguage';
@@ -54,6 +54,36 @@ export function Text(props: React.ComponentProps<typeof RNText>) {
     </InText.Provider>
   );
 }
+
+/**
+ * react-native's `TextInput`, with the same props and `ref`, which every screen uses instead
+ * (`tests/noBareText.test.ts`). It gives Thai the room kit's `Text` does, adapted to a field
+ * (`thaiInputRoomOver`): a multiline field takes the taller line and padding, a single-line one a
+ * taller `minHeight`, since iOS puts a single-line field's text off centre under a line height.
+ *
+ * `keyboardLanguage` is the language the field is typed in (a speech tag, th-TH): it opens on that
+ * language's keyboard when the person has it (useKeyboardLanguage), and a Thai field has its room from
+ * the start, so the box doesn't grow at the first letter typed. A field with no language takes the
+ * room once its text (or its placeholder, while empty) has Thai, and keeps it while it's on screen, so
+ * clearing the text doesn't shrink the box only for it to grow again.
+ */
+export function TextInput({ ref, keyboardLanguage, onFocus, onBlur, ...props }: TextInputProps & { keyboardLanguage?: string | null; ref?: React.Ref<TextInputInstance> }) {
+  const keyboard = useKeyboardLanguage(keyboardLanguage);
+  const thaiSeen = useRef(false);
+  if (inputShowsThai({ language: keyboardLanguage, value: props.value, defaultValue: props.defaultValue, placeholder: props.placeholder })) thaiSeen.current = true;
+  const room = thaiSeen.current ? thaiInputRoomOver(StyleSheet.flatten(props.style) ?? {}, !!props.multiline) : null;
+  return (
+    <RNTextInput
+      ref={ref}
+      {...props}
+      onFocus={keyboardLanguage ? (e) => { keyboard.onFocus(); onFocus?.(e); } : onFocus}
+      onBlur={keyboardLanguage ? (e) => { keyboard.onBlur(); onBlur?.(e); } : onBlur}
+      style={room ? [props.style, room] : props.style}
+    />
+  );
+}
+/** react-native's, for code that asks which field has focus (`useKeyboardScroll`). */
+TextInput.State = RNTextInput.State;
 
 /**
  * An SF Symbol, the icon set iOS itself uses. Decorative: whatever holds it carries the label.
@@ -953,12 +983,12 @@ export function MessageList({ lines }: { lines: string[] }) {
  * A labelled text field, for a form on a Card. The label is also what VoiceOver reads for it. The
  * field outlines in the accent while it's being typed in. `ref` reaches the TextInput (React 19
  * passes it as a prop). `keyboardLanguage` is the language the answer is typed in (a speech tag, ru-RU):
- * the field opens on that language's keyboard when the person has it (useKeyboardLanguage).
+ * the field opens on that language's keyboard when the person has it, and a Thai one has Thai's room
+ * from the start (kit's `TextInput`).
  * `code` sets it in the system's monospaced face, for a card template or styling.
  */
 export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
-  const keyboard = useKeyboardLanguage(keyboardLanguage);
   const noKeyboard = useMissingKeyboard(keyboardLanguage);
   const dark = useColorScheme() === 'dark';
   const [focused, setFocused] = React.useState(false);
@@ -972,8 +1002,9 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
         selectionColor={c.accent}
         keyboardAppearance={dark ? 'dark' : 'light'}
         {...input}
-        onFocus={(e) => { setFocused(true); keyboard.onFocus(); onFocus?.(e); }}
-        onBlur={(e) => { setFocused(false); keyboard.onBlur(); onBlur?.(e); }}
+        keyboardLanguage={keyboardLanguage}
+        onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); onBlur?.(e); }}
         style={{
           ...type.body, color: c.text, backgroundColor: c.fill, ...smooth,
           borderColor: error ? c.danger : focused ? c.accent : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
