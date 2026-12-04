@@ -198,6 +198,15 @@ async def test_stats_and_fsrs(client):
     assert out["decks_affected"] and "tier_presets_changed" in out
     assert (await call(client, "get_fsrs_settings", deck=THAI))["new_card_gather_order"] == "Deck"
     assert "Ascending position" in await call_error(client, "set_fsrs_settings", deck=THAI, new_card_gather_order="shuffled")
+    # Burying siblings: off in a new preset, and each switch changes on its own.
+    bury = ("bury_new_siblings", "bury_review_siblings", "bury_interday_learning_siblings")
+    assert [fsrs[k] for k in bury] == [False, False, False]
+    await call(client, "set_fsrs_settings", deck=THAI, bury_new_siblings=True, bury_review_siblings=True)
+    fsrs = await call(client, "get_fsrs_settings", deck=THAI)
+    assert [fsrs[k] for k in bury] == [True, True, False]
+    await call(client, "set_fsrs_settings", deck=THAI, bury_review_siblings=False, bury_interday_learning_siblings=True)
+    fsrs = await call(client, "get_fsrs_settings", deck=THAI)
+    assert [fsrs[k] for k in bury] == [True, False, True] and fsrs["new_per_day"] == 7
     # 19 numbers take effect even over 21 already there, which Anki would otherwise schedule with.
     p6 = [round(0.1 + i / 10, 4) for i in range(21)]
     await call(client, "set_fsrs_settings", deck=THAI, params=p6)
