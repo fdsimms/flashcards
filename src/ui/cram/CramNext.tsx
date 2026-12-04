@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Text } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramStepText, lessonPhrases, practiceOrder, preparedLines, talkScene, type Cram, type CramClock, type CramStep } from '../../core/cram';
 import { studyDayKey } from '../../core/day';
@@ -9,7 +8,7 @@ import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { rehearsalParams } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Button, Group, Help } from '../kit';
+import { Button, Group, Help, Text } from '../kit';
 import { type, useTheme } from '../theme';
 import { DECKS_PATH } from '../tabPaths';
 import { cramsNow, saveCram, useCramClock } from '../useCrams';

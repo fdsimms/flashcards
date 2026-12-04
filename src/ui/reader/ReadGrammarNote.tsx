@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { noteWithExample } from '../../core/grammar';
 import { ApiError, type Api, type GrammarChoice, type TextGrammar } from '../../reader/api';
-import { ErrorNote, HeaderAction } from '../kit';
+import { ErrorNote, HeaderAction, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**

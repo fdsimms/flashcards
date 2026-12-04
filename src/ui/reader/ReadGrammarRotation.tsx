@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, GrammarRotation } from '../../reader/api';
 import { rotationCopy, undoneLine } from '../../reader/rotation';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
-import { CloseButton, ErrorNote, HeaderAction, Help } from '../kit';
+import { CloseButton, ErrorNote, HeaderAction, Help, Text } from '../kit';
 import { Reveal } from '../motion';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { useGrammarRotations } from './useGrammarRotation';

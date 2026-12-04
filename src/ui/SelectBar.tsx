@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { selectedText } from '../core/selection';
-import { Button, TextButton } from './kit';
+import { Button, Text, TextButton } from './kit';
 import { space, type, useTheme } from './theme';
 
 /**

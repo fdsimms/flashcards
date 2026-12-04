@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import { columnInsets } from '../../core/wide';
@@ -7,7 +7,7 @@ import type { Api, GlossLanguage, PhraseExplanation as Explained } from '../../r
 import type { Pronunciation } from '../../reader/mining';
 import type { Heard } from '../../reader/heardLine';
 import { popupSpace, roomIsBelow } from '../../reader/phrase';
-import { Icon, Tappable, ErrorNote } from '../kit';
+import { Icon, Tappable, ErrorNote, Text } from '../kit';
 import { MakingBody } from '../MakingCard';
 import { registerLabel } from '../../reader/register';
 import { prefs } from '../../reader/storage';

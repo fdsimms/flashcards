@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { IPA_GUIDES, ipaMarks, ipaSections } from '../tools/ipaGuide';
@@ -8,7 +8,7 @@ import { SOUND_GUIDES } from '../tools/soundGuides';
 import { TOOLS } from '../tools/tools';
 import { markSoundsSeen } from './fromZeroActions';
 import { IpaSoundRow } from './IpaSoundRow';
-import { Card, Group, Help, NavRow, Screen, Segments, Tappable } from './kit';
+import { Card, Group, Help, NavRow, Screen, Segments, Tappable, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { TOOL_SCREENS } from './tools';
 import { PlayDot } from './PlayCircle';

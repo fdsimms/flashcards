@@ -1,7 +1,7 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
+import { Alert, ScrollView, useColorScheme, View } from 'react-native';
 import {
   CRAM_LANGUAGE_CHOICES, carriedText, carryOver, cramDay, hasLeftovers, learnedText, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, withThemes, type Cram,
 } from '../../core/cram';
@@ -10,7 +10,7 @@ import { dayKeyOf, studyDayStart } from '../../core/day';
 import { failureText } from '../../core/failure';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Screen, Select, SwitchRow } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Screen, Select, SwitchRow, Text } from '../kit';
 import { RegisterPicker } from '../reader/RegisterPicker';
 import type { RegisterLevel } from '../../reader/registerLevel';
 import { LANGUAGES } from '../../reader/languages';

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import type { RatingValue } from '../../core/scheduler';
 import type { Repo } from '../../db/repo';
 import type { Phrase } from '../../tools/phrase';
 import { haptic } from '../haptics';
-import { Button, Tappable } from '../kit';
+import { Button, Tappable, Text } from '../kit';
 import { Reveal } from '../motion';
 import { PLAY_BUTTON_CLEARANCE, PlayButton, playButtonScrollInsets } from '../PlayButton';
 import { PlayCircle } from '../PlayCircle';

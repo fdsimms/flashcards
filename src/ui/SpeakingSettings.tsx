@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
 import { supportsOnDevice } from '../../modules/speech-on-device';
 import { NORWEGIAN_TONES_CREDIT } from '../core/norwegianTones';
@@ -7,7 +7,7 @@ import { hearingText, recognitionLocale } from '../core/speaking';
 import type { Repo } from '../db/repo';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
-import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow, ValueRow } from './kit';
+import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow, Text, ValueRow } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { supportedLocales } from './useSpokenAnswer';
 import { AccentDictionarySettings } from './AccentDictionarySettings';

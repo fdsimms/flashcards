@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
+import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastFollow, type PodcastPreview, type PodcastShow } from '../../reader/api';
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
@@ -12,7 +12,7 @@ import { videoLength } from '../../reader/video';
 import type { SharedItem } from '../../core/shareInbox';
 import { failureText } from '../../core/failure';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Meter, NavRow, Screen, Select, TextButton } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Meter, NavRow, Screen, Select, Text, TextButton } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { BatchProgress, BatchReview } from './LibraryBatch';

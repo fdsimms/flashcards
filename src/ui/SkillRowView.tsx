@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { SkillRow } from '../tools/skills';
-import { HeaderAction, Icon, Meter } from './kit';
+import { HeaderAction, Icon, Meter, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 
 /**

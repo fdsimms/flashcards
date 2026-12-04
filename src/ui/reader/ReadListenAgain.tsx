@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import type { Api, PastText } from '../../reader/api';
 import { prefs } from '../../reader/storage';
 import { listenAgainPlay } from '../../reader/relisten';
-import { Button, Card, Help, TextButton } from '../kit';
+import { Button, Card, Help, Text, TextButton } from '../kit';
 import { Reveal } from '../motion';
 import { space, type, useTheme } from '../theme';
 

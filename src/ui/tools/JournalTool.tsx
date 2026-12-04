@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { DAY_STARTS_AT_HOUR } from '../../core/config';
 import { failureText } from '../../core/failure';
 import { isOffline } from '../../core/held';
@@ -9,7 +9,7 @@ import { preview, writtenWhen } from '../../reader/journal';
 import { LANGUAGES } from '../../reader/languages';
 import { useHeldJournal, heldJournal } from '../held';
 import { homeCopy, journalDrafts, keepHomeCopy, useJournalDrafts } from '../journal/journalWork';
-import { Button, Card, ErrorNote, Group, Help, Loading, Meter, NavRow, Tappable } from '../kit';
+import { Button, Card, ErrorNote, Group, Help, Loading, Meter, NavRow, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ToolScreen, useToolLanguage } from './ToolScreen';

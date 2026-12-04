@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../kit';
 import { clockText, type ClockTime } from '../../tools/time';
 import { radius, useTheme } from '../theme';
 

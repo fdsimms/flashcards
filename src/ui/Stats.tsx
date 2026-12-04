@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { cardHomeDeck, isInDeck } from '../core/deckTree';
 import { failureText } from '../core/failure';
 import { paramsForDeck } from '../core/scheduler';
@@ -12,7 +12,7 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { WANIKANI_SCOPE } from '../wanikani/log';
-import { Card as Box, Chip, Group, Help, Loading, NavRow, Screen, Segments } from './kit';
+import { Card as Box, Chip, Group, Help, Loading, NavRow, Screen, Segments, Text } from './kit';
 import { AnswerButtonsBox, HoursBox, RetentionTable } from './StatsAnswers';
 import { Bars } from './StatsBars';
 import { ForecastBox } from './StatsForecast';

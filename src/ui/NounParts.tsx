@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import type { PartCheck } from '../core/nounAnswer';
 import { hasThai } from '../core/script';
 import { radius, space, type, useTheme } from './theme';

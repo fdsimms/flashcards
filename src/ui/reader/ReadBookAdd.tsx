@@ -1,14 +1,14 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { SharedItem } from '../../core/shareInbox';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { bookLanguage, fitChapters } from '../../reader/books';
 import { readEpub, type EpubBook } from '../../reader/epub';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
-import { Button, Card, ErrorNote, Help, Loading, Screen, Select } from '../kit';
+import { Button, Card, ErrorNote, Help, Loading, Screen, Select, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 
 /**

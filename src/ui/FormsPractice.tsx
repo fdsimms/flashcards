@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import {
   drillPrompts, headword, PATTERN_PROMPT_LIMITS, patternOf, practiceChoices, practicedGroups, practicedGroupsLine, studiedWords,
   type DrillRequest, type PracticeRecord, type PracticeWord,
@@ -9,7 +9,7 @@ import type { Card as StoredCard, Note } from '../core/types';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
-import { Button, Card, Chip, EmptyState, Help, Loading, Screen, SectionTitle, Segments } from './kit';
+import { Button, Card, Chip, EmptyState, Help, Loading, Screen, SectionTitle, Segments, Text } from './kit';
 import { space, type, useTheme, readable } from './theme';
 
 type Answering = 'pick' | 'type' | 'sentence';

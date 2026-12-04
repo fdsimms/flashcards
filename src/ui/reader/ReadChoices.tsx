@@ -1,9 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { TextChoice } from '../../reader/api';
 import { choiceText } from '../../reader/choices';
 import { haptic } from '../haptics';
-import { Card, ErrorNote, Help, Tappable } from '../kit';
+import { Card, ErrorNote, Help, Tappable, Text } from '../kit';
 import { radius, space, type, useTheme, smooth } from '../theme';
 import type { ReadTextStyle } from './ReadWord';
 

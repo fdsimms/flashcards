@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { resolveFontFace } from '../../core/fonts';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
@@ -11,7 +11,7 @@ import { STROKE_CREDIT, type StrokeOrder } from '../../tools/strokeOrder';
 import { WRITING } from '../../tools/tools';
 import { CURSIVE_LANGUAGES, writingHint, writingKind, writingKinds, writingStyle, type WritingItem, type WritingKind, type WritingMode, type WritingStyle } from '../../tools/writing';
 import { haptic } from '../haptics';
-import { Button, TextButton } from '../kit';
+import { Button, Text, TextButton } from '../kit';
 import { CardSurface, type CardMotion } from '../SwipeCard';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { useWritingKanji } from '../useWritingKanji';

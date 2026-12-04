@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { RatingValue } from '../core/scheduler';
 import { haptic } from './haptics';
-import { Tappable } from './kit';
+import { Tappable, Text } from './kit';
 import { Pop, Reveal } from './motion';
 import { radius, smooth, type, useTheme } from './theme';
 

@@ -1,10 +1,10 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { EvaluateResult, OptimizeResult } from '../anki/fsrsOptimize';
 import { changeToGoBackFrom, serverDate, SUGGESTED_REVIEWS, weightsLabel } from '../core/fsrsFit';
 import type { AnkiLink } from '../db/ankiLink';
 import type { FsrsChangeView } from './FsrsChangeSheet';
-import { Button, Group, Help, NavRow, Section, ValueRow } from './kit';
+import { Button, Group, Help, NavRow, Section, Text, ValueRow } from './kit';
 import { space, type, useTheme } from './theme';
 import { useFsrsAuto } from './useFsrsAuto';
 import { showFsrsResult, useFsrsServer } from './useFsrsServer';

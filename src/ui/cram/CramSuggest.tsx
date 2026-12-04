@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, cramNotes, lessonPhrases, practiceOrder, withRequest, type CramPhrase } from '../../core/cram';
 import { addPhrases, phraseKey, phrasesNotAddedText } from '../../core/cramPhrases';
@@ -10,7 +10,7 @@ import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { loadParticle } from '../../reader/lessonStorage';
 import { haptic } from '../haptics';
-import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Segments, TextButton } from '../kit';
+import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Segments, Text, TextButton } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { WorkingLine } from '../WorkingMark';

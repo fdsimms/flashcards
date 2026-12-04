@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Animated, Easing, View, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from './kit';
 import { useReduceMotion } from './motion';
 
 const DOTS = 3;

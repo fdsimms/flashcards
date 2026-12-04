@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { cardStateOf, FLAG_NAMES, type CardState } from '../core/cardState';
 import { formattedRuns } from '../core/formatting';
-import { Button, Card } from './kit';
+import { Button, Card, Text } from './kit';
 import { space, type, useTheme } from './theme';
 
 export type CardRow = import('../core/types').Card;

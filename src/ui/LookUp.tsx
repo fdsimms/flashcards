@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, ScrollView, Text, View } from 'react-native';
+import { Keyboard, ScrollView, View } from 'react-native';
 import { scriptLanguage } from '../core/shareInbox';
 import { ApiError, type GlossLanguage, type ReadingLine, type Word } from '../reader/api';
 import { glossInfo } from '../reader/languages';
 import { useDeckHasWord } from './useDeckHasWord';
 import { canAdd, formOf, lookedUpWords, lookUpStatus, wordIn } from '../reader/lookUp';
 import { saidAs } from '../reader/wordAudio';
-import { Button, Card, ErrorNote, Field, Help, Screen, Select } from './kit';
+import { Button, Card, ErrorNote, Field, Help, Screen, Select, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { glossText } from './lookUpCache';
 import { radius, readable, space, type, useTheme } from './theme';

@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { CramStage } from '../../core/cram';
 import { candidateChips, type LessonWordCandidate } from '../../core/lessonWords';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme } from '../theme';
 
 /**

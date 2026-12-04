@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { CramLine } from '../../core/cram';
 import { failureText } from '../../core/failure';
 import type { Language, WritingCheck } from '../../reader/api';
 import { talkTextStyle, type TextSize } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Help } from '../kit';
+import { Button, Card, ErrorNote, Field, Help, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**

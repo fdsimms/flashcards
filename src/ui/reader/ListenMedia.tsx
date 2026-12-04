@@ -1,13 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText } from '../../reader/api';
 import { newEpisodesLabel } from '../../reader/podcasts';
 import { ownByTab, watchedCover } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { useConnectionProblem } from '../connection';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';

@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, LayoutAnimation, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Pressable, View, type GestureResponderEvent } from 'react-native';
 import { leadingEmoji } from '../core/deckBadge';
 import { sameShownRow } from '../core/deckTree';
 import { tapGuard } from '../core/tapGuard';
@@ -8,7 +8,7 @@ import { totalsChips, totalsLine } from '../core/deckTotals';
 import { useDeckTint } from './useDeckTint';
 import { DISCLOSURE, ROW_PAD } from './deckLayout';
 import { haptic } from './haptics';
-import { Icon, SwipeAction, SwipeToReveal, Tappable } from './kit';
+import { Icon, SwipeAction, SwipeToReveal, Tappable, Text } from './kit';
 import { RollingNumber, useReduceMotion } from './motion';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { HoverPressable } from './hover';

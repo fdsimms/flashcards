@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Text } from 'react-native';
 import type { DeckRow } from '../core/deckTree';
 import { DeckTotalsCard } from './DeckCounts';
 import { DeckFigures, DeckOverviewParts } from './DeckOverview';
-import { Button, Group, NavRow } from './kit';
+import { Button, Group, NavRow, Text } from './kit';
 import { SidePanel } from './SidePanel';
 import { type, useTheme } from './theme';
 import { useDeckOverview } from './useDeckOverview';

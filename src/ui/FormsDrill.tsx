@@ -1,6 +1,6 @@
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { againPrompts, checkAnswer, drillPrompts, formGiven, promptKeys, type DrillRequest, type FormPrompt, type PracticeRecord, type Verdict } from '../core/forms';
 import { failureText } from '../core/failure';
@@ -9,7 +9,7 @@ import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { haptic } from './haptics';
-import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, ProgressBar, Screen, Segments, Tappable, TextButton } from './kit';
+import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, ProgressBar, Screen, Segments, Tappable, Text, TextButton } from './kit';
 import { Reveal } from './motion';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';

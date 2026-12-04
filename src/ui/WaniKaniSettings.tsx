@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView, Text } from 'react-native';
+import { ActionSheetIOS, Alert, ScrollView } from 'react-native';
 import { problemText, WaniKaniError } from '../wanikani/api';
 import { APPRENTICE_LIMIT_CHOICES, NEW_PER_DAY_CHOICES, parseLimit } from '../wanikani/prefs';
 import { PRODUCTION_BATCH } from '../wanikani/productionService';
-import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import type { WaniKaniState } from './useWaniKani';
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';

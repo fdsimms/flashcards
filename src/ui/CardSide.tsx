@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Text, View, type TextStyle } from 'react-native';
+import { View, type TextStyle } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { GENDER_WORDS, SHOW_MEANING } from '../core/cards';
 import { NoteIcon } from './NoteIcon';
@@ -13,7 +13,7 @@ import { CLASS_COLORS } from '../tools/thai/letters';
 import { registerLook } from '../core/register';
 import type { RenderedSide } from '../core/types';
 import { haptic } from './haptics';
-import { Icon, Tappable } from './kit';
+import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, aspectColor, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { useFont } from './AppFont';
 import { Ruby } from './Ruby';

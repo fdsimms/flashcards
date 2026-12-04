@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReaderText, Word } from '../../reader/api';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Icon, Meter, Tappable } from '../kit';
+import { Icon, Meter, Tappable, Text } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
 import { WordView, type ReadTextStyle } from './ReadWord';
 

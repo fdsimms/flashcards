@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { talkOf, type ThemeWord } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
 import type { Repo } from '../../db/repo';
@@ -8,7 +8,7 @@ import type { CramTheme, Language } from '../../reader/api';
 import { talkTextStyle, type TextSize } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable } from '../kit';
+import { Button, Card, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useWordInDeck } from '../useWordInDeck';
 import { TalkBody } from './CramTalk';

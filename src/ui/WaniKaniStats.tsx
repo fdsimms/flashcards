@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { problemText } from '../wanikani/api';
 import { answerSummary, comingUp, STAGE_GROUPS, startedTotal, type LevelProgress } from '../wanikani/stats';
-import { Card, Group, Help, Loading, Meter, NavRow, Screen } from './kit';
+import { Card, Group, Help, Loading, Meter, NavRow, Screen, Text } from './kit';
 import type { WaniKaniState } from './useWaniKani';
 import { stageColors } from './WaniKaniStageBar';
 import { space, type, useTheme, readable } from './theme';

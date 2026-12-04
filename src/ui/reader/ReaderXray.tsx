@@ -1,9 +1,9 @@
 import React from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { StoryCharacter } from '../../reader/api';
 import { badgeLetter, firstSeen, nameParts, xraySections } from '../../reader/xray';
-import { SectionTitle, SheetHeader } from '../kit';
+import { SectionTitle, SheetHeader, Text } from '../kit';
 import { hairline, radius, space, type, useTheme, smooth } from '../theme';
 
 /**

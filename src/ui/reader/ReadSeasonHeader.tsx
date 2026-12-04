@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /** A season's title on a story's page, with what's read in it; tapping it folds or opens the season. */

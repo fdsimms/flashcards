@@ -1,6 +1,6 @@
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import { checkAnswer } from '../../core/forms';
@@ -12,7 +12,7 @@ import { sendGrammarAnswers } from '../reader/useGrammarRotation';
 import { LANGUAGES } from '../../reader/languages';
 import { ChoiceButton, type ChoiceState } from '../FormsDrill';
 import { haptic } from '../haptics';
-import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, ProgressBar, Screen, Segments, TextButton } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, ProgressBar, Screen, Segments, Text, TextButton } from '../kit';
 import { hairline, radius, space, type, useTheme, readable } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { PlayPill } from '../PlayButton';

@@ -1,7 +1,7 @@
 import type { SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { Icon, Tappable } from './kit';
+import { View } from 'react-native';
+import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 
 /** An answer button, with what it does over its label, as on the other decks. */

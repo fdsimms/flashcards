@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 
 /** Which language a card in a deck that mixes several belongs to: the subdeck's emoji and name, and its tint (`deckTint`, as on the deck list). */

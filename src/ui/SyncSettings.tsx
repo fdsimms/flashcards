@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-native';
+import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { progressFraction, progressText } from '../anki/sync/progress';
 import { syncErrorText, syncStatusText } from '../anki/sync/runSync';
 import { signIn, turnOffSync } from '../anki/syncService';
 import { failureText } from '../core/failure';
 import type { AnkiLink, SyncSettings as Settings } from '../db/ankiLink';
-import { Button, Card, ErrorNote, Field, Help, MessageList, ProgressBar, Screen, SECTION_GAP } from './kit';
+import { Button, Card, ErrorNote, Field, Help, MessageList, ProgressBar, Screen, SECTION_GAP, Text } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { useSyncProgress } from './useSyncProgress';

@@ -2,12 +2,12 @@ import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, Text, useColorScheme, View } from 'react-native';
+import { ScrollView, useColorScheme, View } from 'react-native';
 import { ApiError, type Api, type DailyTaskMode, type GlossLanguage, type Settings, type SettingsChange } from '../../reader/api';
 import { clampRotateCount, DAILY_MODES, dailyModeOf, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Divider, ErrorNote, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Tappable } from '../kit';
+import { Divider, ErrorNote, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 
 /** The all-languages menu's value while the languages are on different modes. */

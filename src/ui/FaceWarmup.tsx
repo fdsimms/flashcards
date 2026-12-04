@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import { WARMED_WEIGHTS, warmupKey } from '../core/faceWarmup';
 import type { AppFont } from '../core/fonts';
 import { CardFontScope } from './AppFont';

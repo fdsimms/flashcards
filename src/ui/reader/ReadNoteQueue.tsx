@@ -1,14 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Alert, LayoutAnimation, ScrollView, Text, View } from 'react-native';
+import { Alert, LayoutAnimation, ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
-import { withThaiLineHeight } from '../../core/script';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
 import { droppedNotice, firstReady, isRetrying, isWorking, needsChoice, notWorthKeeping } from '../../reader/noteQueue';
 import type { DroppedWord } from '../../reader/noteQueueStore';
 import { haptic } from '../haptics';
 import type { Approval } from '../useApproveQueued';
-import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Loading, Screen, SectionTitle, Tappable } from '../kit';
+import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from '../kit';
 import { MIN_TAP, space, type, useTheme, readable } from '../theme';
 
 /** Time for one note editor to finish closing before the next opens over it. */
@@ -85,7 +84,7 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + space.l, paddingVertical: space.m, paddingLeft: space.l }}
         >
           <View style={{ flex: 1, gap: space.xs }}>
-            <Text style={{ ...withThaiLineHeight(type.headline, word), color: c.text }}>{word}</Text>
+            <Text style={{ ...type.headline, color: c.text }}>{word}</Text>
             {meaning ? <Text numberOfLines={1} style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
             <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.wanikani_id ? `${note.deck} · WaniKani` : note.deck}</Text>
           </View>
@@ -137,7 +136,7 @@ function HeldRow({ entry, meaning, deck, first, onRemove }: { entry: string; mea
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {first ? null : <Divider inset={space.l} />}
       <View accessible accessibilityLabel={`${entry}. ${meaning ? `${meaning}. ` : ''}Not sent yet`} style={{ flex: 1, gap: space.xs, minHeight: MIN_TAP + space.l, paddingVertical: space.m, paddingLeft: space.l, justifyContent: 'center' }}>
-        <Text style={{ ...withThaiLineHeight(type.headline, entry), color: c.text }}>{entry}</Text>
+        <Text style={{ ...type.headline, color: c.text }}>{entry}</Text>
         {meaning ? <Text numberOfLines={1} style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
         <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{deck}</Text>
       </View>

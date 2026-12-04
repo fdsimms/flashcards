@@ -1,8 +1,8 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { Text, TextInput, useColorScheme, View } from 'react-native';
+import { TextInput, useColorScheme, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { haptic } from './haptics';
-import { Button, ErrorNote, Icon, Tappable } from './kit';
+import { Button, ErrorNote, Icon, Tappable, Text } from './kit';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from './theme';
 
 /**

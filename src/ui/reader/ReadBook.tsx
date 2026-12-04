@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { failureText } from '../../core/failure';
 import type { Api, BookDetail, ChapterPreview } from '../../reader/api';
 import { chapterDetail, nextChapter } from '../../reader/books';
 import { costText } from '../../reader/ownText';
 import { haptic } from '../haptics';
-import { Button, Card, Divider, ErrorNote, Group, Help, Icon, Loading, Meter, Screen, Tappable } from '../kit';
+import { Button, Card, Divider, ErrorNote, Group, Help, Icon, Loading, Meter, Screen, Tappable, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 
 /** While a chapter is being made, the book is asked again this often. */

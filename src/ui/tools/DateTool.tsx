@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import { randomDate, type CalendarDate } from '../../tools/date';
 import { DATE_MODES, nextQuizDraw, quizDate, type DateMode } from '../../tools/dateQuiz';
@@ -8,7 +8,7 @@ import { datePatterns } from '../../tools/patterns';
 import { dateRule } from '../../tools/rules';
 import { DATE_SAYERS, WEEK_STARTS_ON } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button } from '../kit';
+import { Button, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import { CalendarMonth, dateLabel } from './CalendarMonth';

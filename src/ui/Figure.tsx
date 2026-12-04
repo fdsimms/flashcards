@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from './kit';
 import { RollingNumber } from './motion';
 import { type, useTheme } from './theme';
 

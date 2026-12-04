@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ipaGuideFor } from '../../tools/ipaGuide';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Api, type GrammarChoice, type Language, type StoryCharacter, type TextGrammar, type Word } from '../../reader/api';
 import { helperNote } from '../../reader/formPrimer';
@@ -26,7 +26,7 @@ import { wordToneShape } from '../../core/wordTone';
 import { useNorwegianTones } from '../norwegianTonesFile';
 import { useDeckHasWord } from '../useDeckHasWord';
 import { hairline, lift, radius, smooth, space, type, useTheme } from '../theme';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 
 /** A tapped word and where, with how its meaning is held back (`guess`, reader/guess.ts), none to show it at once. */
 export type Tapped = {

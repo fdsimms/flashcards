@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Linking, Modal, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActionSheetIOS, Linking, Modal, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { claudeChatLink, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
 import { failureText } from '../core/failure';
 import type { FixProposal } from '../core/fixCard';
 import { haptic } from './haptics';
-import { Button, Chip, ErrorNote, Field, SheetHeader, TextButton } from './kit';
+import { Button, Chip, ErrorNote, Field, SheetHeader, Text, TextButton } from './kit';
 import { radius, space, type, useTheme, smooth } from './theme';
 import { AskingText } from './AskingText';
 import { FixProposalView } from './FixProposalView';

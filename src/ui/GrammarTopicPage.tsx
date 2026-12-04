@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { explanationParagraphs } from '../core/grammar';
 import { ApiError, type Api, type GrammarTopic } from '../reader/api';
 import { TOPIC_POLL_MS, topicWriting } from '../reader/topics';
 import { GrammarExamples } from './GrammarExamples';
-import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, SectionTitle } from './kit';
+import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, SectionTitle, Text } from './kit';
 import { MakingCard } from './MakingCard';
 import { hairline, space, type, useTheme, readable } from './theme';
 import { WrittenByClaude } from './WrittenByClaude';

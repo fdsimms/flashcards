@@ -1,13 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { studyDayStart } from '../core/day';
 import { headword, NEW_WORD_DAYS, type PracticeRecord } from '../core/forms';
 import { heldByAnswer, heldNow } from '../core/answerHolds';
 import { lookalikeIndex, lookalikeSettings, seenEvents, soonerOffer, whenSeen, type SeenEvent } from '../core/lookalikes';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from '../core/types';
 import type { Repo } from '../db/repo';
-import { Card as Box, Help, SwitchRow } from './kit';
+import { Card as Box, Help, SwitchRow, Text } from './kit';
 import { space, type, useTheme } from './theme';
 
 /**

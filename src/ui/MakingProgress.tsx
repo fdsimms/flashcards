@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
+import { Text } from './kit';
 import type { StageStep } from '../reader/making';
 import { useReduceMotion } from './motion';
 import { radius, space, type, useTheme } from './theme';

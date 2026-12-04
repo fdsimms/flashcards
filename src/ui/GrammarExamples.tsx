@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { markedParts } from '../reader/grammar';
 import { haptic } from './haptics';
-import { Button, Card, Icon, Tappable, TextButton } from './kit';
+import { Button, Card, Icon, Tappable, Text, TextButton } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 import { PlayPill } from './PlayButton';
 import { TranslationRow } from './TranslationRow';

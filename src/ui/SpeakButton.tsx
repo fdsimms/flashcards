@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { haptic } from './haptics';
-import { Icon, Tappable } from './kit';
+import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, radius, space, type, useTheme } from './theme';
 import type { useSpokenAnswer } from './useSpokenAnswer';
 

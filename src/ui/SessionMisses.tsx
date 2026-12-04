@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { ConfusedPair } from '../core/confusedPairs';
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
@@ -13,7 +13,7 @@ import { missedPracticeLabel, mixupLanguage, mixupSet, practiceFromMisses, type 
 import { isSkillNote } from '../core/skillTag';
 import { drillOfTags } from '../tools/skills';
 import { haptic } from './haptics';
-import { Icon, Tag } from './kit';
+import { Icon, Tag, Text } from './kit';
 import { space, type, useTheme } from './theme';
 import { HoverPressable } from './hover';
 import { MISSED_ROW, MissedDivider, MissedList } from './MissedList';

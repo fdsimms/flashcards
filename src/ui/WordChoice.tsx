@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { WordChoice } from '../core/quickAdd';
-import { Button, CheckRow, Group, Help } from './kit';
+import { Button, CheckRow, Group, Help, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 
 /**

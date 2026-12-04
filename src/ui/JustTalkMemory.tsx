@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { failureText } from '../core/failure';
 import type { Language } from '../reader/api';
 import { FRIENDS, forget, forgetAll, rememberedFor, type Memory } from '../reader/justTalk';
 import { loadMemory, saveMemory } from '../reader/justTalkStorage';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { haptic } from './haptics';
-import { Button, Divider, Group, Help, Icon, Loading, Screen, Section, SwitchRow, Tappable } from './kit';
+import { Button, Divider, Group, Help, Icon, Loading, Screen, Section, SwitchRow, Tappable, Text } from './kit';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 
 const dateOf = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });

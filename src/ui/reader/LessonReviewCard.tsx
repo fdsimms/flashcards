@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { LessonReview } from '../../reader/api';
 import { reviewDetail, reviewMinutes } from '../../reader/lessons';
-import { Button, Card, ErrorNote, Tag } from '../kit';
+import { Button, Card, ErrorNote, Tag, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**

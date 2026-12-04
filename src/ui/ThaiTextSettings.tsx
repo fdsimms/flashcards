@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
 import { THAI_TEXT_CHOICES, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import type { Repo } from '../db/repo';
-import { CheckRow, Group, Help, Screen, Section, SECTION_GAP } from './kit';
+import { CheckRow, Group, Help, Screen, Section, SECTION_GAP, Text } from './kit';
 import { space, useTheme, readable } from './theme';
 
 /** Settings, Thai text size: how large Thai is on a card, with a line of it at the chosen size. */

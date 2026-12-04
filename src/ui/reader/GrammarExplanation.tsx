@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from '../kit';
 import { explanationParagraphs } from '../../core/grammar';
 import type { Api, Language, Word } from '../../reader/api';
 import type { Pronunciation } from '../../reader/mining';

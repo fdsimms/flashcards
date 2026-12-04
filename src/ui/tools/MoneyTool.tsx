@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Text, View, type TextInputInstance } from 'react-native';
+import { Keyboard, View, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import type { AnswerMode } from '../../tools/listen';
 import type { MoneyMode } from '../../tools/prefs';
@@ -10,7 +10,7 @@ import { moneyRule } from '../../tools/rules';
 import { toolPrefs } from '../../tools/storage';
 import { CURRENCY_OF, MONEY_SAYERS, toolLanguage } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Field } from '../kit';
+import { Field, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import { Cash } from './Cash';

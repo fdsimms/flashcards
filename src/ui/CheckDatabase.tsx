@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import { reportLines, type DbCheckReport } from '../anki/dbCheck';
 import { runDatabaseCheck } from '../anki/dbCheckService';
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
-import { Button, Card, ErrorNote, Help, Screen, SECTION_GAP } from './kit';
+import { Button, Card, ErrorNote, Help, Screen, SECTION_GAP, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 
 /**

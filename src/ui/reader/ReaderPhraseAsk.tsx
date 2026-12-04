@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { ActivityIndicator, TextInput, View, type TextInputInstance } from 'react-native';
 import type { AskTurn } from '../../core/askCard';
 import { haptic } from '../haptics';
-import { ErrorNote, Icon, Tappable } from '../kit';
+import { ErrorNote, Icon, Tappable, Text } from '../kit';
 import { hairline, MIN_TAP, radius, space, type, useTheme, smooth } from '../theme';
 import { AskingText } from '../AskingText';
 

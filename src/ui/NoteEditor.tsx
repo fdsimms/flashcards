@@ -1,6 +1,6 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View, type TextInputInstance } from 'react-native';
+import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { cardsFor, setCardStates, type NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded, saveNoteRecorded, type RecordedChange } from '../anki/changeUndo';
 import { steadyBuild, type SteadyCache } from '../core/steady';
@@ -22,7 +22,7 @@ import { parsePicture } from '../core/noteIcon';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult } from './AppContext';
 import type { RecordDeps, Recording } from '../anki/recordService';
-import { Button, Card, Chip, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Select, SwitchRow } from './kit';
+import { Button, Card, Chip, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Select, SwitchRow, Text } from './kit';
 import { NoteIcon } from './NoteIcon';
 import { NativeAudioActions } from './NativeAudioActions';
 import { afterSave, RecordAudio, useVoiceSettings } from './RecordAudio';

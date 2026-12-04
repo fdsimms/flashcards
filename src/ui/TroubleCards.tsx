@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, FlatList, ScrollView, Text, View } from 'react-native';
+import { ActionSheetIOS, Alert, FlatList, ScrollView, View } from 'react-native';
 import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
@@ -14,7 +14,7 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AppRepo, NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { AgentFlagSheet } from './AgentFlagSheet';
 import { haptic } from './haptics';
-import { Chip, Divider, Help, Icon, Loading, Screen, Segments } from './kit';
+import { Chip, Divider, Help, Icon, Loading, Screen, Segments, Text } from './kit';
 import { LeechHintSheet } from './LeechHintSheet';
 import { hairline, radius, smooth, space, type, useTheme, readable } from './theme';
 import { HoverPressable } from './hover';

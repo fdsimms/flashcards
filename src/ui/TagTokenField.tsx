@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, TextInput, View, useColorScheme, type TextInputInstance } from 'react-native';
+import { ScrollView, TextInput, View, useColorScheme, type TextInputInstance } from 'react-native';
 import { suggestTags, type TagSuggestion } from '../core/priority';
 import { haptic } from './haptics';
-import { Divider, RemovableChip, Tappable } from './kit';
+import { Divider, RemovableChip, Tappable, Text } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 
 const SUGGESTIONS = 4;

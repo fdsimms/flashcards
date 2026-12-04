@@ -1,13 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { GlossLanguage, RecapLine, Word } from '../../reader/api';
 import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from './useReadingFont';
 import { glossInfo } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
 import { wrapGroups } from '../../reader/wordLayout';
-import { Help, TextButton } from '../kit';
+import { Help, Text, TextButton } from '../kit';
 import { WordView } from './ReadWord';
 import { hairline, space, type, useTheme } from '../theme';
 

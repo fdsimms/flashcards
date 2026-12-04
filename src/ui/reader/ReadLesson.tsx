@@ -1,6 +1,6 @@
 import { setAudioModeAsync, useAudioPlayerStatus } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Word } from '../../reader/api';
 import { glossesOf, glossKey } from '../../reader/cardGlosses';
 import { atEnd, clock, progressOf, SKIP_SECONDS, skipTo } from '../../reader/lessons';
@@ -8,7 +8,7 @@ import { scriptOf } from '../../reader/lessonScript';
 import { CardSentence } from '../CardSentence';
 import { haptic } from '../haptics';
 import { useOutputWake } from '../useOutputWake';
-import { Button, Divider, ErrorNote, Group, Icon, Meter, NavRow, Screen, Tappable } from '../kit';
+import { Button, Divider, ErrorNote, Group, Icon, Meter, NavRow, Screen, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
 import type { CardGlossing, SentenceGloss } from '../useCardGlosses';
 import { lessonAudioMode } from '../useLessonTurns';

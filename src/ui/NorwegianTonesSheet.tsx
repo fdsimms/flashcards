@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LANGUAGES } from '../reader/languages';
 import { TONE_HELP_PAIRS } from '../tools/norwegian/hearing';
-import { Card, Help, Screen, Tappable } from './kit';
+import { Card, Help, Screen, Tappable, Text } from './kit';
 import { PlayDot } from './PlayCircle';
 import { sheetClose } from './sheetClose';
 import { readable, space, type, useTheme } from './theme';

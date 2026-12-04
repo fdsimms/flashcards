@@ -1,9 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { daysInMonth, shiftMonth, weekdayOf, type CalendarDate } from '../../tools/date';
 import { sameDate } from '../../tools/dateQuiz';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme } from '../theme';
 import type { SFSymbol } from 'expo-symbols';
 

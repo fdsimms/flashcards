@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { GAP_SHOWN, type ContrastSet, type ShownSentence } from '../../tools/contrasts';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { hasThai, romanLanguage } from '../../core/script';
 import { haptic } from '../haptics';
-import { answerLook, Icon, Tappable } from '../kit';
+import { answerLook, Icon, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { RuleLine, Status } from './ToolScreen';
 

@@ -1,7 +1,7 @@
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, useColorScheme, View } from 'react-native';
+import { Alert, ScrollView, useColorScheme, View } from 'react-native';
 import { saveCollectionPrefsRecorded } from '../anki/optionsUndo';
 import { NO_COLLECTION } from '../anki/noteService';
 import { parseMinutes, prefsOf, type CollectionPrefs } from '../core/collectionPrefs';
@@ -9,7 +9,7 @@ import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
-import { Card, Field, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { Card, Field, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { HoldStrip } from './HoldUndo';

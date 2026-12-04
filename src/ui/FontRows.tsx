@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { coverageLine, fontOption, resolveFontFace, type AppFont } from '../core/fonts';
 import { haptic } from './haptics';
-import { Divider, Icon, Tappable } from './kit';
+import { Divider, Icon, Tappable, Text } from './kit';
 import { MIN_TAP, space, type, useTheme } from './theme';
 
 /** A line in each script a font may cover, to see its letters in them. A font that lacks one shows it in the system font. */

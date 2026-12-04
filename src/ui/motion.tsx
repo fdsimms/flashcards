@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, LayoutAnimation, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, LayoutAnimation, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from './kit';
 import Reanimated, { Easing as ReEasing, LayoutAnimationConfig, LinearTransition, withTiming, type EntryAnimationsValues, type ExitAnimationsValues, type LayoutAnimation as LayoutAnimationSpec } from 'react-native-reanimated';
 
 /**

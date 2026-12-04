@@ -1,6 +1,6 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { nativeWanted } from '../anki/nativeRecordings';
 import { replaceWithNative, type RecordDeps } from '../anki/recordService';
 import { isInDeck } from '../core/deckTree';
@@ -9,7 +9,7 @@ import { nativeCandidates, nativeName, type NativeCandidate } from '../core/nati
 import { mediaFileUri } from '../media/mediaFiles';
 import type { Api, NativeRecordingFound } from '../reader/api';
 import { useApp } from './AppContext';
-import { Button, ErrorNote, Group, Help, Loading, Screen, SwitchRow } from './kit';
+import { Button, ErrorNote, Group, Help, Loading, Screen, SwitchRow, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { haptic } from './haptics';
 import { readable, space, type, useTheme } from './theme';

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { addSkillCards, canWriteWords, deleteSkillCards, missingDrafts, missingWordDrafts, SkillsRefused, setSkillsPaused, setStepStopped } from '../anki/skillCards';
 import { DEFAULT_SKILL_SETTINGS, type SkillSettings } from '../anki/skillSettings';
@@ -17,7 +17,7 @@ import { useApp } from './AppContext';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
 import { haptic } from './haptics';
-import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from './kit';
 import { answerTimer, clockText } from '../core/session';
 import type { DeckParams } from '../core/types';
 import { type, useTheme } from './theme';

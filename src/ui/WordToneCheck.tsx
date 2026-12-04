@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './kit';
 import { toneChip } from '../core/norwegianTones';
 import { wordToneLabel, wordToneShape, type WordTone, type WordToneCheck as Check } from '../core/wordTone';
 import { radius, space, type, useTheme } from './theme';

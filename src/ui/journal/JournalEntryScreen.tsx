@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
+import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, JournalEntry, Language } from '../../reader/api';
 import { asksAnotherTry, JOURNAL_MAX, kindPractice, withDraft, type Draft } from '../../reader/journal';
 import { LANGUAGES } from '../../reader/languages';
 import { CASE_LANGUAGES } from '../../tools/cases';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen } from '../kit';
+import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Text } from '../kit';
 import { readable, radius, smooth, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { useNoteQueue } from '../useNoteQueue';

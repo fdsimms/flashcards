@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Note } from '../../core/types';
 import { LANGUAGES } from '../../reader/languages';
@@ -9,7 +9,7 @@ import {
 } from '../../tools/cases';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Help, Loading, NavRow, Group, Tappable } from '../kit';
+import { Button, ErrorNote, Field, Help, Loading, NavRow, Group, Tappable, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';

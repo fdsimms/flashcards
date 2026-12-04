@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActionSheetIOS, ScrollView, Text } from 'react-native';
+import { ActionSheetIOS, ScrollView } from 'react-native';
 import {
   cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, hasPractice, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
@@ -11,7 +11,7 @@ import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, Card as Box, ErrorNote, Group, Help, Loading, NavRow, PageTitle, Screen, SectionTitle } from '../kit';
+import { Button, Card as Box, ErrorNote, Group, Help, Loading, NavRow, PageTitle, Screen, SectionTitle, Text } from '../kit';
 import { leaveScreen } from '../leaveScreen';
 import { PRACTICE_PATH } from '../tabPaths';
 import { readable, space, type, useTheme } from '../theme';

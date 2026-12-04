@@ -1,13 +1,13 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { hasThai, japaneseFont, romanLanguage, thaiTextStyle } from '../../core/script';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { mixupQuestion, mixupSet, nextMixup, SIMILAR_MODES, similarModeIn, type MixupQuestion, type MixupSet, type MixupWord, type SimilarMode } from '../../tools/mixups';
 import { haptic } from '../haptics';
-import { answerLook, type AnswerState, Button, Card, ErrorNote, Help, Icon, Loading, Tappable } from '../kit';
+import { answerLook, type AnswerState, Button, Card, ErrorNote, Help, Icon, Loading, Tappable, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 import { useLanguageFont } from '../AppFont';

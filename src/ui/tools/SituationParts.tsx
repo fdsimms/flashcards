@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
 import { needsMeaning } from '../../reader/languages';
 import { lineParts } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Button, TextButton } from '../kit';
+import { Button, Text, TextButton } from '../kit';
 import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';

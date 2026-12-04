@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import { dayKeyOf } from '../core/day';
 import { failureText } from '../core/failure';
 import { backupCardText, backupFileName, backupProgress, BACKUP_REMINDER_DAYS, fileUriToPath, type BackupInfo } from '../db/backup';
@@ -12,7 +12,7 @@ import { autoBackupPath, makeAutoBackup } from './autoBackup';
 import { AutoBackups } from './AutoBackups';
 import { saveBackupReminder, useBackupReminderOn } from './backupReminder';
 import { haptic } from './haptics';
-import { Button, Card, Group, Help, Icon, MessageList, ProgressBar, Screen, SECTION_GAP, SwitchRow } from './kit';
+import { Button, Card, Group, Help, Icon, MessageList, ProgressBar, Screen, SECTION_GAP, SwitchRow, Text } from './kit';
 import { notificationsAllowed } from './studyReminder';
 import { radius, readable, smooth, space, type, useTheme } from './theme';
 

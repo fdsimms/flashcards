@@ -1,10 +1,10 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
 import type { JournalCheck, JournalSentence } from '../../reader/api';
 import { firstTry, journalHeadline } from '../../reader/journal';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
+import { Icon, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { TypedDiff } from '../TypedDiff';
 import { PlayDot } from '../PlayCircle';
