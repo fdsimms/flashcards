@@ -820,7 +820,14 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     return () => sub.remove();
   }, []);
   // Each card, and each time a card comes back, starts with an empty box.
-  useEffect(() => { if (!revealed) setTyped(''); }, [showing, revealed]);
+  // After a flip back (`flipBack`) the box keeps what was typed.
+  const flippedFrom = useRef<string | undefined>(undefined);
+  const keptTyped = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (revealed) return;
+    setTyped(flippedFrom.current === showing ? keptTyped.current ?? '' : '');
+    keptTyped.current = undefined;
+  }, [showing, revealed]);
   // Type it (activeRecall.ts): the box a reverse card's word is typed into, opened from beside Show answer.
   const [typing, setTyping] = useState(false);
   // Whether the box was last filled by speaking (Answer by speaking, src/core/speaking.ts), for "You said".
@@ -1552,13 +1559,23 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     );
   }
 
+  // Turns an answered-looking card back to its front (the flip back button), keeping what was typed for when it's shown again.
+  const flipBack = () => {
+    haptic.select();
+    Keyboard.dismiss();
+    flippedFrom.current = showing;
+    keptTyped.current = typed;
+    setRevealedAt(undefined);
+  };
   const reveal = () => {
     timing.revealPressed();
     Keyboard.dismiss();
     // A take made from memory ends here, quietly, so the answer's own recording plays.
     self.stop(false);
     // Typed and spoken answers take their own time, so they aren't measured.
-    setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
+    // Turning back to the front and showing the answer again isn't a slower answer: the first measurement stands.
+    if (flippedFrom.current === showing) flippedFrom.current = undefined;
+    else setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
     // The answer's own side: held if the volume is too loud now, whatever the question's side did.
     // Started after the back has painted: setting up the player runs on the JS thread and held the flip up.
@@ -1621,6 +1638,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
   // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
   const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
+  // A skill drill steps back through its own questions instead (`SkillBackButton`), and re-shows its answer on its own.
+  const canFlipBack = revealed && !drill && (!!rendered || !!page);
   const footer = revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -2029,7 +2048,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} /> : null}{footer}</ReviewFooter>}
+      footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice || canFlipBack ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
