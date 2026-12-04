@@ -423,7 +423,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, maskWord(t(note, 'Sense'), entry), undefined, undefined, undefined, { role: 'sense' });
     // "year" could be asked as とし or as the counter 年; the answer is a counter only if the front says so.
     if (t(note, 'PartOfSpeech').toLowerCase() === 'classifier') pushIf(front, COUNTER_CUE, undefined, undefined, undefined, { role: 'sense' });
-    // What a noun's answer gives besides the word (nounAnswer.ts): "With der, die or das, and the plural".
+    // What a noun's answer gives besides the word (nounAnswer.ts): "Remember the article and the plural".
     const noun = nounAnswer(note, lang2);
     if (noun) pushIf(front, noun.cue, undefined, undefined, undefined, { role: 'sense' });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.

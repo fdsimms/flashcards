@@ -33,7 +33,7 @@ export interface NounExtra {
 }
 
 export interface NounAnswer {
-  /** The line under the meaning on the front: "With der, die or das, and the plural". */
+  /** The line under the meaning on the front: "Remember the article and the plural". */
   cue: string;
   /** The article the answer must start with, where the language asks one (der, un, el). */
   article?: string;
@@ -44,10 +44,8 @@ export interface NounAnswer {
   extras: NounExtra[];
 }
 
-/** The languages whose article is part of the answer, and the words the cue names. */
-const ARTICLE_CUES: Record<string, string> = {
-  de: 'der, die or das', es: 'el or la', el: 'ο, η or το', nb: 'en, ei or et', fr: 'un or une',
-};
+/** The languages whose article is part of the answer (French's own is handled apart, as un or une). */
+const ARTICLE_LANGUAGES = new Set(['de', 'es', 'el', 'nb']);
 
 /** French asks the indefinite article, which never drops its vowel (un arbre, une école). */
 const FRENCH_INDEFINITE: Partial<Record<Gender, string>> = { m: 'un', f: 'une' };
@@ -103,7 +101,7 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
     const bare = split ? split.rest.trim() : entry;
     const indefinite = pluralOnly ? 'des' : gender ? FRENCH_INDEFINITE[gender] : undefined;
     if (indefinite) { article = indefinite; word = bare; }
-  } else if (ARTICLE_CUES[lang] && !pluralOnly) {
+  } else if (ARTICLE_LANGUAGES.has(lang) && !pluralOnly) {
     const shown = genderArticle(lang, gender, entry);
     const split = leadingArticle(entry);
     // An Entry written with its own article (el agua, en bok) keeps it: that is how an exception is written.
@@ -137,12 +135,12 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
     if (classifiers.length) extras.push({ label: 'classifier', answers: classifiers });
   }
 
-  const cue = cueFor(lang, article, extras, pluralOnly);
+  const cue = cueFor(lang, article, extras);
   const otherArticles = lang === 'nb' && article === 'ei' ? ['en'] : [];
   return cue ? { cue, ...(article ? { article } : {}), ...(otherArticles.length ? { otherArticles } : {}), word, extras } : undefined;
 }
 
-function cueFor(lang: string, article: string | undefined, extras: NounExtra[], pluralOnly: boolean): string | undefined {
+function cueFor(lang: string, article: string | undefined, extras: NounExtra[]): string | undefined {
   const labels = extras.map((e) => e.label);
   if (lang === 'th') return labels.length ? 'With its classifier' : undefined;
   if (lang === 'pl' || lang === 'ru') {
@@ -150,11 +148,11 @@ function cueFor(lang: string, article: string | undefined, extras: NounExtra[], 
     return labels.length > 1 ? 'With the genitive and genitive plural' : 'With the genitive';
   }
   if (!article) return undefined;
-  const articles = lang === 'fr' && pluralOnly ? 'des' : ARTICLE_CUES[lang];
+  // The cue says to give the article, not which one: naming "un or une" read as a grammar note of its own.
   if (labels.includes('definite')) {
-    return labels.includes('plural') ? `With ${articles}, the definite form and the plural` : `With ${articles}, and the definite form`;
+    return labels.includes('plural') ? 'Remember the article, the definite form and the plural' : 'Remember the article and the definite form';
   }
-  return labels.includes('plural') ? `With ${articles}, and the plural` : `With ${articles}`;
+  return labels.includes('plural') ? 'Remember the article and the plural' : 'Remember the article';
 }
 
 /** The answer as one line: "der Tisch, die Tische". */
