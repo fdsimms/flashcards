@@ -113,6 +113,17 @@ def test_a_plural_entry_gets_the_plural_lines_of_the_noun_it_is_the_plural_of():
     assert forms.noun_lines_for(polish(), "te spodnie", found, {"rodzice": "rodzic"}) == []
 
 
+def test_a_noun_whose_gender_says_plural_only_gets_the_plural_lines_without_a_determiner():
+    # pierogi or lody, Gender pl: no te or ci in the Entry to say it names a plural.
+    assert forms.noun_of(polish(), "rodzice", plural_only=True) == ("rodzice", True)
+    assert forms.noun_of(polish(), "ci rodzice", plural_only=True) == ("rodzice", True)
+    found = {"rodzic": rows("pol", "rodzic")}
+    lines = forms.noun_lines_for(polish(), "rodzice", found, {"rodzice": "rodzic"}, plural_only=True)
+    assert len(lines) == 7 and all("· plural:" in line for line in lines)
+    assert all(forms.plural_only(g) for g in ("pl", "mpl", "m pl", "<b>pl</b>"))
+    assert not any(forms.plural_only(g) for g in ("m", "f", "n", ""))
+
+
 def test_russian_nouns_have_six_cases_with_the_prepositional_for_ESS():
     ru = forms.TABLES["russian"]
     lines = forms.noun_lines_for(ru, "собака", {"собака": rows("rus", "собака")}, {})

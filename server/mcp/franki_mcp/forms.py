@@ -729,13 +729,21 @@ def lemmas_for(language: Language, entry: str) -> list[str]:
     return [lemma for lemma, _ in language.lookups(language.lemma(entry))]
 
 
-def noun_of(language: Language, entry: str) -> tuple[str, bool]:
-    """The noun an Entry names, without a leading determiner or a bracketed note, and whether it names a plural."""
+def noun_of(language: Language, entry: str, plural_only: bool = False) -> tuple[str, bool]:
+    """
+    The noun an Entry names, without a leading determiner or a bracketed note, and whether it names a plural: one with a
+    plural determiner ("te buty"), or any Entry of a noun whose Gender says it's used only in the plural (`plural_only`).
+    """
     word = re.sub(r"\s*\(.*?\)\s*$", "", entry).strip()
     first, _, rest = word.partition(" ")
     if rest and first.lower() in language.determiners:
-        return rest.strip(), first.lower() in language.plural_determiners
-    return word, False
+        return rest.strip(), plural_only or first.lower() in language.plural_determiners
+    return word, plural_only
+
+
+def plural_only(gender: str) -> bool:
+    """Whether a noun's Gender field says it's used only in the plural (pl, mpl, "m pl")."""
+    return bool({"pl", "mpl"} & set(_plain(gender).lower().split()))
 
 
 def plural_tables(language: Language) -> tuple[Table, ...]:
@@ -744,13 +752,13 @@ def plural_tables(language: Language) -> tuple[Table, ...]:
 
 
 def noun_lines_for(language: Language, entry: str, found: dict[str, list[tuple[str, frozenset[str]]]],
-                   plurals: dict[str, str]) -> list[str]:
+                   plurals: dict[str, str], plural_only: bool = False) -> list[str]:
     """
     The Forms lines for a noun's Entry, or none when its table is less than half full (as for a
     verb). A plural Entry is looked up as the noun UniMorph lists it as the plural of (`plurals`,
     buty: but), else as itself, and takes only the plural rows.
     """
-    word, plural = noun_of(language, entry)
+    word, plural = noun_of(language, entry, plural_only)
     tables = plural_tables(language) if plural else language.noun_tables
     lemma = plurals.get(word, word) if plural else word
     lines = form_lines(language, found.get(lemma, []), tables=tables)
@@ -1120,6 +1128,9 @@ class Candidate:
     # The groups a verb's Forms field already has ("present", "preterite"), for one filled before its language's
     # table gained a group: only the groups it lacks are added (`groups_in`, `survey`). Empty for an empty field.
     have: frozenset[str] = frozenset()
+    # A noun with only a plural in use (Gender pl or mpl: pierogi, lody), whose Entry names a plural with no
+    # determiner to say so: it takes the plural rows, as "te buty" does (`noun_of`).
+    plural: bool = False
 
 
 @dataclass
@@ -1193,7 +1204,7 @@ def survey(col: Collection, query: str = "") -> Survey:
             reading = _plain(note["KanaReading"]) if "KanaReading" in note else ""
             candidates.append(Candidate(nid, word, lang, pos, reading))
         elif lang in TABLES and tables_for(TABLES[lang], pos):
-            candidates.append(Candidate(nid, word, lang, pos))
+            candidates.append(Candidate(nid, word, lang, pos, plural=pos == NOUN and plural_only(note["Gender"] if "Gender" in note else "")))
         else:
             name = (_plain(note["Language"]).lower() if "Language" in note else "") or "(no language)"
             key = name if pos == VERB else f"{name} {pos}s"
@@ -1267,7 +1278,7 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
             continue  # conjugated by Read & Listen's server (`japanese_lines`)
         language = TABLES[lang]
         verbs = [c for c in cs if c.pos == VERB]
-        nouns = [noun_of(language, c.word) for c in cs if c.pos == NOUN]
+        nouns = [noun_of(language, c.word, c.plural) for c in cs if c.pos == NOUN]
         found = unimorph.forms_of(language.code, (lemma for c in verbs for lemma in lemmas_for(language, c.word))) if verbs else {}
         plurals = unimorph.plurals_of(language.code, (w for w, plural in nouns if plural)) if any(p for _, p in nouns) else {}
         found_nouns = unimorph.forms_of(language.code, {w for w, _ in nouns} | set(plurals.values()), pos="N") if nouns else {}
@@ -1279,7 +1290,7 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         if lacking_adjectives:
             found_adjectives = {**found_adjectives, **unimorph.forms_of(language.code, lacking_adjectives, pos=ADJECTIVE_POS)}
         lines = {c.note_id: (added_lines(language, c.word, found, c.have) if c.have else lines_for(language, c.word, found)) if c.pos == VERB
-                 else noun_lines_for(language, c.word, found_nouns, plurals) if c.pos == NOUN
+                 else noun_lines_for(language, c.word, found_nouns, plurals, c.plural) if c.pos == NOUN
                  else adjective_lines_for(language, c.word, found_adjectives)
                  for c in cs}
         # Verbs UniMorph lacks, from kaikki.org, read into the same forms so the lines come out the same.
@@ -1298,7 +1309,7 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         if missing and language.kaikki:
             pages = unimorph.kaikki_nouns(language.kaikki, {noun_of(language, c.word)[0] for c in missing}, language.kaikki_unstress)
             for c in missing:
-                lines[c.note_id] = noun_lines_for(language, c.word, pages, {})
+                lines[c.note_id] = noun_lines_for(language, c.word, pages, {}, c.plural)
         # A noun's irregular forms are marked, for Franki's noun cards, in the languages with case cards (`NOUN_MARKS`).
         # A rare plural (a mass noun's) is left unmarked and said (`RarePlurals`).
         held: dict[int, dict[str, str]] = {}
@@ -1475,7 +1486,7 @@ def mark_survey(col: Collection, query: str = "") -> list[tuple[int, str, str, s
         pos = _pos_of(note)
         verb = pos == VERB and (lang == JAPANESE or (lang in TABLES and TABLES[lang].tables))
         # A noun with only a plural (Gender pl, mpl, m pl) isn't made from a nominative singular, so it's never marked.
-        noun = pos == NOUN and lang in NOUN_MARKS and not {"pl", "mpl"} & set(_plain(note["Gender"] if "Gender" in note else "").lower().split())
+        noun = pos == NOUN and lang in NOUN_MARKS and not plural_only(note["Gender"] if "Gender" in note else "")
         if word and (verb or noun):
             out.append((nid, word, lang, note[FIELD]) if verb else (nid, word, f"{lang}{NOUN_SUFFIX}", note[FIELD]))
     return out
