@@ -164,7 +164,8 @@ def overview(col: Collection, optimize: bool = False) -> list[dict[str, Any]]:
     """
     Every preset a deck uses (a frequency tier's follows its parent's, so it isn't listed), with the decks
     on it, how many reviews its history has (its tiers' included), how well its weights fit that history
-    and, with `optimize`, what Anki's optimizer would reach. Saves nothing. Worst fit first.
+    and, with `optimize`, what Anki's optimizer would reach. Saves nothing. Worst fit first, then the
+    presets no deck uses (`unused`), by name.
     """
     out = []
     for conf in _checked_presets(col):
@@ -180,7 +181,11 @@ def overview(col: Collection, optimize: bool = False) -> list[dict[str, Any]]:
             found = optimize_preset(col, conf, sharing)
             row["new_fit"], row["new_params_differ"] = found["new_fit"], found["changed"]
         out.append(row)
-    return sorted(out, key=lambda r: -(r["current_fit"] or {"log_loss": -1})["log_loss"])
+    out.sort(key=lambda r: -(r["current_fit"] or {"log_loss": -1})["log_loss"])
+    # Presets no deck uses, last: left behind when their decks moved, and readable only by name.
+    unused = [c for c in col.decks.all_config() if TIER_PRESET_KEY not in c and not col.decks.decks_using_config(c)]
+    return out + [{"preset": c["name"], "decks_sharing_it": [], "unused": True, "desired_retention": c.get("desiredRetention")}
+                  for c in sorted(unused, key=lambda c: c["name"])]
 
 
 def deck_fit(col: Collection, deck: str, optimize: bool = False) -> dict[str, Any]:
@@ -237,6 +242,33 @@ def save_tier_params(col: Collection, conf: dict[str, Any], params: list[float],
     """Gives the tier presets of the decks on `conf` (presets.py) its parameters, saved as `save_params` saves them."""
     for tier in tier_presets_for(col, conf):
         _save_one(col, tier, params, reschedule)
+
+
+def stale_tier_presets(col: Collection) -> list[tuple[dict[str, Any], list[float]]]:
+    """
+    The tier presets whose FSRS parameters no longer match their deck's preset, each with the ones it
+    should have. Anki and the app schedule a tier's cards with the tier preset's own parameters, which
+    `save_tier_params` keeps in step only when they are saved here: a deck moved to another preset, or
+    weights changed in Anki or in the app's Deck options, leaves its tiers on the old ones while
+    `get_fsrs_settings` says they follow the deck.
+    """
+    out = []
+    for tier in col.decks.all_config():
+        marker = tier.get(TIER_PRESET_KEY)
+        if not marker or not col.decks.decks_using_config(tier) or col.decks.get(int(marker["deck"]), default=False) is None:
+            continue
+        params = current_params(col.decks.config_dict_for_deck_id(int(marker["deck"])))
+        if not same_params(current_params(tier), params):
+            out.append((tier, params))
+    return out
+
+
+def sync_tier_params(col: Collection) -> list[str]:
+    """Gives every stale tier preset its deck's parameters, without rescheduling. The names of the presets changed."""
+    stale = stale_tier_presets(col)
+    for tier, params in stale:
+        _save_one(col, tier, params, reschedule=False)
+    return sorted(t["name"] for t, _ in stale)
 
 
 def _save_one(col: Collection, target: dict[str, Any], params: list[float], reschedule: bool) -> None:
@@ -389,9 +421,15 @@ def auto_optimize(
 
 
 async def auto_optimize_loop(cm: CollectionManager, first_delay: float = FIRST_RUN_DELAY, every: float = EVERY) -> None:
-    """Once a day, looks for presets whose monthly check is due and runs it. A day with nothing due is one read."""
+    """Once a day, brings tier presets back to their deck's weights (`sync_tier_params`), then looks for
+    presets whose monthly check is due and runs it. A day with nothing to do is two reads."""
     await anyio.sleep(first_delay)
     while True:
+        try:
+            if await cm.read(lambda col: bool(stale_tier_presets(col))):
+                log.info("tier presets given their deck's FSRS weights again: %s", ", ".join(await cm.write(sync_tier_params)))
+        except Exception:  # noqa: BLE001 - a failed run waits for the next one
+            log.exception("bringing tier presets back to their deck's weights failed")
         try:
             now = time.time()
             if await cm.read(lambda col: auto_pending(col, now)):

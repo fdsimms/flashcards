@@ -176,6 +176,21 @@ async def test_stats_gives_study_time_per_deck(client):
     assert (await call(client, "get_stats", deck="Empty deck"))["last_30_days"]["time"] is None
 
 
+async def test_a_preset_no_deck_uses_is_listed_and_read_by_name(client):
+    p6 = [round(0.1 + i / 10, 4) for i in range(21)]
+    await call(client, "set_fsrs_settings", deck=THAI, params=p6, desired_retention=0.85)
+    await call(client, "set_deck_preset", decks=[THAI], preset="Moved", copy_from="🧠 Trivia")
+    rows = (await client.call_tool("fsrs_overview", {})).structured_content["result"]
+    assert rows[-1] == {"preset": "Thai preset", "decks_sharing_it": [], "unused": True, "desired_retention": pytest.approx(0.85)}
+    assert not any(r.get("unused") for r in rows[:-1])
+    got = await call(client, "get_fsrs_settings", preset="Thai preset")
+    assert got["params"] == pytest.approx(p6) and got["decks_sharing_it"] == [] and got["tier_decks_following_it"] == []
+    assert (await call(client, "get_fsrs_settings", preset="Moved"))["decks_sharing_it"] == [THAI]
+    assert "not both" in await call_error(client, "get_fsrs_settings", deck=THAI, preset="Moved")
+    assert "not both" in await call_error(client, "get_fsrs_settings")
+    assert "Thai preset (no decks)" in await call_error(client, "get_fsrs_settings", preset="Thai")
+
+
 async def test_stats_and_fsrs(client):
     stats = await call(client, "get_stats", deck=THAI)
     assert stats["cards"]["mature"] + stats["cards"]["young"] == 2
