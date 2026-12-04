@@ -459,14 +459,14 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                 b.extras !== undefined ? (
                   // A noun's answer: the article and what follows the word (nounAnswer.ts) on the compound's line.
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }}>
-                    {b.prefix ? <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), color: b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: '600' }}>{b.prefix} </Text> : null}
+                    {b.prefix ? <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), color: b.extrasCounted ? c.accentInk : b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: b.extrasCounted ? '400' : '600' }}>{b.prefix}{b.extrasCounted ? '' : ' '}</Text> : null}
                     <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} classes={b.classes} />
                     <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), fontWeight: '400', color: b.extrasCounted ? c.accentInk : c.text }}>{b.extras}</Text>
                   </View>
                 ) : <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} center classes={b.classes} />
               ) : b.emphasis ? (
                 <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : type.cardFront, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
-                  {b.prefix ? <Text style={{ color: b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
+                  {b.prefix ? <Text style={{ color: b.extrasCounted ? c.accentInk : b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{!b.extrasCounted && withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
                   <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} stress={b.stress} c={c} />
                   {/* What a noun's answer gives besides the word (nounAnswer.ts), lighter than the word itself. */}
                   {b.extras ? <Text style={{ fontWeight: '400', ...(b.extrasCounted ? { color: c.accentInk } : null) }}>{b.extras}</Text> : null}
