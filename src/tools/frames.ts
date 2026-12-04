@@ -426,17 +426,21 @@ export const KEEP_FILLERS = 3;
 
 /** The first meaning of a note's Meaning field ("bank; to bank" is "bank"), for the English sentence. */
 export function firstSense(meaning: string): string {
+  // A numbered list ("1. to shop 2. to act.") is its first item: without this the "1." is taken for the verb and the
+  // English prompt reads "I 1.ed to shop 2. to act."
+  const numbered = meaning.trim().match(/^\d+[.)]\s+(.*?)(?=\s+\d+[.)]\s|$)/s);
+  const text = numbered ? numbered[1].replace(/[.]+$/, '') : meaning;
   // Split only outside parentheses, so "bank (the kind, financial)" stays whole, and leave off a leading "(finance)".
   let depth = 0;
-  let end = meaning.length;
-  for (let i = 0; i < meaning.length; i++) {
-    const c = meaning[i];
+  let end = text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
     if (c === '(') depth++;
     else if (c === ')') depth = Math.max(0, depth - 1);
     else if (depth === 0 && (c === ';' || c === ',' || c === '/')) { end = i; break; }
   }
-  const first = meaning.slice(0, end).replace(/^\([^)]*\)\s*/, '').trim();
-  return first || meaning.trim();
+  const first = text.slice(0, end).replace(/^\([^)]*\)\s*/, '').trim();
+  return first || text.trim();
 }
 
 /**
