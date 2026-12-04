@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, TextInput, useColorScheme, View } from 'react-native';
+import { Image, ScrollView, useColorScheme, View } from 'react-native';
 import { recognizeText, photoLanguages } from '../../../modules/text-recognition';
 import { failureText, Refusal } from '../../core/failure';
 import type { SharedItem } from '../../core/shareInbox';
@@ -11,7 +11,7 @@ import { MAX_PHOTO_CHARS, PHOTO_READ_USD, photoLines, photoWhere, readingOrder, 
 import { prefs } from '../../reader/storage';
 import { saidAs } from '../../reader/wordAudio';
 import { wrapGroups } from '../../reader/wordLayout';
-import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Select, Text } from '../kit';
+import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Select, Text, TextInput } from '../kit';
 import { hairline, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { pickImage, shrunk } from '../TopicImagePicker';
 import { useKeyboardScroll } from '../useKeyboardScroll';

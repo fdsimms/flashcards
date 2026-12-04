@@ -16,15 +16,17 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   looks the same everywhere. Icons are SF Symbols (`Icon`), never a text glyph or an emoji (`›`, `✓`,
   `🔊`), which draw at the wrong weight and size next to the system's. A button or chip is a
   `Tappable`, not a hand-styled `Pressable`, so it gives under the finger, and a tap gives back a
-  haptic (`haptic`). Text is kit's `Text`, never react-native's: it gives Thai the taller line a
-  `type.*` style lacks, or tone marks and lower vowels are clipped (`tests/noBareText.test.ts`).
+  haptic (`haptic`). Text is kit's `Text` and a field kit's `TextInput`, never react-native's: they
+  give Thai the room a `type.*` style lacks, or tone marks and lower vowels are clipped
+  (`tests/noBareText.test.ts`). A field typed in a known language passes `keyboardLanguage`, which
+  opens that keyboard and gives a Thai field its room before the first letter, so the box doesn't grow.
 - **A row or tile a screen builds from a raw `Pressable` is a `HoverPressable`** (`src/ui/hover.tsx`), so it gets the iPad and Mac pointer effect: `highlight` for a row (the default), `hover="lift"` for a tile or a choice button. The `kit.tsx` controls already have it. Leave a plain `Pressable` where an effect would be noise: a backdrop that dismisses, a tap anywhere on a card to reveal it, a word in a sentence, a chart bar.
 - **The header is the native stack's, never drawn by a screen.** `Screen` sets the title and
   header buttons; a ScrollView directly inside it takes `contentInsetAdjustmentBehavior="automatic"`
   so the large title collapses. Never pad a screen's top or bottom by a fixed number: the status
   bar and Dynamic Island differ by iPhone, and a hard-coded 56 put headers under them.
 - **A header item is a `Stack.Toolbar.Button` or `Menu`, never a component of your own.** `Stack.Toolbar` drops any other child without an error, so `<ReviewMenu />` left Review's whole menu off the header. Build it in a plain function called inside the toolbar (`reviewMenu(props)`), or let a component return its own `<Stack.Toolbar placement>` (`LessonLanguageMenu`). `tests/noCustomToolbarChildren.test.ts` fails the build on one.
-- **A screen that re-renders often (each keystroke, each answer, each line played) builds its toolbar with `steadyBuild`** (`src/core/steady.ts`; Review, the reader). A new `Stack.Toolbar` each render makes the navigator rebuild the native header, every menu item, before the frame is drawn, which held up Show answer.
+- **A screen that re-renders often (each keystroke, each answer, each line played) builds its toolbar with `steadyBuild`** (`src/core/steady.ts`; Review, the reader). A new `Stack.Toolbar` each render makes the navigator rebuild the native header, every menu item, before the frame is drawn, which held up Show answer. The tab screens count too (Today, Decks, Practice, Read, Listen): they stay mounted under every pushed screen and re-render on each change to `useApp()`'s value, so an inline toolbar there slows every push over them.
 - **A sheet opens from a screen, never from over something else.** iOS won't present a sheet while an RN `Modal` is up (a word popup), so close the modal first, then push (`GlossPopover`'s How it's said). A full screen pushed from inside a `formSheet` isn't reliably shown over the screen beneath it, so a sheet that leads to a screen closes itself first (`router.back()`, then `push`), and leaves that link out when it opened over another sheet, which the route tells from `SHEET_ROUTES` (the `ipa` route).
 - **A sound a screen starts waits for `useOutputWake` first** (`src/ui/useOutputWake.ts`): Bluetooth headphones that have been quiet lose the first half second of it, all of a word. A sound that follows straight on from another doesn't wait. `tests/noUnwokenPlay.test.ts` fails the build on a file that plays without it.
 - **Every color, gap, corner and text size comes from `src/ui/theme.ts`** (`useTheme()`, `space`,

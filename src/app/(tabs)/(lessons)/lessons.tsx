@@ -1,5 +1,6 @@
 import { Redirect, Stack, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useRef } from 'react';
+import { steadyBuild, type SteadyCache } from '../../../core/steady';
 import { spokenLanguage } from '../../../reader/languages';
 import { useApp } from '../../../ui/AppContext';
 import { textMenu, useTextFont } from '../../../ui/textMenu';
@@ -22,17 +23,22 @@ export default function LessonsRoute() {
   const [particle] = useParticle();
   const [saved, pick] = useAppLanguage();
   const text = useTextFont(saved ?? spokenLanguage(reader.settings?.language) ?? 'fr');
+  const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   if (!reader.api) return <Redirect href="/read-settings" />;
   const language = saved ?? spokenLanguage(reader.settings?.language) ?? 'fr';
-  const toolbar = (
+  // Kept while what it shows is the same (src/core/steady.ts): the tab stays mounted under every pushed
+  // screen and re-renders on each change to the shared state, and a new toolbar rebuilds its native header.
+  const toolbar = steadyBuild(toolbarCache.current, {
+    language, pick, text, onSettings: () => router.push({ pathname: '/settings-page', params: { page: 'lessons' } }),
+  }, (p) => (
     <>
-      <LessonLanguageMenu language={language} onPick={pick} />
+      <LessonLanguageMenu language={p.language} onPick={p.pick} />
       <Stack.Toolbar placement="right">
-        {textMenu(text)}
-        <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Audio lesson settings" onPress={() => router.push({ pathname: '/settings-page', params: { page: 'lessons' } })} />
+        {textMenu(p.text)}
+        <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Audio lesson settings" onPress={p.onSettings} />
       </Stack.Toolbar>
     </>
-  );
+  ));
   return (
     <ListenTab
       api={reader.api}

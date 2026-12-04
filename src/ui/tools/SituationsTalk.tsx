@@ -1,7 +1,7 @@
 import { useAudioPlayer } from 'expo-audio';
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, TextInput, View, useColorScheme } from 'react-native';
+import { Alert, Keyboard, ScrollView, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
@@ -9,7 +9,6 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
-import { useKeyboardLanguage } from '../useKeyboardLanguage';
 import { canFinish, canSend, conversationOf, withMine, withoutMine, withTheirs, type Chat } from '../../reader/situations';
 import { keep, keepable } from '../../reader/corrections';
 import { loadKept, saveKept } from '../../reader/correctionsStorage';
@@ -18,7 +17,7 @@ import { speedFor } from '../../reader/prefs';
 import { loadParticle } from '../../reader/lessonStorage';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextInput } from '../kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useTrackedPlayer } from '../useSoundingButton';
 import { useOutputWake } from '../useOutputWake';
@@ -59,7 +58,6 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
   const info = LANGUAGES[chat.language];
-  const keyboardLang = useKeyboardLanguage(info.speech);
   const { textSize } = prefs();
   const readingFont = useReadingFont(chat.language);
   const fontSize = scaledFontSize(info.fontSize, textSize);
@@ -249,7 +247,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
               <TextInput
-                {...keyboardLang}
+                keyboardLanguage={info.speech}
                 value={draft}
                 onChangeText={setDraft}
                 multiline
