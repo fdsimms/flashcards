@@ -2158,7 +2158,7 @@
       "notes": [
        {
         "front": "<div><b>Polish · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>On już ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Już ___</b></div><div><b>On już ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.past",
@@ -4624,7 +4624,7 @@
       "notes": [
        {
         "front": "<div><b>Polish · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>On już ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Już ___</b></div><div><b>On już ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.past",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastKey, contrastSet, contrastSetsFor, contrastTitle, drawSentence, missingWords, nextContrast, setsKnown, showSentence, type ContrastSet } from '../../src/tools/contrasts';
+import { CONTRAST_SETS, contrastKey, contrastSet, contrastSetsFor, contrastTitle, drawSentence, missingWords, nextContrast, setsKnown, showSentence, type ContrastSet } from '../../src/tools/contrasts';
 
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
@@ -30,21 +30,39 @@ describe('Which word fits', () => {
 
   it('asks a sentence not asked lately, and only from the set chosen', () => {
     const asked = ['es-a:0', 'es-a:1'];
-    expect(nextContrast([A, B], undefined, asked, seq([0]))).toEqual({ setId: 'es-a', index: 2 });
-    expect(nextContrast([A, B], 'es-b', [], seq([0.9]))).toEqual({ setId: 'es-b', index: 0 });
+    expect(nextContrast([A, B], undefined, asked, null, seq([0]))).toEqual({ setId: 'es-a', index: 2 });
+    expect(nextContrast([A, B], 'es-b', [], null, seq([0.9]))).toEqual({ setId: 'es-b', index: 0 });
     // Everything asked lately: still a question, but not the very last one.
-    for (let i = 0; i < 10; i++) expect(contrastKey(nextContrast([A], undefined, ['es-a:0', 'es-a:1', 'es-a:2'], Math.random)!)).not.toBe('es-a:2');
+    for (let i = 0; i < 10; i++) expect(contrastKey(nextContrast([A], undefined, ['es-a:0', 'es-a:1', 'es-a:2'], null, Math.random)!)).not.toBe('es-a:2');
     // A set of one sentence asks it again.
-    expect(nextContrast([B], undefined, ['es-b:0'], Math.random)).toEqual({ setId: 'es-b', index: 0 });
-    expect(nextContrast([], undefined, [], Math.random)).toBeUndefined();
+    expect(nextContrast([B], undefined, ['es-b:0'], null, Math.random)).toEqual({ setId: 'es-b', index: 0 });
+    expect(nextContrast([], undefined, [], null, Math.random)).toBeUndefined();
     // A chip for the learner's own sentences picks every set made under its id.
     const own = (n: number): ContrastSet => ({ ...B, id: `es-own:${n}:0` });
-    expect(nextContrast([A, own(1), own(2)], 'es-own', [], seq([0.99]))?.setId).toBe('es-own:2:0');
+    expect(nextContrast([A, own(1), own(2)], 'es-own', [], null, seq([0.99]))?.setId).toBe('es-own:2:0');
   });
 
   it('draws a sentence other than the one before', () => {
-    for (let i = 0; i < 20; i++) expect(drawSentence(A, 1, Math.random)).not.toBe(1);
-    expect(drawSentence(B, 0, Math.random)).toBe(0);
-    expect(drawSentence(A, undefined, seq([0.99]))).toBe(2);
+    for (let i = 0; i < 20; i++) expect(drawSentence(A, 1, null, Math.random)).not.toBe(1);
+    expect(drawSentence(B, 0, null, Math.random)).toBe(0);
+    expect(drawSentence(A, undefined, null, seq([0.99]))).toBe(2);
+  });
+
+  it("asks a sentence written for one speaker only of a learner who chose those forms, and of nobody before", () => {
+    const S: ContrastSet = { ...A, id: 'es-s', sentences: [A.sentences[0], { ...A.sentences[1], speaker: 'masculine' }, { ...A.sentences[2], speaker: 'feminine' }] };
+    for (let i = 0; i < 20; i++) {
+      expect(drawSentence(S, undefined, null, Math.random)).toBe(0);
+      expect(drawSentence(S, undefined, 'masculine', Math.random)).not.toBe(2);
+      expect(drawSentence(S, undefined, 'feminine', Math.random)).not.toBe(1);
+      expect(nextContrast([S], undefined, [], null, Math.random)).toEqual({ setId: 'es-s', index: 0 });
+      expect(nextContrast([S], undefined, [], 'feminine', Math.random)?.index).not.toBe(1);
+    }
+  });
+
+  it("gives every sentence written for one speaker the other speaker's version too", () => {
+    for (const sets of Object.values(CONTRAST_SETS)) for (const set of sets ?? []) {
+      const said = (who: 'masculine' | 'feminine') => set.sentences.filter((s) => s.speaker === who).map((s) => `${s.answer}:${s.english}`).sort();
+      expect(said('masculine'), set.id).toEqual(said('feminine'));
+    }
   });
 });

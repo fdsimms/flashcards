@@ -22,9 +22,9 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
-import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, framesOfPoint, pointFrames, pointMissing } from './grammarCards';
+import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
@@ -375,7 +375,7 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
     const s = step as ContrastStep;
     const set = contrastSet(s.set)?.set;
     const last = previous?.kind === 'contrast' && previous.setId === s.set ? previous.index : undefined;
-    return { kind: 'contrast', setId: s.set, index: set ? drawSentence(set, last, random) : 0 };
+    return { kind: 'contrast', setId: s.set, index: set ? drawSentence(set, last, speakerForms(), random) : 0 };
   }
   if (step.group === 'dates') {
     const s = step as DateStep;
@@ -810,15 +810,21 @@ function contrastRules(step: DrillStep): string {
 function frameRules(step: DrillStep): string {
   if (step.group !== 'frames') return '';
   const s = step as FramesStep;
-  const saying = frameSaying(s.language, s.frame);
-  return saying ? patternRules(saying.pattern.text, saying.pattern.roman) : '';
+  const pattern = givenPattern(s.language, s.frame);
+  return pattern ? patternRules(pattern.text, pattern.roman) : '';
 }
 
-/** A grammar card's back on Anki on the computer: its plain patterns, to check a sentence against. Nothing for another step. */
+/**
+ * A grammar card's back on Anki on the computer: its plain patterns, to check a sentence against, as given for any
+ * speaker (`givenPattern`), so the back doesn't change with Speaking about yourself. Nothing for another step.
+ */
 function grammarRules(step: DrillStep): string {
   if (step.group !== 'grammar') return '';
   const s = step as GrammarStep;
-  return framesOfPoint(s.language, s.point, false).flatMap((id) => frameSaying(s.language, id) ?? []).map((saying) => patternRules(saying.pattern.text, saying.pattern.roman)).join('');
+  return FRAMES.flatMap((f) => {
+    const p = givenPattern(s.language, f.id);
+    return p?.point === s.point && !p.later ? [patternRules(p.text, p.roman)] : [];
+  }).join('');
 }
 
 /** A pattern and its romanization, the gap shown as ___, for a frames card's back. */

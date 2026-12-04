@@ -1,3 +1,4 @@
+import { saidBy, type Speaker } from '../core/speaker';
 import type { Language } from '../reader/api';
 import { FRENCH_CONTRASTS } from './french/contrasts';
 import { GERMAN_CONTRASTS } from './german/contrasts';
@@ -56,6 +57,13 @@ export interface ContrastSentence {
   english: string;
   /** The whole sentence romanized, the answer in place, for a language not written in Latin letters. */
   roman?: string;
+  /**
+   * Who says it, where the learner says it about themselves and its words change with the speaker (Polish
+   * zrobiłem or zrobiłam): asked only of a learner who chose these forms (Speaking about yourself,
+   * src/core/speaker.ts), and of nobody until they choose. The other speaker's version is its own sentence,
+   * after the set's others, so a kept question's index still names the same sentence.
+   */
+  speaker?: Speaker;
 }
 
 export interface ContrastSet {
@@ -170,8 +178,8 @@ export const inScope = (id: string, only: string | undefined): boolean => !only 
  * The next question from `sets` (only the one with id `only`, or those under it, when given): a sentence not among the
  * `recent` keys while the sets have others, never the last one asked. Undefined when there are no sentences.
  */
-export function nextContrast(sets: readonly ContrastSet[], only: string | undefined, recent: readonly string[], random: () => number = Math.random): ContrastQuestion | undefined {
-  const all = sets.filter((s) => inScope(s.id, only)).flatMap((s) => s.sentences.map((_, index) => ({ setId: s.id, index })));
+export function nextContrast(sets: readonly ContrastSet[], only: string | undefined, recent: readonly string[], speaker: Speaker | null, random: () => number = Math.random): ContrastQuestion | undefined {
+  const all = sets.filter((s) => inScope(s.id, only)).flatMap((s) => s.sentences.flatMap((sentence, index) => (saidBy(sentence, speaker) ? [{ setId: s.id, index }] : [])));
   if (!all.length) return undefined;
   const last = recent[recent.length - 1];
   // The recent ones held back, keeping at least one question to ask; the very last is held back whenever there's another.
@@ -181,10 +189,9 @@ export function nextContrast(sets: readonly ContrastSet[], only: string | undefi
   return pool[Math.floor(random() * pool.length)];
 }
 
-/** A random sentence of `set` other than `previous` (an index) where it has another. */
-export function drawSentence(set: ContrastSet, previous: number | undefined, random: () => number = Math.random): number {
-  const n = set.sentences.length;
-  if (n <= 1 || previous === undefined || previous < 0 || previous >= n) return Math.floor(random() * n);
-  const i = Math.floor(random() * (n - 1));
-  return i >= previous ? i + 1 : i;
+/** A random sentence of `set` that `speaker` says (`ContrastSentence.speaker`), other than `previous` (an index) where it has another. */
+export function drawSentence(set: ContrastSet, previous: number | undefined, speaker: Speaker | null, random: () => number = Math.random): number {
+  const said = set.sentences.flatMap((s, i) => (saidBy(s, speaker) ? [i] : []));
+  const pool = said.length > 1 ? said.filter((i) => i !== previous) : said;
+  return pool.length ? pool[Math.floor(random() * pool.length)] : 0;
 }

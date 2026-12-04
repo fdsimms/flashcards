@@ -83,6 +83,8 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'want-to': { text: 'Chcę _' },
   // About a man, so the verb's form doesn't depend on who is speaking: "I" in the past changes with the speaker's gender.
   'he-has': { text: 'On już _', form: 'past · on', point: 'pl.past' },
+  // Said of yourself, so the past takes the speaker's gender: zrobiłem or zrobiłam (Speaking about yourself).
+  'have-done': { text: 'Już _', form: 'past · ja (m)', point: 'pl.past', speakers: { masculine: { text: 'Już _', form: 'past · ja (m)' }, feminine: { text: 'Już _', form: 'past · ja (f)' } } },
   // The noun left unsaid after ulubiony, as in speech ("Kawa to moja ulubiona").
   'favorite': { text: '_ to mój ulubiony', genders: { m: { text: '_ to mój ulubiony' }, f: { text: '_ to moja ulubiona' }, n: { text: '_ to moje ulubione' } } },
 };

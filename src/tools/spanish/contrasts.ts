@@ -9,7 +9,7 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
   ], [
     ['Mi hermana _ médica.', 0, 'My sister is a doctor.', 'es'],
     ['¿Dónde _ el baño?', 1, 'Where is the bathroom?', 'está'],
-    ['Hoy _ muy cansado.', 1, "I'm very tired today.", 'estoy'],
+    ['Hoy _ muy cansado.', 1, "I'm very tired today.", 'estoy', 'masculine'],
     ['La fiesta _ en mi casa.', 0, 'The party is at my house.', 'es'],
     ['_ de México.', 0, "I'm from Mexico.", 'Soy'],
     ['La sopa _ fría, caliéntala.', 1, 'The soup is cold, heat it up.', 'está'],
@@ -19,6 +19,7 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     ['¿Ya _ listo?', 1, 'Are you ready yet?', 'estás'],
     ['Ella _ hablando por teléfono.', 1, "She's talking on the phone.", 'está'],
     ['Este libro _ muy interesante.', 0, 'This book is very interesting.', 'es'],
+    ['Hoy _ muy cansada.', 1, "I'm very tired today.", 'estoy', 'feminine'],
   ]),
   plainSet('es-for', [
     { word: 'por', rule: 'Through or along, because of, in exchange for, by whom, by what means, or for how long.' },
@@ -42,8 +43,8 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     { word: 'imperfect', label: true, rule: 'What used to happen, what was going on at the time, or how things were: iba, dormía, era.' },
   ], [
     ['Ayer _ al cine con mis amigos.', 0, 'Yesterday I went to the movies with my friends.', 'fui'],
-    ['De niño, _ al parque todos los días.', 1, 'As a kid, I went to the park every day.', 'iba'],
-    ['Cuando _ pequeña, vivía en Sevilla.', 1, 'When I was little, I lived in Seville.', 'era'],
+    ['De niño, _ al parque todos los días.', 1, 'As a kid, I went to the park every day.', 'iba', 'masculine'],
+    ['Cuando _ pequeña, vivía en Sevilla.', 1, 'When I was little, I lived in Seville.', 'era', 'feminine'],
     ['Mientras yo cocinaba, mi hermano _ a la puerta.', 0, 'While I was cooking, my brother knocked at the door.', 'llamó'],
     ['_ las ocho cuando llegamos.', 1, 'It was eight when we arrived.', 'Eran'],
     ['El año pasado _ a Japón.', 0, 'Last year I traveled to Japan.', 'viajé'],
@@ -53,6 +54,8 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     ['Anoche _ ocho horas.', 0, 'Last night I slept eight hours.', 'dormí'],
     ['Mientras ella _, yo leía.', 1, 'While she was sleeping, I was reading.', 'dormía'],
     ['En 2010 _ a Madrid.', 0, 'In 2010 we moved to Madrid.', 'nos mudamos'],
+    ['De niña, _ al parque todos los días.', 1, 'As a kid, I went to the park every day.', 'iba', 'feminine'],
+    ['Cuando _ pequeño, vivía en Sevilla.', 1, 'When I was little, I lived in Seville.', 'era', 'masculine'],
   ], []),
   plainSet('es-object', [
     { word: 'lo', rule: 'Him, or it for a masculine thing: the one the action is done to.' },
