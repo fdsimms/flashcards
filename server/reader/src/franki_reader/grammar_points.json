@@ -137,16 +137,142 @@
       ]
     },
     {
-      "id": "th.ever",
+      "id": "th.particles",
       "word_named": true,
       "language": "th",
-      "name": "เคย (have ever)",
-      "level": 6,
-      "note": "Experience",
-      "example": "เคยไป, have been",
-      "explanation": "**เคย** before a verb says something has happened at least once, as an experience: **เคยไปเชียงใหม่**, \"I've been to Chiang Mai\".\n\n**ไม่เคย** means \"never\": **ไม่เคยกินทุเรียน**, \"I've never eaten durian\".\n\nTo ask, add ไหม or หรือเปล่า: **เคยไปญี่ปุ่นไหม**, \"have you ever been to Japan?\" The answer is **เคย** (\"yes\") or **ไม่เคย** (\"no\").\n\nเคย can also mean \"used to\": **เคยอยู่ที่นี่**, \"I used to live here\".",
+      "name": "ครับ, ค่ะ, นะ (polite and soft endings)",
+      "level": 1,
+      "note": "Ending a sentence politely",
+      "example": "ไปนะ, I'm off, okay?",
+      "explanation": "**ครับ** (said by men) and **ค่ะ** (said by women) end a sentence politely: **ขอบคุณครับ**, \"thank you\". A woman asks a question with **คะ** instead: **เท่าไหร่คะ**, \"how much is it?\"\n\nThey're also how you say \"yes\" politely, and how you answer when someone calls your name.\n\n**นะ** softens what it ends, like \"okay?\" or \"you know\": **ไปก่อนนะ**, \"I'll head off now, okay?\"; **อร่อยนะ**, \"it's good, you know\". It comes before the polite ending: **ขอบคุณนะครับ**.\n\nLeaving every ending off sounds blunt with strangers, but friends often drop them.",
+      "related": [
+        "th.yes_no"
+      ],
+      "known": true
+    },
+    {
+      "id": "th.to_be",
+      "word_named": true,
+      "language": "th",
+      "name": "เป็น and คือ (to be)",
+      "level": 2,
+      "note": "Saying what someone or something is",
+      "example": "เป็นครู, is a teacher",
+      "explanation": "**เป็น** says what someone is, such as a job, a role or a nationality: **ผมเป็นครู**, \"I'm a teacher\"; **เขาเป็นคนไทย**, \"she's Thai\".\n\n**คือ** says what something is, like an equals sign: **นี่คือบ้านฉัน**, \"this is my house\"; **ชื่อเล่นคือแนน**, \"her nickname is Nan\".\n\nNeither goes before an adjective: \"it's hot\" is just **ร้อน**, and \"I'm tired\" is **เหนื่อย**.\n\nThe negative of เป็น and คือ before a noun is **ไม่ใช่**: **ไม่ใช่ครู**, \"not a teacher\".",
+      "related": [
+        "th.negation",
+        "th.know_how"
+      ],
+      "known": true
+    },
+    {
+      "id": "th.yes_no",
+      "word_named": true,
+      "language": "th",
+      "name": "ไหม, หรือเปล่า (yes or no questions)",
+      "level": 3,
+      "note": "Asking whether something is true",
+      "example": "ไปไหม, are you going?",
+      "explanation": "**ไหม** at the end turns a statement into a yes or no question: **ไปไหม**, \"are you going?\"; **เผ็ดไหม**, \"is it spicy?\" In speech it's often said and written **มั้ย**.\n\nTo answer, repeat the verb: **ไป** (\"yes\") or **ไม่ไป** (\"no\"). There's no single word for yes or no.\n\n**หรือเปล่า** (often **รึเปล่า**) asks \"or not?\", and is the usual choice about something that has already happened: **เขาโทรมาหรือเปล่า**, \"did he call?\" The answer **เปล่า** means \"no\".\n\n**หรือยัง** asks \"yet?\": **กินข้าวหรือยัง**, \"have you eaten yet?\"",
       "related": [
         "th.already"
+      ]
+    },
+    {
+      "id": "th.have",
+      "word_named": true,
+      "language": "th",
+      "name": "มี (have, there is)",
+      "level": 4,
+      "note": "Having and there being",
+      "example": "มีพี่สาว, have an older sister",
+      "explanation": "**มี** means both \"have\" and \"there is\": **มีพี่สาวสองคน**, \"I have two older sisters\"; **มีร้านกาแฟข้างบ้าน**, \"there's a café next to the house\".\n\n**ไม่มี** is \"don't have\" or \"there isn't\": **ไม่มีเวลา**, \"I don't have time\".\n\nTo ask, add ไหม: **มีน้ำไหม**, \"do you have any water?\" Answer **มี** (\"yes\") or **ไม่มี** (\"no\").\n\nมี also starts a lot of set phrases: **มีความสุข**, \"to be happy\" (literally \"have happiness\").",
+      "related": [
+        "th.possessive"
+      ],
+      "known": true
+    },
+    {
+      "id": "th.possessive",
+      "word_named": true,
+      "language": "th",
+      "name": "ของ (of, belonging to)",
+      "level": 5,
+      "note": "Saying whose something is",
+      "example": "บ้านของฉัน, my house",
+      "explanation": "The owner comes after the thing, with **ของ** between: **บ้านของฉัน**, \"my house\"; **กระเป๋าของแม่**, \"Mom's bag\".\n\nIn everyday speech ของ is often left out: **บ้านฉัน**, **แม่ฉัน**. It's kept to make it clear or to stress it.\n\n**ของใคร** asks \"whose?\": **ร่มของใคร**, \"whose umbrella is this?\" The answer can be just **ของฉัน**, \"mine\".\n\nOn its own, ของ also means \"things\" or \"stuff\": **ซื้อของ**, \"to go shopping\".",
+      "related": [
+        "th.have"
+      ],
+      "known": true
+    },
+    {
+      "id": "th.with",
+      "word_named": true,
+      "language": "th",
+      "name": "กับ (with, and)",
+      "level": 6,
+      "note": "With someone, or and between two",
+      "example": "ไปกับเพื่อน, go with a friend",
+      "explanation": "**กับ** means \"with\": **ไปกับเพื่อน**, \"I'm going with a friend\"; **อยู่กับพ่อแม่**, \"I live with my parents\".\n\nBetween two people or things it means \"and\": **พ่อกับแม่**, \"Mom and Dad\"; **ข้าวกับไข่**, \"rice and egg\". For longer lists Thai uses **และ**, which is more formal.\n\nSome verbs take กับ where English uses another word: **คุยกับ**, \"talk to\"; **ชินกับ**, \"used to\".\n\n**กับข้าว** is a different word: the dishes eaten with rice.",
+      "related": [
+        "th.together"
+      ],
+      "known": true
+    },
+    {
+      "id": "th.want",
+      "word_named": true,
+      "language": "th",
+      "name": "อยาก and อยากได้ (want to, want a thing)",
+      "level": 7,
+      "note": "Saying what you want",
+      "example": "อยากไป, want to go",
+      "explanation": "**อยาก** goes before a verb: **อยากไปทะเล**, \"I want to go to the beach\"; **อยากกินส้มตำ**, \"I want to eat som tam\". **อยากจะ** means the same and sounds a little softer.\n\nBefore a thing, say **อยากได้**: **อยากได้เสื้อตัวนี้**, \"I want this shirt\".\n\n**ไม่อยาก** is \"don't want to\": **ไม่อยากไป**, \"I don't want to go\".\n\n**ต้องการ** also means \"want\" or \"need\", but it's formal or written. In a shop or with friends, อยากได้ is what people say.",
+      "related": [
+        "th.must"
+      ],
+      "known": true
+    },
+    {
+      "id": "th.negation",
+      "word_named": true,
+      "language": "th",
+      "name": "ไม่ and ไม่ใช่ (not)",
+      "level": 8,
+      "note": "Saying no or not",
+      "example": "ไม่เผ็ด, not spicy",
+      "explanation": "**ไม่** goes before a verb or an adjective: **ไม่เผ็ด**, \"it's not spicy\"; **ไม่ไป**, \"I'm not going\".\n\nBefore a noun, say **ไม่ใช่**: **ไม่ใช่ของฉัน**, \"it's not mine\"; **ไม่ใช่ครู**, \"I'm not a teacher\". On its own, ไม่ใช่ is \"no, that's not right\".\n\nThai has no single word for \"no\". You answer with the verb: **ไม่ไป**, \"no (I'm not going)\". **ไม่เป็นไร** means \"never mind\" or \"it's okay\".\n\nไม่ goes in front of other small words too: **ไม่เคย**, \"never\"; **ไม่ต้อง**, \"no need\".",
+      "related": [
+        "th.to_be",
+        "th.not_very"
+      ],
+      "known": true
+    },
+    {
+      "id": "th.either",
+      "word_named": true,
+      "language": "th",
+      "name": "ก็ได้ (either is fine)",
+      "level": 9,
+      "note": "Saying something is fine too",
+      "example": "กาแฟก็ได้, coffee is fine",
+      "explanation": "**ก็ได้** after a choice means \"that's fine\" or \"I don't mind\": **กาแฟก็ได้**, \"coffee is fine\"; **พรุ่งนี้ก็ได้**, \"tomorrow works too\".\n\nWith **อะไร**, **ที่ไหน** or **เมื่อไหร่** it means \"any\": **อะไรก็ได้**, \"anything is fine\"; **ที่ไหนก็ได้**, \"anywhere\".\n\nSaid on its own, **ก็ได้** is a mild \"okay, fine\", sometimes a little reluctant.\n\nIt's a good way to leave a choice to the other person, which Thai speakers often do to be polite.",
+      "related": [
+        "th.want"
+      ]
+    },
+    {
+      "id": "th.classifiers",
+      "word_named": true,
+      "language": "th",
+      "name": "Classifiers (กาแฟสองแก้ว, two coffees)",
+      "level": 10,
+      "note": "Counting things",
+      "example": "กาแฟสองแก้ว, two coffees",
+      "explanation": "To count something, Thai says the noun, the number, then a classifier: a word for the kind of thing it is. **กาแฟสองแก้ว**, \"two coffees\" (two glasses); **แมวสามตัว**, \"three cats\".\n\nEach noun has its own classifier: **คน** for people, **ตัว** for animals and clothes, **อัน** for small things, **ใบ** for bags and fruit, **แก้ว** and **ขวด** for drinks by the glass or bottle.\n\nOnce it's clear what's meant, the noun can go: **ขอสองแก้ว**, \"two, please\".\n\nThe classifier also comes before **นี้** and **นั้น**: **เสื้อตัวนี้**, \"this shirt\". **อัน** works for almost anything when you don't know the right one.",
+      "related": [
+        "th.this_that"
       ]
     },
     {
@@ -154,7 +280,7 @@
       "word_named": true,
       "language": "th",
       "name": "กำลัง (in the middle of)",
-      "level": 2,
+      "level": 11,
       "note": "Ongoing",
       "example": "กำลังกิน, is eating",
       "explanation": "**กำลัง** before a verb says the action is going on right now: **กำลังกินข้าว**, \"I'm eating\".\n\nIt's often paired with **อยู่** after the verb: **กำลังทำงานอยู่**, \"I'm working (right now)\". อยู่ alone can do the same job: **ทำงานอยู่**.\n\n**กำลังจะ** means \"about to\": **กำลังจะไป**, \"I'm about to go\".\n\nThai verbs don't change, so without กำลัง the time comes from the context: **กินข้าว** can be \"eat\", \"ate\" or \"am eating\".",
@@ -163,11 +289,24 @@
       ]
     },
     {
+      "id": "th.location",
+      "word_named": true,
+      "language": "th",
+      "name": "อยู่ with ใน, บน, ใต้ (where things are)",
+      "level": 12,
+      "note": "Saying where something is",
+      "example": "อยู่บนโต๊ะ, is on the table",
+      "explanation": "**อยู่** says where something or someone is: **แม่อยู่บ้าน**, \"Mom is at home\". It also means \"to live\": **อยู่กรุงเทพ**, \"I live in Bangkok\".\n\nA word after it says where exactly: **ใน** (in), **บน** (on), **ใต้** (under), **ข้าง** (beside), **หน้า** (in front of), **หลัง** (behind). **กุญแจอยู่บนโต๊ะ**, \"the keys are on the table\".\n\n**อยู่ที่ไหน** asks \"where is it?\": **ห้องน้ำอยู่ที่ไหน**, \"where's the bathroom?\"\n\nAfter a verb, อยู่ means something is going on: **กินข้าวอยู่**, \"I'm eating\".",
+      "related": [
+        "th.ongoing"
+      ]
+    },
+    {
       "id": "th.future",
       "word_named": true,
       "language": "th",
       "name": "จะ (will)",
-      "level": 3,
+      "level": 13,
       "note": "Future or intention",
       "example": "จะไป, will go",
       "explanation": "**จะ** before a verb marks the future or an intention: **พรุ่งนี้จะไปตลาด**, \"I'll go to the market tomorrow\".\n\nThai verbs don't change for time, so จะ is often left out when a time word already says it: **พรุ่งนี้ไปตลาด**.\n\nThe negative is **จะไม่**: **จะไม่ไป**, \"I won't go\".\n\nWith **กำลัง** in front it means \"about to\": **กำลังจะออก**, \"about to leave\".",
@@ -176,11 +315,50 @@
       ]
     },
     {
+      "id": "th.question_words",
+      "word_named": true,
+      "language": "th",
+      "name": "Question words (อะไร, ที่ไหน, เมื่อไหร่)",
+      "level": 14,
+      "note": "Asking what, where and when",
+      "example": "ไปไหน, where are you going?",
+      "explanation": "Thai question words go where the answer would go, usually at the end: **กินอะไร**, \"what are you eating?\"; **ไปไหน**, \"where are you going?\"; **จะไปเมื่อไหร่**, \"when are you going?\"\n\nThe common ones are **อะไร** (what), **ที่ไหน** or **ไหน** (where), **เมื่อไหร่** (when), **ใคร** (who), **ยังไง** (how) and **กี่** (how many, before a classifier: **กี่คน**).\n\n**ทำไม** (why) usually comes first: **ทำไมไม่ไป**, \"why aren't you going?\"\n\nThe question needs no ไหม: the question word does the asking.",
+      "related": [
+        "th.yes_no"
+      ]
+    },
+    {
+      "id": "th.go_come",
+      "word_named": true,
+      "language": "th",
+      "name": "ไป and มา after a verb (away, toward)",
+      "level": 15,
+      "note": "Saying which way an action goes",
+      "example": "เอามา, bring",
+      "explanation": "After another verb, **ไป** means the action goes away from the speaker, and **มา** means it comes toward them. **เอามา** is \"bring\", **เอาไป** is \"take\": **เอาน้ำมา**, \"bring some water\".\n\nThe same goes for moving: **กลับมา**, \"come back\"; **กลับไป**, \"go back\"; **เดินมา**, \"walk over here\".\n\nมา also says something started in the past and comes up to now: **ทำงานมาสามปี**, \"I've been working for three years\".\n\nไป can mean something went too far or is gone: **แพงไป**, \"a bit too expensive\"; **ลืมไป**, \"I forgot\".",
+      "related": [
+        "th.duration"
+      ]
+    },
+    {
+      "id": "th.tag_question",
+      "word_named": true,
+      "language": "th",
+      "name": "ใช่ไหม (isn't it?)",
+      "level": 16,
+      "note": "Checking what you think",
+      "example": "ใช่ไหม, isn't it?",
+      "explanation": "**ใช่ไหม** at the end of a sentence checks something you think is true: **ใกล้ใช่ไหม**, \"it's close, isn't it?\"; **คุณเป็นครูใช่ไหม**, \"you're a teacher, right?\"\n\nIn speech it's often **ใช่มั้ย**, or the shorter **ใช่ป่ะ** with friends.\n\nTo agree, say **ใช่**, \"yes, that's right\". To disagree, say **ไม่ใช่**.\n\nA plain ไหม asks without guessing the answer; ใช่ไหม says you expect a yes.",
+      "related": [
+        "th.yes_no"
+      ]
+    },
+    {
       "id": "th.already",
       "word_named": true,
       "language": "th",
       "name": "แล้ว (already, now)",
-      "level": 4,
+      "level": 17,
       "note": "Done or changed",
       "example": "กินแล้ว, have eaten",
       "explanation": "After a verb, **แล้ว** says something has happened or a change has taken place: **กินแล้ว**, \"I've eaten (already)\". At the end of a sentence it often means a new situation, \"now\": **ฝนตกแล้ว**, \"it's raining now\".\n\nBetween two actions it means \"and then\": **อาบน้ำแล้วไปนอน**, \"shower and then go to bed\".\n\n**...หรือยัง** asks whether something has happened yet: **กินข้าวหรือยัง**, \"have you eaten yet?\" The answer is **กินแล้ว** (\"yes, I have\") or **ยัง** (\"not yet\").",
@@ -190,22 +368,262 @@
       ]
     },
     {
+      "id": "th.about_to",
+      "word_named": true,
+      "language": "th",
+      "name": "กำลังจะ (about to)",
+      "level": 18,
+      "note": "Something just about to happen",
+      "example": "กำลังจะถึง, almost there",
+      "explanation": "**กำลังจะ** before a verb means \"about to\" or \"on the point of\": **กำลังจะถึง**, \"I'm almost there\"; **กำลังจะออกจากบ้าน**, \"I'm about to leave the house\".\n\nIt's **กำลัง** (in the middle of) and **จะ** (will) together.\n\nWith **แล้ว** at the end it says the moment is very close: **กำลังจะหมดแล้ว**, \"it's about to run out\".\n\nTo say you were about to do something when something happened, Thai uses the same words: **กำลังจะโทรหาพอดี**, \"I was just about to call you\".",
+      "related": [
+        "th.ongoing",
+        "th.future"
+      ]
+    },
+    {
+      "id": "th.know_how",
+      "word_named": true,
+      "language": "th",
+      "name": "เป็น after a verb (know how to)",
+      "level": 19,
+      "note": "A skill you have learned",
+      "example": "ว่ายน้ำเป็น, can swim",
+      "explanation": "A skill you've learned takes **เป็น** after the verb: **ว่ายน้ำเป็น**, \"I can swim\"; **ขับรถเป็น**, \"I know how to drive\".\n\n**ได้** after a verb means you're able to, or allowed to: **พรุ่งนี้ไปได้**, \"I can go tomorrow\". So **พูดไทยเป็น** is knowing the language, while **พูดไทยได้** is being able to say it.\n\nTo ask, add ไหม: **ทำอาหารเป็นไหม**, \"can you cook?\" The answer is **เป็น** or **ไม่เป็น**.\n\n**ไม่เป็นไร** is a set phrase, \"never mind\".",
+      "related": [
+        "th.to_be"
+      ]
+    },
+    {
+      "id": "th.since",
+      "word_named": true,
+      "language": "th",
+      "name": "ตั้งแต่ (since, from)",
+      "level": 20,
+      "note": "When something started",
+      "example": "ตั้งแต่เช้า, since this morning",
+      "explanation": "**ตั้งแต่** marks when something started: **ทำงานที่นี่ตั้งแต่ปีที่แล้ว**, \"I've worked here since last year\"; **ฝนตกตั้งแต่เช้า**, \"it's been raining since this morning\".\n\nWith **ถึง** it gives a range, \"from ... to\": **ตั้งแต่จันทร์ถึงศุกร์**, \"from Monday to Friday\".\n\n**ตั้งแต่เมื่อไหร่** asks \"since when?\"\n\nTo say how long instead of since when, Thai uses มา and a length of time (มาสองปีแล้ว).",
+      "related": [
+        "th.duration"
+      ]
+    },
+    {
+      "id": "th.together",
+      "word_named": true,
+      "language": "th",
+      "name": "กัน (together, let's)",
+      "level": 21,
+      "note": "Doing something together",
+      "example": "ไปกันเถอะ, let's go",
+      "explanation": "**กัน** after a verb means people do it together or to each other: **กินข้าวกัน**, \"eat together\"; **รักกัน**, \"love each other\".\n\nWith **ไหม** it's an invitation, \"shall we?\": **ไปดูหนังกันไหม**, \"shall we go see a movie?\"\n\nWith **เถอะ** it's \"let's\": **ไปกันเถอะ**, \"let's go\".\n\n**เหมือนกัน** means \"the same\" or \"too\": **ผมก็ชอบเหมือนกัน**, \"I like it too\".",
+      "related": [
+        "th.with"
+      ]
+    },
+    {
+      "id": "th.not_very",
+      "word_named": true,
+      "language": "th",
+      "name": "ไม่ค่อย (not very, not often)",
+      "level": 22,
+      "note": "Saying not very or hardly",
+      "example": "ไม่ค่อยว่าง, not very free",
+      "explanation": "**ไม่ค่อย** before an adjective means \"not very\": **ไม่ค่อยเผ็ด**, \"not very spicy\"; **ไม่ค่อยว่าง**, \"I'm not very free\".\n\nBefore a verb it means \"not often\" or \"hardly\": **ไม่ค่อยไป**, \"I don't go much\"; **ไม่ค่อยเข้าใจ**, \"I don't really understand\".\n\nIt's softer than plain ไม่, so it's often a polite way to say no: **ไม่ค่อยชอบ**, \"I don't really like it\".\n\n**ค่อยๆ** without ไม่ means something else: \"slowly, gradually\".",
+      "related": [
+        "th.negation"
+      ]
+    },
+    {
+      "id": "th.this_that",
+      "word_named": true,
+      "language": "th",
+      "name": "นี้, นั้น, โน้น (this, that)",
+      "level": 23,
+      "note": "Pointing out which one",
+      "example": "ตัวนี้, this one",
+      "explanation": "**นี้** (this), **นั้น** (that) and **โน้น** (that over there) go after the noun: **บ้านนี้**, \"this house\". Usually the classifier comes between: **เสื้อตัวนี้**, \"this shirt\".\n\nThe classifier with นี้ is \"this one\": **เอาตัวนี้**, \"I'll take this one\"; **อันนั้น**, \"that one\".\n\nOn their own, with a falling tone, **นี่**, **นั่น** and **โน่น** mean \"this\", \"that\" and \"over there\": **นี่อะไร**, \"what's this?\"\n\nWith **ที่** they're places: **ที่นี่** (here), **ที่นั่น** (there).",
+      "related": [
+        "th.classifiers"
+      ]
+    },
+    {
+      "id": "th.too",
+      "word_named": true,
+      "language": "th",
+      "name": "เกินไป (too)",
+      "level": 24,
+      "note": "Saying too much so",
+      "example": "เล็กเกินไป, too small",
+      "explanation": "**เกินไป** after an adjective means \"too\": **เล็กเกินไป**, \"it's too small\"; **แพงเกินไป**, \"too expensive\".\n\nIn speech, **ไป** alone often does the same: **แพงไป**, \"a bit too expensive\"; **หวานไปหน่อย**, \"a little too sweet\".\n\n**เกิน** on its own means \"over\" or \"more than\": **เกินร้อยบาท**, \"over a hundred baht\".\n\nIt's how you say why you won't buy something: **ใหญ่เกินไป ไม่เอาดีกว่า**, \"it's too big, I'll leave it\".",
+      "related": [
+        "th.comparison"
+      ]
+    },
+    {
+      "id": "th.so",
+      "word_named": true,
+      "language": "th",
+      "name": "จัง and จังเลย (so, really)",
+      "level": 25,
+      "note": "Saying how strongly you feel it",
+      "example": "ร้อนจัง, so hot",
+      "explanation": "**จัง** after an adjective or verb says how strongly you feel it right now: **ร้อนจัง**, \"it's so hot!\"; **น่ารักจัง**, \"so cute!\"\n\n**จังเลย** is stronger still: **คิดถึงจังเลย**, \"I miss you so much\".\n\nIt's for feelings and reactions in conversation. In a plain statement, **มาก** (very) is more usual: **ร้อนมาก**.\n\n**เลย** on its own adds emphasis too: **อร่อยมากเลย**, \"really delicious\".",
+      "related": [
+        "th.not_very"
+      ]
+    },
+    {
+      "id": "th.not_yet",
+      "word_named": true,
+      "language": "th",
+      "name": "ยังไม่ (not yet)",
+      "level": 26,
+      "note": "Something that hasn't happened yet",
+      "example": "ยังไม่กิน, haven't eaten yet",
+      "explanation": "**ยังไม่** before a verb means \"not yet\": **ฝนยังไม่ตก**, \"it hasn't rained yet\"; **ยังไม่ได้กิน**, \"I haven't eaten yet\". **ได้** after it makes clear it's about doing the thing.\n\nIt's the answer to a question with **หรือยัง**: **กินข้าวหรือยัง**, \"have you eaten yet?\" **ยัง**, \"not yet\" (or **กินแล้ว**, \"yes\").\n\n**ยัง** without ไม่ means \"still\": **ยังหิวอยู่**, \"I'm still hungry\".\n\nยังไม่ suggests it will happen; **ไม่เคย** says it never has.",
+      "related": [
+        "th.already",
+        "th.ever"
+      ]
+    },
+    {
       "id": "th.must",
       "word_named": true,
       "language": "th",
       "name": "ต้อง (must, have to)",
-      "level": 5,
+      "level": 27,
       "note": "Obligation",
       "example": "ต้องไป, have to go",
       "explanation": "**ต้อง** before a verb means \"must\" or \"have to\": **ต้องไปทำงาน**, \"I have to go to work\".\n\n**ไม่ต้อง** means \"don't have to\" or \"no need\": **ไม่ต้องจ่าย**, \"you don't need to pay\". It's a common polite refusal: **ไม่ต้องครับ**, \"no need\".\n\nDon't confuse it with **ต้องการ**, \"to want or need\" something: **ต้องการน้ำ**, \"I need water\".\n\nต้อง can also be a confident guess, \"must be\": **ต้องเหนื่อยแน่ๆ**, \"you must be tired\".",
       "related": []
     },
     {
+      "id": "th.first",
+      "word_named": true,
+      "language": "th",
+      "name": "ก่อน (first, before)",
+      "level": 28,
+      "note": "Doing something first",
+      "example": "กินก่อน, eat first",
+      "explanation": "After a verb, **ก่อน** means \"first\" or \"for now\": **กินข้าวก่อน**, \"I'll eat first\"; **ไปก่อนนะ**, \"I'll head off now\".\n\nBefore a noun or a verb, it means \"before\": **ก่อนนอน**, \"before bed\"; **ก่อนเจ็ดโมง**, \"before seven\".\n\n**ทีหลัง** or **หลังจาก** is the opposite, \"later\" and \"after\": **กินก่อน อาบน้ำทีหลัง**, \"eat first, shower later\".\n\n**รอก่อน** is a common \"wait a moment\".",
+      "related": [
+        "th.when"
+      ]
+    },
+    {
+      "id": "th.give",
+      "word_named": true,
+      "language": "th",
+      "name": "ให้ (give, for, let)",
+      "level": 29,
+      "note": "Giving, doing for, letting",
+      "example": "ให้เพื่อน, give to a friend",
+      "explanation": "**ให้** means \"give\": **ให้ของขวัญแม่**, \"give Mom a present\".\n\nAfter a verb, it means doing something for someone: **ซื้อให้**, \"I'll buy it for you\"; **เอาเกลือให้หน่อย**, \"could you pass me the salt?\"\n\nBefore a person and a verb, it means letting or having them do it: **ให้เขาไป**, \"let him go\"; **แม่ให้ทำการบ้าน**, \"Mom made me do my homework\".\n\nIt also starts wishes: **ขอให้โชคดี**, \"good luck\".",
+      "related": [
+        "th.wish",
+        "th.make_feel"
+      ]
+    },
+    {
+      "id": "th.try",
+      "word_named": true,
+      "language": "th",
+      "name": "ลอง...ดู (try doing)",
+      "level": 30,
+      "note": "Trying something to see",
+      "example": "ลองชิมดู, have a taste",
+      "explanation": "**ลอง** before a verb and **ดู** after it means \"try it and see\": **ลองชิมดู**, \"have a taste\"; **ลองใส่ดู**, \"try it on\".\n\nEither word can go: **ลองชิม** and **ชิมดู** both work.\n\nIt's the usual way to suggest something: **ลองไปดูไหม**, \"why don't you go and have a look?\"\n\n**พยายาม** is a different \"try\": to try hard, to make an effort.",
+      "related": [
+        "th.ever"
+      ]
+    },
+    {
+      "id": "th.ever",
+      "word_named": true,
+      "language": "th",
+      "name": "เคย (have ever)",
+      "level": 31,
+      "note": "Experience",
+      "example": "เคยไป, have been",
+      "explanation": "**เคย** before a verb says something has happened at least once, as an experience: **เคยไปเชียงใหม่**, \"I've been to Chiang Mai\".\n\n**ไม่เคย** means \"never\": **ไม่เคยกินทุเรียน**, \"I've never eaten durian\".\n\nTo ask, add ไหม or หรือเปล่า: **เคยไปญี่ปุ่นไหม**, \"have you ever been to Japan?\" The answer is **เคย** (\"yes\") or **ไม่เคย** (\"no\").\n\nเคย can also mean \"used to\": **เคยอยู่ที่นี่**, \"I used to live here\".",
+      "related": [
+        "th.already"
+      ]
+    },
+    {
+      "id": "th.got_to",
+      "word_named": true,
+      "language": "th",
+      "name": "ได้ before a verb (got to, did)",
+      "level": 32,
+      "note": "Something you got to do",
+      "example": "ได้ไปทะเล, got to go to the beach",
+      "explanation": "**ได้** before a verb says you got to do it, often something you were glad of: **ได้ไปทะเล**, \"I got to go to the beach\"; **ได้เจอเพื่อนเก่า**, \"I got to see an old friend\".\n\n**ไม่ได้** before a verb is the usual way to say you didn't: **ไม่ได้ไป**, \"I didn't go\"; **ไม่ได้ซื้อ**, \"I didn't buy it\".\n\nAfter a verb, ได้ means \"can\": **ไปได้**, \"I can go\". Where it sits tells the two apart.\n\n**ยังไม่ได้** is \"haven't yet\": **ยังไม่ได้กิน**.",
+      "related": [
+        "th.ever",
+        "th.not_yet"
+      ]
+    },
+    {
+      "id": "th.duration",
+      "word_named": true,
+      "language": "th",
+      "name": "มา...แล้ว (for, so far)",
+      "level": 33,
+      "note": "How long something has gone on",
+      "example": "มาสองปีแล้ว, for two years",
+      "explanation": "How long something has been going on is the verb, **มา**, the length of time, then **แล้ว**: **ปวดหัวมาสองวันแล้ว**, \"I've had a headache for two days\"; **เรียนภาษาไทยมาปีหนึ่งแล้ว**, \"I've been learning Thai for a year\".\n\n**นานแล้ว** means \"for a long time\": **รอนานแล้ว**, \"I've been waiting ages\".\n\nTo ask, use **กี่** or **นานเท่าไหร่**: **อยู่ที่นี่มากี่ปีแล้ว**, \"how many years have you lived here?\"\n\nFor a time that's over, leave out มา and แล้ว: **อยู่เชียงใหม่สองปี**, \"I lived in Chiang Mai for two years\".",
+      "related": [
+        "th.since",
+        "th.already"
+      ]
+    },
+    {
+      "id": "th.manage",
+      "word_named": true,
+      "language": "th",
+      "name": "ไหว (can manage)",
+      "level": 34,
+      "note": "Having the strength to keep going",
+      "example": "เดินไหว, can manage the walk",
+      "explanation": "**ไหว** after a verb means you have the strength or patience for it: **เดินไหวไหม**, \"can you manage the walk?\"; **กินไหว**, \"I can manage it (all that food)\".\n\n**ไม่ไหว** is \"I can't take any more\": **เหนื่อยจนไม่ไหวแล้ว**, \"I'm too tired to go on\". On its own, **ไม่ไหว** is a common way to say you've had enough.\n\nไหว is about strength and endurance; **ได้** is about being able or allowed.\n\n**ไหว้** with a tone mark is a different word: the Thai greeting with the hands pressed together.",
+      "related": [
+        "th.know_how"
+      ]
+    },
+    {
+      "id": "th.relative",
+      "word_named": true,
+      "language": "th",
+      "name": "ที่ (that, which, who)",
+      "level": 35,
+      "note": "Saying which one you mean",
+      "example": "ร้านที่ชอบ, the shop I like",
+      "explanation": "**ที่** joins a noun to what you say about it, like \"that\", \"which\" or \"who\": **ร้านที่ชอบ**, \"the shop I like\"; **คนที่ใส่เสื้อแดง**, \"the person in the red shirt\".\n\nThe noun comes first, then ที่ and the rest: **หนังที่ดูเมื่อวาน**, \"the movie I saw yesterday\".\n\n**ซึ่ง** does the same job in writing and formal speech.\n\nที่ has other uses too: \"at\" before a place (**ที่บ้าน**), and \"-th\" before a number (**ที่สอง**, \"second\").",
+      "related": [
+        "th.superlative"
+      ]
+    },
+    {
+      "id": "th.make_feel",
+      "word_named": true,
+      "language": "th",
+      "name": "ทำให้ (makes someone feel)",
+      "level": 36,
+      "note": "What caused a feeling or a result",
+      "example": "ทำให้เครียด, stressful",
+      "explanation": "**ทำให้** says what caused something: the cause, ทำให้, then the result. **งานทำให้เครียด**, \"work stresses me out\"; **เพลงนี้ทำให้คิดถึงบ้าน**, \"this song makes me miss home\".\n\nThe person can go after it: **เขาทำให้ฉันหัวเราะ**, \"he makes me laugh\".\n\nIt's also how Thai says one thing led to another: **ฝนตกทำให้รถติด**, \"the rain caused a traffic jam\".\n\nFor making someone do something on purpose, Thai uses **ให้** alone: **ให้ลูกกินผัก**, \"make the kids eat vegetables\".",
+      "related": [
+        "th.give",
+        "th.because"
+      ]
+    },
+    {
       "id": "th.comparison",
       "word_named": true,
       "language": "th",
       "name": "กว่า (more than)",
-      "level": 9,
+      "level": 37,
       "note": "Comparing two things",
       "example": "แพงกว่า, more expensive",
       "explanation": "**กว่า** after an adjective or verb makes a comparison: **แพงกว่า**, \"more expensive\"; **ร้อนกว่าเมื่อวาน**, \"hotter than yesterday\".\n\nThe thing compared with comes straight after กว่า, with no word for \"than\": **เขาสูงกว่าฉัน**, \"he's taller than me\".\n\n**ดีกว่า** often means \"better\" or \"it would be better to\": **ไปพรุ่งนี้ดีกว่า**, \"better to go tomorrow\".\n\n**มากกว่า** and **น้อยกว่า** are \"more than\" and \"less than\": **มากกว่าสิบคน**, \"more than ten people\".",
@@ -218,7 +636,7 @@
       "word_named": true,
       "language": "th",
       "name": "ที่สุด (the most)",
-      "level": 10,
+      "level": 38,
       "note": "Superlative",
       "example": "ดีที่สุด, the best",
       "explanation": "**ที่สุด** after an adjective or verb makes a superlative: **ดีที่สุด**, \"the best\"; **ใหญ่ที่สุด**, \"the biggest\".\n\nThe group it's compared within comes after **ใน**: **ร้านที่อร่อยที่สุดในซอย**, \"the tastiest place on the street\".\n\n**มากที่สุด** means \"the most\" or \"best of all\": **ชอบอันนี้มากที่สุด**, \"I like this one best\".\n\nIn speech it's also used loosely for emphasis: **สวยที่สุดเลย**, \"so beautiful\".",
@@ -231,7 +649,7 @@
       "word_named": true,
       "language": "th",
       "name": "ถ้า (if)",
-      "level": 8,
+      "level": 39,
       "note": "Conditions",
       "example": "ถ้าฝนตก, if it rains",
       "explanation": "**ถ้า** starts a condition: **ถ้าฝนตก จะไม่ไป**, \"if it rains, I won't go\".\n\nThe result often starts with **ก็**: **ถ้าว่าง ก็มาได้**, \"if you're free, you can come\".\n\nThai doesn't change the verb for an unreal condition. A word like **คง** (probably) often marks the result instead: **ถ้ามีเงิน คงซื้อไปแล้ว**, \"if I'd had the money, I'd probably have bought it\".\n\n**ถ้าอย่างนั้น** means \"in that case\", often shortened to **งั้น** in speech.",
@@ -240,11 +658,63 @@
       ]
     },
     {
+      "id": "th.think_that",
+      "word_named": true,
+      "language": "th",
+      "name": "ว่า (that, after think, say, hope)",
+      "level": 40,
+      "note": "What someone thinks or says",
+      "example": "คิดว่าดี, think it's good",
+      "explanation": "**ว่า** joins a verb of thinking or saying to what is thought or said, like \"that\": **คิดว่าจะไป**, \"I think I'll go\"; **เขาบอกว่าไม่ว่าง**, \"she said she's busy\".\n\nThe verbs that take it include **คิด** (think), **บอก** (say, tell), **รู้** (know), **หวัง** (hope), **รู้สึก** (feel) and **ได้ยิน** (hear).\n\n**ว่าจะ** on its own means \"planning to\": **ว่าจะไปพรุ่งนี้**, \"I'm thinking of going tomorrow\".\n\n**ว่า** after a name means \"called\": **เรียกว่าอะไร**, \"what's it called?\"",
+      "related": [
+        "th.if"
+      ]
+    },
+    {
+      "id": "th.wish",
+      "word_named": true,
+      "language": "th",
+      "name": "ขอให้ (may you, wishing you)",
+      "level": 41,
+      "note": "Wishing someone well",
+      "example": "ขอให้โชคดี, good luck",
+      "explanation": "Thai wishes start with **ขอให้**, \"may (it be that)\": **ขอให้โชคดี**, \"good luck\"; **ขอให้มีความสุข**, \"I hope you're happy\".\n\nIt goes before a verb as well: **ขอให้เที่ยวให้สนุก**, \"have a fun trip\"; **ขอให้หายเร็วๆ**, \"get well soon\".\n\nAt New Year, people say **สวัสดีปีใหม่** and then a wish with ขอให้. On a birthday: **สุขสันต์วันเกิด**.\n\nAs a request, ขอให้ also means \"please\": **ขอให้เงียบหน่อย**, \"please keep it down\".",
+      "related": [
+        "th.give"
+      ]
+    },
+    {
+      "id": "th.repeat",
+      "word_named": true,
+      "language": "th",
+      "name": "Doubling a word (ช้าๆ, ดีๆ)",
+      "level": 42,
+      "note": "Saying a word twice",
+      "example": "ช้าๆ, slowly",
+      "explanation": "Saying an adjective twice, written with **ๆ**, often turns it into how something is done: **พูดช้าๆ**, \"speak slowly\"; **ขับดีๆ**, \"drive carefully\".\n\nWith **หน่อย** it's a request: **ช้าๆหน่อย**, \"slower, please\"; **ดังๆหน่อย**, \"a bit louder, please\".\n\nA doubled word can also soften or blur: **เย็นๆ**, \"coolish\"; **ใกล้ๆ**, \"nearby, around here\".\n\nNouns can be doubled for variety: **เด็กๆ**, \"the kids\"; **เพื่อนๆ**, \"friends\".",
+      "related": [
+        "th.so"
+      ]
+    },
+    {
+      "id": "th.finish",
+      "word_named": true,
+      "language": "th",
+      "name": "เสร็จ (finished doing)",
+      "level": 43,
+      "note": "Finishing something",
+      "example": "ทำเสร็จแล้ว, it's done",
+      "explanation": "**เสร็จ** after a verb means you've finished doing it, usually with **แล้ว**: **ทำการบ้านเสร็จแล้ว**, \"I've finished my homework\"; **กินเสร็จแล้ว**, \"I've finished eating\".\n\nTo ask, use **หรือยัง**: **เสร็จหรือยัง**, \"are you done yet?\"\n\n**ยังไม่เสร็จ** is \"not finished yet\".\n\n**หมด** is a different \"finished\": something is used up or sold out: **ข้าวหมดแล้ว**, \"the rice is all gone\".",
+      "related": [
+        "th.already"
+      ]
+    },
+    {
       "id": "th.because",
       "word_named": true,
       "language": "th",
       "name": "เพราะ (because)",
-      "level": 7,
+      "level": 44,
       "note": "Reasons",
       "example": "เพราะว่า, because",
       "explanation": "**เพราะ** or **เพราะว่า** gives a reason: **ไม่ไปเพราะฝนตก**, \"I'm not going because it's raining\".\n\nThe reason can come first, with **ก็เลย** or **เลย** for \"so\" in the result: **ฝนตก ก็เลยไม่ไป**, \"it rained, so I didn't go\".\n\n**ทำไม** asks \"why\", and the answer often starts with เพราะ: **ทำไมมาสาย**, \"why are you late?\" **เพราะรถติด**, \"because of the traffic\".\n\n**เพราะฉะนั้น** means \"so\" or \"therefore\", at the start of a sentence.",
@@ -253,16 +723,29 @@
       ]
     },
     {
-      "id": "th.yes_no",
+      "id": "th.passive",
       "word_named": true,
       "language": "th",
-      "name": "ไหม, หรือเปล่า (yes or no questions)",
-      "level": 1,
-      "note": "Asking whether something is true",
-      "example": "ไปไหม, are you going?",
-      "explanation": "**ไหม** at the end turns a statement into a yes or no question: **ไปไหม**, \"are you going?\"; **เผ็ดไหม**, \"is it spicy?\" In speech it's often said and written **มั้ย**.\n\nTo answer, repeat the verb: **ไป** (\"yes\") or **ไม่ไป** (\"no\"). There's no single word for yes or no.\n\n**หรือเปล่า** (often **รึเปล่า**) asks \"or not?\", and is the usual choice about something that has already happened: **เขาโทรมาหรือเปล่า**, \"did he call?\" The answer **เปล่า** means \"no\".\n\n**หรือยัง** asks \"yet?\": **กินข้าวหรือยัง**, \"have you eaten yet?\"",
+      "name": "โดน (got done to)",
+      "level": 45,
+      "note": "Something unwelcome that happened to you",
+      "example": "โดนขโมย, got robbed",
+      "explanation": "**โดน** before a verb says something happened to you, usually something unwelcome: **โดนขโมย**, \"I got robbed\"; **โดนยุงกัด**, \"I got bitten by a mosquito\".\n\nWho did it goes between: **โดนแม่ดุ**, \"I got told off by Mom\".\n\n**ถูก** does the same and is more formal; news and writing use it.\n\nFor something good, Thai usually says it the active way: **ครูชม**, \"the teacher praised me\".",
       "related": [
-        "th.already"
+        "th.because"
+      ]
+    },
+    {
+      "id": "th.when",
+      "word_named": true,
+      "language": "th",
+      "name": "ตอน and ตอนที่ (when, at the time)",
+      "level": 46,
+      "note": "When something happened",
+      "example": "ตอนเด็ก, as a child",
+      "explanation": "**ตอน** before a time of day or of life means \"in\" or \"when\": **ตอนเช้า**, \"in the morning\"; **ตอนเด็ก**, \"when I was a kid\".\n\n**ตอนที่** goes before what was happening: **ตอนที่ไปเชียงใหม่ ฝนตกทุกวัน**, \"when I went to Chiang Mai, it rained every day\".\n\n**ตอนนี้** is \"now\", and **ตอนนั้น** is \"back then\".\n\n**เมื่อ** means \"when\" too, and is more usual in writing.",
+      "related": [
+        "th.because"
       ]
     },
     {

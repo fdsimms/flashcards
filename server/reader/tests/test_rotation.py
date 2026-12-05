@@ -74,7 +74,7 @@ def test_a_point_needs_texts_over_several_days_and_mostly_right_answers() -> Non
 def test_a_learned_point_moves_to_know_it_and_the_easiest_unknown_one_starts() -> None:
     clock = Clock()
     e = _engine(clock)
-    store.set_grammar_many(e.conn, {"th.ever": "practice", "th.yes_no": "normal"}, NOW)
+    store.set_grammar_many(e.conn, {"th.ever": "practice"}, NOW)
     _read_texts(e, "th.ever", days=4, per_day=2, start=NOW + timedelta(hours=1))
     clock.now = NOW + timedelta(days=5)
     assert e.rotate_grammar("th") == []  # 8 texts, no drill answers: 12 needed
@@ -82,12 +82,12 @@ def test_a_learned_point_moves_to_know_it_and_the_easiest_unknown_one_starts() -
     _answers(e, "th.ever", [True] * 5)
     [swap] = e.rotate_grammar("th")
     choices = store.load_grammar(e.conn)
-    # กำลัง (level 2) is the easiest point neither practiced nor known: ไหม (level 1) is known.
-    assert choices["th.ever"] == "normal" and choices["th.ongoing"] == "practice"
-    assert (swap.graduated, swap.started, swap.started_was) == ("th.ever", "th.ongoing", "")
+    # ไหม (level 3) is the easiest point neither practiced nor known: ครับ and เป็น start as Know it.
+    assert choices["th.ever"] == "normal" and choices["th.yes_no"] == "practice"
+    assert (swap.graduated, swap.started, swap.started_was) == ("th.ever", "th.yes_no", "")
     assert (swap.texts, swap.days, swap.drill_right, swap.drill_asked) == (8, 4, 5, 5)
     assert [r.id for r in store.new_rotations(e.conn, "th")] == [swap.id]
-    assert e.rotate_grammar("th") == []  # th.ongoing has no texts yet
+    assert e.rotate_grammar("th") == []  # th.yes_no has no texts yet
 
 
 def test_texts_written_before_a_point_started_being_practiced_dont_count() -> None:
@@ -102,15 +102,15 @@ def test_texts_written_before_a_point_started_being_practiced_dont_count() -> No
 def test_undo_puts_both_points_back_and_starts_the_count_again() -> None:
     clock = Clock()
     e = _engine(clock)
-    store.set_grammar_many(e.conn, {"th.ever": "practice", "th.yes_no": "avoid"}, NOW)
+    store.set_grammar_many(e.conn, {"th.ever": "practice", "th.particles": "avoid"}, NOW)
     _read_texts(e, "th.ever", days=6, per_day=2, start=NOW + timedelta(hours=1))
     clock.now = NOW + timedelta(days=7)
     [swap] = e.rotate_grammar("th")
-    assert swap.started == "th.yes_no" and swap.started_was == "avoid"
+    assert swap.started == "th.particles" and swap.started_was == "avoid"
 
     assert e.undo_rotation(swap.id) is None
     choices = store.load_grammar(e.conn)
-    assert choices["th.ever"] == "practice" and choices["th.yes_no"] == "avoid"
+    assert choices["th.ever"] == "practice" and choices["th.particles"] == "avoid"
     assert store.new_rotations(e.conn, "th") == []
     assert e.rotate_grammar("th") == []  # its earlier texts no longer count
     assert e.undo_rotation(swap.id) == "That change has already been undone."

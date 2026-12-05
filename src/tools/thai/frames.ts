@@ -114,6 +114,68 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'are-you': { text: '_ไหม', roman: '_ mǎi' },
   'still-feeling': { text: 'ยัง_อยู่ไหม', roman: 'yang _ yùu mǎi' },
   'why-are-you': { text: 'ทำไม_', roman: 'tham-mai _' },
+  // ใช้เวลา is "it takes (time)": ไปสนามบินใช้เวลากี่นาที, "how many minutes does it take to get to the airport?"
+  'how-long': { text: 'ไป_ใช้เวลากี่นาที', roman: 'bpai _ chái wee-laa gìi naa-thii' },
+  'work-at': { text: 'ทำงานที่_', roman: 'tham-ngaan thîi _' },
+  // The course's grammar points (src/tools/courses/thai.ts), each said only in its own card, in the order the course teaches them.
+  // Hand-written from standard usage and learner sources; a Thai speaker's check is worth more than the tests here.
+  // นะ softens what it ends: ไปนะ, "I'm off, okay?". The polite ending still goes after it (กินนะครับ).
+  'okay-then': { text: '_นะ', roman: '_ ná', point: 'th.particles' },
+  'i-am-a': { text: 'เป็น_', roman: 'bpen _', point: 'th.to_be' },
+  'this-is': { text: 'นี่คือ_', roman: 'nîi khue _', point: 'th.to_be' },
+  'i-have-a': { text: 'มี_', roman: 'mii _', point: 'th.have' },
+  'i-have-no': { text: 'ไม่มี_', roman: 'mâi mii _', point: 'th.have', later: true },
+  'whose': { text: '_ของใคร', roman: '_ khǎawng khrai', point: 'th.possessive' },
+  'go-with': { text: 'ไปกับ_', roman: 'bpai gàp _', point: 'th.with' },
+  'id-like-to': { text: 'อยากจะ_', roman: 'yàak jà _', point: 'th.want' },
+  'not-want-to': { text: 'ไม่อยาก_', roman: 'mâi yàak _', point: 'th.want', later: true },
+  // ไม่ใช่ before a noun, ไม่ before a verb or an adjective.
+  'its-not-the': { text: 'ไม่ใช่_', roman: 'mâi châi _', point: 'th.negation' },
+  'its-not': { text: 'ไม่_', roman: 'mâi _', point: 'th.negation' },
+  'is-fine': { text: '_ก็ได้', roman: '_ gâw dâai', point: 'th.either' },
+  // The noun, the number, then its classifier: กาแฟสองแก้ว.
+  'two-of': { text: 'ขอ_', roman: 'khǎaw _', kind: 'statement', counted: { text: 'สอง', roman: 'sǎawng' }, point: 'th.classifiers' },
+  'its-in': { text: 'อยู่ใน_', roman: 'yùu nai _', point: 'th.location' },
+  'on-the-table': { text: '_อยู่บนโต๊ะ', roman: '_ yùu bon dtó', point: 'th.location' },
+  'when-will': { text: 'จะ_เมื่อไหร่', roman: 'jà _ mûea-rài', point: 'th.question_words' },
+  'where-do-you': { text: '_ที่ไหน', roman: '_ thîi-nǎi', point: 'th.question_words' },
+  'bring': { text: 'เอา_มา', roman: 'ao _ maa', point: 'th.go_come' },
+  'take-away': { text: 'เอา_ไป', roman: 'ao _ bpai', point: 'th.go_come' },
+  'isnt-it': { text: '_ใช่ไหม', roman: '_ châi mǎi', point: 'th.tag_question' },
+  'about-to': { text: 'กำลังจะ_', roman: 'gam-lang jà _', point: 'th.about_to' },
+  'since': { text: 'ตั้งแต่_', roman: 'dtâng-dtàae _', point: 'th.since' },
+  'know-how': { text: '_เป็น', roman: '_ bpen', point: 'th.know_how' },
+  'know-how-q': { text: '_เป็นไหม', roman: '_ bpen mǎi', point: 'th.know_how' },
+  'shall-we': { text: '_กันไหม', roman: '_ gan mǎi', point: 'th.together' },
+  'lets': { text: '_กันเถอะ', roman: '_ gan thə̀', point: 'th.together' },
+  'not-very': { text: 'ไม่ค่อย_', roman: 'mâi khâwi _', point: 'th.not_very' },
+  // The classifier and นี้ or นั้น after the noun: เสื้อตัวนี้, "this shirt".
+  'take-this': { text: 'เอา_', roman: 'ao _', counted: { text: 'นี้', roman: 'níi', last: true }, point: 'th.this_that' },
+  'how-much-that': { text: '_เท่าไหร่', roman: '_ thâo-rài', counted: { text: 'นั้น', roman: 'nán', last: true }, point: 'th.this_that' },
+  'too': { text: '_เกินไป', roman: '_ gəən bpai', point: 'th.too' },
+  'so': { text: '_จัง', roman: '_ jang', point: 'th.so' },
+  'not-yet': { text: 'ยังไม่ได้_', roman: 'yang mâi dâai _', point: 'th.not_yet' },
+  'first': { text: '_ก่อน', roman: '_ gàwn', point: 'th.first' },
+  // A request, not a question, so a woman ends it with ค่ะ.
+  'pass-me': { text: 'เอา_ให้หน่อย', roman: 'ao _ hâi nàwi', kind: 'statement', point: 'th.give' },
+  'for-you': { text: '_ให้', roman: '_ hâi', point: 'th.give' },
+  'try-it': { text: 'ลอง_ดู', roman: 'laawng _ duu', point: 'th.try' },
+  'got-to': { text: 'ได้_', roman: 'dâai _', point: 'th.got_to' },
+  'did-not': { text: 'ไม่ได้_', roman: 'mâi dâai _', point: 'th.got_to', later: true },
+  'for-two-days': { text: '_มาสองวันแล้ว', roman: '_ maa sǎawng wan láaeo', point: 'th.duration' },
+  'can-manage': { text: '_ไหวไหม', roman: '_ wǎi mǎi', point: 'th.manage' },
+  'cant-manage': { text: '_ไม่ไหว', roman: '_ mâi wǎi', point: 'th.manage', later: true },
+  'that-i-like': { text: '_ที่ชอบ', roman: '_ thîi châawp', point: 'th.relative' },
+  'makes-me-happy': { text: '_ทำให้มีความสุข', roman: '_ tham-hâi mii khwaam-sùk', point: 'th.make_feel' },
+  'think-ill': { text: 'คิดว่าจะ_', roman: 'khít wâa jà _', point: 'th.think_that' },
+  // ขอให้ ... ให้สนุก, "may it be fun": ขอให้เที่ยวให้สนุก, "have a fun trip".
+  'have-fun': { text: 'ขอให้_ให้สนุก', roman: 'khǎaw hâi _ hâi sà-nùk', point: 'th.wish' },
+  // A quality said twice and หน่อย: ช้าๆหน่อย, "slower, please".
+  'x-please': { text: '_หน่อย', roman: '_ nàwi', doubled: true, point: 'th.repeat' },
+  'finished-doing': { text: '_เสร็จแล้ว', roman: '_ sèt láaeo', point: 'th.finish' },
+  // โดน is for something unwelcome done to you: โดนขโมย, "I got robbed".
+  'got': { text: 'โดน_', roman: 'doon _', point: 'th.passive' },
+  'while-i': { text: 'ตอนที่_ มีคนโทรมา', roman: 'dtaawn thîi _ mii khon thoo maa', point: 'th.when' },
 };
 
 /** The endings of the Thai polite-ending setting (Settings, Audio lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */

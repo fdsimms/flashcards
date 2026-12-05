@@ -175,7 +175,7 @@ def test_thai_words_that_mean_something_else_next_to_a_marker_are_left_alone(
 
 
 def test_every_point_has_a_name_and_a_note() -> None:
-    assert len(points_for("es")) == 9 and len(points_for("th")) == 10
+    assert len(points_for("es")) == 9 and len(points_for("th")) == 46
     assert all(
         p.name and p.note and p.example and p.id.startswith(p.language + ".")
         for p in POINTS.values()

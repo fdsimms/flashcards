@@ -2,7 +2,8 @@ import { genderOf } from '../core/gender';
 import { aspectOfTags } from '../core/aspectTags';
 import type { Language } from '../reader/api';
 import type { Particle } from '../reader/lessons';
-import { speechLangFor } from '../core/cards';
+import { speechLangFor, thaiCountingWords } from '../core/cards';
+import { THAI_COUNTING_WORDS } from '../core/thaiCounting';
 import { studyDayStart } from '../core/day';
 import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
@@ -1396,7 +1397,10 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   const forms = withDerivedForms(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), wanted);
   const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
   const aspect = aspectOfTags(n.tags);
-  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}) };
+  // A Thai noun's classifier, for a pattern that counts it (กาแฟสองแก้ว): the first its Classifier field gives.
+  const counting = language === 'th' ? thaiCountingWords(text, htmlToText(n.fields.Classifier ?? '')) : [];
+  const classifier = counting[0] ? { text: counting[0], ...(THAI_COUNTING_WORDS[counting[0]] ? { roman: THAI_COUNTING_WORDS[counting[0]].roman } : {}) } : undefined;
+  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}), ...(classifier ? { classifier } : {}) };
 }
 
 /** `frameFillers` for any language deck, each worked out once. */

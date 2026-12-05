@@ -136,7 +136,7 @@ describe('how the English words the slot, and which form of the word', () => {
 
   it('takes a form of English and refuses an unknown one', () => {
     expect(ok({ inflect: 'gerund' })).toEqual([]);
-    expect(ok({ inflect: 'plural' }).join(' ')).toMatch(/inflect is one of/);
+    expect(ok({ inflect: 'dual' }).join(' ')).toMatch(/inflect is one of/);
   });
   it("takes a form of a verb in a language whose notes have forms, by that language's own labels", () => {
     const ja = { text: '_ています', roman: '_ています', form: 'te-form · plain' };

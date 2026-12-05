@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { graded, inFormOf, presentParticiple, pastParticiple, simplePast } from '../../src/tools/englishVerbs';
+import { graded, inFormOf, pluralOf, presentParticiple, pastParticiple, simplePast } from '../../src/tools/englishVerbs';
 
 describe('pastParticiple', () => {
   it('knows the irregular verbs a learner meets', () => {
@@ -57,6 +57,13 @@ describe('inFormOf', () => {
     expect(inFormOf('eat', 'gerund')).toBe('eating');
     expect(inFormOf('big', 'comparative')).toBe('bigger');
     expect(inFormOf('big', 'superlative')).toBe('biggest');
+    expect(inFormOf('coffee', 'plural')).toBe('coffees');
+  });
+});
+
+describe('the plural', () => {
+  it('changes only the last word, and leaves a word with no plural as it is', () => {
+    for (const [one, many] of [['glass', 'glasses'], ['box', 'boxes'], ['sandwich', 'sandwiches'], ['cherry', 'cherries'], ['day', 'days'], ['person', 'people'], ['child', 'children'], ['rice', 'rice'], ['ice cream', 'ice creams']]) expect(pluralOf(one), one).toBe(many);
   });
 });
 

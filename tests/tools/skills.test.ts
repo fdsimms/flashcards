@@ -18,7 +18,7 @@ import { COUNTING } from '../../src/tools/tools';
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
 /** Words for a frames step to draw from, in every category. */
-const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
+const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
@@ -895,6 +895,14 @@ describe('Sentence frames skill cards', () => {
     expect(frameFillers([jp] as never, [settled('j')] as never, '日本語')[0].roman).toBe('ぎんこう');
     expect(frameFillers([th] as never, [settled('t')] as never, 'Thai')[0].roman).toBe('thá-naa-khaan');
     expect(skillGroups('ja').filter((g) => g.id.startsWith('frames-')).length).toBeGreaterThan(0);
+  });
+
+  it("reads a Thai word's classifier from its Classifier field, with its romanization when the app knows it", () => {
+    const th = (id: string, entry: string, classifier: string) => ({ id, deck: 'Thai', model: 'Omnilanguage', fields: { Entry: entry, Meaning: entry, Transliteration: 'x', Classifier: classifier }, tags: ['cat::food'] });
+    const [coffee, tea, rice] = frameFillers([th('c', 'กาแฟ', 'แก้ว'), th('t', 'ชา', ''), th('r', 'ข้าว', 'จาน, ถ้วย')] as never, [settled('c'), settled('t'), settled('r')] as never, 'Thai');
+    expect(coffee.classifier).toEqual({ text: 'แก้ว', roman: 'gâew' });
+    expect(tea.classifier).toBeUndefined();
+    expect(rice.classifier?.text).toBe('จาน'); // the first, when it names several
   });
 
   it('is released once the deck has enough words of the kind its slot takes', () => {

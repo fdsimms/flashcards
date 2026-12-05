@@ -161,7 +161,10 @@ export type GrammarPoint = { id: string; name: string; note: string; example: st
 // `stretch`: how many times a text may use grammar not set (1 to 4), and the easiest point not yet
 // practiced or known, to suggest when that goes up; missing from a server older than the Grammar dial.
 export type GrammarStretch = { uses: number; next: { id: string; name: string } | null };
-export type GrammarList = { max_practice: number; points: GrammarPoint[]; least?: string[]; stretch?: GrammarStretch };
+// `follows_cards`: a course language whose deck has grammar cards, so each point follows its card
+// (settled is Know it, being learned is Practice) and a choice made here holds until the card moves
+// on; missing from a server older than it.
+export type GrammarList = { max_practice: number; points: GrammarPoint[]; least?: string[]; stretch?: GrammarStretch; follows_cards?: boolean };
 
 // A grammar point's lesson (the server's grammar_lessons.py): example lines Claude wrote from the
 // known words, each with its recording's key for `situationAudio` (null when it couldn't be recorded).

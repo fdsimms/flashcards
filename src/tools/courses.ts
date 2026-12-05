@@ -5,6 +5,7 @@ import { headword } from '../core/forms';
 import { isSettled } from '../core/progress';
 import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { POLISH_COURSE } from './courses/polish';
+import { THAI_COURSE } from './courses/thai';
 
 // Imports nothing from frames.ts or skills.ts: grammarCards.ts sorts by `coursePosition` while skills.ts is still
 // loading (GRAMMAR_STEPS), so this module must load on its own.
@@ -41,7 +42,7 @@ export interface CourseUnit {
   words: readonly (readonly [string, string])[];
 }
 
-export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { pl: POLISH_COURSE };
+export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { pl: POLISH_COURSE, th: THAI_COURSE };
 
 /** Share of a unit's words that must have settled before the next unit opens (WaniKani's rule for a level). */
 export const COURSE_DONE_SHARE = 0.9;

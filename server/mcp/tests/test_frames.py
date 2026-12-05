@@ -213,7 +213,7 @@ def test_a_frame_says_how_english_words_the_slot_and_which_form_of_a_japanese_ve
     assert any("form is only for a language whose verb notes have forms" in m for m in frames.pattern_problems("th", {"text": "x_", "roman": "x _", "form": "te-form · plain"}))
     base = {"id": "u-test", "theme": "grammar", "english": "I'm {}.", "slot": ["action"], "kind": "statement", "patterns": {"th": {"text": "กำลัง_", "roman": "gam-lang _"}}}
     assert frames.frame_problems({**base, "inflect": "gerund"}, set()) == []
-    assert any("inflect is one of" in m for m in frames.frame_problems({**base, "inflect": "plural"}, set()))
+    assert any("inflect is one of" in m for m in frames.frame_problems({**base, "inflect": "dual"}, set()))
     parsed, _ = frames.parse({"frames": [{**base, "participle": True}]})
     assert parsed["frames"][0]["inflect"] == "participle"
 

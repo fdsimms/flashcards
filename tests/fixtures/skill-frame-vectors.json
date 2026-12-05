@@ -10,11 +10,101 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Thai · Grammar: ครับ, ค่ะ, นะ (polite and soft endings)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___นะ</b> (___ ná)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.particles",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เป็น and คือ (to be)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เป็น___</b> (bpen ___)</div><div><b>นี่คือ___</b> (nîi khue ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.to_be",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Grammar: ไหม, หรือเปล่า (yes or no questions)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___ไหม</b> (___ mǎi)</div><div><b>___หรือเปล่า</b> (___ rǔue-plàao)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.yes_no",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: มี (have, there is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>มี___</b> (mii ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.have",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ของ (of, belonging to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ของใคร</b> (___ khǎawng khrai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.possessive",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: กับ (with, and)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ไปกับ___</b> (bpai gàp ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.with",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: อยาก and อยากได้ (want to, want a thing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยากจะ___</b> (yàak jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.want",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไม่ and ไม่ใช่ (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ไม่___</b> (mâi ___)</div><div><b>ไม่ใช่___</b> (mâi châi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.negation",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ก็ได้ (either is fine)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ก็ได้</b> (___ gâw dâai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.either",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: Classifiers (กาแฟสองแก้ว, two coffees)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ขอ___</b> (khǎaw ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.classifiers",
          "skill::lang::th"
         ],
         "suspended": true
@@ -30,11 +120,51 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Grammar: อยู่ with ใน, บน, ใต้ (where things are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.location",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Grammar: จะ (will)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>จะ___</b> (jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.future",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: Question words (อะไร, ที่ไหน, เมื่อไหร่)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.question_words",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไป and มา after a verb (away, toward)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เอา___มา</b> (ao ___ maa)</div><div><b>เอา___ไป</b> (ao ___ bpai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.go_come",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ใช่ไหม (isn't it?)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ใช่ไหม</b> (___ châi mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.tag_question",
          "skill::lang::th"
         ],
         "suspended": true
@@ -50,11 +180,131 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Grammar: กำลังจะ (about to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>กำลังจะ___</b> (gam-lang jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.about_to",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เป็น after a verb (know how to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___เป็น</b> (___ bpen)</div><div><b>___เป็นไหม</b> (___ bpen mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.know_how",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ตั้งแต่ (since, from)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ตั้งแต่___</b> (dtâng-dtàae ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.since",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: กัน (together, let's)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___กันเถอะ</b> (___ gan thə̀)</div><div><b>___กันไหม</b> (___ gan mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.together",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไม่ค่อย (not very, not often)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ไม่ค่อย___</b> (mâi khâwi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.not_very",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: นี้, นั้น, โน้น (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เอา___</b> (ao ___)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.this_that",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เกินไป (too)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___เกินไป</b> (___ gəən bpai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.too",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: จัง and จังเลย (so, really)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___จัง</b> (___ jang)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.so",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ยังไม่ (not yet)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ยังไม่ได้___</b> (yang mâi dâai ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.not_yet",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Grammar: ต้อง (must, have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>ต้อง___</b> (dtâwng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.must",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ก่อน (first, before)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ก่อน</b> (___ gàwn)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.first",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ให้ (give, for, let)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เอา___ให้หน่อย</b> (ao ___ hâi nàwi)</div><div><b>___ให้</b> (___ hâi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.give",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ลอง...ดู (try doing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ลอง___ดู</b> (laawng ___ duu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.try",
          "skill::lang::th"
         ],
         "suspended": true
@@ -70,21 +320,51 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Thai · Grammar: เพราะ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>เพราะมัน___</b> (phráw man ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Thai · Grammar: ได้ before a verb (got to, did)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ได้___</b> (dâai ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-th.because",
+         "skill::drill::grammar-th.got_to",
          "skill::lang::th"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Thai · Grammar: ถ้า (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>ถ้า___ จะบอก</b> (thâa ___ jà bàwk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Thai · Grammar: มา...แล้ว (for, so far)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___มาสองวันแล้ว</b> (___ maa sǎawng wan láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-th.if",
+         "skill::drill::grammar-th.duration",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไหว (can manage)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ไหวไหม</b> (___ wǎi mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.manage",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ที่ (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ที่ชอบ</b> (___ thîi châawp)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.relative",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ทำให้ (makes someone feel)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ทำให้มีความสุข</b> (___ tham-hâi mii khwaam-sùk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.make_feel",
          "skill::lang::th"
         ],
         "suspended": true
@@ -105,6 +385,86 @@
         "tags": [
          "skill",
          "skill::drill::grammar-th.superlative",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ถ้า (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ถ้า___ จะบอก</b> (thâa ___ jà bàwk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.if",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ว่า (that, after think, say, hope)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>คิดว่าจะ___</b> (khít wâa jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.think_that",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ขอให้ (may you, wishing you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ขอให้___ให้สนุก</b> (khǎaw hâi ___ hâi sà-nùk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.wish",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: Doubling a word (ช้าๆ, ดีๆ)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___หน่อย</b> (___ nàwi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.repeat",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เสร็จ (finished doing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___เสร็จแล้ว</b> (___ sèt láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.finish",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เพราะ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เพราะมัน___</b> (phráw man ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.because",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: โดน (got done to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>โดน___</b> (doon ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.passive",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ตอน and ตอนที่ (when, at the time)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ตอนที่___ มีคนโทรมา</b> (dtaawn thîi ___ mii khon thoo maa)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.when",
          "skill::lang::th"
         ],
         "suspended": true
@@ -272,6 +632,16 @@
          "skill::lang::th"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>ไป___ใช้เวลากี่นาที</b> (bpai ___ chái wee-laa gìi naa-thii)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-how-long",
+         "skill::lang::th"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -393,6 +763,16 @@
         "tags": [
          "skill",
          "skill::drill::frames-th-miss",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>ทำงานที่___</b> (tham-ngaan thîi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-work-at",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2608,11 +2988,101 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Thai · Grammar: ครับ, ค่ะ, นะ (polite and soft endings)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___นะ</b> (___ ná)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.particles",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เป็น and คือ (to be)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เป็น___</b> (bpen ___)</div><div><b>นี่คือ___</b> (nîi khue ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.to_be",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Grammar: ไหม, หรือเปล่า (yes or no questions)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___ไหม</b> (___ mǎi)</div><div><b>___หรือเปล่า</b> (___ rǔue-plàao)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.yes_no",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: มี (have, there is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>มี___</b> (mii ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.have",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ของ (of, belonging to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ของใคร</b> (___ khǎawng khrai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.possessive",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: กับ (with, and)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ไปกับ___</b> (bpai gàp ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.with",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: อยาก and อยากได้ (want to, want a thing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยากจะ___</b> (yàak jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.want",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไม่ and ไม่ใช่ (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ไม่___</b> (mâi ___)</div><div><b>ไม่ใช่___</b> (mâi châi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.negation",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ก็ได้ (either is fine)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ก็ได้</b> (___ gâw dâai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.either",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: Classifiers (กาแฟสองแก้ว, two coffees)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ขอ___</b> (khǎaw ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.classifiers",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2628,11 +3098,51 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Grammar: อยู่ with ใน, บน, ใต้ (where things are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.location",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Grammar: จะ (will)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>จะ___</b> (jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.future",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: Question words (อะไร, ที่ไหน, เมื่อไหร่)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.question_words",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไป and มา after a verb (away, toward)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เอา___มา</b> (ao ___ maa)</div><div><b>เอา___ไป</b> (ao ___ bpai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.go_come",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ใช่ไหม (isn't it?)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ใช่ไหม</b> (___ châi mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.tag_question",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2648,11 +3158,131 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Grammar: กำลังจะ (about to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>กำลังจะ___</b> (gam-lang jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.about_to",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เป็น after a verb (know how to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___เป็น</b> (___ bpen)</div><div><b>___เป็นไหม</b> (___ bpen mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.know_how",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ตั้งแต่ (since, from)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ตั้งแต่___</b> (dtâng-dtàae ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.since",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: กัน (together, let's)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___กันเถอะ</b> (___ gan thə̀)</div><div><b>___กันไหม</b> (___ gan mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.together",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไม่ค่อย (not very, not often)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ไม่ค่อย___</b> (mâi khâwi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.not_very",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: นี้, นั้น, โน้น (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เอา___</b> (ao ___)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.this_that",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เกินไป (too)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___เกินไป</b> (___ gəən bpai)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.too",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: จัง and จังเลย (so, really)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___จัง</b> (___ jang)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.so",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ยังไม่ (not yet)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ยังไม่ได้___</b> (yang mâi dâai ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.not_yet",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Grammar: ต้อง (must, have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>ต้อง___</b> (dtâwng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.must",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ก่อน (first, before)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ก่อน</b> (___ gàwn)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.first",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ให้ (give, for, let)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เอา___ให้หน่อย</b> (ao ___ hâi nàwi)</div><div><b>___ให้</b> (___ hâi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.give",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ลอง...ดู (try doing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ลอง___ดู</b> (laawng ___ duu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.try",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2668,21 +3298,51 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Thai · Grammar: เพราะ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>เพราะมัน___</b> (phráw man ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Thai · Grammar: ได้ before a verb (got to, did)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ได้___</b> (dâai ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-th.because",
+         "skill::drill::grammar-th.got_to",
          "skill::lang::th"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Thai · Grammar: ถ้า (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>ถ้า___ จะบอก</b> (thâa ___ jà bàwk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Thai · Grammar: มา...แล้ว (for, so far)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___มาสองวันแล้ว</b> (___ maa sǎawng wan láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-th.if",
+         "skill::drill::grammar-th.duration",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ไหว (can manage)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ไหวไหม</b> (___ wǎi mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.manage",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ที่ (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ที่ชอบ</b> (___ thîi châawp)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.relative",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ทำให้ (makes someone feel)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ทำให้มีความสุข</b> (___ tham-hâi mii khwaam-sùk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.make_feel",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2703,6 +3363,86 @@
         "tags": [
          "skill",
          "skill::drill::grammar-th.superlative",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ถ้า (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ถ้า___ จะบอก</b> (thâa ___ jà bàwk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.if",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ว่า (that, after think, say, hope)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>คิดว่าจะ___</b> (khít wâa jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.think_that",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ขอให้ (may you, wishing you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ขอให้___ให้สนุก</b> (khǎaw hâi ___ hâi sà-nùk)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.wish",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: Doubling a word (ช้าๆ, ดีๆ)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___หน่อย</b> (___ nàwi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.repeat",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เสร็จ (finished doing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___เสร็จแล้ว</b> (___ sèt láaeo)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.finish",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: เพราะ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>เพราะมัน___</b> (phráw man ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.because",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: โดน (got done to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>โดน___</b> (doon ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.passive",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: ตอน and ตอนที่ (when, at the time)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>ตอนที่___ มีคนโทรมา</b> (dtaawn thîi ___ mii khon thoo maa)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.when",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2880,6 +3620,16 @@
          "skill::lang::th"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>ไป___ใช้เวลากี่นาที</b> (bpai ___ chái wee-laa gìi naa-thii)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-how-long",
+         "skill::lang::th"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -3001,6 +3751,16 @@
         "tags": [
          "skill",
          "skill::drill::frames-th-miss",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>ทำงานที่___</b> (tham-ngaan thîi ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-work-at",
          "skill::lang::th"
         ],
         "suspended": true

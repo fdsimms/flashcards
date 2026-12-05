@@ -49,7 +49,7 @@ export function pastParticiple(phrase: string): string {
 }
 
 /** How a frame's English words the slot: as the note's meaning gives it, or put in another form to fit the sentence. */
-export const ENGLISH_FORMS = ['participle', 'past', 'gerund', 'comparative', 'superlative'] as const;
+export const ENGLISH_FORMS = ['participle', 'past', 'gerund', 'comparative', 'superlative', 'plural'] as const;
 export type EnglishForm = (typeof ENGLISH_FORMS)[number];
 
 const GERUND_IRREGULAR: Readonly<Record<string, string>> = { be: 'being', die: 'dying', lie: 'lying', tie: 'tying', see: 'seeing', age: 'aging', begin: 'beginning', forget: 'forgetting', refer: 'referring', prefer: 'preferring', admit: 'admitting', permit: 'permitting' };
@@ -94,6 +94,18 @@ export function graded(phrase: string, superlative: boolean): string {
   return gradeOf(text)[superlative ? 1 : 0];
 }
 
+const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', rice: 'rice', water: 'water', bread: 'bread', money: 'money' };
+
+/** A noun's plural, for a frame that counts it ("Two coffees, please."): "glass" is "glasses", "cherry" is "cherries", "ice cream" is "ice creams". Only the last word changes, and a word with no plural ("rice") stays as it is. */
+export function pluralOf(phrase: string): string {
+  const words = phrase.trim().split(/\s+/);
+  const last = words.pop();
+  if (!last) return phrase;
+  const w = last.toLowerCase();
+  const plural = PLURAL_IRREGULAR[w] ?? (/(s|x|z|ch|sh)$/.test(w) ? `${last}es` : /[^aeiou]y$/.test(w) ? `${last.slice(0, -1)}ies` : `${last}s`);
+  return [...words, plural].join(' ');
+}
+
 /** `phrase` in `form`, or as it is when no form is asked. */
 export function inFormOf(phrase: string, form: EnglishForm | undefined): string {
   switch (form) {
@@ -102,6 +114,7 @@ export function inFormOf(phrase: string, form: EnglishForm | undefined): string 
     case 'gerund': return presentParticiple(phrase);
     case 'comparative': return graded(phrase, false);
     case 'superlative': return graded(phrase, true);
+    case 'plural': return pluralOf(phrase);
     default: return phrase;
   }
 }

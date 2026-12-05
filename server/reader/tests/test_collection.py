@@ -221,6 +221,28 @@ def test_reads_each_notes_fsrs_stability(desktop: Desktop, deck: AnkiDeck) -> No
     assert entries["มา"].stability is None
 
 
+def test_reads_how_far_each_thai_grammar_card_has_come(desktop: Desktop, deck: AnkiDeck) -> None:
+    skills = f"{THAI}::Skills"
+    tag = "skill::drill::grammar-"
+    desktop.add(skills, "particles", "", ivl=30, tags=("skill", f"{tag}th.particles"))
+    desktop.add(skills, "to be", "", ivl=3, tags=("skill", f"{tag}th.to_be"))
+    desktop.add(skills, "yes or no", "", tags=("skill", f"{tag}th.yes_no"))
+    desktop.add(skills, "preterite", "", ivl=30, tags=("skill", f"{tag}es.preterite"))
+    desktop.add(THAI, "ดี", "good", ivl=30, tags=("skill",))  # a skill card, but no point's
+    desktop.sync()
+
+    read(deck)
+
+    # A review a week or more out has settled (GURU_INTERVAL_DAYS in src/core/progress.ts).
+    assert deck.grammar_cards["th"] == {
+        "th.particles": "settled",
+        "th.to_be": "learning",
+        "th.yes_no": "new",
+    }
+    read(deck, "es")
+    assert "es" not in deck.grammar_cards  # Spanish has no course
+
+
 def test_reads_the_review_log_of_the_languages_notes(desktop: Desktop, deck: AnkiDeck) -> None:
     from anki.scheduler.v3 import CardAnswer, Scheduler
 

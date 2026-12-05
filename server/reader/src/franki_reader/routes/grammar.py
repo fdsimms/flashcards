@@ -95,6 +95,8 @@ def router(ctx: AppContext) -> APIRouter:
         seen = engine.grammar_exposure(language)
         return {
             "max_practice": grammar.MAX_PRACTICE,
+            # The points follow the grammar cards (a course language with some): the screen says so.
+            "follows_cards": store.follows_cards(engine.conn, language),
             # The known points the next texts are asked to work in, least seen first.
             "least": list(engine.review_points(language)),
             "stretch": {
@@ -103,7 +105,8 @@ def router(ctx: AppContext) -> APIRouter:
                 # practiced or known.
                 "next": (
                     {"id": nxt.id, "name": nxt.name}
-                    if (nxt := grammar.next_to_learn(language, choices))
+                    if not store.follows_cards(engine.conn, language)
+                    and (nxt := grammar.next_to_learn(language, choices))
                     else None
                 ),
             },

@@ -66,7 +66,7 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   `frames_catalog.json` (`src/tools/framesCatalog.ts`, `npm run catalog:frames`; `tests/tools/framesCatalog.test.ts` fails when it is
   stale). The learner's own frames are one config value shared with the app (`frankiFrames`, `src/anki/userFrames.ts`); `frames.py`
   holds them to the same rules as the app (`src/tools/userFrames.ts`) before it writes, and the app drops what fails them when it reads.
-  A frame's `inflect` (participle, gerund, comparative, superlative) is how the English words the slot, and a pattern's `form` (Japanese only) is
+  A frame's `inflect` (participle, past, gerund, comparative, superlative, plural) is how the English words the slot, and a pattern's `form` (Japanese only) is
   which form of a verb goes in it, read from the note's Forms field; both are in the catalog, so the server has no list of its own.
   A pattern can name a grammar point (`point`, with `later`), the app's or one the learner adds: the point's cards (`grammar`,
   src/tools/grammarCards.ts) are built on the server from the frames in use with the catalog's `grammarCards` templates

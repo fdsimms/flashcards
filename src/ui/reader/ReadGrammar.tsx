@@ -63,6 +63,11 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
         <Help>
           {`Practice: used at least twice in every text, at most ${max} at a time. Know it: used freely, and the ones you've seen least are worked into texts. Don't know it: kept out of texts. Not set: at most 2 uses in a text, underlined and explained. Applies to texts written from now on.`}
         </Help>
+        {list?.follows_cards ? (
+          <Help>
+            {"Each grammar point follows its grammar card: Practice while you're learning the card, Know it once it has settled. A point whose card you haven't started is Not set. If you change one here, your choice stays until you start learning its card or the card settles."}
+          </Help>
+        ) : null}
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {points === null && !error ? <Loading /> : null}
         {points && points.length === 0 ? <EmptyState icon="text.book.closed" title="No grammar points yet" body="There are none for this language yet." /> : null}

@@ -1464,8 +1464,10 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
 - **Points** (listed in `server/reader/src/franki_reader/grammar_points.json`, the catalog the app
   shares, docs/grammar.md; each one's finder in `grammar.py`). Spanish: preterite, imperfect, present perfect,
   pluperfect, future, conditional, progressive, present subjunctive, imperfect subjunctive (the
-  present is always allowed). Thai: เคย, กำลัง, จะ, แล้ว, ต้อง, กว่า, ที่สุด, ถ้า, เพราะ, and yes or no
-  questions (ไหม, หรือเปล่า). Since 12 November 2026, at the owner's request, the other languages
+  present is always allowed). Thai: the 46 points its course teaches, from ครับ and เป็น to passive
+  ถูก and ตอนที่, in the course's order (5 December 2026, with the Thai course; their
+  finders are in `grammar_thai.py`). The seven in nearly every line (polite endings, เป็น, มี,
+  ของ, กับ, อยาก, ไม่) start as Know it, like case and aspect below. Since 12 November 2026, at the owner's request, the other languages
   have theirs (`grammar_europe.py`): German perfect, simple past, pluperfect, future, subjunctive
   II, passive, modal verbs, and verb-last after weil, dass, obwohl; French passé composé,
   imperfect, future, near future (aller + infinitive), conditional and subjunctive; Russian past,
@@ -1553,6 +1555,21 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   with the reason once either was changed by hand. When no point is left, the learned one still
   moves on and the card says the list is used up. The owner's own choices are otherwise untouched,
   and nothing here schedules or grades a card.
+- **A course language follows its grammar cards** (5 December 2026, the owner: "I don't want to
+  have to explicitly set grammar points anymore"). For a language with a course in the app (Thai
+  and Polish, `languages.COURSE_LANGUAGES`, which a test in `tests/tools/courses.test.ts` keeps the
+  same as the app's `COURSES`), each read of the deck also reads its grammar cards, the skill cards
+  tagged `skill::drill::grammar-<point>` (`collection.read_grammar_cards`), and keeps how far each
+  has come (`store.save_card_grammar`). A settled card (a review a week or more out, the app's
+  `isSettled`) makes its point Know it, a card being learned makes it Practice (the earliest in the
+  course first, within the limit of 2 beside any practiced by hand; the rest stay not set), and a
+  card not started yet says nothing (`store.from_cards`). A choice made on the Grammar screen still
+  wins, but only until that point's card moves on (is started, settles, or lapses back to
+  learning); then the card decides again, so the owner never has to undo one. Once the deck has
+  any of the language's grammar cards, rotation and the dial's suggestion leave it to them
+  (`store.follows_cards`), and the Grammar screen says so (`follows_cards` in `GET /api/grammar`).
+  Nothing here grades or writes a card: it only reads them. A know-through-unit dial was mocked
+  first and dropped for this, since it still had to be moved by hand.
 - **Lesson** (25 November 2026, the owner, picked from a mock: one page over three steps). What
   meets a point when it starts being practiced, opened from the rotation card's Open lesson and a
   point's page (`ReadGrammarLesson.tsx`, `/read-grammar-lesson`): the catalog's explanation, then
