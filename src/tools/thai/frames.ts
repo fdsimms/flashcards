@@ -103,6 +103,9 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // As in the deck's ยินดีที่ได้รู้จัก: ที่ได้ before the verb is "that I got to".
   'glad-to': { text: 'ดีใจที่ได้_', roman: 'dii-jai thîi dâai _' },
   'thanks-for': { text: 'ขอบคุณที่_', roman: 'khàawp-khun thîi _' },
+  'thanks-for-the': { text: 'ขอบคุณสำหรับ_', roman: 'khàawp-khun sǎm-ràp _' },
+  // ขอให้มีความสุข, "I wish you happiness".
+  'wish-you': { text: 'ขอให้มี_', roman: 'khǎaw hâi mii _' },
   // A feeling word is said bare, with no "to be": เหนื่อยมาก, ไม่หิวแล้ว, and เผ็ดนิดหน่อย in the deck for "a little".
   'feel': { text: 'รู้สึก_', roman: 'rúu-sùek _' },
   'very': { text: '_มาก', roman: '_ mâak' },
@@ -116,6 +119,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'why-are-you': { text: 'ทำไม_', roman: 'tham-mai _' },
   // ใช้เวลา is "it takes (time)": ไปสนามบินใช้เวลากี่นาที, "how many minutes does it take to get to the airport?"
   'how-long': { text: 'ไป_ใช้เวลากี่นาที', roman: 'bpai _ chái wee-laa gìi naa-thii' },
+  'been-to': { text: 'เคยไป_ไหม', roman: 'khəəi bpai _ mǎi' },
   'work-at': { text: 'ทำงานที่_', roman: 'tham-ngaan thîi _' },
   // The course's grammar points (src/tools/courses/thai.ts), each said only in its own card, in the order the course teaches them.
   // Hand-written from standard usage and learner sources; a Thai speaker's check is worth more than the tests here.

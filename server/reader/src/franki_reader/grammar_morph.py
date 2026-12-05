@@ -18,6 +18,8 @@ reading agrees, so a false "you used the genitive" can't happen from the analysi
 Each analyzer is loaded the first time a line in its language is checked (about 27 MB for Russian,
 47 MB for Polish), so a server that never checks one doesn't pay for it. Morfeusz has no ARM Linux
 build: where it isn't installed, Polish case and aspect find nothing, rather than stop the server.
+The Polish forms the course teaches early (the present, the imperative, the vocative, the plural,
+numbers, the comparative and superlative) are read from the same analysis, near the end.
 
 `FINDERS` is each point's finder by id, joined to the catalog by grammar.py, as grammar_europe.py's.
 """
@@ -299,6 +301,126 @@ def _aspect(of: Callable[[str], str | None], aspect: str) -> Finder:
     return _each(lambda w: of(w) == aspect)
 
 
+# ==== Polish forms (added 5 December 2026 with the goal-led Polish course) ====
+# Each claims a word only when every reading agrees, as the cases do; the exceptions below say where
+# the words around it settle what its readings leave open.
+
+# mieć's present: mam is also mama's genitive plural, and macie mata's locative, but "I have" is the
+# reading a learner meets first by far.
+_PL_MIEC = frozenset({"mam", "masz", "ma", "mamy", "macie", "mają"})
+
+
+@cache
+def pl_present(word: str) -> bool:
+    """A present tense in every reading: an imperfective verb's fin (robię, mieszkasz). A
+    perfective one's fin is a future (zrobię), so it isn't one."""
+    if word in _PL_MIEC:
+        return True
+    readings = _pl_readings(word)
+    return readings is not None and all(f[0] == "fin" and "imperf" in f[1:] for _l, f in readings)
+
+
+def _pl_reading_kinds(word: str) -> set[str] | None:
+    readings = _pl_readings(word)
+    return None if readings is None else {f[0] for _l, f in readings}
+
+
+# Where a command starts its clause: the line's start, after nie (Nie mów!) or proszę.
+_PL_BEFORE_COMMAND = frozenset({"nie", "proszę"})
+
+
+def _pl_imperative(ws: list[str]) -> list[Span]:
+    """Every reading an imperative (idź, dodaj), or an imperative and a noun where the word opens
+    its clause: pokrój is also a noun (a cut), mów mowa's genitive plural."""
+    out: list[Span] = []
+    for i, w in enumerate(ws):
+        kinds = _pl_reading_kinds(w)
+        if kinds is None or "impt" not in kinds:
+            continue
+        opens = i == 0 or ws[i - 1] in _PL_BEFORE_COMMAND
+        if kinds == {"impt"} or (opens and kinds <= {"impt", "subst"}):
+            out.append((i, i + 1))
+    return out
+
+
+@cache
+def pl_vocative(word: str) -> bool:
+    """Every reading a vocative (mamo, Kasiu): panie, also pani's plural, is left alone."""
+    readings = _pl_readings(word)
+    return readings is not None and all(
+        f[0] in _PL_NOMINAL and len(f) > 2 and f[2].split(".") == ["voc"] for _l, f in readings
+    )
+
+
+def _pl_plural_reading(fields: list[str]) -> bool:
+    return fields[0] in ("subst", "depr") and len(fields) > 1 and fields[1] == "pl"
+
+
+# Words that leave only a plural after them: a noun that could be singular (książki, a genitive
+# too) is plural after these (To są książki, te okna, dwa koty).
+_PL_BEFORE_PLURAL = frozenset(
+    {"są", "te", "tamte", "wszystkie", "dwa", "dwie", "trzy", "cztery", "oba", "obie"}
+)
+
+
+def _pl_plural(ws: list[str]) -> list[Span]:
+    """A noun whose every reading is plural (domy, dzieci), or one with a plural reading after a
+    word that allows only a plural."""
+    out: list[Span] = []
+    for i, w in enumerate(ws):
+        readings = _pl_readings(w)
+        if readings is None or any(f[0] not in _PL_NOMINAL for _l, f in readings):
+            continue
+        plural = [_pl_plural_reading(f) for _l, f in readings]
+        if all(plural) or (any(plural) and i > 0 and ws[i - 1] in _PL_BEFORE_PLURAL):
+            out.append((i, i + 1))
+    return out
+
+
+_PL_NUMERALS = frozenset(
+    w
+    for line in (
+        "dwa dwie dwóch dwom dwóm dwoma trzy trzech trzem trzema cztery czterech czterem czterema",
+        "pięć pięciu sześć sześciu siedem siedmiu osiem ośmiu dziewięć dziewięciu dziesięć",
+        "dziesięciu jedenaście dwanaście trzynaście czternaście piętnaście szesnaście",
+        "siedemnaście osiemnaście dziewiętnaście dwadzieścia trzydzieści czterdzieści",
+        "pięćdziesiąt sto dwieście tysiąc",
+    )
+    for w in line.split()
+)
+
+
+def _pl_noun(word: str) -> bool:
+    readings = _pl_readings(word)
+    return readings is not None and any(f[0] in ("subst", "depr") for _l, f in readings)
+
+
+def _pl_numbers(ws: list[str]) -> list[Span]:
+    """A number and the noun it counts, an adjective allowed between (dwa jabłka, pięć dużych
+    jajek): the number decides the noun's case and number."""
+    out: list[Span] = []
+    for i, w in enumerate(ws):
+        if w not in _PL_NUMERALS or i + 1 >= len(ws):
+            continue
+        j = i + 2 if i + 2 < len(ws) and pl_modifier(ws[i + 1]) else i + 1
+        if _pl_noun(ws[j]):
+            out.append((i, j + 1))
+    return out
+
+
+def _pl_degree(degree: str, words: frozenset[str]) -> Finder:
+    """An adjective or adverb whose every reading is of that degree (wyższy, lepiej; najlepszy),
+    or a word that makes one (bardziej, niż; najbardziej)."""
+
+    def test(word: str) -> bool:
+        if word in words:
+            return True
+        readings = _pl_readings(word)
+        return readings is not None and all(degree in f[1:] for _l, f in readings)
+
+    return _each(test)
+
+
 FINDERS: dict[str, Finder] = {
     "ru.genitive": _case(ru_cases, ru_modifier, _RU_AFTER, _GEN),
     "ru.dative": _case(ru_cases, ru_modifier, _RU_AFTER, _DAT),
@@ -315,4 +437,11 @@ FINDERS: dict[str, Finder] = {
     "pl.locative": _case(pl_cases, pl_modifier, _PL_AFTER, _LOC),
     "pl.perfective": _aspect(pl_aspect, "perfective"),
     "pl.imperfective": _aspect(pl_aspect, "imperfective"),
+    "pl.present": _each(pl_present),
+    "pl.imperative": _pl_imperative,
+    "pl.vocative": _each(pl_vocative),
+    "pl.plural": _pl_plural,
+    "pl.numbers": _pl_numbers,
+    "pl.comparative": _pl_degree("com", frozenset({"bardziej", "mniej", "niż"})),
+    "pl.superlative": _pl_degree("sup", frozenset({"najbardziej", "najmniej"})),
 }

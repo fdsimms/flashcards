@@ -73,13 +73,17 @@ describe('each course', () => {
   }
 
   it('orders the points as the units teach them', () => {
-    expect(coursePointOrder('pl')).toEqual(['pl.czy', 'pl.accusative', 'pl.negation', 'pl.genitive', 'pl.locative', 'pl.past', 'pl.instrumental', 'pl.dative', 'pl.imperfective', 'pl.future', 'pl.conditional', 'pl.perfective']);
-    expect(coursePosition('pl', 'pl.past')).toBe(5);
-    expect(coursePosition('pl', 'pl.future')).toBe(9);
+    expect(coursePointOrder('pl').slice(0, 6)).toEqual(['pl.present', 'pl.czy', 'pl.formal', 'pl.possessive', 'pl.vocative', 'pl.accusative']);
+    expect(coursePosition('pl', 'pl.past')).toBe(11);
+    expect(coursePosition('pl', 'pl.future')).toBe(17);
+    // Modals have no card of their own: want-to, can and need-to are frames.
     expect(coursePosition('pl', 'pl.modals')).toBeUndefined();
     expect(coursePointOrder('th').slice(0, 6)).toEqual(['th.particles', 'th.to_be', 'th.yes_no', 'th.have', 'th.possessive', 'th.with']);
-    // Thai's catalog levels are its course's order, so rotation and the Grammar dial (for a deck with no grammar cards yet) start the next point the course teaches.
-    expect(coursePointOrder('th')).toEqual(GRAMMAR_POINTS.filter((p) => p.language === 'th').sort((a, b) => a.level! - b.level!).map((p) => p.id));
+    // Each course's catalog levels are its order, so rotation and the Grammar dial (for a deck with no grammar cards yet) start the next point the course teaches.
+    // Polish's modals, with no card, sit at the level where the course first uses them, in the café.
+    const byLevel = (language: 'th' | 'pl') => GRAMMAR_POINTS.filter((p) => p.language === language).sort((a, b) => a.level! - b.level!).map((p) => p.id);
+    expect(coursePointOrder('th')).toEqual(byLevel('th'));
+    expect(coursePointOrder('pl')).toEqual(byLevel('pl').filter((id) => id !== 'pl.modals'));
     expect(coursePointOrder('th')).toHaveLength(46);
     expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
   });
@@ -96,13 +100,13 @@ describe('progress, read from the cards', () => {
     expect(p.units[0].inDeck).toBe(2);
     expect(p.units[0].words.find((w) => w.word === 'cześć')?.noteIds).toEqual(['a']);
     expect(p.units[0].settled).toBe(1);
-    expect(p.units[0].points).toEqual([{ point: 'pl.czy', state: 'none' }]);
+    expect(p.units[0].points).toEqual([{ point: 'pl.present', state: 'none' }, { point: 'pl.czy', state: 'none' }, { point: 'pl.formal', state: 'none' }]);
     expect(courseProgress('de', DECK, notes, [])).toBeUndefined();
   });
 
   it('reads a point or frame card as waiting, new, learning or settled, and none when there is no card', () => {
     const notes = [skill('g', 'grammar-pl.czy'), skill('f', frameStepId('pl', 'want-to'))];
-    const at = (g: Card[], f: Card[]) => { const p = courseProgress('pl', DECK, notes, [...g, ...f])!; return [p.units[0].points[0].state, p.units[2].frames[0].state]; };
+    const at = (g: Card[], f: Card[]) => { const p = courseProgress('pl', DECK, notes, [...g, ...f])!; return [p.units[0].points.find((x) => x.point === 'pl.czy')!.state, p.units[2].frames[0].state]; };
     expect(at([card('g', 'new', { suspended: true })], [])).toEqual(['waiting', 'none']);
     expect(at([card('g', 'learning')], [card('f', 'new')])).toEqual(['learning', 'new']);
     expect(at([card('g', 3)], [card('f', 9)])).toEqual(['learning', 'settled']);
@@ -111,11 +115,13 @@ describe('progress, read from the cards', () => {
   it('calls a unit done once nine in ten of its words and its grammar have settled', () => {
     const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
     const settledWords = (n: number) => hello.map((_, i) => card(`w${i}`, i < n ? 10 : 'new'));
-    expect(courseProgress('pl', DECK, notes, [...settledWords(18), card('g', 10)])!.units[0].done).toBe(true);
-    expect(courseProgress('pl', DECK, notes, [...settledWords(17), card('g', 10)])!.units[0].done).toBe(false);
-    expect(courseProgress('pl', DECK, notes, [...settledWords(20), card('g', 'learning')])!.units[0].done).toBe(false);
+    const need = Math.ceil(hello.length * 0.9);
+    // Only czy has a card here: a point with none (the present, pan and pani) doesn't hold the unit back.
+    expect(courseProgress('pl', DECK, notes, [...settledWords(need), card('g', 10)])!.units[0].done).toBe(true);
+    expect(courseProgress('pl', DECK, notes, [...settledWords(need - 1), card('g', 10)])!.units[0].done).toBe(false);
+    expect(courseProgress('pl', DECK, notes, [...settledWords(hello.length), card('g', 'learning')])!.units[0].done).toBe(false);
     // With no grammar card at all, nothing in Review could settle it, so it doesn't hold the unit back.
-    const noGrammar = courseProgress('pl', DECK, notes.slice(0, -1), settledWords(18))!;
+    const noGrammar = courseProgress('pl', DECK, notes.slice(0, -1), settledWords(need))!;
     expect(noGrammar.units[0].done).toBe(true);
     expect(noGrammar.current).toBe(1);
   });
@@ -136,7 +142,7 @@ describe('progress, read from the cards', () => {
   it("offers the words the deck lacks from the current unit on, in course order, and none from a unit that's done", () => {
     const notes = [word('a', 'tak')];
     const p = courseProgress('pl', DECK, notes, [card('a', 'new')])!;
-    const offered = courseSuggestions(p, 500);
+    const offered = courseSuggestions(p, 1000);
     expect(offered[0]).toEqual({ word: 'cześć', meaning: 'hi; bye', unit: 'Hello' });
     expect(offered.some((w) => w.word === 'tak')).toBe(false);
     expect(offered.length).toBe(POLISH_COURSE.flatMap((u) => u.words).length - 1);
@@ -150,14 +156,15 @@ describe('progress, read from the cards', () => {
     const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
     const at = (n: number, g: Card) => courseProgress('pl', DECK, notes, [...hello.map((_, i) => card(`w${i}`, i < n ? 10 : 'new')), g])!.units[0];
     expect(unitShare(at(0, card('g', 'new')))).toBe(0);
-    expect(unitShare(at(9, card('g', 10)))).toBeCloseTo(10 / 19);
-    expect(unitShare(at(20, card('g', 'learning')))).toBeCloseTo(18 / 19);
-    expect(unitShare(at(18, card('g', 10)))).toBe(1);
+    const need = Math.ceil(hello.length * 0.9);
+    expect(unitShare(at(9, card('g', 10)))).toBeCloseTo(10 / (need + 1));
+    expect(unitShare(at(hello.length, card('g', 'learning')))).toBeCloseTo(need / (need + 1));
+    expect(unitShare(at(need, card('g', 10)))).toBe(1);
   });
 
   it('counts the grammar points settled, each once', () => {
     const notes = [skill('g', 'grammar-pl.czy'), skill('h', 'grammar-pl.past')];
-    expect(pointsSettled(courseProgress('pl', DECK, notes, [card('g', 10), card('h', 'learning')])!)).toEqual({ settled: 1, of: 12 });
+    expect(pointsSettled(courseProgress('pl', DECK, notes, [card('g', 10), card('h', 'learning')])!)).toEqual({ settled: 1, of: coursePointOrder('pl').length });
   });
 
   it('lists a course for each language with one and notes in the collection', () => {

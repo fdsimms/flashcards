@@ -84,7 +84,9 @@ point with FSRS, and what it asks is using the point, never recalling a rule.
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
 `src/tools/courses/polish.ts` and Thai's in `src/tools/courses/thai.ts`, each 24 units through A2,
-every Thai unit with its goal in a comment). It is data written once and checked by the owner,
+every unit with its goal in a comment). Both were planned goal first: a unit's points are the
+grammar its goal needs, and its words were picked by how often the language uses them, then by the
+scene (Polish redone that way on 5 December 2026, with 17 points added for it). It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
 
 - **Progress is read from the cards each time, never stored.** A word counts once a card of it has
@@ -139,8 +141,10 @@ never made up on the fly, and it decides only what comes next:
   offers the course's words first even on an empty deck, and the path's lessons take the units'
   scenes in order.
 
-A unit's frames are frames Polish says with no point (want to, need to, can at the café, as the owner
-chose to keep the modals as frames). `tests/tools/courses.test.ts` checks every point a unit teaches
+A unit's frames are frames Polish says with no point (want to and can at the café, need to at work,
+as the owner chose to keep the modals as frames). A Polish frame that changes with the speaker's
+gender is said about a man instead ("On właśnie _"), so it has a card before Speaking about yourself
+is chosen. `tests/tools/courses.test.ts` checks every point a unit teaches
 has a pattern and every frame has one without a point.
 
 ## The plan
@@ -298,9 +302,9 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      conditional, present subjunctive, pluperfect), French 6 (near future, passé composé,
      imperfect, future, conditional, subjunctive), German 6 (perfect, past, verb-last clauses,
      future, pluperfect, subjunctive II with würde), Greek 5 (the past, θα, να, perfect,
-     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 12 (all of its
-     course's, in its order: czy, the accusative, negation, the genitive, the locative, the past,
-     the instrumental, the dative, imperfective and perfective verbs, the future, the conditional).
+     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 29 (all of its
+     course's, in its order, `src/tools/courses/polish.ts`, from the present tense and czy to
+     perfective verbs).
      A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).
@@ -344,6 +348,15 @@ finders like any other: Russian genitive, dative, accusative, instrumental and p
 Polish genitive, dative, accusative, instrumental and locative; perfective and imperfective verbs
 in both; German accusative, dative and genitive; Greek genitive and accusative. Each case point
 links its Forms group, so Forms practice names it.
+
+The Polish forms the course teaches early (5 December 2026) are read from Morfeusz the same way,
+each only when every reading agrees: the present (an imperfective verb's fin, and mieć's six forms,
+which are also nouns), the imperative (or an imperative and a noun where the word opens its clause:
+pokrój, nie mów), the vocative (mamo, not panie), the plural (domy, dzieci; książki only after są,
+te or a number), a number with its noun (dwa jabłka), and the comparative and superlative (wyższy,
+najlepszy, with bardziej, niż and najbardziej). The rest are words (`grammar_europe.py`): pan and
+pani, mój and czyj, ten and tamten (not to or ci), iść and jechać, że, trzeba and można, który after
+its noun, bo, jeśli, and żeby except after a verb of wanting.
 
 Polish negation and the genitive (`pl.negation`, 4 December 2026) is found the same way: **nie**,
 its verb, and a word after it that can be in the genitive, or the noun after an adjective there

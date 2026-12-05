@@ -80,7 +80,7 @@ describe('frameSaying', () => {
     expect(frameSaying('th', 'can-i-have')?.kind).toBe('statement');
   });
   it('is undefined for a frame the language lacks, or one that does not exist', () => {
-    expect(frameSaying('pl', 'go-to')).toBeUndefined();
+    expect(frameSaying('pl', 'opens')).toBeUndefined();
     expect(frameSaying('th', 'nope')).toBeUndefined();
   });
   it('applies a per-language override of what is asked and what fits', () => {
@@ -147,7 +147,7 @@ describe('frameView', () => {
     expect([v.english, v.text, v.roman?.slot]).toEqual(['Slower, please.', 'ช้าๆหน่อยครับ', 'cháa cháa']);
   });
   it('is undefined for a frame the language lacks', () => {
-    expect(frameView('pl', q)).toBeUndefined();
+    expect(frameView('pl', { ...q, frame: 'opens' })).toBeUndefined();
   });
 });
 
@@ -390,7 +390,8 @@ describe('the frames for languages written in Latin letters', () => {
   it('writes only frames that exist, in languages that have them, and none that need a conjugated verb', () => {
     for (const language of ['es', 'fr', 'de', 'pl', 'nb'] as const) {
       expect(framesIn(language).length, language).toBeGreaterThanOrEqual(4);
-      for (const id of ['dont', 'right-now', 'still', 'before', 'myself']) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
+      // Polish's dont asks the verb's imperative from its Forms field (Nie mów!), so it needs no conjugating here.
+      for (const id of ['dont', 'right-now', 'still', 'before', 'myself']) if (!(language === 'pl' && id === 'dont')) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
     }
   });
 });

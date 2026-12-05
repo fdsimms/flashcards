@@ -223,3 +223,62 @@ def test_greek_words_that_could_be_another_case_are_left_alone() -> None:
     # το and τα are nominative or accusative; τους before a verb is the accusative or the
     # genitive pronoun (τους είπα, "I told them"), and after a noun the genitive (σπίτι τους).
     assert found("Το παιδί και τα σπίτια. Τους είπα. Το σπίτι τους είναι εδώ.", "el") == {}
+
+
+# ==== Polish forms ====
+
+POLISH_FORMS = frozenset(
+    {
+        "pl.present",
+        "pl.imperative",
+        "pl.vocative",
+        "pl.plural",
+        "pl.numbers",
+        "pl.comparative",
+        "pl.superlative",
+    }
+)
+
+
+def forms_found(text: str) -> dict[str, list[str]]:
+    ws = words(text, lexicon_from([], "pl"))
+    out = {}
+    for p in points_for("pl"):
+        if p.id in POLISH_FORMS and (spans := p.find(ws)):
+            out[p.id] = [" ".join(ws[a:b]) for a, b in spans]
+    return out
+
+
+POLISH_FORM_CASES = [
+    ("Robię obiad, a ty mieszkasz tutaj.", "pl.present", ["robię", "mieszkasz"]),
+    ("Mam kota.", "pl.present", ["mam"]),
+    ("Idź do domu i dodaj sól.", "pl.imperative", ["idź", "dodaj"]),
+    ("Pokrój cebulę. Nie mów!", "pl.imperative", ["pokrój", "mów"]),
+    ("Dziękuję, mamo! Cześć, Kasiu!", "pl.vocative", ["mamo", "kasiu"]),
+    ("Domy i dzieci.", "pl.plural", ["domy", "dzieci"]),
+    ("To są książki i te okna.", "pl.plural", ["książki", "okna"]),
+    ("Poproszę dwa jabłka i pięć dużych jajek.", "pl.numbers", ["dwa jabłka", "pięć dużych jajek"]),
+    ("On jest wyższy niż ja i śpiewa lepiej.", "pl.comparative", ["wyższy", "niż", "lepiej"]),
+    ("Bardziej lubię kawę.", "pl.comparative", ["bardziej"]),
+    ("To najlepszy dzień, najbardziej lubię lato.", "pl.superlative", ["najlepszy", "najbardziej"]),
+]
+
+
+@needs_polish
+@pytest.mark.parametrize(("text", "point", "matches"), POLISH_FORM_CASES)
+def test_polish_forms(text: str, point: str, matches: list[str]) -> None:
+    assert forms_found(text).get(point) == matches
+
+
+@needs_polish
+def test_polish_forms_another_reading_could_explain_are_left_alone() -> None:
+    # zrobię is a perfective's future, not a present; pokrój mid-line could be the noun (a cut);
+    # panie is pani's plural as well as pan's vocative; książki alone could be a genitive; pięć
+    # with no noun after it counts nothing; najpierw isn't a superlative.
+    found = forms_found("Zrobię to jutro. Nowy pokrój, panie, książki, pięć. Najpierw kawa.")
+    assert "pl.present" not in found
+    assert "pl.imperative" not in found
+    assert "pl.vocative" not in found
+    assert "pl.plural" not in found
+    assert "pl.numbers" not in found
+    assert "pl.superlative" not in found

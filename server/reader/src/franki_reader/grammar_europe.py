@@ -788,12 +788,66 @@ def _pl_modals(ws: list[str]) -> list[Span]:
     return out
 
 
+_PL_MOTION = frozenset(
+    {"iść", "pójść", "chodzić", "jechać", "pojechać", "jeździć", "lecieć", "polecieć", "latać"}
+)
+
+
+def _pl_motion(ws: list[str], i: int) -> bool:
+    return _lemma(ws[i], "pl") in _PL_MOTION
+
+
+_PL_KTORY = _words("który która które którego której któremu którym którą których którymi którzy")
+
+
+def _pl_relative(ws: list[str], i: int) -> bool:
+    """który after the noun it describes: one that opens the line asks a question (Który?)."""
+    return i > 0 and ws[i] in _PL_KTORY
+
+
+# żeby after a verb of wanting or asking says what someone wants done (chcę, żeby przyszedł),
+# not what something is for.
+_PL_WANTING = frozenset({"chcieć", "prosić", "woleć", "kazać"})
+
+
+def _pl_purpose(ws: list[str], i: int) -> bool:
+    return ws[i] in ("żeby", "aby") and not (i > 0 and _lemma(ws[i - 1], "pl") in _PL_WANTING)
+
+
 _POLISH: dict[str, Finder] = {
     "pl.past": _each(_pl_past),
     "pl.future": _marker(_words("będę będziesz będzie będziemy będziecie będą")),
     "pl.conditional": _each(_pl_conditional),
     "pl.czy": _marker(_words("czy")),
     "pl.modals": _pl_modals,
+    # Added 5 December 2026 with the goal-led Polish course.
+    "pl.formal": _marker(_words("pan pani pana panu panem panią państwo państwa państwu państwem")),
+    "pl.possessive": _marker(
+        _words(
+            "mój moja moje mojego mojej mojemu moim moją moich moimi moi",
+            "twój twoja twoje twojego twojej twojemu twoim twoją twoich twoimi twoi",
+            "swój swoja swoje swojego swojej swojemu swoim swoją swoich swoimi swoi",
+            "nasz nasza nasze naszego naszej naszemu naszym naszą naszych naszymi nasi",
+            "wasz wasza wasze waszego waszej waszemu waszym waszą waszych waszymi wasi",
+            # Czyj asks whose, as the point's card does (Czyj to płaszcz?).
+            "czyj czyja czyje czyjego czyjej czyjemu czyim czyją czyich czyimi czyi",
+        )
+    ),
+    "pl.motion": _each(_pl_motion),
+    "pl.that": _marker(_words("że")),
+    # Not to, which is as often "it" or "this is" (To jest dom) as "this", nor ci, as often
+    # "to you" (Życzę ci) as "these".
+    "pl.demonstratives": _marker(
+        _words(
+            "ten ta tę tego tej temu tym tą te tych tymi",
+            "tamten tamta tamto tamtą tamtego tamtej tamtemu tamtym tamte tamtych tamtymi tamci",
+        )
+    ),
+    "pl.impersonal": _marker(_words("trzeba można warto")),
+    "pl.relative": _each(_pl_relative),
+    "pl.because": _marker(_words("bo ponieważ")),
+    "pl.if": _marker(_words("jeśli jeżeli")),
+    "pl.purpose": _each(_pl_purpose),
 }
 
 
