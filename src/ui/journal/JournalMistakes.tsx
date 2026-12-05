@@ -73,7 +73,7 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
               {practice === 'cases' ? (
                 <>
                   <Help>Counted as a miss in Which case, so this case comes up more there and in Today's extras.</Help>
-                  <Button label="Practice in Which case" variant="secondary" onPress={() => router.push({ pathname: '/tool', params: { id: 'cases' } })} />
+                  <Button label="Practice in Which case" variant="secondary" onPress={() => router.push({ pathname: '/tool', params: { id: 'cases', language } })} />
                 </>
               ) : practice === 'point' && k.point ? (
                 <>

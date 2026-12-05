@@ -8,6 +8,7 @@ import { unitShare, type CourseProgress } from '../tools/courses';
 import { checkRow, levelsPassed } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
+import { CoursePractice } from './CoursePractice';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
 import { space, type, useTheme } from './theme';
 import { markDeckTap } from './useAnswerTiming';
@@ -17,8 +18,8 @@ import { useUnitLessons } from './useUnitLessons';
 
 /**
  * Today's card for each language course (src/tools/courses.ts): the unit being learned, how far along it is, and a
- * row each for its words, its grammar, its sentence frames, its audio lesson, its scene and its check
- * (src/tools/unitCheck.ts), with the levels whose checks have all passed. The progress is read from the cards; nothing
+ * row each for its words, its grammar, its sentence frames, its audio lesson, its scene, the Practice tools that fit it
+ * (CoursePractice.tsx) and its check (src/tools/unitCheck.ts), with the levels whose checks have all passed. The progress is read from the cards; nothing
  * here grades or writes one.
  */
 export function CourseCards() {
@@ -86,25 +87,29 @@ function CourseCard({ course }: { course: CourseProgress }) {
           </>
         ) : null}
       </View>
-      {rows.map((row) => {
-        const onPress = tap(row);
-        const toAdd = unit && row.kind === 'words' && row.missing ? wordsToAdd(unit) : 0;
-        const body = (
-          <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start', paddingVertical: space.s, borderTopWidth: 1, borderTopColor: c.border }}>
-            <Icon name={row.done ? 'checkmark.circle.fill' : 'circle'} size={20} color={row.done ? c.goodInk : c.controlEdge} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ ...type.body, color: c.text }}>{row.title}</Text>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.detail}</Text>
-              {toAdd ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{toAdd === 1 ? '1 word to add' : `${toAdd} words to add`}</Text> : null}
-            </View>
-            {onPress ? <Icon name="chevron.right" size={13} color={c.textDim} /> : null}
-          </View>
-        );
-        const label = [row.title, row.detail, toAdd ? `${toAdd} to add` : ''].filter(Boolean).join('. ');
-        return onPress ? (
-          <Tappable key={row.id} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>{body}</Tappable>
-        ) : <View key={row.id} accessible accessibilityLabel={label}>{body}</View>;
-      })}
+      {rows.filter((r) => r.kind !== 'check').map(rowView)}
+      {unit ? <CoursePractice language={course.language} unit={unit.unit} reader={!!reader.api} /> : null}
+      {rows.filter((r) => r.kind === 'check').map(rowView)}
     </Card>
   );
+
+  function rowView(row: CourseRow) {
+    const onPress = tap(row);
+    const toAdd = unit && row.kind === 'words' && row.missing ? wordsToAdd(unit) : 0;
+    const body = (
+      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start', paddingVertical: space.s, borderTopWidth: 1, borderTopColor: c.border }}>
+        <Icon name={row.done ? 'checkmark.circle.fill' : 'circle'} size={20} color={row.done ? c.goodInk : c.controlEdge} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ ...type.body, color: c.text }}>{row.title}</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.detail}</Text>
+          {toAdd ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{toAdd === 1 ? '1 word to add' : `${toAdd} words to add`}</Text> : null}
+        </View>
+        {onPress ? <Icon name="chevron.right" size={13} color={c.textDim} /> : null}
+      </View>
+    );
+    const label = [row.title, row.detail, toAdd ? `${toAdd} to add` : ''].filter(Boolean).join('. ');
+    return onPress ? (
+      <Tappable key={row.id} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>{body}</Tappable>
+    ) : <View key={row.id} accessible accessibilityLabel={label}>{body}</View>;
+  }
 }

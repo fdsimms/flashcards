@@ -98,7 +98,7 @@ export function SoundGuide({ language, onSay, initialTab = 'spelling' }: { langu
               icon={{ name: TOOL_SCREENS[t.id].icon, color: TOOL_SCREENS[t.id].color(c) }}
               label={t.title}
               detail={t.summary}
-              onPress={() => router.push({ pathname: '/tool', params: { id: t.id } })}
+              onPress={() => router.push({ pathname: '/tool', params: { id: t.id, language } })}
             />
           ))}
         </Group>

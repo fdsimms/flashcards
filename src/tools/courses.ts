@@ -6,6 +6,8 @@ import { isSettled } from '../core/progress';
 import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { POLISH_COURSE } from './courses/polish';
 import { THAI_COURSE } from './courses/thai';
+import type { ScriptMode } from './script';
+import type { ToolId } from './tools';
 
 // Imports nothing from frames.ts or skills.ts: grammarCards.ts sorts by `coursePosition` while skills.ts is still
 // loading (GRAMMAR_STEPS), so this module must load on its own.
@@ -27,6 +29,8 @@ export const frameStepId = (language: Language, frame: string): string => `frame
  * - Its points are grammar points with a card (a frame pattern names them), released in course order
  *   (`coursePointOrder`, which grammarCards.ts's `pointFrames` sorts by).
  * - Its frames are Sentence frames practiced as cards of their own, by frame id.
+ * - Its tools are the Practice tools that fit it, opened from Today's card in the course's language. They never touch a
+ *   card, so they don't count toward the unit.
  */
 export interface CourseUnit {
   id: string;
@@ -40,6 +44,14 @@ export interface CourseUnit {
   frames?: readonly string[];
   /** Each word as a dictionary lists it, and its meaning. */
   words: readonly (readonly [string, string])[];
+  tools: readonly CourseTool[];
+}
+
+/** A Practice tool for a unit, opened on one of Reading the script's modes or one of Hearing sounds' groups if it names one. */
+export interface CourseTool {
+  tool: ToolId;
+  mode?: ScriptMode;
+  group?: string;
 }
 
 export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { pl: POLISH_COURSE, th: THAI_COURSE };

@@ -1,7 +1,11 @@
 import { grammarPoint } from '../core/grammar';
 import type { AudioLesson } from '../reader/api';
-import type { CourseCardState, CourseProgress, UnitProgress } from './courses';
+import type { Language } from '../reader/api';
+import type { CourseCardState, CourseProgress, CourseUnit, UnitProgress } from './courses';
 import { ENGLISH_SLOT, FRAMES } from './frames';
+import { HEARING } from './hearing';
+import { SCRIPT_MODE_LABELS } from './script';
+import { toolById } from './tools';
 import type { CheckRow } from './unitCheck';
 
 /** One row of Today's course card (src/ui/CourseCard.tsx), as it reads. */
@@ -84,4 +88,27 @@ export const wordsToAdd = (u: UnitProgress): number => u.words.length - u.inDeck
 /** "Unit 3 of 24", or undefined once every unit is done. */
 export function unitPlace(p: CourseProgress): string | undefined {
   return p.current === undefined ? undefined : `Unit ${p.current + 1} of ${p.units.length}`;
+}
+
+/** A button on the course card's Practice row: a tool the unit lists, and the `/tool` route's parameters that open it. */
+export interface CourseToolButton {
+  label: string;
+  params: Record<string, string>;
+}
+
+/**
+ * The Practice row's buttons for a unit (CourseUnit's `tools`), each opening its tool in the course's language and on
+ * the mode or group it names: "Reading the script: Vowels". Journal and Sentences need Read & Listen, so they're left
+ * out while it's off (`reader` false), as is a tool that doesn't come in the language.
+ */
+export function courseToolButtons(language: Language, unit: CourseUnit, reader: boolean): CourseToolButton[] {
+  return unit.tools.flatMap(({ tool: id, mode, group }) => {
+    const tool = toolById(id);
+    if (!tool || !tool.languages.includes(language) || (!reader && (id === 'journal' || id === 'sentences'))) return [];
+    const part = mode ? SCRIPT_MODE_LABELS[mode] : group ? HEARING[language]?.groups.find((g) => g.id === group)?.label : undefined;
+    return [{
+      label: part ? `${tool.title}: ${part}` : tool.title,
+      params: { id, language, ...(mode ? { mode } : {}), ...(group ? { group } : {}) },
+    }];
+  });
 }

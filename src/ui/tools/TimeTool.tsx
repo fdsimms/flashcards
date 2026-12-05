@@ -37,11 +37,11 @@ const MODE_LABELS: Record<TimeMode, string> = { say: 'Say it', listen: 'Listen',
  * coming back. A random time leans toward the kinds missed lately (useMarks), and a time missed
  * comes back once a few times later (useRetries).
  */
-export function TimeTool({ tool, repo }: ToolScreenProps) {
+export function TimeTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
   const { fontScale } = useWindowDimensions();
   const row = useWheelRow();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
   const retries = useRetries<ClockTime>();

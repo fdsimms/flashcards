@@ -31,15 +31,23 @@ import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
  * between.
  */
 
-/** The language a tool is practiced in: the one last chosen in any tool, kept between launches. */
-export function useToolLanguage(tool: ToolInfo): [Language, (l: Language) => void] {
-  const [language, setLanguage] = useState<Language>(() => toolLanguage(tool, toolPrefs().language));
+/**
+ * The language a tool is practiced in: the one last chosen in any tool, kept between launches. A tool opened on a
+ * language (`opened`, the route's `language`: Today's course card opens a unit's tools in its course's) starts in that
+ * one if the tool has it, without saving it as the last one, until another is chosen here.
+ */
+export function useToolLanguage(tool: ToolInfo, opened?: string): [Language, (l: Language) => void] {
+  const start = tool.languages.find((l) => l === opened);
+  const [language, setLanguage] = useState<Language>(() => start ?? toolLanguage(tool, toolPrefs().language));
+  // Set once the language is settled here (opened on one, or chosen), so the saved one read late doesn't replace it.
+  const settled = useRef(!!start);
   useEffect(() => {
+    if (settled.current) return;
     let live = true;
-    loadToolPrefs().then((p) => { if (live) setLanguage(toolLanguage(tool, p.language)); });
+    loadToolPrefs().then((p) => { if (live && !settled.current) setLanguage(toolLanguage(tool, p.language)); });
     return () => { live = false; };
   }, [tool]);
-  const choose = useCallback((l: Language) => { setLanguage(l); saveToolPrefs({ language: l }); }, []);
+  const choose = useCallback((l: Language) => { settled.current = true; setLanguage(l); saveToolPrefs({ language: l }); }, []);
   return [language, choose];
 }
 

@@ -6,8 +6,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { choiceText, COUNT_MAXES, countChoices, countKey, knownCountNouns, missingCounters, nounGloss, randomCount, type CountMode, type CountQuestion } from '../../tools/counting';
 import { languageHeadwords } from '../../tools/skills';
 import type { Phrase } from '../../tools/phrase';
-import { toolPrefs } from '../../tools/storage';
-import { COUNTING, toolLanguage } from '../../tools/tools';
+import { COUNTING } from '../../tools/tools';
 import { haptic } from '../haptics';
 import { answerLook, Icon, Tappable, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -31,9 +30,9 @@ const MODES: { value: CountMode; label: string }[] = [{ value: 'say', label: 'Sa
  * mark. A miss shows the rule behind the answer. A new question leans toward the counters, cases
  * and nouns missed lately (useMarks), and one missed comes back once a few questions later.
  */
-export function CountingTool({ tool, repo }: ToolScreenProps) {
+export function CountingTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
   const retries = useRetries<CountQuestion>();
@@ -53,7 +52,7 @@ export function CountingTool({ tool, repo }: ToolScreenProps) {
   const pool = useMemo(() => (counting && known ? knownCountNouns(counting, known) : undefined), [counting, known]);
   const missing = useMemo(() => (counting && known ? missingCounters(counting, known) : []), [counting, known]);
   /** The question, with the language its noun is from, so another language's noun is never shown. */
-  const [held, setHeld] = useState<{ language: Language; question?: CountQuestion }>(() => ({ language: toolLanguage(tool, toolPrefs().language) }));
+  const [held, setHeld] = useState<{ language: Language; question?: CountQuestion }>(() => ({ language }));
   const question = held.language === language ? held.question : undefined;
   useEffect(() => {
     if (!counting || !pool?.length || (held.language === language && held.question && pool.includes(held.question.noun))) return;

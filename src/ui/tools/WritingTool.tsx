@@ -48,9 +48,9 @@ const ASPECT: Record<WritingKind, number> = { letters: 1, words: 2, kanji: 1 };
  * and swipe would take a stroke for their own; the screen's swipe back is off throughout for the
  * same reason.
  */
-export function WritingTool({ tool, repo }: ToolScreenProps) {
+export function WritingTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
   const retries = useRetries<number>();

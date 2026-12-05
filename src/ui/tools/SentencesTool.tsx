@@ -54,10 +54,10 @@ function emptyNote(wait: SentenceWait | null, name: string, waiting: boolean): s
  * at the end of the round (the round is reader/lineDrill.ts). Results stay
  * here; nothing grades a card, and a word waiting for its review is never asked.
  */
-export function SentencesTool({ tool, repo, readerApi }: ToolScreenProps) {
+export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const name = LANGUAGES[language].name;
   const [loaded, setLoaded] = useState<{ language: Language; sentences: SentencePrompt[]; wait: SentenceWait | null } | null>(null);

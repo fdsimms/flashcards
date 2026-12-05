@@ -31,10 +31,10 @@ interface Question {
  * under the word, in the card. A word missing from the deck is offered to
  * the note editor, where saving is the approval. Nothing here grades a card.
  */
-export function CasesTool({ tool, repo }: ToolScreenProps) {
+export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
   const { openNoteEditor } = useApp();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const cases = CASE_LANGUAGES[language];
   const marks = useMarks('cases', language);
   const answer = useAnswer(repo, language);

@@ -20,10 +20,10 @@ import { ToolScreen, useToolLanguage } from './ToolScreen';
  * and the entries kept. Read from Read & Listen's server; the last copy shows offline, where an entry can still
  * be written and is checked later. Nothing here grades a card.
  */
-export function JournalTool({ tool, repo, readerApi }: ToolScreenProps) {
+export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const c = useTheme();
   const router = useRouter();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const [home, setHome] = useState<{ language: Language; home: JournalHome; copy: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const held = useHeldJournal().filter((h) => h.language === language);
