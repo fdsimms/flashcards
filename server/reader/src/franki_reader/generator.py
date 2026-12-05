@@ -632,7 +632,9 @@ other line, and on every line of a dialogue.
 appears, like {example} A stretch word can be inflected.
 - Wrap a person's, pet's or place's name in tildes every time it appears, like ~Kasia~|mieszka. \
 Names don't count against the known-word target, so mark only real names, never ordinary words, \
-and use at most 4 different names in a text.
+and use at most 4 different names in a text. Where {name} inflects, a name takes the endings its \
+sentence needs, like any noun of its gender, and the whole inflected form goes between the tildes \
+(never leave a name in its basic form where the grammar wants another).
 - Introduce every name where it first appears, so the learner never meets one out of nowhere: say \
 who it is the first time (a girl named Kasia, a dog called Burek), and use the name for that same \
 person afterward. Never call someone "the boy" and then switch to a name with nothing linking them.
