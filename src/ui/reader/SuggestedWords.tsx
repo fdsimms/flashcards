@@ -36,7 +36,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   onDone: () => void;
 }) {
   const c = useTheme();
-  const [found, setFound] = useState<{ words: WordSuggestions; entries: Set<string>; perNote: number; course: { word: string; meaning: string }[] } | null>(null);
+  const [found, setFound] = useState<{ words: WordSuggestions; entries: Set<string>; perNote: number; course: { word: string; meaning: string }[]; courseRanks: ReadonlyMap<string, number | null> } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [ticked, setTicked] = useState<Set<string> | null>(null);
@@ -48,7 +48,9 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
     setLoadError(null);
     try {
       const [words, own] = await Promise.all([api.wordSuggestions(language), loadDeck()]);
-      setFound({ words, ...own });
+      // The course's words carry no rank; if the server can't give them, the rows just show no meter.
+      const ranks = own.course.length ? await api.ranks(language, own.course.map((w) => w.word)).catch(() => ({} as Record<string, number | null>)) : {};
+      setFound({ words, ...own, courseRanks: new Map(Object.entries(ranks)) });
     } catch (e) {
       setLoadError(failureText(e, { what: "Couldn't load the suggested words.", next: 'Try again.' }));
     }
@@ -56,7 +58,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   useEffect(() => { void load(); }, [load]);
 
   const sections = useMemo(
-    () => (found ? suggestionSections(found.words, found.entries, held, dismissed, found.course) : []),
+    () => (found ? suggestionSections(found.words, found.entries, held, dismissed, found.course, found.courseRanks) : []),
     [found, held, dismissed],
   );
   // Ticked once, when the list first arrives; after that only the owner's taps change it.
@@ -132,7 +134,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
                 {s.words.map((w, i) => {
                   const on = picked.has(w.word);
                   const detail = suggestionDetail(w);
-                  const frequency = rankFrequency(w.rank);
+                  const frequency = w.rank === undefined ? null : rankFrequency(w.rank);
                   return (
                     <View key={w.word} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: space.xs }}>
                       {i ? <Divider inset={space.l + 24 + space.m} /> : null}
@@ -140,7 +142,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
                         onPress={() => toggle(w.word)}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: on }}
-                        accessibilityLabel={[w.word, detail, frequency.spoken].filter(Boolean).join(', ')}
+                        accessibilityLabel={[w.word, detail, frequency?.spoken].filter(Boolean).join(', ')}
                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingLeft: space.l }}
                       >
                         <Icon name={on ? 'checkmark.circle.fill' : 'circle'} size={24} color={on ? c.accent : c.controlEdge} />
@@ -148,7 +150,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
                           <Text style={{ ...type.body, color: c.text }}>{w.word}</Text>
                           {detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : null}
                         </View>
-                        <FrequencyMeter frequency={frequency} />
+                        {frequency ? <FrequencyMeter frequency={frequency} /> : null}
                       </Tappable>
                       {/* A course's word is the course's to offer: the server's list of left-out words doesn't reach it. */}
                       {s.key === 'course' ? null : <CloseButton label={`Not interested in ${w.word}`} onPress={() => void dismiss(w.word)} />}

@@ -870,6 +870,9 @@ export function createApi(
       (await call<Schemas['WordLookupOut']>('POST', '/api/word-lookup', { language, meaning })).words,
     vocabCheck: (language: Language) => call<VocabBank>('GET', `/api/vocab-check?language=${language}`),
     wordSuggestions: (language: Language) => call<WordSuggestions>('GET', `/api/word-suggestions?language=${language}`),
+    // Where entries stand among the language's most common words (null: past the list, or a phrase). Reads only.
+    ranks: async (language: Language, words: string[]) =>
+      (await call<Schemas['RanksOut']>('POST', '/api/ranks', { language, words })).ranks,
     // Not interested: the word isn't suggested for the language again.
     dismissWord: (language: Language, word: string) => call<void>('POST', '/api/word-suggestions/dismiss', { language, word }),
     // `examples`: how many lines to send (the server's default is 3). `shuffle`: a number that picks a random
