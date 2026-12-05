@@ -2165,6 +2165,16 @@
          "skill::lang::pl"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Negation and the genitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Nie mamy ___</b></div><div><b>Nie mam ___</b></div><div><b>Nie ma ___</b></div><div><b>Nie lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.negation",
+         "skill::lang::pl"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -4628,6 +4638,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-pl.past",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Negation and the genitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Nie mamy ___</b></div><div><b>Nie mam ___</b></div><div><b>Nie ma ___</b></div><div><b>Nie lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.negation",
          "skill::lang::pl"
         ],
         "suspended": true

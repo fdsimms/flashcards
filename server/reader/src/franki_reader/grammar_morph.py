@@ -272,6 +272,29 @@ def _case(
     ]
 
 
+def _negated_genitive(
+    cases_of: Callable[[str], frozenset[str] | None],
+    modifier: Callable[[str], bool],
+    after: dict[str, frozenset[str]],
+) -> Finder:
+    """nie, its verb, and the word after the verb that can be in the genitive, or the one after an
+    adjective there (nie mam czasu, nie piję zimnej wody): the object a negated verb puts in the
+    genitive. Not a word whose case a preposition chooses (nie idę do sklepu)."""
+
+    def find(ws: list[str]) -> list[Span]:
+        out: list[Span] = []
+        for i, w in enumerate(ws):
+            if w != "nie" or i + 2 >= len(ws) or ws[i + 2] in after:
+                continue
+            # Past an adjective to its noun, so the span takes the whole phrase.
+            j = i + 3 if i + 3 < len(ws) and modifier(ws[i + 2]) else i + 2
+            if _GEN in (cases_of(ws[j]) or ()):
+                out.append((i, j + 1))
+        return out
+
+    return find
+
+
 def _aspect(of: Callable[[str], str | None], aspect: str) -> Finder:
     return _each(lambda w: of(w) == aspect)
 
@@ -285,6 +308,7 @@ FINDERS: dict[str, Finder] = {
     "ru.perfective": _aspect(ru_aspect, "perfective"),
     "ru.imperfective": _aspect(ru_aspect, "imperfective"),
     "pl.genitive": _case(pl_cases, pl_modifier, _PL_AFTER, _GEN),
+    "pl.negation": _negated_genitive(pl_cases, pl_modifier, _PL_AFTER),
     "pl.dative": _case(pl_cases, pl_modifier, _PL_AFTER, _DAT),
     "pl.accusative": _case(pl_cases, pl_modifier, _PL_AFTER, _ACC),
     "pl.instrumental": _case(pl_cases, pl_modifier, _PL_AFTER, _INS),

@@ -42,6 +42,8 @@ MAX_PATTERN: int = CATALOG["limits"]["pattern"]
 BUILTIN_IDS = {f["id"] for f in CATALOG["frames"]}
 ENGLISH_FORMS: tuple[str, ...] = tuple(CATALOG["englishForms"])  # how the English words the slot: participle, past, gerund, comparative, superlative
 FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["formLabels"].items()}  # the forms of a verb a pattern can ask for, by language, as its note's Forms field labels them
+CASE_FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["caseFormLabels"].items()}  # a noun's case forms, the same way (nie mam kawy: "genitive · singular")
+PATTERN_FORMS: dict[str, tuple[str, ...]] = {lang: FORM_LABELS.get(lang, ()) + CASE_FORM_LABELS.get(lang, ()) for lang in {*FORM_LABELS, *CASE_FORM_LABELS}}  # every `form` a pattern can ask for
 POINTS: dict[str, dict[str, Any]] = CATALOG["points"]  # the grammar points a pattern can be practice for: language, name, level
 USER_FRAME_ID = re.compile(r"^u-[a-z0-9]+(-[a-z0-9]+)*$")
 EM_DASH = "—"
@@ -53,9 +55,10 @@ Thai takes); `verb` yes when the slot is a bare verb ("Could you ___?"), which l
 language says it. A pattern is the language's own sentence with {SLOT_MARK} where the word goes ("อยากไป___"), and for a language not written
 in Latin letters ({", ".join(ROMAN_LANGUAGES)}) `roman` as well: the romanization, or for Japanese the reading in kana, with {SLOT_MARK} in the same place.
 Write everyday polite speech, not formal. The slot is a word as it is written in its note, with the pattern's own words around it,
-unless the pattern asks for a form of a verb with `form`, a line of the verb note's Forms field ({"; ".join(f"{lang}: {', '.join(labels[:3])}..." for lang, labels in FORM_LABELS.items())}):
-only verbs whose note has that line fit. Leave out a frame the language can only say by changing the slot word some other way (an
-adjective that needs a form, a noun that takes a case or an article by gender).
+unless the pattern asks for a form of a verb with `form`, a line of the verb note's Forms field ({"; ".join(f"{lang}: {', '.join(labels[:3])}..." for lang, labels in FORM_LABELS.items())}),
+or a noun's case form ({"; ".join(f"{lang}: {', '.join(labels[2:4])}..." for lang, labels in CASE_FORM_LABELS.items())}): only words whose note has that line fit.
+Leave out a frame the language can only say by changing the slot word some other way (an adjective that needs a form, a noun that takes
+an article by gender).
 A pattern can be practice for one of the language's grammar points (`point`, e.g. "ru.past"; suggest_frames lists the language's as `points`, with which already have a card): the point then
 has a card in Franki's Review that opens with its lesson and asks its patterns as short sentences, and the frame gets no card of its own.
 Give a point one to three plain sentences, and mark a negative or past one `later: true`, which joins once the plain ones are known. Base a frame on a pattern the learner's phrase notes already show, or one you are sure of, and say which. Show the learner the
@@ -121,8 +124,8 @@ def pattern_problems(language: str, p: Any) -> list[str]:
         out.append("verb is yes or no.")
     if "inflect" in p and p["inflect"] not in ENGLISH_FORMS:
         out.append(f"inflect is one of: {', '.join(ENGLISH_FORMS)}.")
-    if "form" in p and p["form"] not in FORM_LABELS.get(language, ()):
-        out.append(f"form is one of: {', '.join(FORM_LABELS[language])}." if language in FORM_LABELS
+    if "form" in p and p["form"] not in PATTERN_FORMS.get(language, ()):
+        out.append(f"form is one of: {', '.join(PATTERN_FORMS[language])}." if language in PATTERN_FORMS
                    else f"form is only for a language whose verb notes have forms: {', '.join(FORM_LABELS)}.")
     if "point" in p and not (isinstance(p["point"], str) and POINTS.get(p["point"], {}).get("language") == language):
         mine = [pid for pid, point in POINTS.items() if point["language"] == language]
@@ -388,7 +391,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 {"id": pid, "name": point["name"], "frames": [f["id"] for f in _listed(data, code) if f["pattern"] and f["pattern"].get("point") == pid]}
                 for pid, point in sorted(POINTS.items(), key=lambda kv: kv[1]["level"] or 0) if point["language"] == code
             ],
-            "forms": list(FORM_LABELS.get(code, ())),
+            "forms": list(PATTERN_FORMS.get(code, ())),
         }
 
     @server.tool(annotations=WRITE)

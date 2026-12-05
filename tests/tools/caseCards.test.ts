@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WordForm } from '../../src/core/forms';
 import { CASE_LADDERS, caseMissing, caseStepId, caseTitle } from '../../src/tools/caseCards';
+import { CASE_FORM_LABELS } from '../../src/tools/frames';
 import { CASE_STEPS, drillQuestions, drillStep, hasDrills } from '../../src/tools/skills';
 import { tenseQuestions, type TenseVerb } from '../../src/tools/tenseCards';
 
@@ -45,5 +46,15 @@ describe('a case card\'s questions', () => {
     expect(caseMissing('pl', 'genitive', [dom, kot], false)).toBe('1 more noun with the genitive filled in');
     expect(caseMissing('pl', 'genitive', [dom, kot], true)).toBeUndefined();
     expect(caseMissing('pl', 'locative', [dom, kot, lampa], true)).toBe('3 more nouns with the locative filled in');
+  });
+});
+
+describe('the case forms a sentence frame can ask for', () => {
+  it('are the cases the case cards ask, each in the singular and the plural', () => {
+    expect(Object.keys(CASE_FORM_LABELS).sort()).toEqual(Object.keys(CASE_LADDERS).sort());
+    for (const [language, cases] of Object.entries(CASE_LADDERS)) {
+      const labels = CASE_FORM_LABELS[language as keyof typeof CASE_FORM_LABELS] ?? [];
+      expect([...labels].sort(), language).toEqual(cases!.flatMap((c) => [`${c} · singular`, `${c} · plural`]).sort());
+    }
   });
 });

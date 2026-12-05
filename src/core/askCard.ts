@@ -2,7 +2,8 @@ import { isOmnilanguage } from './cards';
 import { htmlToText, textToHtml } from './html';
 import { readerLanguageOf } from './leechHint';
 import { missedCardText } from './missedCard';
-import { drillOfTags } from '../tools/skills';
+import { drillOfTags, type GrammarStep } from '../tools/skills';
+import { grammarPoint } from './grammar';
 import type { CardKind, Note, NoteType } from './types';
 import type { Language } from '../reader/api';
 
@@ -20,6 +21,8 @@ export interface CardForClaude {
   back: string;
   /** The note's example sentence and mnemonic, when it has them. */
   details: string;
+  /** A grammar point's card: Claude is told the point's lesson, and the sheet offers questions about grammar (`GRAMMAR_QUESTIONS`). */
+  grammar?: boolean;
 }
 
 export interface AskTurn {
@@ -29,6 +32,9 @@ export interface AskTurn {
 
 /** Quick questions offered under an answer; tapping one sends it. */
 export const SUGGESTED_QUESTIONS = ['Give me another example', 'How is this used?', 'What is a similar word?'] as const;
+
+/** The same for a grammar point's card, where there's no word to ask about. */
+export const GRAMMAR_QUESTIONS = ['Give me another example', "When doesn't this apply?", "What's a common mistake?"] as const;
 
 const LINE = (label: string, html: string | undefined) => {
   const text = htmlToText(html ?? '').replace(/\s+/g, ' ').trim();
@@ -53,8 +59,22 @@ export function cardForClaude(note: Note, noteType: NoteType | undefined, kind: 
       details: [LINE('Example: ', note.fields.Context), LINE('Mnemonic: ', note.fields.Mnemonic)].filter(Boolean).join('\n'),
     };
   }
+  // A grammar point's card is asked about from its lesson (SkillDrill's GrammarLesson): the point's
+  // name, the explanation the lesson shows, and the catalog's examples, so Claude answers about the
+  // point as it was taught rather than the card's Front, which only says what to practice.
+  const drill = drillOfTags(note.tags);
+  const point = drill?.step.group === 'grammar' ? grammarPoint((drill.step as GrammarStep).point) : undefined;
+  if (drill && point) {
+    return {
+      language: drill.language,
+      front: point.name,
+      back: point.explanation.replace(/\*\*/g, '').replace(/\n\s*\n/g, '\n').trim(),
+      details: ['The card teaches this grammar point; the back is its lesson.', point.example ? `Examples: ${point.example}` : ''].filter(Boolean).join('\n'),
+      grammar: true,
+    };
+  }
   // A skill drill is all in its front (language, step, what to do); its back is shared boilerplate.
-  if (drillOfTags(note.tags)) {
+  if (drill) {
     const front = htmlToText((note.fields.Front ?? '').replace(/<\/div>/gi, '\n')).split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
     return front ? { language: readerLanguageOf(note), front, back: 'Rated by how it went.', details: '' } : undefined;
   }

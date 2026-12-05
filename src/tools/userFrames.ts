@@ -2,7 +2,7 @@ import type { Language, WritingRequest } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
 import { ENGLISH_FORMS, type EnglishForm } from './englishVerbs';
 import { GRAMMAR_POINTS } from '../core/grammar';
-import { builtinFrames, CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP, FORM_LABELS, replaceFrames, type Frame, type FrameCategory, type FramePattern, type FrameThemeId, type SentenceKind } from './frames';
+import { builtinFrames, CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP, FORM_LABELS, patternForms, replaceFrames, type Frame, type FrameCategory, type FramePattern, type FrameThemeId, type SentenceKind } from './frames';
 
 /**
  * Frames the owner adds, kept in the Anki collection (src/anki/userFrames.ts) so the phone and the MCP see the same.
@@ -89,8 +89,8 @@ export function patternProblems(language: string, p: unknown): string[] {
   if (p.kind !== undefined && p.kind !== 'question' && p.kind !== 'statement') out.push('Kind is a question or a statement.');
   if (p.verb !== undefined && typeof p.verb !== 'boolean') out.push('verb is yes or no.');
   if (p.inflect !== undefined && !(ENGLISH_FORMS as readonly unknown[]).includes(p.inflect)) out.push(inflectProblem);
-  const forms = FORM_LABELS[language as Language];
-  if (p.form !== undefined && !(forms as readonly unknown[] | undefined)?.includes(p.form)) out.push(forms ? `form is one of: ${forms.join(', ')}.` : `form is only for a language whose verb notes have forms: ${Object.keys(FORM_LABELS).join(', ')}.`);
+  const forms = patternForms(language as Language);
+  if (p.form !== undefined && !(forms as readonly unknown[]).includes(p.form)) out.push(forms.length ? `form is one of: ${forms.join(', ')}.` : `form is only for a language whose verb notes have forms: ${Object.keys(FORM_LABELS).join(', ')}.`);
   if (p.point !== undefined && GRAMMAR_POINTS.find((g) => g.id === p.point)?.language !== language) out.push(`point is one of this language's grammar points: ${GRAMMAR_POINTS.filter((g) => g.language === language).map((g) => g.id).join(', ') || 'it has none'}.`);
   if (p.later !== undefined && (typeof p.later !== 'boolean' || p.point === undefined)) out.push('later is yes or no, and only with a point.');
   return out;

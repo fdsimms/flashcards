@@ -213,6 +213,48 @@
    "imperative · du"
   ]
  },
+ "caseFormLabels": {
+  "pl": [
+   "nominative · singular",
+   "nominative · plural",
+   "genitive · singular",
+   "genitive · plural",
+   "dative · singular",
+   "dative · plural",
+   "accusative · singular",
+   "accusative · plural",
+   "instrumental · singular",
+   "instrumental · plural",
+   "locative · singular",
+   "locative · plural",
+   "vocative · singular",
+   "vocative · plural"
+  ],
+  "ru": [
+   "nominative · singular",
+   "nominative · plural",
+   "genitive · singular",
+   "genitive · plural",
+   "dative · singular",
+   "dative · plural",
+   "accusative · singular",
+   "accusative · plural",
+   "instrumental · singular",
+   "instrumental · plural",
+   "prepositional · singular",
+   "prepositional · plural"
+  ],
+  "el": [
+   "nominative · singular",
+   "nominative · plural",
+   "genitive · singular",
+   "genitive · plural",
+   "accusative · singular",
+   "accusative · plural",
+   "vocative · singular",
+   "vocative · plural"
+  ]
+ },
  "points": {
   "es.preterite": {
    "language": "es",
@@ -502,17 +544,22 @@
   "pl.future": {
    "language": "pl",
    "name": "Future with będę",
-   "level": 4
+   "level": 5
   },
   "pl.conditional": {
    "language": "pl",
    "name": "Conditional (by)",
-   "level": 5
+   "level": 6
   },
   "pl.czy": {
    "language": "pl",
    "name": "Questions with czy",
    "level": 3
+  },
+  "pl.negation": {
+   "language": "pl",
+   "name": "Negation and the genitive",
+   "level": 4
   },
   "pl.modals": {
    "language": "pl",
@@ -522,37 +569,37 @@
   "pl.accusative": {
    "language": "pl",
    "name": "Accusative",
-   "level": 6
+   "level": 7
   },
   "pl.locative": {
    "language": "pl",
    "name": "Locative",
-   "level": 7
+   "level": 8
   },
   "pl.genitive": {
    "language": "pl",
    "name": "Genitive",
-   "level": 8
+   "level": 9
   },
   "pl.perfective": {
    "language": "pl",
    "name": "Perfective verbs",
-   "level": 9
+   "level": 10
   },
   "pl.imperfective": {
    "language": "pl",
    "name": "Imperfective verbs",
-   "level": 10
+   "level": 11
   },
   "pl.dative": {
    "language": "pl",
    "name": "Dative",
-   "level": 11
+   "level": 12
   },
   "pl.instrumental": {
    "language": "pl",
    "name": "Instrumental",
-   "level": 12
+   "level": 13
   },
   "nb.past": {
    "language": "nb",
@@ -1159,6 +1206,26 @@
    "id": "add-too",
    "theme": "grammar",
    "english": "I'd like {} too.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "i-have-no",
+   "theme": "grammar",
+   "english": "I don't have any {}.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "there-is-no",
+   "theme": "grammar",
+   "english": "There's no {}.",
    "slot": [
     "thing",
     "food"
@@ -2855,6 +2922,26 @@
       "form": "past · ja (f)"
      }
     }
+   },
+   "dont-have": {
+    "text": "Nie mamy _",
+    "form": "genitive · singular",
+    "point": "pl.negation"
+   },
+   "i-have-no": {
+    "text": "Nie mam _",
+    "form": "genitive · singular",
+    "point": "pl.negation"
+   },
+   "there-is-no": {
+    "text": "Nie ma _",
+    "form": "genitive · singular",
+    "point": "pl.negation"
+   },
+   "dont-like": {
+    "text": "Nie lubię _",
+    "form": "genitive · singular",
+    "point": "pl.negation"
    },
    "favorite": {
     "text": "_ to mój ulubiony",

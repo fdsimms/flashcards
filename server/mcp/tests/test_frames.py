@@ -39,6 +39,10 @@ def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
         if language != "ja":
             assert list(labels) == [f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].tables for r in t.rows], language
     assert {lang for lang, code in names.items() if forms.TABLES[code].tables} | {"ja"} == set(frames.FORM_LABELS)
+    # A noun's case forms likewise: the lines its noun tables write, in the languages whose nouns the case cards ask.
+    for language, labels in frames.CASE_FORM_LABELS.items():
+        assert list(labels) == [f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].noun_tables for r in t.rows], language
+    assert set(frames.CASE_FORM_LABELS) == {"pl", "ru", "el"}
     checked = 0
     for language, patterns in frames.CATALOG["patterns"].items():
         if language == "ja":
@@ -46,7 +50,8 @@ def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
         for fid, p in patterns.items():
             if "form" not in p:
                 continue
-            lines = {f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].tables for r in t.rows}
+            tables = forms.TABLES[names[language]]
+            lines = {f"{t.group} · {r.label}" for t in (*tables.tables, *tables.noun_tables) for r in t.rows}
             assert p["form"] in lines, f"{language} {fid}: {p['form']}"
             checked += 1
     assert checked

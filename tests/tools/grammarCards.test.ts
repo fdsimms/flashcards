@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
-import { FORM_LABELS, FRAME_PATTERNS, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
+import { FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import {
   coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
@@ -76,14 +76,23 @@ describe('every language with patterns of its own', () => {
     expect(points('es')).toEqual(['es.preterite', 'es.progressive', 'es.present_perfect', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive', 'es.pluperfect']);
     expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
-    expect(points('pl')).toEqual(['pl.past']);
+    expect(points('pl')).toEqual(['pl.past', 'pl.negation']);
     expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
     expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.perfect', 'el.pluperfect']);
   });
 
+  it("asks a Polish noun's genitive after nie, and leaves out a word that has none", () => {
+    const kawa: FrameFiller = { id: 'kawa', text: 'kawa', meaning: 'coffee', categories: ['food'], forms: { 'genitive · singular': { text: 'kawy' } } };
+    expect(said('pl', 'i-have-no', kawa)).toEqual(["I don't have any coffee.", 'Nie mam kawy']);
+    expect(said('pl', 'there-is-no', kawa)).toEqual(["There's no coffee.", 'Nie ma kawy']);
+    // An activity in "I don't like" is a verb, with no genitive to ask.
+    const plywac: FrameFiller = { id: 'pływać', text: 'pływać', meaning: 'to swim', categories: ['activity'] };
+    expect(fillersFor([kawa, plywac], frameSaying('pl', 'dont-like')!).map((f) => f.id)).toEqual(['kawa']);
+  });
+
   it('names only points of its own language, and asks only for forms its notes have', () => {
     for (const [language, labels] of Object.entries(builtinFormLabels())) {
-      for (const label of labels) expect(FORM_LABELS[language as keyof typeof FORM_LABELS] ?? [], `${language} ${label}`).toContain(label);
+      for (const label of labels) expect(patternForms(language as Parameters<typeof patternForms>[0]), `${language} ${label}`).toContain(label);
     }
     for (const [language, patterns] of Object.entries(FRAME_PATTERNS)) for (const [id, p] of Object.entries(patterns ?? {})) {
       if (!p.point) { expect(p.later, `${language} ${id}`).toBeUndefined(); continue; }

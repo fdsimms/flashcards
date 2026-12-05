@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Linking, Modal, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { claudeChatLink, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
+import { claudeChatLink, GRAMMAR_QUESTIONS, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
 import { failureText } from '../core/failure';
 import type { FixProposal } from '../core/fixCard';
 import { haptic } from './haptics';
@@ -11,7 +11,7 @@ import { AskingText } from './AskingText';
 import { FixProposalView } from './FixProposalView';
 
 /**
- * Ask Claude about the card on screen, from Review's ⋯ menu. It opens over the card as iOS's own
+ * Ask Claude about the card on screen, from Review's ⋯ menu (or a grammar card's lesson, which asks about the point it teaches). It opens over the card as iOS's own
  * page sheet and sends nothing until a question is sent (`ask`, which reaches Read & Listen's
  * server, present only while it's signed in). The conversation is kept by Review while it's open
  * (`savedTurns`, `onTurns`), so closing the sheet doesn't lose it, and each follow-up sends it again. "Open in the Claude app" hands the card and the typed
@@ -222,7 +222,9 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
           <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>{`Ask about ${card.front}`}</Text>
           <Text style={{ ...type.footnote, color: c.textSecondary }}>
             {ask
-              ? 'Claude sees this card and its note, and what you ask here. Nothing is sent until you send a question.'
+              ? card.grammar
+                ? 'Claude sees this lesson and its examples, and what you ask here. Nothing is sent until you send a question.'
+                : 'Claude sees this card and its note, and what you ask here. Nothing is sent until you send a question.'
               : "Asking here uses Read & Listen. Turn it on in Settings, Read & Listen. You can still ask in the Claude app."}
           </Text>
         </SheetHeader>
@@ -243,7 +245,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
         {error ? <ErrorNote message={error} onRetry={failed ? () => { setTurns((prev) => prev.slice(0, -1)); void send(failed); } : undefined} /> : null}
         {ask && !asking && !turns.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            {SUGGESTED_QUESTIONS.map((q) => (
+            {(card.grammar ? GRAMMAR_QUESTIONS : SUGGESTED_QUESTIONS).map((q) => (
               <Chip key={q} label={q} accessibilityLabel={`Ask: ${q}`} onPress={() => void send(q)} />
             ))}
           </View>

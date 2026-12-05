@@ -548,6 +548,16 @@ export function suggestedRating(results: readonly boolean[], thinkMs: readonly n
 }
 
 /**
+ * A grammar point's card answered with "I know this already" (its lesson skipped): every sentence
+ * right and in good time (`suggestedRating`'s Good) outlines Easy, since the learner showed the
+ * point needed no teaching. Anything less keeps the drill's own suggestion, as does a card answered
+ * any other way or with Easy turned off (`easy` false). Still only a suggestion: the rating is the learner's tap.
+ */
+export function knownAlreadyRating(rating: 1 | 2 | 3, easy: boolean): 1 | 2 | 3 | 4 {
+  return rating === 3 && easy ? 4 : rating;
+}
+
+/**
  * How long answering may take, per question, before an all-right drill counts as slow: telling the
  * time or a price is about speed as much as being right, so a right answer worked out slowly is Hard.
  * The time is from the question coming up to Show answer, or to the end of speaking it; a spoken
