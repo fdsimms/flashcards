@@ -76,7 +76,8 @@ describe('every language with patterns of its own', () => {
     expect(points('es')).toEqual(['es.preterite', 'es.progressive', 'es.present_perfect', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive', 'es.pluperfect']);
     expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
-    expect(points('pl')).toEqual(['pl.past', 'pl.negation']);
+    // Polish has a course, so its points come in the course's order (src/tools/courses/polish.ts).
+    expect(points('pl')).toEqual(['pl.czy', 'pl.accusative', 'pl.negation', 'pl.genitive', 'pl.locative', 'pl.past', 'pl.instrumental', 'pl.dative', 'pl.conditional']);
     expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
     expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.perfect', 'el.pluperfect']);
   });

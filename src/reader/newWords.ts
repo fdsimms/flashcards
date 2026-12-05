@@ -101,19 +101,22 @@ export function entryKeys(headwords: Iterable<string>): Set<string> {
   return out;
 }
 
-export type SuggestionSection = { key: 'texts' | 'common' | 'written'; title: string; words: WordSuggestion[] };
+export type SuggestionSection = { key: 'course' | 'texts' | 'common' | 'written'; title: string; words: WordSuggestion[] };
 
 /**
  * The screen's sections, in order, without the words the deck has (`entries`) or that are held for
  * Claude (`held`), and without any dismissed here since the list was read (`dismissed`). A section with
- * none left isn't shown.
+ * none left isn't shown. The course's words come first (`course`, src/tools/courses.ts `courseSuggestions`),
+ * and a word there isn't listed again further down.
  */
-export function suggestionSections(s: WordSuggestions, entries: ReadonlySet<string>, held: ReadonlySet<string>, dismissed: ReadonlySet<string>): SuggestionSection[] {
+export function suggestionSections(s: WordSuggestions, entries: ReadonlySet<string>, held: ReadonlySet<string>, dismissed: ReadonlySet<string>, course: readonly { word: string; meaning: string }[]): SuggestionSection[] {
+  const inCourse = new Set(course.map((w) => fold(w.word)));
   const keep = (w: WordSuggestion) => !inDeck(w.word, entries) && !held.has(fold(w.word)) && !dismissed.has(w.word);
   return ([
-    { key: 'texts', title: 'From texts you read', words: s.texts.filter(keep) },
-    { key: 'common', title: 'Common words not in the deck', words: s.common.filter(keep) },
-    { key: 'written', title: 'Rare words from Claude', words: s.written.filter(keep) },
+    { key: 'course', title: 'Next in your course', words: course.map((w): WordSuggestion => ({ word: w.word, meaning: w.meaning, rank: null, texts: 0 })).filter(keep) },
+    { key: 'texts', title: 'From texts you read', words: s.texts.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
+    { key: 'common', title: 'Common words not in the deck', words: s.common.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
+    { key: 'written', title: 'Rare words from Claude', words: s.written.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
   ] as SuggestionSection[]).filter((x) => x.words.length);
 }
 
@@ -122,7 +125,7 @@ export function heldKeys(held: readonly { deck: string; entries: readonly { entr
   return new Set(held.filter((g) => g.deck === deck).flatMap((g) => g.entries.map((e) => fold(e.entry))));
 }
 
-/** The first `count` words, in the order shown (from texts first): the ones that start ticked. */
+/** The first `count` words, in the order shown (the course's, then from texts): the ones that start ticked. */
 export function firstTicked(sections: readonly SuggestionSection[], count: number): Set<string> {
   return new Set(sections.flatMap((s) => s.words.map((w) => w.word)).slice(0, count));
 }

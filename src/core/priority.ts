@@ -29,6 +29,9 @@ export const SKILL_WORDS_TAG = 'skill::words';
  */
 export const SKILL_WORDS_PERCENT = 25;
 
+/** The share of a deck's new cards a course's words may take (`boostFor`, `courseWords`): all of them, so the current unit's words come first. */
+export const COURSE_WORDS_PERCENT = 100;
+
 const DAY_MS = 86400000;
 
 export interface PrioritySettings {
@@ -124,9 +127,10 @@ export interface Boost {
  * The boost for each deck studied: its tagged notes still inside their window, and the cap. The
  * deck list and the review screen both call this, so a deck never counts cards it opens without.
  * A tagged note Franki hasn't recorded yet (`planPriorityStamps` writes it) counts from now.
- * `slotWords` is `slotWordsWanted`'s answer: required, so neither screen can leave it out.
+ * `slotWords` is `slotWordsWanted`'s answer and `courseWords` `courseWordsIn`'s (src/tools/courses.ts): both
+ * required, so neither screen can leave one out.
  */
-export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckSettings>; now: Date; slotWords: ReadonlySet<string> }): (root: string) => Boost | undefined {
+export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckSettings>; now: Date; slotWords: ReadonlySet<string>; courseWords: ReadonlySet<string> }): (root: string) => Boost | undefined {
   const notes = [...a.notes];
   const memo = new Map<string, Boost | undefined>();
   return (root) => {
@@ -148,6 +152,12 @@ export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckS
     const skillWords = notes.filter((n) => isInDeck(n.deck, root) && (n.tags.includes(SKILL_WORDS_TAG) || a.slotWords.has(n.id)));
     if (skillWords.length) {
       result = { noteIds: new Set([...(result?.noteIds ?? []), ...skillWords.map((n) => n.id)]), percent: Math.max(result?.percent ?? 0, SKILL_WORDS_PERCENT) };
+    }
+    // A course's words come before every other new card (the course picks which come; the limits still decide how many),
+    // so their share is all of the day's: the boost they join takes it too.
+    const courseWords = notes.filter((n) => isInDeck(n.deck, root) && a.courseWords.has(n.id));
+    if (courseWords.length) {
+      result = { noteIds: new Set([...(result?.noteIds ?? []), ...courseWords.map((n) => n.id)]), percent: COURSE_WORDS_PERCENT };
     }
     memo.set(root, result);
     return result;

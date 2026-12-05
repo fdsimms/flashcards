@@ -18,6 +18,7 @@ import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
 import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
 import { boostFor } from '../core/priority';
 import { slotWordsWanted } from '../tools/slotWords';
+import { courseWordsIn } from '../tools/courses';
 import { answerParams, isSkillNote } from '../core/skillTag';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
 import { nextStudyDayStart, studyDayKey, studyDayStart } from '../core/day';
@@ -468,7 +469,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
     const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
     const byDeck = groupByDeck(cards, deckOf);
     built.current = {

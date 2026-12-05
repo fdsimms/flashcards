@@ -79,6 +79,28 @@ below, the owner's choice from a mock), but it is a skill card: a Basic note tha
 point it is, whose face in Review is a few new sentences to say each time. So the card schedules the
 point with FSRS, and what it asks is using the point, never recalling a rule.
 
+## A course for each language
+
+Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
+words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
+`src/tools/courses/polish.ts`, 24 units through A2). It is data written once and checked by the
+owner, never made up on the fly, and it decides only what comes next:
+
+- **Progress is read from the cards each time, never stored.** A word counts once a card of it has
+  settled (`isSettled`); a unit is done at 90% of its words settled and every grammar or frame card
+  it has settled. A point or frame with no card in the deck doesn't hold a unit back.
+- **The current unit's words come before other new cards** (`courseWordsIn`, folded into
+  `boostFor`), within the day's limits, and the next unit's start once every word of this one is
+  started, not settled, so words keep coming while the grammar catches up (soft gating).
+- **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
+- **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
+  catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`).
+- Today shows the unit being learned (`CourseCard.tsx`).
+
+A unit's frames are frames Polish says with no point (want to, need to, can at the café, as the owner
+chose to keep the modals as frames). `tests/tools/courses.test.ts` checks every point a unit teaches
+has a pattern and every frame has one without a point.
+
 ## The plan
 
 Step 1 (this file's first version) is the catalog itself, with nothing on screen changed. Each later

@@ -81,23 +81,30 @@ describe('the suggested words', () => {
     const entries = entryKeys(['la receta', 'Hablar', '']);
     expect(inDeck('Receta', entries)).toBe(true);
     expect(inDeck('hablar', entries)).toBe(true);
-    const sections = suggestionSections(s, entries, heldKeys([{ deck: ES, entries: [{ entry: 'Madrugada' }] }, { deck: TH, entries: [{ entry: 'quedarse' }] }], ES), new Set(['desarrollar']));
+    const sections = suggestionSections(s, entries, heldKeys([{ deck: ES, entries: [{ entry: 'Madrugada' }] }, { deck: TH, entries: [{ entry: 'quedarse' }] }], ES), new Set(['desarrollar']), []);
     expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['texts', ['aprovechar']], ['common', ['quedarse']]]);
   });
   it('drops a section with nothing left', () => {
-    expect(suggestionSections({ ...s, texts: [] }, new Set(), new Set(), new Set()).map((x) => x.title)).toEqual(['Common words not in the deck']);
+    expect(suggestionSections({ ...s, texts: [] }, new Set(), new Set(), new Set(), []).map((x) => x.title)).toEqual(['Common words not in the deck']);
   });
   it('shows the rare words Claude wrote last, with their meaning and no source', () => {
     const written = [{ word: 'perspicacious', meaning: 'keen in judgment', rank: null, texts: 0 }];
-    const sections = suggestionSections({ ...s, written }, new Set(), new Set(), new Set());
+    const sections = suggestionSections({ ...s, written }, new Set(), new Set(), new Set(), []);
     expect(sections.map((x) => x.title)).toEqual(['From texts you read', 'Common words not in the deck', 'Rare words from Claude']);
     expect(suggestionDetail(written[0])).toBe('keen in judgment');
   });
   it('ticks the first words in the order shown, and sends them with no meaning so Claude writes one', () => {
-    const sections = suggestionSections(s, new Set(), new Set(), new Set());
+    const sections = suggestionSections(s, new Set(), new Set(), new Set(), []);
     const ticked = firstTicked(sections, 4);
     expect([...ticked]).toEqual(['aprovechar', 'receta', 'madrugada', 'quedarse']);
     expect(tickedEntries(sections, new Set(['quedarse', 'receta']))).toEqual([{ entry: 'receta', meaning: '' }, { entry: 'quedarse', meaning: '' }]);
+  });
+  it("puts a course's words first, ticks them first, and doesn't list one again further down", () => {
+    const sections = suggestionSections(s, entryKeys(['kot']), new Set(), new Set(), [{ word: 'receta', meaning: 'recipe' }, { word: 'kot', meaning: 'cat' }, { word: 'mesa', meaning: 'table' }]);
+    expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['course', ['receta', 'mesa']], ['texts', ['aprovechar', 'madrugada']], ['common', ['quedarse', 'desarrollar']]]);
+    expect(sections[0].title).toBe('Next in your course');
+    expect(suggestionDetail(sections[0].words[1])).toBe('table');
+    expect([...firstTicked(sections, 3)]).toEqual(['receta', 'mesa', 'aprovechar']);
   });
   it('says the meaning and where each word came from', () => {
     expect(suggestionDetail(s.texts[0])).toBe('to make the most of · in 4 texts');

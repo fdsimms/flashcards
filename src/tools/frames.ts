@@ -166,6 +166,12 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'i-did', theme: 'grammar', english: 'I {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'past' },
   { id: 'i-have', theme: 'grammar', english: 'I have {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   { id: 'i-had', theme: 'grammar', english: 'I had {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  // Said only in a grammar point's card: a yes or no question, a case after a preposition or a verb that takes it, and "I'd like to".
+  { id: 'is-this', theme: 'grammar', english: 'Is this {}?', slot: ['thing', 'food', 'place'], kind: 'question' },
+  { id: 'thinking-about', theme: 'grammar', english: "I'm thinking about the {}.", slot: ['thing', 'place'], kind: 'statement' },
+  { id: 'talk-about', theme: 'grammar', english: "We're talking about {}.", slot: ['person'], kind: 'statement' },
+  { id: 'helping', theme: 'grammar', english: "I'm helping {}.", slot: ['person'], kind: 'statement' },
+  { id: 'id-like-to', theme: 'grammar', english: "I'd like to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   // A point that needs two clauses keeps one slot: the other clause is fixed, so the sentence stays short and only the point's own half changes.
   { id: 'if-tell', theme: 'grammar', english: "If I {}, I'll tell you.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'if-understand', theme: 'grammar', english: "If you {}, you'll understand.", slot: ['action', 'task'], kind: 'statement', verb: true },
@@ -220,9 +226,12 @@ export const builtinFrameIds = (): string[] => BUILTIN_FRAMES.map((f) => f.id);
 export const builtinFormLabels = (): Partial<Record<Language, string[]>> =>
   Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, patterns]) => [l, [...new Set(Object.values(patterns).flatMap((p) => (p.form ? [p.form] : [])))]]).filter(([, labels]) => labels.length));
 
-/** The frames written only for a grammar point's card: each language that says one names a point for it (`FramePattern.point`), so no language has it as a frame of its own. */
+/**
+ * The frames written only for a grammar point's card: each language that says one names a point for it (`FramePattern.point`), so no language has it as a frame of its own.
+ * Read from the patterns as given, so one said only for a speaker (Polish chciałbym) stays a point's whether or not a speaker has been chosen.
+ */
 export const pointOnlyFrameIds = (): string[] => FRAMES.filter((f) => {
-  const said = Object.values(FRAME_PATTERNS).flatMap((patterns) => patterns?.[f.id] ?? []);
+  const said = Object.values(givenPatterns).flatMap((patterns) => patterns?.[f.id] ?? []);
   return said.length > 0 && said.every((p) => !!p.point);
 }).map((f) => f.id);
 

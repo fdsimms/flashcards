@@ -4,6 +4,7 @@ import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
 import type { Language } from '../reader/api';
 import { cardsPerNote, entryKeys, heldKeys } from '../reader/newWords';
+import { coursesIn, courseSuggestions } from '../tools/courses';
 import { useApp } from '../ui/AppContext';
 import { deckShortName } from '../ui/deckShortName';
 import { useHeldWords } from '../ui/held';
@@ -24,8 +25,10 @@ export default function ReadNewWordsRoute() {
   const loadDeck = useCallback(async () => {
     const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
     const own = notes.filter((n) => isInDeck(n.deck, deck ?? ''));
-    return { entries: entryKeys(own.map(headword)), perNote: cardsPerNote(deck ?? '', notes, cards) };
-  }, [repo, deck]);
+    // The language's course, whichever of its decks this is (the Polski deck or one of its Tier subdecks).
+    const course = coursesIn(notes, cards).find((p) => p.language === language);
+    return { entries: entryKeys(own.map(headword)), perNote: cardsPerNote(deck ?? '', notes, cards), course: courseSuggestions(course) };
+  }, [repo, deck, language]);
   if (!reader.api) return <Redirect href="/read-settings" />;
   if (!deck || !language) return <Redirect href="/" />;
   return (

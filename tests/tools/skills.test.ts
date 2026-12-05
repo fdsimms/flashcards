@@ -147,7 +147,7 @@ describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'frames-people', 'frames-grammar']);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'frames-order', 'frames-go', 'frames-help', 'frames-people', 'frames-grammar']);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
@@ -999,7 +999,7 @@ describe('Sentence frames in every language', () => {
     expect(framesRowDetail('el')).toBe('1 frame in 1 theme');
     expect(framesRowDetail('en')).toBeUndefined();
     expect(framesRowDetail('th')).toMatch(/^\d+ frames in 7 themes$/);
-    expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 2 themes$/);
+    expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 5 themes$/);
   });
 
   it('turns a frame the learner writes in a language with none into its theme group and its card', () => {

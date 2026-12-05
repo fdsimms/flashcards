@@ -3,6 +3,8 @@ import { ENGLISH_FORMS } from './englishVerbs';
 import { GRAMMAR_POINTS } from '../core/grammar';
 import { builtinFrames, CASE_FORM_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP } from './frames';
 import { MAX_ENGLISH, MAX_ID, MAX_PATTERN, ROMAN_LANGUAGES, SLOT_MARK } from './userFrames';
+import { coursePosition } from './courses';
+import type { Language } from '../reader/api';
 
 /**
  * The app's own Sentence frames, written out for the MCP (server/mcp/franki_mcp/frames.py) to list, to check the
@@ -20,8 +22,12 @@ export function framesCatalog() {
     formLabels: Object.fromEntries(Object.entries(FORM_LABELS).map(([l, labels]) => [l, [...labels]])),
     /** The case forms of a noun a pattern can ask for, in each language whose noun notes have them (`form` too). */
     caseFormLabels: Object.fromEntries(Object.entries(CASE_FORM_LABELS).map(([l, labels]) => [l, [...labels]])),
-    /** The catalog's grammar points a pattern can be practice for (`point`), each with its language, its name (its card's title) and its place in the order they start in. */
-    points: Object.fromEntries(GRAMMAR_POINTS.map((p) => [p.id, { language: p.language, name: p.name, level: p.level ?? null }])),
+    /**
+     * The catalog's grammar points a pattern can be practice for (`point`), each with its language, its name (its card's title),
+     * its place in its language's course (`course`, src/tools/courses.ts; null when no unit teaches it) and its level: the
+     * order they start in is the course's, then the level's (`pointFrames`).
+     */
+    points: Object.fromEntries(GRAMMAR_POINTS.map((p) => [p.id, { language: p.language, name: p.name, course: coursePosition(p.language as Language, p.id) ?? null, level: p.level ?? null }])),
     themes: FRAME_THEMES.map((t) => ({ id: t.id, title: t.title })),
     /** Languages whose patterns need a `roman` line (a romanization, or kana for Japanese). */
     romanLanguages: [...ROMAN_LANGUAGES],

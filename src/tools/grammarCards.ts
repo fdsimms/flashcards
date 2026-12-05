@@ -5,6 +5,7 @@ import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTa
 import type { Note } from '../core/types';
 import { CATEGORY_LABELS, FRAME_PATTERNS, KEEP_FILLERS, MIN_FILLERS, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, framesIn, type FrameFiller, type FrameQuestion } from './frames';
 import { pickOther } from './random';
+import { coursePosition } from './courses';
 
 /**
  * A grammar point as a card in Review: the frames whose pattern names the point (`FramePattern.point`), asked a few
@@ -45,8 +46,11 @@ export function framePoint(language: Language, frameId: string): string | undefi
 }
 
 /**
- * The points a language has cards for, in the order they're learned (the catalog's `level`): each point some pattern
- * names and that has a plain sentence to start with. A point the catalog doesn't have is left out.
+ * The points a language has cards for, in the order they're learned: its course's order first (`coursePosition`,
+ * src/tools/courses.ts), then the catalog's `level` for a point no unit teaches or a language with no course. Each
+ * is a point some pattern names and that has a plain sentence to start with. A point the catalog doesn't have is left out.
+ * `releasable` starts each once the ones before it have settled, and the MCP writes their notes in this order
+ * (frames_catalog.json's `course`).
  */
 export function pointFrames(language: Language): PointFrames[] {
   const by = new Map<string, PointFrames>();
@@ -59,7 +63,8 @@ export function pointFrames(language: Language): PointFrames[] {
     by.set(id, found);
   }
   const level = (id: string) => GRAMMAR_POINTS.find((p) => p.id === id)?.level ?? Number.MAX_SAFE_INTEGER;
-  return [...by.values()].filter((p) => p.base.length > 0).sort((a, b) => level(a.point) - level(b.point));
+  const course = (id: string) => coursePosition(language, id) ?? Number.MAX_SAFE_INTEGER;
+  return [...by.values()].filter((p) => p.base.length > 0).sort((a, b) => course(a.point) - course(b.point) || level(a.point) - level(b.point));
 }
 
 /** The frames a point's card asks: the plain ones, with the later ones once `later` is set. */
