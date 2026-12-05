@@ -61,7 +61,8 @@ function Marked({ text, style }: { text: string; style: StyleProp<TextStyle> }) 
   );
 }
 
-function Table({ table }: { table: NonNullable<FormPrimer['table']> }) {
+/** A form's endings as a table, on its sheet and under the summary on the fill-in answer card (ReaderFormQuiz). */
+export function FormTable({ table }: { table: NonNullable<FormPrimer['table']> }) {
   const c = useTheme();
   // The first column names the row, so it's wider than the endings beside it.
   const flex = (i: number) => (i === 0 ? 1.4 : 1);
@@ -106,7 +107,7 @@ export function ReadFormSheet({ api, language, word, onClose }: { api: Api; lang
         {primer ? (
           <>
             <Text style={{ ...type.body, color: c.text }}>{primer.summary}</Text>
-            {primer.table ? <Table table={primer.table} /> : null}
+            {primer.table ? <FormTable table={primer.table} /> : null}
             <View style={{ gap: space.xs }}>
               <Text style={{ ...type.overline, color: c.textSecondary }}>Examples</Text>
               <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m }}>

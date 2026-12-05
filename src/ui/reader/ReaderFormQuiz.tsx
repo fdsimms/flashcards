@@ -5,7 +5,7 @@ import { failureText } from '../../core/failure';
 import type { Api, FormExplanation, Language, Word } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { checkForm, formParts, markDecider, type FormCheck, type Settled } from '../../reader/formQuiz';
-import { usePrimers } from './ReadFormSheet';
+import { FormTable, usePrimers } from './ReadFormSheet';
 import { Button, ErrorNote, Icon, SheetHeader, Text, TextButton, TextInput } from '../kit';
 import { useKeyboardInset } from '../useKeyboardInset';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from '../theme';
@@ -14,7 +14,7 @@ import { MissingKeyboardNote } from '../useMissingKeyboard';
 /**
  * The sheet a fill-in slot opens (reader/formQuiz.ts): the line in a card with a slot where the word is, the
  * word's dictionary form, and a field for the form that fits. Check says right or what the text has in one
- * result card (the form's name as a chip, the word of the line that goes with it, Explain why), and the
+ * result card (the form's name as a chip, its explanation with the endings table the summary points to, the word of the line that goes with it, Explain why), and the
  * buttons stay pinned under the scroll, above the keyboard. Practice only: nothing is
  * graded, rated or saved, and a miss changes no card's schedule. Skip, a right answer or Done ends the
  * slot, so the text shows the word; closing the sheet any other way leaves it open. After a miss,
@@ -83,7 +83,8 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
   };
   // What the form means, from the same fixed text as the form chip's sheet; left out until it has loaded.
   const { primers } = usePrimers(api, language);
-  const meaning = word.form ? primers?.find((p) => p.id === word.form?.id)?.summary : undefined;
+  const primer = word.form ? primers?.find((p) => p.id === word.form?.id) : undefined;
+  const meaning = primer?.summary;
   const form = formParts(word);
   const sentence = { ...type.reading, color: c.text };
   // The actions are pinned under the scroll, so the keyboard's height goes into their bottom padding
@@ -176,6 +177,7 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
               ) : null}
               {form?.note ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{form.note}.</Text> : null}
               {meaning ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
+              {primer?.table ? <FormTable table={primer.table} /> : null}
               {!right && why?.state !== 'done' ? (
                 <>
                   <View style={{ height: hairline, backgroundColor: c.border, marginHorizontal: -space.l }} />
