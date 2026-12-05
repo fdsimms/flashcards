@@ -609,6 +609,36 @@ def test_flag_names_are_the_users_own_else_the_color():
     assert _flag_name(Col({}), 0) is None
 
 
+async def test_set_daily_goal_fit_marks_goal_decks_and_refuses_the_rest(client, cm):
+    def goals(col):
+        ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
+        col.set_config("frankiDailyGoalMinutes", {ids[THAI]: 20})
+        col.set_config("frankiDailyGoals", {ids[TRIVIA]: 40})
+        col.set_config("frankiDailyGoalAverage", {ids[TRIVIA]: 1, "999": 1})
+
+    await cm.write(goals)
+    async def current():
+        return {g["deck"]: g["fit"] for g in (await call(client, "get_progress_gates"))["daily_goals"]}
+
+    out = await call(client, "set_daily_goal_fit", decks=[THAI, TRIVIA], fit="average")
+    assert out == {"fit": "average", "decks": [{"deck": THAI, "changed": True}, {"deck": TRIVIA, "changed": False}]}
+    assert await current() == {THAI: "average", TRIVIA: "average"}
+    out = await call(client, "set_daily_goal_fit", decks=[THAI], fit="every_day")
+    assert out["decks"] == [{"deck": THAI, "changed": True}]
+    assert await current() == {THAI: "every_day", TRIVIA: "average"}
+    # The goal itself is untouched, and another deck's mark is left where it was.
+    assert (await call(client, "get_progress_gates"))["daily_goals"][0]["goal"] == 20
+    assert 'fit must be "every_day" or "average"' in await call_error(client, "set_daily_goal_fit", decks=[THAI], fit="sometimes")
+    # Nothing is written when one deck is refused.
+    await cm.write(lambda col: col.set_config("frankiDailyGoals", {}))
+    assert "has no daily goal" in await call_error(client, "set_daily_goal_fit", decks=[THAI, TRIVIA], fit="every_day")
+    assert (await current())[THAI] == "every_day"
+    assert 'no deck called "Nowhere"' in await call_error(client, "set_daily_goal_fit", decks=["Nowhere"], fit="average")
+    # A deck in the time budget has the budget's fit.
+    await cm.write(lambda col: col.set_config("frankiTimeBudget", {"minutes": 45, "decks": {str(col.decks.id_for_name(THAI)): 2}}))
+    assert "daily time budget" in await call_error(client, "set_daily_goal_fit", decks=[THAI], fit="average")
+
+
 async def test_the_daily_time_budget_makes_its_decks_goal_decks(client, cm):
     def budget(col):
         ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
