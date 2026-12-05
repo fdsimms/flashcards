@@ -145,6 +145,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
               <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{name}</Text>
               {story.about ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{story.about}</Text> : null}
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{storyPlace(story)}</Text>
+              {story.running && story.writing && !next ? <MakingSteps steps={textSteps(story.stage)} /> : null}
               {next && next.stretch.length > 0 ? (
                 <PracticeWordRow words={next.stretch} practice={next.practice} onTap={(word, x, y) => setTapped({ word, x, y })} />
               ) : null}
