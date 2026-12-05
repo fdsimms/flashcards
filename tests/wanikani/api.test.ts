@@ -148,6 +148,27 @@ describe('sending answers', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual(outcomeRequest(outcome).body);
   });
 
+  it('counts a refused review as sent when WaniKani already holds it, and as refused when it does not', async () => {
+    const outcome = { kind: 'review' as const, assignmentId: 7, subjectId: 70, srsStage: 3, wrongMeaning: 0, wrongReading: 0, at: '2026-11-12T12:00:00.000Z' };
+    const route = (held: string[]) => (url: string, init?: RequestInit) => init?.method === 'POST'
+      ? { status: 422, body: { error: 'Unprocessable Entity', code: 422 } }
+      : { body: { data: held.map((created_at) => ({ data: { created_at } })), pages: { next_url: null } } };
+    const mine = fakeFetch(route(['2026-11-12T12:00:00.123456Z']));
+    await createWaniKaniApi('t', mine.fn).send(outcome);
+    expect(mine.calls[1].url).toBe('https://api.wanikani.com/v2/reviews?assignment_ids=7');
+    const elsewhere = fakeFetch(route(['2026-11-12T13:30:00.000000Z']));
+    await expect(createWaniKaniApi('t', elsewhere.fn).send(outcome)).rejects.toMatchObject({ problem: 'rejected' });
+  });
+
+  it('does the same for a lesson that was already started', async () => {
+    const outcome = { kind: 'start' as const, assignmentId: 8, subjectId: 80, at: '2026-11-12T12:00:00.000Z' };
+    const route = (startedAt: string) => (_url: string, init?: RequestInit) => init?.method === 'PUT'
+      ? { status: 422, body: { error: 'Unprocessable Entity', code: 422 } }
+      : { body: { data: { started_at: startedAt } } };
+    await createWaniKaniApi('t', fakeFetch(route('2026-11-12T12:00:00.000000Z')).fn).send(outcome);
+    await expect(createWaniKaniApi('t', fakeFetch(route('2026-11-12T09:00:00.000000Z')).fn).send(outcome)).rejects.toMatchObject({ problem: 'rejected' });
+  });
+
   it("starts a lesson's assignment", () => {
     expect(outcomeRequest({ kind: 'start', assignmentId: 8, subjectId: 80, at: '2026-11-12T12:00:00.000Z' })).toEqual({
       method: 'PUT', path: '/assignments/8/start', body: { assignment: { started_at: '2026-11-12T12:00:00.000Z' } },
