@@ -177,7 +177,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'A day in my life',
     level: 'A2',
     scene: 'Telling a new friend about your weekday',
-    points: [],
+    points: ['pl.imperfective'],
     frames: ['planning'],
     words: [
       ['budzić się', 'to wake up'], ['wstawać', 'to get up'], ['myć się', 'to wash'], ['ubierać się', 'to get dressed'], ['śniadanie', 'breakfast'],
@@ -285,7 +285,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Plans and wishes',
     level: 'A2',
     scene: 'Talking about what you would do with a year off',
-    points: ['pl.conditional'],
+    points: ['pl.future', 'pl.conditional'],
     words: [
       ['plan', 'plan'], ['marzenie', 'dream (a wish)'], ['marzyć', 'to dream (of)'], ['mieć ochotę', 'to feel like'], ['móc', 'to be able to'],
       ['musieć', 'to have to'], ['woleć', 'to prefer'], ['zamierzać', 'to intend'], ['postanowić', 'to decide'], ['przyszłość', 'future'],
@@ -324,7 +324,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Telling a story',
     level: 'A2',
     scene: 'Telling friends what happened on your trip',
-    points: [],
+    points: ['pl.perfective'],
     words: [
       ['historia', 'story; history'], ['zdarzyć się', 'to happen'], ['nagle', 'suddenly'], ['wtedy', 'then; at that time'], ['później', 'later'],
       ['na początku', 'at first'], ['na końcu', 'in the end'], ['w końcu', 'finally'], ['niestety', 'unfortunately'], ['na szczęście', 'luckily'],

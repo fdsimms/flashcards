@@ -43,9 +43,10 @@ describe('the Polish course', () => {
   });
 
   it('orders the points as the units teach them', () => {
-    expect(coursePointOrder('pl')).toEqual(['pl.czy', 'pl.accusative', 'pl.negation', 'pl.genitive', 'pl.locative', 'pl.past', 'pl.instrumental', 'pl.dative', 'pl.conditional']);
+    expect(coursePointOrder('pl')).toEqual(['pl.czy', 'pl.accusative', 'pl.negation', 'pl.genitive', 'pl.locative', 'pl.past', 'pl.instrumental', 'pl.dative', 'pl.imperfective', 'pl.future', 'pl.conditional', 'pl.perfective']);
     expect(coursePosition('pl', 'pl.past')).toBe(5);
-    expect(coursePosition('pl', 'pl.future')).toBeUndefined();
+    expect(coursePosition('pl', 'pl.future')).toBe(9);
+    expect(coursePosition('pl', 'pl.modals')).toBeUndefined();
     expect(coursePosition('th', 'th.yes_no')).toBeUndefined();
   });
 

@@ -77,7 +77,7 @@ describe('every language with patterns of its own', () => {
     expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     // Polish has a course, so its points come in the course's order (src/tools/courses/polish.ts).
-    expect(points('pl')).toEqual(['pl.czy', 'pl.accusative', 'pl.negation', 'pl.genitive', 'pl.locative', 'pl.past', 'pl.instrumental', 'pl.dative', 'pl.conditional']);
+    expect(points('pl')).toEqual(['pl.czy', 'pl.accusative', 'pl.negation', 'pl.genitive', 'pl.locative', 'pl.past', 'pl.instrumental', 'pl.dative', 'pl.imperfective', 'pl.future', 'pl.conditional', 'pl.perfective']);
     expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
     expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.perfect', 'el.pluperfect']);
   });
@@ -235,6 +235,14 @@ describe("a grammar card's sentences", () => {
     const filler = fillerOf(note, 'ja')!;
     expect(filler.forms?.['desire · negative']).toEqual({ text: '食べたくない', roman: 'たべたくない' });
     expect(filler.forms?.['desire · past']).toEqual({ text: '食べたかった', roman: 'たべたかった' });
+  });
+
+  it("reads a Polish verb's aspect from its note's tag, and none from a note with neither or both", () => {
+    const note = (tags: string[]) => ({ id: 'n', deck: 'Polski', model: 'Omnilanguage', tags: ['cat::task', ...tags], fields: { Entry: 'kupić', Meaning: 'to buy', Forms: 'past · on: kupił' } } as unknown as Note);
+    expect(fillerOf(note(['perfective']), 'pl')?.aspect).toBe('perfective');
+    expect(fillerOf(note(['Imperfective']), 'pl')?.aspect).toBe('imperfective');
+    expect(fillerOf(note([]), 'pl')?.aspect).toBeUndefined();
+    expect(fillerOf(note(['perfective', 'imperfective']), 'pl')?.aspect).toBeUndefined();
   });
 });
 

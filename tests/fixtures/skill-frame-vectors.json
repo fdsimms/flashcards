@@ -2237,11 +2237,41 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On cały dzień ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.imperfective",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Future with będę</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On będzie ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.future",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Conditional (by)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>On by ___</b></div><div><b>Chciałbym ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.conditional",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Perfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On w końcu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.perfective",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -4854,11 +4884,41 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On cały dzień ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.imperfective",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Future with będę</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On będzie ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.future",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Conditional (by)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>On by ___</b></div><div><b>Chciałbym ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.conditional",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Perfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On w końcu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.perfective",
          "skill::lang::pl"
         ],
         "suspended": true

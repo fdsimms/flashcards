@@ -345,6 +345,19 @@ describe('the Grammar words frames', () => {
     expect(fillersFor([plain, withTe], ja).map((f) => f.id)).toEqual(['2']);
     expect(fillersFor([plain, withTe], frameSaying('ja', 'planning')!).map((f) => f.id)).toEqual(['1', '2']);
   });
+  it("offers a Polish pattern that takes one aspect only the verbs tagged with it, and asks each in its own sentence", () => {
+    const past = { 'past · on': { text: '' } };
+    const czytac: FrameFiller = { id: 'i', text: 'czytać', meaning: 'to read', categories: ['action'], aspect: 'imperfective', forms: { 'past · on': { text: 'czytał' } } };
+    const kupic: FrameFiller = { id: 'p', text: 'kupić', meaning: 'to buy', categories: ['task'], aspect: 'perfective', forms: { 'past · on': { text: 'kupił' } } };
+    const untagged: FrameFiller = { id: 'u', text: 'robić', meaning: 'to do', categories: ['action'], forms: past };
+    const ids = (frame: string) => fillersFor([czytac, kupic, untagged], frameSaying('pl', frame)!).map((f) => f.id);
+    expect(ids('he-will')).toEqual(['i']);
+    expect(ids('was-doing')).toEqual(['i']);
+    expect(ids('he-did')).toEqual(['p']);
+    expect(ids('he-has')).toEqual(['i', 'p', 'u']);
+    expect(frameView('pl', { frame: 'he-will', filler: czytac })).toMatchObject({ english: "He'll be reading.", text: 'On będzie czytać' });
+    expect(frameView('pl', { frame: 'he-did', filler: kupic })).toMatchObject({ english: 'He finally bought.', text: 'On w końcu kupił' });
+  });
 });
 
 describe('the frames for languages written in Latin letters', () => {

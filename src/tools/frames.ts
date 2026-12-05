@@ -1,4 +1,5 @@
 import type { Language } from '../reader/api';
+import type { Aspect } from '../core/aspectTags';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, type EnglishForm } from './englishVerbs';
@@ -348,6 +349,11 @@ export interface FramePattern {
    * in without an article of its own. `text` and `roman` above stay the masculine's, for listing the frame.
    */
   genders?: Partial<Record<Gender, { text: string; roman?: string }>>;
+  /**
+   * Only a verb of this aspect fits (Polish "Będę _" takes an imperfective one), read from its note's `perfective` or
+   * `imperfective` tag (`aspectOfTags`); a verb with neither tag doesn't. Set in the app's own patterns only.
+   */
+  aspect?: Aspect;
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
   /**
@@ -465,6 +471,8 @@ export interface FrameFiller {
   english?: string;
   /** The note's Gender field (m, f or n), for a pattern whose words agree with the slot's (`FramePattern.genders`). */
   gender?: Gender;
+  /** A Polish or Russian verb's aspect, from its note's tags, for a pattern that takes only one (`FramePattern.aspect`). */
+  aspect?: Aspect;
   /** For a word that changes with the sentence (a Japanese verb): its forms the patterns ask for, by the label the note's Forms field gives, each with its reading. */
   forms?: Record<string, { text: string; roman?: string }>;
 }
@@ -483,8 +491,9 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
 /** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for, not one the pattern skips, not a reflexive verb after a helper verb, and with a gender the pattern has a sentence for when its words agree. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders'> }): FrameFiller[] =>
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect'> }): FrameFiller[] =>
   fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+    && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
     && !(saying.form && HELPER_FORMS.includes(saying.form) && reflexiveVerb(f.text))
     && (!saying.pattern.genders || (!!f.gender && !!saying.pattern.genders[f.gender])));
 

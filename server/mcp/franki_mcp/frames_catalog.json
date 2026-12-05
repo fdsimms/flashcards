@@ -601,13 +601,13 @@
   "pl.future": {
    "language": "pl",
    "name": "Future with będę",
-   "course": null,
+   "course": 9,
    "level": 5
   },
   "pl.conditional": {
    "language": "pl",
    "name": "Conditional (by)",
-   "course": 8,
+   "course": 10,
    "level": 6
   },
   "pl.czy": {
@@ -649,13 +649,13 @@
   "pl.perfective": {
    "language": "pl",
    "name": "Perfective verbs",
-   "course": null,
+   "course": 11,
    "level": 10
   },
   "pl.imperfective": {
    "language": "pl",
    "name": "Imperfective verbs",
-   "course": null,
+   "course": 8,
    "level": 11
   },
   "pl.dative": {
@@ -3166,6 +3166,27 @@
     "text": "On by _",
     "form": "past · on",
     "point": "pl.conditional"
+   },
+   "he-will": {
+    "text": "On będzie _",
+    "english": "He'll be {}.",
+    "inflect": "gerund",
+    "aspect": "imperfective",
+    "point": "pl.future"
+   },
+   "he-did": {
+    "text": "On w końcu _",
+    "english": "He finally {}.",
+    "form": "past · on",
+    "aspect": "perfective",
+    "point": "pl.perfective"
+   },
+   "was-doing": {
+    "text": "On cały dzień _",
+    "english": "He was {} all day.",
+    "form": "past · on",
+    "aspect": "imperfective",
+    "point": "pl.imperfective"
    },
    "id-like-to": {
     "text": "Chciałbym _",

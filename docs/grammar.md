@@ -95,7 +95,12 @@ owner, never made up on the fly, and it decides only what comes next:
 - **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`).
-- Today shows the unit being learned (`CourseCard.tsx`).
+- Today shows the unit being learned (`CourseCard.tsx`), and Today's plan names the unit when every
+  new word it plans comes from it ("5 from Unit 3").
+- **A pattern can take one aspect only** (`FramePattern.aspect`, read from a verb note's `perfective`
+  or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
+  said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
+  of doing something) are taught that way. A verb with neither tag fits none of them.
 
 A unit's frames are frames Polish says with no point (want to, need to, can at the café, as the owner
 chose to keep the modals as frames). `tests/tools/courses.test.ts` checks every point a unit teaches

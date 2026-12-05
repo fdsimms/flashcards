@@ -113,6 +113,12 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'trust': { text: 'Ufam _', form: 'dative · singular', point: 'pl.dative' },
   // About a man, like he-has, so the point has a sentence before Speaking about yourself is chosen: on by zrobił.
   'he-would-do': { text: 'On by _', form: 'past · on', point: 'pl.conditional' },
+  // A verb's aspect decides which of these it fits (`aspect`, from the note's tag): będę takes an imperfective infinitive,
+  // a finished action takes a perfective, and a whole day of doing something an imperfective.
+  'he-will': { text: 'On będzie _', english: "He'll be {}.", inflect: 'gerund', aspect: 'imperfective', point: 'pl.future' },
+  // A perfective's Forms field lists no present (its present is the future), so its point is said in the past: done, at last.
+  'he-did': { text: 'On w końcu _', english: 'He finally {}.', form: 'past · on', aspect: 'perfective', point: 'pl.perfective' },
+  'was-doing': { text: 'On cały dzień _', english: 'He was {} all day.', form: 'past · on', aspect: 'imperfective', point: 'pl.imperfective' },
   // Said of yourself, so it takes the speaker's gender: chciałbym or chciałabym (Speaking about yourself).
   'id-like-to': { text: 'Chciałbym _', point: 'pl.conditional', speakers: { masculine: { text: 'Chciałbym _' }, feminine: { text: 'Chciałabym _' } } },
 };
