@@ -8,7 +8,9 @@ import { COL_MODIFIED_SQL } from './writeback';
 /**
  * Franki's daily time budget (src/core/timeBudget.ts) kept in the Anki collection, so a sync carries it
  * and every device tunes the same decks to the same total. One config value, a JSON object with the total
- * and a deck's id to its weight (`{"minutes": 45, "decks": {"1794408857989": 2}}`), which Anki keeps and
+ * and a deck's id to its weight (`{"minutes": 45, "decks": {"1794408857989": 2}}`; `"fit": "average"` beside the
+ * total when it holds to the average of the days instead of every day, left out otherwise: an older app that
+ * doesn't read it keeps every day under the total, the stricter way), which Anki keeps and
  * syncs without knowing it, as the progress gates and the daily goals are (progressGates.ts,
  * dailyGoals.ts). Keyed by id so renaming a deck keeps its place; an id whose deck is gone is ignored.
  * No value is no budget. Only the budget is kept here: each day's tuning is the phone's own (`goalTuned`),
@@ -26,6 +28,7 @@ const isWeight = (v: unknown): v is number => typeof v === 'number' && Number.is
 interface Stored {
   minutes: number;
   decks: Map<number, number>;
+  fit?: 'average';
 }
 
 /** The budget in a config value, by deck id; undefined when there is none or its total isn't one. A weight that isn't one is dropped. */
@@ -34,7 +37,7 @@ export function budgetFromConfig(val: Uint8Array | string | null | undefined): S
   let parsed: unknown;
   try { parsed = parseJson(typeof val === 'string' ? val : utf8Decode(val)); } catch { return undefined; }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
-  const { minutes, decks } = parsed as { minutes?: unknown; decks?: unknown };
+  const { minutes, decks, fit } = parsed as { minutes?: unknown; decks?: unknown; fit?: unknown };
   if (!isMinutes(minutes)) return undefined;
   const out = new Map<number, number>();
   if (decks !== null && typeof decks === 'object' && !Array.isArray(decks)) {
@@ -43,7 +46,7 @@ export function budgetFromConfig(val: Uint8Array | string | null | undefined): S
       if (Number.isSafeInteger(n) && isWeight(w)) out.set(n, w);
     }
   }
-  return { minutes, decks: out };
+  return { minutes, decks: out, ...(fit === 'average' ? { fit } : {}) };
 }
 
 /** The budget by deck name ("A::B"), for the decks the collection still has; undefined when there is none. */
@@ -55,7 +58,7 @@ export function timeBudgetByName(decks: { id: number; name: string }[], val: Uin
     const w = stored.decks.get(Number(d.id));
     if (w !== undefined) byName.set(d.name, w);
   }
-  return { minutes: stored.minutes, decks: byName };
+  return { minutes: stored.minutes, decks: byName, ...(stored.fit ? { fit: stored.fit } : {}) };
 }
 
 /**
@@ -69,7 +72,7 @@ export function withCollectionBudget(local: Map<string, DeckSettings>, budget: T
   }
   if (budget) {
     for (const [deck, weight] of budget.decks) {
-      if (ankiDecks.has(deck)) settings.set(deck, { ...settings.get(deck), budgetWeight: weight, dailyGoal: undefined, goalUnit: undefined });
+      if (ankiDecks.has(deck)) settings.set(deck, { ...settings.get(deck), budgetWeight: weight, dailyGoal: undefined, goalUnit: undefined, goalFit: undefined });
     }
   }
   return settings;
@@ -95,11 +98,11 @@ export async function changeAnkiTimeBudget(db: SyncDb, change: (current: TimeBud
     const id = ids.get(deck);
     if (id !== undefined) decks.set(id, weight);
   }
-  const written = next && { minutes: next.minutes, decks: new Map(rows.filter((r) => decks.has(r.id)).map((r) => [r.name, decks.get(r.id)!] as [string, number])) };
+  const written = next && { minutes: next.minutes, ...(next.fit === 'average' ? { fit: 'average' as const } : {}), decks: new Map(rows.filter((r) => decks.has(r.id)).map((r) => [r.name, decks.get(r.id)!] as [string, number])) };
   await db.transaction(async () => {
     if (!written) await db.run('DELETE FROM config WHERE KEY = ?', TIME_BUDGET_KEY);
     else {
-      const value = stringifyJson({ minutes: written.minutes, decks: Object.fromEntries([...decks].sort(([a], [b]) => a - b).map(([id, w]) => [String(id), w])) });
+      const value = stringifyJson({ minutes: written.minutes, ...(written.fit ? { fit: written.fit } : {}), decks: Object.fromEntries([...decks].sort(([a], [b]) => a - b).map(([id, w]) => [String(id), w])) });
       await db.run('INSERT OR REPLACE INTO config (KEY, usn, mtime_secs, val) VALUES (?, -1, ?, ?)', TIME_BUDGET_KEY, Math.floor(now.getTime() / 1000), utf8Encode(value));
     }
     await db.run(COL_MODIFIED_SQL, now.getTime());

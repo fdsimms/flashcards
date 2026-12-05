@@ -625,7 +625,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         const { settings, unmoved } = withCollectionGates(local, await anki.ankiProgressGates(), names);
         if (unmoved.size && !movingGates) { movingGates = true; moveLocalGates(unmoved).finally(() => { movingGates = false; }); }
         // Daily goals are kept there the same way (src/anki/dailyGoals.ts).
-        const withGoals = withCollectionGoals(settings, await anki.ankiDailyGoals(), await anki.ankiDailyGoalMinutes(), await anki.ankiGoalReplaced(), names);
+        const withGoals = withCollectionGoals(settings, await anki.ankiDailyGoals(), await anki.ankiDailyGoalMinutes(), await anki.ankiDailyGoalAverage(), await anki.ankiGoalReplaced(), names);
         // So is the daily time budget, which a deck in it replaces its own goal for (src/anki/timeBudget.ts).
         return withCollectionBudget(withGoals, await anki.ankiTimeBudget(), names);
       } catch { return local; }
@@ -635,7 +635,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       // screen says so and reads back what's stored.
       // So does its daily goal (src/anki/dailyGoals.ts).
       // And what the goal replaced, so whichever device turns it off puts that back.
-      const { gateCap, dailyGoal, goalUnit, budgetWeight, goalReplaced, ...rest } = settings;
+      const { gateCap, dailyGoal, goalUnit, goalFit, budgetWeight, goalReplaced, ...rest } = settings;
       let keep = settings;
       if ((await anki.ankiDecks()).some((d) => d.name === deck)) {
         if ((await anki.ankiProgressGates()).get(deck) !== gateCap) await anki.setAnkiProgressGate(deck, gateCap);
@@ -644,6 +644,8 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         const unit = goalUnit ?? 'cards';
         // The goal is in the value for its unit and in no other.
         if ((unit === 'cards' ? inCards : inMinutes) !== dailyGoal || (unit === 'cards' ? inMinutes : inCards) !== undefined) await anki.setAnkiDailyGoal(deck, dailyGoal, unit);
+        // Whether it holds to the average of the days or to every day, in a value of its own.
+        if ((await anki.ankiDailyGoalAverage()).has(deck) !== (dailyGoal !== undefined && goalFit === 'average')) await anki.setAnkiGoalAverage(deck, dailyGoal !== undefined && goalFit === 'average');
         // And its weight in the daily time budget, which exists before any deck joins it (a weight with no budget is kept nowhere).
         const budget = await anki.ankiTimeBudget();
         if (budget && budget.decks.get(deck) !== budgetWeight) await anki.setAnkiBudgetWeight(deck, budgetWeight);

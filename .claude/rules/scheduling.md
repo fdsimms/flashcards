@@ -234,6 +234,15 @@ Reviews are still never limited. A minutes goal is kept under its own config val
 unit beside the card count, so an older app or MCP that reads only `frankiDailyGoals` can't take 20 minutes for 20 cards;
 `setAnkiDailyGoal` writes one and clears the other. Changing the unit starts the goal at that unit's default (a number
 typed for cards means nothing in minutes) and tunes again at once (`tunedToday` compares the unit).
+**A goal holds every day to it, or their average** (`DeckSettings.goalFit`, `GoalFit`; Deck options' Every day / On average
+control). The search is the same and only the figure compared with the goal changes (`goalLoad`: the busiest of the `GOAL_DAYS`
+days, or their mean). Every day is the default, so no day of the month runs over, but one lumpy day can hold a deck to a few new
+cards while a typical day is far under the goal; On average gives that room back, and some days then run over, since reviews are
+never held back. The average is marked in its own config value (`frankiDailyGoalAverage`, deck id to 1; `dailyGoalAverageDecks`),
+so an older app or MCP that doesn't read it keeps the stricter goal, never a looser one, and `saveDeckSettings` writes it with the
+goal. Changing it tunes again at once (`tunedToday` compares the fit), and the MCP reports it as `fit`. The time budget has the same
+choice for its total (`TimeBudget.fit`, kept as `"fit": "average"` in `frankiTimeBudget`, left out for every day; it is in
+`budgetKey`, so changing it retunes every deck), and a deck in the budget has no fit of its own.
 **The daily time budget is one total of minutes across decks** (`src/core/timeBudget.ts`; Settings, Decks and cards, Daily time
 budget; Deck options' Shared choice). A deck in it (`DeckSettings.budgetWeight`, 1, 2 or 4: Less, Normal, More) has no goal or gate
 of its own. Every deck is played forward alone, as a minutes goal does, and one search finds the largest `lambda` for which the decks

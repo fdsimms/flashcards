@@ -104,3 +104,27 @@ describe('the budget in the kept collection', () => {
     db.close();
   });
 });
+
+describe('what the budget holds to in the kept collection', () => {
+  const read = async (db: Awaited<ReturnType<typeof kept>>) => timeBudgetByName(DECKS, (await db.first<{ val: Uint8Array }>(keptSql('main').timeBudget))?.val);
+
+  it('is written beside the total only for the average, and read back', async () => {
+    const db = await kept();
+    await changeAnkiTimeBudget(db, () => ({ minutes: 45, decks: new Map([['👅 Languages', 2]]), fit: 'average' }), NOW);
+    expect(await read(db)).toEqual({ minutes: 45, decks: new Map([['👅 Languages', 2]]), fit: 'average' });
+    const raw = await db.first<{ val: Uint8Array }>('SELECT val FROM config WHERE KEY = ?', TIME_BUDGET_KEY);
+    expect(JSON.parse(new TextDecoder().decode(raw!.val))).toMatchObject({ minutes: 45, fit: 'average' });
+    // Back to every day: the key is left out, which is what an older app writes.
+    await changeAnkiTimeBudget(db, (cur) => ({ minutes: cur!.minutes, decks: cur!.decks }), NOW);
+    expect(await read(db)).toEqual({ minutes: 45, decks: new Map([['👅 Languages', 2]]) });
+    const again = await db.first<{ val: Uint8Array }>('SELECT val FROM config WHERE KEY = ?', TIME_BUDGET_KEY);
+    expect(JSON.parse(new TextDecoder().decode(again!.val))).not.toHaveProperty('fit');
+    db.close();
+  });
+
+  it('reads only "average" as the average', () => {
+    const val = (fit: unknown) => JSON.stringify({ minutes: 45, decks: {}, fit });
+    expect(budgetFromConfig(val('average'))?.fit).toBe('average');
+    for (const bad of ['ceiling', 'every_day', 1, null, true]) expect(budgetFromConfig(val(bad))?.fit).toBeUndefined();
+  });
+});

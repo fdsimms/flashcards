@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { deckNewLimitOf, saveDeckNewLimit } from '../anki/presetService';
 import { addCalendarDays, studyDayStart } from '../core/day';
-import { goalTarget, goalTurnedOff, goalUnitOf, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
+import { goalFitOf, goalTarget, goalTurnedOff, goalUnitOf, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
 import { budgetKey } from '../core/timeBudget';
 import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
@@ -54,7 +54,7 @@ async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
-  const steps = tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), answers: answersFrom({ revlog, reviews, cards }) });
+  const steps = tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), fit: goalFitOf(settings.get(deck)), answers: answersFrom({ revlog, reviews, cards }) });
   let step = steps.next();
   while (!step.done) { await breathe(); step = steps.next(); }
   return applyTuning(repo, deck, step.value);
@@ -80,7 +80,7 @@ export async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalRe
   const budget = r.budget !== undefined ? await repo.ankiTimeBudget() : undefined;
   const current = r.budget !== undefined
     ? settings.budgetWeight !== undefined && budget !== undefined && budgetKey(budget) === r.budget
-    : settings.dailyGoal === r.goal && goalUnitOf(settings) === (r.unit ?? 'cards');
+    : settings.dailyGoal === r.goal && goalUnitOf(settings) === (r.unit ?? 'cards') && goalFitOf(settings) === (r.fit ?? 'ceiling');
   if (!current || !target) return undefined;
   // What's there before the first tuning is kept, to put back when the goal is turned off (`goalTurnedOff`).
   // Already kept (an earlier tuning here, or on another device): `withTuning` keeps it, so the collection isn't read again.

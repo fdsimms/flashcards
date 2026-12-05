@@ -1,6 +1,6 @@
 import { studyDayKey } from './day';
 import { isInDeck } from './deckTree';
-import { answerTimes, deckSlice, goalSeconds, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalResult, type GoalRun } from './dailyGoal';
+import { answerTimes, deckSlice, goalLoad, goalSeconds, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun } from './dailyGoal';
 import { passRate } from './forecast';
 import type { Answer } from './stats';
 import type { DeckSettings } from './types';
@@ -19,7 +19,8 @@ import type { DeckSettings } from './types';
  * many. The search takes the largest whole `lambda` for which every one of the next `GOAL_DAYS` days, summed
  * over the decks, stays at or under the total. A deck that has few cards left stops growing and leaves its
  * room to the others. If the reviews alone are over the total on some day (`over`), no deck in the budget
- * gets new cards.
+ * gets new cards. The total holds every one of those days to it by default (`GoalFit` `ceiling`), or only their
+ * average (`TimeBudget.fit`, `average`), as a deck's own goal can (`src/core/dailyGoal.ts`): some days then run over.
  *
  * A change to the total, a deck's weight or which decks are in it changes every deck's share, so each deck's
  * tuning is stamped with a key for the whole budget (`budgetKey`) and is current only while that key and the
@@ -50,6 +51,8 @@ export function levelOf(weight: number): BudgetLevel {
 export interface TimeBudget {
   minutes: number;
   decks: Map<string, number>;
+  /** What the total holds to: absent is every day of the month at or under it, `average` their average. */
+  fit?: GoalFit;
 }
 
 /** Whether `deck`'s settings put it in the budget. */
@@ -58,10 +61,11 @@ export const inBudget = (settings: DeckSettings | undefined): boolean => setting
 /** Whether a deck's new card limit is set by a goal of its own or by the budget: either way Franki sets it each study day. */
 export const hasGoal = (settings: DeckSettings | undefined): boolean => settings?.dailyGoal !== undefined || inBudget(settings);
 
-/** A key for the whole budget as tunings were worked out for it: the total and every deck's weight. */
+/** A key for the whole budget as tunings were worked out for it: the total, what it holds to and every deck's weight. */
 export function budgetKey(b: TimeBudget): string {
   const decks = [...b.decks].sort(([a], [c]) => (a < c ? -1 : a > c ? 1 : 0)).map(([deck, weight]) => `${deck}=${weight}`);
-  return [String(b.minutes), ...decks].join('|');
+  // Left out for the default, so a tuning stamped before the average existed is still current.
+  return [String(b.minutes), ...(b.fit === 'average' ? ['average'] : []), ...decks].join('|');
 }
 
 /** The total typed on the budget screen, or why it can't be used. Refused inline, never changed into another number. */
@@ -153,19 +157,16 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
   const fits = function* (lambda: number): Generator<void, boolean> {
     const each = yield* playAll(lambda);
     const days = Math.max(...[...each.values()].map((r) => r.loads.length));
-    for (let i = 0; i < days; i++) {
-      let day = 0;
-      for (const r of each.values()) day += r.loads[i] ?? 0;
-      if (day > total) return false;
-    }
-    return true;
+    // Every deck's day added up, then held to the total as its fit says: the busiest day, or the average.
+    const together = Array.from({ length: days }, (_, i) => [...each.values()].reduce((n, r) => n + (r.loads[i] ?? 0), 0));
+    return goalLoad(together, budget.fit ?? 'ceiling') <= total;
   };
   const finish = function* (lambda: number, over: boolean): Generator<void, Map<string, GoalResult>> {
     const each = yield* playAll(lambda);
     for (const m of members) {
       const r = each.get(m.deck)!;
       results.set(m.deck, {
-        unit: 'minutes', seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
+        unit: 'minutes', ...(budget.fit === 'average' ? { fit: 'average' as const } : {}), seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
         newToday: r.newToday, loads: r.loads.map((v) => Math.round(v * 10) / 10), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over,
       });
     }

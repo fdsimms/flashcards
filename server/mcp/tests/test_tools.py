@@ -304,14 +304,16 @@ async def test_daily_goals_set_new_cards_per_day_and_refuse_a_gate(client, cm):
         # Thai is kept to minutes (its own config value), Trivia to cards; a value that isn't a goal is left out.
         col.set_config("frankiDailyGoals", {ids[TRIVIA]: 40, ids[THAI]: 120, "999": 5})
         col.set_config("frankiDailyGoalMinutes", {ids[THAI]: 20, "998": 5, ids[TRIVIA]: 5000})
+        col.set_config("frankiDailyGoalAverage", {ids[THAI]: 1, ids[TRIVIA]: 2})
 
     await cm.write(keep_to_goals)
     out = await call(client, "get_progress_gates")
     listed = {d["deck"]: d for d in (await call(client, "list_decks"))["decks"]}
     # A deck in both kinds reads as minutes, as Franki does; 5000 minutes is no goal, so Trivia stays at cards.
-    assert [(g["deck"], g["goal"], g["unit"], g["sets"]) for g in out["daily_goals"]] == [
-        (THAI, 20, "minutes", "new cards per day"),
-        (TRIVIA, 40, "cards", "new cards per day"),
+    # Only a 1 marks the average, so Trivia (marked 2) keeps to every day.
+    assert [(g["deck"], g["goal"], g["unit"], g["fit"], g["sets"]) for g in out["daily_goals"]] == [
+        (THAI, 20, "minutes", "average", "new cards per day"),
+        (TRIVIA, 40, "cards", "every_day", "new cards per day"),
     ]
     # Today's room is read the way Anki's queue reads it: the preset's limit until the deck has its own
     # (what a goal sets), then a limit for today only; new cards started on an earlier day aren't counted.
@@ -616,12 +618,20 @@ async def test_the_daily_time_budget_makes_its_decks_goal_decks(client, cm):
 
     await cm.write(budget)
     out = await call(client, "get_progress_gates")
-    assert out["time_budget"] == {"minutes": 45, "decks": [{"deck": THAI, "weight": 2}]}
+    assert out["time_budget"] == {"minutes": 45, "fit": "every_day", "decks": [{"deck": THAI, "weight": 2}]}
     # A deck in the budget reads as in it, whatever goal it also has; the other keeps its own.
     assert [(g["deck"], g["goal"], g["unit"], g.get("shared_budget"), g.get("weight")) for g in out["daily_goals"]] == [
         (THAI, 45, "minutes", True, 2),
         (TRIVIA, 40, "cards", None, None),
     ]
+    # A budget that holds to the average says so, for the budget and for its decks; only "average" is that.
+    await cm.write(lambda col: col.set_config("frankiTimeBudget", {"minutes": 45, "fit": "average", "decks": {str(col.decks.id_for_name(THAI)): 2}}))
+    out = await call(client, "get_progress_gates")
+    assert out["time_budget"]["fit"] == "average"
+    assert [g["fit"] for g in out["daily_goals"] if g["deck"] == THAI] == ["average"]
+    await cm.write(lambda col: col.set_config("frankiTimeBudget", {"minutes": 45, "fit": "ceiling", "decks": {str(col.decks.id_for_name(THAI)): 2}}))
+    assert (await call(client, "get_progress_gates"))["time_budget"]["fit"] == "every_day"
+    await cm.write(budget)
     assert "kept to a daily goal" in await call_error(client, "set_progress_gate", decks=[THAI], cap=30)
     assert THAI in (await call(client, "get_fsrs_settings", deck=THAI))["new_per_day_set_by_daily_goal"]
 

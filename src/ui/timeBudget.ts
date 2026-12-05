@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { saveDeckNewLimit } from '../anki/presetService';
-import { goalTarget, goalTurnedOff, type GoalResult } from '../core/dailyGoal';
+import { goalTarget, goalTurnedOff, type GoalFit, type GoalResult } from '../core/dailyGoal';
 import { addCalendarDays, studyDayStart } from '../core/day';
 import { PASS_RATE_DAYS } from '../core/forecast';
 import { answersFrom } from '../core/stats';
@@ -84,11 +84,16 @@ export function setBudgetMinutes(repo: Repo & AnkiLink, minutes: number): Promis
   return change(repo, () => repo.setAnkiTimeBudgetTotal(minutes));
 }
 
+/** Changes what the total holds to: every day of the month at or under it, or their average. */
+export function setBudgetFit(repo: Repo & AnkiLink, fit: GoalFit): Promise<void> {
+  return change(repo, () => repo.setAnkiTimeBudgetFit(fit));
+}
+
 /** Puts a deck in the budget at a level, in place of a goal or a gate of its own. A budget has to be on. */
 export function addToBudget(repo: Repo & AnkiLink, deck: string, level: BudgetLevel): Promise<void> {
   return change(repo, async () => {
     const settings = (await repo.listDeckSettings()).get(deck) ?? {};
-    await repo.saveDeckSettings(deck, { ...settings, dailyGoal: undefined, goalUnit: undefined, gateCap: undefined, goalTuned: undefined, budgetWeight: BUDGET_WEIGHTS[level] });
+    await repo.saveDeckSettings(deck, { ...settings, dailyGoal: undefined, goalUnit: undefined, goalFit: undefined, gateCap: undefined, goalTuned: undefined, budgetWeight: BUDGET_WEIGHTS[level] });
   });
 }
 

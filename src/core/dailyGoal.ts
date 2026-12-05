@@ -29,6 +29,12 @@ import type { DeckParams, DeckSettings } from './types';
  * collection's average, then a default, and says so (`GoalSeconds.borrowed`), since a guess shown as a
  * measurement is the one answer a setting can't give.
  *
+ * A goal holds either every day to it (`GoalFit` `ceiling`, the default) or the average of the days to it
+ * (`average`, `DeckSettings.goalFit`). The search is the same; only the figure compared with the goal changes
+ * (`goalLoad`: the busiest day, or the mean). The ceiling is set by the worst day of the month, so one lumpy
+ * day can hold a deck to a few new cards while a typical day is far under the goal. The average gives that
+ * room back, and some days then run over, since reviews are never held back.
+ *
  * Only the deck's own cards are played forward, for speed: what's left out is other decks' cards on
  * the same preset for the load balancer, and the room other decks use under a parent's limit when
  * the collection applies all parent limits. Neither changes how many cards the deck itself shows
@@ -41,6 +47,12 @@ export const GOAL_DAYS = 30;
 export const MAX_DAILY_GOAL = 9999;
 /** What a goal counts: cards a day, or minutes of study a day. */
 export type GoalUnit = 'cards' | 'minutes';
+/**
+ * What a goal holds to: `ceiling`, every one of the next `GOAL_DAYS` at or under it (the default, so no day runs
+ * over), or `average`, the average of those days at or under it, which leaves room for more new cards at the price
+ * of some days over the goal. Reviews are never held back either way, so an average can't shed a heavy day.
+ */
+export type GoalFit = 'ceiling' | 'average';
 /** The most minutes a day a goal can name: all of it. */
 export const MAX_DAILY_MINUTES = 1440;
 /** Timed review answers a deck needs in the window before its own average is used; fewer borrow the collection's. */
@@ -53,6 +65,8 @@ export const DEFAULT_NEW_SECONDS = 25;
 
 /** The unit a deck's goal counts in: cards unless its settings say minutes. */
 export const goalUnitOf = (settings: DeckSettings | undefined): GoalUnit => settings?.goalUnit ?? 'cards';
+/** What the deck's goal holds to: a ceiling unless its settings say average. */
+export const goalFitOf = (settings: DeckSettings | undefined): GoalFit => settings?.goalFit ?? 'ceiling';
 /** A search never plays more candidates forward than this, so a deck whose load doesn't settle can't run on. */
 const MAX_RUNS = 24;
 
@@ -60,6 +74,8 @@ const MAX_RUNS = 24;
 export interface GoalResult {
   /** What the goal and the loads count. Absent in a tuning saved before minutes goals: cards. */
   unit?: GoalUnit;
+  /** What the goal held to. Absent: a ceiling, which is all there was before the average. */
+  fit?: GoalFit;
   /** The seconds a minutes goal priced the days at, and whether they were this deck's own. Only for minutes. */
   seconds?: GoalSeconds;
   /** For a deck in the daily time budget (`src/core/timeBudget.ts`): the key of the whole budget it was worked out for, so a change to the total or any weight tunes again. */
@@ -96,7 +112,7 @@ export function parseDailyGoal(text: string, unit: GoalUnit): { goal: number } |
 /** Whether a deck's tuning is still current: worked out today, for the goal and the unit it has now. */
 export function tunedToday(settings: DeckSettings | undefined, now: Date, dayStartsAtHour: number): boolean {
   const t = settings?.goalTuned;
-  return !!t && settings?.dailyGoal === t.goal && (t.unit ?? 'cards') === goalUnitOf(settings) && t.day === studyDayKey(now, dayStartsAtHour);
+  return !!t && settings?.dailyGoal === t.goal && (t.unit ?? 'cards') === goalUnitOf(settings) && (t.fit ?? 'ceiling') === goalFitOf(settings) && t.day === studyDayKey(now, dayStartsAtHour);
 }
 
 /** What the last `PASS_RATE_DAYS` days of answers say about how long studying takes. */
@@ -170,12 +186,18 @@ export interface GoalInput extends GoalBase {
   goal: number;
   /** What `goal` counts. Required, so a caller has to say whether it is playing cards or minutes. */
   unit: GoalUnit;
+  /** What `goal` holds to. Required, so a caller has to say whether a day over the goal is allowed. */
+  fit: GoalFit;
   /** Every answer on record from at least `PASS_RATE_DAYS` back; only the deck's own set its pass rate. */
   answers: Answer[];
 }
 
 /** The most cards a day on any of the days played. */
 const peak = (loads: number[]) => loads.reduce((m, v) => Math.max(m, v), 0);
+/** The average cards a day over the days played. */
+const mean = (loads: number[]) => (loads.length ? loads.reduce((n, v) => n + v, 0) / loads.length : 0);
+/** The figure a goal is held to: its busiest day, or its average. */
+export const goalLoad = (loads: number[], fit: GoalFit): number => (fit === 'average' ? mean(loads) : peak(loads));
 
 /** A deck's own notes and cards (home deck, subdecks included) out of the collection's, for playing it forward alone. */
 export function deckSlice(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string): { notes: GoalBase['notes']; cards: GoalBase['cards']; own: Set<string> } {
@@ -243,12 +265,12 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
     return r;
   }
   const fits = function* (value: number): Generator<void, boolean> {
-    return peak((yield* run(value)).loads) <= goal;
+    return goalLoad((yield* run(value)).loads, input.fit) <= goal;
   };
   // Minutes are shown to a tenth, which is as fine as the seconds they come from.
   const shown = (loads: number[]) => (seconds ? loads.map((v) => Math.round(v * 10) / 10) : loads);
   const result = (value: number, r: GoalRun, over: boolean): GoalResult =>
-    ({ unit: input.unit, ...(seconds ? { seconds } : {}), day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: shown(r.loads), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over });
+    ({ unit: input.unit, ...(input.fit === 'average' ? { fit: input.fit } : {}), ...(seconds ? { seconds } : {}), day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: shown(r.loads), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over });
 
   if (!(yield* fits(lo))) {
     // Nothing fits, so no new cards.
@@ -322,7 +344,7 @@ export function withTuning(settings: DeckSettings, r: GoalResult, target: GoalTa
  */
 export function goalTurnedOff(settings: DeckSettings, target: GoalTarget | undefined): { settings: DeckSettings; ankiLimit?: number | null } {
   const { goalReplaced, ...rest } = settings;
-  const off: DeckSettings = { ...rest, dailyGoal: undefined, goalUnit: undefined, budgetWeight: undefined, goalTuned: undefined };
+  const off: DeckSettings = { ...rest, dailyGoal: undefined, goalUnit: undefined, goalFit: undefined, budgetWeight: undefined, goalTuned: undefined };
   if (goalReplaced === undefined || !target) return { settings: off };
   if (target === 'own') return { settings: { ...off, newPerDay: goalReplaced ?? undefined } };
   return { settings: off, ankiLimit: goalReplaced };
