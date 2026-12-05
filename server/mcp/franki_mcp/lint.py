@@ -20,6 +20,7 @@ from mcp.types import ToolAnnotations
 
 from . import omnilanguage
 from .collection import CollectionManager
+from .speaker import GENDERED, speaker_note, stored_speaker
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
@@ -65,8 +66,14 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         """How an Omnilanguage note is written, for one language ("thai", "german", "japanese"...):
         the rule for every field, what that language's nouns and verbs carry, the values the list
         fields take, and one finished note. Read it before add_notes or update_notes on a language's
-        notes: they tidy what needs no judgment and refuse the rest, with the reason."""
-        return omnilanguage.guide(language)
+        notes: they tidy what needs no judgment and refuse the rest, with the reason. Where the
+        language's words change with who is speaking (Polish byłem or byłam, Thai ครับ or ค่ะ),
+        `learner` says which forms a Context sentence the learner says about themselves takes."""
+        out = omnilanguage.guide(language)
+        if str(out["language"]) not in GENDERED.values():
+            return out
+        speaker = await cm.read(stored_speaker)
+        return {**out, "learner": speaker_note(str(out["language"]), speaker)}
 
     @server.tool(annotations=WRITE)
     async def lint_notes(

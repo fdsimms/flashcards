@@ -28,6 +28,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from .collection import CollectionManager
+from .speaker import speaker_note, stored_speaker
 from .tools import READ, WRITE, _text
 
 CRAMS_KEY = "frankiCrams"  # CRAMS_KEY in src/anki/crams.ts
@@ -297,7 +298,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         marked), its questions to ask about the language, its phrases (a sentence frame's marked with the frame), cards being written for it, words
         jotted down in the lesson, the lines checked off as said there (`lines_said`) and its notes (`lesson_notes`), what the learner said they
         want to talk about (`said`), what was picked up at the lesson before and brought in when it was started (`from_last_lesson`:
-        the words jotted there and its notes; build on it) and practice so far."""
+        the words jotted there and its notes; build on it) and practice so far. Where the language's words change with who is speaking
+        (Polish byłem or byłam, Thai ครับ or ค่ะ), `learner` says which forms the learner's own lines take: follow it in add_talking_point
+        and add_cram_phrases."""
         def run(col: Collection) -> dict[str, Any]:
             c = find_cram(crams_of(_stored(col)), cram)
             words = word_lines(col, c)
@@ -315,6 +318,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 "lines_said": [l["text"] for l in cram_lines(c) if line_said(c, l)], "lesson_notes": c.get("lessonNotes") or "",
                 "from_last_lesson": c.get("lastLesson") if isinstance(c.get("lastLesson"), dict) else None,
                 "practice_rounds": len(c.get("rounds") or []), "register": c.get("register"),
+                **({"learner": note} if (note := speaker_note(str(c.get("language") or ""), stored_speaker(col))) else {}),
             }
         return await cm.read(run)
 
@@ -334,7 +338,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     async def add_talking_point(cram: str, title: str, say: list[dict[str, Any]] | None = None, they_may_ask: list[dict[str, Any]] | None = None,
                                 you_ask: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Adds a talking point to a cram (by its id or name), the way Franki's planning writes one: a short English title (2 to 6 words),
-        `say`: what the learner will say, one line each in the first person ({text in the language, english}, at most 6), `they_may_ask`: the
+        `say`: what the learner will say, one line each in the first person ({text in the language, english}, at most 6; in the forms get_cram's
+        `learner` names), `they_may_ask`: the
         other person's likely questions each with an answer ready ({question: {text, english}, answer: {text, english}}, at most 4), and `you_ask`:
         questions the learner asks the other person about their own life or views ({text, english}, at most 4). Write the lines in the
         language's own script, the way a person talks, from words the learner knows (get_cram lists the cram's; check_words checks others),
@@ -450,7 +455,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     @server.tool(annotations=WRITE)
     async def add_cram_phrases(cram: str, phrases: list[dict[str, Any]]) -> dict[str, Any]:
         """Adds phrases to a cram (by its id or name): lines to practice for the day that stay on the cram and are never cards
-        ({text in the language's script, english, reading: its romanization where the language has one}). Franki practices them in
+        ({text in the language's script, english, reading: its romanization where the language has one}; one the learner says about
+        themselves in the forms get_cram's `learner` names). Franki practices them in
         rounds, puts them in Listen's audio lesson and Rehearse, and checks them off in the lesson. One already there (by its text) is
         left out, and a cram holds at most 60; the result says what became of each."""
         clean: list[dict[str, str]] = []
