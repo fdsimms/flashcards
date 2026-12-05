@@ -70,6 +70,16 @@ class NextIn(BaseModel):
     about: str = Field(default="", max_length=300)
 
 
+class CheckIn(BaseModel):
+    """A course unit's check text (src/tools/unitCheck.ts): written about `scene` to practice
+    `words`, a dialogue for its Listen part or a story for its Read part."""
+
+    language: Code
+    scene: str = Field(min_length=1, max_length=100)
+    words: list[Annotated[str, Field(max_length=200)]] = Field(min_length=1, max_length=40)
+    form: Form
+
+
 def router(ctx: AppContext) -> APIRouter:
     routes = APIRouter()
     authed = ctx.authed
@@ -119,6 +129,20 @@ def router(ctx: AppContext) -> APIRouter:
             stage = engine.writing_stage(topic_id, body.words if body else ())
             return JSONResponse({"writing": True, "stage": stage}, status_code=202)
         background.add_task(engine.top_up)
+        return rendered_text(text, engine)
+
+    @routes.post("/api/unit-check", dependencies=authed)
+    async def unit_check(body: CheckIn) -> Any:
+        """The text for a part of a unit's check, or 202 while it's written (ask again)."""
+        try:
+            text = engine.unit_check(body.language, body.scene, body.words, body.form)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except NotAvailable as e:
+            raise HTTPException(503, str(e)) from e
+        if text is None:
+            stage = engine.check_stage(body.language, body.scene, body.words)
+            return JSONResponse({"writing": True, "stage": stage}, status_code=202)
         return rendered_text(text, engine)
 
     @routes.get("/api/shelf", dependencies=authed)

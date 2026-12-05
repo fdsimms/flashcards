@@ -494,7 +494,15 @@ def test_notes_a_lesson_played_to_the_end(tmp_path: Path) -> None:
     lesson_id = store.add_lesson(conn, "fr", "a café", NOW)
     c = lesson_client(tmp_path, conn=conn)
     assert c.post(f"/api/lessons/{lesson_id}/heard").status_code == 401
+
+    def heard() -> list[bool]:
+        return [
+            x["heard"] for x in c.get("/api/lessons?language=fr", headers=AUTH).json()["lessons"]
+        ]
+
+    assert heard() == [False]
     assert c.post(f"/api/lessons/{lesson_id}/heard", headers=AUTH).status_code == 204
+    assert heard() == [True]
     assert c.post("/api/lessons/99/heard", headers=AUTH).status_code == 404
     assert conn.execute("SELECT heard_at FROM lessons WHERE id = ?", (lesson_id,)).fetchone()[0]
 

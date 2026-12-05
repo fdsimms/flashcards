@@ -50,10 +50,10 @@ export const choiceText = (gloss: string) => gloss.replace(/\s*\(from [^)]*\)\s*
 
 const isWord = (w: Word) => w.status !== null;
 
-function textQuestions(text: ReaderText, random: Random): CheckQuestion[] {
+function textQuestions(text: ReaderText, random: Random, count = TEXT_QUESTIONS): CheckQuestion[] {
   const out: CheckQuestion[] = [];
   for (const q of text.questions ?? []) {
-    if (out.length === TEXT_QUESTIONS) break;
+    if (out.length === count) break;
     if (!text.lines[q.line] || q.choices.length !== CHOICES || !q.choices[q.answer]) continue;
     const right = q.choices[q.answer];
     const { choices, answer } = withAnswer(right, q.choices.filter((c) => c !== right), random);
@@ -119,6 +119,15 @@ export function buildCheck(text: ReaderText, session: Session, random: Random = 
   const about = textQuestions(text, random);
   const listen = listenQuestions(text.lines, about.length ? 1 : 2, new Set(about.map((q) => q.line)), random);
   return [...about, ...listen, ...wordQuestions(text, session, random)];
+}
+
+/**
+ * A course unit's check part on `text` (src/tools/unitCheck.ts): `count` questions on what happens in it, with lines
+ * to recognize by ear where it has fewer. Words looked up aren't asked about: a check is taken without looking up.
+ */
+export function partQuestions(text: ReaderText, count: number, random: Random = Math.random): CheckQuestion[] {
+  const about = textQuestions(text, random, count);
+  return [...about, ...listenQuestions(text.lines, count - about.length, new Set(about.map((q) => q.line)), random)];
 }
 
 /** What was picked for each question, by key; null for "I don't know". */

@@ -632,7 +632,8 @@ export type AudioLesson = {
   /** Where the learner speaks, [start, end] in milliseconds (lessonWaits.ts). Null while the server is still finding them in a lesson made before they were kept; a server from before sends none. */
   pauses?: [number, number][] | null;
   /** What's said and the learner's turns, with their times (lessonScript.ts); null for a lesson made before transcripts were kept. */
-  script?: unknown[] | null;
+  script?: unknown[] | null;  /** Played to its end at least once (a course unit's lesson row is then done); a server from before sends none. */
+  heard?: boolean;
 };
 
 /** A review on offer (server lesson.build_review): phrases noted in earlier lessons, and which lessons they're from. */
@@ -937,6 +938,15 @@ export function createApi(
         // A 202 with no body, from a server older than stages.
       }
       onStage?.(stage);
+      return null;
+    },
+    // A course unit's check text (src/tools/unitCheck.ts): a dialogue for its Listen part or a story for its Read part,
+    // on the unit's scene and practicing `words`. Null while the server is still writing it (202): ask again in a few
+    // seconds. It's kept off the shelf, and the same text comes back until it's logged as read.
+    unitCheckText: async (language: Language, scene: string, words: string[], form: Form, onStage?: (stage: TextStage | undefined) => void) => {
+      const response = await send('POST', '/api/unit-check', { language, scene, words, form });
+      if (response.status !== 202) return (await response.json()) as ReaderText;
+      onStage?.(((await response.json().catch(() => ({}))) as { stage?: TextStage | null }).stage ?? undefined);
       return null;
     },
     // With `story`, that story's episodes, first to last.

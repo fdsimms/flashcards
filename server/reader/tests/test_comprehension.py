@@ -110,10 +110,10 @@ def test_a_name_and_a_word_from_the_text_count_as_known() -> None:
     )
 
 
-def test_at_most_two_are_kept_each_on_its_own_line() -> None:
+def test_at_most_three_are_kept_each_on_its_own_line() -> None:
     about_line_1 = raw(line=1)
-    kept = keep([raw(), raw(), {"junk": 1}, about_line_1, raw(line=3)], LINES, LEXICON)
-    assert [q.line for q in kept] == [1, 0]
+    kept = keep([raw(), raw(), {"junk": 1}, about_line_1, raw(line=3), raw(line=2)], LINES, LEXICON)
+    assert [q.line for q in kept] == [1, 0, 2]
     assert len(kept) == QUESTIONS
 
 

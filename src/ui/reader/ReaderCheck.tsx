@@ -184,7 +184,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
 const KIND_LABEL: Record<CheckQuestion['kind'], string> = { text: 'About the text', listen: 'Listening', word: 'A word from the text' };
 
 /** Plays one of the text's lines at `rate` (the reader's speed unless one is given), on a player of its own. */
-function useLinePlayer(api: Api, text: ReaderText, rate: number) {
+export function useLinePlayer(api: Api, text: ReaderText, rate: number) {
   const player = useAudioPlayer(null, { keepAudioSessionActive: true });
   useTrackedPlayer(player);
   // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake). Only the latest tap plays.

@@ -135,6 +135,8 @@ def router(ctx: AppContext) -> APIRouter:
             # What's said and the learner's turns with their times (lesson.script_of): entries;
             # null for a lesson made before it was kept, which has no transcript.
             "script": None if row.script is None else row.script.get("entries", []),
+            # Played to its end at least once: a course unit's lesson row says it's done.
+            "heard": row.heard,
         }
 
     # Lessons made before their pauses were kept, being listened to now (find_old_pauses).

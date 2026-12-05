@@ -5,7 +5,12 @@ import { failureText } from '../../core/failure';
 import { ApiError, type Api, type GlossLanguage, type Level } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { bandLabel, bandShare, CHART_DAYS, chartPoints, levelSummary, speechPercent } from '../../reader/level';
+import { unitPlace } from '../../tools/courseCard';
+import { pointsSettled } from '../../tools/courses';
+import { levelsPassed } from '../../tools/unitCheck';
+import { useUnitChecks } from '../../tools/unitCheckStorage';
 import { Card, ErrorNote, Help, Loading, Meter, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
+import { useCourses } from '../useCourses';
 import { haptic } from '../haptics';
 import { radius, readable, space, type, useTheme } from '../theme';
 
@@ -62,6 +67,7 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
   return (
     <Screen title="Your level">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        <CourseLevel language={language} />
         {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
         {!level && !error ? <Loading /> : null}
         {level === 'none' ? <Help>{`There's nothing to count yet. Your level shows once your ${name} deck has been read, after its next sync.`}</Help> : null}
@@ -158,5 +164,29 @@ function Trend({ level }: { level: Level }) {
         {lo !== hi ? <SvgText x={W - PAD.right + 6} y={H - PAD.bottom + 4} fill={c.textTertiary} fontSize={10}>{count(lo)}</SvgText> : null}
       </Svg>
     </View>
+  );
+}
+
+/**
+ * Where the learner is in the language's course (src/tools/courses.ts), when it has one: the unit, the grammar points
+ * settled in Review, and the levels whose unit checks have all passed (src/tools/unitCheck.ts), as Franki's check.
+ */
+function CourseLevel({ language }: { language: GlossLanguage }) {
+  const c = useTheme();
+  const course = useCourses().find((p) => p.language === language);
+  const records = useUnitChecks();
+  if (!course) return null;
+  const unit = course.current === undefined ? undefined : course.units[course.current];
+  const points = pointsSettled(course);
+  const levels = levelsPassed(course, records);
+  return (
+    <Section title="Course" footer={levels.length ? <Help>{"A level is done once every unit of it has passed its unit check. It's Franki's check, not an official test."}</Help> : undefined}>
+      <Card style={{ gap: space.s }}>
+        <Text style={{ ...type.headline, color: c.text }}>{unit ? `Unit ${course.current! + 1}: ${unit.unit.title}` : 'Every unit is done'}</Text>
+        {unit ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course)}</Text> : null}
+        <Text style={{ ...type.body, color: c.text }}>{`Grammar points settled: ${points.settled} of ${points.of}`}</Text>
+        {levels.length ? <Text style={{ ...type.body, fontWeight: '600', color: c.goodInk }}>{`${levels[levels.length - 1]} done`}</Text> : null}
+      </Card>
+    </Section>
   );
 }

@@ -1,11 +1,13 @@
 import { grammarPoint } from '../core/grammar';
+import type { AudioLesson } from '../reader/api';
 import type { CourseCardState, CourseProgress, UnitProgress } from './courses';
 import { ENGLISH_SLOT, FRAMES } from './frames';
+import type { CheckRow } from './unitCheck';
 
 /** One row of Today's course card (src/ui/CourseCard.tsx), as it reads. */
 export interface CourseRow {
   id: string;
-  kind: 'words' | 'point' | 'frame' | 'scene';
+  kind: 'words' | 'point' | 'frame' | 'lesson' | 'scene' | 'check';
   title: string;
   detail: string;
   /** Done: the words all settled, or the card settled. */
@@ -46,6 +48,35 @@ export function courseRows(u: UnitProgress): CourseRow[] {
   const scene: CourseRow = { id: 'scene', kind: 'scene', title: 'Situations', detail: u.unit.scene, done: false, missing: false };
   return [words, ...points, ...frames, scene];
 }
+
+/** A lesson's words: at most what an audio lesson teaches. */
+export const LESSON_PHRASES = 15;
+
+/** The unit's audio lesson: the newest one made for its scene, if any. */
+export const unitLesson = (u: UnitProgress, lessons: readonly AudioLesson[]): AudioLesson | undefined => lessons.find((l) => l.scene === u.unit.scene);
+
+/** The words an audio lesson for the unit is made from: its words being studied, then the rest it has in the deck, at most `LESSON_PHRASES`. */
+export function lessonPhrases(u: UnitProgress): { text: string; english: string }[] {
+  const inDeck = u.words.filter((w) => w.noteIds.length);
+  return [...inDeck.filter((w) => w.started), ...inDeck.filter((w) => !w.started)].slice(0, LESSON_PHRASES).map((w) => ({ text: w.word, english: w.meaning }));
+}
+
+/**
+ * The audio lesson row, which goes before the scene: made from the unit's words on its scene, then ready, then done
+ * once played to its end. `lessons` is undefined while they're being read, null without Read & Listen.
+ */
+export function lessonRow(u: UnitProgress, lessons: readonly AudioLesson[] | null | undefined): CourseRow {
+  const row = { id: 'lesson', kind: 'lesson' as const, title: 'Audio lesson', missing: false };
+  if (lessons === null) return { ...row, detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false };
+  const lesson = lessons && unitLesson(u, lessons);
+  if (!lesson) return { ...row, detail: lessons ? "Made from this unit's words" : 'Looking for it', done: false };
+  if (lesson.state === 'making') return { ...row, detail: 'Being made', done: false };
+  if (lesson.state === 'failed') return { ...row, detail: "Couldn't be made. Tap to try again.", done: false };
+  return { ...row, detail: lesson.heard ? 'Done' : 'Ready to listen', done: !!lesson.heard };
+}
+
+/** The unit check row, last on the card (unitCheck.ts's `checkRow`). */
+export const checkCourseRow = (r: CheckRow): CourseRow => ({ id: 'check', kind: 'check', title: r.title, detail: r.detail, done: r.done, missing: false });
 
 /** How many of a unit's words the deck doesn't have yet, for the words row's second line. */
 export const wordsToAdd = (u: UnitProgress): number => u.words.length - u.inDeck;

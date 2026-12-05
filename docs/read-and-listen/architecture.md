@@ -141,7 +141,8 @@ Franki's (Client, below).
   prefs), written once the text passes its checks in one call (`comprehension.py`) and kept on the
   text (`texts.questions`); the code keeps a question only if its line exists, its four choices
   differ in both languages, and it uses at most one word that is neither known nor in the text, and a
-  failed call leaves the text without them. Their cost is `questions` in `/api/costs`. The listening
+  failed call leaves the text without them. Three are kept (since 5 December 2026, for a course
+  unit's check, which asks three; this check still asks two). Their cost is `questions` in `/api/costs`. The listening
   and word questions are built from the text's own lines, audio and glosses, so they cost nothing.
   The score (right of those answered, "I don't know" counting as wrong) is logged with the reading
   (`check_right`, `check_asked`) and shown in Progress. **Only the questions about what happens and
@@ -423,6 +424,8 @@ No server change: it connects what was there.
   Words to add and Approve all as any suggested word does. Approve all saves in queue order, and a
   note's id is when it was added, so the deck's words, and its new cards, come in frequency order with
   no change to the queue. Running low later brings Today's suggested words as for any deck.
+  A language with a course (docs/grammar.md, "A course for each language") offers its units' words
+  first instead, ahead of the frequency list, and the path's lessons take its units' scenes.
 - **How it sounds** is hand-written per language (`src/tools/soundGuides.ts`, checked by
   `tests/tools/soundGuides.test.ts`): the letters and sounds that aren't read the way English reads
   them, each with a word the phone's voice reads. A language with Reading the script, Hearing sounds or

@@ -598,7 +598,7 @@ class Topic:
 # the days the shelf wrote ahead on its own, and are no longer written. "" for texts from before
 # the shelf.
 # "own": a text the learner pasted in to read (own_text.py), not one written for them.
-Reason = Literal["liked", "due", "new", "asked", "story", "own", ""]
+Reason = Literal["liked", "due", "new", "asked", "story", "own", "check", ""]
 
 
 @dataclass(frozen=True)
@@ -1155,6 +1155,22 @@ def add_topic(conn: sqlite3.Connection, name: str, now: datetime) -> Topic:
     topic = get_topic(conn, row[0], include_removed=True)
     assert topic is not None
     return topic
+
+
+def check_topic(conn: sqlite3.Connection, scene: str, now: datetime) -> int:
+    """The topic a course unit's check texts are filed under (Engine.unit_check), named for the
+    unit's scene, which the text is written about. A new one is hidden, so it never joins the topic
+    list; a topic already there by that name is used as it is."""
+    name = " ".join(scene.split())
+    if not name:
+        raise ValueError("A check needs a scene")
+    with conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO topics (name, favorite, created_at, removed) VALUES (?, 0, ?, 1)",
+            (name, now.isoformat()),
+        )
+    row = conn.execute("SELECT id FROM topics WHERE name = ?", (name,)).fetchone()
+    return int(row[0])
 
 
 def get_topic(
@@ -3922,6 +3938,8 @@ class StoredLesson:
     pauses: list[tuple[int, int]] | None = None
     # lesson.script_of(): entries and phrase_clips; None for a lesson made before it was kept.
     script: dict[str, Any] | None = None
+    # Played to its end at least once (`mark_lesson_heard`).
+    heard: bool = False
 
 
 def _script(raw: str | None) -> dict[str, Any] | None:
@@ -3964,6 +3982,7 @@ def _lesson(row: tuple[Any, ...]) -> StoredLesson:
         stage,
         pauses,
         script,
+        heard_at,
     ) = row
     try:
         parsed = json.loads(plan)
@@ -3982,11 +4001,13 @@ def _lesson(row: tuple[Any, ...]) -> StoredLesson:
         stage,
         _pauses(pauses),
         _script(script),
+        heard_at is not None,
     )
 
 
 _LESSON_COLUMNS = (
-    "id, language, scene, title, plan, state, error, duration_ms, created_at, stage, pauses, script"
+    "id, language, scene, title, plan, state, error, duration_ms, created_at, stage, pauses, script,"
+    " heard_at"
 )
 
 

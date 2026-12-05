@@ -1387,6 +1387,43 @@ class Engine:
             self._start(job)
         return topic
 
+    # ==== Unit checks ====
+
+    def unit_check(
+        self, language: Code, scene: str, words: Iterable[str], form: Form
+    ) -> StoredText | None:
+        """A course unit's check text (the app's src/tools/unitCheck.ts): a dialogue to listen to or
+        a story to read, on the unit's `scene` and practicing its `words`, with the questions every
+        text gets (comprehension.py). As `next_text`: a ready one, or None while it's written in
+        the background (started here), and a failed write raised once as NotAvailable. It's
+        written in `language` whichever language the reader is on, and kept off the shelf (a
+        focus text, under a hidden topic). Raises ValueError for no scene or no words."""
+        focus = focus_of(words)
+        if not focus:
+            raise ValueError("A check needs the unit's words")
+        topic_id = store.check_topic(self.conn, scene, self.clock())
+        key = (topic_id, language, focus)
+        ready = store.next_ready_text(self.conn, topic_id, language, focus)
+        if ready is not None:
+            return ready
+        if key in self._writing:
+            return None
+        failure = self._failures.get(key)
+        if failure is not None and not failure.reported:
+            failure.reported = True
+            raise NotAvailable(failure.message)
+        self._check_setup(language)
+        self._failures.pop(key, None)
+        self._start(Job(topic_id, language, focus, reason="check", form=form))
+        return None
+
+    def check_stage(self, language: Code, scene: str, words: Iterable[str]) -> TextStage | None:
+        """Where a check text being written has got to."""
+        row = self.conn.execute(
+            "SELECT id FROM topics WHERE name = ?", (" ".join(scene.split()),)
+        ).fetchone()
+        return self._stages.get((row[0], language, focus_of(words))) if row else None
+
     # ==== Your own texts ====
 
     def own_preview(self, language: Code, text: str, title: str = "") -> own_text.Preview:

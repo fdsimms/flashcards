@@ -13,8 +13,10 @@ import { cramLanguageOf, cramStepText, dayName, isAwaitingFinish, isRunning, typ
 import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
 import { countNounsKnown } from '../tools/skills';
+import { checkRecord, missedPart } from '../tools/unitCheck';
+import { useUnitChecks } from '../tools/unitCheckStorage';
 import {
-  FOCUS_REF, dayNumberOf, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
+  FOCUS_REF, dayNumberOf, parseCheckRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
 } from '../tools/plan';
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
@@ -133,6 +135,14 @@ export function useTodayPlan() {
     return progress && unit ? { unit: progress.units.indexOf(unit) + 1, words: courseWordsWanted(progress).size } : undefined;
   }, [language, collection.loaded, collection.notes, collection.cards]);
 
+  // A part of a unit check missed in the language, which comes back as the day's drill (`PlanOffer.check`).
+  const checks = useUnitChecks();
+  const check = useMemo(() => {
+    const progress = language && collection.loaded ? coursesIn(collection.notes, collection.cards).filter((p) => p.language === language) : [];
+    const missed = missedPart(progress, checks);
+    return missed ? { unit: missed.unit + 1, unitId: progress[0].units[missed.unit].unit.id, part: missed.part } : undefined;
+  }, [language, collection.loaded, collection.notes, collection.cards, checks]);
+
   const offer = useMemo<PlanOffer | null>(() => {
     if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded) return null;
     const s = shelf?.shelf;
@@ -151,10 +161,11 @@ export function useTodayPlan() {
       speak: !!api,
       write: !!api,
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
+      ...(check ? { check } : {}),
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
       ...(course ? { course } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, cram, course]);
+  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, check, cram, course]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out); made again for a new day, language or length.
@@ -183,12 +194,17 @@ export function useTodayPlan() {
       case 'drill':
         // The week's focus counts as done once its drill is opened today: its drills keep no count of their own here.
         if (item.ref === FOCUS_REF) return (plan?.state.done[`focus|${language}`] ?? 0) >= start;
+        // A missed part of a unit check is done once it's been taken again today, passed or not.
+        if (parseCheckRef(item.ref)) {
+          const { unitId, part } = parseCheckRef(item.ref)!;
+          return (checkRecord(checks, language, unitId)?.parts[part]?.at ?? 0) >= start;
+        }
         return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language }, start);
       // Done when the cram says today's step is (or it's been finished); a cram since gone is done too.
       case 'cram': return !cram || cram.id !== item.ref || cramStep?.kind === 'done' || !!cram.finishedAt;
       default: return (plan?.state.done[`${item.kind}|${language}`] ?? 0) >= start;
     }
-  }, [language, deck, extraState, plan, start, cram, cramStep?.kind]);
+  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, checks]);
 
   // A cram's step changes as it's done, so its detail is written as shown.
   const cramDetail = cram && cramStep && language
@@ -240,6 +256,11 @@ export function useTodayPlan() {
         router.push({ pathname: '/watch', params: { text: item.ref ?? '' } });
         return undefined;
       case 'drill':
+        if (parseCheckRef(item.ref)) {
+          const { unitId, part } = parseCheckRef(item.ref)!;
+          router.push({ pathname: '/unit-check', params: { language, unit: unitId, part } });
+          return undefined;
+        }
         if (item.ref === FOCUS_REF) {
           if (!focusTarget) return "This week's focus has no drill to open.";
           saveToolPrefs({ language });

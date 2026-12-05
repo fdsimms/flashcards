@@ -6,9 +6,10 @@
 // talk, or a journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
-// 2026). Pure, so it's tested; it never moves a card's schedule.
+// 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts). Pure, so it's tested; it never moves a card's schedule.
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
+import { CHECK_PARTS, PART_NAMES, type CheckPart } from './unitCheck';
 
 export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'listen' | 'drill' | 'speak' | 'write';
 /** The kinds the learner can leave out (Today's plan settings); reviews and new words are always offered. */
@@ -70,6 +71,8 @@ export interface PlanOffer {
   drill?: { tool: string; title: string; missed: boolean };
   /** The week's focus, chosen on the weekly review (src/core/week.ts): its drill comes first. */
   focus?: { label: string };
+  /** A part of a course unit's check that was missed (src/tools/unitCheck.ts, `missedPart`): it takes the drill's place, before the focus. */
+  check?: { unit: number; unitId: string; part: CheckPart };
   speak?: boolean;
   write?: boolean;
   /** The language's course (src/tools/courses.ts): the unit its new words come from (counted from 1), and how many of them wait to be started. */
@@ -92,6 +95,19 @@ export interface SavedPlan {
 
 /** A drill item's `ref` when it's the week's focus, whose drill the weekly review's focus names. */
 export const FOCUS_REF = 'focus';
+
+const CHECK_REF = 'check:';
+
+/** A drill item's `ref` when it's a missed part of a unit check: the unit's id and the part. */
+export const checkRef = (unitId: string, part: CheckPart): string => `${CHECK_REF}${unitId}:${part}`;
+
+/** The unit and part a check item's `ref` names, or undefined for any other ref. */
+export function parseCheckRef(ref: string | undefined): { unitId: string; part: CheckPart } | undefined {
+  if (!ref?.startsWith(CHECK_REF)) return undefined;
+  const [unitId, part] = ref.slice(CHECK_REF.length).split(':');
+  const found = CHECK_PARTS.find((p) => p === part);
+  return unitId && found ? { unitId, part: found } : undefined;
+}
 
 export interface PlanState {
   saved?: SavedPlan;
@@ -163,7 +179,10 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
       left -= item.minutes;
     }
   }
-  if (left >= ROOM_TO_PRODUCE && offer.focus && prefs.kinds.drill) {
+  if (left >= ROOM_TO_PRODUCE && offer.check && prefs.kinds.drill) {
+    // A part of a unit check that was missed comes back as the day's drill, ahead of the week's focus: the unit's level waits on it.
+    items.push({ kind: 'drill', title: `Unit ${offer.check.unit} check: ${PART_NAMES[offer.check.part]}`, detail: 'The part you missed, taken again', minutes: MINUTES.drill, ref: checkRef(offer.check.unitId, offer.check.part) });
+  } else if (left >= ROOM_TO_PRODUCE && offer.focus && prefs.kinds.drill) {
     // The week's focus takes the drill's place: it's what was missed most last week.
     items.push({ kind: 'drill', title: `Focus: ${offer.focus.label}`, detail: "This week's focus", minutes: MINUTES.drill, ref: FOCUS_REF });
   } else if (left >= ROOM_TO_PRODUCE) {
