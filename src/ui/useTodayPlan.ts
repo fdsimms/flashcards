@@ -1,6 +1,6 @@
 import { newLessons } from '../tools/grammarCards';
 import { courseWordsWanted, coursesIn, wordsUnit } from '../tools/courses';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
 import { OPEN_AGAIN_MS } from '../core/tapGuard';
@@ -8,15 +8,17 @@ import { activeFocus, focusDrill, studyWeekStart, weekKey } from '../core/week';
 import { listenMinutes } from '../core/listenWords';
 import { ApiError, type Language, type Shelf } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
+import { rehearsalParams } from '../reader/situations';
 import { isWatched, minutesFor } from '../reader/shelf';
 import { cramLanguageOf, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../core/cram';
 import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
 import { countNounsKnown } from '../tools/skills';
+import { lessonRow, unitLesson } from '../tools/courseCard';
 import { checkRecord, missedPart } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import {
-  FOCUS_REF, dayNumberOf, parseCheckRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
+  FOCUS_REF, UNIT_READ_WORDS, dayNumberOf, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
 } from '../tools/plan';
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
@@ -27,7 +29,9 @@ import { useCramIntroduced } from './cram/useCramIntroduced';
 import { useQuiet } from './quietPrefs';
 import { useCollection, useCrams } from './useCrams';
 import { useListenWords } from './useListenWords';
+import { useReadWithWords } from './useReadWithWords';
 import { useStudyDay } from './useStudyDay';
+import { useUnitLessons } from './useUnitLessons';
 import { useWeekState } from './weekStorage';
 import { markDeckTap } from './useAnswerTiming';
 
@@ -128,23 +132,38 @@ export function useTodayPlan() {
     [language, marksIn, noCounters, quiet, hour, day], // eslint-disable-line react-hooks/exhaustive-deps -- worked out again each study day
   );
 
+  // The language's course, if it has one (src/tools/courses.ts).
+  const progress = useMemo(
+    () => (language && collection.loaded ? coursesIn(collection.notes, collection.cards).find((p) => p.language === language) : undefined),
+    [language, collection.loaded, collection.notes, collection.cards],
+  );
+
   // The unit the language's course takes its new words from, for the new words item (`PlanOffer.course`).
   const course = useMemo(() => {
-    const progress = language && collection.loaded ? coursesIn(collection.notes, collection.cards).find((p) => p.language === language) : undefined;
     const unit = progress && wordsUnit(progress);
     return progress && unit ? { unit: progress.units.indexOf(unit) + 1, words: courseWordsWanted(progress).size } : undefined;
-  }, [language, collection.loaded, collection.notes, collection.cards]);
+  }, [progress]);
 
   // A part of a unit check missed in the language, which comes back as the day's drill (`PlanOffer.check`).
   const checks = useUnitChecks();
   const check = useMemo(() => {
-    const progress = language && collection.loaded ? coursesIn(collection.notes, collection.cards).filter((p) => p.language === language) : [];
-    const missed = missedPart(progress, checks);
-    return missed ? { unit: missed.unit + 1, unitId: progress[0].units[missed.unit].unit.id, part: missed.part } : undefined;
-  }, [language, collection.loaded, collection.notes, collection.cards, checks]);
+    const missed = progress && missedPart([progress], checks);
+    return progress && missed ? { unit: missed.unit + 1, unitId: progress.units[missed.unit].unit.id, part: missed.part } : undefined;
+  }, [progress, checks]);
+
+  // The course unit the day's Listen, Read and Speak come from (`PlanOffer.unit`): the one today's plan was made with, so
+  // its items still open it once the next unit is under way, else the one under way (as on its course card).
+  const saved = plan?.state.saved;
+  const savedUnit = saved?.day === day && saved.language === language ? saved.items.map((i) => parseUnitRef(i.ref)).find(Boolean) : undefined;
+  const unitAt = progress ? progress.units.findIndex((u) => u.unit.id === savedUnit) : -1;
+  const unitIndex = unitAt >= 0 ? unitAt : progress?.current;
+  const unit = progress && unitIndex !== undefined ? progress.units[unitIndex] : undefined;
+  const unitLessons = useUnitLessons(api, language, unit);
+  const lesson = unit && unitLessons.lessons ? unitLesson(unit, unitLessons.lessons) : undefined;
+  const unitWords = useMemo(() => unit?.words.filter((w) => w.started) ?? [], [unit]);
 
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded) return null;
+    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded || (unit && !unitLessons.asked)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -164,12 +183,14 @@ export function useTodayPlan() {
       ...(check ? { check } : {}),
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
       ...(course ? { course } : {}),
+      ...(api && unit && unitIndex !== undefined ? {
+        unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
+      } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, check, cram, course]);
+  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out); made again for a new day, language or length.
-  const saved = plan?.state.saved;
   const focusKey = focus && focusTarget ? focus.key : undefined;
   const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id;
   const items = useMemo<PlanItem[] | null>(() => {
@@ -217,9 +238,11 @@ export function useTodayPlan() {
     return {
       ...marked,
       items: marked.items.map((i) => (i.kind === 'cram' && cramDetail ? { ...i, detail: cramDetail }
+        // A unit's audio lesson says where it's got to, as its row on the course card does.
+        : i.kind === 'listen' && unit && parseUnitRef(i.ref) === unit.unit.id ? { ...i, detail: lessonRow(unit, unitLessons.lessons).detail }
         : i)),
     };
-  }, [items, done, cramDetail]);
+  }, [items, done, cramDetail, unit, unitLessons.lessons]);
 
   // The day's outcome for the week's dots.
   const outcome = shown ? outcomeOf(shown.items) : null;
@@ -229,10 +252,39 @@ export function useTodayPlan() {
     updatePlanState((s) => recordDay(s, day, outcome));
   }, [outcome, day]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A unit's text waits on a sync and the server: once this screen is out of sight, the reader doesn't open (useReadWithWords).
+  const readWithWords = useReadWithWords();
+  const here = useRef(false);
+  useFocusEffect(useCallback(() => { here.current = true; return () => { here.current = false; }; }, []));
+
   const openedAt = useRef(0);
   const open = useCallback(async (item: PlanItem): Promise<string | undefined> => {
     if (!language || !deck || Date.now() - openedAt.current < OPEN_GAP_MS) return undefined;
     openedAt.current = Date.now();
+    // An item from a course unit opens the unit's own text, lesson or scene, with its words being studied.
+    const fromUnit = unit && parseUnitRef(item.ref) === unit.unit.id ? unit : undefined;
+    if (fromUnit && item.kind === 'read') {
+      if (!api) return 'Turn on Read & Listen in Settings to read a text.';
+      void readWithWords(language, unitWords.map((w) => w.word), () => here.current, { name: fromUnit.unit.scene });
+      return undefined;
+    }
+    if (fromUnit && item.kind === 'listen') {
+      if (!api) return 'Turn on Read & Listen in Settings to make a lesson.';
+      if (!unitLessons.lessons) {
+        openedAt.current = 0;
+        return "Couldn't reach Read & Listen. Try again.";
+      }
+      if (lesson?.state === 'ready') router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } });
+      // Not made yet, or it failed: ask for it, and the item says when it's ready. Nothing to do while it's being made.
+      else if (lesson?.state !== 'making' && !unitLessons.making) unitLessons.make();
+      return undefined;
+    }
+    if (fromUnit && item.kind === 'speak') {
+      if (!api) return 'Turn on Read & Listen in Settings to practice speaking.';
+      saveToolPrefs({ language });
+      router.push({ pathname: '/tool', params: { ...rehearsalParams(language, fromUnit.unit.scene, unitWords.map((w) => ({ text: w.word, english: w.meaning }))), partner: 'scene' } });
+      return undefined;
+    }
     switch (item.kind) {
       case 'reviews':
       case 'new':
@@ -287,7 +339,7 @@ export function useTodayPlan() {
         router.navigate('/lessons');
         return undefined;
     }
-  }, [language, deck, router, api, reader.setSettings, focusTarget]);
+  }, [language, deck, router, api, reader.setSettings, focusTarget, unit, unitWords, unitLessons, lesson, readWithWords]);
 
   const savePrefs = useCallback((next: PlanPrefs) => savePlanPrefs(next), []);
 

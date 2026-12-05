@@ -1,23 +1,19 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
-import { failureText } from '../core/failure';
-import type { Api, AudioLesson, Language } from '../reader/api';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
-import { loadNarrator } from '../reader/lessonStorage';
-import { POLL_MS } from '../reader/lessons';
 import { rehearsalParams } from '../reader/situations';
-import { checkCourseRow, courseRows, lessonPhrases, lessonRow, unitLesson, unitPlace, wordsToAdd, type CourseRow } from '../tools/courseCard';
-import { unitShare, type CourseProgress, type UnitProgress } from '../tools/courses';
+import { checkCourseRow, courseRows, lessonRow, unitLesson, unitPlace, wordsToAdd, type CourseRow } from '../tools/courseCard';
+import { unitShare, type CourseProgress } from '../tools/courses';
 import { checkRow, levelsPassed } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
-import { loadParticle } from './speakerPref';
 import { space, type, useTheme } from './theme';
 import { markDeckTap } from './useAnswerTiming';
 import { useCourses } from './useCourses';
 import { useOpenOnce } from './useOpenOnce';
+import { useUnitLessons } from './useUnitLessons';
 
 /**
  * Today's card for each language course (src/tools/courses.ts): the unit being learned, how far along it is, and a
@@ -111,44 +107,4 @@ function CourseCard({ course }: { course: CourseProgress }) {
       })}
     </Card>
   );
-}
-
-/**
- * Read & Listen's audio lessons in the course's language, for the unit's lesson row: read as Today comes into view, and
- * again while one is being made. `make` asks for the unit's, on its scene from its words. `lessons` is undefined while
- * they're read and null without Read & Listen.
- */
-function useUnitLessons(api: Api | null, language: Language, unit: UnitProgress | undefined) {
-  const [lessons, setLessons] = useState<AudioLesson[] | undefined>();
-  const [making, setMaking] = useState(false);
-  const asking = useRef(false);
-  const read = useCallback(() => {
-    if (!api) return;
-    api.lessons(language).then((r) => setLessons(r.lessons)).catch(() => undefined);
-  }, [api, language]);
-  useFocusEffect(read);
-  const waiting = !!unit && !!lessons && unitLesson(unit, lessons)?.state === 'making';
-  useEffect(() => {
-    if (!waiting) return;
-    const t = setInterval(read, POLL_MS);
-    return () => clearInterval(t);
-  }, [waiting, read]);
-  const make = async () => {
-    if (!api || !unit || asking.current) return;
-    asking.current = true;
-    setMaking(true);
-    try {
-      const [narrator, particle] = await Promise.all([loadNarrator(), loadParticle()]);
-      const phrases = lessonPhrases(unit);
-      // With none of the unit's words in the deck yet, the lesson picks its own for the scene.
-      await api.makeLesson(language, unit.unit.scene, narrator || undefined, language === 'th' ? particle : undefined, phrases.length ? phrases : undefined);
-      read();
-    } catch (e) {
-      Alert.alert("Couldn't ask for the lesson", failureText(e, { next: 'Try again.' }));
-    } finally {
-      asking.current = false;
-      setMaking(false);
-    }
-  };
-  return { lessons: api ? lessons : null, making, make: () => void make() };
 }
