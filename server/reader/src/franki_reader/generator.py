@@ -947,8 +947,10 @@ def _name_spellings(story: StoryContext) -> str:
         "How the earlier episodes write the characters' names in the lines, with how many "
         "episodes used each spelling: "
         + ", ".join(f"{name} ({n})" for name, n in story.names)
-        + ". Write a returning character's name exactly as most episodes did, every time, and "
-        "never a new spelling of a name already here.\n"
+        + ". Spell a returning character's name (its stem) as most episodes did, and never "
+        "invent a new spelling of a name already here. Its endings still follow the grammar of "
+        "the sentence, so a form with another ending (Bit, Bitem) is the same name, not a new "
+        "spelling.\n"
     )
 
 
