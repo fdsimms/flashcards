@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import {
-  COURSES, courseDeck, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, levelsDone, unitShare, wordsUnit,
+  COURSES, courseDeck, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitShare, wordsUnit,
 } from '../../src/tools/courses';
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import { BUILTIN_PATTERNS } from '../../src/tools/frames';
@@ -126,10 +126,9 @@ describe('progress, read from the cards', () => {
     expect(unitShare(at(18, card('g', 10)))).toBe(1);
   });
 
-  it('says which levels are done', () => {
-    const p = courseProgress('pl', DECK, [], [])!;
-    expect(levelsDone(p)).toEqual([]);
-    expect(levelsDone({ ...p, units: p.units.map((u) => (u.unit.level === 'A1' ? { ...u, done: true } : u)) })).toEqual(['A1']);
+  it('counts the grammar points settled, each once', () => {
+    const notes = [skill('g', 'grammar-pl.czy'), skill('h', 'grammar-pl.past')];
+    expect(pointsSettled(courseProgress('pl', DECK, notes, [card('g', 10), card('h', 'learning')])!)).toEqual({ settled: 1, of: 12 });
   });
 
   it('lists a course for each language with one and notes in the collection', () => {

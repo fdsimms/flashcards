@@ -486,6 +486,63 @@
         }
       }
     },
+    "/api/unit-check": {
+      "post": {
+        "summary": "Unit Check",
+        "description": "The text for a part of a unit's check, or 202 while it's written (ask again).",
+        "operationId": "unit_check_api_unit_check_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Unit Check Api Unit Check Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shelf": {
       "get": {
         "summary": "Shelf",
@@ -9529,6 +9586,60 @@
           "listen_usd"
         ],
         "title": "ChapterPreviewOut"
+      },
+      "CheckIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "scene": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Scene"
+          },
+          "words": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Words"
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "dialogue",
+              "story"
+            ],
+            "title": "Form"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "scene",
+          "words",
+          "form"
+        ],
+        "title": "CheckIn",
+        "description": "A course unit's check text (src/tools/unitCheck.ts): written about `scene` to practice\n`words`, a dialogue for its Listen part or a story for its Read part."
       },
       "ChoiceIn": {
         "properties": {

@@ -156,6 +156,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/unit-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unit Check
+         * @description The text for a part of a unit's check, or 202 while it's written (ask again).
+         */
+        post: operations["unit_check_api_unit_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelf": {
         parameters: {
             query?: never;
@@ -2824,6 +2844,27 @@ export interface components {
             /** Listen Usd */
             listen_usd: number;
         };
+        /**
+         * CheckIn
+         * @description A course unit's check text (src/tools/unitCheck.ts): written about `scene` to practice
+         *     `words`, a dialogue for its Listen part or a story for its Read part.
+         */
+        CheckIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Scene */
+            scene: string;
+            /** Words */
+            words: string[];
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "dialogue" | "story";
+        };
         /** ChoiceIn */
         ChoiceIn: {
             /** Choice */
@@ -4920,6 +4961,41 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["NextIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unit_check_api_unit_check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
             };
         };
         responses: {

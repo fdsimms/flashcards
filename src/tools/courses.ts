@@ -191,10 +191,11 @@ export function unitShare(u: UnitProgress): number {
   return need ? have / need : 1;
 }
 
-/** Levels every unit of which is done ("A1"), in course order. */
-export function levelsDone(progress: CourseProgress): ('A1' | 'A2')[] {
-  const levels = [...new Set(progress.units.map((u) => u.unit.level))];
-  return levels.filter((l) => progress.units.filter((u) => u.unit.level === l).every((u) => u.done));
+/** How many of the course's grammar points have settled in Review, of how many it teaches (Your level). */
+export function pointsSettled(progress: CourseProgress): { settled: number; of: number } {
+  const states = new Map<string, CourseCardState>();
+  for (const u of progress.units) for (const p of u.points) if (!states.has(p.point)) states.set(p.point, p.state);
+  return { settled: [...states.values()].filter((s) => s === 'settled').length, of: states.size };
 }
 
 /**

@@ -1,11 +1,13 @@
 // Starting a language from zero (docs/read-and-listen/architecture.md, From zero): a deck in a language
 // Read & Listen has, started empty, gets a path. How the language sounds (src/tools/soundGuides.ts), the
-// most common words first (suggested words, from word 1), learned a few new a day, audio lessons made from
+// most common words first (suggested words, from word 1; a language with a course, src/tools/courses.ts, takes its
+// first units' words and scenes instead), learned a few new a day, audio lessons made from
 // those words 15 at a time, and texts once about `TEXTS_AT` words are studied. Pure, so it's tested; the
 // phone keeps the state (src/ui/fromZeroStorage.ts) and Today shows it (FromZeroCard.tsx). Nothing here
 // grades a card or writes a note: words reach the deck through Words to add and its approval, as always.
 import type { Card, Note } from './types';
 import type { CommonCount, Language } from '../reader/api';
+import { COURSES } from '../tools/courses';
 
 /** Words asked for at the start, the most common first. */
 export const FIRST_WORDS = 50;
@@ -28,8 +30,11 @@ export const LESSON_SCENES = [
   'At a restaurant',
 ] as const;
 
-/** Lesson `n`'s scene, counting from 1. */
-export const lessonScene = (n: number): string => LESSON_SCENES[(Math.max(1, n) - 1) % LESSON_SCENES.length];
+/** Lesson `n`'s scene, counting from 1: a language with a course takes its units' scenes in order, so the path is the course's first units. */
+export function lessonScene(n: number, language?: Language): string {
+  const scenes = (language && COURSES[language]?.map((u) => u.scene)) || LESSON_SCENES;
+  return scenes[(Math.max(1, n) - 1) % scenes.length];
+}
 
 export interface FromZero {
   language: Language;
@@ -105,6 +110,8 @@ export function pathSteps(z: FromZero, words: readonly DeckWord[], name: string,
   const studied = studiedCount(words);
   const next = nextLessonWords(z, words);
   const lessonNumber = z.lessons + 1;
+  // A language with a course starts with its first units' words (Suggested words offers them first).
+  const course = !!COURSES[z.language];
   return [
     {
       id: 'sounds',
@@ -115,7 +122,7 @@ export function pathSteps(z: FromZero, words: readonly DeckWord[], name: string,
     {
       id: 'words',
       title: `Your first ${FIRST_WORDS} words`,
-      detail: inDeck >= FIRST_WORDS ? 'In your deck, most common first' : inDeck ? `${inDeck} of ${FIRST_WORDS} in your deck` : 'The most common words, checked by you before they\'re added',
+      detail: inDeck >= FIRST_WORDS ? (course ? 'In your deck, in course order' : 'In your deck, most common first') : inDeck ? `${inDeck} of ${FIRST_WORDS} in your deck` : course ? 'The first units\' words, checked by you before they\'re added' : 'The most common words, checked by you before they\'re added',
       state: inDeck >= FIRST_WORDS ? 'done' : 'now',
       progress: inDeck < FIRST_WORDS ? inDeck / FIRST_WORDS : undefined,
     },

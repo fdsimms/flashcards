@@ -786,6 +786,47 @@ def test_next_takes_the_words_to_practice() -> None:
     assert r.json()["stretch"] == ["ข้าวเหนียวมะม่วง"]
 
 
+def unit_check(c: TestClient, words: list[str], form: str = "dialogue") -> Any:
+    """What a unit check does: ask, and while the answer is 202, ask again shortly."""
+    body = {"language": "th", "scene": "At the food stall", "words": words, "form": form}
+    deadline = time.time() + 10
+    while True:
+        r = c.post("/api/unit-check", headers=AUTH, json=body)
+        if r.status_code != 202 or time.time() > deadline:
+            return r
+        time.sleep(0.02)
+
+
+def test_a_unit_check_text_is_written_for_its_words_and_kept_off_the_shelf() -> None:
+    c = client(ScriptedModel(IN_RANGE, IN_RANGE))
+    first = c.post(
+        "/api/unit-check",
+        headers=AUTH,
+        json={
+            "language": "th",
+            "scene": "At the food stall",
+            "words": ["ข้าวเหนียวมะม่วง"],
+            "form": "story",
+        },
+    )
+    assert first.status_code == 202
+    text = unit_check(c, ["ข้าวเหนียวมะม่วง"], "story")
+    assert text.status_code == 200
+    assert text.json()["stretch"] == ["ข้าวเหนียวมะม่วง"]
+    # Asked again before it's read, the same text comes back rather than another being written.
+    assert unit_check(c, ["ข้าวเหนียวมะม่วง"], "story").json()["id"] == text.json()["id"]
+    # Neither the shelf nor the topic list shows it or the topic it's filed under.
+    assert c.get("/api/shelf", headers=AUTH).json()["texts"] == []
+    assert [t["name"] for t in c.get("/api/topics", headers=AUTH).json()] == []
+
+
+def test_a_unit_check_needs_its_words() -> None:
+    body = {"language": "th", "scene": "At the food stall", "words": [], "form": "dialogue"}
+    assert client().post("/api/unit-check", headers=AUTH, json=body).status_code == 422
+    body = {"language": "th", "scene": " ", "words": ["ไป"], "form": "dialogue"}
+    assert client().post("/api/unit-check", headers=AUTH, json=body).status_code == 422
+
+
 class FakeSpeech:
     """Azure, as the voice routes use it."""
 

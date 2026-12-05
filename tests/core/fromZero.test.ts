@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import {
   deckWords,
   endPath,
@@ -48,6 +49,12 @@ describe('lessons and texts', () => {
     expect(lessonScene(LESSON_SCENES.length + 2)).toBe(LESSON_SCENES[1]);
   });
 
+  it("gives a language with a course its units' scenes, in order", () => {
+    expect(lessonScene(1, 'pl')).toBe(POLISH_COURSE[0].scene);
+    expect(lessonScene(3, 'pl')).toBe(POLISH_COURSE[2].scene);
+    expect(lessonScene(1, 'nb')).toBe(LESSON_SCENES[0]);
+  });
+
   it('starts texts once enough words are studied', () => {
     expect(textsReady(words(TEXTS_AT, TEXTS_AT - 1))).toBe(false);
     expect(textsReady(words(TEXTS_AT, TEXTS_AT))).toBe(true);
@@ -70,6 +77,10 @@ describe('the path on Today', () => {
     expect(steps[4].detail).toBe(`Start at ${TEXTS_AT} words you've studied. You've studied 23.`);
     expect(steps[4].progress).toBeCloseTo(23 / TEXTS_AT);
     expect(pathSteps(path(), words(20), 'Norwegian', 10)[1].detail).toBe('20 of 50 in your deck');
+    // A language with a course starts with its first units' words.
+    const polish = path({ language: 'pl', deck: 'Polski' });
+    expect(pathSteps(polish, [], 'Polish', 10)[1].detail).toBe("The first units' words, checked by you before they're added");
+    expect(pathSteps(polish, words(FIRST_WORDS), 'Polish', 10)[1].detail).toBe('In your deck, in course order');
   });
 });
 

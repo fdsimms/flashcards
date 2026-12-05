@@ -32,8 +32,10 @@ from franki_reader.languages import LANGUAGES, Code
 
 log = logging.getLogger(__name__)
 
-QUESTIONS = 2  # kept for a text
-ASKED = 3  # asked for, so one can fail its checks
+# Kept for a text: the check after reading asks two of them (src/reader/check.ts), and a course
+# unit's check asks three (src/tools/unitCheck.ts).
+QUESTIONS = 3
+ASKED = 4  # asked for, so one can fail its checks
 CHOICES = 4  # a question's choices, the right one among them
 MAX_UNKNOWN = 1  # words in a question and its choices that are neither known nor in the text
 MAX_TOKENS = 4000

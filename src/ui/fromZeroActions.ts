@@ -42,7 +42,7 @@ export async function makePathLesson(api: Api, path: FromZero, words: readonly D
   const next = nextLessonWords(path, words);
   if (!next) return null;
   const particle = path.language === 'th' ? await loadParticle() : undefined;
-  const id = await api.makeLesson(path.language, lessonScene(path.lessons + 1), undefined, particle, next.map((w) => ({ text: w.word, english: w.meaning })));
+  const id = await api.makeLesson(path.language, lessonScene(path.lessons + 1, path.language), undefined, particle, next.map((w) => ({ text: w.word, english: w.meaning })));
   await updateFromZero((paths) => updatePath(paths, path.language, (z) => ({ ...z, lessons: z.lessons + 1, taught: [...z.taught, ...next.map((w) => w.word)] })));
   return id;
 }

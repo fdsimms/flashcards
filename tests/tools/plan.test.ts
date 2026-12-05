@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, dayNumberOf, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, parseCheckRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
 
@@ -56,6 +56,15 @@ describe("Today's plan", () => {
     // Kept with the day's plan, so choosing a focus makes the day's plan again.
     const kept = parsePlanState(JSON.stringify({ saved: { day: '2026-11-30', language: 'pl', minutes: 20, focus: 'endings', items: [] } }));
     expect(kept.saved?.focus).toBe('endings');
+  });
+
+  it("gives a unit check's missed part the drill's place, ahead of the week's focus", () => {
+    const missed = { ...OFFER, due: 0, fresh: 0, focus: { label: 'Endings' }, check: { unit: 3, unitId: 'pl-cafe', part: 'say' as const } };
+    expect(planDay(prefs(), missed, 1).at(-1)).toEqual({ kind: 'drill', title: 'Unit 3 check: Speaking', detail: 'The part you missed, taken again', minutes: 3, ref: 'check:pl-cafe:say' });
+    expect(planDay(prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, drill: false } }), missed, 1).at(-1)?.kind).toBe('write');
+    expect(parseCheckRef(checkRef('pl-cafe', 'read'))).toEqual({ unitId: 'pl-cafe', part: 'read' });
+    expect(parseCheckRef(FOCUS_REF)).toBeUndefined();
+    expect(parseCheckRef('check:pl-cafe:sing')).toBeUndefined();
   });
 
   it('picks the chosen language, else the one with the most to do', () => {

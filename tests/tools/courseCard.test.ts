@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { courseRows, unitPlace, wordsToAdd } from '../../src/tools/courseCard';
-import { courseProgress } from '../../src/tools/courses';
+import type { AudioLesson } from '../../src/reader/api';
+import { checkCourseRow, courseRows, lessonPhrases, lessonRow, unitLesson, unitPlace, wordsToAdd } from '../../src/tools/courseCard';
+import { courseProgress, type UnitProgress } from '../../src/tools/courses';
 
 describe("Today's course card", () => {
   const p = courseProgress('pl', 'Polski', [], [])!;
@@ -19,5 +20,31 @@ describe("Today's course card", () => {
   it('says which unit of how many, and nothing once every unit is done', () => {
     expect(unitPlace(p)).toBe('Unit 1 of 24');
     expect(unitPlace({ ...p, current: undefined })).toBeUndefined();
+  });
+
+  it("follows the unit's audio lesson from asking for it to played through", () => {
+    const hello = p.units[0];
+    const lesson = (over: Partial<AudioLesson>) => ({ id: 1, scene: hello.unit.scene, state: 'ready', ...over }) as AudioLesson;
+    expect(lessonRow(hello, null)).toMatchObject({ detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false });
+    expect(lessonRow(hello, undefined).detail).toBe('Looking for it');
+    expect(lessonRow(hello, [lesson({ scene: 'Somewhere else' })]).detail).toBe("Made from this unit's words");
+    expect(lessonRow(hello, [lesson({ state: 'making' })]).detail).toBe('Being made');
+    expect(lessonRow(hello, [lesson({ state: 'failed' })]).detail).toBe("Couldn't be made. Tap to try again.");
+    expect(lessonRow(hello, [lesson({})])).toMatchObject({ detail: 'Ready to listen', done: false });
+    expect(lessonRow(hello, [lesson({ heard: true })])).toMatchObject({ detail: 'Done', done: true });
+    // Newest first, as the server lists them: the newest for the scene is the unit's.
+    expect(unitLesson(hello, [lesson({ id: 2, state: 'making' }), lesson({ id: 1 })])?.id).toBe(2);
+  });
+
+  it("makes the lesson from the unit's words being studied first, at most fifteen", () => {
+    const words = Array.from({ length: 20 }, (_, i) => ({ word: `w${i}`, meaning: `m${i}`, noteIds: i < 18 ? [`n${i}`] : [], started: i >= 10, settled: false }));
+    const phrases = lessonPhrases({ ...p.units[0], words } as UnitProgress);
+    expect(phrases).toHaveLength(15);
+    expect(phrases.slice(0, 8).map((x) => x.text)).toEqual(['w10', 'w11', 'w12', 'w13', 'w14', 'w15', 'w16', 'w17']);
+    expect(phrases[8]).toEqual({ text: 'w0', english: 'm0' });
+  });
+
+  it('shows the check row as the check says it', () => {
+    expect(checkCourseRow({ unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual({ id: 'check', kind: 'check', title: 'Unit check', detail: 'About 5 minutes', done: false, missing: false });
   });
 });

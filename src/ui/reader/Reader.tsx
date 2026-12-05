@@ -1133,7 +1133,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 }
 
 /** The reading size for a text's language. */
-function readStyle(text: ReaderText, font: AppFont, textSize: TextSize) {
+export function readStyle(text: ReaderText, font: AppFont, textSize: TextSize) {
   const language = text.language ?? 'th';
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, textSize);

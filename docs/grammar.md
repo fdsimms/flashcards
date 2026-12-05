@@ -102,6 +102,31 @@ owner, never made up on the fly, and it decides only what comes next:
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
   of doing something) are taught that way. A verb with neither tag fits none of them.
 
+- **Each unit has an audio lesson and a check.** The lesson row asks Read & Listen for a lesson on
+  the unit's scene from its words (up to 15, the ones being studied first) and is done once it's
+  played to its end. The unit check (`src/tools/unitCheck.ts`, `UnitCheck.tsx`) opens once 90% of
+  the unit's words have been answered and its grammar and frame cards are in Review. It has three
+  parts of 3 questions each, and 2 right passes a part:
+  - Listen: a dialogue on the scene, heard and not shown.
+  - Say: English sentences from the unit's frames and points, or the earlier units' for a unit with
+    none, made with its own words where they fit and checked as Sentences checks them.
+  - Read: a story on the scene.
+
+  Listen's and Read's texts come from `POST /api/unit-check`. Each part practices half the unit's
+  words, so the two get different texts. They are written in the background, filed under a hidden
+  topic and kept off the shelf.
+
+  A missed part comes back as the day's drill in Today's plan (`PlanOffer.check`, ahead of the
+  week's focus) until it passes, and a pass is never taken back. Results stay on the phone
+  (`unitCheckStorage.ts`) and never touch a card.
+- **A level is done once every unit of it has passed its check** ("A1 done" on the card and on Your
+  level, labeled as Franki's check rather than an official test). A unit that is done still has its
+  check to take, so a deck that skipped ahead takes the earlier units' checks first: the card's
+  check row is the first unit whose check is open and not passed.
+- **Start from zero is the course's first units** for a language with a course: Suggested words
+  offers the course's words first even on an empty deck, and the path's lessons take the units'
+  scenes in order.
+
 A unit's frames are frames Polish says with no point (want to, need to, can at the café, as the owner
 chose to keep the modals as frames). `tests/tools/courses.test.ts` checks every point a unit teaches
 has a pattern and every frame has one without a point.

@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import type { Card, Note } from '../../src/core/types';
+import type { ReaderText } from '../../src/reader/api';
+import { courseProgress, type CourseProgress, type UnitProgress } from '../../src/tools/courses';
+import { POLISH_COURSE } from '../../src/tools/courses/polish';
+import type { FrameFiller } from '../../src/tools/frames';
+import {
+  checkOpens, checkRow, checkUnit, levelsPassed, missedPart, missedParts, parseUnitChecks, partHelp, partsToTake, partWords,
+  recordPart, saidRight, sayQuestions, textPartQuestions, unitPassed, type UnitCheckRecord,
+} from '../../src/tools/unitCheck';
+import { omniNote } from '../support/fixtures';
+
+const DECK = '👅 Languages::💈 Polski';
+const word = (id: string, entry: string): Note => ({ ...omniNote({ Entry: entry, Meaning: entry, Language: 'Polish', Transliteration: '' }), id, deck: `${DECK}::Tier 1` });
+const card = (noteId: string, at: 'new' | 'learning' | number): Card => ({
+  id: `c-${noteId}`, noteId, kind: 'front', suspended: false, retired: false,
+  sched: { state: at === 'new' ? 0 : at === 'learning' ? 1 : 2, scheduledDays: typeof at === 'number' ? at : 0 },
+} as unknown as Card);
+
+const empty = courseProgress('pl', DECK, [], [])!;
+/** The course with its units changed as `change` says. */
+const withUnits = (change: (u: UnitProgress, i: number) => Partial<UnitProgress>, current?: number): CourseProgress =>
+  ({ ...empty, units: empty.units.map((u, i) => ({ ...u, ...change(u, i) })), current });
+const passAll = (records: UnitCheckRecord[], unit: string): UnitCheckRecord[] =>
+  (['listen', 'say', 'read'] as const).reduce((r, part) => recordPart(r, 'pl', unit, part, 3, 3, 1), records);
+
+describe('a unit check', () => {
+  it('passes a part at two of three, and keeps a pass when the part is taken again', () => {
+    let r = recordPart([], 'pl', 'pl-cafe', 'listen', 3, 3, 10);
+    r = recordPart(r, 'pl', 'pl-cafe', 'say', 1, 3, 10);
+    r = recordPart(r, 'pl', 'pl-cafe', 'read', 2, 3, 10);
+    expect(missedParts(r[0])).toEqual(['say']);
+    expect(unitPassed(r[0])).toBe(false);
+    expect(partsToTake(r[0])).toEqual(['say']);
+    r = recordPart(r, 'pl', 'pl-cafe', 'say', 2, 3, 20);
+    expect(unitPassed(r[0])).toBe(true);
+    r = recordPart(r, 'pl', 'pl-cafe', 'say', 0, 3, 30);
+    expect(unitPassed(r[0])).toBe(true);
+    expect(r).toHaveLength(1);
+    expect(partsToTake(undefined)).toEqual(['listen', 'say', 'read']);
+  });
+
+  it('opens once nine in ten of the words have been answered and the grammar cards are in Review', () => {
+    const hello = empty.units[0];
+    const words = hello.words.length;
+    const answered = Math.ceil(words * 0.9);
+    expect(checkOpens({ ...hello, started: answered - 1, points: [{ point: 'pl.czy', state: 'learning' }] })).toBe(false);
+    expect(checkOpens({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'new' }] })).toBe(false);
+    expect(checkOpens({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'learning' }] })).toBe(true);
+    // A point with no card doesn't hold it back, as it doesn't hold back the unit.
+    expect(checkOpens({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'none' }] })).toBe(true);
+    expect(checkOpens({ ...hello, done: true })).toBe(true);
+  });
+
+  it("is the card's row for the first unit not passed, earlier ones first for a deck that skipped ahead", () => {
+    const p = withUnits((u, i) => ({ done: i < 3 }), 3);
+    expect(checkUnit(p, [])).toBe(0);
+    expect(checkRow(p, [])).toMatchObject({ unit: 0, title: 'Unit 1 check', detail: 'Hello', open: true, done: false });
+    const passed = [0, 1, 2].reduce((r, i) => passAll(r, POLISH_COURSE[i].id), [] as UnitCheckRecord[]);
+    expect(checkRow(p, passed)).toMatchObject({ unit: 3, title: 'Unit check', detail: "Opens once this unit's words and grammar are in Review", open: false });
+    const missed = recordPart(passed, 'pl', POLISH_COURSE[3].id, 'say', 1, 3, 5);
+    const open = withUnits((u, i) => ({ done: i <= 3 }), 3);
+    expect(checkRow(open, missed)).toMatchObject({ unit: 3, detail: 'Speaking to take again', open: true });
+    expect(checkRow(open, passed)).toMatchObject({ unit: 3, detail: 'About 5 minutes' });
+    expect(checkRow(open, passAll(passed, POLISH_COURSE[3].id))).toMatchObject({ unit: 3, detail: 'Passed', done: true });
+  });
+
+  it('says a level is done once every unit of it has passed', () => {
+    const a1 = POLISH_COURSE.filter((u) => u.level === 'A1').reduce((r, u) => passAll(r, u.id), [] as UnitCheckRecord[]);
+    expect(levelsPassed(empty, [])).toEqual([]);
+    expect(levelsPassed(empty, a1)).toEqual(['A1']);
+    expect(levelsPassed(empty, a1.slice(1))).toEqual([]);
+  });
+
+  it('brings back the part missed last', () => {
+    let r = recordPart([], 'pl', 'pl-hello', 'read', 0, 3, 10);
+    r = recordPart(r, 'pl', 'pl-family', 'say', 1, 3, 20);
+    expect(missedPart([empty], r)).toEqual({ language: 'pl', unit: 1, part: 'say', at: 20 });
+    r = recordPart(r, 'pl', 'pl-family', 'say', 3, 3, 30);
+    expect(missedPart([empty], r)).toEqual({ language: 'pl', unit: 0, part: 'read', at: 10 });
+    expect(missedPart([empty], recordPart(r, 'pl', 'pl-hello', 'read', 2, 3, 40))).toBeUndefined();
+    expect(partHelp('say', empty.units[2])).toBe('A Situations scene: Ordering coffee and cake at a café. Then this part again.');
+  });
+
+  it('reads back what it saved, and nothing from a broken value', () => {
+    const r = recordPart([], 'pl', 'pl-hello', 'listen', 2, 3, 10);
+    expect(parseUnitChecks(JSON.stringify(r))).toEqual(r);
+    expect(parseUnitChecks('nope')).toEqual([]);
+    expect(parseUnitChecks('[{"unit": 3}]')).toEqual([]);
+    expect(parseUnitChecks(null)).toEqual([]);
+  });
+});
+
+describe('the Say part', () => {
+  const verb = (id: string, text: string, meaning: string): FrameFiller => ({ id, text, meaning, categories: ['action'] });
+  const unitVerbs = [verb('a', 'pić', 'to drink'), verb('b', 'jeść', 'to eat'), verb('c', 'płacić', 'to pay')];
+  const sequence = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
+
+  it("asks three different sentences from the unit's frames, with its own words", () => {
+    const qs = sayQuestions('pl', empty, 2, unitVerbs, [], 'khrap', sequence([0, 0.4, 0.8, 0.2]));
+    expect(qs).toHaveLength(3);
+    expect(new Set(qs.map((q) => q.key)).size).toBe(3);
+    for (const q of qs) {
+      expect(['Chcę', 'Muszę', 'Mogę'].some((v) => q.text.startsWith(v)), q.text).toBe(true);
+      expect(/^I (want|need) to |^I can /.test(q.english), q.english).toBe(true);
+    }
+  });
+
+  it('asks from the units before it when the unit teaches no frame or point of its own', () => {
+    const work = POLISH_COURSE.findIndex((u) => u.id === 'pl-work');
+    expect(POLISH_COURSE[work].points).toEqual([]);
+    expect(POLISH_COURSE[work].frames ?? []).toEqual([]);
+    const qs = sayQuestions('pl', empty, work, [], unitVerbs, 'khrap', sequence([0.1, 0.5, 0.9]));
+    expect(qs.length).toBe(3);
+  });
+
+  it('asks fewer when there are no words to make them with', () => {
+    expect(sayQuestions('pl', empty, 2, [], [], 'khrap')).toEqual([]);
+  });
+
+  it('counts a sentence said with the same words as right, whatever its case and punctuation', () => {
+    const q = { key: 'k', english: 'I want to drink.', text: 'Chcę pić' };
+    expect(saidRight(q, 'chcę pić.')).toBe(true);
+    expect(saidRight(q, 'Chcę jeść')).toBe(false);
+    expect(saidRight(q, '  ')).toBe(false);
+  });
+});
+
+describe('the Listen and Read parts', () => {
+  it('splits the words being studied between the two texts', () => {
+    const notes = [word('a', 'cześć'), word('b', 'tak'), word('c', 'nie'), word('d', 'dzień dobry')];
+    const p = courseProgress('pl', DECK, notes, [card('a', 'learning'), card('b', 10), card('c', 'learning'), card('d', 'new')])!;
+    const listen = partWords(p.units[0], 'listen');
+    const read = partWords(p.units[0], 'read');
+    expect([...listen, ...read].sort()).toEqual(['cześć', 'nie', 'tak']);
+    expect(listen.filter((w) => read.includes(w))).toEqual([]);
+  });
+
+  it("asks the text's own questions about what happens, then lines to recognize by ear", () => {
+    const line = (english: string, audio = true) => ({ speaker: 'A', english, audio, words: ['Ala', 'ma', 'kota', 'dziś'].map((text) => ({ text, status: 'known' })) });
+    const text = {
+      lines: [line('One.'), line('Two.'), line('Three.'), line('Four.'), line('Five.')],
+      questions: [{ line: 1, question: 'Co?', english: 'What?', choices: ['a', 'b', 'c', 'd'].map((t) => ({ text: t, english: t })), answer: 0 }],
+    } as unknown as ReaderText;
+    const qs = textPartQuestions(text, () => 0.3);
+    expect(qs.map((q) => q.kind)).toEqual(['text', 'listen', 'listen']);
+    expect(qs.filter((q) => q.kind === 'listen').every((q) => q.line !== 1)).toBe(true);
+  });
+});
