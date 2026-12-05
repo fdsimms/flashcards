@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -25,7 +25,7 @@ function reviewsDueToday(notes: Note[]): Card[] {
 }
 function inputFor(deck: string, goal: number, notes: Note[], cards: Card[], settings: Map<string, DeckSettings>): GoalInput {
   return {
-    deck, goal, unit: 'cards', notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H },
+    deck, goal, unit: 'cards', fit: 'ceiling', notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H },
     studied: new Map(), settings, now: NOW, answers: [],
   };
 }
@@ -286,6 +286,55 @@ describe('a goal’s unit in the settings', () => {
   });
 
   it('is cleared with the goal when it is turned off', () => {
-    expect(goalTurnedOff({ dailyGoal: 20, goalUnit: 'minutes', newPerDay: 4 }, 'own')).toEqual({ settings: { newPerDay: 4, dailyGoal: undefined, goalUnit: undefined, goalTuned: undefined } });
+    expect(goalTurnedOff({ dailyGoal: 20, goalUnit: 'minutes', newPerDay: 4 }, 'own')).toEqual({ settings: { newPerDay: 4, dailyGoal: undefined, goalUnit: undefined, goalFit: undefined, goalTuned: undefined } });
+  });
+});
+
+describe('a goal held to the average', () => {
+  const settings = new Map([['Polski', { newPerDay: 10, reviewsPerDay: 9999 }]]);
+  const mean = (loads: number[]) => loads.reduce((n, v) => n + v, 0) / loads.length;
+
+  it('is a ceiling unless the settings say average', () => {
+    expect(goalFitOf(undefined)).toBe('ceiling');
+    expect(goalFitOf({ dailyGoal: 40 })).toBe('ceiling');
+    expect(goalFitOf({ dailyGoal: 40, goalFit: 'average' })).toBe('average');
+  });
+
+  it('finds the most new cards that keep the average at the goal, which is more than keeping every day under it', () => {
+    const notes = notesIn('Polski', 400);
+    const input = inputFor('Polski', 20, notes, newCardsOf(notes), settings);
+    const every = tune(input);
+    const avg = tune({ ...input, fit: 'average' });
+    expect(avg.fit).toBe('average');
+    expect(every.fit).toBeUndefined();
+    expect(avg.value).toBeGreaterThan(every.value);
+    expect(mean(avg.loads)).toBeLessThanOrEqual(20);
+    // One more a day takes the average over, so the value is the most that fits.
+    expect(mean(loadsAtNewLimit(input, avg.value + 1))).toBeGreaterThan(20);
+    // The price of the room: the busiest day is over the goal.
+    expect(peak(avg.loads)).toBeGreaterThan(20);
+    expect(avg.loads).toEqual(loadsAtNewLimit(input, avg.value));
+  });
+
+  it('turns new cards off only when the average of the reviews alone is over the goal', () => {
+    const notes = notesIn('Polski', 60);
+    const fresh = notesIn('Polski', 50);
+    const input = inputFor('Polski', 20, [...notes, ...fresh], [...reviewsDueToday(notes), ...newCardsOf(fresh)], settings);
+    // Sixty reviews due today and a quiet month after: over on the first day, but not on average.
+    expect(tune(input)).toMatchObject({ value: 0, over: true });
+    const avg = tune({ ...input, fit: 'average' });
+    expect(avg.over).toBe(false);
+    expect(mean(avg.loads)).toBeLessThanOrEqual(20);
+  });
+
+  it('retunes at once when the fit changes', () => {
+    const result: GoalResult = { day: '2026-11-11', goal: 20, value: 6, newToday: 6, loads: [15], over: false };
+    expect(tunedToday({ dailyGoal: 20, goalTuned: result }, NOW, H)).toBe(true);
+    expect(tunedToday({ dailyGoal: 20, goalFit: 'average', goalTuned: result }, NOW, H)).toBe(false);
+    expect(tunedToday({ dailyGoal: 20, goalFit: 'average', goalTuned: { ...result, fit: 'average' } }, NOW, H)).toBe(true);
+  });
+
+  it('is cleared with the goal when it is turned off', () => {
+    expect(goalTurnedOff({ dailyGoal: 20, goalFit: 'average', newPerDay: 4 }, 'own').settings.goalFit).toBeUndefined();
   });
 });

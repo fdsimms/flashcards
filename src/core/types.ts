@@ -367,6 +367,12 @@ export interface DeckSettings {
    */
   goalUnit?: 'minutes';
   /**
+   * What `dailyGoal` holds to: absent keeps every one of the next 30 days at or under it, `'average'` keeps
+   * their average at or under it, so some days run over. Kept in the collection in its own config value, so an
+   * older app that doesn't know it keeps the deck to the stricter goal (src/anki/dailyGoals.ts).
+   */
+  goalFit?: 'average';
+  /**
    * The deck is in the daily time budget (`src/core/timeBudget.ts`) at this weight (1, 2 or 4: Less, Normal,
    * More): Franki sets its daily new card limit each study day from what the budget leaves after every
    * deck's reviews. Never set with `dailyGoal` or `gateCap`. Kept in the collection with the budget's total

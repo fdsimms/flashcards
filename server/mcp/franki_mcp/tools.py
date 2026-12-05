@@ -75,6 +75,8 @@ MAX_GATE_CAP = 5000  # MAX_GATE_CAP in src/core/progress.ts
 # Each study day Franki sets a goal deck's own new cards per day to keep to it. A deck has a goal or a gate, never both.
 DAILY_GOALS_KEY = "frankiDailyGoals"
 DAILY_GOAL_MINUTES_KEY = "frankiDailyGoalMinutes"
+# The goal decks that keep the average of the next 30 days at the goal instead of every day (deck id to 1).
+DAILY_GOAL_AVERAGE_KEY = "frankiDailyGoalAverage"
 MAX_DAILY_GOAL = 9999  # MAX_DAILY_GOAL in src/core/dailyGoal.ts
 MAX_DAILY_MINUTES = 1440  # MAX_DAILY_MINUTES in src/core/dailyGoal.ts
 # Franki's daily time budget (src/anki/timeBudget.ts): `{"minutes": 45, "decks": {deck id: weight}}`, one total across
@@ -1122,14 +1124,17 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                                               if isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= MAX_BUDGET_WEIGHT}}
 
     def _daily_goals(col: Collection) -> dict[str, dict[str, Any]]:
-        """Each deck's daily goal by deck id, as Franki reads them: `goal` and its `unit` ("cards" or "minutes").
+        """Each deck's daily goal by deck id, as Franki reads them: `goal`, its `unit` ("cards" or "minutes") and its
+        `fit` ("every_day": no day of the next 30 over the goal, or "average": their average at the goal).
         A deck in the daily time budget is one too, with the budget's total as its goal in minutes, `shared_budget`
         and its `weight`. A value that isn't a goal is left out, and a deck in two kinds (two devices changing it
         at once) reads as in the budget, then minutes, as Franki does."""
         def valid(raw: Any, top: int) -> dict[str, int]:
             return {i: g for i, g in (raw or {}).items() if isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= top}
-        out = {i: {"goal": g, "unit": "cards"} for i, g in valid(col.get_config(DAILY_GOALS_KEY, {}), MAX_DAILY_GOAL).items()}
-        out.update({i: {"goal": g, "unit": "minutes"} for i, g in valid(col.get_config(DAILY_GOAL_MINUTES_KEY, {}), MAX_DAILY_MINUTES).items()})
+        average = {i for i, v in (col.get_config(DAILY_GOAL_AVERAGE_KEY, {}) or {}).items() if v == 1 and not isinstance(v, bool)}
+        fit = lambda i: "average" if i in average else "every_day"  # noqa: E731
+        out = {i: {"goal": g, "unit": "cards", "fit": fit(i)} for i, g in valid(col.get_config(DAILY_GOALS_KEY, {}), MAX_DAILY_GOAL).items()}
+        out.update({i: {"goal": g, "unit": "minutes", "fit": fit(i)} for i, g in valid(col.get_config(DAILY_GOAL_MINUTES_KEY, {}), MAX_DAILY_MINUTES).items()})
         if (budget := _time_budget(col)):
             out.update({i: {"goal": budget["minutes"], "unit": "minutes", "shared_budget": True, "weight": w} for i, w in budget["decks"].items()})
         return out
@@ -1459,7 +1464,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         `daily_goals` lists the decks kept to a daily goal, set on Franki's Deck options and counted in
         `unit`: "cards" a day (reviews and new together) or "minutes" of study a day, priced by how long the
         deck's own answers take. Each study day Franki sets such a deck's own new cards per day to
-        the most that keeps the next 30 days at or under the goal. A deck has a goal or a gate, never both.
+        the most that keeps the next 30 days at or under the goal: with `fit` "every_day" no one of those days
+        goes over it, with "average" their average stays at it and some days run longer. A deck has a goal or a
+        gate, never both.
         `time_budget` is the daily time budget, if it is on: one total of minutes a day across several decks (also
         listed in `daily_goals` with `shared_budget`), where each deck's reviews come first and what is left goes
         to new cards by weight (1 Less, 2 Normal, 4 More, a share of the new card time).

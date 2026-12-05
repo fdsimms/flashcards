@@ -4,7 +4,7 @@ import { deckAndParents, studiedDelta, studiedOn, withStudied, type DeckStatsRow
 import type { AnkiDeckStudied } from '../core/queue';
 import { queryCollectionRows, type CollectionRows } from '../anki/collection';
 import type { GoalUnit } from '../core/dailyGoal';
-import { dailyGoalMinutesByName, dailyGoalsByName, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalReplaced } from '../anki/dailyGoals';
+import { dailyGoalAverageDecks, dailyGoalMinutesByName, dailyGoalsByName, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalAverage, setAnkiGoalReplaced } from '../anki/dailyGoals';
 import { gatesByName, setAnkiProgressGate } from '../anki/progressGates';
 import { changeAnkiTimeBudget, timeBudgetByName } from '../anki/timeBudget';
 import type { TimeBudget } from '../core/timeBudget';
@@ -127,6 +127,10 @@ export interface AnkiLink {
   ankiDailyGoalMinutes(): Promise<Map<string, number>>;
   /** Sets or, with none, removes a deck's daily goal in the collection, in the value for its unit, which a sync carries. False when Anki has no such deck. Waits for the lock. */
   setAnkiDailyGoal(deck: string, goal: number | undefined, unit: GoalUnit, now?: Date): Promise<boolean>;
+  /** The decks whose goal holds to the average of the days, kept in the collection (`src/anki/dailyGoals.ts`). Read without the lock. */
+  ankiDailyGoalAverage(): Promise<Set<string>>;
+  /** Marks or, with false, unmarks a deck's goal as holding to the average, which a sync carries. False when Anki has no such deck. Waits for the lock. */
+  setAnkiGoalAverage(deck: string, average: boolean, now?: Date): Promise<boolean>;
   /** The daily time budget kept in the collection (`src/anki/timeBudget.ts`), by deck name; undefined without one. Read without the lock. */
   ankiTimeBudget(): Promise<TimeBudget | undefined>;
   /** Turns the budget on at a total (keeping the decks it has) or, with undefined, off; which a sync carries. Waits for the lock. */
@@ -503,6 +507,16 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
     },
 
     setAnkiDailyGoal: (deck, goal, unit, now = new Date()) => lockAnki(() => link.withSyncConnection((c) => setAnkiDailyGoal(c, deck, goal, unit, now))),
+
+    async ankiDailyGoalAverage() {
+      await attach();
+      if (!attached) return new Set();
+      const decks = (await db.getAllAsync<{ id: number; name: string }>(SQL.decks)).map((r) => ({ id: Number(r.id), name: r.name.split('\x1f').join('::') }));
+      const row = await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.dailyGoalAverage);
+      return dailyGoalAverageDecks(decks, row?.val);
+    },
+
+    setAnkiGoalAverage: (deck, average, now = new Date()) => lockAnki(() => link.withSyncConnection((c) => setAnkiGoalAverage(c, deck, average, now))),
 
     async ankiTimeBudget() {
       await attach();

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { keptSql } from '../../src/anki/attachedSql';
-import { DAILY_GOAL_MINUTES_KEY, DAILY_GOALS_KEY, dailyGoalMinutesByName, dailyGoalsByName, GOAL_REPLACED_KEY, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalReplaced, withCollectionGoals } from '../../src/anki/dailyGoals';
+import { DAILY_GOAL_AVERAGE_KEY, DAILY_GOAL_MINUTES_KEY, DAILY_GOALS_KEY, dailyGoalAverageDecks, dailyGoalMinutesByName, dailyGoalsByName, GOAL_REPLACED_KEY, goalReplacedByName, setAnkiDailyGoal, setAnkiGoalAverage, setAnkiGoalReplaced, withCollectionGoals } from '../../src/anki/dailyGoals';
 import { gatesByName, PROGRESS_GATES_KEY, setAnkiProgressGate } from '../../src/anki/progressGates';
 import { MAX_DAILY_GOAL, MAX_DAILY_MINUTES } from '../../src/core/dailyGoal';
 import { nodeSyncDb } from '../support/syncDb';
@@ -33,7 +33,7 @@ describe("a deck's goal in the settings", () => {
 
   it('takes a deck Anki has from the collection, and a deck Anki doesn\'t have keeps the phone\'s', () => {
     const local = new Map([['Polski', { gateCap: 10 }], ['Mine', { dailyGoal: 30 }]]);
-    const settings = withCollectionGoals(local, new Map([['Polski', 80], ['Deutsch', 40]]), new Map(), new Map(), anki);
+    const settings = withCollectionGoals(local, new Map([['Polski', 80], ['Deutsch', 40]]), new Map(), new Set<string>(), new Map(), anki);
     expect(settings.get('Polski')).toEqual({ gateCap: 10, dailyGoal: 80 });
     expect(settings.get('Deutsch')).toEqual({ dailyGoal: 40 });
     expect(settings.get('Mine')).toEqual({ dailyGoal: 30 });
@@ -41,18 +41,18 @@ describe("a deck's goal in the settings", () => {
   });
 
   it('has no goal for a deck Anki has with none in the collection, whatever the phone kept', () => {
-    expect(withCollectionGoals(new Map([['Polski', { dailyGoal: 50 }]]), new Map(), new Map(), new Map(), anki).get('Polski')?.dailyGoal).toBeUndefined();
+    expect(withCollectionGoals(new Map([['Polski', { dailyGoal: 50 }]]), new Map(), new Map(), new Set<string>(), new Map(), anki).get('Polski')?.dailyGoal).toBeUndefined();
   });
 
   it("takes what a deck Anki has replaced from the collection, so any device puts it back; a deck Anki doesn't have keeps the phone's", () => {
     const local = new Map([['Polski', { dailyGoal: 80, goalReplaced: 12 }], ['Deutsch', { dailyGoal: 40, goalReplaced: 3 }], ['Mine', { dailyGoal: 30, goalReplaced: 5 }]]);
-    const settings = withCollectionGoals(local, new Map([['Polski', 80], ['Deutsch', 40]]), new Map(), new Map([['Polski', null]]), anki);
+    const settings = withCollectionGoals(local, new Map([['Polski', 80], ['Deutsch', 40]]), new Map(), new Set<string>(), new Map([['Polski', null]]), anki);
     expect(settings.get('Polski')?.goalReplaced).toBeNull();
     expect(settings.get('Mine')?.goalReplaced).toBe(5);
     // Kept on the phone before it was kept in the collection: it stays while the goal does, for the next save to move.
     expect(settings.get('Deutsch')?.goalReplaced).toBe(3);
     // The goal turned off on another device: that one put the value back, so this phone's copy goes.
-    expect(withCollectionGoals(local, new Map(), new Map(), new Map(), anki).get('Deutsch')?.goalReplaced).toBeUndefined();
+    expect(withCollectionGoals(local, new Map(), new Map(), new Set<string>(), new Map(), anki).get('Deutsch')?.goalReplaced).toBeUndefined();
   });
 });
 
@@ -60,13 +60,13 @@ describe('a goal in minutes in the settings', () => {
   const anki = new Set(['Polski', 'Deutsch']);
 
   it('reads a minutes goal as its own kind, so a deck is kept to cards or to minutes and never reads 20 minutes as 20 cards', () => {
-    const settings = withCollectionGoals(new Map([['Deutsch', { dailyGoal: 40 }]]), new Map([['Deutsch', 40]]), new Map([['Polski', 20]]), new Map(), anki);
+    const settings = withCollectionGoals(new Map([['Deutsch', { dailyGoal: 40 }]]), new Map([['Deutsch', 40]]), new Map([['Polski', 20]]), new Set<string>(), new Map(), anki);
     expect(settings.get('Polski')).toMatchObject({ dailyGoal: 20, goalUnit: 'minutes' });
     expect(settings.get('Deutsch')?.goalUnit).toBeUndefined();
     // Both on one deck (two devices changing the unit at once) reads as minutes.
-    expect(withCollectionGoals(new Map(), new Map([['Polski', 80]]), new Map([['Polski', 20]]), new Map(), anki).get('Polski')).toMatchObject({ dailyGoal: 20, goalUnit: 'minutes' });
+    expect(withCollectionGoals(new Map(), new Map([['Polski', 80]]), new Map([['Polski', 20]]), new Set<string>(), new Map(), anki).get('Polski')).toMatchObject({ dailyGoal: 20, goalUnit: 'minutes' });
     // Turned off on another device: neither value is there, so the phone's goal and its unit go.
-    const off = withCollectionGoals(new Map([['Polski', { dailyGoal: 20, goalUnit: 'minutes' as const }]]), new Map(), new Map(), new Map(), anki).get('Polski');
+    const off = withCollectionGoals(new Map([['Polski', { dailyGoal: 20, goalUnit: 'minutes' as const }]]), new Map(), new Map(), new Set<string>(), new Map(), anki).get('Polski');
     expect(off?.dailyGoal).toBeUndefined();
     expect(off?.goalUnit).toBeUndefined();
   });
@@ -133,6 +133,36 @@ describe('a goal in the kept collection', () => {
     const db = await kept();
     expect(await setAnkiDailyGoal(db, 'Nope', 5, 'cards', NOW)).toBe(false);
     for (const bad of [0, 1.5, MAX_DAILY_GOAL + 1]) await expect(setAnkiDailyGoal(db, '🧠 Trivia', bad, 'cards', NOW)).rejects.toThrow(RangeError);
+    db.close();
+  });
+});
+
+describe('a goal held to the average in the settings', () => {
+  const anki = new Set(['Polski', 'Deutsch']);
+
+  it('reads the mark from the collection for a deck that has a goal, and from nowhere else', () => {
+    const local = new Map([['Polski', { dailyGoal: 20, goalFit: 'average' as const }], ['Mine', { dailyGoal: 20, goalFit: 'average' as const }]]);
+    const settings = withCollectionGoals(local, new Map([['Polski', 80], ['Deutsch', 40]]), new Map(), new Set(['Deutsch']), new Map(), anki);
+    expect(settings.get('Deutsch')?.goalFit).toBe('average');
+    // Unmarked on another device, so this phone's copy goes; a deck Anki doesn't have keeps the phone's.
+    expect(settings.get('Polski')?.goalFit).toBeUndefined();
+    expect(settings.get('Mine')?.goalFit).toBe('average');
+    // A mark with no goal behind it (the goal was turned off elsewhere) is not an average goal.
+    expect(withCollectionGoals(new Map(), new Map(), new Map(), new Set(['Polski']), new Map(), anki).get('Polski')?.goalFit).toBeUndefined();
+  });
+
+  it('keeps the mark in a value of its own that an older reader never takes for a goal, and reads only a 1', async () => {
+    const db = await kept();
+    const marked = async () => dailyGoalAverageDecks(DECKS, (await db.first<{ val: Uint8Array }>(keptSql('main').dailyGoalAverage))?.val);
+    expect(await setAnkiGoalAverage(db, '👅 Languages', true, NOW)).toBe(true);
+    expect(await marked()).toEqual(new Set(['👅 Languages']));
+    expect((await db.first<{ usn: number }>('SELECT usn FROM config WHERE KEY = ?', DAILY_GOAL_AVERAGE_KEY))!.usn).toBe(-1);
+    // Neither goal value is touched by it.
+    expect(dailyGoalsByName(DECKS, (await db.first<{ val: Uint8Array }>(keptSql('main').dailyGoals))?.val)).toEqual(new Map());
+    await setAnkiGoalAverage(db, '👅 Languages', false, NOW);
+    expect(await marked()).toEqual(new Set());
+    expect(await setAnkiGoalAverage(db, 'Nope', true, NOW)).toBe(false);
+    expect(dailyGoalAverageDecks(DECKS, `{"${LANGUAGES}": 2, "${TRIVIA}": 0}`)).toEqual(new Set());
     db.close();
   });
 });

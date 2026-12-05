@@ -1,7 +1,7 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { GOAL_DAYS, goalUnitOf, parseDailyGoal, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit } from '../core/dailyGoal';
+import { GOAL_DAYS, goalFitOf, goalUnitOf, parseDailyGoal, type GoalFit, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit } from '../core/dailyGoal';
 import { failureText } from '../core/failure';
 import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
@@ -42,6 +42,7 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
   const c = useTheme();
   const on = hasGoal(settings);
   const unit = goalUnitOf(settings);
+  const fit = goalFitOf(settings);
   const mode: Mode = inBudget(settings) ? 'shared' : unit;
   const [text, setText] = useState(String(settings.dailyGoal ?? DEFAULT_GOAL[unit]));
   const [error, setError] = useState<string>();
@@ -93,6 +94,12 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
     else work(patch);
   };
 
+  // Which way the goal holds is worked out again at once, like a new number: the old tuning was for the other.
+  const changeFit = (next: GoalFit) => {
+    if (next === fit) return;
+    work({ goalFit: next === 'average' ? 'average' : undefined });
+  };
+
   const commit = () => {
     if (!on) return;
     const parsed = parseDailyGoal(text, unit);
@@ -107,7 +114,7 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
 
   const tuned = mode === 'shared'
     ? (settings.goalTuned?.budget !== undefined ? settings.goalTuned : undefined)
-    : settings.goalTuned && settings.goalTuned.goal === settings.dailyGoal && (settings.goalTuned.unit ?? 'cards') === unit ? settings.goalTuned : undefined;
+    : settings.goalTuned && settings.goalTuned.goal === settings.dailyGoal && (settings.goalTuned.unit ?? 'cards') === unit && (settings.goalTuned.fit ?? 'ceiling') === fit ? settings.goalTuned : undefined;
   return (
     <Section footer={on && tuned && !busy ? <Help>{summary(tuned, target)}</Help> : undefined}>
       <Group>
@@ -142,6 +149,16 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
                 error={!!shownError}
               />
               {shownError ? <Text style={{ ...type.subhead, color: c.danger }}>{shownError}</Text> : null}
+              <Segments<GoalFit>
+                options={[{ value: 'ceiling', label: 'Every day' }, { value: 'average', label: 'On average' }]}
+                value={fit}
+                onChange={changeFit}
+              />
+              <Text style={{ ...type.footnote, color: c.textSecondary }}>
+                {fit === 'average'
+                  ? `Franki shows the most new cards that keep the average of the next ${GOAL_DAYS} days at the goal. Some days will take longer than the goal.`
+                  : `Franki shows the most new cards that keep every one of the next ${GOAL_DAYS} days at or under the goal. One busy day can hold new cards back.`}
+              </Text>
               {busy ? <WorkingLine text="Working out today's value" />
                 : problem ? <ErrorNote message={problem} />
                 : tuned ? <Outcome result={tuned} /> : null}
@@ -158,7 +175,8 @@ export function Outcome({ result }: { result: GoalResult }) {
   const c = useTheme();
   const minutes = result.unit === 'minutes';
   const average = Math.round(result.loads.reduce((n, v) => n + v, 0) / Math.max(1, result.loads.length));
-  const worst = Math.round(Math.max(...result.loads));
+  const averaged = result.fit === 'average';
+  const worst = Math.round(averaged ? result.loads.reduce((n, v) => n + v, 0) / Math.max(1, result.loads.length) : Math.max(...result.loads));
   // A minutes goal also says how many cards that is, since minutes alone don't say how big a session is.
   const cardsAverage = minutes && result.cardLoads?.length ? Math.round(result.cardLoads.reduce((n, v) => n + v, 0) / result.cardLoads.length) : undefined;
   return (
@@ -171,8 +189,8 @@ export function Outcome({ result }: { result: GoalResult }) {
       {result.over ? (
         <Text style={{ ...type.subhead, color: c.warningInk, backgroundColor: c.warningFill, borderRadius: radius.m, padding: space.m, overflow: 'hidden' }}>
           {minutes
-            ? `Even with no new cards, up to ${plural(worst, 'minute', 'minutes')} a day of reviews ${worst === 1 ? 'is' : 'are'} expected over the next ${GOAL_DAYS} days. New cards stay off until that falls to ${result.goal.toLocaleString()}.`
-            : `Even with no new cards, up to ${plural(worst, 'review', 'reviews')} a day ${worst === 1 ? 'is' : 'are'} expected over the next ${GOAL_DAYS} days. New cards stay off until that falls to ${result.goal.toLocaleString()}.`}
+            ? `Even with no new cards, ${averaged ? 'about' : 'up to'} ${plural(worst, 'minute', 'minutes')} a day of reviews ${worst === 1 ? 'is' : 'are'} expected ${averaged ? 'on average ' : ''}over the next ${GOAL_DAYS} days. New cards stay off until that falls to ${result.goal.toLocaleString()}.`
+            : `Even with no new cards, ${averaged ? 'about' : 'up to'} ${plural(worst, 'review', 'reviews')} a day ${worst === 1 ? 'is' : 'are'} expected ${averaged ? 'on average ' : ''}over the next ${GOAL_DAYS} days. New cards stay off until that falls to ${result.goal.toLocaleString()}.`}
         </Text>
       ) : null}
       <Bars

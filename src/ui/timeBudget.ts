@@ -88,7 +88,7 @@ export function setBudgetMinutes(repo: Repo & AnkiLink, minutes: number): Promis
 export function addToBudget(repo: Repo & AnkiLink, deck: string, level: BudgetLevel): Promise<void> {
   return change(repo, async () => {
     const settings = (await repo.listDeckSettings()).get(deck) ?? {};
-    await repo.saveDeckSettings(deck, { ...settings, dailyGoal: undefined, goalUnit: undefined, gateCap: undefined, goalTuned: undefined, budgetWeight: BUDGET_WEIGHTS[level] });
+    await repo.saveDeckSettings(deck, { ...settings, dailyGoal: undefined, goalUnit: undefined, goalFit: undefined, gateCap: undefined, goalTuned: undefined, budgetWeight: BUDGET_WEIGHTS[level] });
   });
 }
 

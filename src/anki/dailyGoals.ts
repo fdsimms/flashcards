@@ -15,10 +15,17 @@ import type { SyncDb } from './sync/collectionSync';
  * shape, rather than a unit beside the number: an older Franki or MCP that reads only `frankiDailyGoals`
  * then never takes 20 minutes for 20 cards, and just leaves that deck untuned. A deck has a goal in one of
  * the two (`setAnkiDailyGoal` removes it from the other). Both present, which two devices changing the unit
- * at once can leave after a sync, reads as minutes, the newer kind.
+ * at once can leave after a sync, reads as minutes, the newer kind. A goal that holds to the average of the
+ * days rather than every day (`DeckSettings.goalFit`) is marked in a third value, `frankiDailyGoalAverage`.
  */
 export const DAILY_GOALS_KEY = 'frankiDailyGoals';
 export const DAILY_GOAL_MINUTES_KEY = 'frankiDailyGoalMinutes';
+/**
+ * The decks whose goal holds to the average of the next 30 days instead of every day (`DeckSettings.goalFit`),
+ * in the same shape with 1 for each. Its own value, so an older Franki or MCP that doesn't read it keeps the deck
+ * to the stricter goal, never a looser one.
+ */
+export const DAILY_GOAL_AVERAGE_KEY = 'frankiDailyGoalAverage';
 
 /**
  * What each deck's goal replaced (`DeckSettings.goalReplaced`), kept beside the goals the same way, so
@@ -32,6 +39,8 @@ export const NO_OWN_VALUE = -1;
 const isGoal = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_DAILY_GOAL;
 
 const isMinutes = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_DAILY_MINUTES;
+
+const isAverage = (v: unknown): v is number => v === 1;
 
 const isReplaced = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= NO_OWN_VALUE;
 
@@ -50,6 +59,16 @@ export function dailyGoalsByName(decks: { id: number; name: string }[], val: Uin
   return deckNumbersByName(decks, deckNumbersFromConfig(val, isGoal));
 }
 
+/** The decks whose goal holds to the average, by deck name ("A::B"), for the decks the collection still has. */
+export function dailyGoalAverageDecks(decks: { id: number; name: string }[], val: Uint8Array | string | null | undefined): Set<string> {
+  return new Set(deckNumbersByName(decks, deckNumbersFromConfig(val, isAverage)).keys());
+}
+
+/** Marks or, with false, unmarks a deck's goal as holding to the average. False when Anki has no deck by that name. */
+export function setAnkiGoalAverage(db: SyncDb, deck: string, average: boolean, now: Date): Promise<boolean> {
+  return setAnkiDeckNumber(db, DAILY_GOAL_AVERAGE_KEY, deck, average ? 1 : undefined, isAverage, 'A goal holds to the average or to every day.', now);
+}
+
 /** The goals in minutes by deck name ("A::B"), for the decks the collection still has. */
 export function dailyGoalMinutesByName(decks: { id: number; name: string }[], val: Uint8Array | string | null | undefined): Map<string, number> {
   return deckNumbersByName(decks, deckNumbersFromConfig(val, isMinutes));
@@ -59,7 +78,7 @@ export function dailyGoalMinutesByName(decks: { id: number; name: string }[], va
  * The deck settings with the collection's goals, and what they replaced, applied: a deck Anki has
  * takes both from there, or has neither.
  */
-export function withCollectionGoals(local: Map<string, DeckSettings>, goals: Map<string, number>, minutes: Map<string, number>, replaced: Map<string, number | null>, ankiDecks: Set<string>): Map<string, DeckSettings> {
+export function withCollectionGoals(local: Map<string, DeckSettings>, goals: Map<string, number>, minutes: Map<string, number>, average: Set<string>, replaced: Map<string, number | null>, ankiDecks: Set<string>): Map<string, DeckSettings> {
   const settings = new Map(local);
   for (const [deck, s] of local) {
     if (!ankiDecks.has(deck)) continue;
@@ -71,6 +90,12 @@ export function withCollectionGoals(local: Map<string, DeckSettings>, goals: Map
   for (const [deck, goal] of goals) settings.set(deck, { ...settings.get(deck), dailyGoal: goal, goalUnit: undefined });
   for (const [deck, goal] of minutes) settings.set(deck, { ...settings.get(deck), dailyGoal: goal, goalUnit: 'minutes' });
   for (const [deck, value] of replaced) settings.set(deck, { ...settings.get(deck), goalReplaced: value });
+  // Which way a goal holds is the collection's too: a deck Anki has is on the average only while it has a goal and is marked.
+  for (const [deck, s] of [...settings]) {
+    if (!ankiDecks.has(deck)) continue;
+    const fit = s.dailyGoal !== undefined && average.has(deck) ? 'average' : undefined;
+    if (s.goalFit !== fit) settings.set(deck, { ...s, goalFit: fit });
+  }
   return settings;
 }
 

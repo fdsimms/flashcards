@@ -69,7 +69,7 @@ export function withCollectionBudget(local: Map<string, DeckSettings>, budget: T
   }
   if (budget) {
     for (const [deck, weight] of budget.decks) {
-      if (ankiDecks.has(deck)) settings.set(deck, { ...settings.get(deck), budgetWeight: weight, dailyGoal: undefined, goalUnit: undefined });
+      if (ankiDecks.has(deck)) settings.set(deck, { ...settings.get(deck), budgetWeight: weight, dailyGoal: undefined, goalUnit: undefined, goalFit: undefined });
     }
   }
   return settings;
