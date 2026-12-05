@@ -102,7 +102,7 @@ never made up on the fly, and it decides only what comes next:
   docs/read-and-listen/architecture.md, "A course language follows its grammar cards"): a point
   whose card has settled is Know it in texts, one being learned is practiced, so the course never
   asks for a point to be set by hand.
-- Today shows the unit being learned (`CourseCard.tsx`), and Today's plan names the unit when every
+- Today shows one row per course (`CourseCard.tsx`'s `CourseSummary`: the unit, its bar, words studied and what to add), which opens the whole unit on the course's own screen (`CourseScreen.tsx`). Today's plan names the unit when every
   new word it plans comes from it ("5 from Unit 3").
 - **Each unit lists the Practice tools that fit it** (`CourseUnit.tools`): the card's Practice row
   has a button for each, opening it in the course's language and on the script mode or the sounds it

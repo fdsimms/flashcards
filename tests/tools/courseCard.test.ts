@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { checkCourseRow, courseRows, courseToolButtons, lessonPhrases, lessonRow, unitLesson, unitPlace, wordsToAdd } from '../../src/tools/courseCard';
+import { checkCourseRow, courseRows, courseSummary, courseToolButtons, lessonPhrases, lessonRow, unitLesson, unitPlace, wordsToAdd } from '../../src/tools/courseCard';
 import { COURSES, courseProgress, type UnitProgress } from '../../src/tools/courses';
 
 describe("Today's course card", () => {
@@ -15,6 +15,13 @@ describe("Today's course card", () => {
     expect(hello[0]).toMatchObject({ detail: '0 of 29 studied', missing: true });
     expect(hello.at(-1)).toMatchObject({ kind: 'scene', detail: 'Meeting someone for the first time' });
     expect(wordsToAdd(p.units[0])).toBe(29);
+  });
+
+  it('summarizes a unit in one fact a line for Today, and says nothing once every unit is done', () => {
+    expect(courseSummary(p.units[0])).toEqual(['0 of 29 words studied', '29 words to add']);
+    expect(courseSummary({ ...p.units[0], inDeck: 29, started: 5 })).toEqual(['5 of 29 words studied']);
+    expect(courseSummary({ ...p.units[0], inDeck: 28 }, { unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false }).slice(1)).toEqual(['1 word to add', 'Unit check is ready']);
+    expect(courseSummary(undefined)).toEqual([]);
   });
 
   it('says which unit of how many, and nothing once every unit is done', () => {
