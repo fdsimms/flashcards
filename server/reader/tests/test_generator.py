@@ -992,7 +992,7 @@ def test_a_later_episode_is_told_the_name_spellings_and_titles_before_it() -> No
             ),
         )
     )
-    assert "มะลิ (2), มาลี (1)" in sent and "never a new spelling" in sent
+    assert "มะลิ (2), มาลี (1)" in sent and "never invent a new spelling" in sent
     assert "titles: แหวน, เรือ" in sent and "a title of its own" in sent
     plain = request_message(TextRequest("a stall", story=StoryContext(2, "", "Noi's stall")))
     assert "spelling" not in plain and "a title of its own" not in plain
