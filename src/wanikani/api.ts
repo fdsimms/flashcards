@@ -204,6 +204,17 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
     return response;
   }
 
+  /** Whether WaniKani already holds this very outcome (same item, same time), so sending it again was refused for that. */
+  async function alreadyThere(o: Outcome): Promise<boolean> {
+    const same = (at: unknown) => typeof at === 'string' && Math.abs(Date.parse(at) - Date.parse(o.at)) < 1000;
+    if (o.kind === 'start') {
+      const body = await request(`${API_BASE}/assignments/${o.assignmentId}`) as { data?: { started_at?: unknown } };
+      return same(body?.data?.started_at);
+    }
+    const reviews = await collection(`/reviews${query({ assignment_ids: [o.assignmentId] })}`) as { data?: { created_at?: unknown } }[];
+    return reviews.some((r) => same(r?.data?.created_at));
+  }
+
   /** Every page of a collection. */
   async function collection(path: string): Promise<unknown[]> {
     let url: string | null = `${API_BASE}${path}`;
@@ -319,7 +330,14 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
     removeSynonym: (subjectId, synonym) => changeSynonym(subjectId, synonym, true),
     async send(outcome) {
       const r = outcomeRequest(outcome);
-      await request(`${API_BASE}${r.path}`, { method: r.method, body: r.body });
+      try {
+        await request(`${API_BASE}${r.path}`, { method: r.method, body: r.body });
+      } catch (e) {
+        // A refusal is "reviewed elsewhere" only when the answer isn't already there: one that got
+        // through while its reply was lost (a timeout, the app suspended) is refused when sent again.
+        if (e instanceof WaniKaniError && e.problem === 'rejected' && await alreadyThere(outcome)) return;
+        throw e;
+      }
     },
     async download(url) {
       let response: Response;

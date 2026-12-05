@@ -632,7 +632,9 @@ other line, and on every line of a dialogue.
 appears, like {example} A stretch word can be inflected.
 - Wrap a person's, pet's or place's name in tildes every time it appears, like ~Kasia~|mieszka. \
 Names don't count against the known-word target, so mark only real names, never ordinary words, \
-and use at most 4 different names in a text.
+and use at most 4 different names in a text. Where {name} inflects, a name takes the endings its \
+sentence needs, like any noun of its gender, and the whole inflected form goes between the tildes \
+(never leave a name in its basic form where the grammar wants another).
 - Introduce every name where it first appears, so the learner never meets one out of nowhere: say \
 who it is the first time (a girl named Kasia, a dog called Burek), and use the name for that same \
 person afterward. Never call someone "the boy" and then switch to a name with nothing linking them.
@@ -945,8 +947,10 @@ def _name_spellings(story: StoryContext) -> str:
         "How the earlier episodes write the characters' names in the lines, with how many "
         "episodes used each spelling: "
         + ", ".join(f"{name} ({n})" for name, n in story.names)
-        + ". Write a returning character's name exactly as most episodes did, every time, and "
-        "never a new spelling of a name already here.\n"
+        + ". Spell a returning character's name (its stem) as most episodes did, and never "
+        "invent a new spelling of a name already here. Its endings still follow the grammar of "
+        "the sentence, so a form with another ending (Bit, Bitem) is the same name, not a new "
+        "spelling.\n"
     )
 
 
