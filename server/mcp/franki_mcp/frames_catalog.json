@@ -812,80 +812,182 @@
   "pl.past": {
    "language": "pl",
    "name": "Past tense",
-   "course": 5,
-   "level": 1
+   "course": 11,
+   "level": 13
   },
   "pl.future": {
    "language": "pl",
    "name": "Future with będę",
-   "course": 9,
-   "level": 5
+   "course": 17,
+   "level": 19
   },
   "pl.conditional": {
    "language": "pl",
    "name": "Conditional (by)",
-   "course": 10,
-   "level": 6
+   "course": 25,
+   "level": 27
   },
   "pl.czy": {
    "language": "pl",
    "name": "Questions with czy",
-   "course": 0,
-   "level": 3
+   "course": 1,
+   "level": 2
   },
   "pl.negation": {
    "language": "pl",
    "name": "Negation and the genitive",
-   "course": 2,
-   "level": 4
+   "course": 6,
+   "level": 8
   },
   "pl.modals": {
    "language": "pl",
    "name": "Want, must, can + infinitive",
    "course": null,
-   "level": 2
+   "level": 7
   },
   "pl.accusative": {
    "language": "pl",
    "name": "Accusative",
-   "course": 1,
-   "level": 7
+   "course": 5,
+   "level": 6
   },
   "pl.locative": {
    "language": "pl",
    "name": "Locative",
-   "course": 4,
-   "level": 8
+   "course": 9,
+   "level": 11
   },
   "pl.genitive": {
    "language": "pl",
    "name": "Genitive",
-   "course": 3,
+   "course": 7,
    "level": 9
   },
   "pl.perfective": {
    "language": "pl",
    "name": "Perfective verbs",
-   "course": 11,
-   "level": 10
+   "course": 28,
+   "level": 30
   },
   "pl.imperfective": {
    "language": "pl",
    "name": "Imperfective verbs",
-   "course": 8,
-   "level": 11
+   "course": 18,
+   "level": 20
   },
   "pl.dative": {
    "language": "pl",
    "name": "Dative",
-   "course": 7,
-   "level": 12
+   "course": 15,
+   "level": 17
   },
   "pl.instrumental": {
    "language": "pl",
    "name": "Instrumental",
-   "course": 6,
-   "level": 13
+   "course": 13,
+   "level": 15
+  },
+  "pl.present": {
+   "language": "pl",
+   "name": "Present tense",
+   "course": 0,
+   "level": 1
+  },
+  "pl.formal": {
+   "language": "pl",
+   "name": "Pan and pani (polite you)",
+   "course": 2,
+   "level": 3
+  },
+  "pl.possessive": {
+   "language": "pl",
+   "name": "Mój, twój, nasz (my, your, our)",
+   "course": 3,
+   "level": 4
+  },
+  "pl.vocative": {
+   "language": "pl",
+   "name": "Calling someone (mamo, Aniu)",
+   "course": 4,
+   "level": 5
+  },
+  "pl.numbers": {
+   "language": "pl",
+   "name": "Numbers with nouns (dwa koty, pięć kotów)",
+   "course": 8,
+   "level": 10
+  },
+  "pl.plural": {
+   "language": "pl",
+   "name": "Plural nouns (koty, książki, okna)",
+   "course": 10,
+   "level": 12
+  },
+  "pl.motion": {
+   "language": "pl",
+   "name": "Going on foot or by vehicle (iść, jechać)",
+   "course": 12,
+   "level": 14
+  },
+  "pl.that": {
+   "language": "pl",
+   "name": "Że (that, after think, know, say)",
+   "course": 14,
+   "level": 16
+  },
+  "pl.demonstratives": {
+   "language": "pl",
+   "name": "Ten, ta, to (this one)",
+   "course": 16,
+   "level": 18
+  },
+  "pl.imperative": {
+   "language": "pl",
+   "name": "Telling someone to do it (zrób, weź, nie mów)",
+   "course": 19,
+   "level": 21
+  },
+  "pl.impersonal": {
+   "language": "pl",
+   "name": "Trzeba, można (you have to, you can)",
+   "course": 20,
+   "level": 22
+  },
+  "pl.superlative": {
+   "language": "pl",
+   "name": "Naj- (the most)",
+   "course": 21,
+   "level": 23
+  },
+  "pl.relative": {
+   "language": "pl",
+   "name": "Który (which, who, that)",
+   "course": 22,
+   "level": 24
+  },
+  "pl.because": {
+   "language": "pl",
+   "name": "Bo, ponieważ (because)",
+   "course": 23,
+   "level": 25
+  },
+  "pl.comparative": {
+   "language": "pl",
+   "name": "Comparing (wyższy, lepiej, niż)",
+   "course": 24,
+   "level": 26
+  },
+  "pl.if": {
+   "language": "pl",
+   "name": "Jeśli (if)",
+   "course": 26,
+   "level": 28
+  },
+  "pl.purpose": {
+   "language": "pl",
+   "name": "Żeby (so that, in order to)",
+   "course": 27,
+   "level": 29
   },
   "nb.past": {
    "language": "nb",
@@ -1223,6 +1325,15 @@
    "id": "how-long",
    "theme": "go",
    "english": "How long does it take to get to the {}?",
+   "slot": [
+    "place"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "been-to",
+   "theme": "go",
+   "english": "Have you ever been to {}?",
    "slot": [
     "place"
    ],
@@ -2408,6 +2519,79 @@
    "verb": true
   },
   {
+   "id": "vocative-thanks",
+   "theme": "grammar",
+   "english": "Thank you, {}!",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "think-its",
+   "theme": "grammar",
+   "english": "I think it's the {}.",
+   "slot": [
+    "thing",
+    "food",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "one-must",
+   "theme": "grammar",
+   "english": "You have to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "like-more",
+   "theme": "grammar",
+   "english": "I like {} more.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "like-most",
+   "theme": "grammar",
+   "english": "I like {} most of all.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "if-time",
+   "theme": "grammar",
+   "english": "If you have time, we can {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "so-i-can",
+   "theme": "grammar",
+   "english": "I'm saving up so I can {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
    "id": "proud-of",
    "theme": "people",
    "english": "I'm proud of {}.",
@@ -2600,6 +2784,25 @@
    "kind": "statement",
    "verb": true,
    "inflect": "gerund"
+  },
+  {
+   "id": "thanks-for-the",
+   "theme": "people",
+   "english": "Thank you for the {}.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "wish-you",
+   "theme": "people",
+   "english": "I wish you {}.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
   },
   {
    "id": "feel",
@@ -2999,6 +3202,14 @@
     "text": "ขอบคุณที่_",
     "roman": "khàawp-khun thîi _"
    },
+   "thanks-for-the": {
+    "text": "ขอบคุณสำหรับ_",
+    "roman": "khàawp-khun sǎm-ràp _"
+   },
+   "wish-you": {
+    "text": "ขอให้มี_",
+    "roman": "khǎaw hâi mii _"
+   },
    "feel": {
     "text": "รู้สึก_",
     "roman": "rúu-sùek _"
@@ -3042,6 +3253,10 @@
    "how-long": {
     "text": "ไป_ใช้เวลากี่นาที",
     "roman": "bpai _ chái wee-laa gìi naa-thii"
+   },
+   "been-to": {
+    "text": "เคยไป_ไหม",
+    "roman": "khəəi bpai _ mǎi"
    },
    "work-at": {
     "text": "ทำงานที่_",
@@ -4143,6 +4358,246 @@
       "text": "Chciałabym _"
      }
     }
+   },
+   "i-am-doing": {
+    "text": "Teraz _",
+    "english": "I'm {} now.",
+    "form": "present · ja",
+    "aspect": "imperfective",
+    "point": "pl.present"
+   },
+   "where-do-you": {
+    "text": "Gdzie pani _?",
+    "english": "Where do you {}, ma'am?",
+    "form": "present · on",
+    "point": "pl.formal"
+   },
+   "whose": {
+    "text": "Czyj to _?",
+    "point": "pl.possessive",
+    "genders": {
+     "m": {
+      "text": "Czyj to _?"
+     },
+     "f": {
+      "text": "Czyja to _?"
+     },
+     "n": {
+      "text": "Czyje to _?"
+     }
+    }
+   },
+   "vocative-thanks": {
+    "text": "Dziękuję, _!",
+    "form": "vocative · singular",
+    "point": "pl.vocative"
+   },
+   "two-of": {
+    "text": "Poproszę dwa _",
+    "form": "nominative · plural",
+    "point": "pl.numbers",
+    "genders": {
+     "m": {
+      "text": "Poproszę dwa _"
+     },
+     "f": {
+      "text": "Poproszę dwie _"
+     },
+     "n": {
+      "text": "Poproszę dwa _"
+     }
+    }
+   },
+   "this-is": {
+    "text": "To są _",
+    "english": "These are {}.",
+    "inflect": "plural",
+    "form": "nominative · plural",
+    "point": "pl.plural"
+   },
+   "go-to": {
+    "text": "Idę do _",
+    "english": "I'm going to the {}.",
+    "form": "genitive · singular",
+    "point": "pl.motion"
+   },
+   "think-its": {
+    "text": "Myślę, że to _",
+    "point": "pl.that"
+   },
+   "take-this": {
+    "text": "Wezmę ten _",
+    "form": "accusative · singular",
+    "point": "pl.demonstratives",
+    "genders": {
+     "m": {
+      "text": "Wezmę ten _"
+     },
+     "f": {
+      "text": "Wezmę tę _"
+     },
+     "n": {
+      "text": "Wezmę to _"
+     }
+    }
+   },
+   "dont": {
+    "text": "Nie _!",
+    "form": "imperative · ty",
+    "aspect": "imperfective",
+    "point": "pl.imperative"
+   },
+   "one-must": {
+    "text": "Trzeba _",
+    "point": "pl.impersonal"
+   },
+   "like-most": {
+    "text": "Najbardziej lubię _",
+    "form": "accusative · singular",
+    "point": "pl.superlative"
+   },
+   "that-i-like": {
+    "text": "_, który lubię",
+    "point": "pl.relative",
+    "genders": {
+     "m": {
+      "text": "_, który lubię"
+     },
+     "f": {
+      "text": "_, którą lubię"
+     },
+     "n": {
+      "text": "_, które lubię"
+     }
+    }
+   },
+   "because-must": {
+    "text": "Zostaję, bo muszę _",
+    "point": "pl.because"
+   },
+   "like-more": {
+    "text": "Bardziej lubię _",
+    "form": "accusative · singular",
+    "point": "pl.comparative"
+   },
+   "if-time": {
+    "text": "Jeśli masz czas, możemy _",
+    "point": "pl.if"
+   },
+   "so-i-can": {
+    "text": "Oszczędzam, żeby _",
+    "point": "pl.purpose"
+   },
+   "thanks-for-the": {
+    "text": "Dziękuję za _",
+    "form": "accusative · singular"
+   },
+   "add-too": {
+    "text": "Poproszę też _",
+    "form": "accusative · singular"
+   },
+   "do-you-have": {
+    "text": "Czy macie _?",
+    "form": "accusative · singular"
+   },
+   "last": {
+    "text": "Zeszły _",
+    "genders": {
+     "m": {
+      "text": "Zeszły _"
+     },
+     "f": {
+      "text": "Zeszła _"
+     },
+     "n": {
+      "text": "Zeszłe _"
+     }
+    }
+   },
+   "get-to": {
+    "text": "Jak dojść do _?",
+    "form": "genitive · singular"
+   },
+   "work-at": {
+    "text": "Pracuję w _",
+    "form": "locative · singular"
+   },
+   "shall-we": {
+    "text": "Może pójdziemy na _?",
+    "english": "Shall we go for {}?",
+    "slot": [
+     "food"
+    ],
+    "verb": false,
+    "form": "accusative · singular"
+   },
+   "visit": {
+    "text": "Odwiedzę _",
+    "form": "accusative · singular"
+   },
+   "go-with": {
+    "text": "Idę z _",
+    "form": "instrumental · singular"
+   },
+   "too": {
+    "text": "Jest za _"
+   },
+   "not-anymore": {
+    "text": "Już nie jest _"
+   },
+   "very": {
+    "text": "Jest bardzo _",
+    "english": "He's very {}."
+   },
+   "allergic": {
+    "text": "Mam alergię na _",
+    "form": "accusative · singular"
+   },
+   "how-long": {
+    "text": "Ile się jedzie do _?",
+    "form": "genitive · singular"
+   },
+   "dont-forget": {
+    "text": "Pamiętaj o _",
+    "form": "locative · singular"
+   },
+   "been-to": {
+    "text": "Byłeś kiedyś w _?",
+    "form": "locative · singular"
+   },
+   "should": {
+    "text": "Powinieneś _"
+   },
+   "hate": {
+    "text": "Nienawidzę _",
+    "form": "genitive · singular"
+   },
+   "worried": {
+    "text": "Martwię się o _",
+    "form": "accusative · singular"
+   },
+   "proud-of": {
+    "text": "On jest dumny z _",
+    "english": "He's proud of {}.",
+    "form": "genitive · singular"
+   },
+   "wish-you": {
+    "text": "Życzę ci _",
+    "form": "genitive · singular"
+   },
+   "call-in-thai": {
+    "text": "Jak się mówi po polsku _?",
+    "english": "What do you call the {} in Polish?"
+   },
+   "just": {
+    "text": "On właśnie _",
+    "english": "He's just {}.",
+    "form": "past · on"
+   },
+   "almost": {
+    "text": "On prawie _",
+    "english": "He's almost {}.",
+    "form": "past · on"
    }
   },
   "nb": {

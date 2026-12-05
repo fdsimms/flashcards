@@ -106,6 +106,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'opens', theme: 'go', english: 'What time does the {} open?', slot: ['place'], kind: 'question' },
   { id: 'closes', theme: 'go', english: 'What time does the {} close?', slot: ['place'], kind: 'question' },
   { id: 'how-long', theme: 'go', english: 'How long does it take to get to the {}?', slot: ['place'], kind: 'question' },
+  { id: 'been-to', theme: 'go', english: 'Have you ever been to {}?', slot: ['place'], kind: 'question' },
   { id: 'could-you', theme: 'help', english: 'Could you {}?', slot: ['action'], kind: 'question', verb: true },
   // Describing: the slot takes a quality (an adjective, a color).
   { id: 'is-it', theme: 'describe', english: 'Is it {}?', slot: ['quality'], kind: 'question' },
@@ -226,6 +227,14 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'got-to', theme: 'grammar', english: 'I got to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'know-how', theme: 'grammar', english: 'I know how to {}.', slot: ['action'], kind: 'statement', verb: true },
   { id: 'know-how-q', theme: 'grammar', english: 'Do you know how to {}?', slot: ['action'], kind: 'question', verb: true },
+  // Written for Polish grammar points' cards (src/tools/latin/frames.ts), so no other language needs to say them.
+  { id: 'vocative-thanks', theme: 'grammar', english: 'Thank you, {}!', slot: ['person'], kind: 'statement' },
+  { id: 'think-its', theme: 'grammar', english: "I think it's the {}.", slot: ['thing', 'food', 'place'], kind: 'statement' },
+  { id: 'one-must', theme: 'grammar', english: 'You have to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'like-more', theme: 'grammar', english: 'I like {} more.', slot: ['food', 'thing'], kind: 'statement' },
+  { id: 'like-most', theme: 'grammar', english: 'I like {} most of all.', slot: ['food', 'thing'], kind: 'statement' },
+  { id: 'if-time', theme: 'grammar', english: 'If you have time, we can {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'so-i-can', theme: 'grammar', english: "I'm saving up so I can {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
   { id: 'angry-at', theme: 'people', english: "I'm angry at {}.", slot: ['person'], kind: 'statement' },
@@ -247,6 +256,8 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'too-lazy', theme: 'people', english: "I'm too lazy to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'glad-to', theme: 'people', english: "I'm glad I got to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'thanks-for', theme: 'people', english: 'Thank you for {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'thanks-for-the', theme: 'people', english: 'Thank you for the {}.', slot: ['thing', 'food'], kind: 'statement' },
+  { id: 'wish-you', theme: 'people', english: 'I wish you {}.', slot: ['thing'], kind: 'statement' },
   // How someone feels: the slot takes a feeling (tired, happy, hungry), which is its own kind of word so "I feel ___" is never asked with "expensive".
   { id: 'feel', theme: 'people', english: 'I feel {}.', slot: ['feeling'], kind: 'statement' },
   { id: 'very', theme: 'people', english: "I'm very {}.", slot: ['feeling'], kind: 'statement' },

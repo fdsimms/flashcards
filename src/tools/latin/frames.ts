@@ -121,6 +121,57 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'was-doing': { text: 'On cały dzień _', english: 'He was {} all day.', form: 'past · on', aspect: 'imperfective', point: 'pl.imperfective' },
   // Said of yourself, so it takes the speaker's gender: chciałbym or chciałabym (Speaking about yourself).
   'id-like-to': { text: 'Chciałbym _', point: 'pl.conditional', speakers: { masculine: { text: 'Chciałbym _' }, feminine: { text: 'Chciałabym _' } } },
+  // The goal-led course's other points (src/tools/courses/polish.ts), each said the way its unit needs it.
+  'i-am-doing': { text: 'Teraz _', english: "I'm {} now.", form: 'present · ja', aspect: 'imperfective', point: 'pl.present' },
+  // Pani with the verb's third person is how you speak to a woman you don't know; the English says so.
+  'where-do-you': { text: 'Gdzie pani _?', english: "Where do you {}, ma'am?", form: 'present · on', point: 'pl.formal' },
+  'whose': { text: 'Czyj to _?', point: 'pl.possessive', genders: { m: { text: 'Czyj to _?' }, f: { text: 'Czyja to _?' }, n: { text: 'Czyje to _?' } } },
+  'vocative-thanks': { text: 'Dziękuję, _!', form: 'vocative · singular', point: 'pl.vocative' },
+  // Dwa takes the plural that 2 to 4 take (dwa jabłka); a feminine noun takes dwie.
+  'two-of': { text: 'Poproszę dwa _', form: 'nominative · plural', point: 'pl.numbers', genders: { m: { text: 'Poproszę dwa _' }, f: { text: 'Poproszę dwie _' }, n: { text: 'Poproszę dwa _' } } },
+  'this-is': { text: 'To są _', english: 'These are {}.', inflect: 'plural', form: 'nominative · plural', point: 'pl.plural' },
+  'go-to': { text: 'Idę do _', english: "I'm going to the {}.", form: 'genitive · singular', point: 'pl.motion' },
+  'think-its': { text: 'Myślę, że to _', point: 'pl.that' },
+  'take-this': { text: 'Wezmę ten _', form: 'accusative · singular', point: 'pl.demonstratives', genders: { m: { text: 'Wezmę ten _' }, f: { text: 'Wezmę tę _' }, n: { text: 'Wezmę to _' } } },
+  // A command not to do something takes the imperfective: nie mów, nie czekaj.
+  'dont': { text: 'Nie _!', form: 'imperative · ty', aspect: 'imperfective', point: 'pl.imperative' },
+  'one-must': { text: 'Trzeba _', point: 'pl.impersonal' },
+  'like-most': { text: 'Najbardziej lubię _', form: 'accusative · singular', point: 'pl.superlative' },
+  'that-i-like': { text: '_, który lubię', point: 'pl.relative', genders: { m: { text: '_, który lubię' }, f: { text: '_, którą lubię' }, n: { text: '_, które lubię' } } },
+  'because-must': { text: 'Zostaję, bo muszę _', point: 'pl.because' },
+  'like-more': { text: 'Bardziej lubię _', form: 'accusative · singular', point: 'pl.comparative' },
+  'if-time': { text: 'Jeśli masz czas, możemy _', point: 'pl.if' },
+  'so-i-can': { text: 'Oszczędzam, żeby _', point: 'pl.purpose' },
+  // The course's frames: sentences each unit's goal needs, with the case each verb or preposition takes.
+  'thanks-for-the': { text: 'Dziękuję za _', form: 'accusative · singular' },
+  'add-too': { text: 'Poproszę też _', form: 'accusative · singular' },
+  'do-you-have': { text: 'Czy macie _?', form: 'accusative · singular' },
+  // "Last week" said on its own, as English does: zeszły agrees with the word.
+  'last': { text: 'Zeszły _', genders: { m: { text: 'Zeszły _' }, f: { text: 'Zeszła _' }, n: { text: 'Zeszłe _' } } },
+  'get-to': { text: 'Jak dojść do _?', form: 'genitive · singular' },
+  'work-at': { text: 'Pracuję w _', form: 'locative · singular' },
+  // Na with the accusative is going out for something: na kawę, na pizzę.
+  'shall-we': { text: 'Może pójdziemy na _?', english: 'Shall we go for {}?', slot: ['food'], verb: false, form: 'accusative · singular' },
+  'visit': { text: 'Odwiedzę _', form: 'accusative · singular' },
+  'go-with': { text: 'Idę z _', form: 'instrumental · singular' },
+  // A quality word is written in the masculine, so the sentence is about something masculine: jest za drogi.
+  'too': { text: 'Jest za _' },
+  'not-anymore': { text: 'Już nie jest _' },
+  'very': { text: 'Jest bardzo _', english: "He's very {}." },
+  'allergic': { text: 'Mam alergię na _', form: 'accusative · singular' },
+  'how-long': { text: 'Ile się jedzie do _?', form: 'genitive · singular' },
+  'dont-forget': { text: 'Pamiętaj o _', form: 'locative · singular' },
+  'been-to': { text: 'Byłeś kiedyś w _?', form: 'locative · singular' },
+  'should': { text: 'Powinieneś _' },
+  'hate': { text: 'Nienawidzę _', form: 'genitive · singular' },
+  'worried': { text: 'Martwię się o _', form: 'accusative · singular' },
+  // About a man, like he-has, so a course unit has its card before Speaking about yourself is chosen.
+  'proud-of': { text: 'On jest dumny z _', english: "He's proud of {}.", form: 'genitive · singular' },
+  'wish-you': { text: 'Życzę ci _', form: 'genitive · singular' },
+  // The frame's English names Thai; asked in Polish it is the same question about Polish.
+  'call-in-thai': { text: 'Jak się mówi po polsku _?', english: 'What do you call the {} in Polish?' },
+  'just': { text: 'On właśnie _', english: "He's just {}.", form: 'past · on' },
+  'almost': { text: 'On prawie _', english: "He's almost {}.", form: 'past · on' },
 };
 
 // After a modal the infinitive has no å, as in Jeg kan komme.

@@ -1292,7 +1292,7 @@
       "id": "pl.past",
       "language": "pl",
       "name": "Past tense",
-      "level": 1,
+      "level": 13,
       "note": "Did",
       "example": "byłem, poszła, czytaliśmy",
       "forms": [
@@ -1308,7 +1308,7 @@
       "word_named": true,
       "language": "pl",
       "name": "Future with będę",
-      "level": 5,
+      "level": 19,
       "note": "Will be doing",
       "example": "będę czytać, będzie padać",
       "explanation": "**Będę** with an imperfective verb makes the future of an action in progress or repeated: **będę czytać**, \"I'll be reading\". The forms are **będę, będziesz, będzie, będziemy, będziecie, będą**.\n\nAfter będę you can use the infinitive or the past form that agrees with the subject: **będę pracować** or **będę pracowała**. Both are correct.\n\nPerfective verbs make their future without będę: their present forms already mean the future, **przeczytam**, \"I'll read (it through)\".\n\nOn its own, będę is the future of być, \"to be\": **będę w domu**, \"I'll be at home\".",
@@ -1321,7 +1321,7 @@
       "word_named": true,
       "language": "pl",
       "name": "Conditional (by)",
-      "level": 6,
+      "level": 27,
       "note": "Would",
       "example": "chciałbym, gdyby",
       "explanation": "The conditional adds **-by-** and a person ending to the past form: **chciałbym**, \"I'd like\" (said by a man); **chciałabym** (by a woman); **zrobiłby**, \"he would do\".\n\nIn a condition, **gdyby** starts the if part, also with the past form: **gdybym miał czas, poszedłbym**, \"if I had time, I'd go\".\n\nThe by can move forward in the sentence: **ja bym chciał** means the same as **chciałbym**.\n\nIt's the polite way to ask: **czy mógłby pan mi pomóc?**, \"could you help me, sir?\"",
@@ -1334,7 +1334,7 @@
       "word_named": true,
       "language": "pl",
       "name": "Questions with czy",
-      "level": 3,
+      "level": 2,
       "note": "Yes or no questions",
       "example": "czy masz czas?",
       "explanation": "**Czy** at the start turns a statement into a yes or no question: **czy masz czas?**, \"do you have time?\"; **czy to daleko?**, \"is it far?\"\n\nThe word order stays as in the statement. In speech czy is often dropped and the voice rises instead: **masz czas?**\n\nInside a sentence, czy means \"whether\": **nie wiem, czy przyjdzie**, \"I don't know whether he'll come\".\n\nBetween two choices it means \"or\": **kawa czy herbata?**, \"coffee or tea?\"",
@@ -1344,7 +1344,7 @@
       "id": "pl.negation",
       "language": "pl",
       "name": "Negation and the genitive",
-      "level": 4,
+      "level": 8,
       "note": "Saying you don't have, want or do something",
       "example": "nie mam kawy, nie piję herbaty, nie ma chleba",
       "explanation": "Put **nie** before a verb, and a word it puts in the accusative changes to the genitive: **Mam kawę.** \"I have coffee.\" **Nie mam kawy.** \"I don't have coffee.\" That's every verb that takes the accusative: **mieć**, **jeść**, **pić**, **lubić**, **kupować**, **widzieć** and the rest.\n\n**Nie ma** says something isn't there, and takes the genitive too: **Nie ma chleba.** \"There's no bread.\"\n\nA word in any other case stays as it is: **Nie pomagam bratu.** \"I'm not helping my brother.\"\n\nMost words end in **-y**, **-i**, **-a** or **-u**: **kawa** becomes **kawy**, **wino** becomes **wina**, **sok** becomes **soku**.",
@@ -1358,7 +1358,7 @@
       "id": "pl.modals",
       "language": "pl",
       "name": "Want, must, can + infinitive",
-      "level": 2,
+      "level": 7,
       "note": "Wanting, needing and being able to do something",
       "example": "chcę iść, muszę pracować, mogę pomóc",
       "explanation": "**Chcieć** (want), **musieć** (must, have to) and **móc** (can) go with an infinitive: **chcę iść**, \"I want to go\"; **muszę pracować**, \"I have to work\"; **mogę pomóc**, \"I can help\".\n\nTheir present forms: **chcę, chcesz, chce**; **muszę, musisz, musi**; **mogę, możesz, może**.\n\n**Nie musieć** means \"not have to\": **nie musisz przychodzić**, \"you don't have to come\". For \"mustn't\", Polish uses **nie wolno**: **tu nie wolno palić**, \"you can't smoke here\".\n\n**Umieć** is \"can\" for a skill: **umiem pływać**, \"I can swim\".",
@@ -1370,7 +1370,7 @@
       "id": "pl.accusative",
       "language": "pl",
       "name": "Accusative",
-      "level": 7,
+      "level": 6,
       "note": "The direct object, and where to after w and na",
       "example": "czytam książkę, idę na pocztę",
       "forms": [
@@ -1387,7 +1387,7 @@
       "id": "pl.locative",
       "language": "pl",
       "name": "Locative",
-      "level": 8,
+      "level": 11,
       "note": "Where something is, and what it's about",
       "example": "w domu, na stole, o bracie",
       "forms": [
@@ -1421,7 +1421,7 @@
       "id": "pl.perfective",
       "language": "pl",
       "name": "Perfective verbs",
-      "level": 10,
+      "level": 30,
       "note": "A whole action, done or to be done",
       "example": "przeczytałem książkę, zadzwonię jutro",
       "explanation": "Most Polish verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Przeczytałem książkę**, \"I read the book (all of it)\"; **zadzwonię jutro**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**przeczytam**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**czytać, przeczytać**; **pisać, napisać**); others change the stem (**kupować, kupić**; **dawać, dać**). The deck lists each verb's partner.",
@@ -1435,7 +1435,7 @@
       "id": "pl.imperfective",
       "language": "pl",
       "name": "Imperfective verbs",
-      "level": 11,
+      "level": 20,
       "note": "An action in progress, repeated, or in general",
       "example": "czytałem cały wieczór, będę dzwonić codziennie",
       "explanation": "An imperfective verb is about the action itself rather than its result: going on (**czytałem cały wieczór**, \"I was reading all evening\"), repeated (**będę dzwonić codziennie**, \"I'll call every day\"), or just whether it happened (**czytałeś tę książkę?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\nThe compound future (**będę** plus a verb) is only for imperfective verbs: **będę czytać**, but **przeczytam**. A negative command usually takes the imperfective: **nie dzwoń**, \"don't call\".",
@@ -1449,7 +1449,7 @@
       "id": "pl.dative",
       "language": "pl",
       "name": "Dative",
-      "level": 12,
+      "level": 17,
       "note": "To or for someone, and how they feel",
       "example": "daję bratu książkę, jest mi zimno",
       "forms": [
@@ -1466,7 +1466,7 @@
       "id": "pl.instrumental",
       "language": "pl",
       "name": "Instrumental",
-      "level": 13,
+      "level": 15,
       "note": "With, by means of, and what someone is",
       "example": "piszę długopisem, z bratem, jestem lekarzem",
       "forms": [
@@ -1478,6 +1478,242 @@
         "pl.locative"
       ],
       "known": true
+    },
+    {
+      "id": "pl.present",
+      "language": "pl",
+      "name": "Present tense",
+      "level": 1,
+      "note": "What is happening or usually happens",
+      "example": "mam, robię, mieszkasz",
+      "forms": [
+        "present"
+      ],
+      "explanation": "A verb's ending says who does it, so the pronoun is usually left out: **mieszkam w Krakowie**, \"I live in Kraków\"; **mieszkasz**, \"you live\".\n\nMost verbs follow one of two patterns. **-m, -sz**: **mam, masz, ma, mamy, macie, mają** (to have). **-ę, -esz**: **robię, robisz, robi, robimy, robicie, robią** (to do).\n\nThere is no separate \"-ing\" form: **czytam** is both \"I read\" and \"I'm reading\".\n\nOnly imperfective verbs have a present. The same endings on a perfective verb make its future: **zrobię**, \"I'll do it\".",
+      "related": [
+        "pl.past",
+        "pl.imperfective"
+      ],
+      "known": true
+    },
+    {
+      "id": "pl.formal",
+      "word_named": true,
+      "language": "pl",
+      "name": "Pan and pani (polite you)",
+      "level": 3,
+      "note": "Speaking to someone politely",
+      "example": "Skąd pani jest?, where are you from?",
+      "explanation": "To someone you don't know, or an older person, \"you\" is **pan** (to a man), **pani** (to a woman) or **państwo** (to a group or a couple), and the verb takes its he, she or they form: **Skąd pani jest?**, \"Where are you from?\"; **Czy pan mówi po angielsku?**, \"Do you speak English?\"\n\nThey decline like nouns: **Dziękuję panu**, \"Thank you\" (to a man); **Czy mogę pani pomóc?**, \"Can I help you?\" (to a woman).\n\nWith a first name it is still polite: **pani Anna**, **pan Tomek**. Friends and family use **ty** and the you form of the verb: **Skąd jesteś?**",
+      "related": [
+        "pl.vocative"
+      ]
+    },
+    {
+      "id": "pl.possessive",
+      "word_named": true,
+      "language": "pl",
+      "name": "Mój, twój, nasz (my, your, our)",
+      "level": 4,
+      "note": "Whose something is",
+      "example": "mój brat, moja siostra, nasze dziecko",
+      "explanation": "**Mój** (my), **twój** (your), **nasz** (our) and **wasz** (your, to more than one) agree with the thing owned, like an adjective: **mój brat**, **moja siostra**, **moje dziecko**.\n\nThey change with its case too: **Nie mam mojego klucza**, \"I don't have my key\"; **Mieszkam z moją mamą**, \"I live with my mom\".\n\n**Jego** (his), **jej** (her) and **ich** (their) never change: **jego siostra**, **jej brat**.\n\nWhere the owner is the subject, Polish uses **swój** instead: **Ona kocha swojego psa**, \"She loves her (own) dog\". **Jej psa** would be someone else's.",
+      "related": [
+        "pl.demonstratives"
+      ],
+      "known": true
+    },
+    {
+      "id": "pl.vocative",
+      "language": "pl",
+      "name": "Calling someone (mamo, Aniu)",
+      "level": 5,
+      "note": "Speaking to someone by name or title",
+      "example": "Dziękuję, mamo!, Cześć, Aniu!",
+      "forms": [
+        "vocative"
+      ],
+      "explanation": "Speaking to someone, a name or a word for a person takes its own ending: **mama, mamo**; **tata, tato**; **babcia, babciu**; **Anna, Anno**.\n\nMost feminine words in **-a** take **-o**, and ones in **-ia** or a short name take **-u**: **Ania, Aniu**; **Kasia, Kasiu**. Masculine words often take **-e** or **-u**: **pan, panie**; **Tomek, Tomku**; **syn, synu**.\n\nYou hear it in greetings and requests: **Dzień dobry, panie doktorze!**; **Kochanie, chodź tu!**\n\nIn casual speech the plain form of a first name is common too: **Cześć, Ania!**",
+      "related": [
+        "pl.formal"
+      ]
+    },
+    {
+      "id": "pl.numbers",
+      "language": "pl",
+      "name": "Numbers with nouns (dwa koty, pięć kotów)",
+      "level": 10,
+      "note": "Counting things",
+      "example": "dwa jabłka, pięć jajek",
+      "explanation": "A noun after a number changes with it. After **2, 3 and 4** it is in the plural: **dwa jabłka**, **trzy koty**, **cztery dni**.\n\nFrom **5** up it is in the genitive plural: **pięć jabłek**, **dziesięć kotów**, **sto złotych**. So are amounts: **dużo ludzi**, \"a lot of people\"; **kilo jabłek**.\n\nNumbers ending in 2, 3 or 4 work like them, except 12 to 14: **dwadzieścia dwa jabłka**, but **dwanaście jabłek**.\n\n**Dwa** becomes **dwie** before a feminine noun: **dwie kawy**. With five or more, the verb is singular: **pięć osób przyszło**, \"five people came\".",
+      "related": [
+        "pl.genitive",
+        "pl.plural"
+      ]
+    },
+    {
+      "id": "pl.plural",
+      "language": "pl",
+      "name": "Plural nouns (koty, książki, okna)",
+      "level": 12,
+      "note": "More than one",
+      "example": "koty, książki, okna, dzieci",
+      "explanation": "Most masculine and feminine nouns make their plural with **-y** or **-i**: **kot, koty**; **książka, książki**; **kobieta, kobiety**. After a soft consonant it is **-e**: **pokój, pokoje**; **ulica, ulice**.\n\nNeuter nouns take **-a**: **okno, okna**; **jabłko, jabłka**.\n\nMen as a group have their own forms: **student, studenci**; **Polak, Polacy**; and a group with at least one man takes **-i** or **-y** verbs in the past (**byli**).\n\nSome are irregular: **dziecko, dzieci**; **człowiek, ludzie**; **rok, lata**. A few are always plural: **drzwi**, **spodnie**, **okulary**.",
+      "related": [
+        "pl.numbers"
+      ],
+      "known": true
+    },
+    {
+      "id": "pl.motion",
+      "language": "pl",
+      "name": "Going on foot or by vehicle (iść, jechać)",
+      "level": 14,
+      "note": "Going somewhere",
+      "example": "Idę do sklepu., Jadę do Warszawy.",
+      "explanation": "Polish says how you go. **Iść** is on foot: **idę do sklepu**, \"I'm going to the shop\". **Jechać** is by car, bus, train or bike: **jadę do Warszawy**, \"I'm going to Warsaw\".\n\nFor going regularly, or about in general, use **chodzić** and **jeździć**: **chodzę na basen w środy**, \"I go to the pool on Wednesdays\"; **jeżdżę rowerem**, \"I ride a bike\".\n\n**Do** with the genitive says where to for a place or a town: **do domu**, **do Krakowa**. **Na** with the accusative goes with events and open places: **na koncert**, **na pocztę**.\n\nOnce, in the past or future, take **pójść** and **pojechać**: **pojedziemy jutro**, \"we'll go tomorrow\".",
+      "related": [
+        "pl.genitive",
+        "pl.perfective"
+      ]
+    },
+    {
+      "id": "pl.that",
+      "word_named": true,
+      "language": "pl",
+      "name": "Że (that, after think, know, say)",
+      "level": 16,
+      "note": "What someone thinks, knows or says",
+      "example": "Myślę, że to dobry pomysł.",
+      "explanation": "**Że** joins what someone thinks, knows or says: **Myślę, że to dobry pomysł**, \"I think it's a good idea\"; **Wiem, że jesteś zmęczony**, \"I know you're tired\".\n\nIt always has a comma before it, and unlike English it is never left out.\n\nDon't mix it up with **żeby**, which says what for, or what someone wants: **Chcę, żebyś przyszedł**, \"I want you to come\".",
+      "related": [
+        "pl.purpose",
+        "pl.because"
+      ],
+      "known": true
+    },
+    {
+      "id": "pl.demonstratives",
+      "word_named": true,
+      "language": "pl",
+      "name": "Ten, ta, to (this one)",
+      "level": 18,
+      "note": "Pointing something out",
+      "example": "ten płaszcz, ta kurtka, to ubranie",
+      "explanation": "\"This\" agrees with the noun: **ten płaszcz**, **ta kurtka**, **to ubranie**, and **te buty** in the plural.\n\nIt changes with the case too: **Wezmę tę kurtkę**, \"I'll take this jacket\" (accusative); **w tym sklepie**, \"in this shop\".\n\n**Tamten** is \"that one over there\", for telling two apart: **Ten czy tamten?**, \"This one or that one?\"\n\n**To** on its own also means \"it\" or \"this is\": **To jest mój brat**.",
+      "related": [
+        "pl.possessive",
+        "pl.relative"
+      ],
+      "known": true
+    },
+    {
+      "id": "pl.imperative",
+      "language": "pl",
+      "name": "Telling someone to do it (zrób, weź, nie mów)",
+      "level": 21,
+      "note": "Commands and instructions",
+      "example": "Pokrój cebulę., Nie mów!",
+      "forms": [
+        "imperative"
+      ],
+      "explanation": "The command form usually comes from the verb's present stem: **robisz, rób**; **czytasz, czytaj**; **piszesz, pisz**. Add **-cie** for more than one person (**czytajcie**) and **-my** for \"let's\" (**chodźmy**).\n\nTo tell someone to do one thing, once, take the perfective: **Pokrój cebulę**, \"Cut the onion\"; **Zamknij drzwi**, \"Close the door\".\n\nWith **nie**, use the imperfective: **Nie mów nikomu**, \"Don't tell anyone\"; **Nie rób tego!**, \"Don't do that!\"\n\nTo a stranger it is politer to say **Proszę** with the infinitive: **Proszę usiąść**, \"Please sit down\".",
+      "related": [
+        "pl.perfective",
+        "pl.imperfective"
+      ]
+    },
+    {
+      "id": "pl.impersonal",
+      "word_named": true,
+      "language": "pl",
+      "name": "Trzeba, można (you have to, you can)",
+      "level": 22,
+      "note": "What has to be done, or may be",
+      "example": "Trzeba dodać sól., Tu można parkować.",
+      "explanation": "**Trzeba** means \"it's necessary\" and **można** \"it's possible\" or \"it's allowed\". Neither names a person; an infinitive follows: **Trzeba dodać sól**, \"You need to add salt\"; **Tu można parkować**, \"You can park here\".\n\nWith **nie**: **nie trzeba**, \"there's no need\"; **nie można**, \"you can't\".\n\nFor the past add **było**, for the future **będzie**: **Trzeba było zadzwonić**, \"You should have called\".\n\n**Warto** works the same way: **Warto tam pojechać**, \"It's worth going there\".",
+      "related": [
+        "pl.modals"
+      ]
+    },
+    {
+      "id": "pl.superlative",
+      "language": "pl",
+      "name": "Naj- (the most)",
+      "level": 23,
+      "note": "The most of all",
+      "example": "najlepszy, najpiękniejsza, najbardziej",
+      "explanation": "Put **naj-** before the comparative: **lepszy, najlepszy** (\"the best\"); **piękniejszy, najpiękniejszy** (\"the most beautiful\"); **szybciej, najszybciej** (\"fastest\").\n\nIt agrees like any adjective: **To była najpiękniejsza plaża**, \"It was the most beautiful beach\".\n\nWhere the comparative uses **bardziej**, the superlative uses **najbardziej**: **najbardziej lubię lato**, \"I like summer best\".\n\n\"Of all\" is **ze wszystkich** or **z** with the genitive: **najwyższy z nas**, \"the tallest of us\".",
+      "related": [
+        "pl.comparative"
+      ]
+    },
+    {
+      "id": "pl.relative",
+      "word_named": true,
+      "language": "pl",
+      "name": "Który (which, who, that)",
+      "level": 24,
+      "note": "Saying which one you mean",
+      "example": "pies, który szczeka; książka, którą czytam",
+      "explanation": "**Który** joins a noun to what you say about it, after a comma. It agrees with the noun in gender and number: **pies, który**; **książka, która**; **drzewo, które**; **ludzie, którzy**.\n\nIts case comes from its own part of the sentence: **książka, którą czytam**, \"the book I'm reading\" (accusative); **dom, w którym mieszkam**, \"the house I live in\".\n\nUnlike English, it is never left out: \"the forest we saw\" is **las, który widzieliśmy**.\n\nIt also asks \"which?\": **Który autobus?**",
+      "related": [
+        "pl.demonstratives"
+      ]
+    },
+    {
+      "id": "pl.because",
+      "word_named": true,
+      "language": "pl",
+      "name": "Bo, ponieważ (because)",
+      "level": 25,
+      "note": "Giving a reason",
+      "example": "Jestem zmęczony, bo dużo pracuję.",
+      "explanation": "**Bo** gives a reason in everyday speech: **Jestem zmęczony, bo dużo pracuję**, \"I'm tired because I work a lot\".\n\n**Ponieważ** means the same but is more formal, and can start the sentence: **Ponieważ padało, zostaliśmy w domu**, \"Since it was raining, we stayed home\". **Bo** can't start one.\n\nBoth have a comma before them. To ask why, say **dlaczego** or, more casually, **czemu**.",
+      "related": [
+        "pl.that"
+      ],
+      "known": true
+    },
+    {
+      "id": "pl.comparative",
+      "language": "pl",
+      "name": "Comparing (wyższy, lepiej, niż)",
+      "level": 26,
+      "note": "Comparing two things",
+      "example": "wyższy niż ja, lepiej, bardziej zmęczony",
+      "explanation": "Most short adjectives add **-szy** or **-ejszy**: **młody, młodszy**; **ładny, ładniejszy**. Adverbs add **-ej**: **szybko, szybciej**.\n\nLonger adjectives and participles take **bardziej** instead: **bardziej zmęczony**, \"more tired\". **Mniej** is \"less\": **mniej ciekawy**.\n\n\"Than\" is **niż**: **Tomek jest wyższy niż ja**, \"Tomek is taller than me\". Some are irregular: **dobry, lepszy**; **zły, gorszy**; **duży, większy**; **mały, mniejszy**.\n\nThe comparative agrees like any adjective: **starsza siostra**, \"an older sister\".",
+      "related": [
+        "pl.superlative"
+      ]
+    },
+    {
+      "id": "pl.if",
+      "word_named": true,
+      "language": "pl",
+      "name": "Jeśli (if)",
+      "level": 28,
+      "note": "What happens if something does",
+      "example": "Jeśli będzie ładnie, pójdziemy na spacer.",
+      "explanation": "**Jeśli** (or **jeżeli**) is \"if\" for something that may well happen: **Jeśli będzie ładnie, pójdziemy na spacer**, \"If it's nice, we'll go for a walk\".\n\nWhere English uses the present, Polish uses the future after jeśli: **jeśli będziesz miał czas**, \"if you have time\".\n\nFor something that isn't so, or is unlikely, use **gdyby** with the conditional: **Gdybym miał czas, pojechałbym**, \"If I had time, I'd go\".\n\n**Jak** is also used as \"if\" in casual speech: **Jak chcesz, to przyjdź**.",
+      "related": [
+        "pl.conditional",
+        "pl.purpose"
+      ]
+    },
+    {
+      "id": "pl.purpose",
+      "word_named": true,
+      "language": "pl",
+      "name": "Żeby (so that, in order to)",
+      "level": 29,
+      "note": "What something is for",
+      "example": "Oszczędzam, żeby podróżować.",
+      "explanation": "**Żeby** says what something is for. With the same person, an infinitive follows: **Oszczędzam, żeby podróżować**, \"I'm saving so I can travel\".\n\nWith another person, żeby takes the past form and the person's ending: **Chcę, żebyś przyszedł**, \"I want you to come\"; **Powiedz mu, żeby zadzwonił**, \"Tell him to call\".\n\n**Aby** means the same and is more formal. Don't mix it up with **że**, which just reports what is said or thought.",
+      "related": [
+        "pl.that",
+        "pl.if"
+      ]
     },
     {
       "id": "nb.past",

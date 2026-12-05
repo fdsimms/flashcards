@@ -107,10 +107,10 @@ describe('the Say part', () => {
   });
 
   it('asks from the units before it when the unit teaches no frame or point of its own', () => {
+    // Every Polish unit teaches one now, so the work unit is shown with none.
     const work = POLISH_COURSE.findIndex((u) => u.id === 'pl-work');
-    expect(POLISH_COURSE[work].points).toEqual([]);
-    expect(POLISH_COURSE[work].frames ?? []).toEqual([]);
-    const qs = sayQuestions('pl', empty, work, [], unitVerbs, 'khrap', sequence([0.1, 0.5, 0.9]));
+    const bare = { ...empty, units: empty.units.map((u, i) => (i === work ? { ...u, points: [], frames: [] } : u)) };
+    const qs = sayQuestions('pl', bare, work, [], unitVerbs, 'khrap', sequence([0.1, 0.5, 0.9]));
     expect(qs.length).toBe(3);
   });
 

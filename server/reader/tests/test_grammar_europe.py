@@ -151,6 +151,21 @@ CASES: list[tuple[Code, str, str, list[str]]] = [
         "pl.modals",
         ["chcę zobaczyć", "muszę uciec"],
     ),
+    ("pl", "Skąd pani jest? Dziękuję panu.", "pl.formal", ["pani", "panu"]),
+    (
+        "pl",
+        "Mój brat i nasza mama mają moje książki. Czyja to kurtka?",
+        "pl.possessive",
+        ["mój", "nasza", "moje", "czyja"],
+    ),
+    ("pl", "Idę do sklepu, a potem pojedziemy do Warszawy.", "pl.motion", ["idę", "pojedziemy"]),
+    ("pl", "Myślę, że to dobry pomysł.", "pl.that", ["że"]),
+    ("pl", "Wezmę ten płaszcz i tę kurtkę.", "pl.demonstratives", ["ten", "tę"]),
+    ("pl", "Trzeba dodać sól. Tu można parkować.", "pl.impersonal", ["trzeba", "można"]),
+    ("pl", "To pies, który szczeka, i książka, którą czytam.", "pl.relative", ["który", "którą"]),
+    ("pl", "Jestem zmęczony, bo dużo pracuję.", "pl.because", ["bo"]),
+    ("pl", "Jeśli będzie ładnie, pójdziemy na spacer.", "pl.if", ["jeśli"]),
+    ("pl", "Oszczędzam, żeby podróżować.", "pl.purpose", ["żeby"]),
     # Norwegian
     ("nb", "Jeg var hjemme og spiste; vi bodde der.", "nb.past", ["var", "spiste", "bodde"]),
     ("nb", "Jeg snakket med henne.", "nb.past", ["snakket"]),
@@ -228,6 +243,11 @@ def test_each_point_is_found(language: Code, text: str, point: str, matches: lis
         # Polish: a noun in -c after a verb that takes an infinitive.
         ("pl", "Lubię noc i lubię ten owoc.", "pl.modals"),
         ("pl", "Chcę ten koc i ojciec ma pałac.", "pl.modals"),
+        # To is as often "it" as "this", ci as often "to you" as "these"; a który that opens the
+        # line asks which; żeby after chcę says what someone wants done, not what something is for.
+        ("pl", "To jest dom. Życzę ci zdrowia.", "pl.demonstratives"),
+        ("pl", "Który chcesz?", "pl.relative"),
+        ("pl", "Chcę żeby przyszedł.", "pl.purpose"),
         # Norwegian: a neuter noun with its article (huset) isn't a past tense after det, and an
         # adjective like nytt isn't a participle.
         ("nb", "Det huset er stort, og det barnet er søtt.", "nb.past"),
@@ -261,9 +281,12 @@ PLAIN = {
 
 @pytest.mark.parametrize("language", list(PLAIN))
 def test_a_plain_present_tense_text_uses_no_point(language: Code) -> None:
-    # Case and aspect are in every text, tense or not (test_grammar_morph.py has theirs).
+    # Case and aspect are in every text, tense or not (test_grammar_morph.py has theirs), and so are
+    # Polish's present and plural.
     assert {
-        pid: m for pid, m in found(PLAIN[language], language).items() if pid not in CASE_AND_ASPECT
+        pid: m
+        for pid, m in found(PLAIN[language], language).items()
+        if pid not in CASE_AND_ASPECT | {"pl.present", "pl.plural"}
     } == {}
 
 

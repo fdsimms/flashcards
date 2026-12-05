@@ -642,6 +642,16 @@
          "skill::lang::th"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>เคยไป___ไหม</b> (khəəi bpai ___ mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-been-to",
+         "skill::lang::th"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -963,6 +973,26 @@
         "tags": [
          "skill",
          "skill::drill::frames-th-thanks-for",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: Thank you for the ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>ขอบคุณสำหรับ___</b> (khàawp-khun sǎm-ràp ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-thanks-for-the",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>ขอให้มี___</b> (khǎaw hâi mii ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-wish-you",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2537,11 +2567,51 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Polish · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Teraz ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.present",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Questions with czy</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Czy to jest ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.czy",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Pan and pani (polite you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Gdzie pani ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.formal",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Mój, twój, nasz (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Czyj to ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.possessive",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Calling someone (mamo, Aniu)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dziękuję, ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.vocative",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2577,11 +2647,31 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Numbers with nouns (dwa koty, pięć kotów)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Poproszę dwa ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.numbers",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Locative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Myślę o ___</b></div><div><b>Rozmawiamy o ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.locative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Plural nouns (koty, książki, okna)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>To są ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.plural",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2597,11 +2687,31 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Going on foot or by vehicle (iść, jechać)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Idę do ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.motion",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Instrumental</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Tęsknię za ___</b></div><div><b>Interesuję się ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.instrumental",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Że (that, after think, know, say)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Myślę, że to ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.that",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2617,11 +2727,11 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Polish · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>On cały dzień ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Polish · Grammar: Ten, ta, to (this one)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Wezmę ten ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-pl.imperfective",
+         "skill::drill::grammar-pl.demonstratives",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2637,11 +2747,101 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On cały dzień ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.imperfective",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Telling someone to do it (zrób, weź, nie mów)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Nie ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.imperative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Trzeba, można (you have to, you can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Trzeba ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.impersonal",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Naj- (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Najbardziej lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.superlative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Który (which, who, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___, który lubię</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.relative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Bo, ponieważ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Zostaję, bo muszę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.because",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Comparing (wyższy, lepiej, niż)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Bardziej lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.comparative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Conditional (by)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>On by ___</b></div><div><b>Chciałbym ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.conditional",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Jeśli (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeśli masz czas, możemy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.if",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Żeby (so that, in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Oszczędzam, żeby ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.purpose",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2664,11 +2864,31 @@
       "title": "Sentence frames: Ordering and shopping",
       "notes": [
        {
+        "front": "<div><b>Polish · Sentence frames: Do you have ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Czy macie ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-do-you-have",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
         "back": "<div><b>Ile kosztuje ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-pl-how-much",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Mam alergię na ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-allergic",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2689,6 +2909,36 @@
          "skill::lang::pl"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jak dojść do ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-get-to",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ile się jedzie do ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-how-long",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Byłeś kiedyś w ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-been-to",
+         "skill::lang::pl"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -2697,6 +2947,26 @@
       "id": "frames-help",
       "title": "Sentence frames: Asking for help",
       "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Pamiętaj o ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-dont-forget",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: What do you call ___ in Polish?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jak się mówi po polsku ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-call-in-thai",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>Polish · Sentence frames: Please ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Proszę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -2725,11 +2995,61 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Odwiedzę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-visit",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm worried about ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Martwię się o ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-worried",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Pracuję w ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-work-at",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: He's proud of ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>On jest dumny z ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-proud-of",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
         "back": "<div><b>Boję się ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-pl-afraid-of",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Nienawidzę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-hate",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -2743,6 +3063,70 @@
          "skill::lang::pl"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Dziękuję za ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-thanks-for-the",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Życzę ci ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-wish-you",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jest bardzo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-very",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-describe",
+      "title": "Sentence frames: Describing",
+      "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: It's not ___ anymore.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Już nie jest ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-not-anymore",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Zeszły ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-last",
+         "skill::lang::pl"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -2751,6 +3135,26 @@
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: He's just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>On właśnie ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-just",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: He's almost ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>On prawie ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-almost",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>Polish · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Zamierzam ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -2787,6 +3191,56 @@
         "tags": [
          "skill",
          "skill::drill::frames-pl-want-to",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Powinieneś ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-should",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'd like ___ too.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Poproszę też ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-add-too",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: Shall we go for ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Może pójdziemy na ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-shall-we",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm going with ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Idę z ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-go-with",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Jest za ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-too",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -3630,6 +4084,16 @@
          "skill::lang::th"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>เคยไป___ไหม</b> (khəəi bpai ___ mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-been-to",
+         "skill::lang::th"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -3951,6 +4415,26 @@
         "tags": [
          "skill",
          "skill::drill::frames-th-thanks-for",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: Thank you for the ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>ขอบคุณสำหรับ___</b> (khàawp-khun sǎm-ràp ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-thanks-for-the",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>ขอให้มี___</b> (khǎaw hâi mii ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-wish-you",
          "skill::lang::th"
         ],
         "suspended": true
@@ -5564,11 +6048,51 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Polish · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Teraz ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.present",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Questions with czy</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Czy to jest ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.czy",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Pan and pani (polite you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Gdzie pani ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.formal",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Mój, twój, nasz (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Czyj to ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.possessive",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Calling someone (mamo, Aniu)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dziękuję, ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.vocative",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -5604,11 +6128,31 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Numbers with nouns (dwa koty, pięć kotów)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Poproszę dwa ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.numbers",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Locative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Myślę o ___</b></div><div><b>Rozmawiamy o ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.locative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Plural nouns (koty, książki, okna)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>To są ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.plural",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -5624,11 +6168,31 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Going on foot or by vehicle (iść, jechać)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Idę do ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.motion",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Instrumental</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Tęsknię za ___</b></div><div><b>Interesuję się ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.instrumental",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Że (that, after think, know, say)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Myślę, że to ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.that",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -5644,11 +6208,11 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Polish · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>On cały dzień ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Polish · Grammar: Ten, ta, to (this one)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Wezmę ten ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-pl.imperfective",
+         "skill::drill::grammar-pl.demonstratives",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -5664,11 +6228,101 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On cały dzień ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.imperfective",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Telling someone to do it (zrób, weź, nie mów)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Nie ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.imperative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Trzeba, można (you have to, you can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Trzeba ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.impersonal",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Naj- (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Najbardziej lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.superlative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Który (which, who, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___, który lubię</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.relative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Bo, ponieważ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Zostaję, bo muszę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.because",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Comparing (wyższy, lepiej, niż)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Bardziej lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.comparative",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Grammar: Conditional (by)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>On by ___</b></div><div><b>Chciałbym ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.conditional",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Jeśli (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Jeśli masz czas, możemy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.if",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Żeby (so that, in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Oszczędzam, żeby ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.purpose",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -5691,11 +6345,31 @@
       "title": "Sentence frames: Ordering and shopping",
       "notes": [
        {
+        "front": "<div><b>Polish · Sentence frames: Do you have ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Czy macie ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-do-you-have",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
         "back": "<div><b>Ile kosztuje ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-pl-how-much",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Mam alergię na ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-allergic",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -5726,6 +6400,36 @@
          "skill::lang::pl"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jak dojść do ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-get-to",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ile się jedzie do ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-how-long",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Byłeś kiedyś w ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-been-to",
+         "skill::lang::pl"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -5734,6 +6438,26 @@
       "id": "frames-help",
       "title": "Sentence frames: Asking for help",
       "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Pamiętaj o ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-dont-forget",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: What do you call ___ in Polish?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Jak się mówi po polsku ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-call-in-thai",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>Polish · Sentence frames: Please ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Proszę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -5762,11 +6486,61 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Odwiedzę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-visit",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm worried about ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Martwię się o ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-worried",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Pracuję w ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-work-at",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: He's proud of ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>On jest dumny z ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-proud-of",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
         "back": "<div><b>Boję się ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-pl-afraid-of",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Nienawidzę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-hate",
          "skill::lang::pl"
         ],
         "suspended": true
@@ -5780,6 +6554,70 @@
          "skill::lang::pl"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Dziękuję za ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-thanks-for-the",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Życzę ci ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-wish-you",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Jest bardzo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-very",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-describe",
+      "title": "Sentence frames: Describing",
+      "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: It's not ___ anymore.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Już nie jest ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-not-anymore",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Zeszły ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-last",
+         "skill::lang::pl"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -5788,6 +6626,26 @@
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
+       {
+        "front": "<div><b>Polish · Sentence frames: He's just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>On właśnie ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-just",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: He's almost ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>On prawie ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-almost",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>Polish · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Zamierzam ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -5824,6 +6682,56 @@
         "tags": [
          "skill",
          "skill::drill::frames-pl-want-to",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Powinieneś ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-should",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'd like ___ too.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Poproszę też ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-add-too",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: Shall we go for ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Może pójdziemy na ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-shall-we",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm going with ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Idę z ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-go-with",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Jest za ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-too",
          "skill::lang::pl"
         ],
         "suspended": true
