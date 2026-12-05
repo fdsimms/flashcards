@@ -6,7 +6,9 @@
 // talk, or a journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
-// 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts). Pure, so it's tested; it never moves a card's schedule.
+// 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts), and a
+// course unit under way gives Read, Listen and a scene's turn of Speak their text, lesson and scene (`PlanOffer.unit`).
+// Pure, so it's tested; it never moves a card's schedule.
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
 import { CHECK_PARTS, PART_NAMES, type CheckPart } from './unitCheck';
@@ -41,7 +43,7 @@ export const SECONDS_PER_NEW = 20;
 /** A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's twenty seconds. */
 export const SECONDS_PER_LESSON = 120;
 export const DEFAULT_SECONDS_PER_REVIEW = 8;
-const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write', number> = { cram: 5, drill: 3, speak: 8, write: 8 };
+const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'lesson' | 'unitRead', number> = { cram: 5, drill: 3, speak: 8, write: 8, lesson: 10, unitRead: 5 };
 /** Less time left than this, and nothing more is added. */
 const ROOM_TO_TAKE_IN = 5;
 const ROOM_TO_PRODUCE = 3;
@@ -79,7 +81,16 @@ export interface PlanOffer {
   course?: { unit: number; words: number };
   /** A running cram in the language (or one whose day is over, until it's finished): its step is an item. */
   cram?: { id: string; name: string };
+  /**
+   * The course unit under way in the language (counted from 1), when Read & Listen is on: the plan's Listen, Read and
+   * Speak come from it. `lesson` when its audio lesson hasn't been heard yet; `read` when enough of its words are
+   * being studied for a text (`UNIT_READ_WORDS`).
+   */
+  unit?: { number: number; id: string; scene: string; lesson: boolean; read: boolean };
 }
+
+/** Words of a unit being studied before the plan's Read is a text with them, rather than one from the shelf. */
+export const UNIT_READ_WORDS = 3;
 
 /** The day's plan as kept for the study day, so the list holds still once made. */
 export interface SavedPlan {
@@ -97,6 +108,13 @@ export interface SavedPlan {
 export const FOCUS_REF = 'focus';
 
 const CHECK_REF = 'check:';
+const UNIT_REF = 'unit:';
+
+/** A Listen, Read or Speak item's `ref` when it comes from a course unit: the unit's id. */
+export const unitRef = (unitId: string): string => `${UNIT_REF}${unitId}`;
+
+/** The unit a course item's `ref` names, or undefined for any other ref. */
+export const parseUnitRef = (ref: string | undefined): string | undefined => (ref?.startsWith(UNIT_REF) && ref.length > UNIT_REF.length ? ref.slice(UNIT_REF.length) : undefined);
 
 /** A drill item's `ref` when it's a missed part of a unit check: the unit's id and the part. */
 export const checkRef = (unitId: string, part: CheckPart): string => `${CHECK_REF}${unitId}:${part}`;
@@ -165,15 +183,22 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
     }
   }
   if (left >= ROOM_TO_TAKE_IN) {
-    const open = TAKE_IN.filter((k) => prefs.kinds[k] && offer[k as 'read' | 'watch' | 'listen']);
+    // A course unit under way gives Read and Listen their texts: one on its scene with its words, and its audio lesson.
+    const unit = offer.unit;
+    const open = TAKE_IN.filter((k) => prefs.kinds[k] && (offer[k as 'read' | 'watch' | 'listen'] || (k === 'read' && unit?.read) || (k === 'listen' && unit?.lesson)));
     const pick = rotate(open, dayNumber);
-    const item = pick === 'read' && offer.read
-      ? { kind: 'read' as const, title: `Read: ${offer.read.title}`, detail: `A text you'd understand ${Math.round(offer.read.coverage * 100)}% of`, minutes: offer.read.minutes }
-      : pick === 'watch' && offer.watch
-        ? { kind: 'watch' as const, title: `${offer.watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${offer.watch.title}`, detail: `A ${offer.watch.what} on Listen`, minutes: offer.watch.minutes, ref: String(offer.watch.id) }
-        : pick === 'listen' && offer.listen
-          ? { kind: 'listen' as const, title: 'Listen: Your words', detail: `A lesson of ${plural(offer.listen.words, 'word', 'words')} from your deck`, minutes: offer.listen.minutes }
-          : undefined;
+    const item: PlanItem | undefined = pick === 'read' && unit?.read
+      ? { kind: 'read', title: `Read: ${unit.scene}`, detail: `A text with Unit ${unit.number}'s words`, minutes: MINUTES.unitRead, ref: unitRef(unit.id) }
+      : pick === 'read' && offer.read
+        ? { kind: 'read', title: `Read: ${offer.read.title}`, detail: `A text you'd understand ${Math.round(offer.read.coverage * 100)}% of`, minutes: offer.read.minutes }
+        : pick === 'watch' && offer.watch
+          ? { kind: 'watch', title: `${offer.watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${offer.watch.title}`, detail: `A ${offer.watch.what} on Listen`, minutes: offer.watch.minutes, ref: String(offer.watch.id) }
+          : pick === 'listen' && unit?.lesson
+            // Its detail is the lesson's state, filled in as the plan is shown (it's made, then ready).
+            ? { kind: 'listen', title: `Listen: Unit ${unit.number} audio lesson`, detail: unit.scene, minutes: MINUTES.lesson, ref: unitRef(unit.id) }
+            : pick === 'listen' && offer.listen
+              ? { kind: 'listen', title: 'Listen: Your words', detail: `A lesson of ${plural(offer.listen.words, 'word', 'words')} from your deck`, minutes: offer.listen.minutes }
+              : undefined;
     if (item) {
       items.push(item);
       left -= item.minutes;
@@ -190,10 +215,12 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
     // A drill with misses comes first: it's what's been going wrong. Otherwise each in turn.
     const pick = offer.drill?.missed && open.includes('drill') ? 'drill' : rotate(open, dayNumber);
     if (pick === 'drill' && offer.drill) items.push({ kind: 'drill', title: `Practice: ${offer.drill.title}`, detail: offer.drill.missed ? 'You missed some lately' : 'A few questions', minutes: MINUTES.drill, ref: offer.drill.tool });
-    // Speaking takes turns too: a scene one time it comes up, Just talk (an open conversation) the next.
+    // Speaking takes turns too: a scene one time it comes up (the course unit's own, when one is under way), Just talk (an open conversation) the next.
     else if (pick === 'speak') items.push(Math.floor(dayNumber / open.length) % 2
       ? { kind: 'speak', title: 'Speak: Just talk', detail: 'A conversation about anything, then what to fix', minutes: MINUTES.speak }
-      : { kind: 'speak', title: 'Speak: a Situations scene', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak });
+      : offer.unit
+        ? { kind: 'speak', title: 'Speak: Situations', detail: offer.unit.scene, minutes: MINUTES.speak, ref: unitRef(offer.unit.id) }
+        : { kind: 'speak', title: 'Speak: a Situations scene', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak });
     else if (pick === 'write') items.push({ kind: 'write', title: 'Write: a journal entry', detail: 'A few sentences, checked for you', minutes: MINUTES.write });
   }
   return items;

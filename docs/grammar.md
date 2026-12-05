@@ -97,6 +97,9 @@ owner, never made up on the fly, and it decides only what comes next:
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`).
 - Today shows the unit being learned (`CourseCard.tsx`), and Today's plan names the unit when every
   new word it plans comes from it ("5 from Unit 3").
+- **Today's plan takes its Listen, Read and Speak from the unit under way** (`PlanOffer.unit`): its
+  audio lesson until heard, a text on its scene with its words being studied (once 3 are, else the
+  shelf's text), and its Situations scene when a scene's turn comes (Just talk still takes turns with it).
 - **A pattern can take one aspect only** (`FramePattern.aspect`, read from a verb note's `perfective`
   or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day

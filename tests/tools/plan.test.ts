@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, parseCheckRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
 
@@ -65,6 +65,27 @@ describe("Today's plan", () => {
     expect(parseCheckRef(checkRef('pl-cafe', 'read'))).toEqual({ unitId: 'pl-cafe', part: 'read' });
     expect(parseCheckRef(FOCUS_REF)).toBeUndefined();
     expect(parseCheckRef('check:pl-cafe:sing')).toBeUndefined();
+  });
+
+  it("takes Read, Listen and Speak from the course unit under way", () => {
+    const unit = { number: 3, id: 'pl-cafe', scene: 'Ordering coffee and cake at a café', lesson: true, read: true };
+    const course = { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false }, unit };
+    const takeIn = (day: number, offer: PlanOffer = course) => planDay(prefs(), offer, day).find((i) => ['read', 'watch', 'listen'].includes(i.kind));
+    expect(takeIn(0)).toEqual({ kind: 'read', title: 'Read: Ordering coffee and cake at a café', detail: "A text with Unit 3's words", minutes: 5, ref: 'unit:pl-cafe' });
+    expect(takeIn(1)?.title).toBe('Listen: W kawiarni');
+    expect(takeIn(2)).toEqual({ kind: 'listen', title: 'Listen: Unit 3 audio lesson', detail: 'Ordering coffee and cake at a café', minutes: 10, ref: 'unit:pl-cafe' });
+    // Too few of its words studied for a text, or its lesson heard: the shelf's text and Your words, as without a course.
+    expect(takeIn(0, { ...course, unit: { ...unit, read: false } })?.title).toBe('Read: Na targu');
+    expect(takeIn(2, { ...course, unit: { ...unit, lesson: false } })?.title).toBe('Listen: Your words');
+    // A unit's text and lesson are on offer with nothing on the shelf.
+    expect(takeIn(1, { due: 0, fresh: 0, unit })?.kind).toBe('listen');
+    // Speaking: the unit's scene when a scene's turn comes, Just talk otherwise.
+    const speak = (day: number) => planDay(prefs(), course, day).at(-1);
+    expect(speak(1)).toEqual({ kind: 'speak', title: 'Speak: Situations', detail: 'Ordering coffee and cake at a café', minutes: 8, ref: 'unit:pl-cafe' });
+    expect(speak(4)?.title).toBe('Speak: Just talk');
+    expect(parseUnitRef(unitRef('pl-cafe'))).toBe('pl-cafe');
+    expect(parseUnitRef('unit:')).toBeUndefined();
+    expect(parseUnitRef(FOCUS_REF)).toBeUndefined();
   });
 
   it('picks the chosen language, else the one with the most to do', () => {

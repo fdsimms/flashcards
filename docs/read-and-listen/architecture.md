@@ -522,7 +522,12 @@ point is a card in Review now, docs/grammar.md, step 8.)
   language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
   Quiet mode), a Situations scene or Just talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
-  among those on offer and turned on.
+  among those on offer and turned on. **A language with a course unit under way takes them from the unit**
+  (docs/grammar.md, "A course for each language"; 5 December 2026): Read is a text on the unit's scene with
+  its words being studied, written when the item is tapped (`useReadWithWords`); Listen is the unit's audio
+  lesson, asked for when tapped and saying where it's got to, until it's been heard; a scene's turn is the
+  unit's scene. The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
+  once the next unit is under way.
 - **A cram's step is an item** while a cram in the day's language runs or waits to be finished (the
   soonest): "Cram: name", whose line is the cram's own Next step (`cramNextStep`, `cramStepText`, as its
   page and card say it) and its day, opening the cram. It's done when the cram's step for today is.
