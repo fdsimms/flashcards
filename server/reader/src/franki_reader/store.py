@@ -26,7 +26,7 @@ from franki_reader.languages import (
     Gender,
     with_deck,
 )
-from franki_reader.lexicon import Entry, ReadDeck
+from franki_reader.lexicon import Entry, GrammarCardStage, ReadDeck
 from franki_reader.recognition import Recognition
 from franki_reader.register import DEFAULT as DEFAULT_REGISTER
 from franki_reader.register import Register
@@ -2784,9 +2784,88 @@ def load_grammar(conn: sqlite3.Connection) -> dict[str, GrammarState]:
     not set: allowed a little, and never worked in on purpose (docs/read-and-listen/architecture.md,
     Grammar). Before 12 November 2026 normal ("Know it") wasn't stored either, so a point the owner
     set to it then reads as not set. A point the catalog marks `known` reads as Know it until the
-    owner chooses otherwise."""
+    owner chooses otherwise, and a point with a grammar card in a course language follows its card
+    (`from_cards`) unless the owner chose for it since the card last moved on."""
     defaults: dict[str, GrammarState] = {p.id: "normal" for p in grammar.POINTS.values() if p.known}
-    return {**defaults, **_chosen_grammar(conn)}
+    chosen = _chosen_grammar(conn)
+    return {**defaults, **from_cards(conn, chosen), **chosen}
+
+
+def card_grammar(conn: sqlite3.Connection) -> dict[str, GrammarCardStage]:
+    """How far each course language's grammar cards have come, by point id, as the deck was last
+    read (collection.read_grammar_cards)."""
+    raw = _get_meta(conn, "grammar_cards")
+    return json.loads(raw) if raw else {}
+
+
+def from_cards(
+    conn: sqlite3.Connection, chosen: Mapping[str, GrammarState] | None = None
+) -> dict[str, GrammarState]:
+    """What the grammar cards say of their points, so the owner never has to: a settled card is
+    Know it, and one being learned is practiced, the earliest in the course first, as many as
+    `grammar.MAX_PRACTICE` leaves beside the points the owner practices by hand (the rest stay not
+    set). A card not started yet says nothing: the point stays not set, or as the catalog has it."""
+    chosen = _chosen_grammar(conn) if chosen is None else chosen
+    stages = {pid: s for pid, s in card_grammar(conn).items() if pid in grammar.POINTS}
+    out: dict[str, GrammarState] = {pid: "normal" for pid, s in stages.items() if s == "settled"}
+    learning = sorted(
+        (pid for pid, s in stages.items() if s == "learning" and pid not in chosen),
+        key=lambda pid: grammar.POINTS[pid].level,
+    )
+    for pid in learning:
+        language = grammar.POINTS[pid].language
+        practiced = [
+            p
+            for p, state in {**chosen, **out}.items()
+            if state == "practice"
+            and p in grammar.POINTS
+            and grammar.POINTS[p].language == language
+        ]
+        if len(practiced) < grammar.MAX_PRACTICE:
+            out[pid] = "practice"
+    return out
+
+
+def follows_cards(conn: sqlite3.Connection, language: Code) -> bool:
+    """Whether the language's grammar follows its grammar cards: it has a course and the deck has
+    at least one. Rotation and the dial's suggestion then leave its points to the cards."""
+    return any(pid.startswith(f"{language}.") for pid in card_grammar(conn))
+
+
+def save_card_grammar(
+    conn: sqlite3.Connection, language: Code, stages: Mapping[str, GrammarCardStage]
+) -> None:
+    """Keeps the language's grammar cards' stages, as just read, in place of the last. A choice the
+    owner made for one of its points lapses once that point's card has moved on since (started
+    being learned, settled, or gone back to learning after a lapse), so the card speaks for it
+    again: a choice holds until the cards have something new to say. One made before the card was
+    read at all lapses as soon as the card has been started."""
+    kept = {p: s for p, s in card_grammar(conn).items() if not p.startswith(f"{language}.")}
+    chosen = _chosen_grammar(conn)
+    at_choice = _card_at_choice(conn)
+    lapsed = [
+        pid
+        for pid in chosen
+        if pid.startswith(f"{language}.")
+        and stages.get(pid, "new") != "new"
+        and at_choice.get(pid) != stages.get(pid)
+    ]
+    for pid in lapsed:
+        chosen.pop(pid)
+        at_choice.pop(pid, None)
+    with conn:
+        _set_meta(conn, "grammar_cards", json.dumps({**kept, **stages}))
+        if lapsed:
+            _set_meta(conn, "grammar", json.dumps(chosen))
+            _set_meta(conn, "grammar_card_at_choice", json.dumps(at_choice))
+    if lapsed:
+        log.info("Grammar cards moved on, so they decide again: %s", ", ".join(lapsed))
+
+
+def _card_at_choice(conn: sqlite3.Connection) -> dict[str, GrammarCardStage]:
+    """Where each chosen point's grammar card stood when the owner chose (`save_card_grammar`)."""
+    raw = _get_meta(conn, "grammar_card_at_choice")
+    return json.loads(raw) if raw else {}
 
 
 def _chosen_grammar(conn: sqlite3.Connection) -> dict[str, GrammarState]:
@@ -2799,7 +2878,7 @@ def default_grammar(conn: sqlite3.Connection) -> frozenset[str]:
     """The points that read as Know it only because the catalog marks them `known`: the owner
     hasn't chosen. They aren't drilled on a schedule until the owner sets them (docs/grammar.md,
     "Case and aspect")."""
-    chosen = _chosen_grammar(conn)
+    chosen = {**from_cards(conn), **_chosen_grammar(conn)}
     return frozenset(p.id for p in grammar.POINTS.values() if p.known and p.id not in chosen)
 
 
@@ -2817,6 +2896,8 @@ def set_grammar_many(
     merged = load_grammar(conn)
     choices = _chosen_grammar(conn)
     since = practice_since(conn)
+    cards = card_grammar(conn)
+    at_choice = _card_at_choice(conn)
     stamp = (at or datetime.now(UTC).replace(tzinfo=None)).isoformat()
     for pid, state in changes.items():
         if state == "practice" and merged.get(pid) != "practice":
@@ -2825,11 +2906,14 @@ def set_grammar_many(
             since.pop(pid, None)
         if state is None:
             choices.pop(pid, None)
+            at_choice.pop(pid, None)
         else:
             choices[pid] = state
+            at_choice[pid] = cards.get(pid, "new")
     with conn:
         _set_meta(conn, "grammar", json.dumps(choices))
         _set_meta(conn, "grammar_since", json.dumps(since))
+        _set_meta(conn, "grammar_card_at_choice", json.dumps(at_choice))
 
 
 def practice_since(conn: sqlite3.Connection) -> dict[str, str]:

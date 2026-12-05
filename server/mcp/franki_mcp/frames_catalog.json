@@ -16,7 +16,8 @@
   "past",
   "gerund",
   "comparative",
-  "superlative"
+  "superlative",
+  "plural"
  ],
  "formLabels": {
   "ja": [
@@ -310,65 +311,281 @@
    "course": null,
    "level": 9
   },
-  "th.ever": {
+  "th.particles": {
    "language": "th",
-   "name": "เคย (have ever)",
-   "course": null,
-   "level": 6
+   "name": "ครับ, ค่ะ, นะ (polite and soft endings)",
+   "course": 0,
+   "level": 1
   },
-  "th.ongoing": {
+  "th.to_be": {
    "language": "th",
-   "name": "กำลัง (in the middle of)",
-   "course": null,
+   "name": "เป็น and คือ (to be)",
+   "course": 1,
    "level": 2
-  },
-  "th.future": {
-   "language": "th",
-   "name": "จะ (will)",
-   "course": null,
-   "level": 3
-  },
-  "th.already": {
-   "language": "th",
-   "name": "แล้ว (already, now)",
-   "course": null,
-   "level": 4
-  },
-  "th.must": {
-   "language": "th",
-   "name": "ต้อง (must, have to)",
-   "course": null,
-   "level": 5
-  },
-  "th.comparison": {
-   "language": "th",
-   "name": "กว่า (more than)",
-   "course": null,
-   "level": 9
-  },
-  "th.superlative": {
-   "language": "th",
-   "name": "ที่สุด (the most)",
-   "course": null,
-   "level": 10
-  },
-  "th.if": {
-   "language": "th",
-   "name": "ถ้า (if)",
-   "course": null,
-   "level": 8
-  },
-  "th.because": {
-   "language": "th",
-   "name": "เพราะ (because)",
-   "course": null,
-   "level": 7
   },
   "th.yes_no": {
    "language": "th",
    "name": "ไหม, หรือเปล่า (yes or no questions)",
-   "course": null,
-   "level": 1
+   "course": 2,
+   "level": 3
+  },
+  "th.have": {
+   "language": "th",
+   "name": "มี (have, there is)",
+   "course": 3,
+   "level": 4
+  },
+  "th.possessive": {
+   "language": "th",
+   "name": "ของ (of, belonging to)",
+   "course": 4,
+   "level": 5
+  },
+  "th.with": {
+   "language": "th",
+   "name": "กับ (with, and)",
+   "course": 5,
+   "level": 6
+  },
+  "th.want": {
+   "language": "th",
+   "name": "อยาก and อยากได้ (want to, want a thing)",
+   "course": 6,
+   "level": 7
+  },
+  "th.negation": {
+   "language": "th",
+   "name": "ไม่ and ไม่ใช่ (not)",
+   "course": 7,
+   "level": 8
+  },
+  "th.either": {
+   "language": "th",
+   "name": "ก็ได้ (either is fine)",
+   "course": 8,
+   "level": 9
+  },
+  "th.classifiers": {
+   "language": "th",
+   "name": "Classifiers (กาแฟสองแก้ว, two coffees)",
+   "course": 9,
+   "level": 10
+  },
+  "th.ongoing": {
+   "language": "th",
+   "name": "กำลัง (in the middle of)",
+   "course": 10,
+   "level": 11
+  },
+  "th.location": {
+   "language": "th",
+   "name": "อยู่ with ใน, บน, ใต้ (where things are)",
+   "course": 11,
+   "level": 12
+  },
+  "th.future": {
+   "language": "th",
+   "name": "จะ (will)",
+   "course": 12,
+   "level": 13
+  },
+  "th.question_words": {
+   "language": "th",
+   "name": "Question words (อะไร, ที่ไหน, เมื่อไหร่)",
+   "course": 13,
+   "level": 14
+  },
+  "th.go_come": {
+   "language": "th",
+   "name": "ไป and มา after a verb (away, toward)",
+   "course": 14,
+   "level": 15
+  },
+  "th.tag_question": {
+   "language": "th",
+   "name": "ใช่ไหม (isn't it?)",
+   "course": 15,
+   "level": 16
+  },
+  "th.already": {
+   "language": "th",
+   "name": "แล้ว (already, now)",
+   "course": 16,
+   "level": 17
+  },
+  "th.about_to": {
+   "language": "th",
+   "name": "กำลังจะ (about to)",
+   "course": 17,
+   "level": 18
+  },
+  "th.know_how": {
+   "language": "th",
+   "name": "เป็น after a verb (know how to)",
+   "course": 18,
+   "level": 19
+  },
+  "th.since": {
+   "language": "th",
+   "name": "ตั้งแต่ (since, from)",
+   "course": 19,
+   "level": 20
+  },
+  "th.together": {
+   "language": "th",
+   "name": "กัน (together, let's)",
+   "course": 20,
+   "level": 21
+  },
+  "th.not_very": {
+   "language": "th",
+   "name": "ไม่ค่อย (not very, not often)",
+   "course": 21,
+   "level": 22
+  },
+  "th.this_that": {
+   "language": "th",
+   "name": "นี้, นั้น, โน้น (this, that)",
+   "course": 22,
+   "level": 23
+  },
+  "th.too": {
+   "language": "th",
+   "name": "เกินไป (too)",
+   "course": 23,
+   "level": 24
+  },
+  "th.so": {
+   "language": "th",
+   "name": "จัง and จังเลย (so, really)",
+   "course": 24,
+   "level": 25
+  },
+  "th.not_yet": {
+   "language": "th",
+   "name": "ยังไม่ (not yet)",
+   "course": 25,
+   "level": 26
+  },
+  "th.must": {
+   "language": "th",
+   "name": "ต้อง (must, have to)",
+   "course": 26,
+   "level": 27
+  },
+  "th.first": {
+   "language": "th",
+   "name": "ก่อน (first, before)",
+   "course": 27,
+   "level": 28
+  },
+  "th.give": {
+   "language": "th",
+   "name": "ให้ (give, for, let)",
+   "course": 28,
+   "level": 29
+  },
+  "th.try": {
+   "language": "th",
+   "name": "ลอง...ดู (try doing)",
+   "course": 29,
+   "level": 30
+  },
+  "th.ever": {
+   "language": "th",
+   "name": "เคย (have ever)",
+   "course": 30,
+   "level": 31
+  },
+  "th.got_to": {
+   "language": "th",
+   "name": "ได้ before a verb (got to, did)",
+   "course": 31,
+   "level": 32
+  },
+  "th.duration": {
+   "language": "th",
+   "name": "มา...แล้ว (for, so far)",
+   "course": 32,
+   "level": 33
+  },
+  "th.manage": {
+   "language": "th",
+   "name": "ไหว (can manage)",
+   "course": 33,
+   "level": 34
+  },
+  "th.relative": {
+   "language": "th",
+   "name": "ที่ (that, which, who)",
+   "course": 34,
+   "level": 35
+  },
+  "th.make_feel": {
+   "language": "th",
+   "name": "ทำให้ (makes someone feel)",
+   "course": 35,
+   "level": 36
+  },
+  "th.comparison": {
+   "language": "th",
+   "name": "กว่า (more than)",
+   "course": 36,
+   "level": 37
+  },
+  "th.superlative": {
+   "language": "th",
+   "name": "ที่สุด (the most)",
+   "course": 37,
+   "level": 38
+  },
+  "th.if": {
+   "language": "th",
+   "name": "ถ้า (if)",
+   "course": 38,
+   "level": 39
+  },
+  "th.think_that": {
+   "language": "th",
+   "name": "ว่า (that, after think, say, hope)",
+   "course": 39,
+   "level": 40
+  },
+  "th.wish": {
+   "language": "th",
+   "name": "ขอให้ (may you, wishing you)",
+   "course": 40,
+   "level": 41
+  },
+  "th.repeat": {
+   "language": "th",
+   "name": "Doubling a word (ช้าๆ, ดีๆ)",
+   "course": 41,
+   "level": 42
+  },
+  "th.finish": {
+   "language": "th",
+   "name": "เสร็จ (finished doing)",
+   "course": 42,
+   "level": 43
+  },
+  "th.because": {
+   "language": "th",
+   "name": "เพราะ (because)",
+   "course": 43,
+   "level": 44
+  },
+  "th.passive": {
+   "language": "th",
+   "name": "โดน (got done to)",
+   "course": 44,
+   "level": 45
+  },
+  "th.when": {
+   "language": "th",
+   "name": "ตอน and ตอนที่ (when, at the time)",
+   "course": 45,
+   "level": 46
   },
   "de.perfect": {
    "language": "de",
@@ -1003,6 +1220,15 @@
    "kind": "question"
   },
   {
+   "id": "how-long",
+   "theme": "go",
+   "english": "How long does it take to get to the {}?",
+   "slot": [
+    "place"
+   ],
+   "kind": "question"
+  },
+  {
    "id": "could-you",
    "theme": "help",
    "english": "Could you {}?",
@@ -1054,6 +1280,15 @@
    "english": "I miss {}.",
    "slot": [
     "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "work-at",
+   "theme": "people",
+   "english": "I work at a {}.",
+   "slot": [
+    "place"
    ],
    "kind": "statement"
   },
@@ -1738,6 +1973,441 @@
    "inflect": "participle"
   },
   {
+   "id": "okay-then",
+   "theme": "grammar",
+   "english": "I'll {}, okay?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "i-am-a",
+   "theme": "grammar",
+   "english": "I'm a {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "this-is",
+   "theme": "grammar",
+   "english": "This is the {}.",
+   "slot": [
+    "thing",
+    "place",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "i-have-a",
+   "theme": "grammar",
+   "english": "I have a {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "whose",
+   "theme": "grammar",
+   "english": "Whose {} is it?",
+   "slot": [
+    "thing"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "go-with",
+   "theme": "grammar",
+   "english": "I'm going with {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "its-not",
+   "theme": "grammar",
+   "english": "It's not {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "its-not-the",
+   "theme": "grammar",
+   "english": "It's not the {}.",
+   "slot": [
+    "thing",
+    "food",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "is-fine",
+   "theme": "grammar",
+   "english": "{} is fine.",
+   "slot": [
+    "food",
+    "thing",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "two-of",
+   "theme": "grammar",
+   "english": "Two {}, please.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement",
+   "inflect": "plural"
+  },
+  {
+   "id": "its-in",
+   "theme": "grammar",
+   "english": "It's in the {}.",
+   "slot": [
+    "place",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "on-the-table",
+   "theme": "grammar",
+   "english": "The {} is on the table.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "when-will",
+   "theme": "grammar",
+   "english": "When are you going to {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "where-do-you",
+   "theme": "grammar",
+   "english": "Where do you {}?",
+   "slot": [
+    "action"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "bring",
+   "theme": "grammar",
+   "english": "Bring the {}.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "take-away",
+   "theme": "grammar",
+   "english": "Take the {} with you.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "isnt-it",
+   "theme": "grammar",
+   "english": "It's {}, isn't it?",
+   "slot": [
+    "quality"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "about-to",
+   "theme": "grammar",
+   "english": "I'm about to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "since",
+   "theme": "grammar",
+   "english": "Since {}.",
+   "slot": [
+    "time"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "not-very",
+   "theme": "grammar",
+   "english": "It's not very {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "so",
+   "theme": "grammar",
+   "english": "It's so {}!",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "can-manage",
+   "theme": "grammar",
+   "english": "Can you manage to {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "cant-manage",
+   "theme": "grammar",
+   "english": "I can't {} any more.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "x-please",
+   "theme": "grammar",
+   "english": "{}, please.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement",
+   "inflect": "comparative"
+  },
+  {
+   "id": "while-i",
+   "theme": "grammar",
+   "english": "Someone called while I was {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "for-two-days",
+   "theme": "grammar",
+   "english": "I've been {} for two days.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "that-i-like",
+   "theme": "grammar",
+   "english": "The {} I like.",
+   "slot": [
+    "thing",
+    "food",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "makes-me-happy",
+   "theme": "grammar",
+   "english": "{} makes me happy.",
+   "slot": [
+    "thing",
+    "food",
+    "activity"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "think-ill",
+   "theme": "grammar",
+   "english": "I think I'll {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "have-fun",
+   "theme": "grammar",
+   "english": "Have fun {}!",
+   "slot": [
+    "action",
+    "activity"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "pass-me",
+   "theme": "grammar",
+   "english": "Could you pass me the {}?",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "for-you",
+   "theme": "grammar",
+   "english": "I'll {} it for you.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "try-it",
+   "theme": "grammar",
+   "english": "Try {} it.",
+   "slot": [
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
+   "id": "got",
+   "theme": "grammar",
+   "english": "I got {}.",
+   "slot": [
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "take-this",
+   "theme": "grammar",
+   "english": "I'll take this {}.",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "how-much-that",
+   "theme": "grammar",
+   "english": "How much is that {}?",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "too",
+   "theme": "grammar",
+   "english": "It's too {}.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "not-yet",
+   "theme": "grammar",
+   "english": "I haven't {} yet.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "first",
+   "theme": "grammar",
+   "english": "I'll {} first.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "got-to",
+   "theme": "grammar",
+   "english": "I got to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "know-how",
+   "theme": "grammar",
+   "english": "I know how to {}.",
+   "slot": [
+    "action"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "know-how-q",
+   "theme": "grammar",
+   "english": "Do you know how to {}?",
+   "slot": [
+    "action"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
    "id": "proud-of",
    "theme": "people",
    "english": "I'm proud of {}.",
@@ -2368,6 +3038,280 @@
    "why-are-you": {
     "text": "ทำไม_",
     "roman": "tham-mai _"
+   },
+   "how-long": {
+    "text": "ไป_ใช้เวลากี่นาที",
+    "roman": "bpai _ chái wee-laa gìi naa-thii"
+   },
+   "work-at": {
+    "text": "ทำงานที่_",
+    "roman": "tham-ngaan thîi _"
+   },
+   "okay-then": {
+    "text": "_นะ",
+    "roman": "_ ná",
+    "point": "th.particles"
+   },
+   "i-am-a": {
+    "text": "เป็น_",
+    "roman": "bpen _",
+    "point": "th.to_be"
+   },
+   "this-is": {
+    "text": "นี่คือ_",
+    "roman": "nîi khue _",
+    "point": "th.to_be"
+   },
+   "i-have-a": {
+    "text": "มี_",
+    "roman": "mii _",
+    "point": "th.have"
+   },
+   "i-have-no": {
+    "text": "ไม่มี_",
+    "roman": "mâi mii _",
+    "point": "th.have",
+    "later": true
+   },
+   "whose": {
+    "text": "_ของใคร",
+    "roman": "_ khǎawng khrai",
+    "point": "th.possessive"
+   },
+   "go-with": {
+    "text": "ไปกับ_",
+    "roman": "bpai gàp _",
+    "point": "th.with"
+   },
+   "id-like-to": {
+    "text": "อยากจะ_",
+    "roman": "yàak jà _",
+    "point": "th.want"
+   },
+   "not-want-to": {
+    "text": "ไม่อยาก_",
+    "roman": "mâi yàak _",
+    "point": "th.want",
+    "later": true
+   },
+   "its-not-the": {
+    "text": "ไม่ใช่_",
+    "roman": "mâi châi _",
+    "point": "th.negation"
+   },
+   "its-not": {
+    "text": "ไม่_",
+    "roman": "mâi _",
+    "point": "th.negation"
+   },
+   "is-fine": {
+    "text": "_ก็ได้",
+    "roman": "_ gâw dâai",
+    "point": "th.either"
+   },
+   "two-of": {
+    "text": "ขอ_",
+    "roman": "khǎaw _",
+    "kind": "statement",
+    "counted": {
+     "text": "สอง",
+     "roman": "sǎawng"
+    },
+    "point": "th.classifiers"
+   },
+   "its-in": {
+    "text": "อยู่ใน_",
+    "roman": "yùu nai _",
+    "point": "th.location"
+   },
+   "on-the-table": {
+    "text": "_อยู่บนโต๊ะ",
+    "roman": "_ yùu bon dtó",
+    "point": "th.location"
+   },
+   "when-will": {
+    "text": "จะ_เมื่อไหร่",
+    "roman": "jà _ mûea-rài",
+    "point": "th.question_words"
+   },
+   "where-do-you": {
+    "text": "_ที่ไหน",
+    "roman": "_ thîi-nǎi",
+    "point": "th.question_words"
+   },
+   "bring": {
+    "text": "เอา_มา",
+    "roman": "ao _ maa",
+    "point": "th.go_come"
+   },
+   "take-away": {
+    "text": "เอา_ไป",
+    "roman": "ao _ bpai",
+    "point": "th.go_come"
+   },
+   "isnt-it": {
+    "text": "_ใช่ไหม",
+    "roman": "_ châi mǎi",
+    "point": "th.tag_question"
+   },
+   "about-to": {
+    "text": "กำลังจะ_",
+    "roman": "gam-lang jà _",
+    "point": "th.about_to"
+   },
+   "since": {
+    "text": "ตั้งแต่_",
+    "roman": "dtâng-dtàae _",
+    "point": "th.since"
+   },
+   "know-how": {
+    "text": "_เป็น",
+    "roman": "_ bpen",
+    "point": "th.know_how"
+   },
+   "know-how-q": {
+    "text": "_เป็นไหม",
+    "roman": "_ bpen mǎi",
+    "point": "th.know_how"
+   },
+   "shall-we": {
+    "text": "_กันไหม",
+    "roman": "_ gan mǎi",
+    "point": "th.together"
+   },
+   "lets": {
+    "text": "_กันเถอะ",
+    "roman": "_ gan thə̀",
+    "point": "th.together"
+   },
+   "not-very": {
+    "text": "ไม่ค่อย_",
+    "roman": "mâi khâwi _",
+    "point": "th.not_very"
+   },
+   "take-this": {
+    "text": "เอา_",
+    "roman": "ao _",
+    "counted": {
+     "text": "นี้",
+     "roman": "níi",
+     "last": true
+    },
+    "point": "th.this_that"
+   },
+   "how-much-that": {
+    "text": "_เท่าไหร่",
+    "roman": "_ thâo-rài",
+    "counted": {
+     "text": "นั้น",
+     "roman": "nán",
+     "last": true
+    },
+    "point": "th.this_that"
+   },
+   "too": {
+    "text": "_เกินไป",
+    "roman": "_ gəən bpai",
+    "point": "th.too"
+   },
+   "so": {
+    "text": "_จัง",
+    "roman": "_ jang",
+    "point": "th.so"
+   },
+   "not-yet": {
+    "text": "ยังไม่ได้_",
+    "roman": "yang mâi dâai _",
+    "point": "th.not_yet"
+   },
+   "first": {
+    "text": "_ก่อน",
+    "roman": "_ gàwn",
+    "point": "th.first"
+   },
+   "pass-me": {
+    "text": "เอา_ให้หน่อย",
+    "roman": "ao _ hâi nàwi",
+    "kind": "statement",
+    "point": "th.give"
+   },
+   "for-you": {
+    "text": "_ให้",
+    "roman": "_ hâi",
+    "point": "th.give"
+   },
+   "try-it": {
+    "text": "ลอง_ดู",
+    "roman": "laawng _ duu",
+    "point": "th.try"
+   },
+   "got-to": {
+    "text": "ได้_",
+    "roman": "dâai _",
+    "point": "th.got_to"
+   },
+   "did-not": {
+    "text": "ไม่ได้_",
+    "roman": "mâi dâai _",
+    "point": "th.got_to",
+    "later": true
+   },
+   "for-two-days": {
+    "text": "_มาสองวันแล้ว",
+    "roman": "_ maa sǎawng wan láaeo",
+    "point": "th.duration"
+   },
+   "can-manage": {
+    "text": "_ไหวไหม",
+    "roman": "_ wǎi mǎi",
+    "point": "th.manage"
+   },
+   "cant-manage": {
+    "text": "_ไม่ไหว",
+    "roman": "_ mâi wǎi",
+    "point": "th.manage",
+    "later": true
+   },
+   "that-i-like": {
+    "text": "_ที่ชอบ",
+    "roman": "_ thîi châawp",
+    "point": "th.relative"
+   },
+   "makes-me-happy": {
+    "text": "_ทำให้มีความสุข",
+    "roman": "_ tham-hâi mii khwaam-sùk",
+    "point": "th.make_feel"
+   },
+   "think-ill": {
+    "text": "คิดว่าจะ_",
+    "roman": "khít wâa jà _",
+    "point": "th.think_that"
+   },
+   "have-fun": {
+    "text": "ขอให้_ให้สนุก",
+    "roman": "khǎaw hâi _ hâi sà-nùk",
+    "point": "th.wish"
+   },
+   "x-please": {
+    "text": "_หน่อย",
+    "roman": "_ nàwi",
+    "doubled": true,
+    "point": "th.repeat"
+   },
+   "finished-doing": {
+    "text": "_เสร็จแล้ว",
+    "roman": "_ sèt láaeo",
+    "point": "th.finish"
+   },
+   "got": {
+    "text": "โดน_",
+    "roman": "doon _",
+    "point": "th.passive"
+   },
+   "while-i": {
+    "text": "ตอนที่_ มีคนโทรมา",
+    "roman": "dtaawn thîi _ mii khon thoo maa",
+    "point": "th.when"
    }
   },
   "ja": {

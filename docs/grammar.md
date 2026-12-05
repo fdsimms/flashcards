@@ -83,8 +83,9 @@ point with FSRS, and what it asks is using the point, never recalling a rule.
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
-`src/tools/courses/polish.ts`, 24 units through A2). It is data written once and checked by the
-owner, never made up on the fly, and it decides only what comes next:
+`src/tools/courses/polish.ts` and Thai's in `src/tools/courses/thai.ts`, each 24 units through A2,
+every Thai unit with its goal in a comment). It is data written once and checked by the owner,
+never made up on the fly, and it decides only what comes next:
 
 - **Progress is read from the cards each time, never stored.** A word counts once a card of it has
   settled (`isSettled`); a unit is done at 90% of its words settled and every grammar or frame card
@@ -95,6 +96,10 @@ owner, never made up on the fly, and it decides only what comes next:
 - **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`).
+- **Read & Listen's grammar follows the grammar cards** (store.py's `from_cards`;
+  docs/read-and-listen/architecture.md, "A course language follows its grammar cards"): a point
+  whose card has settled is Know it in texts, one being learned is practiced, so the course never
+  asks for a point to be set by hand.
 - Today shows the unit being learned (`CourseCard.tsx`), and Today's plan names the unit when every
   new word it plans comes from it ("5 from Unit 3").
 - **Today's plan takes its Listen, Read and Speak from the unit under way** (`PlanOffer.unit`): its
@@ -283,14 +288,16 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      2026): a pattern with `speakers` (Polish "Już _", zrobiłem or zrobiłam, for `pl.past`) is said in
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).
      Which word fits does the same with a sentence's `speaker`, each written in both versions.
-   - **50 of the catalog's 84 points have a card** (4 December 2026). Thai 10 (all of them),
-     Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
+   - **96 of the catalog's 120 points have a card** (5 December 2026). Thai 46 (all of them, in
+     its course's order, `src/tools/courses/thai.ts`), Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
      the causative), Spanish 8 (preterite, progressive, present perfect, imperfect, future,
      conditional, present subjunctive, pluperfect), French 6 (near future, passé composé,
      imperfect, future, conditional, subjunctive), German 6 (perfect, past, verb-last clauses,
      future, pluperfect, subjunctive II with würde), Greek 5 (the past, θα, να, perfect,
-     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 2 (the past, said of
-     "he" and of yourself; negation and the genitive). A point gets a card when a pattern
+     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 12 (all of its
+     course's, in its order: czy, the accusative, negation, the genitive, the locative, the past,
+     the instrumental, the dative, imperfective and perfective verbs, the future, the conditional).
+     A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).
    - **A pattern can ask a noun's case form** (4 December 2026): `form` is a verb's line

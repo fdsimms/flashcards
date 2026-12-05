@@ -27,6 +27,10 @@ HIDDEN_LANGUAGES: frozenset[Code] = frozenset()
 # How many of a language's most common words can be counted as known (the `common` setting).
 CommonCount = Literal[0, 250, 500, 1000, 2000, 3000, 5000, 10000]
 
+# The languages with a course in the app (`COURSES` in src/tools/courses.ts, which a test there
+# compares with this): their grammar points follow the learner's grammar cards (store.py, Grammar).
+COURSE_LANGUAGES: frozenset[Code] = frozenset({"pl", "th"})
+
 # A speaker is a man or a woman. Each language has a voice for each, and a second of each for a
 # dialogue between two men or two women (gender.py picks which one speaks).
 Gender = Literal["male", "female"]

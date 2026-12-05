@@ -19,7 +19,23 @@ from franki_reader.written_points import check_point, needs_point, request_messa
 
 NOW = datetime(2026, 11, 25, 9, 0)
 AUTH = {"Authorization": "Bearer open sesame"}
-WORDS = ["แม่", "ให้", "ฉัน", "กิน", "ข้าว", "เขา", "ไป", "ตลาด", "ของ", "จะ", "นอน", "ครู", "อ่าน"]
+WORDS = [
+    "แม่",
+    "ให้",
+    "ค่อย",
+    "แล้ว",
+    "ฉัน",
+    "กิน",
+    "ข้าว",
+    "เขา",
+    "ไป",
+    "ตลาด",
+    "ของ",
+    "จะ",
+    "นอน",
+    "ครู",
+    "อ่าน",
+]
 ENTRIES = [Entry(i, w, w, "mature") for i, w in enumerate(WORDS, 1)]
 
 
@@ -27,29 +43,34 @@ ENTRIES = [Entry(i, w, w, "mature") for i, w in enumerate(WORDS, 1)]
 def forget_written_points() -> Iterator[None]:
     """POINTS is the process's: take out what a test registered."""
     yield
-    for pid in [p for p in grammar.POINTS if ".c" in p]:
+    for pid in [p.id for p in grammar.POINTS.values() if p.written]:
         grammar.unregister(pid)
 
 
 def ex(line: str) -> dict[str, Any]:
-    return {"line": line, "english": "An example.", "words": ["ให้"]}
+    return {"line": line, "english": "An example.", "words": ["ค่อย"]}
 
 
-# ให้ before a person and a verb: "let" or "have someone do".
-LET_EXAMPLES = [ex("แม่ให้ฉันกินข้าว"), ex("ครูให้เขาอ่าน"), ex("แม่ให้เขานอน"), ex("เขาให้ฉันไปตลาด")]
-LET: dict[str, Any] = {
-    "name": "ให้ (let, have someone do)",
-    "note": "Letting or having someone do something",
-    "example": "แม่ให้ฉันกิน, Mom let me eat",
-    "explanation": '**ให้** before a person and a verb: **แม่ให้ฉันไป**, "Mom let me go".',
-    "markers": ["ให้"],
-    "not_these": [],
-    "not_before": ["ของ"],
+# ค่อย after แล้ว: "and only then". The catalog has none, so a written point can add it.
+THEN_EXAMPLES = [
+    ex("ฉันกินข้าวแล้วค่อยนอน"),
+    ex("แม่อ่านแล้วค่อยนอน"),
+    ex("เขากินข้าวแล้วค่อยไปตลาด"),
+    ex("ครูอ่านแล้วค่อยกินข้าว"),
+]
+THEN: dict[str, Any] = {
+    "name": "ค่อย (and only then)",
+    "note": "Doing one thing, then the next",
+    "example": "กินแล้วค่อยไป, eat and then go",
+    "explanation": '**ค่อย** before the second verb: **กินข้าวแล้วค่อยไป**, "eat, and then go".',
+    "markers": ["ค่อย"],
+    "not_these": ["ค่อยๆ"],
+    "not_before": [],
     "not_after": [],
     "not_first": False,
-    "examples": LET_EXAMPLES,
-    # ให้ as "give": ruled out by ของ after it.
-    "lookalikes": [{"line": "เขาให้ของฉัน", "english": "He gave me a thing."}],
+    "examples": THEN_EXAMPLES,
+    # ค่อยๆ, "slowly": a word that merely starts with ค่อย, ruled out by name.
+    "lookalikes": [{"line": "เขาค่อยๆกินข้าว", "english": "He eats slowly."}],
 }
 
 
@@ -65,22 +86,22 @@ def test_a_spec_finds_its_marker_and_skips_the_neighbors_that_rule_it_out() -> N
 
 
 def test_a_point_is_kept_when_its_finder_finds_its_examples_and_not_its_lookalikes() -> None:
-    data, why = check_point(LET, Lexicon(WORDS), "th", "th.c1", 11)
+    data, why = check_point(THEN, Lexicon(WORDS), "th", "th.c1", 11)
     assert data is not None, why
-    assert data["level"] == 11 and data["word_named"] and data["spec"]["markers"] == ["ให้"]
+    assert data["level"] == 11 and data["word_named"] and data["spec"]["markers"] == ["ค่อย"]
 
 
 def test_a_point_is_dropped_when_it_finds_a_lookalike_too_few_examples_or_repeats_a_point() -> None:
     checker = Lexicon(WORDS)
-    fires = {**LET, "not_before": []}
+    fires = {**THEN, "not_these": []}
     assert check_point(fires, checker, "th", "th.c1", 11) == (
         None,
         "its finder fires on a look-alike line",
     )
-    few = {**LET, "examples": LET_EXAMPLES[:2]}
+    few = {**THEN, "examples": THEN_EXAMPLES[:2]}
     assert check_point(few, checker, "th", "th.c1", 11)[1].startswith("too few examples")
     will = {
-        **LET,
+        **THEN,
         "markers": ["จะ"],
         "lookalikes": [],
         "examples": [
@@ -102,7 +123,7 @@ def test_a_point_isnt_the_same_as_case_or_aspect_found_elsewhere_in_its_lines() 
         "Мы открыли окно, чтобы проветрить комнату.",
     ]
     so_that = {
-        **LET,
+        **THEN,
         "name": "чтобы (so that)",
         "note": "Saying what something is for",
         "example": "чтобы прочитать, to read",
@@ -150,18 +171,18 @@ def _engine(write: written_points.WritePoint | None = None, path: str = ":memory
 def test_a_kept_point_is_registered_beside_the_catalog_and_after_a_restart(tmp_path: Path) -> None:
     path = str(tmp_path / "reader.db")
     e = _engine(path=path)
-    point = asyncio.run(written_points.write_point(e.conn, e.snapshot, _writer(LET), "th", NOW))
+    point = asyncio.run(written_points.write_point(e.conn, e.snapshot, _writer(THEN), "th", NOW))
     assert point is not None and point.id == "th.c1" and point.written
-    assert grammar.POINTS["th.c1"].name == "ให้ (let, have someone do)"
+    assert grammar.POINTS["th.c1"].name == "ค่อย (and only then)"
     assert "th.c1" in [p.id for p in grammar.points_for("th")]
 
     grammar.unregister("th.c1")
     store.connect(path)
-    assert grammar.POINTS["th.c1"].find(["แม่", "ให้", "ฉัน", "กิน"]) == [(1, 2)]
+    assert grammar.POINTS["th.c1"].find(["แม่", "อ่าน", "แล้ว", "ค่อย", "นอน"]) == [(3, 4)]
 
 
 def test_a_language_running_short_gets_one_point_a_day_while_text_is_asked_for() -> None:
-    e = _engine(_writer(LET))
+    e = _engine(_writer(THEN))
     thai = [p.id for p in grammar.points_for("th")]
     store.set_grammar_many(e.conn, {pid: "normal" for pid in thai[1:]}, NOW)
 
@@ -186,7 +207,7 @@ def test_a_slot_left_empty_is_filled_once_a_point_is_written() -> None:
     e.rotate_grammar("th")
     assert store.get_rotation(e.conn, rid).started == ""  # type: ignore[union-attr]
 
-    asyncio.run(written_points.write_point(e.conn, e.snapshot, _writer(LET), "th", NOW))
+    asyncio.run(written_points.write_point(e.conn, e.snapshot, _writer(THEN), "th", NOW))
     e.rotate_grammar("th")
     filled = store.get_rotation(e.conn, rid)
     assert filled is not None and (filled.started, filled.state) == ("th.c1", "new")
@@ -195,8 +216,9 @@ def test_a_slot_left_empty_is_filled_once_a_point_is_written() -> None:
 
 def test_the_app_reads_the_written_points() -> None:
     e = _engine()
-    asyncio.run(written_points.write_point(e.conn, e.snapshot, _writer(LET), "th", NOW))
+    asyncio.run(written_points.write_point(e.conn, e.snapshot, _writer(THEN), "th", NOW))
     with TestClient(create_app(e, "open sesame")) as c:
         [point] = c.get("/api/grammar/written", headers=AUTH).json()["points"]
-    assert point["id"] == "th.c1" and point["explanation"] == LET["explanation"]
-    assert point["word_named"] is True and point["level"] == 11
+    assert point["id"] == "th.c1" and point["explanation"] == THEN["explanation"]
+    # After the catalog's 46 Thai points.
+    assert point["word_named"] is True and point["level"] == 47

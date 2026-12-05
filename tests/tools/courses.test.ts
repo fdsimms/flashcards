@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import {
-  COURSES, courseDeck, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitShare, wordsUnit,
+  COURSES, courseDeck, courseKey, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitShare, wordsUnit,
+  type CourseUnit,
 } from '../../src/tools/courses';
+import type { Language } from '../../src/reader/api';
+import { GRAMMAR_POINTS } from '../../src/core/grammar';
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import { BUILTIN_PATTERNS } from '../../src/tools/frames';
 import { DRILL_STEPS } from '../../src/tools/skills';
@@ -21,38 +25,44 @@ const card = (noteId: string, at: 'new' | 'learning' | number, over: Partial<Car
 
 const unitWords = (i: number) => POLISH_COURSE[i].words.map(([w]) => w);
 
-describe('the Polish course', () => {
-  it('is 24 units, twelve A1 then twelve A2, of about twenty words, with no word in two units', () => {
-    expect(POLISH_COURSE.length).toBe(24);
-    expect(POLISH_COURSE.map((u) => u.level)).toEqual([...Array(12).fill('A1'), ...Array(12).fill('A2')]);
-    expect(new Set(POLISH_COURSE.map((u) => u.id)).size).toBe(24);
-    for (const u of POLISH_COURSE) expect(u.words.length, u.id).toBeGreaterThanOrEqual(18);
-    const all = POLISH_COURSE.flatMap((u) => u.words.map(([w]) => w.toLowerCase()));
-    expect(all.filter((w, i) => all.indexOf(w) !== i)).toEqual([]);
-  });
+describe('each course', () => {
+  for (const [language, units] of Object.entries(COURSES) as [Language, readonly CourseUnit[]][]) {
+    it(`${language}: is 24 units, twelve A1 then twelve A2, of about twenty words, with no word in two units`, () => {
+      expect(units.length).toBe(24);
+      expect(units.map((u) => u.level)).toEqual([...Array(12).fill('A1'), ...Array(12).fill('A2')]);
+      expect(new Set(units.map((u) => u.id)).size).toBe(24);
+      for (const u of units) expect(u.words.length, u.id).toBeGreaterThanOrEqual(18);
+      const all = units.flatMap((u) => u.words.map(([w]) => courseKey(w)));
+      expect(all.filter((w, i) => all.indexOf(w) !== i)).toEqual([]);
+    });
 
-  it('teaches only points a Polish pattern practices, and frames Polish says as frames of their own', () => {
-    const patterns = Object.values(BUILTIN_PATTERNS.pl ?? {});
-    for (const u of POLISH_COURSE) {
-      for (const p of u.points) expect(patterns.some((x) => x.point === p), `${u.id} ${p}`).toBe(true);
-      for (const f of u.frames ?? []) {
-        expect(BUILTIN_PATTERNS.pl?.[f], `${u.id} ${f}`).toBeDefined();
-        expect(BUILTIN_PATTERNS.pl?.[f]?.point, `${u.id} ${f}`).toBeUndefined();
+    it(`${language}: teaches only points a pattern of its own practices, and frames it says as frames of their own`, () => {
+      const patterns = Object.values(BUILTIN_PATTERNS[language] ?? {});
+      for (const u of units) {
+        for (const p of u.points) expect(patterns.some((x) => x.point === p), `${u.id} ${p}`).toBe(true);
+        for (const f of u.frames ?? []) {
+          expect(BUILTIN_PATTERNS[language]?.[f], `${u.id} ${f}`).toBeDefined();
+          expect(BUILTIN_PATTERNS[language]?.[f]?.point, `${u.id} ${f}`).toBeUndefined();
+        }
       }
-    }
-  });
+    });
+
+    it(`${language}: names a frame's step as skills.ts does`, () => {
+      const ids = new Set(DRILL_STEPS.map((s) => s.id));
+      for (const u of units) for (const f of u.frames ?? []) expect(ids.has(frameStepId(language, f)), f).toBe(true);
+    });
+  }
 
   it('orders the points as the units teach them', () => {
     expect(coursePointOrder('pl')).toEqual(['pl.czy', 'pl.accusative', 'pl.negation', 'pl.genitive', 'pl.locative', 'pl.past', 'pl.instrumental', 'pl.dative', 'pl.imperfective', 'pl.future', 'pl.conditional', 'pl.perfective']);
     expect(coursePosition('pl', 'pl.past')).toBe(5);
     expect(coursePosition('pl', 'pl.future')).toBe(9);
     expect(coursePosition('pl', 'pl.modals')).toBeUndefined();
-    expect(coursePosition('th', 'th.yes_no')).toBeUndefined();
-  });
-
-  it("names a frame's step as skills.ts does", () => {
-    const ids = new Set(DRILL_STEPS.map((s) => s.id));
-    for (const u of POLISH_COURSE) for (const f of u.frames ?? []) expect(ids.has(frameStepId('pl', f)), f).toBe(true);
+    expect(coursePointOrder('th').slice(0, 6)).toEqual(['th.particles', 'th.to_be', 'th.yes_no', 'th.have', 'th.possessive', 'th.with']);
+    // Thai's catalog levels are its course's order, so rotation and the Grammar dial (for a deck with no grammar cards yet) start the next point the course teaches.
+    expect(coursePointOrder('th')).toEqual(GRAMMAR_POINTS.filter((p) => p.language === 'th').sort((a, b) => a.level! - b.level!).map((p) => p.id));
+    expect(coursePointOrder('th')).toHaveLength(46);
+    expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
   });
 });
 
@@ -68,7 +78,7 @@ describe('progress, read from the cards', () => {
     expect(p.units[0].words.find((w) => w.word === 'cześć')?.noteIds).toEqual(['a']);
     expect(p.units[0].settled).toBe(1);
     expect(p.units[0].points).toEqual([{ point: 'pl.czy', state: 'none' }]);
-    expect(courseProgress('th', DECK, notes, [])).toBeUndefined();
+    expect(courseProgress('de', DECK, notes, [])).toBeUndefined();
   });
 
   it('reads a point or frame card as waiting, new, learning or settled, and none when there is no card', () => {
@@ -133,7 +143,13 @@ describe('progress, read from the cards', () => {
 
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], []).map((p) => p.language)).toEqual(['pl']);
-    expect(coursesIn([omniNote()], [])).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['pl']);
+    expect(coursesIn([omniNote({ Language: 'German' })], [])).toEqual([]);
+    expect(Object.keys(COURSES)).toEqual(['pl', 'th']);
+  });
+
+  it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {
+    const source = readFileSync(new URL('../../server/reader/src/franki_reader/languages.py', import.meta.url), 'utf8');
+    const listed = /COURSE_LANGUAGES[^=]*= frozenset\(\{([^}]*)\}\)/.exec(source)?.[1];
+    expect(listed?.match(/"(\w+)"/g)?.map((l) => l.slice(1, -1)).sort()).toEqual(Object.keys(COURSES).sort());
   });
 });

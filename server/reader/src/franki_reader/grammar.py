@@ -6,9 +6,8 @@ The points themselves (id, language, name, note, and the Forms groups the app li
 in grammar_points.json, which the app bundles too (docs/grammar.md). Each point has a finder here:
 given a line's words, it returns the spans that use the point.
 
-- Thai points are words (เคย, กำลัง, ที่สุด), matched on the checker's segmentation. The segmenter
-  sometimes joins one onto the next word (กำลังกิน), so a word starting with the point counts too,
-  except listed look-alikes: ต้องการ (want) isn't ต้อง (must).
+- Thai points are words (เคย, กำลัง, ที่สุด) or short runs of them (ก็ได้), matched on the
+  checker's segmentation, in grammar_thai.py.
 - Spanish points are verb forms, found from their endings with simplemma confirming the word is
   a form of a verb, plus lists of irregular forms. This is close but not perfect: forms shared
   with another tense aren't counted (hablamos is "we speak" and "we spoke", so it counts as
@@ -29,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, cast, get_args
 
-from franki_reader import grammar_europe, grammar_japanese, grammar_morph
+from franki_reader import grammar_europe, grammar_japanese, grammar_morph, grammar_thai
 from franki_reader.coverage import Checker, is_word, parse_line
 from franki_reader.languages import Code
 
@@ -122,45 +121,6 @@ def marks(plain: str, lexicon: Checker, point_ids: tuple[str, ...]) -> dict[int,
             for i in range(a, b):
                 out.setdefault(i, pid)
     return out
-
-
-# ==== Thai ====
-
-
-def _thai(
-    marker: str,
-    *not_these: str,
-    not_first: bool = False,
-    not_before: tuple[str, ...] = (),
-    not_after: tuple[str, ...] = (),
-) -> Finder:
-    """The marker as a word, or a word that starts with it, except `not_these` (words that merely
-    start with it). Where the same word means something else, by its neighbors: `not_first` skips
-    it as a line's first word (แล้วคุณล่ะ, "and you?", isn't "already"), `not_before` and
-    `not_after` skip it next to the words listed (เสียงเพราะ, "a sweet voice", isn't "because")."""
-
-    def find(ws: list[str]) -> list[Span]:
-        out = []
-        for i, w in enumerate(ws):
-            if not (
-                w == marker or (w.startswith(marker) and not w.startswith(not_these or ("\0",)))
-            ):
-                continue
-            if (
-                (not_first and i == 0)
-                or (i + 1 < len(ws) and ws[i + 1] in not_before)
-                or (i > 0 and ws[i - 1] in not_after)
-            ):
-                continue
-            out.append((i, i + 1))
-        return out
-
-    return find
-
-
-def _thai_any(*markers: str) -> Finder:
-    finders = [_thai(m) for m in markers]
-    return lambda ws: sorted({span for f in finders for span in f(ws)})
 
 
 # ==== Spanish ====
@@ -445,24 +405,10 @@ _FINDERS: dict[str, Finder] = {
     "es.progressive": _progressive,
     "es.present_subjunctive": _each(_present_subjunctive),
     "es.imperfect_subjunctive": _each(_imperfect_subjunctive),
-    "th.ever": _thai("เคย"),
-    # Not the nouns: กำลังใจ is encouragement, กำลังกาย exercise, กำลังซื้อ buying power.
-    "th.ongoing": _thai(
-        "กำลัง", "กำลังใจ", "กำลังกาย", "กำลังซื้อ", "กำลังคน", "กำลังสอง", "กำลังไฟ", "กำลังงาน"
-    ),
-    "th.future": _thai("จะ"),
-    # Not แล้วแต่ ("it depends") or แล้วก็ ("and then"), nor แล้ว opening a line ("and you?").
-    "th.already": _thai("แล้ว", "แล้วแต่", "แล้วก็", "แล้วกัน", not_first=True),
-    "th.must": _thai("ต้อง", "ต้องการ", "ต้องห้าม", "ต้องตา", "ต้องใจ", "ต้องโทษ", "ต้องหา"),
-    # กว่าจะ is "by the time", not a comparison.
-    "th.comparison": _thai("กว่า", "กว่าจะ", not_before=("จะ",)),
-    "th.superlative": _thai("ที่สุด"),
-    "th.if": _thai("ถ้า"),
-    # เพราะ also means "sweet-sounding": เสียงเพราะ, เพราะมาก.
-    "th.because": _thai("เพราะ", not_after=("เสียง", "เพลง"), not_before=("มาก", "จัง", "จริง")),
-    "th.yes_no": _thai_any("ไหม", "มั้ย", "หรือเปล่า"),
 }
 
+# Thai (grammar_thai.py).
+_FINDERS.update(grammar_thai.FINDERS)
 # German, French, Russian, Greek, Polish and Norwegian (grammar_europe.py).
 _FINDERS.update(grammar_europe.FINDERS)
 _FINDERS.update(grammar_japanese.FINDERS)
@@ -549,11 +495,11 @@ SPEC_LANGUAGES: frozenset[Code] = frozenset({"th", "es", "de", "fr", "ru", "el",
 
 
 def finder_from_spec(language: Code, spec: FinderSpec) -> Finder:
-    """The finder a spec describes. Thai uses `_thai`, as the catalog's Thai points do; a spaced
+    """The finder a spec describes. Thai uses `grammar_thai._thai`, as the catalog's Thai points do; a spaced
     language matches each marker's words in a row, lowercased as `words` gives them."""
     if language == "th":
         thai = [
-            _thai(
+            grammar_thai._thai(
                 m,
                 *spec.not_these,
                 not_first=spec.not_first,

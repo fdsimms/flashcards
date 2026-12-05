@@ -127,6 +127,25 @@ describe('frameView', () => {
     expect(frameView('th', { frame: 'can-i-have', filler: filler('9', 'น้ำ', 'náam', 'water', 'food') }, 'kha')?.text).toBe('ขอน้ำหน่อยค่ะ');
     expect(frameView('th', { frame: 'where-is', filler: BANK }, 'kha')?.roman?.after).toBe(' yùu thîi-nǎi khá');
   });
+  it("counts a Thai word with its classifier, a number before it and นี้ or นั้น after it, and says a noun that is its own classifier once", () => {
+    const coffee: FrameFiller = { ...filler('c', 'กาแฟ', 'gaa-fae', 'coffee', 'food'), classifier: { text: 'แก้ว', roman: 'gâew' } };
+    const two = frameView('th', { frame: 'two-of', filler: coffee }, 'khrap')!;
+    expect([two.english, two.text, two.roman?.slot]).toEqual(['Two coffees, please.', 'ขอกาแฟสองแก้วครับ', 'gaa-fae sǎawng gâew']);
+    const shirt: FrameFiller = { ...filler('s', 'เสื้อ', 'sûea', 'shirt', 'thing'), classifier: { text: 'ตัว', roman: 'dtua' } };
+    const take = frameView('th', { frame: 'take-this', filler: shirt }, 'khrap')!;
+    expect([take.text, take.roman?.slot]).toEqual(['เอาเสื้อตัวนี้ครับ', 'sûea dtua níi']);
+    expect(frameView('th', { frame: 'how-much-that', filler: shirt }, 'khrap')!.text).toBe('เสื้อตัวนั้นเท่าไหร่ครับ');
+    const person: FrameFiller = { ...filler('p', 'คน', 'khon', 'person', 'thing'), classifier: { text: 'คน', roman: 'khon' } };
+    expect(frameView('th', { frame: 'two-of', filler: person }, 'khrap')!.text).toBe('ขอสองคนครับ');
+    expect(frameView('th', { frame: 'take-this', filler: person }, 'khrap')!.roman?.slot).toBe('khon níi');
+    // Only a word with a classifier can be counted.
+    expect(fillersFor([coffee, filler('t', 'ชา', 'chaa', 'tea', 'food')], frameSaying('th', 'two-of')!).map((f) => f.id)).toEqual(['c']);
+  });
+  it('doubles a Thai word to soften it', () => {
+    const slow = filler('s', 'ช้า', 'cháa', 'slow', 'quality');
+    const v = frameView('th', { frame: 'x-please', filler: slow }, 'khrap')!;
+    expect([v.english, v.text, v.roman?.slot]).toEqual(['Slower, please.', 'ช้าๆหน่อยครับ', 'cháa cháa']);
+  });
   it('is undefined for a frame the language lacks', () => {
     expect(frameView('pl', q)).toBeUndefined();
   });

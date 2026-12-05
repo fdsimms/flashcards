@@ -78,7 +78,7 @@ export interface Frame {
   kind: SentenceKind;
   /** The slot takes a bare verb ("Could you open it?"): its "to" and a preposition left hanging are left off the English. */
   verb?: boolean;
-  /** How the English puts the slot's word: a past participle ("Have you eaten yet?"), a simple past ("He ate."), an -ing form, or a comparative or superlative ("It's bigger."). From `inFormOf`, or the note's own `eng::` phrase put in the same form. */
+  /** How the English puts the slot's word: a past participle ("Have you eaten yet?"), a simple past ("He ate."), an -ing form, a comparative or superlative ("It's bigger."), or a noun's plural ("Two coffees, please."). From `inFormOf`, or the note's own `eng::` phrase put in the same form. */
   inflect?: EnglishForm;
 }
 
@@ -105,6 +105,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   // Getting around, and asking for something to be done.
   { id: 'opens', theme: 'go', english: 'What time does the {} open?', slot: ['place'], kind: 'question' },
   { id: 'closes', theme: 'go', english: 'What time does the {} close?', slot: ['place'], kind: 'question' },
+  { id: 'how-long', theme: 'go', english: 'How long does it take to get to the {}?', slot: ['place'], kind: 'question' },
   { id: 'could-you', theme: 'help', english: 'Could you {}?', slot: ['action'], kind: 'question', verb: true },
   // Describing: the slot takes a quality (an adjective, a color).
   { id: 'is-it', theme: 'describe', english: 'Is it {}?', slot: ['quality'], kind: 'question' },
@@ -113,6 +114,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'visit', theme: 'people', english: "I'm going to see {}.", slot: ['person'], kind: 'statement' },
   { id: 'worried', theme: 'people', english: "I'm worried about {}.", slot: ['person'], kind: 'statement' },
   { id: 'miss', theme: 'people', english: 'I miss {}.', slot: ['person'], kind: 'statement' },
+  { id: 'work-at', theme: 'people', english: 'I work at a {}.', slot: ['place'], kind: 'statement' },
   // Time, finishing things, and asking what something is called.
   { id: 'last', theme: 'time', english: 'Last {}.', slot: ['time'], kind: 'statement' },
   { id: 'done-yet', theme: 'help', english: 'Have you {} yet?', slot: ['task', 'action'], kind: 'question', verb: true, inflect: 'participle' },
@@ -181,6 +183,49 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'because-must', theme: 'grammar', english: "I'm staying because I have to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'i-am-doing', theme: 'grammar', english: "I'm {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
   { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  // Said only in a Thai grammar point's card, one or two to a point (src/tools/thai/frames.ts).
+  { id: 'okay-then', theme: 'grammar', english: "I'll {}, okay?", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'i-am-a', theme: 'grammar', english: "I'm a {}.", slot: ['person'], kind: 'statement' },
+  { id: 'this-is', theme: 'grammar', english: 'This is the {}.', slot: ['thing', 'place', 'food'], kind: 'statement' },
+  { id: 'i-have-a', theme: 'grammar', english: 'I have a {}.', slot: ['thing', 'person'], kind: 'statement' },
+  { id: 'whose', theme: 'grammar', english: 'Whose {} is it?', slot: ['thing'], kind: 'question' },
+  { id: 'go-with', theme: 'grammar', english: "I'm going with {}.", slot: ['person'], kind: 'statement' },
+  { id: 'its-not', theme: 'grammar', english: "It's not {}.", slot: ['quality'], kind: 'statement' },
+  { id: 'its-not-the', theme: 'grammar', english: "It's not the {}.", slot: ['thing', 'food', 'place'], kind: 'statement' },
+  { id: 'is-fine', theme: 'grammar', english: '{} is fine.', slot: ['food', 'thing', 'place'], kind: 'statement' },
+  { id: 'two-of', theme: 'grammar', english: 'Two {}, please.', slot: ['food', 'thing'], kind: 'statement', inflect: 'plural' },
+  { id: 'its-in', theme: 'grammar', english: "It's in the {}.", slot: ['place', 'thing'], kind: 'statement' },
+  { id: 'on-the-table', theme: 'grammar', english: 'The {} is on the table.', slot: ['thing'], kind: 'statement' },
+  { id: 'when-will', theme: 'grammar', english: 'When are you going to {}?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'where-do-you', theme: 'grammar', english: 'Where do you {}?', slot: ['action'], kind: 'question', verb: true },
+  { id: 'bring', theme: 'grammar', english: 'Bring the {}.', slot: ['thing', 'food'], kind: 'statement' },
+  { id: 'take-away', theme: 'grammar', english: 'Take the {} with you.', slot: ['thing', 'food'], kind: 'statement' },
+  { id: 'isnt-it', theme: 'grammar', english: "It's {}, isn't it?", slot: ['quality'], kind: 'question' },
+  { id: 'about-to', theme: 'grammar', english: "I'm about to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'since', theme: 'grammar', english: 'Since {}.', slot: ['time'], kind: 'statement' },
+  { id: 'not-very', theme: 'grammar', english: "It's not very {}.", slot: ['quality'], kind: 'statement' },
+  { id: 'so', theme: 'grammar', english: "It's so {}!", slot: ['quality'], kind: 'statement' },
+  { id: 'can-manage', theme: 'grammar', english: 'Can you manage to {}?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'cant-manage', theme: 'grammar', english: "I can't {} any more.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'x-please', theme: 'grammar', english: '{}, please.', slot: ['quality'], kind: 'statement', inflect: 'comparative' },
+  { id: 'while-i', theme: 'grammar', english: 'Someone called while I was {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'for-two-days', theme: 'grammar', english: "I've been {} for two days.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'that-i-like', theme: 'grammar', english: 'The {} I like.', slot: ['thing', 'food', 'place'], kind: 'statement' },
+  { id: 'makes-me-happy', theme: 'grammar', english: '{} makes me happy.', slot: ['thing', 'food', 'activity'], kind: 'statement' },
+  { id: 'think-ill', theme: 'grammar', english: "I think I'll {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'have-fun', theme: 'grammar', english: 'Have fun {}!', slot: ['action', 'activity'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'pass-me', theme: 'grammar', english: 'Could you pass me the {}?', slot: ['thing', 'food'], kind: 'question' },
+  { id: 'for-you', theme: 'grammar', english: "I'll {} it for you.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'try-it', theme: 'grammar', english: 'Try {} it.', slot: ['action'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'got', theme: 'grammar', english: 'I got {}.', slot: ['action'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'take-this', theme: 'grammar', english: "I'll take this {}.", slot: ['thing', 'food'], kind: 'statement' },
+  { id: 'how-much-that', theme: 'grammar', english: 'How much is that {}?', slot: ['thing', 'food'], kind: 'question' },
+  { id: 'too', theme: 'grammar', english: "It's too {}.", slot: ['quality'], kind: 'statement' },
+  { id: 'not-yet', theme: 'grammar', english: "I haven't {} yet.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'first', theme: 'grammar', english: "I'll {} first.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'got-to', theme: 'grammar', english: 'I got to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'know-how', theme: 'grammar', english: 'I know how to {}.', slot: ['action'], kind: 'statement', verb: true },
+  { id: 'know-how-q', theme: 'grammar', english: 'Do you know how to {}?', slot: ['action'], kind: 'question', verb: true },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
   { id: 'angry-at', theme: 'people', english: "I'm angry at {}.", slot: ['person'], kind: 'statement' },
@@ -354,6 +399,15 @@ export interface FramePattern {
    * `imperfective` tag (`aspectOfTags`); a verb with neither tag doesn't. Set in the app's own patterns only.
    */
   aspect?: Aspect;
+  /**
+   * The slot's word is said with its classifier and this word: a number before the classifier (Thai's กาแฟสองแก้ว,
+   * "two cups of coffee", with สอง), or with `last` a word after it, as นี้ and นั้น come (เสื้อตัวนี้, "this shirt").
+   * Only a word whose note's Classifier field gives a Thai one fits (`FrameFiller.classifier`). Set in the app's own
+   * patterns only.
+   */
+  counted?: { text: string; roman: string; last?: boolean };
+  /** The slot's word is said twice (Thai's ช้าๆ, "slowly"), as Thai doubles a word to soften it or to make it say how. Set in the app's own patterns only. */
+  doubled?: boolean;
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
   /**
@@ -475,6 +529,8 @@ export interface FrameFiller {
   aspect?: Aspect;
   /** For a word that changes with the sentence (a Japanese verb): its forms the patterns ask for, by the label the note's Forms field gives, each with its reading. */
   forms?: Record<string, { text: string; roman?: string }>;
+  /** A Thai noun's classifier, the first its Classifier field gives (`thaiCountingWords`), for a pattern that counts it (`FramePattern.counted`). */
+  classifier?: { text: string; roman?: string };
 }
 
 /** A frame in a drill: which frame, and the word in its slot. */
@@ -490,9 +546,10 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for, not one the pattern skips, not a reflexive verb after a helper verb, and with a gender the pattern has a sentence for when its words agree. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect'> }): FrameFiller[] =>
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, and with a gender the pattern has a sentence for when its words agree. */
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted'> }): FrameFiller[] =>
   fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+    && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
     && !(saying.form && HELPER_FORMS.includes(saying.form) && reflexiveVerb(f.text))
     && (!saying.pattern.genders || (!!f.gender && !!saying.pattern.genders[f.gender])));
@@ -574,6 +631,22 @@ const cut = (pattern: string): [string, string] => {
   return i < 0 ? [pattern, ''] : [pattern.slice(0, i), pattern.slice(i + GAP.length)];
 };
 
+/**
+ * The slot's word as a Thai pattern says it: twice (`doubled`, ช้าๆ), or counted with its classifier (`counted`,
+ * กาแฟสองแก้ว). Romanized, the classifier with no romanization of its own (`THAI_COUNTING_WORDS` doesn't have it) shows as written.
+ */
+function thaiSlot(word: string, pattern: FramePattern, filler: FrameFiller, roman: boolean): string {
+  if (pattern.doubled) return roman ? `${word} ${word}` : `${word}ๆ`;
+  const c = pattern.counted && filler.classifier;
+  if (!pattern.counted || !c) return word;
+  // A noun that is its own classifier (คน) is said once: สองคน, not คนสองคน; คนนี้, not คนคนนี้.
+  const self = filler.text === c.text;
+  const counted = pattern.counted;
+  const pair = (said: string, classifier: string) => (counted.last ? [classifier, said] : [said, classifier]);
+  if (roman) return [...(self ? [] : [word]), ...pair(counted.roman, c.roman ?? c.text)].join(' ');
+  return `${self ? '' : word}${pair(counted.text, c.text).join('')}`;
+}
+
 /** What the learner sees for `q` in `language`, with the polite ending they chose (`particle`, ครับ unless they chose otherwise) after the sentence. */
 export function frameView(language: Language, q: FrameQuestion, particle: Particle = 'khrap'): FrameView | undefined {
   const saying = frameSaying(language, q.frame);
@@ -599,9 +672,9 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const roman = said.roman === undefined || (form && !form.roman) ? undefined : (() => {
     const [rb, ra] = cut(said.roman);
     // A word with no transliteration shows as written, so the line is not left with a hole in it.
-    return { before: rb, slot: word.roman ?? word.text, after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
+    return { before: rb, slot: thaiSlot(word.roman ?? word.text, saying.pattern, q.filler, true), after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
-  const slot = lead(word.text);
+  const slot = lead(said === saying.pattern ? thaiSlot(word.text, saying.pattern, q.filler, false) : word.text);
   return {
     english: englishFor(saying.english, q.filler, saying),
     before, slot, after: full, roman,

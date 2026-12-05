@@ -181,7 +181,9 @@ def test_lists_the_grammar_found_in_the_line_with_the_choices_as_they_stand() ->
     c, text_id = client(explain, text=asks)
     first = c.post(url(text_id), json={}, headers=AUTH).json()["grammar"]
     assert [(g["id"], g["name"], g["state"]) for g in first] == [
-        ("th.yes_no", "ไหม, หรือเปล่า (yes or no questions)", "unset")
+        ("th.yes_no", "ไหม, หรือเปล่า (yes or no questions)", "unset"),
+        # Know it until the owner chooses: the catalog marks the everyday points `known`.
+        ("th.want", "อยาก and อยากได้ (want to, want a thing)", "normal"),
     ]
     assert first[0]["note"]
     # A choice made since shows on the explanation kept from before.

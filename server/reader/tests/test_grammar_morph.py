@@ -12,7 +12,9 @@ from franki_reader.lexicon import lexicon_from
 CASE_AND_ASPECT = frozenset(
     pid
     for pid in POINTS
-    if pid.split(".")[1]
+    # Thai has a negation point too, found by its word rather than by a case.
+    if pid.split(".")[0] != "th"
+    and pid.split(".")[1]
     in {
         "genitive",
         "dative",

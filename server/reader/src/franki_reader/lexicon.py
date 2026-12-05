@@ -12,6 +12,7 @@ import re
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Literal
 
 from franki_reader.coverage import Checker, Lexicon
 from franki_reader.japanese import JapaneseLexicon
@@ -82,6 +83,11 @@ class NoteRow:
     register: str = ""
     # Tagged `leech` (Anki's tag, matched without regard to case).
     leech: bool = False
+
+
+# How far a grammar point's card has come in Review (collection.read_grammar_cards): not started yet,
+# being learned, or settled (a review a week or more out, the app's `isSettled`).
+GrammarCardStage = Literal["new", "learning", "settled"]
 
 
 @dataclass(frozen=True)

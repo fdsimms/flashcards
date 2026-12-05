@@ -20,7 +20,7 @@ import asyncio
 import logging
 import random
 import sqlite3
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
@@ -75,7 +75,7 @@ from franki_reader.generator import (
 from franki_reader.genre import Genre
 from franki_reader.languages import LANGUAGES, SPEAKING_LANGUAGES, Code
 from franki_reader.level import Level, known_words, level
-from franki_reader.lexicon import Entry, ReadDeck, clean, lexicon_from
+from franki_reader.lexicon import Entry, GrammarCardStage, ReadDeck, clean, lexicon_from
 from franki_reader.meanings import Wanted
 from franki_reader.met import MET_WINDOW_DAYS, PastReading, pick_met
 from franki_reader.once import Once
@@ -219,10 +219,14 @@ class Engine:
         write_point: written_points.WritePoint | None = None,
         write_translation: own_text.WriteTranslation | None = None,
         write_spellings: xray_spellings.WriteSpellings | None = None,
+        grammar_cards: Callable[[Code], Mapping[str, GrammarCardStage] | None] | None = None,
     ) -> None:
         self.conn = conn
         self.ask_for = ask_for
         self.read_deck = read_deck
+        # A course language's grammar cards as the deck was last read (collection.py), which its
+        # grammar points follow (store.from_cards).
+        self.grammar_cards = grammar_cards
         self.read_wanikani = read_wanikani  # Japanese's words learned in WaniKani (wanikani.py)
         self.clock = clock
         self.rng = rng or random.Random()
@@ -361,9 +365,13 @@ class Engine:
     ) -> None:
         language = language or self.language()
         if self.read_deck is not None:
-            await store.refresh_if_stale(
+            refreshed = await store.refresh_if_stale(
                 self.conn, self.read_deck, self.clock(), language, force, max_age
             )
+            if refreshed and self.grammar_cards is not None:
+                stages = self.grammar_cards(language)
+                if stages is not None:
+                    store.save_card_grammar(self.conn, language, stages)
         if language == "ja" and self.read_wanikani is not None:
             await store.refresh_wanikani_if_stale(
                 self.conn, self.read_wanikani, self.clock(), force
@@ -970,7 +978,10 @@ class Engine:
     def rotate_grammar(self, language: Code) -> list[store.Rotation]:
         """Moves each of the language's practiced points that has been learned to Know it, and
         starts the easiest point not yet practiced or known in its place (rotation.py). Run before
-        a text is written, so the swap applies to it; each one is kept for the shelf's notice."""
+        a text is written, so the swap applies to it; each one is kept for the shelf's notice. A
+        language whose grammar follows its grammar cards is left to them (store.from_cards)."""
+        if store.follows_cards(self.conn, language):
+            return []
         made: list[store.Rotation] = []
         for point in grammar.points_for(language):
             choices = store.load_grammar(self.conn)

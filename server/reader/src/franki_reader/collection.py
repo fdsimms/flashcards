@@ -30,8 +30,15 @@ from anki.utils import ids2str
 
 from franki_reader.exposure_effect import Review
 from franki_reader.gateway import AnkiUnavailable
-from franki_reader.languages import Language
-from franki_reader.lexicon import CardRow, Entry, NoteRow, build_entries, days_until_due
+from franki_reader.languages import COURSE_LANGUAGES, Code, Language
+from franki_reader.lexicon import (
+    CardRow,
+    Entry,
+    GrammarCardStage,
+    NoteRow,
+    build_entries,
+    days_until_due,
+)
 from franki_reader.status import DueStatus, read_due
 from franki_reader.study_day import DEFAULT_ROLLOVER
 
@@ -42,6 +49,12 @@ Required = SyncCollectionResponse.ChangesRequired
 ENTRY_FIELD = "Entry"
 MEANING_FIELD = "Meaning"
 REGISTER_FIELD = "Register"
+# A grammar point's card in the app's skill cards: its tag names the point (SKILL_DRILL_TAG and the
+# grammar step's id in src/tools/skills.ts), e.g. skill::drill::grammar-th.particles.
+GRAMMAR_CARD_TAG = "skill::drill::grammar-"
+# A card whose next review is this many days out or more has settled (GURU_INTERVAL_DAYS in
+# src/core/progress.ts, which the app's course progress reads).
+SETTLED_DAYS = 7
 
 
 @dataclass(frozen=True)
@@ -61,6 +74,8 @@ class AnkiDeck:
         self._lock = threading.Lock()
         # The collection's "Next day starts at", as last read (study_day.py).
         self.rollover = DEFAULT_ROLLOVER
+        # Each course language's grammar cards, as last read with its deck (store.py, Grammar).
+        self.grammar_cards: dict[Code, dict[str, GrammarCardStage]] = {}
 
     @property
     def col(self) -> Collection:
@@ -82,6 +97,8 @@ class AnkiDeck:
         with self._lock:
             self._sync()
             self.rollover = self.col.get_preferences().scheduling.rollover
+            if language.code in COURSE_LANGUAGES:
+                self.grammar_cards[language.code] = read_grammar_cards(self.col, language.code)
             return read_entries(self.col, language)
 
     async def reviews(self, language: Language) -> list[Review]:
@@ -194,6 +211,36 @@ def read_entries(col: Collection, language: Language) -> list[Entry]:
         for cid, nid, card_type, ivl, queue, card_due, ord_ in rows
     ]
     return build_entries(notes, cards)
+
+
+def read_grammar_cards(col: Collection, language: Code) -> dict[str, GrammarCardStage]:
+    """Each of the language's grammar points with a card in the collection, by how far its card
+    has come: settled once a card's next review is SETTLED_DAYS or more out, learning once one has
+    been answered, new before that (released or still suspended). Reads only."""
+    prefix = f"{GRAMMAR_CARD_TAG}{language}."
+    points: dict[int, str] = {}
+    for nid in col.find_notes(f'"tag:{prefix}*"'):
+        tag = next((t for t in col.get_note(nid).tags if t.lower().startswith(prefix)), None)
+        if tag is not None:
+            points[nid] = tag[len(GRAMMAR_CARD_TAG) :].lower()
+    if not points:
+        return {}
+    assert col.db is not None  # open: find_notes just used it
+    rows = col.db.all(f"select nid, type, ivl from cards where nid in {ids2str(points)}")
+    rank: dict[GrammarCardStage, int] = {"new": 0, "learning": 1, "settled": 2}
+    out: dict[str, GrammarCardStage] = {}
+    for nid, card_type, ivl in rows:
+        stage: GrammarCardStage = (
+            "settled"
+            if card_type == 2 and ivl >= SETTLED_DAYS
+            else "learning"
+            if card_type != 0
+            else "new"
+        )
+        pid = points[nid]
+        if rank[stage] > rank[out.get(pid, "new")] or pid not in out:
+            out[pid] = stage
+    return out
 
 
 def _stability(col: Collection, card_id: int, card_type: int, queue: int) -> float | None:

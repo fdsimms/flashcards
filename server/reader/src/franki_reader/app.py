@@ -138,6 +138,9 @@ marked words, ideas) is in the current language, the `language` setting.
                                       texts read; `least`, the known ones worked in next;
                                       `stretch`: {uses, next}, how many times a text may use
                                       grammar not set, and the easiest point to practice next
+                                      (null when the points follow grammar cards);
+                                      `follows_cards`, a course language whose points follow
+                                      its grammar cards (store.from_cards)
     GET   /api/grammar/choices        {choices}: every language's choices by point id (practice,
                                       avoid or normal; a point not set isn't listed), for the
                                       app's Forms practice (docs/grammar.md)
@@ -873,6 +876,7 @@ def production_app() -> FastAPI:
         write_point=write_point,
         write_translation=write_translation,
         write_spellings=write_spellings,
+        grammar_cards=lambda code: anki.grammar_cards.get(code) if anki else None,
     )
     engine.count_existing_audio()
     return create_app(
