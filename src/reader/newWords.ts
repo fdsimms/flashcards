@@ -101,19 +101,23 @@ export function entryKeys(headwords: Iterable<string>): Set<string> {
   return out;
 }
 
-export type SuggestionSection = { key: 'course' | 'texts' | 'common' | 'written'; title: string; words: WordSuggestion[] };
+/** A suggested word as a row shows it. `rank` is absent when nothing says how common the word is (a course word the server couldn't rank), which is not the same as null, past the list's end. */
+export type SuggestedWord = Omit<WordSuggestion, 'rank'> & { rank?: number | null };
+
+export type SuggestionSection = { key: 'course' | 'texts' | 'common' | 'written'; title: string; words: SuggestedWord[] };
 
 /**
  * The screen's sections, in order, without the words the deck has (`entries`) or that are held for
  * Claude (`held`), and without any dismissed here since the list was read (`dismissed`). A section with
  * none left isn't shown. The course's words come first (`course`, src/tools/courses.ts `courseSuggestions`),
- * and a word there isn't listed again further down.
+ * and a word there isn't listed again further down. The course carries no rank of its own, so `courseRanks`
+ * holds what the server said for each (a word it left out gets none, and the row shows no meter).
  */
-export function suggestionSections(s: WordSuggestions, entries: ReadonlySet<string>, held: ReadonlySet<string>, dismissed: ReadonlySet<string>, course: readonly { word: string; meaning: string }[]): SuggestionSection[] {
+export function suggestionSections(s: WordSuggestions, entries: ReadonlySet<string>, held: ReadonlySet<string>, dismissed: ReadonlySet<string>, course: readonly { word: string; meaning: string }[], courseRanks: ReadonlyMap<string, number | null>): SuggestionSection[] {
   const inCourse = new Set(course.map((w) => fold(w.word)));
-  const keep = (w: WordSuggestion) => !inDeck(w.word, entries) && !held.has(fold(w.word)) && !dismissed.has(w.word);
+  const keep = (w: SuggestedWord) => !inDeck(w.word, entries) && !held.has(fold(w.word)) && !dismissed.has(w.word);
   return ([
-    { key: 'course', title: 'Next in your course', words: course.map((w): WordSuggestion => ({ word: w.word, meaning: w.meaning, rank: null, texts: 0 })).filter(keep) },
+    { key: 'course', title: 'Next in your course', words: course.map((w): SuggestedWord => ({ word: w.word, meaning: w.meaning, rank: courseRanks.get(w.word), texts: 0 })).filter(keep) },
     { key: 'texts', title: 'From texts you read', words: s.texts.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
     { key: 'common', title: 'Common words not in the deck', words: s.common.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
     { key: 'written', title: 'Rare words from Claude', words: s.written.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
@@ -131,10 +135,10 @@ export function firstTicked(sections: readonly SuggestionSection[], count: numbe
 }
 
 /** What a row says under the word: its meaning when known, then where it came from. */
-export function suggestionDetail(w: WordSuggestion): string {
+export function suggestionDetail(w: SuggestedWord): string {
   const where = w.texts > 0
     ? (w.texts === 1 ? 'in 1 text' : `in ${w.texts} texts`)
-    : w.rank !== null ? `#${w.rank.toLocaleString('en-US')} most common` : '';
+    : typeof w.rank === 'number' ? `#${w.rank.toLocaleString('en-US')} most common` : '';
   return [w.meaning, where].filter(Boolean).join(' · ');
 }
 
