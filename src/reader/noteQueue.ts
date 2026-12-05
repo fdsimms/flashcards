@@ -9,7 +9,7 @@ import { categoryTagOf } from '../tools/frames';
 import { adoption, type Adoption } from '../wanikani/handoff';
 import { productionTags } from '../wanikani/production';
 import { aspectTagOf } from './mining';
-import type { Language, NoteQueue, QueuedNote } from './api';
+import type { GlossLanguage, Language, NoteQueue, QueuedNote } from './api';
 
 /** The note type Claude's notes are always saved as, so a queued word's duplicate check asks about it. */
 export const QUEUED_MODEL = 'Omnilanguage';
@@ -22,6 +22,23 @@ export const QUEUED_MODEL = 'Omnilanguage';
  */
 export function wordInDeck(notes: Note[], deck: string, entry: string): string | undefined {
   return duplicateOf(notes, { deck, model: QUEUED_MODEL, fields: { Entry: editTextToField(entry) } }, 'Entry')?.deck;
+}
+
+/**
+ * Whether a word of `language` has already been sent to the note queue and is waiting there (`queue`) or
+ * on the phone for the server (`held`): the part `wordInDeck` can't see, since a queued word isn't a note
+ * until it's approved. Matches the text or the dictionary form, with spaces collapsed as the server stores it.
+ */
+export function wordQueued(
+  queue: readonly Pick<QueuedNote, 'language' | 'entry'>[],
+  held: readonly { language: GlossLanguage; entries: readonly { entry: string }[] }[],
+  language: GlossLanguage,
+  spellings: readonly (string | null | undefined)[],
+): boolean {
+  const wanted = new Set(spellings.filter((w): w is string => !!w).map((w) => w.split(/\s+/).filter(Boolean).join(' ')));
+  if (!wanted.size) return false;
+  return queue.some((n) => n.language === language && wanted.has(n.entry))
+    || held.some((g) => g.language === language && g.entries.some((e) => wanted.has(e.entry.split(/\s+/).filter(Boolean).join(' '))));
 }
 
 /**

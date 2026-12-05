@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QueuedNote } from '../../src/reader/api';
-import { adoptionFor, alreadyInDeck, approvalDraft, wordInDeck, bannerOf, droppedNotice, counts, firstReady, isRetrying, isWorking, needsChoice, notWorthKeeping, queuedFieldNames, queuedFor, quickAddDecks, reviewTarget } from '../../src/reader/noteQueue';
+import { adoptionFor, alreadyInDeck, approvalDraft, wordInDeck, bannerOf, droppedNotice, counts, firstReady, isRetrying, isWorking, needsChoice, notWorthKeeping, queuedFieldNames, queuedFor, quickAddDecks, reviewTarget, wordQueued } from '../../src/reader/noteQueue';
 import { createNoteQueueStore } from '../../src/reader/noteQueueStore';
 import type { Note } from '../../src/core/types';
 
@@ -311,5 +311,24 @@ describe('a word handed off from WaniKani', () => {
     expect(found?.adoption.changes).toEqual({ reading: 'よっか', ipa: '/jokka/', recording: true });
     expect(adoptionFor(wk(), [], types)).toBeUndefined();
     expect(adoptionFor(note({ language: 'ja', entry: '四日' }), [mine], types)).toBeUndefined();
+  });
+});
+
+describe('wordQueued', () => {
+  const held = [{ language: 'fr' as const, entries: [{ entry: 'chat  noir' }] }];
+
+  it('finds a word waiting in the queue, by its text or its dictionary form', () => {
+    expect(wordQueued([note({ entry: 'ricane' })], [], 'fr', ['ricane'])).toBe(true);
+    expect(wordQueued([note({ entry: 'ricaner' })], [], 'fr', ['ricane', 'ricaner'])).toBe(true);
+  });
+
+  it('finds a word held on the phone, spaces collapsed', () => {
+    expect(wordQueued([], held, 'fr', ['chat noir'])).toBe(true);
+  });
+
+  it('ignores another language and an unqueued word', () => {
+    expect(wordQueued([note({ entry: 'ricane' })], [], 'de', ['ricane'])).toBe(false);
+    expect(wordQueued([note({ entry: 'ricane' })], held, 'fr', ['chien', undefined])).toBe(false);
+    expect(wordQueued([note()], held, 'fr', [undefined])).toBe(false);
   });
 });

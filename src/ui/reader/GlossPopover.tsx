@@ -25,6 +25,9 @@ import { isNorwegian, toneChip, tonesOf } from '../../core/norwegianTones';
 import { wordToneShape } from '../../core/wordTone';
 import { useNorwegianTones } from '../norwegianTonesFile';
 import { useDeckHasWord } from '../useDeckHasWord';
+import { useHeldWords } from '../held';
+import { useNoteQueue } from '../useNoteQueue';
+import { wordQueued } from '../../reader/noteQueue';
 import { hairline, lift, radius, smooth, space, type, useTheme } from '../theme';
 import { Icon, Tappable, Text } from '../kit';
 
@@ -101,6 +104,10 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   const tones = tapped && norwegianTones ? tonesOf(norwegianTones, tapped.word.text) : [];
   // A word the deck has as a new card reads as unknown to the server; the phone's collection knows better.
   const unstudiedInDeck = useDeckHasWord(tapped?.word, language);
+  // A word already added is in the note queue (or held for it) until it's approved, and isn't a note yet.
+  const { queue } = useNoteQueue(api);
+  const held = useHeldWords();
+  const queued = !!tapped && !!language && wordQueued(queue?.items ?? [], held, language, [tapped.word.text, tapped.word.lemma]);
   useEffect(() => {
     if (!tapped || side || popHeight <= 0) return;
     setSide(tapped.y - POPOVER_GAP - popHeight >= insets.top + space.s ? 'above' : 'below');
@@ -141,7 +148,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   } else {
     if (character && onXray) actions.push({ icon: 'person.2', label: 'See all characters', onPress: onXray });
     if (onAsk) actions.push({ icon: 'sparkles', label: 'Ask Claude', accessibilityLabel: `Ask Claude about ${tapped.word.text}`, onPress: onAsk, chevron: false });
-    if (onAddToDeck && !unstudiedInDeck) actions.push({ icon: 'plus.circle', label: 'Add to deck', accessibilityLabel: `Add ${tapped.word.text} to your deck`, onPress: onAddToDeck });
+    if (onAddToDeck && !unstudiedInDeck && !queued) actions.push({ icon: 'plus.circle', label: 'Add to deck', accessibilityLabel: `Add ${tapped.word.text} to your deck`, onPress: onAddToDeck });
     if (onToggleFlag) actions.push({ icon: flagged ? 'flag.slash' : 'flag', label: flagged ? 'Unmark' : 'Mark as unknown', onPress: onToggleFlag, chevron: false });
     // What the IPA's symbols mean (IpaSheet.tsx). The popup closes first: iOS won't open a sheet over it. The IPA's own tap keeps saying where it's from.
     const ipaLanguage = language && tapped.word.ipa ? ipaGuideFor(language) : undefined;
