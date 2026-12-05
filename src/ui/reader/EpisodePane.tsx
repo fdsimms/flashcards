@@ -6,7 +6,7 @@ import { videoLength } from '../../reader/video';
 import { haptic } from '../haptics';
 import { Icon, Meter, Tappable, Text } from '../kit';
 import { idleMode, LISTENING_MODE } from '../listeningAudio';
-import { radius, space, type, useTheme } from '../theme';
+import { hairline, radius, space, type, useTheme } from '../theme';
 import { useOutputWake } from '../useOutputWake';
 import type { Media } from './VideoPane';
 
@@ -16,16 +16,18 @@ const FORWARD_SECONDS = 30;
 
 /**
  * Watch's podcast episode (docs/read-and-listen/architecture.md, "Podcasts"): the episode's audio,
- * played from the show's own site, with its artwork, a progress bar, and back 15 and forward 30. It
+ * played from the show's own site, as a player under the lines: the show and its artwork, a progress bar, the controls (WatchControls), and back 15, play and forward 30. It
  * keeps playing with the screen locked, with the lock screen's controls, while Watch is open, and
  * stops when Watch closes. The screen drives it through `bind` and hears its time through `onTime`.
  */
-export function EpisodePane({ episode, title, bind, onTime, onPlaying }: {
+export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls }: {
   episode: PodcastRef & { audio: string };
   title: string;
   bind: (media: Media) => void;
   onTime: (ms: number) => void;
   onPlaying: (playing: boolean) => void;
+  /** The row of icon buttons, shown between the progress bar and the play button (WatchControls). */
+  controls: React.ReactNode;
 }) {
   const c = useTheme();
   const player = useAudioPlayer({ uri: episode.audio }, { updateInterval: 200 });
@@ -69,11 +71,13 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying }: {
   const share = status.duration > 0 ? Math.min(1, status.currentTime / status.duration) : 0;
 
   return (
-    <View style={{ paddingHorizontal: space.l, paddingTop: space.m, gap: space.s, alignItems: 'center' }}>
-      {episode.artwork ? (
-        <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: 132, height: 132, borderRadius: radius.l, backgroundColor: c.fill }} />
-      ) : null}
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{episode.show}</Text>
+    <View style={{ paddingHorizontal: space.l, paddingTop: space.m, gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, backgroundColor: c.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        {episode.artwork ? (
+          <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: 40, height: 40, borderRadius: radius.s, backgroundColor: c.fill }} />
+        ) : null}
+        <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }} numberOfLines={1}>{episode.show}</Text>
+      </View>
       <View style={{ width: '100%', gap: 4 }}>
         <Meter value={share} color={c.accent} label={`${videoLength(status.currentTime)} of ${videoLength(status.duration)}`} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -81,7 +85,8 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying }: {
           <Text style={{ ...type.caption, color: c.textTertiary, fontVariant: ['tabular-nums'] }}>{status.duration ? videoLength(status.duration) : ''}</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xl }}>
+      {controls}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xl }}>
         <Tappable onPress={() => skip(-BACK_SECONDS)} accessibilityRole="button" accessibilityLabel={`Back ${BACK_SECONDS} seconds`} style={{ padding: space.s }}>
           <Icon name="gobackward.15" size={24} color={c.text} />
         </Tappable>

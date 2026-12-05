@@ -13,7 +13,7 @@ import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, t
 import { saidAs } from '../../reader/wordAudio';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { WordView, type ReadTextStyle } from './ReadWord';
@@ -21,6 +21,7 @@ import { useReadingFont } from './useReadingFont';
 import { useHeaderInset } from '../useHeaderInset';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EpisodePane } from './EpisodePane';
+import { WatchControls } from './WatchControls';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
 import { useTheater } from './useTheater';
@@ -34,7 +35,7 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * video's subtitles or a podcast episode's transcript, read under it as it plays (server/reader
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
  * from its show's site (EpisodePane); whatever Up Next was playing stops. The line being said is
- * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video, Loop line plays it again and again,
+ * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its own player under the lines, EpisodePane), Loop line plays it again and again,
  * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it. Finished logs it as read, as the reader
@@ -240,6 +241,28 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   };
   const tappedLine = tapped ? text.lines.find((l) => l.words.includes(tapped.word)) : undefined;
   const canAdd = tapped && mining && mining.language === language && !tapped.word.deck && tapped.word.status !== 'name';
+  const slowRate = VIDEO_RATES.find((r) => r !== 1) ?? 0.75;
+  const controls = (
+    <WatchControls
+      slowRate={slowRate}
+      slow={rate === slowRate}
+      onSlow={() => chooseRate(rate === slowRate ? 1 : slowRate)}
+      looping={looping !== null}
+      loopDisabled={shadow.on || (looping === null && line < 0)}
+      onLoop={toggleLoop}
+      shadowOn={shadow.on}
+      shadowDisabled={!times.length}
+      onShadow={() => { stopOnce(); setLooping(null); shadow.toggle(); }}
+      searching={searching}
+      onSearch={() => { setSearching((on) => !on); setQuery(''); }}
+      hidden={hidden}
+      onHidden={() => setHidden((h) => !h)}
+      english={english}
+      onEnglish={() => setEnglish((e) => !e)}
+      onTheater={video ? theater.enter : undefined}
+      theaterDisabled={!!playerError}
+    />
+  );
 
   return (
     <Screen
@@ -261,17 +284,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
       <StatusBar hidden={theater.on} />
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
       {video ? <VideoPane id={video.id} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onError={setPlayerError} /> : null}
-      {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} /> : null}
       <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s }}>
-          {video ? <Chip label="Theater" icon="arrow.up.left.and.arrow.down.right" disabled={!!playerError} onPress={theater.enter} /> : null}
-          <Chip label="Loop line" selected={looping !== null} disabled={shadow.on || (looping === null && line < 0)} onPress={toggleLoop} />
-          <Chip label="Shadow" selected={shadow.on} disabled={!times.length} onPress={() => { stopOnce(); setLooping(null); shadow.toggle(); }} />
-          {VIDEO_RATES.filter((r) => r !== 1).map((r) => <Chip key={r} label={`${r}×`} selected={rate === r} onPress={() => chooseRate(rate === r ? 1 : r)} />)}
-          <Chip label="Search" selected={searching} onPress={() => { setSearching((on) => !on); setQuery(''); }} />
-          <Chip label="Hide text" selected={hidden} onPress={() => setHidden((h) => !h)} />
-          <Chip label="English" selected={english} onPress={() => setEnglish((e) => !e)} />
-        </View>
+        {video ? <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>{controls}</View> : null}
         {playerError && video ? (
           <View style={{ paddingHorizontal: space.l, gap: space.s }}>
             <ErrorNote message={playerError} />
@@ -294,7 +308,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
         {hidden ? (
           <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>
         ) : (
-          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (shadow.on ? 0 : WATCH_PLAY_CLEARANCE), gap: space.xs }}>
+          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
             {video?.generated ? <Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
               <View
@@ -334,7 +348,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
             ); })}
           </ScrollView>
         )}
-        {shadow.on ? null : <WatchPlayButton playing={playing} onPress={togglePlaying} />}
+        {video && !shadow.on ? <WatchPlayButton playing={playing} onPress={togglePlaying} /> : null}
+        {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} /> : null}
       </View>
       {video && theater.on ? (
         <WatchTheater
