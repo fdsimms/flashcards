@@ -105,3 +105,22 @@ test('a reply with no clear word is null', () => {
   expect(wordDraft('I think the word is ทำสำเร็จ, meaning to succeed.')).toBeNull();
   expect(wordDraft(`${'x'.repeat(61)} | y`)).toBeNull();
 });
+
+test("a grammar point's card is asked about from its lesson, not its Front", () => {
+  const grammar = { ...note({ Front: 'Past tense<div>Say three short sentences</div>', Back: '' }), model: 'Basic', tags: ['skill', 'skill::drill::grammar-pl.past', 'skill::lang::pl'] } as Note;
+  const card = cardForClaude(grammar, undefined, 't0');
+  expect(card?.grammar).toBe(true);
+  expect(card?.language).toBe('pl');
+  expect(card?.front).toBe('Past tense');
+  // The explanation as plain text: no ** marks, paragraphs on their own lines.
+  expect(card?.back).toContain('byłam (by a woman)');
+  expect(card?.back).not.toContain('**');
+  expect(card?.details).toContain('Examples: byłem, poszła, czytaliśmy');
+});
+
+test('any other skill drill is still its front', () => {
+  const numbers = { ...note({ Front: '<div>Numbers</div><div>Say it aloud</div>', Back: '' }), model: 'Basic', tags: ['skill', 'skill::drill::numbers-10', 'skill::lang::pl'] } as Note;
+  const card = cardForClaude(numbers, undefined, 't0');
+  expect(card?.front).toBe('Numbers\nSay it aloud');
+  expect(card?.grammar).toBeUndefined();
+});

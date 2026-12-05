@@ -4,7 +4,7 @@ import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES
 import {
   retiredGroupCards, isOwnRound, CASE_STEPS,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
-  heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
+  heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, knownAlreadyRating, TIME_STEPS, type SkillCardInfo,
   countAsk, formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
 } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
@@ -114,6 +114,16 @@ describe('skill drills', () => {
     expect(suggestedRating([false])).toBe(1);
     expect(suggestedRating([false, false, true])).toBe(1);
     expect(suggestedRating([])).toBe(3);
+  });
+
+  it('outlines Easy after I know this already only when every sentence was right in good time', () => {
+    expect(knownAlreadyRating(suggestedRating([true, true, true, true]), true)).toBe(4);
+    // Right but slow is Hard, and a miss is the drill's own suggestion: the lesson was needed after all.
+    expect(knownAlreadyRating(suggestedRating([true, true], [20000, 20000], 'grammar'), true)).toBe(2);
+    expect(knownAlreadyRating(suggestedRating([true, false, true]), true)).toBe(2);
+    expect(knownAlreadyRating(suggestedRating([false, false, true]), true)).toBe(1);
+    // With Easy turned off it names a button that is there.
+    expect(knownAlreadyRating(3, false)).toBe(3);
   });
 });
 

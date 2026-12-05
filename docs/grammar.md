@@ -197,7 +197,12 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    - **The first showing is the lesson**: the catalog's explanation, which is in the app, and up
      to three examples made on the phone from the same frames (`lessonExamples`), so it reads with
      no connection and with Read & Listen off. The lesson page Claude writes (step 4) is still
-     there, opened from a point's page.
+     there, opened from a point's page. **I know this already** skips the lesson for the
+     sentences, and every one right in good time outlines Easy rather than Good
+     (`knownAlreadyRating`); a miss or a slow answer keeps the usual suggestion, and the tap is
+     still the rating. **Ask Claude about this** opens Ask Claude with the lesson as the card
+     (`cardForClaude`: the point's name, its explanation and the catalog's examples), with
+     questions about grammar offered (`GRAMMAR_QUESTIONS`).
    - **Plain first, then the rest.** A pattern marked `later` (the negative and the past: 食べたく
      ない, 食べたかった) joins once the card has settled, a review a week or more out. A form the
      note's Forms field doesn't list is made from one it does (`DERIVED_FORMS`).

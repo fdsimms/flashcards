@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type GrammarStep,
+  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, knownAlreadyRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type GrammarStep,
 } from '../tools/skills';
 import { loadParticle } from './speakerPref';
 import type { Particle } from '../reader/lessons';
@@ -105,7 +105,7 @@ interface DrillState {
  * are the card's for the study day (src/tools/drillRound.ts): the same however often the card comes
  * up, an undo included, and after Again or Hard only the ones missed.
  */
-export function useSkillDrill(showing: string | undefined, drill: Drill | undefined, cardId: string | undefined, hardShown: boolean, dayStartsAtHour: number) {
+export function useSkillDrill(showing: string | undefined, drill: Drill | undefined, cardId: string | undefined, hardShown: boolean, easyShown: boolean, dayStartsAtHour: number) {
   const first = useMemo(() => {
     if (!drill || !showing) return undefined;
     void loadDrillSeen();
@@ -138,6 +138,9 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   // A grammar point's lesson: `intro` before a new card's first question, `again` when it's opened from the results.
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
   const lesson = !drill || !showing || drill.step.group !== 'grammar' ? 'off' : lessonState?.key === showing ? lessonState.mode : drill.lesson ? 'intro' : 'off';
+  // "I know this already" on a new grammar card's lesson: its sentences are asked at once, and all right outlines Easy (`knownAlreadyRating`).
+  const [claimedFor, setClaimedFor] = useState<string | null>(null);
+  const claimed = !!showing && claimedFor === showing;
   const examples = useMemo((): FrameQuestion[] => (drill && showing && drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
@@ -161,6 +164,15 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       setLesson({ key: showing, mode: 'off' });
       setState({ ...live, askedAt: Date.now() });
     },
+    /** "I know this already": the lesson is skipped for the sentences, and all right in good time outlines Easy rather than Good. */
+    knownAlready: () => {
+      if (!showing || !live) return;
+      setClaimedFor(showing);
+      setLesson({ key: showing, mode: 'off' });
+      setState({ ...live, askedAt: Date.now() });
+    },
+    /** The lesson was skipped with "I know this already". */
+    claimed,
     openLesson: () => { if (showing) setLesson({ key: showing, mode: 'again' }); },
     closeLesson: () => { if (showing) setLesson({ key: showing, mode: 'off' }); },
     /** Each question marked so far with how it went, oldest first. */
@@ -178,7 +190,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     slow: !!drill && done && !single && !isTyped(drill.step) && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done && !single ? (isTyped(drill.step) ? tenseRating(live!.verdicts, hardShown) : suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken)) : undefined,
+    suggested: drill && done && !single ? (isTyped(drill.step) ? tenseRating(live!.verdicts, hardShown) : knownAlreadyRating(suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken), claimed && easyShown)) : undefined,
     /** A tense card: what was typed for the question on screen and how it was judged. */
     typed: live?.typed,
     /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
@@ -264,7 +276,7 @@ function Dots({ results, total, at }: { results: boolean[]; total: number; at?: 
 }
 
 /** The card's face: the step's chip, then the question and its answer, or once done, how it went. */
-export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void }) {
+export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void; /** Ask Claude about a grammar card's point, from its lesson. */ onAsk?: () => void }) {
   const c = useTheme();
   const { drill, question } = skill;
   if (!drill || !question) return null;
@@ -288,13 +300,13 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
             : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
         </View>
       )}
-      {skill.lesson ? <GrammarLesson skill={skill} say={say} /> : revealed && skill.done && !skill.single ? (
+      {skill.lesson ? <GrammarLesson skill={skill} say={say} onAsk={onAsk} /> : revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <RoundScore heading={drill.step.title} right={right} asked={skill.total} what="right" />
           <Dots results={skill.results} total={skill.total} />
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
             {right === skill.total
-              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : isTyped(drill.step) && skill.suggested === 2 ? 'All correct, with an accent or a mark missed.' : 'All correct.'
+              ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : isTyped(drill.step) && skill.suggested === 2 ? 'All correct, with an accent or a mark missed.' : skill.suggested === 4 ? `You knew all ${skill.total} without the lesson, so Easy is outlined.` : 'All correct.'
               : skill.total - right === 1 ? 'One miss.' : 'More than one miss.'}
             {'\n'}Tap the rating that fits.
           </Text>
@@ -346,7 +358,7 @@ function FrameLine({ view, speech, size }: { view: NonNullable<ReturnType<typeof
  * in the app, so it reads offline), then a few sentences made from the point's own frames and the deck's words, each
  * with its sound and its English behind a tap.
  */
-function GrammarLesson({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
+function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (text: string, speech: string) => void; onAsk?: () => void }) {
   const c = useTheme();
   const [translated, setTranslated] = useState<readonly number[]>([]);
   const { drill } = skill;
@@ -390,6 +402,7 @@ function GrammarLesson({ skill, say }: { skill: SkillDrillState; say: (text: str
           </View>
         );
       })}
+      {onAsk ? <TextButton label="Ask Claude about this" icon="sparkles" onPress={onAsk} style={{ alignSelf: 'flex-start' }} /> : null}
       {skill.lesson === 'again' ? <Button label="Back to your answers" onPress={skill.closeLesson} /> : null}
     </View>
   );
@@ -559,7 +572,17 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   // The card can be tapped to show the answer, which ends any listening the mic button started.
   useEffect(() => { if (skill.shown) spoken.cancel(); }, [skill.shown]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!drill || !question) return null;
-  if (skill.lesson) return <Button label={`Practice ${skill.total} ${skill.total === 1 ? 'sentence' : 'sentences'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
+  if (skill.lesson) {
+    const practice = <Button label={`Practice ${skill.total} ${skill.total === 1 ? 'sentence' : 'sentences'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
+    // Only before a new card's first question: opened again from the results, the sentences are already answered.
+    if (skill.lesson !== 'intro' || skill.single) return practice;
+    return (
+      <View style={{ gap: space.xs }}>
+        {practice}
+        <TextButton label="I know this already" onPress={skill.knownAlready} style={{ alignSelf: 'center' }} />
+      </View>
+    );
+  }
   if (question.kind === 'contrast') {
     const found = contrastOf(question);
     if (!found) return null;

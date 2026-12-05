@@ -602,7 +602,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto]); // eslint-disable-line react-hooks/exhaustive-deps
-  const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
+  const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), ratingsShown(answerButtons).includes(4), H);
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
   useEffect(() => { if (skill.single && skill.shown && !revealed) revealSkill.current(); }, [skill.single, skill.shown, revealed]);
@@ -1979,6 +1979,12 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       'plain-text', '', 'numbers-and-punctuation',
     );
   };
+  // Ask Claude, from the ⋯ menu or a grammar card's lesson (SkillDrillCard).
+  const askClaude = () => {
+    const card = cardForClaude(note, noteTypes.get(note.model), current.kind);
+    if (card) sheets.request({ key: 'ask', kind: 'ask', card });
+    else Alert.alert("Can't ask about this card", 'This card has no text to ask about. Open its note to see the fields.');
+  };
   return (
     <>
     {sheetHost}
@@ -2018,11 +2024,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           onLinkConfused: canLinkConfused(note) ? () => sheets.request(confusedSheetFor(note.id)) : undefined,
           cramOn: !!cram.entry(current.id),
           onCram: isSkillNote(note) ? undefined : () => { haptic.select(); cram.toggle(current.id, history.some((h) => h.before.id === current.id)); },
-          onAskClaude: () => {
-            const card = cardForClaude(note, noteTypes.get(note.model), current.kind);
-            if (card) sheets.request({ key: 'ask', kind: 'ask', card });
-            else Alert.alert("Can't ask about this card", 'This card has no text to ask about. Open its note to see the fields.');
-          },
+          onAskClaude: askClaude,
           onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
           onAgentFlag: agentFlags ? chooseAgentFlag : undefined,
           onBuryCard: () => setStates([current], (s) => ({ ...s, buried: true }), named('card', 'Buried', ' until tomorrow'), true),
@@ -2064,7 +2066,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       {timing.line ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} />
+          <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} onAsk={askClaude} />
           {boardLayer}
         </SwipeCard>
       ) : null}
