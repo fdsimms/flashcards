@@ -1395,8 +1395,9 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
             writes.current++;
           }
         } : undefined}
-        // Asked from the chat: the server suggests new field values, and nothing is saved until Apply.
-        fix={askAboutCard && fixFlaggedCard && note ? async (turns) => checkFix(note, await fixFlaggedCard(chatFixRequest(note, turns))) : undefined}
+        // Asked from the chat: the server suggests new field values, and nothing is saved until Apply. Not for a grammar
+        // point's card: the chat is about its lesson, and the note's Front is the app's own, written for its step.
+        fix={askAboutCard && fixFlaggedCard && note && !askCard.grammar ? async (turns) => checkFix(note, await fixFlaggedCard(chatFixRequest(note, turns))) : undefined}
         onApplyFix={note ? async (proposal) => {
           writes.current++;
           try {
