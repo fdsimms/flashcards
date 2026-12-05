@@ -5,6 +5,7 @@ from typing import Any, TypeVar
 
 import pytest
 
+from franki_reader import generator
 from franki_reader.coverage import Lexicon
 from franki_reader.generator import (
     DRAFT_SCHEMA,
@@ -27,6 +28,7 @@ from franki_reader.generator import (
     request_message,
     system_prompt,
 )
+from franki_reader.languages import LANGUAGES
 from franki_reader.lexicon import Entry
 
 T = TypeVar("T")
@@ -1034,3 +1036,19 @@ def test_every_language_asks_for_natural_english_translations() -> None:
         prompt = system_prompt(ENTRIES, language)
         assert NATURAL_ENGLISH in prompt
         assert "{natural_english}" not in prompt
+
+
+def test_a_language_prompt_shows_only_its_own_names_and_grammar_traps() -> None:
+    # The examples were French and Polish for every language, and the model wrote them back.
+    spaced = [c for c, info in LANGUAGES.items() if info.spaced and c != "th"]
+    for code in spaced:
+        info = LANGUAGES[code]
+        prompt = generator._instructions(code)
+        assert f'"{info.names[0]}" and "{info.names[1]}"' in prompt
+        for other in spaced:
+            if LANGUAGES[other].names[0] != info.names[0]:
+                assert LANGUAGES[other].names[0] not in prompt
+        if info.traps:
+            assert info.traps in prompt
+    assert "Kasia" not in generator._instructions("es")
+    assert "z kotem" in generator._instructions("pl")
