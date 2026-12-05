@@ -90,6 +90,20 @@ export function unitPlace(p: CourseProgress): string | undefined {
   return p.current === undefined ? undefined : `Unit ${p.current + 1} of ${p.units.length}`;
 }
 
+/**
+ * The lines under a course's compact row on Today, one fact each: how many words are studied, how many to add when the deck
+ * lacks some, and that the unit check is ready. The rest of the unit is on the course's own screen (`courseRows`).
+ */
+export function courseSummary(u: UnitProgress | undefined, check?: CheckRow): string[] {
+  if (!u) return [];
+  const toAdd = wordsToAdd(u);
+  return [
+    `${u.started} of ${u.words.length} words studied`,
+    ...(toAdd ? [toAdd === 1 ? '1 word to add' : `${toAdd} words to add`] : []),
+    ...(check?.open && !check.done ? ['Unit check is ready'] : []),
+  ];
+}
+
 /** A button on the course card's Practice row: a tool the unit lists, and the `/tool` route's parameters that open it. */
 export interface CourseToolButton {
   label: string;

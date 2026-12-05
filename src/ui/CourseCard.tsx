@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
-import { checkCourseRow, courseRows, lessonRow, unitLesson, unitPlace, wordsToAdd, type CourseRow } from '../tools/courseCard';
+import { checkCourseRow, courseRows, courseSummary, lessonRow, unitLesson, unitPlace, wordsToAdd, type CourseRow } from '../tools/courseCard';
 import { unitShare, type CourseProgress } from '../tools/courses';
 import { checkRow, levelsPassed } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
@@ -17,17 +17,42 @@ import { useOpenOnce } from './useOpenOnce';
 import { useUnitLessons } from './useUnitLessons';
 
 /**
- * Today's card for each language course (src/tools/courses.ts): the unit being learned, how far along it is, and a
- * row each for its words, its grammar, its sentence frames, its audio lesson, its scene, the Practice tools that fit it
- * (CoursePractice.tsx) and its check (src/tools/unitCheck.ts), with the levels whose checks have all passed. The progress is read from the cards; nothing
- * here grades or writes one.
+ * Today's row for each language course (src/tools/courses.ts): the unit being learned, how far along it is, and what is
+ * next. A tap opens the course's own screen (CourseScreen.tsx) with the whole unit. The words and grammar already come
+ * through Review in course order, so Today only says where the course stands.
  */
 export function CourseCards() {
   const courses = useCourses();
-  return <>{courses.map((p) => <CourseCard key={p.language} course={p} />)}</>;
+  return <>{courses.map((p) => <CourseSummary key={p.language} course={p} />)}</>;
 }
 
-function CourseCard({ course }: { course: CourseProgress }) {
+function CourseSummary({ course }: { course: CourseProgress }) {
+  const c = useTheme();
+  const router = useRouter();
+  const name = LANGUAGES[course.language].name;
+  const unit = course.current === undefined ? undefined : course.units[course.current];
+  const check = checkRow(course, useUnitChecks());
+  const lines = courseSummary(unit, check);
+  const title = unit ? `Unit ${course.current! + 1}: ${unit.unit.title}` : 'Every unit is done';
+  return (
+    <Tappable onPress={() => router.push({ pathname: '/course', params: { language: course.language } })} accessibilityRole="button" accessibilityLabel={[`${name} course`, title, ...lines].join('. ')}>
+      <Card style={{ gap: space.xs }}>
+        <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ ...type.overline, color: c.textSecondary }}>{`${name} course`}</Text>
+            <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
+          </View>
+          <Icon name="chevron.right" size={13} color={c.textDim} />
+        </View>
+        {unit ? <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit`} /> : null}
+        {lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
+      </Card>
+    </Tappable>
+  );
+}
+
+/** The whole unit, on the course's own screen (CourseScreen.tsx): a row each for its words, its grammar, its sentence frames, its audio lesson, its scene, the Practice tools that fit it (CoursePractice.tsx) and its check (src/tools/unitCheck.ts), with the levels whose checks have all passed. The progress is read from the cards; nothing here grades or writes one. */
+export function CourseCard({ course }: { course: CourseProgress }) {
   const c = useTheme();
   const router = useRouter();
   const { reader } = useApp();
