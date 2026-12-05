@@ -248,3 +248,10 @@ def test_a_good_check_or_none_changes_nothing() -> None:
 
 def test_more_right_than_asked_is_refused() -> None:
     assert read(client(), None, check_right=3, check_asked=2) == 422
+
+
+def test_the_why_instructions_do_not_model_an_english_sentence() -> None:
+    # An English "because X, so Y" example was copied into Polish as "Bo ..., więc ...".
+    request = request_message("pl", ())
+    assert "so she only" not in request and "man in the black hat" not in request
+    assert "Never copy the shape of an English sentence" in request

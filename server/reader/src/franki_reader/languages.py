@@ -69,6 +69,12 @@ class Language:
     # Whether simplemma has the language. One without it (Toki Pona, which has no inflection to
     # undo either) is compared as written.
     lemmatizes: bool = True
+    # A girl's, a boy's and a pet's name that fit the language, for the prompt's examples, so no
+    # language is shown another's names (and writes them back).
+    names: tuple[str, str, str] = ("Anna", "Luca", "Rex")
+    # What a text in the language most often gets wrong, for the prompt: where its case, agreement or
+    # articles are easy to leave out.
+    traps: str = ""
 
     @property
     def locale(self) -> str:
@@ -148,6 +154,8 @@ LANGUAGES: dict[Code, Language] = {
         example="¿Lograron|*mantener|a|raya*|al|enemigo?",
         common=10000,
         variety="Write Mexican Spanish: ustedes, never vosotros.",
+        names=("Lucía", "Pablo", "Canelo"),
+        traps="nouns, articles and adjectives agree in gender and number; al and del; ser or estar; the subjunctive where it is needed.",
     ),
     # Added on 12 November 2026, by the owner's decision. Each default `common` is a first guess at
     # the owner's level from the deck, to be moved on the topics screen: Polish's deck is a
@@ -166,6 +174,8 @@ LANGUAGES: dict[Code, Language] = {
         spaced=True,
         example="Hast|du|dich|in|sie|*verliebt*?",
         common=3000,
+        names=("Anna", "Jonas", "Bello"),
+        traps="the case of the article and adjective ending after every preposition and verb (mit dem Freund, für den Hund); the verb second in a main clause and last in a subordinate one; each noun's gender.",
     ),
     "fr": Language(
         code="fr",
@@ -180,6 +190,8 @@ LANGUAGES: dict[Code, Language] = {
         spaced=True,
         example="Il|a|enfin|*craché|le|morceau*.",
         common=3000,
+        names=("Camille", "Luc", "Milo"),
+        traps="nouns, adjectives and past participles agree in gender and number; au, du and des; elision (l', j'); the partitive (du pain).",
     ),
     "ru": Language(
         code="ru",
@@ -194,6 +206,8 @@ LANGUAGES: dict[Code, Language] = {
         example="Он|*нехотя*|открыл|дверь.",
         common=3000,
         variety="Write ё where it belongs, as a learner's text does.",
+        names=("Аня", "Иван", "Шарик"),
+        traps="the case after every preposition and verb (с братом, для неё); gender and number agreement; after a number, 2 to 4 take the genitive singular and 5 and above the genitive plural.",
     ),
     "el": Language(
         code="el",
@@ -204,6 +218,8 @@ LANGUAGES: dict[Code, Language] = {
         example="Γιατί|*φοβάσαι*|το|σκοτάδι;",
         common=3000,
         variety="Write Modern Greek, with accents (monotonic).",
+        names=("Ελένη", "Νίκος", "Μπόμπι"),
+        traps="the case after every preposition and verb; the article agrees with its noun in gender, number and case; the accent mark.",
     ),
     "pl": Language(
         code="pl",
@@ -219,6 +235,8 @@ LANGUAGES: dict[Code, Language] = {
         # Its subdecks drill verb endings, cases and verb government, not words.
         common=250,
         skip=("🔤 Odmiana Polski", "🔤 Przypadki Polski", "🔤 Rekcja Polski"),
+        names=("Kasia", "Marek", "Burek"),
+        traps="the case after every preposition and verb (z kotem, dla niego); gender and number agreement of nouns, adjectives and verbs; after a number, 2 to 4 take the nominative plural and 5 and above the genitive plural.",
     ),
     "nb": Language(
         code="nb",
@@ -233,6 +251,8 @@ LANGUAGES: dict[Code, Language] = {
         example="Jeg|må|*skynde|meg*!",
         common=1000,
         variety="Write Bokmål.",
+        names=("Ingrid", "Ola", "Fido"),
+        traps="the definite suffix (-en, -a or -et); adjectives agree with the noun's gender and number; the verb second in a main clause.",
     ),
     # Added on 13 November 2026, by the owner's decision. The deck holds intermediate words, and
     # WaniKani's words count too, so 2,000 common words is a first guess at the owner's level.
@@ -258,6 +278,7 @@ LANGUAGES: dict[Code, Language] = {
         ),
         # The owner's Japanese notes keep the reading in KanaReading, not Transliteration.
         translit_field="KanaReading",
+        names=("Yuki", "Ken", "Pochi"),
     ),
     # Added on 13 November 2026, by the owner's request: texts written around the deck's rare
     # words (chiliastic, velleity), to read them in use. The deck is the learner's own words, and

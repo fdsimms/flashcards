@@ -65,7 +65,7 @@ one gap where the {name} goes. Give:
 - english: the whole sentence in English
 - wrong: {wrong} other forms that fit the gap's slot but are not the {name} (the same verb in other
   tenses or moods, or for a particle, other particles), each wrong in this sentence{rivals}
-- hint: for a verb, its infinitive and person, like "ir, nosotros"; empty otherwise
+- hint: for a verb, its {language} infinitive and the person as a short English pronoun (the infinitive, then "we", "she" or the like); empty otherwise
 
 The learner answers before seeing the English, so the {language} sentence alone must make the
 answer the only right one. Give each sentence a word that rules the wrong choices out (a time word,

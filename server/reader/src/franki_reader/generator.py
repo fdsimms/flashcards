@@ -607,11 +607,11 @@ common word or on the list, then read each line as a native speaker would and re
 doesn't make sense or isn't grammatical. Replace a word that isn't allowed with an allowed word or \
 a simpler way of saying it, unless the line needs that word to be grammatical.
 - Write natural {name}, the way a native speaker would say it, never a word-for-word translation \
-of an English phrase or idiom. If an English idea has no plain {name} equivalent, say something else.
+of an English phrase or idiom. If an English idea has no plain {name} equivalent, say something else.{traps}
 - A dialogue is natural, everyday spoken {name} between two speakers, A and B. In "roles", give \
 each speaker a first name, written in Latin letters, that suits the speaker and {name}, like \
-"Camille" and "Luc". Where the situation gives them a job (waiter, shopkeeper, doctor, teacher), put it \
-before the name, like "Waiter Luc". A friend, relative or stranger is only a name. Use two \
+"{girl}" and "{boy}". Where the situation gives them a job (waiter, shopkeeper, doctor, teacher), put it \
+before the name, like "Waiter {boy}". A friend, relative or stranger is only a name. Use two \
 different names.
 - In "genders", say whether A and B are a man or a woman ("male" or "female"). The learner hears a \
 man's voice for a man and a woman's voice for a woman, so every line has to fit its speaker: where \
@@ -630,13 +630,13 @@ one at a change of scene, time or subject, usually every two to four lines. It i
 other line, and on every line of a dialogue.
 - In each line's text, {writing}, and wrap each stretch word or phrase in asterisks every time it \
 appears, like {example} A stretch word can be inflected.
-- Wrap a person's, pet's or place's name in tildes every time it appears, like ~Kasia~|mieszka. \
+- Wrap a person's, pet's or place's name in tildes every time it appears, like ~{girl}~. \
 Names don't count against the known-word target, so mark only real names, never ordinary words, \
 and use at most 4 different names in a text. Where {name} inflects, a name takes the endings its \
 sentence needs, like any noun of its gender, and the whole inflected form goes between the tildes \
 (never leave a name in its basic form where the grammar wants another).
 - Introduce every name where it first appears, so the learner never meets one out of nowhere: say \
-who it is the first time (a girl named Kasia, a dog called Burek), and use the name for that same \
+who it is the first time (a girl named {girl}, a dog called {pet}), and use the name for that same \
 person afterward. Never call someone "the boy" and then switch to a name with nothing linking them.
 - A name fits where the person is from: someone from another country has a name from that \
 country, never a {name} one (a man from England is James, not a {name} name). A {name} name \
@@ -671,6 +671,14 @@ def _instructions(language: Code) -> str:
         name=info.name,
         variety=variety,
         example=info.example,
+        girl=info.names[0],
+        boy=info.names[1],
+        pet=info.names[2],
+        traps=(
+            f"\n- Check what {info.name} gets wrong most often, in every line: {info.traps}"
+            if info.traps
+            else ""
+        ),
         writing=info.writing,
         natural_english=NATURAL_ENGLISH,
     )
@@ -859,7 +867,7 @@ def _speakers_ask(story: StoryContext) -> str:
         "list who says each "
         "quotation, in the order they appear, by name; a line with none has an empty list. In "
         '"speakers" list each character who speaks in this episode and has no voice yet: "name" '
-        '(a short name or label, the same every time, like Аня or Hoarse voice), "gender" '
+        '(a short name or label, the same every time, in Latin letters, like Anna or Hoarse voice), "gender" '
         '("male" or "female") and "age" ("child", "adult" or "elder"). Every quotation has to fit '
         f"its speaker's gender and age. {known}"
     )
