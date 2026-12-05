@@ -8,7 +8,7 @@ import { breakDown, CURRENCIES, MONEY_MAXES, parseTypedAmount, randomAmount, typ
 import { moneyPatterns } from '../../tools/patterns';
 import { moneyRule } from '../../tools/rules';
 import { toolPrefs } from '../../tools/storage';
-import { CURRENCY_OF, MONEY_SAYERS, toolLanguage } from '../../tools/tools';
+import { CURRENCY_OF, MONEY_SAYERS } from '../../tools/tools';
 import { haptic } from '../haptics';
 import { Field, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -35,9 +35,9 @@ const ANSWERS: { value: AnswerMode; label: string }[] = [{ value: 'say', label: 
  * back once a few amounts later (useRetries). Listen reads a price aloud instead, and the amount
  * typed is checked against it (Listen.tsx); Counting and Prices don't apply there.
  */
-export function MoneyTool({ tool, repo }: ToolScreenProps) {
+export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
   const retries = useRetries<number>();
@@ -48,7 +48,7 @@ export function MoneyTool({ tool, repo }: ToolScreenProps) {
   const currency = CURRENCIES[CURRENCY_OF[language]!];
   /** The amount, with the currency it's in, so one from another language's money is never shown. */
   const [held, setHeld] = useState(() => {
-    const code = CURRENCY_OF[toolLanguage(tool, toolPrefs().language)]!;
+    const code = CURRENCY_OF[language]!;
     return { code, amount: drawFromBag(language, tool.id, () => randomAmount(CURRENCIES[code], toolPrefs().moneyMax), String) };
   });
   const amount = held.code === currency.code ? held.amount : undefined;

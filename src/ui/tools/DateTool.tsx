@@ -33,9 +33,9 @@ const MODE_LABELS: Record<DateMode, string> = { say: 'Say it', pick: 'Pick', typ
  * leans toward the kinds missed lately (useMarks), and a date missed comes back once a few dates
  * later (useRetries). Changing the date or what is said hides the answer again.
  */
-export function DateTool({ tool, repo }: ToolScreenProps) {
+export function DateTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
   const retries = useRetries<CalendarDate>();

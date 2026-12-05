@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { checkCourseRow, courseRows, lessonPhrases, lessonRow, unitLesson, unitPlace, wordsToAdd } from '../../src/tools/courseCard';
-import { courseProgress, type UnitProgress } from '../../src/tools/courses';
+import { checkCourseRow, courseRows, courseToolButtons, lessonPhrases, lessonRow, unitLesson, unitPlace, wordsToAdd } from '../../src/tools/courseCard';
+import { COURSES, courseProgress, type UnitProgress } from '../../src/tools/courses';
 
 describe("Today's course card", () => {
   const p = courseProgress('pl', 'Polski', [], [])!;
@@ -46,5 +46,25 @@ describe("Today's course card", () => {
 
   it('shows the check row as the check says it', () => {
     expect(checkCourseRow({ unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual({ id: 'check', kind: 'check', title: 'Unit check', detail: 'About 5 minutes', done: false, missing: false });
+  });
+
+  it("opens each of a unit's tools in the course's language, on the mode or sounds it names", () => {
+    const thai = COURSES.th!;
+    expect(courseToolButtons('th', thai[3], true)).toEqual([
+      { label: 'Numbers', params: { id: 'numbers', language: 'th' } },
+      { label: 'Counting money', params: { id: 'money', language: 'th' } },
+      { label: 'Counting things', params: { id: 'counting', language: 'th' } },
+    ]);
+    expect(courseToolButtons('th', thai[2], true)).toEqual([
+      { label: 'Reading the script: Vowels', params: { id: 'script', language: 'th', mode: 'vowels' } },
+      { label: 'Hearing sounds: Vowel length', params: { id: 'hearing', language: 'th', group: 'vowels' } },
+    ]);
+  });
+
+  it('leaves out Journal and Sentences while Read & Listen is off, and a tool the language lacks', () => {
+    const routine = COURSES.pl!.find((u) => u.id === 'pl-routine')!;
+    expect(courseToolButtons('pl', routine, true).map((b) => b.label)).toEqual(['Telling the time', 'Journal']);
+    expect(courseToolButtons('pl', routine, false).map((b) => b.label)).toEqual(['Telling the time']);
+    expect(courseToolButtons('pl', { ...routine, tools: [{ tool: 'script', mode: 'tone' }] }, true)).toEqual([]);
   });
 });

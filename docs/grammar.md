@@ -102,6 +102,10 @@ never made up on the fly, and it decides only what comes next:
   asks for a point to be set by hand.
 - Today shows the unit being learned (`CourseCard.tsx`), and Today's plan names the unit when every
   new word it plans comes from it ("5 from Unit 3").
+- **Each unit lists the Practice tools that fit it** (`CourseUnit.tools`): the card's Practice row
+  has a button for each, opening it in the course's language and on the script mode or the sounds it
+  names (Thai's first units work through tones, consonants and vowels; the market units, numbers and
+  money). A tool never touches a card, so it doesn't count toward the unit.
 - **Today's plan takes its Listen, Read and Speak from the unit under way** (`PlanOffer.unit`): its
   audio lesson until heard, a text on its scene with its words being studied (once 3 are, else the
   shelf's text), and its Situations scene when a scene's turn comes (Just talk still takes turns with it).

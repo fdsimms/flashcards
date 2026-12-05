@@ -10,6 +10,8 @@ import type { Language } from '../../src/reader/api';
 import { GRAMMAR_POINTS } from '../../src/core/grammar';
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import { BUILTIN_PATTERNS } from '../../src/tools/frames';
+import { HEARING } from '../../src/tools/hearing';
+import { toolById } from '../../src/tools/tools';
 import { DRILL_STEPS } from '../../src/tools/skills';
 import { omniNote } from '../support/fixtures';
 
@@ -50,6 +52,23 @@ describe('each course', () => {
     it(`${language}: names a frame's step as skills.ts does`, () => {
       const ids = new Set(DRILL_STEPS.map((s) => s.id));
       for (const u of units) for (const f of u.frames ?? []) expect(ids.has(frameStepId(language, f)), f).toBe(true);
+    });
+
+    it(`${language}: lists tools that come in it, each once a unit, a mode only for Thai's script and a group its Hearing sounds has`, () => {
+      for (const u of units) {
+        expect(u.tools.length, u.id).toBeGreaterThan(0);
+        const keys = u.tools.map((t) => `${t.tool}:${t.mode ?? ''}:${t.group ?? ''}`);
+        expect(new Set(keys).size, u.id).toBe(keys.length);
+        for (const t of u.tools) {
+          expect(toolById(t.tool)?.languages, `${u.id} ${t.tool}`).toContain(language);
+          // Only Thai's Reading the script has modes (ScriptTool reads every other language aloud).
+          if (t.mode) expect([t.tool, language], `${u.id} ${t.mode}`).toEqual(['script', 'th']);
+          if (t.group) {
+            expect(t.tool, u.id).toBe('hearing');
+            expect(HEARING[language]?.groups.map((g) => g.id), u.id).toContain(t.group);
+          }
+        }
+      }
     });
   }
 

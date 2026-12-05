@@ -5,10 +5,9 @@ import { Text } from '../kit';
 import { japaneseFont, thaiVerticalRoom } from '../../core/script';
 import { LANGUAGES } from '../../reader/languages';
 import type { Phrase } from '../../tools/phrase';
-import { randomWord, type ScriptMode } from '../../tools/script';
-import { toolPrefs } from '../../tools/storage';
+import { randomWord, SCRIPT_MODE_LABELS, SCRIPT_MODES, type ScriptMode } from '../../tools/script';
 import { SYLLABLES, TONE_NAMES, toneOf, toneSteps, type Tone } from '../../tools/thai/script';
-import { SCRIPTS, toolLanguage } from '../../tools/tools';
+import { SCRIPTS } from '../../tools/tools';
 import { haptic } from '../haptics';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, space, type, useTheme } from '../theme';
@@ -23,13 +22,13 @@ import { useHearingAudio } from './useHearingAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 
-const MODES: { value: ScriptMode; label: string }[] = [{ value: 'tone', label: 'Name the tone' }, { value: 'read', label: 'Read it aloud' }, { value: 'consonants', label: 'Consonants' }, { value: 'vowels', label: 'Vowels' }];
+const MODES: ScriptMode[] = ['tone', 'read', 'consonants', 'vowels'];
 
 /** Reading the script's exercises as the header menu's Practice section (Thai only), for ScriptTool and LetterDrill. */
 export function practiceMenu(mode: ScriptMode, onChange: (m: ScriptMode) => void): React.ReactNode[] {
   return [(
     <Stack.Toolbar.Menu key="practice" inline title="Practice">
-      {MODES.map((m) => <Stack.Toolbar.MenuAction key={m.value} isOn={m.value === mode} onPress={() => { if (m.value !== mode) onChange(m.value); }}>{m.label}</Stack.Toolbar.MenuAction>)}
+      {MODES.map((m) => <Stack.Toolbar.MenuAction key={m} isOn={m === mode} onPress={() => { if (m !== mode) onChange(m); }}>{SCRIPT_MODE_LABELS[m]}</Stack.Toolbar.MenuAction>)}
     </Stack.Toolbar.Menu>
   )];
 }
@@ -42,9 +41,9 @@ export function practiceMenu(mode: ScriptMode, onChange: (m: ScriptMode) => void
  * LetterDrill's. A new word leans toward the
  * letters and tone rules missed lately (useMarks), and one missed comes back a few words later.
  */
-export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
+export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const font = useLanguageFont(language);
   // A word is said by Azure's voice when Read & Listen is on or the word was recorded before (shared with Hearing sounds), else the phone's: iOS's Thai voice reads ข้าว as "kha rao".
   const hearing = useHearingAudio(repo, readerApi, language, { ahead: false });
@@ -52,13 +51,14 @@ export function ScriptTool({ tool, repo, readerApi }: ToolScreenProps) {
   const marks = useMarks(tool.id, language);
   const retries = useRetries<number>();
   const [savedMode, setMode] = useToolPref('scriptMode');
+  // Opened on a mode (a course unit's tools): that one, until another is chosen in the menu.
+  const [openedMode, setOpenedMode] = useState(() => SCRIPT_MODES.find((m) => m === params.mode));
   // Only Thai has tones to name and letters to place; the other languages are read aloud.
-  const mode: ScriptMode = language === 'th' ? savedMode : 'read';
-  const practice = language === 'th' ? practiceMenu(mode, (m) => { setMode(m); answer.hide(); }) : undefined;
+  const mode: ScriptMode = language === 'th' ? openedMode ?? savedMode : 'read';
+  const practice = language === 'th' ? practiceMenu(mode, (m) => { setOpenedMode(undefined); setMode(m); answer.hide(); }) : undefined;
   const script = SCRIPTS[language];
   const [held, setHeld] = useState(() => {
-    const l = toolLanguage(tool, toolPrefs().language);
-    return { language: l, word: drawFromBag(language, tool.id, () => randomWord(SCRIPTS[l]?.words.length ?? 1), String) };
+    return { language, word: drawFromBag(language, tool.id, () => randomWord(SCRIPTS[language]?.words.length ?? 1), String) };
   });
   const index = held.language === language ? held.word : undefined;
   useEffect(() => {

@@ -29,6 +29,9 @@ export interface ScriptLanguage {
 export const SCRIPT_MODES = ['read', 'tone', 'consonants', 'vowels'] as const;
 export type ScriptMode = (typeof SCRIPT_MODES)[number];
 
+/** Each mode as the tool's Practice menu and Today's course card name it. */
+export const SCRIPT_MODE_LABELS: Record<ScriptMode, string> = { tone: 'Name the tone', read: 'Read it aloud', consonants: 'Consonants', vowels: 'Vowels' };
+
 /** A word at random, never `previous` again. */
 export function randomWord(count: number, previous?: number, random: () => number = Math.random): number {
   return pickOther(count, previous !== undefined && previous < count ? previous : undefined, random);

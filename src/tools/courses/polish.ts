@@ -15,6 +15,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Hello',
     level: 'A1',
     scene: 'Meeting someone for the first time',
+    tools: [{ tool: 'sounds' }, { tool: 'hearing' }],
     points: ['pl.czy'],
     words: [
       ['cześć', 'hi; bye'], ['dzień dobry', 'good morning; hello'], ['dobry wieczór', 'good evening'], ['do widzenia', 'goodbye'],
@@ -29,6 +30,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Family',
     level: 'A1',
     scene: 'Showing a friend photos of your family',
+    tools: [{ tool: 'cases' }],
     points: ['pl.accusative'],
     words: [
       ['rodzina', 'family'], ['mama', 'mom'], ['tata', 'dad'], ['matka', 'mother'], ['ojciec', 'father'], ['rodzice', 'parents'],
@@ -42,6 +44,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'At a café',
     level: 'A1',
     scene: 'Ordering coffee and cake at a café',
+    tools: [{ tool: 'money' }, { tool: 'numbers' }],
     points: [],
     frames: ['want-to', 'need-to', 'can'],
     words: [
@@ -56,6 +59,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Food shopping',
     level: 'A1',
     scene: 'Buying food for dinner at a corner shop',
+    tools: [{ tool: 'counting' }, { tool: 'cases' }],
     points: ['pl.negation', 'pl.genitive'],
     words: [
       ['sklep', 'shop'], ['chleb', 'bread'], ['ser', 'cheese'], ['masło', 'butter'], ['jajko', 'egg'], ['mięso', 'meat'],
@@ -69,6 +73,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'At home',
     level: 'A1',
     scene: 'Showing a guest around your apartment',
+    tools: [{ tool: 'cases' }],
     points: ['pl.locative'],
     words: [
       ['dom', 'house; home'], ['mieszkanie', 'apartment'], ['pokój', 'room'], ['kuchnia', 'kitchen'], ['łazienka', 'bathroom'], ['sypialnia', 'bedroom'],
@@ -82,6 +87,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Days and time',
     level: 'A1',
     scene: 'Telling a friend what you did this week',
+    tools: [{ tool: 'time' }, { tool: 'dates' }],
     points: ['pl.past'],
     words: [
       ['poniedziałek', 'Monday'], ['wtorek', 'Tuesday'], ['środa', 'Wednesday'], ['czwartek', 'Thursday'], ['piątek', 'Friday'],
@@ -95,6 +101,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Around town',
     level: 'A1',
     scene: 'Asking the way in a new city',
+    tools: [{ tool: 'numbers' }],
     points: [],
     frames: ['where-is'],
     words: [
@@ -109,6 +116,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Work',
     level: 'A1',
     scene: 'Talking about your job at a party',
+    tools: [{ tool: 'mixups' }],
     points: [],
     words: [
       ['praca', 'work; job'], ['zawód', 'profession'], ['pracować', 'to work'], ['nauczyciel', 'teacher (man)'], ['nauczycielka', 'teacher (woman)'],
@@ -123,6 +131,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Free time',
     level: 'A1',
     scene: 'Planning the weekend with a friend',
+    tools: [{ tool: 'cases' }],
     points: ['pl.instrumental'],
     words: [
       ['muzyka', 'music'], ['książka', 'book'], ['gazeta', 'newspaper'], ['czytać', 'to read'], ['grać', 'to play'], ['słuchać', 'to listen'],
@@ -136,6 +145,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Friends',
     level: 'A1',
     scene: 'Telling a friend about your neighbors',
+    tools: [{ tool: 'cases' }],
     points: ['pl.dative'],
     words: [
       ['przyjaciel', 'friend (man)'], ['przyjaciółka', 'friend (woman)'], ['znajomy', 'acquaintance'], ['sąsiad', 'neighbor (man)'], ['sąsiadka', 'neighbor (woman)'],
@@ -149,6 +159,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Clothes and colors',
     level: 'A1',
     scene: 'Buying a jacket in a clothes shop',
+    tools: [{ tool: 'money' }],
     points: [],
     frames: ['how-much', 'favorite'],
     words: [
@@ -163,6 +174,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Weather and seasons',
     level: 'A1',
     scene: 'Talking about the weather before a trip',
+    tools: [{ tool: 'dates' }],
     points: [],
     words: [
       ['pogoda', 'weather'], ['słońce', 'sun'], ['deszcz', 'rain'], ['śnieg', 'snow'], ['wiatr', 'wind'], ['chmura', 'cloud'],
@@ -177,6 +189,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'A day in my life',
     level: 'A2',
     scene: 'Telling a new friend about your weekday',
+    tools: [{ tool: 'time' }, { tool: 'journal' }],
     points: ['pl.imperfective'],
     frames: ['planning'],
     words: [
@@ -191,6 +204,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Cooking',
     level: 'A2',
     scene: 'Cooking dinner with a friend',
+    tools: [{ tool: 'counting' }],
     points: [],
     frames: ['craving'],
     words: [
@@ -205,6 +219,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Getting around',
     level: 'A2',
     scene: 'Buying a train ticket to Kraków',
+    tools: [{ tool: 'time' }],
     points: [],
     words: [
       ['pociąg', 'train'], ['autobus', 'bus'], ['tramwaj', 'tram'], ['samochód', 'car'], ['rower', 'bike'], ['samolot', 'plane'],
@@ -218,6 +233,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'On vacation',
     level: 'A2',
     scene: 'Checking in at a hotel by the sea',
+    tools: [{ tool: 'dates' }, { tool: 'money' }],
     points: [],
     frames: ['please-do'],
     words: [
@@ -232,6 +248,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Health and the body',
     level: 'A2',
     scene: 'Telling a doctor what hurts',
+    tools: [{ tool: 'sentences' }],
     points: [],
     words: [
       ['ciało', 'body'], ['głowa', 'head'], ['ręka', 'hand; arm'], ['noga', 'leg; foot'], ['oko', 'eye'], ['ucho', 'ear'],
@@ -245,6 +262,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Animals and nature',
     level: 'A2',
     scene: 'A walk in the forest with a dog',
+    tools: [{ tool: 'hearing' }],
     points: [],
     words: [
       ['zwierzę', 'animal'], ['pies', 'dog'], ['kot', 'cat'], ['ptak', 'bird'], ['koń', 'horse'], ['krowa', 'cow'],
@@ -258,6 +276,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Feelings',
     level: 'A2',
     scene: 'Talking with a friend after a hard week',
+    tools: [{ tool: 'journal' }],
     points: [],
     frames: ['afraid-of'],
     words: [
@@ -272,6 +291,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Describing people',
     level: 'A2',
     scene: 'Describing a friend you want someone to meet',
+    tools: [{ tool: 'mixups' }],
     points: [],
     words: [
       ['wysoki', 'tall'], ['niski', 'short'], ['młody', 'young'], ['stary', 'old'], ['gruby', 'fat; thick'], ['szczupły', 'slim'],
@@ -285,6 +305,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Plans and wishes',
     level: 'A2',
     scene: 'Talking about what you would do with a year off',
+    tools: [{ tool: 'dates' }, { tool: 'journal' }],
     points: ['pl.future', 'pl.conditional'],
     words: [
       ['plan', 'plan'], ['marzenie', 'dream (a wish)'], ['marzyć', 'to dream (of)'], ['mieć ochotę', 'to feel like'], ['móc', 'to be able to'],
@@ -298,6 +319,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Celebrations',
     level: 'A2',
     scene: 'Christmas Eve dinner with a Polish family',
+    tools: [{ tool: 'dates' }],
     points: [],
     words: [
       ['święto', 'holiday'], ['święta', 'Christmas; the holidays'], ['Wigilia', 'Christmas Eve'], ['Wielkanoc', 'Easter'], ['urodziny', 'birthday'],
@@ -311,6 +333,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Learning',
     level: 'A2',
     scene: 'Your first Polish class',
+    tools: [{ tool: 'mixups' }],
     points: [],
     words: [
       ['język', 'language; tongue'], ['lekcja', 'lesson'], ['słowo', 'word'], ['zdanie', 'sentence'], ['pytanie', 'question'], ['odpowiedź', 'answer'],
@@ -324,6 +347,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     title: 'Telling a story',
     level: 'A2',
     scene: 'Telling friends what happened on your trip',
+    tools: [{ tool: 'journal' }],
     points: ['pl.perfective'],
     words: [
       ['historia', 'story; history'], ['zdarzyć się', 'to happen'], ['nagle', 'suddenly'], ['wtedy', 'then; at that time'], ['później', 'later'],

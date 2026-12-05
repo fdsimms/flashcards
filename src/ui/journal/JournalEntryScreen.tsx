@@ -124,7 +124,7 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
   const onKind = (kind: string, group: string) => {
     // A grammar point's id is `<language>.<name>`; a general kind ("word_order") has no dot.
     const practice = kindPractice({ group, point: kind.includes('.') ? kind : null }, CASE_LANGUAGE_LIST, language);
-    if (practice === 'cases') router.push({ pathname: '/tool', params: { id: 'cases' } });
+    if (practice === 'cases') router.push({ pathname: '/tool', params: { id: 'cases', language } });
     else if (practice === 'point') router.push({ pathname: '/read-grammar-point', params: { id: kind } });
   };
 

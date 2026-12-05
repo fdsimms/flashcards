@@ -7,7 +7,7 @@ import type { CourseUnit } from '../courses';
  * as many as its goal does. Its words were picked by how often Thai uses them (the reader's th_common.txt), then by
  * what the scene needs, rather than to a fixed count. A point is one the catalog has with a card (a Thai frame pattern
  * naming it), in the catalog's level order, and a frame one Thai says with no point (tests/tools/courses.test.ts holds
- * all three). Numbers, prices, the time and dates are practiced with the Practice tools beside the market and time units.
+ * all three). Numbers, prices, the time and dates are practiced with the Practice tools a unit lists (`tools`).
  */
 export const THAI_COURSE: readonly CourseUnit[] = [
   // A1
@@ -17,6 +17,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Hello',
     level: 'A1',
     scene: 'Meeting someone for the first time',
+    tools: [{ tool: 'sounds' }, { tool: 'hearing', group: 'tones' }],
     points: ['th.particles', 'th.to_be', 'th.yes_no'],
     frames: ['are-you', 'thanks-for'],
     words: [
@@ -36,6 +37,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Family',
     level: 'A1',
     scene: 'Showing a friend photos of your family',
+    tools: [{ tool: 'script', mode: 'consonants' }, { tool: 'writing' }],
     points: ['th.have', 'th.possessive', 'th.with'],
     frames: ['visit'],
     words: [
@@ -57,6 +59,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Street food',
     level: 'A1',
     scene: 'Ordering noodles at a street stall',
+    tools: [{ tool: 'script', mode: 'vowels' }, { tool: 'hearing', group: 'vowels' }],
     points: ['th.want', 'th.negation', 'th.either'],
     frames: ['can-i-have', 'without', 'add-too'],
     words: [
@@ -74,6 +77,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'At the market',
     level: 'A1',
     scene: 'Buying fruit at a market',
+    tools: [{ tool: 'numbers' }, { tool: 'money' }, { tool: 'counting' }],
     points: ['th.classifiers'],
     frames: ['how-much', 'do-you-have'],
     words: [
@@ -92,6 +96,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'At home',
     level: 'A1',
     scene: 'Showing a guest around your apartment',
+    tools: [{ tool: 'script', mode: 'tone' }],
     points: ['th.ongoing', 'th.location'],
     frames: ['looking-for', 'help'],
     words: [
@@ -110,6 +115,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Days and time',
     level: 'A1',
     scene: 'Making plans with a friend for the week',
+    tools: [{ tool: 'time' }, { tool: 'dates' }],
     points: ['th.future', 'th.question_words'],
     frames: ['last', 'opens'],
     words: [
@@ -128,6 +134,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Around town',
     level: 'A1',
     scene: 'Asking the way to the train station',
+    tools: [{ tool: 'script', mode: 'read' }, { tool: 'hearing', group: 'consonants' }],
     points: ['th.go_come', 'th.tag_question'],
     frames: ['where-is', 'get-to', 'go-to'],
     words: [
@@ -146,6 +153,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Getting around',
     level: 'A1',
     scene: 'Taking a taxi to the airport',
+    tools: [{ tool: 'numbers' }],
     points: ['th.already', 'th.about_to'],
     frames: ['how-long', 'dont-forget'],
     words: [
@@ -163,6 +171,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Work',
     level: 'A1',
     scene: 'Talking about your job at a party',
+    tools: [{ tool: 'writing' }],
     points: ['th.know_how', 'th.since'],
     frames: ['can', 'work-at', 'interested-in'],
     words: [
@@ -180,6 +189,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Free time',
     level: 'A1',
     scene: 'Planning the weekend with a friend',
+    tools: [{ tool: 'mixups' }],
     points: ['th.together', 'th.not_very'],
     frames: ['like', 'want-to'],
     words: [
@@ -197,6 +207,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Clothes and colors',
     level: 'A1',
     scene: 'Buying a shirt at a night market',
+    tools: [{ tool: 'counting' }, { tool: 'money' }],
     points: ['th.this_that', 'th.too'],
     frames: ['favorite', 'what-kind', 'could-you'],
     words: [
@@ -214,6 +225,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Weather and seasons',
     level: 'A1',
     scene: 'Talking about the rain before a trip',
+    tools: [{ tool: 'dates' }],
     points: ['th.so', 'th.not_yet'],
     frames: ['starting-to', 'not-anymore'],
     words: [
@@ -231,6 +243,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'A day in my life',
     level: 'A2',
     scene: 'Telling a new friend about your weekday',
+    tools: [{ tool: 'time' }, { tool: 'journal' }],
     points: ['th.must', 'th.first'],
     frames: ['planning', 'still'],
     words: [
@@ -250,6 +263,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Cooking',
     level: 'A2',
     scene: 'Cooking pad kra pao with a Thai friend',
+    tools: [{ tool: 'counting' }],
     points: ['th.give', 'th.try'],
     frames: ['allergic', 'what-kinds', 'craving'],
     words: [
@@ -267,6 +281,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'On vacation',
     level: 'A2',
     scene: 'Checking in at a hotel on an island',
+    tools: [{ tool: 'dates' }, { tool: 'money' }],
     points: ['th.ever', 'th.got_to'],
     frames: ['glad-to', 'please-do'],
     words: [
@@ -284,6 +299,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Health and the body',
     level: 'A2',
     scene: 'Telling a pharmacist what hurts',
+    tools: [{ tool: 'sentences' }],
     points: ['th.duration', 'th.manage'],
     frames: ['should', 'feel', 'a-little'],
     words: [
@@ -301,6 +317,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Animals and nature',
     level: 'A2',
     scene: 'A walk in a national park',
+    tools: [{ tool: 'counting' }, { tool: 'hearing', group: 'tones' }],
     points: ['th.relative'],
     frames: ['afraid-of', 'hate'],
     words: [
@@ -317,6 +334,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Feelings',
     level: 'A2',
     scene: 'Talking with a friend after a hard week',
+    tools: [{ tool: 'journal' }],
     points: ['th.make_feel'],
     frames: ['miss', 'worried', 'sick-of'],
     words: [
@@ -334,6 +352,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Describing people',
     level: 'A2',
     scene: 'Describing a friend you want someone to meet',
+    tools: [{ tool: 'mixups' }],
     points: ['th.comparison', 'th.superlative'],
     frames: ['you-look', 'very'],
     words: [
@@ -350,6 +369,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Plans and wishes',
     level: 'A2',
     scene: 'Talking about what you would do with a year off',
+    tools: [{ tool: 'dates' }, { tool: 'journal' }],
     points: ['th.if', 'th.think_that'],
     frames: ['might', 'myself'],
     words: [
@@ -368,6 +388,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Festivals',
     level: 'A2',
     scene: 'Songkran with a Thai family',
+    tools: [{ tool: 'dates' }],
     points: ['th.wish'],
     frames: ['dont', 'proud-of'],
     words: [
@@ -386,6 +407,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Learning Thai',
     level: 'A2',
     scene: 'Your first Thai class',
+    tools: [{ tool: 'script', mode: 'tone' }, { tool: 'mixups' }],
     points: ['th.repeat'],
     frames: ['call-in-thai', 'accustomed-to'],
     words: [
@@ -404,6 +426,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Errands',
     level: 'A2',
     scene: 'Sending a parcel at the post office',
+    tools: [{ tool: 'money' }, { tool: 'numbers' }],
     points: ['th.finish'],
     frames: ['done-yet', 'closes'],
     words: [
@@ -422,6 +445,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     title: 'Telling a story',
     level: 'A2',
     scene: 'Telling friends what happened on your trip',
+    tools: [{ tool: 'journal' }],
     points: ['th.because', 'th.passive', 'th.when'],
     frames: ['just', 'almost'],
     words: [

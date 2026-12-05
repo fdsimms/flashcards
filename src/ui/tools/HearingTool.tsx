@@ -49,11 +49,9 @@ function voiceLine(heard: HeardIn | null): string | undefined {
  */
 export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const c = useTheme();
-  const [savedLanguage, setLanguage] = useToolLanguage(tool);
-  // Opened from Review's session end on a language and group (Thai tones): those, until another is chosen here.
+  // Opened on a language and group (Review's session end on Thai tones, a course unit's tools): those, until another is chosen here.
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const opened = useMemo(() => tool.languages.find((l) => l === params.language), [tool.languages, params.language]);
-  const [openedLanguage, setOpenedLanguage] = useState(opened);
-  const language = openedLanguage ?? savedLanguage;
   // Norwegian's Your words: the deck's words, asked for their tone (src/tools/norwegian/hearing.ts).
   const [yours, setYours] = useState<{ language: string; sets: HearingSet[] } | null>(null);
   useEffect(() => {
@@ -270,7 +268,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     <ToolScreen
       tool={tool}
       language={language}
-      onLanguage={(l) => { setLanguage(l); setOpenedLanguage(undefined); setOverride(null); }}
+      onLanguage={(l) => { setLanguage(l); setOverride(null); }}
       shown={answered}
       onRandomize={() => { if (!results) next(); }}
       onShow={() => choose(null)}

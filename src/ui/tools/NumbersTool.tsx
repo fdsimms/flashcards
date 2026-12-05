@@ -7,7 +7,7 @@ import type { AnswerMode } from '../../tools/listen';
 import { numberPatterns } from '../../tools/patterns';
 import { numberRule } from '../../tools/rules';
 import { toolPrefs } from '../../tools/storage';
-import { NUMBER_SAYERS, toolLanguage } from '../../tools/tools';
+import { NUMBER_SAYERS } from '../../tools/tools';
 import { haptic } from '../haptics';
 import { Field, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -41,18 +41,16 @@ const KIND_LABEL: Record<NumberKind, string> = { number: 'Number', phone: 'Phone
  * leans toward the kinds missed lately (useMarks), and one missed comes back once a few questions
  * later (useRetries).
  */
-export function NumbersTool({ tool, repo }: ToolScreenProps) {
+export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
   const c = useTheme();
-  const [language, setLanguage] = useToolLanguage(tool);
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
   const retries = useRetries<NumberQuestion>();
   const [kind, setKind] = useToolPref('numberKind');
   const [mode, setMode] = useToolPref('numberMode');
   const [question, setQuestion] = useState<NumberQuestion>(() => {
-    const prefs = toolPrefs();
-    const l = toolLanguage(tool, prefs.language);
-    return drawFromBag(language, tool.id, () => randomQuestion(prefs.numberKind, l), questionKey);
+    return drawFromBag(language, tool.id, () => randomQuestion(toolPrefs().numberKind, language), questionKey);
   });
   // A question of the kind chosen: the saved kind once it's read, or one just picked.
   useEffect(() => {
