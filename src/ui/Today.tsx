@@ -13,6 +13,7 @@ import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
 import type { StudiedToday } from './useTodaySummary';
 import { NewWordsCards } from './NewWordsCard';
 import { FromZeroCards } from './FromZeroCards';
+import { CourseCards } from './CourseCard';
 import { NoteQueueCard, useNoteQueueBanner } from './NoteQueueBanner';
 import { QuietCard } from './QuietCard';
 import { WeekCard } from './WeekCard';
@@ -219,6 +220,7 @@ export function Today(props: {
                 {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
                 {shared ? <SharedCard banner={shared} /> : null}
                 <FromZeroCards />
+                <CourseCards />
                 <NewWordsCards />
                 {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
                 <QuietCard />

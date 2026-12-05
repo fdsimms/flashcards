@@ -259,421 +259,505 @@
   "es.preterite": {
    "language": "es",
    "name": "Preterite",
+   "course": null,
    "level": 1
   },
   "es.imperfect": {
    "language": "es",
    "name": "Imperfect",
+   "course": null,
    "level": 4
   },
   "es.present_perfect": {
    "language": "es",
    "name": "Present perfect",
+   "course": null,
    "level": 3
   },
   "es.pluperfect": {
    "language": "es",
    "name": "Pluperfect",
+   "course": null,
    "level": 8
   },
   "es.future": {
    "language": "es",
    "name": "Future",
+   "course": null,
    "level": 5
   },
   "es.conditional": {
    "language": "es",
    "name": "Conditional",
+   "course": null,
    "level": 6
   },
   "es.progressive": {
    "language": "es",
    "name": "Progressive",
+   "course": null,
    "level": 2
   },
   "es.present_subjunctive": {
    "language": "es",
    "name": "Present subjunctive",
+   "course": null,
    "level": 7
   },
   "es.imperfect_subjunctive": {
    "language": "es",
    "name": "Imperfect subjunctive",
+   "course": null,
    "level": 9
   },
   "th.ever": {
    "language": "th",
    "name": "เคย (have ever)",
+   "course": null,
    "level": 6
   },
   "th.ongoing": {
    "language": "th",
    "name": "กำลัง (in the middle of)",
+   "course": null,
    "level": 2
   },
   "th.future": {
    "language": "th",
    "name": "จะ (will)",
+   "course": null,
    "level": 3
   },
   "th.already": {
    "language": "th",
    "name": "แล้ว (already, now)",
+   "course": null,
    "level": 4
   },
   "th.must": {
    "language": "th",
    "name": "ต้อง (must, have to)",
+   "course": null,
    "level": 5
   },
   "th.comparison": {
    "language": "th",
    "name": "กว่า (more than)",
+   "course": null,
    "level": 9
   },
   "th.superlative": {
    "language": "th",
    "name": "ที่สุด (the most)",
+   "course": null,
    "level": 10
   },
   "th.if": {
    "language": "th",
    "name": "ถ้า (if)",
+   "course": null,
    "level": 8
   },
   "th.because": {
    "language": "th",
    "name": "เพราะ (because)",
+   "course": null,
    "level": 7
   },
   "th.yes_no": {
    "language": "th",
    "name": "ไหม, หรือเปล่า (yes or no questions)",
+   "course": null,
    "level": 1
   },
   "de.perfect": {
    "language": "de",
    "name": "Perfect",
+   "course": null,
    "level": 2
   },
   "de.past": {
    "language": "de",
    "name": "Simple past",
+   "course": null,
    "level": 3
   },
   "de.pluperfect": {
    "language": "de",
    "name": "Pluperfect",
+   "course": null,
    "level": 7
   },
   "de.future": {
    "language": "de",
    "name": "Future",
+   "course": null,
    "level": 5
   },
   "de.subjunctive": {
    "language": "de",
    "name": "Subjunctive II",
+   "course": null,
    "level": 8
   },
   "de.passive": {
    "language": "de",
    "name": "Passive",
+   "course": null,
    "level": 6
   },
   "de.modals": {
    "language": "de",
    "name": "Modal verbs",
+   "course": null,
    "level": 1
   },
   "de.subordinate": {
    "language": "de",
    "name": "Verb last after weil, dass, obwohl",
+   "course": null,
    "level": 4
   },
   "de.accusative": {
    "language": "de",
    "name": "Accusative",
+   "course": null,
    "level": 9
   },
   "de.dative": {
    "language": "de",
    "name": "Dative",
+   "course": null,
    "level": 10
   },
   "de.genitive": {
    "language": "de",
    "name": "Genitive",
+   "course": null,
    "level": 11
   },
   "fr.passe_compose": {
    "language": "fr",
    "name": "Passé composé",
+   "course": null,
    "level": 2
   },
   "fr.imperfect": {
    "language": "fr",
    "name": "Imperfect",
+   "course": null,
    "level": 3
   },
   "fr.future": {
    "language": "fr",
    "name": "Future",
+   "course": null,
    "level": 4
   },
   "fr.near_future": {
    "language": "fr",
    "name": "Near future",
+   "course": null,
    "level": 1
   },
   "fr.conditional": {
    "language": "fr",
    "name": "Conditional",
+   "course": null,
    "level": 5
   },
   "fr.subjunctive": {
    "language": "fr",
    "name": "Subjunctive",
+   "course": null,
    "level": 6
   },
   "ru.past": {
    "language": "ru",
    "name": "Past tense",
+   "course": null,
    "level": 1
   },
   "ru.future": {
    "language": "ru",
    "name": "Future with буду",
+   "course": null,
    "level": 2
   },
   "ru.conditional": {
    "language": "ru",
    "name": "Conditional (бы)",
+   "course": null,
    "level": 5
   },
   "ru.imperative": {
    "language": "ru",
    "name": "Imperative",
+   "course": null,
    "level": 4
   },
   "ru.gerund": {
    "language": "ru",
    "name": "Verbal adverbs",
+   "course": null,
    "level": 6
   },
   "ru.comparative": {
    "language": "ru",
    "name": "Comparatives",
+   "course": null,
    "level": 3
   },
   "ru.accusative": {
    "language": "ru",
    "name": "Accusative",
+   "course": null,
    "level": 7
   },
   "ru.prepositional": {
    "language": "ru",
    "name": "Prepositional",
+   "course": null,
    "level": 8
   },
   "ru.genitive": {
    "language": "ru",
    "name": "Genitive",
+   "course": null,
    "level": 9
   },
   "ru.perfective": {
    "language": "ru",
    "name": "Perfective verbs",
+   "course": null,
    "level": 10
   },
   "ru.imperfective": {
    "language": "ru",
    "name": "Imperfective verbs",
+   "course": null,
    "level": 11
   },
   "ru.dative": {
    "language": "ru",
    "name": "Dative",
+   "course": null,
    "level": 12
   },
   "ru.instrumental": {
    "language": "ru",
    "name": "Instrumental",
+   "course": null,
    "level": 13
   },
   "el.tha": {
    "language": "el",
    "name": "θα (will, would)",
+   "course": null,
    "level": 2
   },
   "el.na": {
    "language": "el",
    "name": "να (to, so that)",
+   "course": null,
    "level": 3
   },
   "el.past": {
    "language": "el",
    "name": "Past tense",
+   "course": null,
    "level": 1
   },
   "el.perfect": {
    "language": "el",
    "name": "Perfect",
+   "course": null,
    "level": 4
   },
   "el.pluperfect": {
    "language": "el",
    "name": "Pluperfect",
+   "course": null,
    "level": 5
   },
   "el.accusative": {
    "language": "el",
    "name": "Accusative",
+   "course": null,
    "level": 6
   },
   "el.genitive": {
    "language": "el",
    "name": "Genitive",
+   "course": null,
    "level": 7
   },
   "pl.past": {
    "language": "pl",
    "name": "Past tense",
+   "course": 5,
    "level": 1
   },
   "pl.future": {
    "language": "pl",
    "name": "Future with będę",
+   "course": 9,
    "level": 5
   },
   "pl.conditional": {
    "language": "pl",
    "name": "Conditional (by)",
+   "course": 10,
    "level": 6
   },
   "pl.czy": {
    "language": "pl",
    "name": "Questions with czy",
+   "course": 0,
    "level": 3
   },
   "pl.negation": {
    "language": "pl",
    "name": "Negation and the genitive",
+   "course": 2,
    "level": 4
   },
   "pl.modals": {
    "language": "pl",
    "name": "Want, must, can + infinitive",
+   "course": null,
    "level": 2
   },
   "pl.accusative": {
    "language": "pl",
    "name": "Accusative",
+   "course": 1,
    "level": 7
   },
   "pl.locative": {
    "language": "pl",
    "name": "Locative",
+   "course": 4,
    "level": 8
   },
   "pl.genitive": {
    "language": "pl",
    "name": "Genitive",
+   "course": 3,
    "level": 9
   },
   "pl.perfective": {
    "language": "pl",
    "name": "Perfective verbs",
+   "course": 11,
    "level": 10
   },
   "pl.imperfective": {
    "language": "pl",
    "name": "Imperfective verbs",
+   "course": 8,
    "level": 11
   },
   "pl.dative": {
    "language": "pl",
    "name": "Dative",
+   "course": 7,
    "level": 12
   },
   "pl.instrumental": {
    "language": "pl",
    "name": "Instrumental",
+   "course": 6,
    "level": 13
   },
   "nb.past": {
    "language": "nb",
    "name": "Past tense",
+   "course": null,
    "level": 1
   },
   "nb.perfect": {
    "language": "nb",
    "name": "Present perfect",
+   "course": null,
    "level": 2
   },
   "nb.pluperfect": {
    "language": "nb",
    "name": "Past perfect",
+   "course": null,
    "level": 4
   },
   "nb.future": {
    "language": "nb",
    "name": "Future",
+   "course": null,
    "level": 3
   },
   "nb.passive": {
    "language": "nb",
    "name": "Passive",
+   "course": null,
    "level": 5
   },
   "ja.masu": {
    "language": "ja",
    "name": "Polite ます form",
+   "course": null,
    "level": 1
   },
   "ja.past": {
    "language": "ja",
    "name": "Past tense",
+   "course": null,
    "level": 2
   },
   "ja.te_iru": {
    "language": "ja",
    "name": "ている",
+   "course": null,
    "level": 5
   },
   "ja.tai": {
    "language": "ja",
    "name": "Want to (たい)",
+   "course": null,
    "level": 4
   },
   "ja.te_kudasai": {
    "language": "ja",
    "name": "てください",
+   "course": null,
    "level": 3
   },
   "ja.volitional": {
    "language": "ja",
    "name": "Let's (volitional)",
+   "course": null,
    "level": 6
   },
   "ja.conditional": {
    "language": "ja",
    "name": "Conditionals (たら, ば)",
+   "course": null,
    "level": 7
   },
   "ja.causative": {
    "language": "ja",
    "name": "Causative",
+   "course": null,
    "level": 9
   },
   "ja.te_shimau": {
    "language": "ja",
    "name": "てしまう",
+   "course": null,
    "level": 8
   },
   "ja.keigo": {
    "language": "ja",
    "name": "Respectful and humble verbs",
+   "course": null,
    "level": 10
   }
  },
@@ -1525,6 +1609,56 @@
    "kind": "statement",
    "verb": true,
    "inflect": "participle"
+  },
+  {
+   "id": "is-this",
+   "theme": "grammar",
+   "english": "Is this {}?",
+   "slot": [
+    "thing",
+    "food",
+    "place"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "thinking-about",
+   "theme": "grammar",
+   "english": "I'm thinking about the {}.",
+   "slot": [
+    "thing",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "talk-about",
+   "theme": "grammar",
+   "english": "We're talking about {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "helping",
+   "theme": "grammar",
+   "english": "I'm helping {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "id-like-to",
+   "theme": "grammar",
+   "english": "I'd like to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
   },
   {
    "id": "if-tell",
@@ -2954,6 +3088,115 @@
      },
      "n": {
       "text": "_ to moje ulubione"
+     }
+    }
+   },
+   "where-is": {
+    "text": "Gdzie jest _?"
+   },
+   "how-much": {
+    "text": "Ile kosztuje _?"
+   },
+   "please-do": {
+    "text": "Proszę _"
+   },
+   "afraid-of": {
+    "text": "Boję się _",
+    "form": "genitive · singular"
+   },
+   "craving": {
+    "text": "Mam ochotę na _",
+    "form": "accusative · singular"
+   },
+   "is-this": {
+    "text": "Czy to jest _?",
+    "point": "pl.czy"
+   },
+   "like": {
+    "text": "Lubię _",
+    "form": "accusative · singular",
+    "point": "pl.accusative"
+   },
+   "can-i-have": {
+    "text": "Poproszę _",
+    "form": "accusative · singular",
+    "point": "pl.accusative"
+   },
+   "thinking-about": {
+    "text": "Myślę o _",
+    "form": "locative · singular",
+    "point": "pl.locative"
+   },
+   "talk-about": {
+    "text": "Rozmawiamy o _",
+    "form": "locative · singular",
+    "point": "pl.locative"
+   },
+   "looking-for": {
+    "text": "Szukam _",
+    "form": "genitive · singular",
+    "point": "pl.genitive"
+   },
+   "without": {
+    "text": "Bez _, proszę.",
+    "form": "genitive · singular",
+    "point": "pl.genitive"
+   },
+   "interested-in": {
+    "text": "Interesuję się _",
+    "form": "instrumental · singular",
+    "point": "pl.instrumental"
+   },
+   "miss": {
+    "text": "Tęsknię za _",
+    "form": "instrumental · singular",
+    "point": "pl.instrumental"
+   },
+   "helping": {
+    "text": "Pomagam _",
+    "form": "dative · singular",
+    "point": "pl.dative"
+   },
+   "trust": {
+    "text": "Ufam _",
+    "form": "dative · singular",
+    "point": "pl.dative"
+   },
+   "he-would-do": {
+    "text": "On by _",
+    "form": "past · on",
+    "point": "pl.conditional"
+   },
+   "he-will": {
+    "text": "On będzie _",
+    "english": "He'll be {}.",
+    "inflect": "gerund",
+    "aspect": "imperfective",
+    "point": "pl.future"
+   },
+   "he-did": {
+    "text": "On w końcu _",
+    "english": "He finally {}.",
+    "form": "past · on",
+    "aspect": "perfective",
+    "point": "pl.perfective"
+   },
+   "was-doing": {
+    "text": "On cały dzień _",
+    "english": "He was {} all day.",
+    "form": "past · on",
+    "aspect": "imperfective",
+    "point": "pl.imperfective"
+   },
+   "id-like-to": {
+    "text": "Chciałbym _",
+    "point": "pl.conditional",
+    "speakers": {
+     "masculine": {
+      "text": "Chciałbym _"
+     },
+     "feminine": {
+      "text": "Chciałabym _"
      }
     }
    }

@@ -93,6 +93,34 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'dont-like': { text: 'Nie lubię _', form: 'genitive · singular', point: 'pl.negation' },
   // The noun left unsaid after ulubiony, as in speech ("Kawa to moja ulubiona").
   'favorite': { text: '_ to mój ulubiony', genders: { m: { text: '_ to mój ulubiony' }, f: { text: '_ to moja ulubiona' }, n: { text: '_ to moje ulubione' } } },
+  'where-is': { text: 'Gdzie jest _?' },
+  'how-much': { text: 'Ile kosztuje _?' },
+  'please-do': { text: 'Proszę _' },
+  'afraid-of': { text: 'Boję się _', form: 'genitive · singular' },
+  'craving': { text: 'Mam ochotę na _', form: 'accusative · singular' },
+  // The course's grammar (src/tools/courses/polish.ts): czy, and each case after a verb or preposition that takes it.
+  // The case is the only thing that changes, so a noun without that form in its Forms field isn't asked.
+  'is-this': { text: 'Czy to jest _?', point: 'pl.czy' },
+  'like': { text: 'Lubię _', form: 'accusative · singular', point: 'pl.accusative' },
+  'can-i-have': { text: 'Poproszę _', form: 'accusative · singular', point: 'pl.accusative' },
+  'thinking-about': { text: 'Myślę o _', form: 'locative · singular', point: 'pl.locative' },
+  'talk-about': { text: 'Rozmawiamy o _', form: 'locative · singular', point: 'pl.locative' },
+  'looking-for': { text: 'Szukam _', form: 'genitive · singular', point: 'pl.genitive' },
+  'without': { text: 'Bez _, proszę.', form: 'genitive · singular', point: 'pl.genitive' },
+  'interested-in': { text: 'Interesuję się _', form: 'instrumental · singular', point: 'pl.instrumental' },
+  'miss': { text: 'Tęsknię za _', form: 'instrumental · singular', point: 'pl.instrumental' },
+  'helping': { text: 'Pomagam _', form: 'dative · singular', point: 'pl.dative' },
+  'trust': { text: 'Ufam _', form: 'dative · singular', point: 'pl.dative' },
+  // About a man, like he-has, so the point has a sentence before Speaking about yourself is chosen: on by zrobił.
+  'he-would-do': { text: 'On by _', form: 'past · on', point: 'pl.conditional' },
+  // A verb's aspect decides which of these it fits (`aspect`, from the note's tag): będę takes an imperfective infinitive,
+  // a finished action takes a perfective, and a whole day of doing something an imperfective.
+  'he-will': { text: 'On będzie _', english: "He'll be {}.", inflect: 'gerund', aspect: 'imperfective', point: 'pl.future' },
+  // A perfective's Forms field lists no present (its present is the future), so its point is said in the past: done, at last.
+  'he-did': { text: 'On w końcu _', english: 'He finally {}.', form: 'past · on', aspect: 'perfective', point: 'pl.perfective' },
+  'was-doing': { text: 'On cały dzień _', english: 'He was {} all day.', form: 'past · on', aspect: 'imperfective', point: 'pl.imperfective' },
+  // Said of yourself, so it takes the speaker's gender: chciałbym or chciałabym (Speaking about yourself).
+  'id-like-to': { text: 'Chciałbym _', point: 'pl.conditional', speakers: { masculine: { text: 'Chciałbym _' }, feminine: { text: 'Chciałabym _' } } },
 };
 
 // After a modal the infinitive has no å, as in Jeg kan komme.

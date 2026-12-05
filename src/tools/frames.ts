@@ -1,4 +1,5 @@
 import type { Language } from '../reader/api';
+import type { Aspect } from '../core/aspectTags';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, type EnglishForm } from './englishVerbs';
@@ -166,6 +167,12 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'i-did', theme: 'grammar', english: 'I {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'past' },
   { id: 'i-have', theme: 'grammar', english: 'I have {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   { id: 'i-had', theme: 'grammar', english: 'I had {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  // Said only in a grammar point's card: a yes or no question, a case after a preposition or a verb that takes it, and "I'd like to".
+  { id: 'is-this', theme: 'grammar', english: 'Is this {}?', slot: ['thing', 'food', 'place'], kind: 'question' },
+  { id: 'thinking-about', theme: 'grammar', english: "I'm thinking about the {}.", slot: ['thing', 'place'], kind: 'statement' },
+  { id: 'talk-about', theme: 'grammar', english: "We're talking about {}.", slot: ['person'], kind: 'statement' },
+  { id: 'helping', theme: 'grammar', english: "I'm helping {}.", slot: ['person'], kind: 'statement' },
+  { id: 'id-like-to', theme: 'grammar', english: "I'd like to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   // A point that needs two clauses keeps one slot: the other clause is fixed, so the sentence stays short and only the point's own half changes.
   { id: 'if-tell', theme: 'grammar', english: "If I {}, I'll tell you.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'if-understand', theme: 'grammar', english: "If you {}, you'll understand.", slot: ['action', 'task'], kind: 'statement', verb: true },
@@ -220,9 +227,12 @@ export const builtinFrameIds = (): string[] => BUILTIN_FRAMES.map((f) => f.id);
 export const builtinFormLabels = (): Partial<Record<Language, string[]>> =>
   Object.fromEntries(Object.entries(BUILTIN_PATTERNS).map(([l, patterns]) => [l, [...new Set(Object.values(patterns).flatMap((p) => (p.form ? [p.form] : [])))]]).filter(([, labels]) => labels.length));
 
-/** The frames written only for a grammar point's card: each language that says one names a point for it (`FramePattern.point`), so no language has it as a frame of its own. */
+/**
+ * The frames written only for a grammar point's card: each language that says one names a point for it (`FramePattern.point`), so no language has it as a frame of its own.
+ * Read from the patterns as given, so one said only for a speaker (Polish chciałbym) stays a point's whether or not a speaker has been chosen.
+ */
 export const pointOnlyFrameIds = (): string[] => FRAMES.filter((f) => {
-  const said = Object.values(FRAME_PATTERNS).flatMap((patterns) => patterns?.[f.id] ?? []);
+  const said = Object.values(givenPatterns).flatMap((patterns) => patterns?.[f.id] ?? []);
   return said.length > 0 && said.every((p) => !!p.point);
 }).map((f) => f.id);
 
@@ -339,6 +349,11 @@ export interface FramePattern {
    * in without an article of its own. `text` and `roman` above stay the masculine's, for listing the frame.
    */
   genders?: Partial<Record<Gender, { text: string; roman?: string }>>;
+  /**
+   * Only a verb of this aspect fits (Polish "Będę _" takes an imperfective one), read from its note's `perfective` or
+   * `imperfective` tag (`aspectOfTags`); a verb with neither tag doesn't. Set in the app's own patterns only.
+   */
+  aspect?: Aspect;
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
   /**
@@ -456,6 +471,8 @@ export interface FrameFiller {
   english?: string;
   /** The note's Gender field (m, f or n), for a pattern whose words agree with the slot's (`FramePattern.genders`). */
   gender?: Gender;
+  /** A Polish or Russian verb's aspect, from its note's tags, for a pattern that takes only one (`FramePattern.aspect`). */
+  aspect?: Aspect;
   /** For a word that changes with the sentence (a Japanese verb): its forms the patterns ask for, by the label the note's Forms field gives, each with its reading. */
   forms?: Record<string, { text: string; roman?: string }>;
 }
@@ -474,8 +491,9 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
 /** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for, not one the pattern skips, not a reflexive verb after a helper verb, and with a gender the pattern has a sentence for when its words agree. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders'> }): FrameFiller[] =>
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect'> }): FrameFiller[] =>
   fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+    && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
     && !(saying.form && HELPER_FORMS.includes(saying.form) && reflexiveVerb(f.text))
     && (!saying.pattern.genders || (!!f.gender && !!saying.pattern.genders[f.gender])));
 

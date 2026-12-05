@@ -28,6 +28,13 @@ describe("Today's plan", () => {
     expect(tight[1]).toMatchObject({ kind: 'new', detail: '9 of 10 left today' });
   });
 
+  it("names the course's unit when every new word planned comes from it", () => {
+    const tight = (words: number) => planDay(prefs({ minutes: 15 }), { ...OFFER, due: 90, course: { unit: 3, words } }, 0)[1];
+    expect(tight(12)).toMatchObject({ kind: 'new', detail: '9 from Unit 3' });
+    expect(tight(9).detail).toBe('9 from Unit 3');
+    expect(tight(4).detail).toBe('9 of 10 left today');
+  });
+
   it("takes turns day by day with what's on offer and turned on", () => {
     const takeIn = (day: number, p = prefs()) => planDay(p, { ...OFFER, due: 0, fresh: 0 }, day).find((i) => ['read', 'watch', 'listen'].includes(i.kind))?.kind;
     expect([0, 1, 2, 3].map((d) => takeIn(d))).toEqual(['read', 'watch', 'listen', 'read']);

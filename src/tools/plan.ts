@@ -72,6 +72,8 @@ export interface PlanOffer {
   focus?: { label: string };
   speak?: boolean;
   write?: boolean;
+  /** The language's course (src/tools/courses.ts): the unit its new words come from (counted from 1), and how many of them wait to be started. */
+  course?: { unit: number; words: number };
   /** A running cram in the language (or one whose day is over, until it's finished): its step is an item. */
   cram?: { id: string; name: string };
 }
@@ -140,7 +142,9 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
     while (fits < offer.fresh && seconds(fits + 1) <= left * 60) fits++;
     if (fits > 0) {
       const minutes = Math.max(1, Math.ceil(seconds(fits) / 60));
-      items.push({ kind: 'new', title: 'New words', detail: fits < offer.fresh ? `${fits} of ${offer.fresh} left today` : plural(fits, 'word', 'words'), minutes });
+      // All from the course's unit when it has that many waiting (they come first, `courseWordsIn`): the unit is named.
+      const fromUnit = offer.course && fits <= offer.course.words ? `${fits} from Unit ${offer.course.unit}` : undefined;
+      items.push({ kind: 'new', title: 'New words', detail: fromUnit ?? (fits < offer.fresh ? `${fits} of ${offer.fresh} left today` : plural(fits, 'word', 'words')), minutes });
       left -= minutes;
     }
   }

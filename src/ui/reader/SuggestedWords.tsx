@@ -28,15 +28,15 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   /** How many start ticked, in place of what `perDay` gives: a language started from zero ticks its first words (src/core/fromZero.ts). */
   tick?: number;
   api: Api;
-  /** The deck's entries as the phone has them now, and its cards per note. */
-  loadDeck: () => Promise<{ entries: Set<string>; perNote: number }>;
+  /** The deck's entries as the phone has them now, its cards per note, and its course's words it lacks (`courseSuggestions`). */
+  loadDeck: () => Promise<{ entries: Set<string>; perNote: number; course: { word: string; meaning: string }[] }>;
   /** Words held on the phone for Claude for this deck (`heldKeys`). */
   held: ReadonlySet<string>;
   onAdd: (language: Language, deck: string, entries: { entry: string; meaning: string }[]) => Promise<'queued' | 'held' | undefined>;
   onDone: () => void;
 }) {
   const c = useTheme();
-  const [found, setFound] = useState<{ words: WordSuggestions; entries: Set<string>; perNote: number } | null>(null);
+  const [found, setFound] = useState<{ words: WordSuggestions; entries: Set<string>; perNote: number; course: { word: string; meaning: string }[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [ticked, setTicked] = useState<Set<string> | null>(null);
@@ -56,7 +56,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   useEffect(() => { void load(); }, [load]);
 
   const sections = useMemo(
-    () => (found ? suggestionSections(found.words, found.entries, held, dismissed) : []),
+    () => (found ? suggestionSections(found.words, found.entries, held, dismissed, found.course) : []),
     [found, held, dismissed],
   );
   // Ticked once, when the list first arrives; after that only the owner's taps change it.
@@ -150,7 +150,8 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
                         </View>
                         <FrequencyMeter frequency={frequency} />
                       </Tappable>
-                      <CloseButton label={`Not interested in ${w.word}`} onPress={() => void dismiss(w.word)} />
+                      {/* A course's word is the course's to offer: the server's list of left-out words doesn't reach it. */}
+                      {s.key === 'course' ? null : <CloseButton label={`Not interested in ${w.word}`} onPress={() => void dismiss(w.word)} />}
                     </View>
                   );
                 })}

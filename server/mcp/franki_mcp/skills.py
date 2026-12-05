@@ -206,14 +206,20 @@ def _frames_in(language: str, learner: dict[str, Any]) -> list[tuple[dict[str, A
 
 def _points_in(language: str, learner: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
     """The grammar points with a card in `language` (the app's `pointFrames`): each point of the language that a pattern names and
-    that has a pattern not marked `later`, in the order they are learned, with those plain patterns in the frames' order."""
+    that has a pattern not marked `later`, in the order they are learned (the course's, then the level's), with those plain patterns
+    in the frames' order."""
     plain: dict[str, list[dict[str, Any]]] = {}
     for _frame, p in _frames_in(language, learner):
         point = p.get("point")
         if point and POINTS.get(point, {}).get("language") == language and not p.get("later"):
             plain.setdefault(point, []).append(p)
-    # A stable sort, so points with no level keep the order they were met in, as the app's do.
-    return sorted(plain.items(), key=lambda kv: POINTS[kv[0]]["level"] if POINTS[kv[0]]["level"] is not None else float("inf"))
+    # The course's order first, then the level, as the app's do; a stable sort, so points with neither keep the order they were met in.
+    def order(kv: tuple[str, list[dict[str, Any]]]) -> tuple[float, float]:
+        point = POINTS[kv[0]]
+        course, level = point.get("course"), point["level"]
+        return (course if course is not None else float("inf"), level if level is not None else float("inf"))
+
+    return sorted(plain.items(), key=order)
 
 
 def grammar_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]:

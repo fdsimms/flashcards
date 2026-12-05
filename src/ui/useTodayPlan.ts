@@ -1,4 +1,5 @@
 import { newLessons } from '../tools/grammarCards';
+import { courseWordsWanted, coursesIn, wordsUnit } from '../tools/courses';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
@@ -125,6 +126,13 @@ export function useTodayPlan() {
     [language, marksIn, noCounters, quiet, hour, day], // eslint-disable-line react-hooks/exhaustive-deps -- worked out again each study day
   );
 
+  // The unit the language's course takes its new words from, for the new words item (`PlanOffer.course`).
+  const course = useMemo(() => {
+    const progress = language && collection.loaded ? coursesIn(collection.notes, collection.cards).find((p) => p.language === language) : undefined;
+    const unit = progress && wordsUnit(progress);
+    return progress && unit ? { unit: progress.units.indexOf(unit) + 1, words: courseWordsWanted(progress).size } : undefined;
+  }, [language, collection.loaded, collection.notes, collection.cards]);
+
   const offer = useMemo<PlanOffer | null>(() => {
     if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded) return null;
     const s = shelf?.shelf;
@@ -144,8 +152,9 @@ export function useTodayPlan() {
       write: !!api,
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
+      ...(course ? { course } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, cram]);
+  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, cram, course]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out); made again for a new day, language or length.
