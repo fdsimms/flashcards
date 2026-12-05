@@ -240,8 +240,9 @@ days, or their mean). Every day is the default, so no day of the month runs over
 cards while a typical day is far under the goal; On average gives that room back, and some days then run over, since reviews are
 never held back. The average is marked in its own config value (`frankiDailyGoalAverage`, deck id to 1; `dailyGoalAverageDecks`),
 so an older app or MCP that doesn't read it keeps the stricter goal, never a looser one, and `saveDeckSettings` writes it with the
-goal. Changing it tunes again at once (`tunedToday` compares the fit), and the MCP reports it as `fit`. A deck in the time budget
-has no fit: the budget's search keeps every day under the total.
+goal. Changing it tunes again at once (`tunedToday` compares the fit), and the MCP reports it as `fit`. The time budget has the same
+choice for its total (`TimeBudget.fit`, kept as `"fit": "average"` in `frankiTimeBudget`, left out for every day; it is in
+`budgetKey`, so changing it retunes every deck), and a deck in the budget has no fit of its own.
 **The daily time budget is one total of minutes across decks** (`src/core/timeBudget.ts`; Settings, Decks and cards, Daily time
 budget; Deck options' Shared choice). A deck in it (`DeckSettings.budgetWeight`, 1, 2 or 4: Less, Normal, More) has no goal or gate
 of its own. Every deck is played forward alone, as a minutes goal does, and one search finds the largest `lambda` for which the decks

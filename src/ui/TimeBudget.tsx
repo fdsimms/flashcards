@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { goalTarget, type GoalResult } from '../core/dailyGoal';
+import { goalTarget, type GoalFit, type GoalResult } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
 import { BUDGET_LEVELS, BUDGET_WEIGHTS, budgetCandidates, budgetCardLoads, budgetKey, budgetLoads, DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, levelOf, parseBudgetMinutes, type BudgetLevel, type TimeBudget as Budget } from '../core/timeBudget';
@@ -10,7 +10,7 @@ import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
 import { Card, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
 import { readable, space, type, useTheme } from './theme';
-import { addToBudget, removeFromBudget, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
+import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { WorkingLine } from './WorkingMark';
 
@@ -73,7 +73,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
   const tunedAll = !!budget && budget.decks.size > 0 && tunings.length === budget.decks.size;
   // The decks together as one tuning, for the same chart a deck's own goal shows.
   const together: GoalResult | undefined = tunedAll && budget ? {
-    unit: 'minutes', day: tunings[0].day, goal: budget.minutes, value: 0, over: tunings.some((t) => t.over),
+    unit: 'minutes', ...(budget.fit === 'average' ? { fit: 'average' as const } : {}), day: tunings[0].day, goal: budget.minutes, value: 0, over: tunings.some((t) => t.over),
     newToday: tunings.reduce((n, t) => n + t.newToday, 0), loads: budgetLoads(tunings), cardLoads: budgetCardLoads(tunings),
   } : undefined;
   const borrowed = tunings.filter((t) => t.seconds?.borrowed).length;
@@ -105,6 +105,16 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                   error={!!error}
                 />
                 {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
+                <Segments<GoalFit>
+                  options={[{ value: 'ceiling', label: 'Every day' }, { value: 'average', label: 'On average' }]}
+                  value={budget.fit ?? 'ceiling'}
+                  onChange={(next) => { if (next !== (budget.fit ?? 'ceiling')) run(() => setBudgetFit(repo, next)); }}
+                />
+                <Text style={{ ...type.footnote, color: c.textSecondary }}>
+                  {budget.fit === 'average'
+                    ? 'Franki shows the most new cards that keep the average of the next 30 days at the total. Some days will take longer than the total.'
+                    : 'Franki shows the most new cards that keep every one of the next 30 days at or under the total. One busy day can hold new cards back.'}
+                </Text>
                 {busy ? <WorkingLine text="Working out today's values" />
                   : problem ? <ErrorNote message={problem} />
                   : together ? (

@@ -1111,7 +1111,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     # ---- FSRS and limits ----
 
     def _time_budget(col: Collection) -> dict[str, Any] | None:
-        """The daily time budget as Franki reads it: `minutes` and each deck's `weight` by deck id; None when
+        """The daily time budget as Franki reads it: `minutes`, its `fit` ("every_day" or "average", as a deck's
+        goal has) and each deck's `weight` by deck id; None when
         there is none (a total that isn't one is no budget, a weight that isn't one is dropped)."""
         raw = col.get_config(TIME_BUDGET_KEY, None)
         if not isinstance(raw, dict):
@@ -1120,8 +1121,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         if not isinstance(minutes, int) or isinstance(minutes, bool) or not 1 <= minutes <= MAX_BUDGET_MINUTES:
             return None
         decks = raw.get("decks") if isinstance(raw.get("decks"), dict) else {}
-        return {"minutes": minutes, "decks": {i: w for i, w in decks.items()
-                                              if isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= MAX_BUDGET_WEIGHT}}
+        return {"minutes": minutes, "fit": "average" if raw.get("fit") == "average" else "every_day",
+                "decks": {i: w for i, w in decks.items() if isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= MAX_BUDGET_WEIGHT}}
 
     def _daily_goals(col: Collection) -> dict[str, dict[str, Any]]:
         """Each deck's daily goal by deck id, as Franki reads them: `goal`, its `unit` ("cards" or "minutes") and its
@@ -1136,7 +1137,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         out = {i: {"goal": g, "unit": "cards", "fit": fit(i)} for i, g in valid(col.get_config(DAILY_GOALS_KEY, {}), MAX_DAILY_GOAL).items()}
         out.update({i: {"goal": g, "unit": "minutes", "fit": fit(i)} for i, g in valid(col.get_config(DAILY_GOAL_MINUTES_KEY, {}), MAX_DAILY_MINUTES).items()})
         if (budget := _time_budget(col)):
-            out.update({i: {"goal": budget["minutes"], "unit": "minutes", "shared_budget": True, "weight": w} for i, w in budget["decks"].items()})
+            out.update({i: {"goal": budget["minutes"], "unit": "minutes", "fit": budget["fit"], "shared_budget": True, "weight": w} for i, w in budget["decks"].items()})
         return out
 
     def _new_cards_today(col: Collection, deck_id: int) -> dict[str, int]:
@@ -1484,6 +1485,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return {
                 "time_budget": budget and {
                     "minutes": budget["minutes"],
+                    "fit": budget["fit"],
                     "decks": sorted(({"deck": names[i], "weight": w} for i, w in budget["decks"].items() if i in names), key=lambda d: d["deck"]),
                 },
                 "gates": sorted(({"deck": names[i], "cap": cap} for i, cap in gates.items() if i in names), key=lambda g: g["deck"]),
@@ -1499,7 +1501,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
     async def get_time_budget() -> dict[str, Any]:
         """The daily time budget, if it is on: one total of minutes a day across several decks (set on Franki's
         Settings, Decks and cards, Daily time budget). Each study day Franki sets every deck's new cards per day
-        so the decks together take about `minutes` a day over the next 30 days. Reviews come first and are never
+        so the decks together take about `minutes` a day over the next 30 days: with `fit` "every_day" no one of
+        those days goes over it, with "average" their average stays at it and some days run longer. Reviews come first and are never
         held back; what is left goes to new cards, shared by weight: a deck's `level` (less, normal or more,
         weights 1, 2 and 4) is its share of the new card time, so a deck whose cards take longer gets fewer of them.
         Per deck: `new_limit`, `new_studied_today` and `new_left` (new cards per day as get_progress_gates reads
@@ -1534,7 +1537,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     "review_minutes": round(due * secs["seconds_per_review"] / 60, 1),
                 })
             minutes_today = round(sum(d["new_minutes"] + d["review_minutes"] for d in decks), 1)
-            return {"time_budget": {"minutes": budget["minutes"], "minutes_today": minutes_today, "decks": decks}}
+            return {"time_budget": {"minutes": budget["minutes"], "fit": budget["fit"], "minutes_today": minutes_today, "decks": decks}}
 
         return await cm.read(run)
 

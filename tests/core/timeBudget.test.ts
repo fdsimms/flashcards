@@ -183,3 +183,34 @@ describe('budgetCandidates', () => {
     expect(budgetCandidates(rows, undefined, (d) => d !== 'Trivia')).not.toContain('Trivia');
   });
 });
+
+describe('a budget held to the average', () => {
+  const polski = notesIn('Polski', 300);
+  const thai = notesIn('Thai', 300);
+  const base = {
+    Polski: { notes: polski, cards: newCardsOf(polski), weight: BUDGET_WEIGHTS.normal },
+    Thai: { notes: thai, cards: newCardsOf(thai), weight: BUDGET_WEIGHTS.normal },
+  };
+  const answers = [...timed(base.Polski.cards, 3, 14), ...timed(base.Thai.cards, 3, 14)];
+  const mean = (loads: number[]) => loads.reduce((n, v) => n + v, 0) / loads.length;
+
+  it('gives the decks more new cards than every day, keeps the average at the total, and lets the busiest day run over', () => {
+    const every = input(base, 12, answers);
+    const avg = { ...every, budget: { ...every.budget, fit: 'average' as const } };
+    const a = tuneBudget(every);
+    const b = tuneBudget(avg);
+    expect(b.get('Polski')!.value).toBeGreaterThan(a.get('Polski')!.value);
+    expect(b.get('Polski')).toMatchObject({ fit: 'average', over: false, budget: budgetKey(avg.budget) });
+    expect(a.get('Polski')!.fit).toBeUndefined();
+    const together = budgetLoads([...b.values()]);
+    expect(mean(together)).toBeLessThanOrEqual(12.1);
+    expect(peak(together)).toBeGreaterThan(12);
+  });
+
+  it('is a different budget from the same one held to every day, so tunings are worked out again', () => {
+    const budget: TimeBudget = { minutes: 45, decks: new Map([['Thai', 2]]) };
+    expect(budgetKey({ ...budget, fit: 'average' })).not.toBe(budgetKey(budget));
+    // An explicit ceiling is the default: a tuning stamped before the average existed stays current.
+    expect(budgetKey({ ...budget, fit: 'ceiling' })).toBe(budgetKey(budget));
+  });
+});
