@@ -1577,6 +1577,42 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         return await cm.write(run)
 
     @server.tool(annotations=WRITE)
+    async def set_daily_goal_fit(decks: list[str], fit: str) -> dict[str, Any]:
+        """Sets whether decks kept to a daily goal (get_progress_gates) hold to it `fit` "every_day" (no one of
+        the next 30 days goes over the goal) or "average" (their average stays at the goal and some days run
+        longer), as Franki's Deck options "Every day" and "On average" do. It changes only that, never the goal
+        itself, and Franki picks it up at its next sync. A deck must already have a goal: one without is
+        refused, and so is one in the daily time budget, whose fit is the budget's (set on Franki's Settings).
+        Each deck's result says whether it changed."""
+        if fit not in ("every_day", "average"):
+            raise ToolError('fit must be "every_day" or "average".')
+
+        def run(col: Collection) -> dict[str, Any]:
+            ids = [str(_deck_id(col, d)) for d in decks]
+            goals = _daily_goals(col)
+            problems = []
+            for i in ids:
+                name = col.decks.name(int(i))
+                if i not in goals:
+                    problems.append(f'"{name}" has no daily goal. Set one on Franki\'s Deck options first.')
+                elif goals[i].get("shared_budget"):
+                    problems.append(f'"{name}" is in the daily time budget, whose fit is the budget\'s. Change it on Franki\'s Settings, Decks and cards.')
+            if problems:
+                raise ToolError(" ".join(problems))
+            average = dict(col.get_config(DAILY_GOAL_AVERAGE_KEY, {}) or {})
+            changed = {}
+            for i in ids:
+                changed[i] = goals[i]["fit"] != fit
+                if fit == "average":
+                    average[i] = 1
+                else:
+                    average.pop(i, None)
+            col.set_config(DAILY_GOAL_AVERAGE_KEY, average)
+            return {"fit": fit, "decks": [{"deck": col.decks.name(int(i)), "changed": changed[i]} for i in ids]}
+
+        return await cm.write(run)
+
+    @server.tool(annotations=WRITE)
     async def optimize_fsrs(deck: str, apply: bool = False, reschedule: bool = False) -> dict[str, Any]:
         """Runs Anki's FSRS optimizer on the review history of a deck's preset (every deck sharing
         it). Returns the new parameters and how well the current and new ones each fit the history
