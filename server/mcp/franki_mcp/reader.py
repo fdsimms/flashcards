@@ -129,6 +129,36 @@ def register(server: MCPServer, client: ReaderClient) -> None:
             raise ToolError("days must be between 1 and 3650.")
         return await get("/api/costs", {"days": days})
 
+    @server.tool(annotations=READ)
+    async def daily_reading_tasks() -> dict[str, Any]:
+        """Which languages get a "Read & Listen: <language>" task in dundundun today, and why, for
+        working out why one is missing. `today` is the list Franki's server sends dundundun (its
+        status route): each language with its `mode`, texts `waiting` and whether it is `done`
+        (a text in it was read to the end since the study day began; a done language gets no
+        task). `rotate_count` is how many rotating languages get a task a day. `languages` has
+        every language's `mode` (Every day = "daily", "rotate" or "off", Settings, Daily reading
+        tasks), texts `waiting` and `last_read_at`. A rotating language is picked only once it has
+        a text waiting or has been read before, and a rotating language read today fills one of
+        the day's turns. `day_ends_at` is when the study day turns over."""
+        status = await get("/api/status")
+        settings = await get("/api/settings")
+        modes = settings.get("daily_tasks", {})
+        return {
+            "day_ends_at": status.get("day_ends_at"),
+            "rotate_count": settings.get("daily_rotate_count"),
+            "today": status.get("read_and_listen_today", []),
+            "languages": [
+                {
+                    "language": x["language"],
+                    "name": x["name"],
+                    "mode": modes.get(x["language"]),
+                    "waiting": x["waiting"],
+                    "last_read_at": x["last_read_at"],
+                }
+                for x in status.get("read_and_listen_languages", [])
+            ],
+        }
+
 
     @server.tool(annotations=READ)
     async def list_read_and_listen_texts(

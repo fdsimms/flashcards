@@ -148,3 +148,30 @@ async def test_a_route_the_server_lacks_says_the_server_is_older_not_that_the_it
     async with Client(server(handler)) as c:
         assert "older than this tool" in await call_error(c, "get_audio_lesson", lesson_id=4)
         assert "older than this tool" in await call_error(c, "get_read_and_listen_text", text_id=4)
+
+
+async def test_daily_reading_tasks_joins_todays_list_with_the_settings_behind_it():
+    status = {
+        "day_ends_at": "2026-12-07T09:00:00Z",
+        "read_and_listen_today": [
+            {"language": "th", "name": "Thai", "mode": "rotate", "waiting": 2, "done": True}
+        ],
+        "read_and_listen_languages": [
+            {"language": "th", "name": "Thai", "waiting": 2, "last_read_at": "2026-12-06T01:00:00Z"},
+            {"language": "pl", "name": "Polish", "waiting": 0, "last_read_at": None},
+        ],
+    }
+    settings = {"daily_rotate_count": 1, "daily_tasks": {"th": "rotate", "pl": "off"}}
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        return httpx.Response(200, json=status if request.url.path == "/api/status" else settings)
+
+    async with Client(server(handler)) as c:
+        result = await call(c, "daily_reading_tasks")
+    assert sorted(seen) == ["/api/settings", "/api/status"]
+    assert result["rotate_count"] == 1
+    assert result["today"] == status["read_and_listen_today"]
+    assert [(x["language"], x["mode"]) for x in result["languages"]] == [("th", "rotate"), ("pl", "off")]
+    assert result["day_ends_at"] == "2026-12-07T09:00:00Z"
