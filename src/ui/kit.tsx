@@ -1,8 +1,8 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, View,
+  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, useWindowDimensions, View,
   type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
@@ -16,6 +16,7 @@ import { splitFailure } from '../core/failure';
 import { inputShowsThai, showsThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
 import { showsHomeButton } from './homeButton';
+import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardLanguage } from './useKeyboardLanguage';
 import { useMissingKeyboard } from './useMissingKeyboard';
 import { useReduceMotion } from './motion';
@@ -148,6 +149,61 @@ export function Tappable({ style, scaleTo = 0.97, dimTo = 1, restOpacity = 1, on
 }
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+/** How wide the header's title may be before it runs into the buttons at either side. */
+const titleRoom = (windowWidth: number) => windowWidth * 0.5;
+const TITLE_CHEVRON = 15;
+
+/**
+ * Measures whether the header would cut `title` short: the same text with no line limit, drawn unseen
+ * in the room the visible title has beside its chevron, wrapping to a second line when it doesn't fit.
+ */
+function TitleProbe({ title, onCut }: { title: string; onCut: (cut: boolean) => void }) {
+  const { width } = useWindowDimensions();
+  return (
+    <Text
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onTextLayout={(e) => onCut(e.nativeEvent.lines.length > 1)}
+      style={{ ...type.headline, position: 'absolute', opacity: 0, width: titleRoom(width) - TITLE_CHEVRON }}
+    >
+      {title}
+    </Text>
+  );
+}
+
+/** The header's title as a button (a title `TitleProbe` found cut short), drawn like the native one: one line, the same weight. */
+function TitleButton({ title, onPress }: { title: string; onPress: () => void }) {
+  const c = useTheme();
+  const { width } = useWindowDimensions();
+  return (
+    <Tappable
+      onPress={() => { haptic.select(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint="Shows the full title"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: titleRoom(width) }}
+    >
+      <Text numberOfLines={1} style={{ ...type.headline, color: c.text, flexShrink: 1 }}>{title}</Text>
+      <Icon name="chevron.down" size={11} color={c.textSecondary} />
+    </Tappable>
+  );
+}
+
+/** The full title in a card over the screen, just under the header, with a tap anywhere to close it. */
+function TitleCard({ title, detail, onClose }: { title: string; detail?: string; onClose: () => void }) {
+  const c = useTheme();
+  const header = useHeaderInset();
+  return (
+    <Pressable ref={header.ref} onLayout={header.onLayout} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill}>
+      <View style={{ position: 'absolute', left: space.l, right: space.l, top: header.top + space.s, ...header.hold, backgroundColor: c.raised, borderColor: c.raisedEdge, borderWidth: hairline, borderRadius: radius.l, ...smooth, padding: space.l, gap: space.xs, ...lift(c, 'high') }}>
+        <Text selectable style={{ ...type.headline, color: c.text }}>{title}</Text>
+        {detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 /**
  * A screen's content, with its native header: the title (large by default, collapsing as the list
  * under it scrolls), `toolbar` for the buttons (a `Stack.Toolbar`, or several), and `footer`
@@ -180,6 +236,8 @@ export function Screen(props: {
   lockGesture?: boolean;
   /** Hides the native header, for a screen that takes over the whole display (Watch's theater mode). */
   hideHeader?: boolean;
+  /** A line shown under the full title when it is opened (a podcast episode's show). Only used for a title the header cuts short. */
+  titleDetail?: string;
   /** False to leave out the header's Offline button, shown while the user's server can't be reached (the Offline sheet itself). */
   offlineButton?: boolean;
   children: React.ReactNode;
@@ -226,9 +284,18 @@ export function Screen(props: {
       : withHome;
   }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
   const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
+  // An inline title the header cuts short becomes a button that opens it in full (`TitleCard`). `cut` comes from
+  // measuring the title against the header's room (`TitleProbe`); a title that fits keeps the native one.
+  const [cut, setCut] = useState(false);
+  const [titleOpen, setTitleOpen] = useState(false);
+  const watchTitle = !!props.title && !largeTitle && !props.leadingTitle && !props.hideHeader;
+  const titleTappable = watchTitle && cut;
+  useEffect(() => { if (!titleTappable) setTitleOpen(false); }, [titleTappable]);
+  const openTitle = useCallback(() => setTitleOpen(true), []);
   const options = useMemo(
     () => ({
       title: props.title ?? '',
+      ...(titleTappable ? { headerTitle: (p: { children: string }) => <TitleButton title={p.children} onPress={openTitle} /> } : {}),
       // A leading title is drawn at the left (below), so the centered one is blanked or the name shows twice.
       // `title` stays set for the back button's label.
       ...(props.leadingTitle && props.title ? { headerTitle: '' } : {}),
@@ -236,7 +303,7 @@ export function Screen(props: {
       gestureEnabled: !props.lockGesture,
       headerShown: !props.hideHeader,
     }),
-    [props.title, props.leadingTitle, largeTitle, props.lockGesture, props.hideHeader],
+    [props.title, props.leadingTitle, titleTappable, openTitle, largeTitle, props.lockGesture, props.hideHeader],
   );
   const leading = useMemo(() => (props.leadingTitle && props.title ? (
     <Stack.Toolbar placement="left">
@@ -248,6 +315,8 @@ export function Screen(props: {
   const head = (
     <>
       <Stack.Screen options={options} />
+      {watchTitle ? <TitleProbe title={props.title ?? ''} onCut={setCut} /> : null}
+      {titleOpen && titleTappable ? <TitleCard title={props.title ?? ''} detail={props.titleDetail} onClose={() => setTitleOpen(false)} /> : null}
       {leading}
       {toolbar}
     </>
