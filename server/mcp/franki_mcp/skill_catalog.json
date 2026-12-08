@@ -2259,6 +2259,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Thai · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "มกราคม",
+        "Meaning": "January",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "กุมภาพันธ์",
+        "Meaning": "February",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "มีนาคม",
+        "Meaning": "March",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "เมษายน",
+        "Meaning": "April",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "พฤษภาคม",
+        "Meaning": "May",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "มิถุนายน",
+        "Meaning": "June",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "กรกฎาคม",
+        "Meaning": "July",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "สิงหาคม",
+        "Meaning": "August",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "กันยายน",
+        "Meaning": "September",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "ตุลาคม",
+        "Meaning": "October",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "พฤศจิกายน",
+        "Meaning": "November",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "ธันวาคม",
+        "Meaning": "December",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันอาทิตย์",
+        "Meaning": "Sunday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันจันทร์",
+        "Meaning": "Monday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันอังคาร",
+        "Meaning": "Tuesday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันพุธ",
+        "Meaning": "Wednesday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันพฤหัสบดี",
+        "Meaning": "Thursday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันศุกร์",
+        "Meaning": "Friday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันเสาร์",
+        "Meaning": "Saturday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "consonants",
      "title": "Consonant classes",
      "notes": [
@@ -5611,7 +5867,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Spanish · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, starting with Monday.</div>",
+       "front": "<div><b>Spanish · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -7686,7 +7942,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>French · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, starting with Monday.</div>",
+       "front": "<div><b>French · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -10127,7 +10383,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>German · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, starting with Monday.</div>",
+       "front": "<div><b>German · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -12906,7 +13162,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Greek · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, starting with Monday.</div>",
+       "front": "<div><b>Greek · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -14670,6 +14926,262 @@
         "Meaning": "ten thousand",
         "Language": "japanese",
         "PartOfSpeech": "numeral",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "一月",
+        "Meaning": "January",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "二月",
+        "Meaning": "February",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "三月",
+        "Meaning": "March",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "四月",
+        "Meaning": "April",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "五月",
+        "Meaning": "May",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "六月",
+        "Meaning": "June",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "七月",
+        "Meaning": "July",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "八月",
+        "Meaning": "August",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "九月",
+        "Meaning": "September",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "十月",
+        "Meaning": "October",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "十一月",
+        "Meaning": "November",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "十二月",
+        "Meaning": "December",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "日曜日",
+        "Meaning": "Sunday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "月曜日",
+        "Meaning": "Monday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "火曜日",
+        "Meaning": "Tuesday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "水曜日",
+        "Meaning": "Wednesday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "木曜日",
+        "Meaning": "Thursday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "金曜日",
+        "Meaning": "Friday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "土曜日",
+        "Meaning": "Saturday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
         "GenerateReverse": "y"
        },
        "tags": [
@@ -17050,7 +17562,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Norwegian · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, starting with Monday.</div>",
+       "front": "<div><b>Norwegian · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -20039,7 +20551,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Polish · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, starting with Monday.</div>",
+       "front": "<div><b>Polish · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
@@ -23661,7 +24173,7 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Russian · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, starting with Monday.</div>",
+       "front": "<div><b>Russian · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",

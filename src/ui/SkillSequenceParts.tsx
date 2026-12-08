@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
-import { drillAnswer, orderWords } from '../tools/skills';
+import { drillAnswer, orderReadings, orderWords } from '../tools/skills';
+import { romanLanguage } from '../core/script';
 import { haptic } from './haptics';
 import { Button, Field, Icon, Tappable, Text } from './kit';
 import { radius, space, type, useTheme } from './theme';
@@ -118,13 +119,17 @@ export function OrderAnswer({ skill, say }: { skill: SkillDrillState; say: Say }
   if (question?.kind !== 'order' || !drill) return null;
   const speech = LANGUAGES[drill.language].speech;
   const names = orderWords(question.list, drill.language);
+  const readings = orderReadings(question.list, drill.language);
   return (
     <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.m }}>
       <View style={{ gap: space.xs }}>
         {names.map((name, i) => (
           <View key={name} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
             <Text style={{ ...type.footnote, color: c.textDim, width: 20, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
-            <Text selectable accessibilityLanguage={speech} style={{ ...type.title, color: c.text }}>{name}</Text>
+            <View>
+              <Text selectable accessibilityLanguage={speech} style={{ ...type.title, color: c.text }}>{name}</Text>
+              {readings[i] ? <Text selectable accessibilityLanguage={romanLanguage(readings[i], speech)} style={{ ...type.footnote, color: c.textSecondary }}>{readings[i]}</Text> : null}
+            </View>
           </View>
         ))}
       </View>

@@ -21,6 +21,8 @@ import { randomDate, weekdayOf, type CalendarDate, type DateParts, type DateScop
 import { CURRENCIES, randomAmount, type MoneyMax } from './money';
 import { CLASS_COLORS, CLASS_NAMES, CONSONANTS, VOWELS, vowelSteps, vowelSyllable } from './thai/letters';
 import { drawUnseen } from './drillSeen';
+import { MONTHS as THAI_MONTHS, WEEKDAYS as THAI_WEEKDAYS } from './thai/date';
+import { WEEKDAYS as JA_WEEKDAYS } from './japanese/date';
 import { MONTH_WORDS, stepNeeds, stillNeeded, WEEKDAY_WORDS, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
@@ -101,16 +103,33 @@ export const NUMBER_STEPS: NumberStep[] = [
 
 export type OrderList = 'months' | 'weekdays';
 
-/** The names of an order card's list in `language`, in the order they are said: January first, Monday first (the word table starts its weekdays on Sunday). */
+/** The languages whose week is said from Sunday, as their calendars print it (the word tables start every week on Sunday). */
+const SUNDAY_FIRST: readonly Language[] = ['th', 'ja'];
+
+/** Where an order card's list is said from in `language` (the weekday it starts on, as its calendar does): `rotate` moves a Sunday-first table to it. */
+const weekStart = (language: Language) => (SUNDAY_FIRST.includes(language) ? { name: 'Sunday', rotate: 0 } : { name: 'Monday', rotate: 1 });
+const fromWeekStart = <T,>(days: readonly T[], language: Language): T[] => [...days.slice(weekStart(language).rotate), ...days.slice(0, weekStart(language).rotate)];
+
+/** The names of an order card's list in `language`, in the order they are said: January first, and the week from the day its calendar starts on. */
 export function orderWords(list: OrderList, language: Language): readonly string[] {
-  if (list === 'months') return MONTH_WORDS[language] ?? [];
-  const days = WEEKDAY_WORDS[language] ?? [];
-  return [...days.slice(1), ...days.slice(0, 1)];
+  return list === 'months' ? MONTH_WORDS[language] ?? [] : fromWeekStart(WEEKDAY_WORDS[language] ?? [], language);
 }
+
+/** The reading of each name `orderWords` gives, for the languages whose names aren't read off the letters (Thai's romanization, Japanese's kana); empty for the others. */
+export function orderReadings(list: OrderList, language: Language): readonly string[] {
+  if (language === 'th') return list === 'months' ? THAI_MONTHS.map(([full]) => full[1]) : fromWeekStart(THAI_WEEKDAYS, language).map(([full]) => `wan ${full[1]}`);
+  if (language === 'ja') return list === 'months' ? JA_MONTH_READINGS : fromWeekStart(JA_WEEKDAYS, language).map(([full]) => full[1]);
+  return [];
+}
+
+const JA_MONTH_READINGS = ['いちがつ', 'にがつ', 'さんがつ', 'しがつ', 'ごがつ', 'ろくがつ', 'しちがつ', 'はちがつ', 'くがつ', 'じゅうがつ', 'じゅういちがつ', 'じゅうにがつ'];
+
+/** What an order card says under its name: where the list starts, since a week starts on Sunday in some calendars and Monday in others. */
+export const orderStart = (list: OrderList, language: Language): string => `Say all ${list === 'months' ? 12 : 7} in order, starting with ${list === 'months' ? 'January' : weekStart(language).name}.`;
 
 export const ORDER_STEPS: OrderStep[] = [
   { id: 'order-months', group: 'order', title: 'Months', list: 'months', selfCheck: 'Say the 12 months in order aloud, starting with January.' },
-  { id: 'order-weekdays', group: 'order', title: 'Weekdays', list: 'weekdays', selfCheck: 'Say the 7 days of the week in order aloud, starting with Monday.' },
+  { id: 'order-weekdays', group: 'order', title: 'Weekdays', list: 'weekdays', selfCheck: 'Say the 7 days of the week in order aloud, from the day your calendar starts on.' },
 ];
 
 export const DATE_STEPS: DateStep[] = [
@@ -283,18 +302,12 @@ export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find
 /** The languages whose noun changes form with the number: the others' counting is a classifier or a plural to know, not a ladder. */
 const COUNT_LADDER_LANGUAGES: readonly Language[] = ['pl', 'ru'];
 
-/**
- * The languages whose months and weekdays have a card: the ones the list is read in as it is written. Thai and Japanese
- * would need each name's reading shown with it, which the word tables don't hold.
- */
-const ORDER_LANGUAGES: readonly Language[] = ['es', 'fr', 'de', 'el', 'nb', 'pl', 'ru'];
-
 export function hasDrills(group: DrillGroup, language: Language): boolean {
   if (group === 'time') return !!TIME_SAYERS[language];
   if (group === 'numbers') return !!NUMBER_SAYERS[language];
   if (group === 'dates') return !!DATE_SAYERS[language];
   if (group === 'counting') return COUNT_LADDER_LANGUAGES.includes(language) && !!COUNTING[language];
-  if (group === 'order') return ORDER_LANGUAGES.includes(language) && !!MONTH_WORDS[language];
+  if (group === 'order') return !!MONTH_WORDS[language] && !!WEEKDAY_WORDS[language];
   if (group === 'contrast') return !!CONTRAST_SETS[language]?.length;
   if (group === 'frames') return framesIn(language).length > 0;
   if (group === 'grammar') return GRAMMAR_STEPS.some((s) => s.language === language);
@@ -533,6 +546,7 @@ export function questionText(q: DrillQuestion, language?: Language): string {
 
 /** What goes under a count question: its noun's reading where the language has one, and its meaning in English. Nothing for the other questions. */
 export function questionNote(q: DrillQuestion, language?: Language): string | undefined {
+  if (q.kind === 'order') return language ? orderStart(q.list, language) : undefined;
   // A tense question's verb in English, unless its sentence says what the verb is doing.
   if (q.kind === 'tense') return q.sentence ? undefined : q.meaning;
   if (q.kind !== 'count') return undefined;
@@ -566,7 +580,8 @@ export function drillAnswer(q: DrillQuestion, language: Language, particle?: Par
   if (q.kind === 'tense') return { everyday: { text: q.answers[0] }, also: q.answers.slice(1).map((text) => ({ text })) };
   if (q.kind === 'order') {
     const list = orderWords(q.list, language);
-    return list.length ? { everyday: { text: list.join(', ') }, also: [] } : undefined;
+    const readings = orderReadings(q.list, language);
+    return list.length ? { everyday: { text: list.join(', '), ...(readings.length ? { roman: readings.join(', ') } : {}) }, also: [] } : undefined;
   }
   if (q.kind === 'heard') {
     const s: NumberSaying | undefined = NUMBER_SAYERS[language]?.({ kind: 'number', n: q.n });

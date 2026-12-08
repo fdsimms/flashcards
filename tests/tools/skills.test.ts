@@ -5,7 +5,7 @@ import {
   retiredGroupCards, isOwnRound, CASE_STEPS,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, knownAlreadyRating, TIME_STEPS, type SkillCardInfo,
-  countAsk, formsOf, ORDER_STEPS, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
+  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
 } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
@@ -148,7 +148,7 @@ describe('frame steps', () => {
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
@@ -1085,12 +1085,31 @@ describe('skill cards drawn natively', () => {
 });
 
 describe('months and weekdays in order', () => {
-  it('is one card each, in the languages whose names are read as written', () => {
+  it('is one card each, in every language', () => {
     expect(ORDER_STEPS.map((s) => s.id)).toEqual(['order-months', 'order-weekdays']);
-    expect(skillGroups('pl').some((g) => g.id === 'order')).toBe(true);
-    // Thai and Japanese would need each name's reading, which the word tables don't hold.
-    expect(skillGroups('th').some((g) => g.id === 'order')).toBe(false);
-    expect(skillGroups('ja').some((g) => g.id === 'order')).toBe(false);
+    for (const language of LANGUAGE_ORDER.filter((l) => l !== 'en')) expect(skillGroups(language).some((g) => g.id === 'order')).toBe(true);
+  });
+
+  it('shows the reading of each Thai and Japanese name, and no other language\'s', () => {
+    for (const language of ['th', 'ja'] as const) {
+      for (const list of ['months', 'weekdays'] as const) {
+        expect(orderReadings(list, language)).toHaveLength(orderWords(list, language).length);
+        expect(orderReadings(list, language).every(Boolean)).toBe(true);
+      }
+    }
+    expect(orderReadings('months', 'th')[0]).toBe('mók-gà-raa-khom');
+    expect(orderReadings('weekdays', 'th')[0]).toBe('wan aa-thít');
+    expect(orderReadings('months', 'ja')[6]).toBe('しちがつ');
+    expect(orderReadings('weekdays', 'ja')[1]).toBe('げつようび');
+    expect(orderReadings('months', 'pl')).toEqual([]);
+  });
+
+  it('starts the week where the language\'s calendar does', () => {
+    expect(orderWords('weekdays', 'th')[0]).toBe('วันอาทิตย์');
+    expect(orderWords('weekdays', 'ja')[0]).toBe('日曜日');
+    expect(orderWords('weekdays', 'pl')[0]).toBe('poniedziałek');
+    expect(questionNote({ kind: 'order', list: 'weekdays' }, 'ja')).toBe('Say all 7 in order, starting with Sunday.');
+    expect(questionNote({ kind: 'order', list: 'months' }, 'pl')).toBe('Say all 12 in order, starting with January.');
   });
 
   it('asks the whole list as one question, so the card is answered like any flashcard', () => {
