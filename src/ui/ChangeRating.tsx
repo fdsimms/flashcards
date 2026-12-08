@@ -91,7 +91,7 @@ function LineButton({ onPress, label, badge, ink, fill, glyph }: { onPress: () =
       scaleTo={0.9}
       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, backgroundColor: held ? fill : 'transparent', ...smooth }}
     >
-      {glyph ? <Icon name={glyph} size={22} color={held ? ink : c.textSecondary} /> : <UndoIcon color={held ? ink : c.textSecondary} cutout={held ? flatten(fill, c.bg) : c.bg} badge={badge} />}
+      {glyph ? <View style={{ marginTop: -4 }}><Icon name={glyph} size={22} color={held ? ink : c.textSecondary} /></View> :<UndoIcon color={held ? ink : c.textSecondary} cutout={held ? flatten(fill, c.bg) : c.bg} badge={badge} />}
     </Tappable>
   );
 }
