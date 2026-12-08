@@ -48,15 +48,17 @@ export function heldReverseCards(cards: readonly Card[], notes: Iterable<Note>, 
   const forward = new Map<string, Card[]>();
   for (const c of cards) {
     if (c.kind !== 'forward' || !omni.has(c.noteId) || c.suspended || c.retired) continue;
-    forward.set(c.noteId, [...(forward.get(c.noteId) ?? []), c]);
+    (forward.get(c.noteId) ?? forward.set(c.noteId, []).get(c.noteId)!).push(c);
   }
   const held = new Set<string>();
+  // Each deck's waits read once: walking a deck's lineage for every card took most of a queue build's time here.
+  const waits = new Map<string, { reverse: number; audio: number }>();
   for (const c of cards) {
     if ((c.kind !== 'reverse' && c.kind !== 'audio') || c.sched.state !== 0) continue;
     const note = omni.get(c.noteId);
     const front = forward.get(c.noteId);
     if (!note || !front) continue;
-    const wait = waitSettings(note.deck, settings);
+    const wait = waits.get(note.deck) ?? waits.set(note.deck, waitSettings(note.deck, settings)).get(note.deck)!;
     const days = c.kind === 'reverse' ? wait.reverse : wait.audio;
     if (days > 0 && front.some((f) => !reached(f, days))) held.add(c.id);
   }

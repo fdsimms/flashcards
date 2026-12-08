@@ -172,6 +172,16 @@ export function withoutArticle(word: string, lang?: string): string {
 
 /** The word a drill is about, as plain text: the note's Entry, else its first field. */
 export function headword(note: Note): string {
+  // Memoized by the note object, never changed in place: courses and the queue's boosts ask it of every note each build.
+  const known = headwords.get(note);
+  if (known !== undefined) return known;
+  const word = readHeadword(note);
+  headwords.set(note, word);
+  return word;
+}
+const headwords = new WeakMap<Note, string>();
+
+function readHeadword(note: Note): string {
   const raw = isOmnilanguage(note) ? note.fields.Entry : Object.values(note.fields)[0];
   // A play button's text is the word read aloud a second time, not part of the word.
   return htmlToText(withoutTts(raw ?? '')).replace(/\s+/g, ' ').trim();
