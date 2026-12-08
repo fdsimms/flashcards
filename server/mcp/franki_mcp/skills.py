@@ -520,8 +520,9 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
 
     @server.tool(annotations=READ)
     async def skill_cards(deck: str = "") -> dict[str, Any]:
-        """Franki's skill cards for a language deck: drills for telling the time, numbers, dates and money
-        (a ladder of steps, each a card that Franki's Review turns into a short drill), a card each for
+        """Franki's skill cards for a language deck: drills for telling the time, numbers (the ladder includes a card that plays a number to type), dates and money
+        (a ladder of steps, each a card that Franki's Review turns into a short drill), the months and the weekdays said in
+        order (`order`, one card each), a card each for
         Thai's consonant classes and vowel length, classifiers or counters, which case follows a
         preposition, and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
         sentences to say with the deck's own words, spaced by FSRS like a word). Says for each deck its three settings (`on`: the master switch, off means every skill

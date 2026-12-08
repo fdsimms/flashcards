@@ -578,7 +578,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       if (!cards) return undefined;
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
       const saying = frameSaying(found.language, (found.step as FramesStep).frame);
-      return saying && fillersFor(fillers, saying).length >= KEEP_FILLERS ? { ...found, fillers } : undefined;
+      return saying && fillersFor(fillers, saying).length >= KEEP_FILLERS ? { ...found, fillers, lesson: !!current && current.sched.state === 0 } : undefined;
     }
     // A grammar point's card asks its frames with the deck's words: the lesson first while the card is new, and its negative and past sentences once it has settled.
     if (found?.step.group === 'grammar') {
@@ -877,7 +877,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
 
   // Auto-speak the front when a card with audio appears.
   useEffect(() => {
-    if (rendered) speak(autoplayFor(rendered, false, autoplay));
+    if (rendered) speak(autoplayFor(rendered, false, autoplay), { wait: true });
   }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
   // A side whose sound the volume warning held plays once the volume comes down or the strip is closed. A
   // template page does this itself, rebuilt with autoplay on (`page`).
@@ -885,7 +885,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   useEffect(() => {
     const before = heldBefore.current;
     heldBefore.current = { key: sideKey, held: sideHeld };
-    if (before.key === sideKey && before.held && !sideHeld && rendered) speak(autoplayFor(rendered, revealed, presetAutoplay));
+    if (before.key === sideKey && before.held && !sideHeld && rendered) speak(autoplayFor(rendered, revealed, presetAutoplay), { wait: true });
   }, [sideKey, sideHeld]); // eslint-disable-line react-hooks/exhaustive-deps
   // VolumeStrip shows only while a side's sound is actually held: one with nothing to play needs no warning.
   const sideWouldPlay = rendered
@@ -1595,7 +1595,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const from = showing;
       cancelAnimationFrame(answerSound.current);
       answerSound.current = requestAnimationFrame(() => {
-        answerSound.current = requestAnimationFrame(() => { if (showingNow.current === from) speak(what); });
+        answerSound.current = requestAnimationFrame(() => { if (showingNow.current === from) speak(what, { wait: true }); });
       });
     }
   };
@@ -2036,6 +2036,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           onLinkConfused: canLinkConfused(note) ? () => sheets.request(confusedSheetFor(note.id)) : undefined,
           cramOn: !!cram.entry(current.id),
           onCram: isSkillNote(note) ? undefined : () => { haptic.select(); cram.toggle(current.id, history.some((h) => h.before.id === current.id)); },
+          onLesson: drill?.step.group === 'frames' && !revealed && !skill.lesson ? () => { haptic.select(); skill.openLesson(); } : undefined,
           onAskClaude: askClaude,
           onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
           onAgentFlag: agentFlags ? chooseAgentFlag : undefined,

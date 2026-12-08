@@ -10,6 +10,7 @@ import { ApiError, type Language, type Shelf } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
 import { isWatched, minutesFor } from '../reader/shelf';
+import { listenOnLessons } from '../reader/storage';
 import { cramLanguageOf, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../core/cram';
 import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
@@ -336,6 +337,7 @@ export function useTodayPlan() {
           openedAt.current = 0;
           return e instanceof ApiError ? e.message : "Couldn't open Listen. Try again.";
         }
+        listenOnLessons();
         router.navigate('/lessons');
         return undefined;
     }

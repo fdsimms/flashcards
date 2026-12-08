@@ -12,6 +12,7 @@
   "numbers-99",
   "numbers-999",
   "numbers-big",
+  "numbers-ear",
   "dates-day",
   "dates-weekday",
   "dates-year",
@@ -22,6 +23,8 @@
   "counting-few",
   "counting-many",
   "counting-any",
+  "order-months",
+  "order-weekdays",
   "contrast-th-jon",
   "contrast-th-ruu",
   "contrast-th-cold",
@@ -1396,6 +1399,16 @@
         "skill::lang::th"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
+        "skill::lang::th"
+       ],
+       "suspended": true
       }
      ],
      "words": [
@@ -2246,6 +2259,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Thai · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "มกราคม",
+        "Meaning": "January",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "กุมภาพันธ์",
+        "Meaning": "February",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "มีนาคม",
+        "Meaning": "March",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "เมษายน",
+        "Meaning": "April",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "พฤษภาคม",
+        "Meaning": "May",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "มิถุนายน",
+        "Meaning": "June",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "กรกฎาคม",
+        "Meaning": "July",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "สิงหาคม",
+        "Meaning": "August",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "กันยายน",
+        "Meaning": "September",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "ตุลาคม",
+        "Meaning": "October",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "พฤศจิกายน",
+        "Meaning": "November",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "ธันวาคม",
+        "Meaning": "December",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันอาทิตย์",
+        "Meaning": "Sunday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันจันทร์",
+        "Meaning": "Monday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันอังคาร",
+        "Meaning": "Tuesday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันพุธ",
+        "Meaning": "Wednesday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันพฤหัสบดี",
+        "Meaning": "Thursday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันศุกร์",
+        "Meaning": "Friday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "วันเสาร์",
+        "Meaning": "Saturday",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "consonants",
      "title": "Consonant classes",
      "notes": [
@@ -2698,7 +2967,7 @@
      "notes": [
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ga · A, as in \"cup\". Example: จะ (jà), will.</div><div>[anki:tts lang=th_TH]จะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ga · A, as in \"cup\". Example: จะ (jà), will.</div><div>[anki:tts lang=th_TH]กะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2708,7 +2977,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กิ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gi · I, as in \"sit\". Example: คิด (khít), think.</div><div>[anki:tts lang=th_TH]คิด[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gi · I, as in \"sit\". Example: คิด (khít), think.</div><div>[anki:tts lang=th_TH]กิ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2718,7 +2987,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กึ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gue · Example: ตึก (dtùek), building.</div><div>[anki:tts lang=th_TH]ตึก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gue · Example: ตึก (dtùek), building.</div><div>[anki:tts lang=th_TH]กึ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2728,7 +2997,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กุ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gu · U, as in \"put\". Example: สุข (sùk), happy.</div><div>[anki:tts lang=th_TH]สุข[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gu · U, as in \"put\". Example: สุข (sùk), happy.</div><div>[anki:tts lang=th_TH]กุ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2738,7 +3007,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ge · E, as in \"bed\". Example: เด็ก (dèk), child.</div><div>[anki:tts lang=th_TH]เด็ก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ge · E, as in \"bed\". Example: เด็ก (dèk), child.</div><div>[anki:tts lang=th_TH]เกะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2748,7 +3017,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gae · A, as in \"cat\". Example: และ (láe), and.</div><div>[anki:tts lang=th_TH]และ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gae · A, as in \"cat\". Example: และ (láe), and.</div><div>[anki:tts lang=th_TH]แกะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2758,7 +3027,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">go · Example: โต๊ะ (dtó), table.</div><div>[anki:tts lang=th_TH]โต๊ะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">go · Example: โต๊ะ (dtó), table.</div><div>[anki:tts lang=th_TH]โกะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2778,7 +3047,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กา</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaa · A, as in \"father\". Example: มา (maa), come.</div><div>[anki:tts lang=th_TH]มา[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaa · A, as in \"father\". Example: มา (maa), come.</div><div>[anki:tts lang=th_TH]กา[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2788,7 +3057,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กี</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gii · Ee, as in \"see\". Example: ดี (dii), good.</div><div>[anki:tts lang=th_TH]ดี[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gii · Ee, as in \"see\". Example: ดี (dii), good.</div><div>[anki:tts lang=th_TH]กี[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2798,7 +3067,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กือ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guue · Example: ซื้อ (súue), buy.</div><div>[anki:tts lang=th_TH]ซื้อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guue · Example: ซื้อ (súue), buy.</div><div>[anki:tts lang=th_TH]กือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2808,7 +3077,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กู</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guu · Oo, as in \"moon\". Example: ดู (duu), watch.</div><div>[anki:tts lang=th_TH]ดู[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guu · Oo, as in \"moon\". Example: ดู (duu), watch.</div><div>[anki:tts lang=th_TH]กู[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2818,7 +3087,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gee · Ay, as in \"say\", held steady. Example: เพลง (phleeng), song.</div><div>[anki:tts lang=th_TH]เพลง[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gee · Ay, as in \"say\", held steady. Example: เพลง (phleeng), song.</div><div>[anki:tts lang=th_TH]เก[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2828,7 +3097,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaae · A, as in \"cat\", held longer. Example: แม่ (mâae), mother.</div><div>[anki:tts lang=th_TH]แม่[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaae · A, as in \"cat\", held longer. Example: แม่ (mâae), mother.</div><div>[anki:tts lang=th_TH]แก[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2838,7 +3107,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">goo · O, as in \"go\", held steady. Example: โทร (thoo), phone, call.</div><div>[anki:tts lang=th_TH]โทร[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">goo · O, as in \"go\", held steady. Example: โทร (thoo), phone, call.</div><div>[anki:tts lang=th_TH]โก[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2848,7 +3117,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กอ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaaw · Aw, as in \"saw\". Example: พ่อ (phâaw), father.</div><div>[anki:tts lang=th_TH]พ่อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaaw · Aw, as in \"saw\". Example: พ่อ (phâaw), father.</div><div>[anki:tts lang=th_TH]กอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2858,7 +3127,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกอ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gəə · Er, as in \"her\". Example: เธอ (thəə), she, you.</div><div>[anki:tts lang=th_TH]เธอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gəə · Er, as in \"her\". Example: เธอ (thəə), she, you.</div><div>[anki:tts lang=th_TH]เกอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2868,7 +3137,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กัว</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guua · Example: ตัว (dtuua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]ตัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guua · Example: ตัว (dtuua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]กัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2878,7 +3147,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกีย</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">giia · Example: เรียน (riian), study.</div><div>[anki:tts lang=th_TH]เรียน[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">giia · Example: เรียน (riian), study.</div><div>[anki:tts lang=th_TH]เกีย[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2888,7 +3157,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกือ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guea · Example: เรือ (ruea), boat.</div><div>[anki:tts lang=th_TH]เรือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guea · Example: เรือ (ruea), boat.</div><div>[anki:tts lang=th_TH]เกือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2898,7 +3167,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กำ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gam · Um, as in \"drum\". Example: ทำ (tham), do, make.</div><div>[anki:tts lang=th_TH]ทำ[/anki:tts]</div><div>A short vowel, but it ends in m, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gam · Um, as in \"drum\". Example: ทำ (tham), do, make.</div><div>[anki:tts lang=th_TH]กำ[/anki:tts]</div><div>A short vowel, but it ends in m, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2908,7 +3177,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ไก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\". Example: ไม่ (mâi), not.</div><div>[anki:tts lang=th_TH]ไม่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\". Example: ไม่ (mâi), not.</div><div>[anki:tts lang=th_TH]ไก[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2918,7 +3187,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ใก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\", the same sound as ไ. Example: ใช่ (châi), yes, that's right.</div><div>[anki:tts lang=th_TH]ใช่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\", the same sound as ไ. Example: ใช่ (châi), yes, that's right.</div><div>[anki:tts lang=th_TH]ใก[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2928,7 +3197,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกา</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gao · Ow, as in \"now\". Example: เขา (khǎo), he, she, they.</div><div>[anki:tts lang=th_TH]เขา[/anki:tts]</div><div>A short vowel, but it ends in o, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gao · Ow, as in \"now\". Example: เขา (khǎo), he, she, they.</div><div>[anki:tts lang=th_TH]เกา[/anki:tts]</div><div>A short vowel, but it ends in o, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3581,6 +3850,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::es"
        ],
        "suspended": true
@@ -5574,6 +5853,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "enero",
+        "Meaning": "January",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "febrero",
+        "Meaning": "February",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "marzo",
+        "Meaning": "March",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "abril",
+        "Meaning": "April",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mayo",
+        "Meaning": "May",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "junio",
+        "Meaning": "June",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "julio",
+        "Meaning": "July",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "agosto",
+        "Meaning": "August",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "septiembre",
+        "Meaning": "September",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "octubre",
+        "Meaning": "October",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "noviembre",
+        "Meaning": "November",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "diciembre",
+        "Meaning": "December",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "domingo",
+        "Meaning": "Sunday",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "lunes",
+        "Meaning": "Monday",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "martes",
+        "Meaning": "Tuesday",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "miércoles",
+        "Meaning": "Wednesday",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "jueves",
+        "Meaning": "Thursday",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "viernes",
+        "Meaning": "Friday",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "sábado",
+        "Meaning": "Saturday",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "contrast",
      "title": "Which word fits",
      "notes": [
@@ -6134,6 +6669,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::fr"
        ],
        "suspended": true
@@ -7383,6 +7928,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>French · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "janvier",
+        "Meaning": "January",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "février",
+        "Meaning": "February",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mars",
+        "Meaning": "March",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "avril",
+        "Meaning": "April",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mai",
+        "Meaning": "May",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "juin",
+        "Meaning": "June",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "juillet",
+        "Meaning": "July",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "août",
+        "Meaning": "August",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "septembre",
+        "Meaning": "September",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "octobre",
+        "Meaning": "October",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "novembre",
+        "Meaning": "November",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "décembre",
+        "Meaning": "December",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "dimanche",
+        "Meaning": "Sunday",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "lundi",
+        "Meaning": "Monday",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mardi",
+        "Meaning": "Tuesday",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mercredi",
+        "Meaning": "Wednesday",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "jeudi",
+        "Meaning": "Thursday",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "vendredi",
+        "Meaning": "Friday",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "samedi",
+        "Meaning": "Saturday",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "contrast",
      "title": "Which word fits",
      "notes": [
@@ -7901,6 +8702,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::de"
        ],
        "suspended": true
@@ -9558,6 +10369,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>German · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "Januar",
+        "Meaning": "January",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Februar",
+        "Meaning": "February",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "März",
+        "Meaning": "March",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "April",
+        "Meaning": "April",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Mai",
+        "Meaning": "May",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Juni",
+        "Meaning": "June",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Juli",
+        "Meaning": "July",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "August",
+        "Meaning": "August",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "September",
+        "Meaning": "September",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Oktober",
+        "Meaning": "October",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "November",
+        "Meaning": "November",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Dezember",
+        "Meaning": "December",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Sonntag",
+        "Meaning": "Sunday",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Montag",
+        "Meaning": "Monday",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Dienstag",
+        "Meaning": "Tuesday",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Mittwoch",
+        "Meaning": "Wednesday",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Donnerstag",
+        "Meaning": "Thursday",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Freitag",
+        "Meaning": "Friday",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Samstag",
+        "Meaning": "Saturday",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "cases",
      "title": "Which case",
      "notes": [
@@ -10414,6 +11481,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::el"
        ],
        "suspended": true
@@ -12071,6 +13148,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Greek · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "Ιανουάριος",
+        "Meaning": "January",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Φεβρουάριος",
+        "Meaning": "February",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Μάρτιος",
+        "Meaning": "March",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Απρίλιος",
+        "Meaning": "April",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Μάιος",
+        "Meaning": "May",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Ιούνιος",
+        "Meaning": "June",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Ιούλιος",
+        "Meaning": "July",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Αύγουστος",
+        "Meaning": "August",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Σεπτέμβριος",
+        "Meaning": "September",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Οκτώβριος",
+        "Meaning": "October",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Νοέμβριος",
+        "Meaning": "November",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Δεκέμβριος",
+        "Meaning": "December",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Κυριακή",
+        "Meaning": "Sunday",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Δευτέρα",
+        "Meaning": "Monday",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Τρίτη",
+        "Meaning": "Tuesday",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Τετάρτη",
+        "Meaning": "Wednesday",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Πέμπτη",
+        "Meaning": "Thursday",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Παρασκευή",
+        "Meaning": "Friday",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Σάββατο",
+        "Meaning": "Saturday",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "cases",
      "title": "Which case",
      "notes": [
@@ -12618,6 +13951,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::ja"
        ],
        "suspended": true
@@ -13592,6 +14935,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::ja"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "一月",
+        "Meaning": "January",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "二月",
+        "Meaning": "February",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "三月",
+        "Meaning": "March",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "四月",
+        "Meaning": "April",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "五月",
+        "Meaning": "May",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "六月",
+        "Meaning": "June",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "七月",
+        "Meaning": "July",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "八月",
+        "Meaning": "August",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "九月",
+        "Meaning": "September",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "十月",
+        "Meaning": "October",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "十一月",
+        "Meaning": "November",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "十二月",
+        "Meaning": "December",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "日曜日",
+        "Meaning": "Sunday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "月曜日",
+        "Meaning": "Monday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "火曜日",
+        "Meaning": "Tuesday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "水曜日",
+        "Meaning": "Wednesday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "木曜日",
+        "Meaning": "Thursday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "金曜日",
+        "Meaning": "Friday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "土曜日",
+        "Meaning": "Saturday",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "classifiers",
      "title": "Counters",
      "notes": [
@@ -14282,6 +15881,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::nb"
        ],
        "suspended": true
@@ -15939,6 +17548,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Norwegian · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "januar",
+        "Meaning": "January",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "februar",
+        "Meaning": "February",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mars",
+        "Meaning": "March",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "april",
+        "Meaning": "April",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mai",
+        "Meaning": "May",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "juni",
+        "Meaning": "June",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "juli",
+        "Meaning": "July",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "august",
+        "Meaning": "August",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "september",
+        "Meaning": "September",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "oktober",
+        "Meaning": "October",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "november",
+        "Meaning": "November",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "desember",
+        "Meaning": "December",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "søndag",
+        "Meaning": "Sunday",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "mandag",
+        "Meaning": "Monday",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "tirsdag",
+        "Meaning": "Tuesday",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "onsdag",
+        "Meaning": "Wednesday",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "torsdag",
+        "Meaning": "Thursday",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "fredag",
+        "Meaning": "Friday",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "lørdag",
+        "Meaning": "Saturday",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "tenses",
      "title": "Tenses",
      "notes": [
@@ -16573,6 +18438,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::pl"
        ],
        "suspended": true
@@ -18662,6 +20537,262 @@
      ]
     },
     {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "styczeń",
+        "Meaning": "January",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "luty",
+        "Meaning": "February",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "marzec",
+        "Meaning": "March",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "kwiecień",
+        "Meaning": "April",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "maj",
+        "Meaning": "May",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "czerwiec",
+        "Meaning": "June",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "lipiec",
+        "Meaning": "July",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "sierpień",
+        "Meaning": "August",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "wrzesień",
+        "Meaning": "September",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "październik",
+        "Meaning": "October",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "listopad",
+        "Meaning": "November",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "grudzień",
+        "Meaning": "December",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "niedziela",
+        "Meaning": "Sunday",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "poniedziałek",
+        "Meaning": "Monday",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "wtorek",
+        "Meaning": "Tuesday",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "środa",
+        "Meaning": "Wednesday",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "czwartek",
+        "Meaning": "Thursday",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "piątek",
+        "Meaning": "Friday",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "sobota",
+        "Meaning": "Saturday",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
      "id": "cases",
      "title": "Which case",
      "notes": [
@@ -19845,6 +21976,16 @@
        "tags": [
         "skill",
         "skill::drill::numbers-big",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Numbers: Hearing numbers</b></div><div>Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::numbers-ear",
         "skill::lang::ru"
        ],
        "suspended": true
@@ -22009,6 +24150,262 @@
         "Meaning": "ninety",
         "Language": "russian",
         "PartOfSpeech": "numeral",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "order",
+     "title": "Saying in order",
+     "notes": [
+      {
+       "front": "<div><b>Russian · Saying in order: Months</b></div><div>Say the 12 months in order aloud, starting with January.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-months",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Saying in order: Weekdays</b></div><div>Say the 7 days of the week in order aloud, from the day your calendar starts on.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::order-weekdays",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": [
+      {
+       "fields": {
+        "Entry": "январь",
+        "Meaning": "January",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "февраль",
+        "Meaning": "February",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "март",
+        "Meaning": "March",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "апрель",
+        "Meaning": "April",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "май",
+        "Meaning": "May",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "июнь",
+        "Meaning": "June",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "июль",
+        "Meaning": "July",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "август",
+        "Meaning": "August",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "сентябрь",
+        "Meaning": "September",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "октябрь",
+        "Meaning": "October",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "ноябрь",
+        "Meaning": "November",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "декабрь",
+        "Meaning": "December",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "воскресенье",
+        "Meaning": "Sunday",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "понедельник",
+        "Meaning": "Monday",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "вторник",
+        "Meaning": "Tuesday",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "среда",
+        "Meaning": "Wednesday",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "четверг",
+        "Meaning": "Thursday",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "пятница",
+        "Meaning": "Friday",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "суббота",
+        "Meaning": "Saturday",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
         "GenerateReverse": "y"
        },
        "tags": [

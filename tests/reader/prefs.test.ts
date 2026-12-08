@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { DEFAULT_PREFS, hasSlow, nextPodcastRate, parsePrefs, rateLabel, speedFor, type PodcastRate } from '../../src/reader/prefs';
 
 test('saved settings come back', () => {
-  expect(parsePrefs(JSON.stringify({ rate: 0.65, highlight: true, markNames: false, paragraphs: false, thaiFont: 'loopless', textSize: 'larger', followWords: false, shareCounts: true, hiddenMarks: ['stretch', 'marked'], checkEnglish: true, guessFirst: false, quizKnown: true, listenFirst: true, listenTwice: true, listenAgain: 3, situationsAzure: true, formQuiz: false, slowLanguages: ['th', 'pl'], explainInLanguage: true, thaiToneMarks: true, topicImages: true, offlineDownloads: 'any', episodeOrder: 'oldest', listeningActivity: false, videos: true, podcasts: true, photosClaude: true, podcastRate: 1.25 }))).toEqual({ rate: 0.65, highlight: true, markNames: false, paragraphs: false, thaiFont: 'loopless', textSize: 'larger', followWords: false, shareCounts: true, hiddenMarks: ['stretch', 'marked'], checkEnglish: true, guessFirst: false, quizKnown: true, listenFirst: true, listenTwice: true, listenAgain: 3, situationsAzure: true, formQuiz: false, slowLanguages: ['th', 'pl'], explainInLanguage: true, thaiToneMarks: true, topicImages: true, offlineDownloads: 'any', episodeOrder: 'oldest', listeningActivity: false, videos: true, podcasts: true, photosClaude: true, podcastRate: 1.25 });
+  expect(parsePrefs(JSON.stringify({ rate: 0.65, highlight: true, markNames: false, paragraphs: false, thaiFont: 'loopless', textSize: 'larger', followWords: false, shareCounts: true, hiddenMarks: ['stretch', 'marked'], checkEnglish: true, guessFirst: false, quizKnown: true, listenFirst: true, listenTwice: true, listenAgain: 3, situationsAzure: true, formQuiz: false, slowLanguages: ['th', 'pl'], explainInLanguage: true, thaiToneMarks: true, topicImages: true, offlineDownloads: 'any', episodeOrder: 'oldest', listeningActivity: false, videos: true, podcasts: true, photosClaude: true, listenPage: 'podcasts', podcastRate: 1.25 }))).toEqual({ rate: 0.65, highlight: true, markNames: false, paragraphs: false, thaiFont: 'loopless', textSize: 'larger', followWords: false, shareCounts: true, hiddenMarks: ['stretch', 'marked'], checkEnglish: true, guessFirst: false, quizKnown: true, listenFirst: true, listenTwice: true, listenAgain: 3, situationsAzure: true, formQuiz: false, slowLanguages: ['th', 'pl'], explainInLanguage: true, thaiToneMarks: true, topicImages: true, offlineDownloads: 'any', episodeOrder: 'oldest', listeningActivity: false, videos: true, podcasts: true, photosClaude: true, listenPage: 'podcasts', podcastRate: 1.25 });
 });
 
 test('nothing saved, or something unreadable, gives the defaults', () => {
@@ -136,4 +136,10 @@ test("keeps a podcast speed it offers, and steps through them round again", () =
   expect(parsePrefs(JSON.stringify({ podcastRate: 3 })).podcastRate).toBe(1);
   expect([1, 1.25, 1.5, 0.75].map((r) => nextPodcastRate(r as PodcastRate))).toEqual([1.25, 1.5, 0.75, 1]);
   expect(rateLabel(1.25)).toBe('1.25×');
+});
+
+test('listenPage is Lessons unless another page was picked, and ignores anything else', () => {
+  expect(parsePrefs(null).listenPage).toBe('lessons');
+  expect(parsePrefs(JSON.stringify({ listenPage: 'videos' })).listenPage).toBe('videos');
+  expect(parsePrefs(JSON.stringify({ listenPage: 'watch' })).listenPage).toBe('lessons');
 });

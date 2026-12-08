@@ -8,7 +8,7 @@ import { useAudioQueue } from '../useAudioQueue';
 import { useEpisodePlaces } from './useEpisodePlaces';
 
 /**
- * Watch & listen's Continue listening ("Playing an episode"): the podcast episodes started and not
+ * The Podcasts page's Continue listening ("Playing an episode"): the podcast episodes started and not
  * finished, the one played last first (episodePlaces.ts). A tap plays it from where it stopped in Up
  * Next and opens Now Playing. Nothing shows until an episode has been started.
  */

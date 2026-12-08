@@ -42,7 +42,7 @@ const POPOVER_WIDTH = 290;
 // Space between the tap and the popover's edge, enough to clear the tapped word.
 const POPOVER_GAP = 28;
 
-export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, onClose }: {
+export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, onClose }: {
   tapped: Tapped | null;
   /**
    * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
@@ -76,6 +76,8 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   onQuizAnswer?: (right: boolean, picked: number | null) => void;
   /** Opens the note editor on this word; null when the word is in the deck or isn't in the language being read. */
   onAddToDeck: (() => void) | null;
+  /** The name of the text's language when Read & Listen names no deck for it: the popover says why there's no Add to deck. Left out where Add isn't offered on purpose. */
+  noDeckFor?: string;
   /** How many more words can be added to the deck today. */
   onClose: () => void;
 }) {
@@ -201,6 +203,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
                 {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(word) || (wordStatus(word) === COMMON_WORD_STATUS && wordFrequency(word)) ? null : (
                   <Text style={{ ...type.footnote, color: c.textSecondary }}>{wordStatus(word)}</Text>
                 )}
+                {noDeckFor && !inDeck(word) && !character && tapped.word.status !== 'name' ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`No deck is set for ${noDeckFor}. Choose one in Read & Listen settings to add words.`}</Text> : null}
               </>
             )}
           </View>

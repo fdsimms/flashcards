@@ -61,7 +61,7 @@ describe('adding skill cards', () => {
     const { store } = await franki();
     await addSkillCards(store, { ...add, groups: ['time'] });
     const again = await addSkillCards(store, { ...add, groups: ['time', 'numbers'] });
-    expect(again).toMatchObject({ deck: 'Thai::Skills', added: 4, words: 0, skipped: 4 });
+    expect(again).toMatchObject({ deck: 'Thai::Skills', added: 5, words: 0, skipped: 4 });
   });
 
   it('rewrites a consonant card from before the restyle in place, without adding it twice', async () => {
@@ -176,9 +176,9 @@ describe('the words a skill needs', () => {
 describe('what adding would still write', () => {
   it('counts only the cards the deck lacks', async () => {
     const { store } = await franki();
-    expect(missingDrafts(store.notes.values(), 'th', 'Thai', ['time', 'numbers'])).toHaveLength(8);
+    expect(missingDrafts(store.notes.values(), 'th', 'Thai', ['time', 'numbers'])).toHaveLength(9);
     await addSkillCards(store, { ...add, groups: ['time'] });
-    expect(missingDrafts(store.notes.values(), 'th', 'Thai', ['time', 'numbers'])).toHaveLength(4);
+    expect(missingDrafts(store.notes.values(), 'th', 'Thai', ['time', 'numbers'])).toHaveLength(5);
   });
 });
 

@@ -2,12 +2,11 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { useApp } from '../ui/AppContext';
 import { Reader, type ReaderSource } from '../ui/reader/Reader';
-import { useAddMinedWord } from '../ui/useAddMinedWord';
+import { useMiningFor } from '../ui/useMiningFor';
 import { useReaderPlayerHost } from '../ui/useReaderPlayer';
 import { useWordAudio } from '../ui/useWordAudio';
 import { leaveScreen } from '../ui/leaveScreen';
 import { READ_PATH } from '../ui/tabPaths';
-import { deckOf } from '../reader/languages';
 
 /**
  * The reader. Its `source` parameter is a shelf text, a topic to write a text for, or a past text,
@@ -17,7 +16,7 @@ import { deckOf } from '../reader/languages';
 export default function ReaderRoute() {
   const router = useRouter();
   const { reader, repo } = useApp();
-  const addWord = useAddMinedWord();
+  const miningFor = useMiningFor();
   const playWord = useWordAudio(repo);
   const playerHost = useReaderPlayerHost();
   const readerApi = reader.api;
@@ -26,9 +25,6 @@ export default function ReaderRoute() {
     try { return JSON.parse(raw) as ReaderSource; } catch { return null; }
   }, [raw]);
   if (!readerApi || !source) return <Redirect href={readerApi ? '/read' : '/read-settings'} />;
-  // `decks` is missing from a server older than the deck setting.
-  const language = reader.settings?.language;
-  const deck = language && reader.settings?.decks ? deckOf(reader.settings, language) ?? null : null;
   return (
     <Reader
       api={readerApi}
@@ -40,11 +36,7 @@ export default function ReaderRoute() {
       onNext={(next) => router.setParams({ source: JSON.stringify(next) })}
       onDone={() => leaveScreen(router, READ_PATH)}
       onOpenGrammar={(id) => router.push({ pathname: '/read-grammar-point', params: { id } })}
-      mining={language && deck ? {
-        language,
-        deck,
-        onAdd: (entry, meaning, pronunciation, heard) => addWord({ word: entry, meaning, deck, language, pronunciation, heard }),
-      } : undefined}
+      miningFor={miningFor}
     />
   );
 }

@@ -41,6 +41,8 @@ export const USER_FRAME_ID = /^u-[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MAX_ID = 40;
 export const MAX_ENGLISH = 100;
 export const MAX_PATTERN = 120;
+/** The longest `lesson` a pattern can carry, in characters. */
+export const MAX_LESSON = 600;
 
 /** What the owner types where the word goes, in the English and in a pattern. */
 export const SLOT_MARK = '___';
@@ -91,6 +93,7 @@ export function patternProblems(language: string, p: unknown): string[] {
   if (p.inflect !== undefined && !(ENGLISH_FORMS as readonly unknown[]).includes(p.inflect)) out.push(inflectProblem);
   const forms = patternForms(language as Language);
   if (p.form !== undefined && !(forms as readonly unknown[]).includes(p.form)) out.push(forms.length ? `form is one of: ${forms.join(', ')}.` : `form is only for a language whose verb notes have forms: ${Object.keys(FORM_LABELS).join(', ')}.`);
+  if (p.lesson !== undefined && (typeof p.lesson !== 'string' || !p.lesson.trim() || p.lesson.length > MAX_LESSON || p.lesson.includes(EM_DASH))) out.push(`The lesson is plain sentences, up to ${MAX_LESSON} characters, with no em dash.`);
   if (p.point !== undefined && GRAMMAR_POINTS.find((g) => g.id === p.point)?.language !== language) out.push(`point is one of this language's grammar points: ${GRAMMAR_POINTS.filter((g) => g.language === language).map((g) => g.id).join(', ') || 'it has none'}.`);
   if (p.later !== undefined && (typeof p.later !== 'boolean' || p.point === undefined)) out.push('later is yes or no, and only with a point.');
   return out;
@@ -138,6 +141,7 @@ function cleanPattern(p: Record<string, unknown>): FramePattern {
     ...(typeof p.verb === 'boolean' ? { verb: p.verb } : {}),
     ...(typeof p.inflect === 'string' ? { inflect: p.inflect as EnglishForm } : p.participle === true ? { inflect: 'participle' as const } : {}),
     ...(typeof p.form === 'string' ? { form: p.form } : {}),
+    ...(typeof p.lesson === 'string' && p.lesson.trim() ? { lesson: p.lesson.trim() } : {}),
     ...(typeof p.point === 'string' ? { point: p.point } : {}),
     ...(p.later === true ? { later: true } : {}),
   };

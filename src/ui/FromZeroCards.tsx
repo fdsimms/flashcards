@@ -7,6 +7,7 @@ import { failureText } from '../core/failure';
 import { headword } from '../core/forms';
 import { deckWords, FROM_ZERO_NEW_PER_DAY, pathSteps, textsReady, type DeckWord, type FromZero, type PathStep } from '../core/fromZero';
 import { LANGUAGES } from '../reader/languages';
+import { listenOnLessons } from '../reader/storage';
 import { useApp } from './AppContext';
 import { endFromZero, hidePath, makePathLesson, openFirstWords } from './fromZeroActions';
 import { useFromZero } from './fromZeroStorage';
@@ -64,6 +65,7 @@ function FromZeroCard({ path }: { path: FromZero }) {
     setMaking(true);
     try {
       await makePathLesson(api, path, words);
+      listenOnLessons();
       router.push(LESSONS_PATH);
     } catch (e) {
       Alert.alert("Couldn't make the lesson", failureText(e, { next: 'Try again in a moment.' }));
