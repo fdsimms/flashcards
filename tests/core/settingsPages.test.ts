@@ -35,6 +35,7 @@ describe('settings pages', () => {
     expect(searchSettings('autoplay')[0].route).toBe('/read-listening');
     expect(searchSettings('forget').map((e) => e.id)).toContain('justTalkMemory');
     expect(searchSettings('passphrase')[0].route).toBe('/read-settings');
+    expect(searchSettings('remove after playing').map((e) => e.id)).toEqual(['episodeDownloads']);
   });
 
   it('needs every word, ignores case, and finds nothing for a blank query', () => {

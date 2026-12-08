@@ -2310,6 +2310,39 @@ preparing within a monthly limit come after it.
 - **Never a rating, and never logged as read**: an episode played through is only marked played on the
   phone. Today's plan's Listen item counts lessons, not episodes.
 
+## Downloading episodes
+
+Decided 8 December 2026, the second of the four steps in "Playing an episode", from the same mock
+(a followed show's Download new episodes, and a Downloads screen), with downloading in the
+background as well as with Franki open (the owner's choice, over open-only, for a new build).
+
+- **Any episode downloads by a touch and hold** (Download, Stop Downloading while it comes, Remove
+  Download, which asks first), from its show's list, a prepared cover, Continue listening and
+  Downloads. On cellular with Only on Wi-Fi on it asks first, with the size at about 1 MB a minute, as
+  a lesson does. It comes from the show's own site, as playing does: no server and no cost.
+- **Download new episodes**, a switch on a followed show's list (`ShowAutoDownload`), keeps its newest
+  three not yet played (`KEEP_NEWEST`, `planShow` in `src/reader/episodeDownloads.ts`). An automatic
+  download that drops out of the three is deleted, unless it's started and not finished; one made by a
+  tap is never deleted by a show. Unfollowing a show turns it off; turning it off keeps what's there.
+  The switch is this phone's own (downloads are), never the server's.
+- **Downloads** (Listen's Podcasts page, and Settings, Reading and listening, Podcasts) shows the space
+  used of Most space to use (500 MB to 5 GB, 1 GB at first), Only on Wi-Fi (on at first; for the
+  automatic ones), Remove after playing (on at first: a day after an episode is finished), and the
+  episodes kept. Once full, new episodes wait; a tap still downloads one.
+- **Playing goes to the file when there is one**: Up Next (`playEpisode`'s `source`) and Watch
+  (`useWatchEpisode`, read once as Watch opens). The queue keeps the show's address, never the file's,
+  so a removed download just streams again.
+- **The pass** (`runEpisodeDownloads`, `src/ui/reader/episodeDownloadRun.ts`) runs with Franki open at
+  launch, on coming back, on joining Wi-Fi and when a show or a setting changes (`EpisodeAutoDownloads`),
+  and with Franki closed as an iOS background task (`episodeBackgroundTask.ts`, expo-background-task),
+  which iOS runs when it chooses, usually overnight on power and a network. The task is registered only
+  while a show downloads its new ones and Read & Listen and Podcasts are on.
+- **The background task reads everything with the phone locked**: the index and settings are files in
+  the documents folder (`episode-downloads.json`, `episode-download-settings.json`, never the
+  Keychain), the server's address is in `episode-background.json`, and the passphrase is re-saved
+  readable after the first unlock since starting up (`allowPassphraseInBackground`) while a show
+  downloads its new episodes. Without that the Keychain refuses it until the phone is unlocked.
+
 ## The speaker's voice
 
 Decided 28 November 2026, the owner choosing from a mock (a new field, over keeping the clip in

@@ -12,6 +12,8 @@ import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';
 import { ContinueListening } from './ContinueListening';
+import { EpisodeDownloadsLink } from './EpisodeDownloadsLink';
+import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { watchedEpisode } from '../../reader/episodePlaces';
 import { useQueueMenu } from '../useQueueMenu';
 
@@ -64,10 +66,11 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
   const router = useRouter();
   const { followed, counts, canAdd, problem, shelfLanguage } = media;
   const queueMenu = useQueueMenu();
+  const downloadActions = useEpisodeDownloadActions();
   // A prepared episode can be queued as any episode is: Play Now, Play Next or Play Later ("Playing an episode").
   const episodeMenu = (t: ShelfText) => {
     const item = watchedEpisode({ title: t.title, language: shelfLanguage, podcast: t.podcast ? { ...t.podcast, audio: t.podcast.audio ?? '' } : undefined });
-    return item ? () => queueMenu(item) : undefined;
+    return item ? () => queueMenu(item, downloadActions.extras(item)) : undefined;
   };
   const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
   const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
@@ -84,6 +87,7 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
     return (
       <View style={{ gap: space.l }}>
         {videos ? null : <ContinueListening />}
+      {videos ? null : <EpisodeDownloadsLink />}
         {problem ? (
           <View style={{ paddingHorizontal: space.l }}>
             <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
@@ -96,6 +100,7 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
   return (
     <View style={{ gap: space.l }}>
       {videos ? null : <ContinueListening />}
+      {videos ? null : <EpisodeDownloadsLink />}
       {shows ? (
         <CoverRow title="Shows you follow" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a podcast', onPress: () => add('podcast') } : null}>
           {followed.map((s) => <ShowCover key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} />)}

@@ -22,6 +22,7 @@ import { useReaderPlayerHost, type Carried, type Position } from './useReaderPla
 import { useKeepPlaying } from './reader/useKeepPlaying';
 import { recordPlanItem } from '../tools/planStorage';
 import { episodePlacesNow, finishEpisode, keepEpisodePlace, loadEpisodePlaces } from './reader/useEpisodePlaces';
+import { episodeDownloads } from './reader/episodeDownloadStore';
 
 /**
  * Up Next (src/reader/audioQueue.ts has the rules): Read & Listen texts, audio lessons and podcast
@@ -150,15 +151,15 @@ function useAudioQueueHost(): AudioQueueHost {
     const server = apiRef.current;
     setProblem(null);
     if (item.kind === 'episode') {
-      // From the show's site, so it needs no server. It starts where it stopped, however it was played before (episodePlaces.ts).
+      // From the show's site, or its download when it's kept, so it needs no server. It starts where it stopped, however it was played before (episodePlaces.ts).
       playingText.current = null;
       began.current = { key: keyOf(item), at: Date.now(), logged: false };
-      await loadEpisodePlaces();
+      await Promise.all([loadEpisodePlaces(), episodeDownloads.load()]);
       if (starting.current !== mine) return;
       // The kept place is the newest (Watch keeps it too, and the queue's copy can be older), so it comes first.
       const place = placeOf(episodePlacesNow(), item.feed, item.guid);
       const at = from ?? (place ? startAt(place) : item.resume ?? 0);
-      await host.playEpisode(item, item.seconds && atEnd(at, item.seconds) ? 0 : at, podcastRateRef.current);
+      await host.playEpisode(item, item.seconds && atEnd(at, item.seconds) ? 0 : at, podcastRateRef.current, episodeDownloads.localUri(item.feed, item.guid));
       return;
     }
     if (!server) {
@@ -349,7 +350,7 @@ function useAudioQueueHost(): AudioQueueHost {
   serverRef.current = serverApi;
   const keep = useCallback((item: QueueItem) => {
     const server = serverRef.current;
-    // An episode streams from the show's site; it isn't downloaded.
+    // An episode is downloaded only when asked (its menu, or its show's Download new episodes): they're large.
     if (item.kind === 'episode') return;
     if (!server || !mayDownload(prefs().offlineDownloads, connection.get().path)) return;
     const kept = downloads.get();
