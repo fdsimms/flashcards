@@ -59,6 +59,8 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
     case 'number': return isObject(v.question) && (isNumber(v.question.n) || typeof v.question.written === 'string');
     case 'date': return isObject(v.date) && isNumber(v.date.year) && isNumber(v.date.month) && isNumber(v.date.day) && isObject(v.parts);
     case 'money': return isNumber(v.amount);
+    case 'heard': return isNumber(v.n);
+    case 'order': return v.list === 'months' || v.list === 'weekdays';
     case 'count': return isObject(v.question) && isNumber(v.question.noun) && isNumber(v.question.n);
     // A sentence of a set this version still has: one edited out since is dropped.
     // A sentence of the learner's own carries its set, kept whole in the round.

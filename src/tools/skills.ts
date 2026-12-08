@@ -21,7 +21,7 @@ import { randomDate, weekdayOf, type CalendarDate, type DateParts, type DateScop
 import { CURRENCIES, randomAmount, type MoneyMax } from './money';
 import { CLASS_COLORS, CLASS_NAMES, CONSONANTS, VOWELS, vowelSteps, vowelSyllable } from './thai/letters';
 import { drawUnseen } from './drillSeen';
-import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
+import { MONTH_WORDS, stepNeeds, stillNeeded, WEEKDAY_WORDS, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
@@ -42,7 +42,7 @@ import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastOf
  * outline (src/ui/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
  */
 
-export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs' | 'declension' | 'nouns' | 'articles';
+export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs' | 'declension' | 'nouns' | 'articles' | 'order';
 
 export interface DrillStep {
   /** Stable across versions: it's written into the card (`SkillId`) and read back to find the drill. */
@@ -62,7 +62,10 @@ export interface DrillStep {
 }
 
 interface TimeStep extends DrillStep { group: 'time'; minutes: 'hours' | 'quarters' | MinuteStep }
-interface NumberStep extends DrillStep { group: 'numbers'; min: number; max: number }
+/** `ear` is the step that plays the number: it is heard and typed as digits, not shown and said (`drawQuestion` makes a `heard` question). */
+interface NumberStep extends DrillStep { group: 'numbers'; min: number; max: number; ear?: true }
+/** A list said in order from memory: its months or its weekdays. */
+interface OrderStep extends DrillStep { group: 'order'; list: OrderList }
 interface DateStep extends DrillStep { group: 'dates'; parts: DateParts }
 interface MoneyStep extends DrillStep { group: 'money'; max: MoneyMax }
 /** `ending` is which numbers the step draws: one noun form each, or any number to 100 (the last digits then decide the form). */
@@ -93,6 +96,21 @@ export const NUMBER_STEPS: NumberStep[] = [
   { id: 'numbers-99', group: 'numbers', title: '11 to 99', min: 11, max: 99, after: 'numbers-10', selfCheck: 'Say three numbers between 11 and 99 aloud, such as 17, 40 and 85.' },
   { id: 'numbers-999', group: 'numbers', title: 'Hundreds', min: 100, max: 999, after: 'numbers-99', selfCheck: 'Say three numbers between 100 and 999 aloud, such as 105, 360 and 999.' },
   { id: 'numbers-big', group: 'numbers', title: 'Thousands and up', min: 1000, max: 999_999, after: 'numbers-999', selfCheck: 'Say three numbers in the thousands aloud, such as 2,400, 15,031 and 680,000.' },
+  { id: 'numbers-ear', ear: true, group: 'numbers', title: 'Hearing numbers', min: 1, max: 99, after: 'numbers-99', selfCheck: 'Have someone say three numbers up to 99, or play them in Practice, Numbers, Listen, and write each one down.' },
+];
+
+export type OrderList = 'months' | 'weekdays';
+
+/** The names of an order card's list in `language`, in the order they are said: January first, Monday first (the word table starts its weekdays on Sunday). */
+export function orderWords(list: OrderList, language: Language): readonly string[] {
+  if (list === 'months') return MONTH_WORDS[language] ?? [];
+  const days = WEEKDAY_WORDS[language] ?? [];
+  return [...days.slice(1), ...days.slice(0, 1)];
+}
+
+export const ORDER_STEPS: OrderStep[] = [
+  { id: 'order-months', group: 'order', title: 'Months', list: 'months', selfCheck: 'Say the 12 months in order aloud, starting with January.' },
+  { id: 'order-weekdays', group: 'order', title: 'Weekdays', list: 'weekdays', selfCheck: 'Say the 7 days of the week in order aloud, starting with Monday.' },
 ];
 
 export const DATE_STEPS: DateStep[] = [
@@ -237,7 +255,7 @@ const grammarSteps = (): GrammarStep[] => (Object.keys(FRAME_PATTERNS) as Langua
 })));
 export const GRAMMAR_STEPS: GrammarStep[] = grammarSteps();
 
-const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...CONTRAST_STEPS, ...ASPECT_OWN_STEPS, ...TENSE_STEPS, ...CASE_STEPS, ...ARTICLE_STEPS];
+const OTHER_STEPS: DrillStep[] = [...TIME_STEPS, ...NUMBER_STEPS, ...DATE_STEPS, ...MONEY_STEPS, ...COUNT_STEPS, ...ORDER_STEPS, ...CONTRAST_STEPS, ...ASPECT_OWN_STEPS, ...TENSE_STEPS, ...CASE_STEPS, ...ARTICLE_STEPS];
 export const DRILL_STEPS: DrillStep[] = [...OTHER_STEPS, ...FRAMES_STEPS, ...GRAMMAR_STEPS];
 
 /** Whether a frames step's frame is a grammar point's in its language: the point's card asks it, so it gets no card of its own. */
@@ -257,7 +275,7 @@ onFramesChanged(() => {
 /** Whether `step` is asked in `language`: every step is, but one of a language's own (a Which word fits set, a tense) only in its own. */
 export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'articles' && !isFormStep(step)) || (step as ContrastStep | FramesStep | GrammarStep | TenseStep | CaseStep | ArticleStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives', order: 'Saying in order' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -265,11 +283,18 @@ export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find
 /** The languages whose noun changes form with the number: the others' counting is a classifier or a plural to know, not a ladder. */
 const COUNT_LADDER_LANGUAGES: readonly Language[] = ['pl', 'ru'];
 
+/**
+ * The languages whose months and weekdays have a card: the ones the list is read in as it is written. Thai and Japanese
+ * would need each name's reading shown with it, which the word tables don't hold.
+ */
+const ORDER_LANGUAGES: readonly Language[] = ['es', 'fr', 'de', 'el', 'nb', 'pl', 'ru'];
+
 export function hasDrills(group: DrillGroup, language: Language): boolean {
   if (group === 'time') return !!TIME_SAYERS[language];
   if (group === 'numbers') return !!NUMBER_SAYERS[language];
   if (group === 'dates') return !!DATE_SAYERS[language];
   if (group === 'counting') return COUNT_LADDER_LANGUAGES.includes(language) && !!COUNTING[language];
+  if (group === 'order') return ORDER_LANGUAGES.includes(language) && !!MONTH_WORDS[language];
   if (group === 'contrast') return !!CONTRAST_SETS[language]?.length;
   if (group === 'frames') return framesIn(language).length > 0;
   if (group === 'grammar') return GRAMMAR_STEPS.some((s) => s.language === language);
@@ -293,6 +318,8 @@ export function hasDrills(group: DrillGroup, language: Language): boolean {
 export const DRILL_QUESTIONS = 3;
 export function drillQuestions(step: DrillStep): number {
   if (step.group === 'grammar') return GRAMMAR_QUESTIONS;
+  // The whole list is one thing to know, so the card is answered like any flashcard.
+  if (step.group === 'order') return 1;
   if (isFormStep(step) || step.group === 'articles') return TENSE_QUESTIONS;
   if (step.group === 'verbs' || step.group === 'nouns') return VERB_QUESTIONS;
   if (step.group === 'frames') return frameSaying((step as FramesStep).language, (step as FramesStep).frame)?.form ? DRILL_QUESTIONS : 1;
@@ -302,6 +329,9 @@ export function drillQuestions(step: DrillStep): number {
 export type DrillQuestion =
   | { kind: 'time'; time: ClockTime }
   | { kind: 'number'; question: NumberQuestion }
+  /** A number played, not shown: typed as digits, then the answer shows. */
+  | { kind: 'heard'; n: number }
+  | { kind: 'order'; list: OrderList }
   | { kind: 'date'; date: CalendarDate; parts: DateParts }
   | { kind: 'money'; amount: number }
   | { kind: 'count'; question: CountQuestion }
@@ -324,6 +354,8 @@ export function questionKey(q: DrillQuestion): string {
   switch (q.kind) {
     case 'time': return clockText(q.time);
     case 'number': return String(q.question.kind === 'phone' ? q.question.written : q.question.n);
+    case 'heard': return `heard:${q.n}`;
+    case 'order': return q.list;
     case 'date': return `${q.date.year}-${q.date.month}-${q.date.day}`;
     case 'money': return String(q.amount);
     case 'count': return `${q.question.noun}:${q.question.n}`;
@@ -388,6 +420,7 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
     const currency = CURRENCIES[(language && CURRENCY_OF[language]) || 'EUR'];
     return { kind: 'money', amount: randomAmount(currency, s.max, previous?.kind === 'money' ? previous.amount : undefined, random) };
   }
+  if (step.group === 'order') return { kind: 'order', list: (step as OrderStep).list };
   if (step.group === 'counting') {
     const s = step as CountStep;
     return { kind: 'count', question: drawCount(s, previous?.kind === 'count' ? previous.question : undefined, random, language) };
@@ -404,6 +437,10 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
     return { kind: 'time', time: randomTime(s.minutes, last, random) };
   }
   const s = step as NumberStep;
+  if (s.ear) {
+    const lastHeard = previous?.kind === 'heard' ? previous.n : undefined;
+    return { kind: 'heard', n: s.min + pickOther(s.max - s.min + 1, lastHeard !== undefined && lastHeard >= s.min && lastHeard <= s.max ? lastHeard - s.min : undefined, random) };
+  }
   const last = previous?.kind === 'number' && previous.question.kind === 'number' ? previous.question.n : undefined;
   const span = s.max - s.min + 1;
   // Thousands and up: a few digits more often than not, so 4,500 comes up as often as 845,302.
@@ -472,6 +509,8 @@ export function questionText(q: DrillQuestion, language?: Language): string {
   switch (q.kind) {
     case 'time': return clockText(q.time);
     case 'number': return q.question.kind === 'phone' ? q.question.written : q.question.n.toLocaleString('en-US');
+    case 'heard': return String(q.n);
+    case 'order': return q.list === 'months' ? 'The months' : 'The weekdays';
     case 'date': {
       const day = `${MONTHS[q.date.month - 1]} ${q.date.day}`;
       const withDay = q.parts.weekday ? `${WEEKDAYS[weekdayOf(q.date)]}, ${day}` : day;
@@ -525,6 +564,14 @@ export function drillAnswer(q: DrillQuestion, language: Language, particle?: Par
     return view && { everyday: { text: view.text, ...(view.roman ? { roman: `${view.roman.before}${view.roman.slot}${view.roman.after}`.replace(/\s+/g, ' ').trim() } : {}) }, also: [] };
   }
   if (q.kind === 'tense') return { everyday: { text: q.answers[0] }, also: q.answers.slice(1).map((text) => ({ text })) };
+  if (q.kind === 'order') {
+    const list = orderWords(q.list, language);
+    return list.length ? { everyday: { text: list.join(', ') }, also: [] } : undefined;
+  }
+  if (q.kind === 'heard') {
+    const s: NumberSaying | undefined = NUMBER_SAYERS[language]?.({ kind: 'number', n: q.n });
+    return s && { everyday: s.everyday, also: s.also };
+  }
   if (q.kind === 'count') {
     const counting = COUNTING[language];
     if (!counting) return undefined;
@@ -566,7 +613,7 @@ export function knownAlreadyRating(rating: 1 | 2 | 3, easy: boolean): 1 | 2 | 3 
  * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
  * (the owner's choice, 28 November 2026, #684).
  */
-export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000, declension: 15000, nouns: 15000, articles: 15000 };
+export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000, declension: 15000, nouns: 15000, articles: 15000, order: 20000 };
 export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
@@ -602,6 +649,8 @@ function questionDigits(q: DrillQuestion): string[] {
       return minor ? [`${major}${String(minor).padStart(2, '0')}`] : [String(major), `${major}00`];
     }
     case 'date': return [];
+    case 'heard': return [String(q.n)];
+    case 'order': return [];
     // A count is said with its noun; the recognizer may write the number as digits before it (see `heardRight`).
     case 'count': return [];
     case 'contrast': return [];
@@ -654,7 +703,7 @@ export const frameGroupTheme = (group: SkillGroup): FrameThemeId | undefined => 
 export type SkillGroup = DrillGroup | FrameGroup | 'consonants' | 'vowels' | 'cases' | 'classifiers';
 
 /** Every skill group, for reading a saved list of them back (src/anki/skillSettings.ts) without trusting it. */
-export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'grammar', 'tenses', 'declension', 'articles', ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
+export const SKILL_GROUP_IDS: readonly SkillGroup[] = ['time', 'numbers', 'dates', 'money', 'counting', 'consonants', 'vowels', 'cases', 'classifiers', 'contrast', 'grammar', 'tenses', 'declension', 'articles', 'order', ...FRAME_THEMES.map((t) => frameGroupId(t.id))];
 
 /** The languages that count with a classifier or counter, and what it's called. */
 /** The English plurals that aren't the noun and an s, among the counting nouns. */
@@ -705,6 +754,7 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
   if (hasDrills('dates', language)) out.push({ id: 'dates', title: GROUP_TITLES.dates, detail: `${DATE_STEPS.length} drill cards: ${steps(DATE_STEPS)}`, count: DATE_STEPS.length });
   if (hasDrills('money', language)) out.push({ id: 'money', title: GROUP_TITLES.money, detail: `${MONEY_STEPS.length} drill cards: ${steps(MONEY_STEPS)}`, count: MONEY_STEPS.length });
   if (hasDrills('counting', language)) out.push({ id: 'counting', title: GROUP_TITLES.counting, detail: `${COUNT_STEPS.length} drill cards: ${steps(COUNT_STEPS)}`, count: COUNT_STEPS.length });
+  if (hasDrills('order', language)) out.push({ id: 'order', title: GROUP_TITLES.order, detail: `${ORDER_STEPS.length} drill cards: ${steps(ORDER_STEPS)}`, count: ORDER_STEPS.length });
   if (language === 'th') {
     out.push({ id: 'consonants', title: 'Consonant classes', detail: `${CONSONANTS.length} cards, one per consonant`, count: CONSONANTS.length });
     out.push({ id: 'vowels', title: 'Vowel length', detail: `${VOWELS.length} cards, one per vowel`, count: VOWELS.length });
@@ -1033,7 +1083,7 @@ export function skillUpgrades(notes: Iterable<Note>): { note: Note; fields: { Fr
 
 /** The notes for the words the drill groups in `groups` need that the deck may lack (the months for dates, the number words for numbers...). The caller leaves out the ones it has. */
 export function skillWordDrafts(language: Language, groups: SkillGroup[]): SkillWordDraft[] {
-  return wordDrafts(language, groups.filter((g): g is DrillGroup => (g === 'time' || g === 'numbers' || g === 'dates' || g === 'money' || g === 'counting') && hasDrills(g, language)));
+  return wordDrafts(language, groups.filter((g): g is DrillGroup => (g === 'time' || g === 'numbers' || g === 'dates' || g === 'money' || g === 'counting' || g === 'order') && hasDrills(g, language)));
 }
 
 /** The drill a note's tags make it, with its language; undefined for any other note. */
@@ -1277,7 +1327,7 @@ export function frameSections(language: Language, cards: readonly SkillCardInfo[
 export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
   const sections: SkillSection[] = [];
   // Sentence frames have a screen of their own (`frameSections`).
-  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'contrast', 'tenses', 'declension', 'articles', 'grammar'] as DrillGroup[]) {
+  for (const group of ['time', 'numbers', 'dates', 'money', 'counting', 'order', 'contrast', 'tenses', 'declension', 'articles', 'grammar'] as DrillGroup[]) {
     const rows = DRILL_STEPS.filter((s) => s.group === group).flatMap((step) => stepRow(step, cards) ?? []);
     if (rows.length) sections.push({ title: GROUP_TITLES[group], rows });
   }
