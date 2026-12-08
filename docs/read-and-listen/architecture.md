@@ -210,8 +210,8 @@ Franki's (Client, below).
   later, with the words hidden, is the spaced, repeated listening the research supports, and by then
   it's easy to follow, so the listen-only gate (rated "About right") is lifted for a text already read.
   The Hear again card on Listen (Lessons) and its Hear texts again setting were removed (8 December 2026, the owner's); the
-  server still has `relisten.py` and `GET /api/relisten`, which no screen calls. A finished text is picked from Past texts to hear again.
-  What follows describes how the card worked.
+  server's `relisten.py`, `GET /api/relisten` and the `listenAgain` pref went with it. A finished text is picked from Past texts to hear
+  again, and `POST /api/texts/{id}/listen` still counts it. What follows describes how the card worked.
   **How often is a setting, Hear texts again** (15 November 2026, the owner's: reading a new episode
   every day, three more listens each is a daily pile, and the research gives 3 to 4 passes for
   drilling one passage, not for every text, while words are learned across many different texts):

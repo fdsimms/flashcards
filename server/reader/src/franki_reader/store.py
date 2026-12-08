@@ -2738,11 +2738,6 @@ def log_listen(
     return True
 
 
-def listen_counts(conn: sqlite3.Connection) -> dict[int, int]:
-    """How many times each text has been heard again."""
-    return {t: n for t, n in conn.execute("SELECT text_id, COUNT(*) FROM listens GROUP BY text_id")}
-
-
 # ==== Marked words ====
 
 

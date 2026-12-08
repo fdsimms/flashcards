@@ -149,16 +149,6 @@ def router(ctx: AppContext) -> APIRouter:
             audit.dropped_for(engine.conn, text_id),
         )
 
-    @routes.get("/api/relisten", dependencies=authed)
-    async def relisten_texts(
-        listens: Annotated[int, Query(ge=0, le=3)] = 3,
-    ) -> list[dict[str, Any]]:
-        """Finished texts due to be heard again, as `/api/texts` lists them (relisten.py), with
-        `listens` wanted per text: 3 (1, 4 and 10 days), 1 (3 days) or 0 (none)."""
-        if listens == 2:
-            raise HTTPException(422, "Ask for 0, 1 or 3 listens.")
-        return [past_json(t) for t in engine.relisten(listens=listens)]
-
     @routes.post("/api/texts/{text_id}/listen", status_code=204, dependencies=authed)
     async def listened(text_id: int, body: ListenIn | None = None) -> Response:
         """A finished text heard again with its words hidden. Only counted: no reading, no

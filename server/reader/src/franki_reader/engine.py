@@ -81,7 +81,6 @@ from franki_reader.met import MET_WINDOW_DAYS, PastReading, pick_met
 from franki_reader.once import Once
 from franki_reader.reader import lemma_for
 from franki_reader.recognition import measure
-from franki_reader.relisten import DEFAULT_LISTENS, Candidate, due
 from franki_reader.store import Reading, Reason, StoredText, Story, Topic
 from franki_reader.stretch import pick_stretch, waiting
 from franki_reader.study_day import DEFAULT_ROLLOVER, study_day, study_day_start
@@ -102,7 +101,6 @@ FAILURE_COOLDOWN = timedelta(minutes=30)
 # How far back the text before this one can be for its check to count with this one's.
 CHECK_WINDOW = timedelta(days=7)
 # How many of the newest finished texts are looked through for ones to hear again.
-RELISTEN_LOOKBACK = 100
 BACKFILL_TEXTS = 30  # how many recent texts a pass looks through for words with no meaning
 BACKFILL_FORMS = 3  # how many of them a pass picks word forms for (one Claude call each)
 # How many times a pasted text's part is sent to be translated in all, its first run included, before
@@ -1861,23 +1859,6 @@ class Engine:
             if names or other.cast:
                 taken.append(", ".join(names) + (f" ({other.cast})" if other.cast else ""))
         return tuple(taken)
-
-    def relisten(
-        self, language: Code | None = None, listens: int = DEFAULT_LISTENS
-    ) -> list[store.PastText]:
-        """The finished texts to hear again today (relisten.py), oldest read first, with `listens`
-        wanted per text."""
-        language = language or self.language()
-        rollover = self.rollover()
-        past = store.past_texts(self.conn, RELISTEN_LOOKBACK, language)
-        counts = store.listen_counts(self.conn)
-        candidates = [
-            Candidate(t.id, study_day(t.read_at, rollover, self.zone), counts.get(t.id, 0))
-            for t in past
-        ]
-        by_id = {t.id: t for t in past}
-        today = study_day(self.clock(), rollover, self.zone)
-        return [by_id[i] for i in due(candidates, today, listens)]
 
     def record_reading(self, text_id: int, reading: Reading) -> None:
         """Logs a session and, after a poor or a high check, moves the text's language a level easier
