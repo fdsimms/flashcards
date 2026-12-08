@@ -10,7 +10,7 @@ import {
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
 import type { Language } from '../../src/reader/api';
-import { CLASS_COLORS } from '../../src/tools/thai/letters';
+import { CLASS_COLORS, VOWELS } from '../../src/tools/thai/letters';
 import { stepNeeds } from '../../src/tools/skillWords';
 import { countEnding } from '../../src/tools/counting';
 import { COUNTING } from '../../src/tools/tools';
@@ -1065,6 +1065,15 @@ describe('skill cards drawn natively', () => {
     const vowel = skillCardOf(noteOf('th', 'vowels', 0))!;
     expect(vowel.front.speak).toBeUndefined();
     expect(vowel.back.speak).toBeTruthy();
+  });
+
+  it('says the syllable the vowel card shows, not its example word', () => {
+    const drafts = skillDrafts('th', 'Thai', ['vowels']);
+    expect(drafts.length).toBe(VOWELS.length);
+    drafts.forEach((d, i) => {
+      expect(d.face!.backSpeak, VOWELS[i].shown).toBe(VOWELS[i].shown);
+      expect(d.fields.Back, VOWELS[i].shown).toContain(`[anki:tts lang=th_TH]${VOWELS[i].shown}[/anki:tts]`);
+    });
   });
 
   it('keeps the page for a card whose Front was rewritten, or a drill card', () => {
