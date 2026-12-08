@@ -143,7 +143,7 @@ export const THAI_CONTRASTS: readonly ContrastSet[] = [
   ], [
     ['เขา _ ครู', 0, "She's a teacher."],
     ['ห้องน้ำ _ ข้างบน', 2, 'The bathroom is upstairs.'],
-    ['นี่ _ บ้าน ของ ฉัน', 1, 'This is my house.'],
+    ['ชื่อ ของ เขา _ สมชาย', 1, 'His name is Somchai.'],
     ['แม่ _ ที่ บ้าน', 2, 'Mom is at home.'],
     ['ผม _ คน อเมริกัน', 0, "I'm American.", 'masculine'],
     ['เขา _ หวัด', 0, 'He has a cold.'],

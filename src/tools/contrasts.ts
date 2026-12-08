@@ -21,6 +21,13 @@ import { knownAmong } from './knownWords';
  *
  * The sets are written by hand per language (thai/contrasts.ts), so a sentence can be checked by a
  * person before it ships; tests/tools/contrasts.test.ts holds the rules each sentence must keep.
+ *
+ * Writing a sentence (a test can't check this part): the gap alone must decide the answer, and the English line
+ * is never what rules the other choices out, because the learner is asked before it shows. For each sentence, put
+ * every other choice in the gap and read it as a native speaker would. If that also makes a sentence, with a
+ * different meaning (por or para el parque, for Madrid or through it, for a person or on their behalf), rewrite
+ * the sentence until it doesn't. A passive "by X" and a "for a person" are the usual offenders: pick a verb or a
+ * noun that rules the second reading out, and keep the answers of a set spread across its words.
  */
 
 /** The gap in a sentence's tokens. */
