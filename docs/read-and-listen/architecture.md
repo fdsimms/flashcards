@@ -2078,18 +2078,25 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   series, texts, your own texts, books, photos, Reread. Its + has a series, dialogue or story written
   or a text of your own; it no longer offers A video or A podcast.
 - **Listen** (the `(lessons)` group and `/lessons` path, kept so links to it still work) is anything
-  taken in mostly by ear, in two pages under a segmented control (`ListenTab.tsx`; 3 December 2026,
-  the owner left the choice to me after seeing a mock of four segments, two, and Hear again moved to
-  Read). **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`).
-  **Watch & listen** (`ListenMedia.tsx`) is Shows you follow (each with its new-episode count, a tap
-  opening its episodes), Videos and Podcasts (the own texts with a video or an episode, `ownByTab`).
-  Videos and Podcasts each show only while their switch is on, with an Add, and an empty row offers the
-  first one. With both off there is no control and Listen is the old Lessons tab. It opens on Lessons
-  each time. Hear again is a card, not a segment and not a row of covers: its texts are ones read on
+  taken in mostly by ear, in three pages under a segmented control, **Videos | Podcasts | Lessons**
+  (`ListenTab.tsx`, `src/reader/listenPages.ts`; 8 December 2026, the owner's choice: two pages, Lessons
+  and Watch & listen, hid videos and podcasts behind Lessons, a one-page mock of all of it was turned
+  down for sub-navigation, and a custom tab bar for a sixth tab was turned down, below). **Videos**
+  and **Podcasts** (`ListenMedia.tsx`) are the own texts with a video or an episode (`ownByTab`), and
+  Podcasts has Shows you follow above them (each with its new-episode count, a tap opening its
+  episodes), the episodes' row then titled Episodes. Each is there only while its switch is on, with an
+  Add, and an empty row offers the first one; offline with nothing added, the page says why.
+  **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`). With one page
+  there is no control. The tab opens on the page picked last (`Prefs.listenPage`), except that a link
+  whose point is a lesson (Today's plan's Listen, From zero) opens Lessons (`listenOnLessons`).
+  Hear again is a card, not a segment and not a row of covers: its texts are ones read on
   the Read tab, so the card says "From your reading", and it plays them all (Play both), with Not now.
   A single text is played from Past texts.
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.
+  A tab bar of our own, to fit a sixth tab, was weighed on 8 December 2026 and turned down: it would
+  give up the native bar's Up Next pill (`NativeTabs.BottomAccessory`), its shrinking on scroll and
+  the iPad sidebar, and six tabs are too narrow on an iPhone.
 - The followed shows and their counts come from `useFollowedShows`, which A podcast's Following
   uses too, so the two never disagree. Settings keeps one page per feature: Read & Listen (the
   server, which both tabs need) and Audio lessons.

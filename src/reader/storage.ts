@@ -38,6 +38,15 @@ export function savePrefs(change: Partial<Prefs>): void {
   SecureStore.setItemAsync(PREFS_KEY, JSON.stringify(current)).catch(() => undefined);
 }
 
+/**
+ * Has the Listen tab show Lessons the next time it comes into view. Called before a link whose point
+ * is an audio lesson (Today's plan, From zero), since the tab otherwise opens on the page picked last
+ * (listenPages.ts).
+ */
+export function listenOnLessons(): void {
+  savePrefs({ listenPage: 'lessons' });
+}
+
 /** The words a language's vocabulary check has already asked (vocabCheck.ts), so a retake prefers new ones. */
 export async function loadVocabSeen(language: string): Promise<string[]> {
   try {

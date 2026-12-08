@@ -11,8 +11,8 @@ import { useNarrator } from '../../../ui/useNarrator';
 import { useParticle } from '../../../ui/useParticle';
 
 /**
- * The Listen tab (still the `lessons` route, so links to it keep working): audio lessons and Hear
- * again, and videos and podcasts on a second page (ListenTab), in the app's one language
+ * The Listen tab (still the `lessons` route, so links to it keep working): Videos, Podcasts and
+ * Lessons (audio lessons and Hear again) under a segmented control (ListenTab), in the app's one language
  * (useAppLanguage, shared with Practice and Read; docs/read-and-listen/architecture.md, "Read and
  * Listen tabs"). Made by Read & Listen's server, so it's there only while that's signed in.
  */

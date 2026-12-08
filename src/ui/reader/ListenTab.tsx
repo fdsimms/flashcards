@@ -1,24 +1,24 @@
-import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { Api, AudioLesson, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { lessonsOffered, type Particle } from '../../reader/lessons';
+import { LISTEN_PAGE_LABELS, listenPages, shownListenPage, type ListenPage } from '../../reader/listenPages';
+import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Screen, Segments } from '../kit';
 import { readable, space } from '../theme';
 import { ListenWatch, useListenMedia } from './ListenMedia';
 import { ReadLessons } from './ReadLessons';
 import { ReadListenAgain } from './ReadListenAgain';
 
-type Page = 'lessons' | 'watch';
-
 /**
  * The Listen tab (the `lessons` route holds the header; docs/read-and-listen/architecture.md, "Read
- * and Listen tabs"): two pages under a segmented control, Lessons (the Hear again card for texts from
- * your reading, then the audio lessons) and Watch & listen (shows followed, videos and podcast
- * episodes). The control shows only while Videos or Podcasts is on (Settings, Reading and
- * listening), since Lessons is the whole tab otherwise. It opens on Lessons. A language with no
- * audio lessons shows the Watch page alone, under the Hear again card.
+ * and Listen tabs"): up to three pages under a segmented control (src/reader/listenPages.ts). Videos
+ * and Podcasts are there while their switches are on (Settings, Reading and listening), and Lessons
+ * (the Hear again card for texts from your reading, then the audio lessons) where the language has
+ * audio lessons. The control shows only with two pages or more. The tab opens on the page picked
+ * last, read again each time it comes into view so `listenOnLessons` (storage.ts) takes effect.
  */
 export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }: {
   api: Api;
@@ -30,30 +30,37 @@ export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }
 }) {
   const router = useRouter();
   const media = useListenMedia(api, language);
-  const [chosen, setChosen] = useState<Page>('lessons');
+  const [last, setLast] = useState<ListenPage>(() => prefs().listenPage);
+  useFocusEffect(useCallback(() => setLast(prefs().listenPage), []));
   const offered = lessonsOffered(language);
-  // The page shown: Lessons unless the control is there and Watch was picked, or Lessons has nothing for this language.
-  const page: Page = !offered ? 'watch' : media.any ? chosen : 'lessons';
+  const pages = listenPages(media.on, offered);
+  const page = shownListenPage(pages, last);
+  const pick = (p: ListenPage) => {
+    setLast(p);
+    savePrefs({ listenPage: p });
+  };
   const again = (
     <ReadListenAgain
       api={api}
       onPlay={([first, ...rest]) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: first, listen: rest }) } })}
     />
   );
-  const segments = offered && media.any ? (
-    <Segments<Page>
-      options={[{ value: 'lessons', label: 'Lessons' }, { value: 'watch', label: 'Watch & listen' }]}
+  const segments = page && pages.length > 1 ? (
+    <Segments<ListenPage>
+      options={pages.map((p) => ({ value: p, label: LISTEN_PAGE_LABELS[p] }))}
       value={page}
-      onChange={setChosen}
+      onChange={pick}
     />
   ) : null;
+  const watch = page === 'videos' || page === 'podcasts' ? <ListenWatch media={media} only={page} /> : undefined;
 
   if (!offered) {
     return (
       <Screen title="Listen" toolbar={toolbar}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.l }}>
+          {segments}
           {again}
-          <View style={{ marginHorizontal: -space.l }}><ListenWatch media={media} /></View>
+          {watch ? <View style={{ marginHorizontal: -space.l }}>{watch}</View> : null}
           <Help>{`There are no audio lessons in ${LANGUAGES[language].name}. Choose another language from the flag at the top.`}</Help>
         </ScrollView>
       </Screen>
@@ -66,7 +73,7 @@ export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }
       toolbar={toolbar}
       top={segments}
       above={page === 'lessons' ? again : undefined}
-      page={page === 'watch' ? <ListenWatch media={media} /> : undefined}
+      page={watch}
       narrator={narrator}
       particle={particle}
       onOpen={onOpen}
