@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useOpenOnce } from '../useOpenOnce';
 import { ScrollView } from 'react-native';
 import { type Api, type GlossLanguage } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
@@ -33,6 +34,8 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   onDone: () => void;
 }) {
   const c = useTheme();
+  // Leaves this screen, then opens the text: a double tap would leave twice, closing the screen under it too.
+  const openText = useOpenOnce((id: number) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id) } }); });
   const name = glossInfo(language).name;
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [footerHeight, setFooterHeight] = useState(0);
@@ -114,7 +117,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
                 const state = itemState({ textId: have?.textId, preparing: have?.preparing });
                 const length = v.seconds ? videoLength(v.seconds) : null;
                 if (state === 'preparing') return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'Being prepared' })} working disabled onPress={() => undefined} />;
-                if (state === 'ready' && have) return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'On Listen' })} onPress={() => { onDone(); router.push({ pathname: '/watch', params: { text: String(have.textId) } }); }} />;
+                if (state === 'ready' && have) return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'On Listen' })} onPress={() => openText(have.textId)} />;
                 return <CheckboxRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={() => setPicked((p) => toggled(p, v.id))} />;
               })}
             </Group>

@@ -1021,8 +1021,11 @@ export function skillUpgrades(notes: Iterable<Note>): { note: Note; fields: { Fr
     if (!language || /\[sound:/.test(Front + Back)) continue;
     if (!wanted.has(language)) wanted.set(language, new Map(skillDrafts(language, LANGUAGES[language].name, UPGRADED_GROUPS).map((d) => [skillFrontKey(d.fields.Front), d])));
     const draft = wanted.get(language)!.get(skillFrontKey(Front));
-    if (!draft || (withoutSkillTts(Front) === withoutSkillTts(draft.fields.Front) && Back === draft.fields.Back)) continue;
-    const kept = draft.fields.Front.includes('[anki:tts') ? '' : (Front.match(TTS_DIV) ?? []).join('');
+    // A counter card's front is silent on purpose (hearing the noun gives away how it is said), so audio an older version put there is dropped, not kept.
+    const silent = note.tags.includes(`${SKILL_TAG}::classifiers`);
+    const audible = silent && Front.search(TTS_DIV) >= 0;
+    if (!draft || (!audible && withoutSkillTts(Front) === withoutSkillTts(draft.fields.Front) && Back === draft.fields.Back)) continue;
+    const kept = silent || draft.fields.Front.includes('[anki:tts') ? '' : (Front.match(TTS_DIV) ?? []).join('');
     out.push({ note, fields: { Front: draft.fields.Front + kept, Back: draft.fields.Back } });
   }
   return out;

@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, useColorScheme, View, type ViewInstance } from 'react-native';
+import { Alert, AppState, Keyboard, Pressable, ScrollView, useColorScheme, View, type ViewInstance } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { flagLabel, flagName, flagNames, noteCards, type CardState } from '../core/cardState';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import { repositionProblem } from '../core/browseActions';
@@ -324,6 +325,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const [settling, setSettling] = useState<{ at: number; next: Card; queue: Queue; cards: Card[]; now: Date; /** The header's counts with the answer in them (`countsAfterAnswer`), since `queue` is still from before it. */ counts: Pick<Queue, 'due' | 'fresh'> } | null>(null);
   const settle = settling && settling.at === history.length ? settling : null;
   useEffect(() => (settling ? afterPaint(() => setSettling(null)) : undefined), [settling]);
+  // The cards whose emptied session has been given a frame to show the loader in before the whole queue is built again (`rebuilt`).
+  const [finishedFor, setFinishedFor] = useState<Card[] | null>(null);
   // Answer timing, a diagnostic turned on in Settings, Decks and cards (useAnswerTiming.ts).
   const timing = useAnswerTiming();
   // The line above the answer buttons offering Undo, or to change the last answer to Good or Again (ChangeRating.tsx).
@@ -428,7 +431,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   // on a big collection. `inputs` are what a build reads that an answer doesn't change: one of them changing
   // builds it again. Each answer's change to `cards` is kept by the array it made (`answerSteps`), so a
   // build can tell an answer's cards from anything else's.
-  const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string> } | undefined>(undefined);
+  const built = useRef<{ key: string; inputs: unknown[]; cards: Card[]; session: SessionQueue; queue: Queue; heldToday: number; quietToday: number; subdecks: Set<string>; /** The last answer emptied the session and the full build is waiting for a frame. */ finishing?: boolean } | undefined>(undefined);
   const answerSteps = useRef(new WeakMap<Card[], { from: Card[]; step: AnswerStep }>());
   const rebuilt = useMemo(() => {
     if (!cards || settle) return null;
@@ -455,6 +458,9 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
         timing.queueTook(performance.now() - started);
         return built.current;
       }
+      // The last answer: the queue is built again from every card for the done screen's counts, which holds the
+      // thread for a while on a big collection. A loader is drawn first (`finishedFor`), so the screen doesn't freeze on the last card.
+      if (!queue.order.length && prev.queue.order.length && finishedFor !== cards) return { ...prev, cards, session, queue, finishing: true };
     }
     const holdsFrom = performance.now();
     const lookalikes = forms.heldFor(cards, now);
@@ -484,7 +490,9 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     timing.opened('holds', holdsTook);
     timing.opened('queue', performance.now() - started - holdsTook);
     return built.current;
-  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, quiet.active, deckOf, settle]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, quiet.active, deckOf, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const finishing = !!rebuilt?.finishing;
+  useEffect(() => (finishing ? afterPaint(() => setFinishedFor(cards)) : undefined), [finishing, cards]);
   const queue = settle ? settle.queue : rebuilt?.queue ?? null;
   // The counts in the header: from the answer at once while the queue is being rebuilt from it.
   const headerCounts = settle ? settle.counts : queue;
@@ -1455,6 +1463,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const quietProps = quiet.active ? { label: `Quiet mode is on ${quiet.prefs ? quietEndsText(quiet.prefs, now) : ''}. Change it`, color: c.accent, onPress: chooseQuiet } : undefined;
   const quietButton = (q: typeof quietProps) => (q ? <Stack.Toolbar.Button icon="speaker.slash.fill" tintColor={q.color} accessibilityLabel={q.label} onPress={q.onPress} /> : null);
 
+  if (finishing) return <Screen title={title} largeTitle={false}><Loading /></Screen>;
+
   if (!current || !note || (!rendered && !page)) {
     const minutes = waitingFor ? Math.max(1, Math.ceil((waitingFor.getTime() - Date.now()) / 60000) - collection.learnAheadMinutes) : 0;
     const studiedWords = practice ? practiceWords(history.map((h) => ({ noteId: h.before.noteId, deck: h.deck })), notes, practice.languageDeck) : [];
@@ -1673,7 +1683,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           // After a skill card's drill, the rating it suggests is outlined and the others quieter; the tap is still the learner's.
           restOpacity={suggestedRating && suggestedRating !== b.r ? 0.55 : 1}
           style={{
-            flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, paddingVertical: space.s,
+            flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
             alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: b.color,
             // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
             borderWidth: 3, borderColor: suggested === b.r ? c.text : 'transparent',
@@ -1914,7 +1924,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const chooseFlag = () => {
     const names = flagNames(collection.flagLabels);
     const options = [...names, ...(current.flag ? ['Remove flag'] : []), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Flag this card', options, cancelButtonIndex: options.length - 1 }, (i) => {
+    showActionSheet({ title: 'Flag this card', options, cancelButtonIndex: options.length - 1 }, (i) => {
       if (i === options.length - 1) return;
       const flag = i < names.length ? i + 1 : 0;
       setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels));
@@ -1949,7 +1959,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   };
   const chooseForget = () => {
     const options = ['Forget', 'Forget and reset counts', 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({
+    showActionSheet({
       title: 'Forget this card?',
       message: 'It goes back to being a new card, in its old place. Forget and reset counts also sets its review and lapse counts to zero.',
       options, cancelButtonIndex: 2, destructiveButtonIndex: 0,

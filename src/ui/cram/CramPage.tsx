@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActionSheetIOS, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
+import { showActionSheet } from '../actionSheet';
 import {
   cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, hasPractice, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
 } from '../../core/cram';
@@ -109,7 +110,7 @@ export function CramPage(props: {
   const keep = (next: Cram, what: string) => saveCram(repo, next).catch((e) => setProblem(failureText(e, { what, next: 'Try again.' })));
   const captureMenu = (text: string) => {
     haptic.tap();
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: text, options: ['Make a card', 'Remove', 'Cancel'], destructiveButtonIndex: 1, cancelButtonIndex: 2 },
       (i) => {
         if (i === 0) go('/cram-words', { q: text, card: '1' });

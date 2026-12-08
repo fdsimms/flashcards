@@ -21,6 +21,13 @@ describe('cards', () => {
     expect(r.speechLang).toBe('th-TH');
     expect(r.back.blocks.map((b) => b.text)).toContain('book');
   });
+  it('keeps bold, italic and underline in a Mnemonic or Notes for the card to draw', () => {
+    const back = renderCard(omniNote({ Mnemonic: 'a <b>bold</b> idea', Notes: 'plain' }), 'forward').back.blocks;
+    const mnemonic = back.find((b) => b.field === 'Mnemonic')!;
+    expect(mnemonic.text).toBe('a bold idea');
+    expect(mnemonic.html).toBe('a <b>bold</b> idea');
+    expect(back.find((b) => b.field === 'Notes')!.html).toBeUndefined();
+  });
   it('says on the front when the card asks for a counter, and only then', () => {
     const counter = renderCard(omniNote({ Entry: '年', Language: 'japanese', PartOfSpeech: 'classifier' }), 'forward');
     expect(counter.front.blocks.map((b) => b.text)).toEqual(['年', 'Counter word']);

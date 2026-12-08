@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import type { RecordedChange } from '../anki/changeUndo';
 import type { NoteStore } from '../anki/noteService';
@@ -70,7 +71,7 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
   }, [status, appUndo.undoThis]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sheet = (title: string, options: string[], onPick: (i: number) => void, o: { message?: string; destructive?: number } = {}) => {
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title, message: o.message, options: [...options, 'Cancel'], cancelButtonIndex: options.length, destructiveButtonIndex: o.destructive },
       (i) => { if (i < options.length) onPick(i); },
     );

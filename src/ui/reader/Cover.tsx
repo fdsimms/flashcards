@@ -1,6 +1,8 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { deckTint } from '../../core/deckBadge';
+import type { TextStage } from '../../reader/api';
+import { currentStep, textSteps } from '../../reader/making';
 import { haptic } from '../haptics';
 import { Meter, Text, TextButton } from '../kit';
 import { radius, smooth, space, type, useTheme, type Colors } from '../theme';
@@ -98,4 +100,21 @@ export function CoverRow({ title, action, children }: {
 /** The dashed outline of a cover that isn't there yet: one being written, or the way to write or add one. */
 export function placeholderCover(c: Colors) {
   return { width: 220, minHeight: 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
+}
+
+/** A text being written, or a pasted one, a video or an episode being translated: shown where it'll land, and not tappable until it does. */
+export function WritingCover({ title, kind, stage }: { title: string; kind: string; stage?: TextStage | null }) {
+  const c = useTheme();
+  return (
+    <View accessible accessibilityLabel={`${title}. ${currentStep(textSteps(stage))}.`} style={{ ...placeholderCover(c), justifyContent: 'space-between' }}>
+      <View style={{ gap: space.xs + 2 }}>
+        <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
+        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        <ActivityIndicator size="small" color={c.textSecondary} />
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{currentStep(textSteps(stage))}</Text>
+      </View>
+    </View>
+  );
 }

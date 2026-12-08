@@ -1,8 +1,8 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
-import { ApiError, type Api, type TextStage, type GlossLanguage, type Language, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { ApiError, type Api, type GlossLanguage, type Language, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
 import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
 import { flaggedName, glossInfo, isGlossOnly, isKnownLanguage, spokenLanguage } from '../../reader/languages';
 import { saidAs } from '../../reader/wordAudio';
@@ -12,17 +12,17 @@ import { ReadInputTime } from './ReadInputTime';
 import { ReadGrammarRotation } from './ReadGrammarRotation';
 import { ReadFromZero } from './ReadFromZero';
 import { ReadReviewFirst } from './ReadReviewFirst';
-import { cardDetail, ownByTab, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
+import { cardDetail, makingByTab, ownByTab, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
 import { storyName } from '../../reader/stories';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, Chip, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
-import { COVER_KIND, COVER_TITLE, Cover, CoverRow, SERIES_TITLE, placeholderCover, useCoverTint } from './Cover';
+import { Cover, CoverRow, SERIES_TITLE, WritingCover, useCoverTint } from './Cover';
 import { ReadBooksRow } from './ReadBooksRow';
 import { PracticeWordRow } from './PracticeWordPill';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { MakingSteps } from '../MakingCard';
-import { currentStep, textSteps } from '../../reader/making';
+import { textSteps } from '../../reader/making';
 import { SkeletonList } from '../Skeleton';
 import { radius, smooth, space, type, useTheme, readable } from '../theme';
 import { useConnectionProblem } from '../connection';
@@ -327,10 +327,10 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
             )}
 
             {/* A video's or an episode's text is on Listen (ListenMedia), not here. */}
-            {ownByTab(shelf).read.length > 0 || making(shelf).length > 0 ? (
+            {ownByTab(shelf).read.length > 0 || makingByTab(shelf).read.length > 0 ? (
               <CoverRow title="Your texts">
                 {ownByTab(shelf).read.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
-                {making(shelf).map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Your text" stage={w.stage} />)}
+                {makingByTab(shelf).read.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Your text" stage={w.stage} />)}
               </CoverRow>
             ) : null}
 
@@ -382,26 +382,8 @@ function QuickTextCover({ text, saved, onPress, onLongPress }: { text: ShelfText
   );
 }
 
-// Texts being written for the shelf, and pasted texts being translated and recorded (Your texts).
+// Texts being written for the shelf; pasted texts being translated and recorded are `makingByTab` (Your texts).
 const written = (shelf: Shelf) => shelf.writing.filter((w) => w.reason !== 'own');
-const making = (shelf: Shelf) => shelf.writing.filter((w) => w.reason === 'own');
-
-/** A text being written, or a pasted one being translated and recorded: shown where it'll land, and not tappable until it does. */
-function WritingCover({ title, kind, stage }: { title: string; kind: string; stage?: TextStage | null }) {
-  const c = useTheme();
-  return (
-    <View accessible accessibilityLabel={`${title}. ${currentStep(textSteps(stage))}.`} style={{ ...placeholderCover(c), justifyContent: 'space-between' }}>
-      <View style={{ gap: space.xs + 2 }}>
-        <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
-        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        <ActivityIndicator size="small" color={c.textSecondary} />
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{currentStep(textSteps(stage))}</Text>
-      </View>
-    </View>
-  );
-}
 
 /**
  * With nothing on the shelf: the way to add a text, where the covers would be. A full-width row,

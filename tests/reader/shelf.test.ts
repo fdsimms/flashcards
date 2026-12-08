@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { GrammarList, ShelfText } from '../../src/reader/api';
-import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, minutesFor, ownByTab, nextInOrder, playMinutes, playOrder, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, upNextSummary, watchedCover } from '../../src/reader/shelf';
+import type { GrammarList, Shelf, ShelfText } from '../../src/reader/api';
+import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, makingByTab, minutesFor, ownByTab, nextInOrder, playMinutes, playOrder, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, upNextSummary, watchedCover } from '../../src/reader/shelf';
 
 const text = (over: Partial<ShelfText> = {}): ShelfText => ({
   id: 1, title: 'At the stall', topic: 'Food stall', topic_id: 1, form: 'dialogue', lines: 8,
@@ -141,5 +141,16 @@ describe('watchedCover', () => {
   it("names a video's channel and an episode's show", () => {
     expect(watchedCover(text({ video: { id: 'abc', channel: 'Easy Thai', generated: false } }))).toEqual({ kind: 'Video', meta: 'Easy Thai' });
     expect(watchedCover(text({ podcast: { show: 'Thai Talk', artwork: '' } }))).toEqual({ kind: 'Podcast', meta: 'Thai Talk' });
+  });
+});
+
+describe('makingByTab', () => {
+  const w = (over: Partial<Shelf['writing'][number]>): Shelf['writing'][number] => ({ topic: 'T', reason: 'own', form: 'story', ...over });
+
+  it('puts a video and an episode being translated in their own rows, and a pasted text on Read', () => {
+    const split = makingByTab({ writing: [w({ watch: 'video' }), w({ watch: 'podcast' }), w({}), w({ reason: 'asked' })] });
+    expect(split.videos).toHaveLength(1);
+    expect(split.episodes).toHaveLength(1);
+    expect(split.read).toHaveLength(1);
   });
 });
