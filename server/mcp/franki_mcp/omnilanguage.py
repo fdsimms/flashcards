@@ -1024,7 +1024,8 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   person feels (tired, happy, hungry, nervous), which takes that tag and not cat::quality ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
   a rare verb) gets cat::none, so lint_notes can tell it from one that was never looked at. When Meaning with "the" or "any" in front reads wrong in
   the English prompt ("I need the water"), an eng:: tag gives the whole phrase, underscores for spaces
-  (eng::some_water, eng::open_it). A false friend of English, a word that looks like an English word but means
+  (eng::some_water, eng::open_it). A verb that needs an object (delete, open, buy; not go, wait, sleep) also gets a
+  trans tag, so a Sentence frames card says "I'm going to delete it." and not "I'm going to delete.". A false friend of English, a word that looks like an English word but means
   something else (German Gift, poison; Spanish embarazada, pregnant), gets a false-friend:: tag with the
   English word it looks like, underscores for spaces (false-friend::gift, false-friend::embarrassed): Franki
   badges it on the answer, False friend: not "gift". No em dashes in what is written about a word (Meaning,

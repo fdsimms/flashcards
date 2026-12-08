@@ -305,6 +305,10 @@ export const englishOverride = (tags: readonly string[]): string | undefined => 
   return tag?.slice(ENGLISH_TAG_PREFIX.length).replace(/_/g, ' ');
 };
 
+/** A verb note's tag saying it takes an object (delete, open, buy): a frame says it with one ("I'm going to delete it.") because "I'm going to delete." reads as unfinished. */
+export const TRANSITIVE_TAG = 'trans';
+export const isTransitive = (tags: readonly string[]): boolean => tags.some((t) => t.toLowerCase() === TRANSITIVE_TAG);
+
 /** The gap in a pattern's text and its romanization. */
 export const GAP = '_';
 
@@ -419,6 +423,12 @@ export interface FramePattern {
   counted?: { text: string; roman: string; last?: boolean };
   /** The slot's word is said twice (Thai's ช้าๆ, "slowly"), as Thai doubles a word to soften it or to make it say how. Set in the app's own patterns only. */
   doubled?: boolean;
+  /**
+   * The sentence for a verb that takes an object, with the pronoun before the slot ("Je vais le _"): a verb whose note
+   * has the `trans` tag (`FrameFiller.transitive`) is said with it, and is not offered to a verb frame that has none, since
+   * the English would say "it" and the sentence in this language would leave it out. Set in the app's own patterns only.
+   */
+  withObject?: { text: string; roman?: string };
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
   /**
@@ -536,6 +546,8 @@ export interface FrameFiller {
   english?: string;
   /** The note's Gender field (m, f or n), for a pattern whose words agree with the slot's (`FramePattern.genders`). */
   gender?: Gender;
+  /** A verb that takes an object, from its note's `trans` tag: frames say it with "it" (`FramePattern.withObject`). */
+  transitive?: boolean;
   /** A Polish or Russian verb's aspect, from its note's tags, for a pattern that takes only one (`FramePattern.aspect`). */
   aspect?: Aspect;
   /** For a word that changes with the sentence (a Japanese verb): its forms the patterns ask for, by the label the note's Forms field gives, each with its reading. */
@@ -557,9 +569,10 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, and with a gender the pattern has a sentence for when its words agree. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted'> }): FrameFiller[] =>
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. */
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject'> }): FrameFiller[] =>
   fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+    && !(f.transitive && saying.verb && !saying.pattern.withObject)
     && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
     && !(saying.form && HELPER_FORMS.includes(saying.form) && reflexiveVerb(f.text))
@@ -605,7 +618,9 @@ function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 
   const sense = firstSense(f.meaning);
   // A verb asked in a frame that takes a bare verb reads without its "to" ("Can you wait for me?") and without a
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
-  const bare = saying.verb ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
+  const stripped = saying.verb ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
+  // A verb that takes an object gets one ("I'm going to delete it."), unless the frame already has its own ("I'll {} it for you.").
+  const bare = saying.verb && f.transitive && !/\bit\b/.test(template) ? `${stripped} it` : stripped;
   const out = template.replace('{}', () => shape(bare));
   // A frame that opens with its word ("{} is my favorite.") starts the sentence with a capital.
   return out.charAt(0).toUpperCase() + out.slice(1);
@@ -665,7 +680,9 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const ending = ENDINGS[language]?.[particle][saying.kind];
   // A pattern whose words agree with the word: the sentence for its gender (`fillersFor` only offers a word with one).
   const agreed = saying.pattern.genders && q.filler.gender ? saying.pattern.genders[q.filler.gender] : undefined;
-  const said = agreed ?? saying.pattern;
+  // A verb that takes an object: the sentence with its pronoun (`fillersFor` only offers it a pattern that has one).
+  const objected = q.filler.transitive && saying.verb ? saying.pattern.withObject : undefined;
+  const said = agreed ?? objected ?? saying.pattern;
   const [patternBefore, after] = cut(said.text);
   const full = `${after}${ending?.text ?? ''}`;
   // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
