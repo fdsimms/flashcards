@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson, PastText, ShelfText } from '../../src/reader/api';
 import {
-  advance, back, backRestarts, clearNext, dropIndex, EMPTY_QUEUE, shiftFor, has, HISTORY_LIMIT, itemDetail, keepPlayingPick, keyOf, lessonItem,
+  advance, back, backRestarts, clearNext, dropIndex, EMPTY_QUEUE, episodeItem, shiftFor, has, HISTORY_LIMIT, itemDetail, keepPlayingPick, keyOf, lessonItem,
   listenLog, moreAfter, move, nextRepeat, parseQueue, pastItem, playLater, playNext, playNow, remove, restoreNext, setResume,
   shelfItem, sleepDelay, sleepIn, sleepLabel, type AudioQueue, type QueueItem,
 } from '../../src/reader/audioQueue';
@@ -243,5 +243,35 @@ describe('dragging a row', () => {
     expect([0, 1, 2, 3, 4].map((i) => shiftFor(i, 1, 3))).toEqual([0, 0, -1, -1, 0]);
     // Row 3 held over row 1: rows 1 and 2 move down.
     expect([0, 1, 2, 3, 4].map((i) => shiftFor(i, 3, 1))).toEqual([0, 1, 1, 0, 0]);
+  });
+});
+
+describe('podcast episodes in Up Next', () => {
+  const show = { feed: 'https://feeds.example.com/riam', title: 'RIAM THAI', artwork: 'https://img.example.com/r.jpg' };
+  const ep = (guid: string, seconds: number | null = 1149) => episodeItem(show, { guid, title: `EP ${guid}`, audio: `https://cdn.example.com/${guid}.mp3`, seconds }, 'th');
+
+  it('keys an episode by its feed and guid, so the same one is never queued twice', () => {
+    expect(keyOf(ep('2'))).toBe('episode:https://feeds.example.com/riam#2');
+    const q = playLater(playLater(queue(text(1)), ep('2')), ep('2'));
+    expect(keys(q.next)).toEqual(['episode:https://feeds.example.com/riam#2']);
+  });
+
+  it('says where an episode stopped, or its show when it was not started', () => {
+    expect(itemDetail(ep('2'))).toBe('RIAM THAI');
+    expect(itemDetail({ ...ep('2'), resume: 94 })).toBe('Started, 1:34 of 19:09');
+    expect(itemDetail({ ...ep('2', null), resume: 94 })).toBe('Started, 1:34 in');
+  });
+
+  it('starts an episode again with the previous button past its first seconds, as a lesson', () => {
+    expect(backRestarts({ kind: 'episode', seconds: 2 })).toBe(false);
+    expect(backRestarts({ kind: 'episode', seconds: 40 })).toBe(true);
+  });
+
+  it('keeps an episode across a reload, and drops one with no audio', () => {
+    const kept = parseQueue(JSON.parse(JSON.stringify(queue({ ...ep('2'), resume: 94 }, ep('3')))));
+    expect(kept.now).toEqual({ ...ep('2'), resume: 94 });
+    expect(keys(kept.next)).toEqual([keyOf(ep('3'))]);
+    const broken = parseQueue({ ...queue(ep('2')), now: { ...ep('2'), audio: '' } });
+    expect(broken.now).toBeNull();
   });
 });

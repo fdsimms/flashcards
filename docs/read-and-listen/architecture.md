@@ -2206,8 +2206,9 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   an episode, retries included). Its cover says Podcast and the show; it opens on Watch and is left
   out of the shelf's reading order and Up Next (`isWatched`).
 - **Playing**: `expo-audio`, with the lock screen's controls (back 15, forward 30) and playing on
-  with the screen locked while Watch is open; leaving Watch stops it, and opening Watch stops
-  whatever Up Next was playing (`claim`), for videos too.
+  with the screen locked while Watch is open. Opening Watch stops whatever Up Next was playing
+  (`claim`), for videos too; leaving Watch while an episode plays carries it on in Up Next ("Playing
+  an episode"), and a video stops.
 
 ## Playlists and whole shows
 
@@ -2250,6 +2251,41 @@ episode or video is translated and glossed only when asked for, so a course cost
   **There is still no automatic preparing of a new episode, and nothing reads a feed in the
   background**: it would need the server to fetch feeds and spend on Claude and Azure with no tap, and
   would need its own switch and spending cap. Reading a feed to count costs nothing.
+
+## Playing an episode
+
+Decided 8 December 2026, the owner choosing from a mock (a library with Continue listening, followed
+shows and a mini-player; any episode plays whether or not it's prepared, with Read along to prepare
+it). The first of four steps: playing and places here; downloads, following YouTube, and automatic
+preparing within a monthly limit come after it.
+
+- **Any episode plays, prepared or not.** Each row of a show's list (A podcast, `ReadPodcast.tsx`) has
+  a Play button, and a touch and hold offers Play Now, Play Next and Play Later, as a lesson's does.
+  It plays in Up Next (`QueuedEpisode`, keyed by feed and guid) on the shared player, from the show's
+  own site as Watch plays it: no server, no Claude and no Azure, so playing costs nothing. The server
+  sends each episode's `audio` with the list for this, and a prepared episode's text says which episode
+  it is (`podcast.feed`, `podcast.guid`).
+- **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
+  name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
+  the sleep timer, and a speed button stepping through 1×, 1.25×, 1.5× and 0.75× (`prefs.podcastRate`,
+  one speed for every episode, apart from a text's Slow). The lock screen shows the show and artwork.
+- **Read along** (Now Playing) opens the show's list at that episode: on Watch from where it is when
+  it's on Listen already, or else its check (and Transcribe first, for one with no transcript), so
+  nothing is paid for without the price being shown, as before.
+- **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
+  phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
+  a show's list, Continue listening and Watch all read that one place, and it wins over the queue's own
+  copy, which can be older. The last 30 seconds count as played (a show's closing credits), and a
+  played episode starts from the beginning. The first 10 seconds of one never started aren't kept,
+  so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
+  minutes left.
+- **Continue listening** heads Watch & listen while Podcasts is on: the five episodes started and not
+  finished, the one played last first. A tap plays it on and opens Now Playing.
+- **Watch and Up Next hand an episode over.** Opening Watch stops Up Next (`claim`), keeping its place,
+  and Watch starts there. Leaving Watch while it plays carries it on in Up Next from that second, as
+  leaving a lesson that's playing does; leaving it paused keeps the place.
+- **Never a rating, and never logged as read**: an episode played through is only marked played on the
+  phone. Today's plan's Listen item counts lessons, not episodes.
 
 ## The speaker's voice
 
@@ -2826,7 +2862,8 @@ in the current language, with when one was last read to the end. Nothing else le
 Decided 19 November 2026, the owner's request ("an audio queue with what you'd expect from a podcast or
 music app"), from a mock: one queue of texts and audio lessons, played through on the shared player.
 
-- **What it holds: texts and audio lessons**, the two things the shared player already plays. A
+- **What it holds: texts, audio lessons and podcast episodes** (episodes since 8 December 2026, "Playing
+  an episode" below). A
   deck's card audio was left for later (it would be a listening mode of its own). The rules are
   `src/reader/audioQueue.ts` (pure, tested); `src/ui/useAudioQueue.tsx` keeps the queue in the
   documents folder (`audio-queue.json`) and drives the player through `attachQueue`

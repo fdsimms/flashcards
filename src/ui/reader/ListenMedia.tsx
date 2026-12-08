@@ -11,6 +11,7 @@ import { Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';
+import { ContinueListening } from './ContinueListening';
 
 /** How often the shelf is read again while a video or an episode is being translated. */
 const MAKING_POLL_MS = 3000;
@@ -56,7 +57,7 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
-/** The Watch & listen page: shows followed, videos and podcast episodes, as rows of covers. */
+/** The Watch & listen page: episodes to carry on with, shows followed, videos and podcast episodes, as rows of covers. */
 export function ListenWatch({ media }: { media: ListenMediaState }) {
   const router = useRouter();
   const { on, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd } = media;
@@ -66,6 +67,7 @@ export function ListenWatch({ media }: { media: ListenMediaState }) {
 
   return (
     <View style={{ gap: space.l }}>
+      {on.podcasts ? <ContinueListening /> : null}
       {on.podcasts && followed.length > 0 ? (
         <CoverRow title="Shows you follow" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a podcast', onPress: () => add('podcast') } : null}>
           {followed.map((s) => <ShowCover key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} />)}

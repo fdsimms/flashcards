@@ -22,6 +22,7 @@ import { useReadingFont } from './useReadingFont';
 import { useHeaderInset } from '../useHeaderInset';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EpisodePane } from './EpisodePane';
+import { useWatchEpisode } from './useWatchEpisode';
 import { WatchControls } from './WatchControls';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
@@ -43,9 +44,11 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * does, which takes it off the shelf. Theater turns the phone to landscape with the video filling it and
  * Franki's own subtitles and controls over it (WatchTheater, useTheater). Nothing here grades a card.
  */
-export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
+export function ReadWatch({ api, textId, at, onPlayWord, mining, onDone }: {
   api: Api;
   textId: number;
+  /** Where an episode starts, in seconds (Now Playing's Read along); else where it stopped. */
+  at?: number;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   /** Add to deck, for the reader's language; undefined without a deck. */
   mining?: { language: GlossLanguage; onAdd: (entry: string, meaning: string, pronunciation?: Partial<Pick<Word, 'translit' | 'ipa' | 'ipa_source'>>, heard?: Heard | null) => void };
@@ -86,6 +89,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const glossed = useRef(new Set<string>());
   const opened = useRef(Date.now());
   const readingFont = useReadingFont(text?.language ?? 'th');
+  // A prepared episode starts where it stopped, and carries on in Up Next when Watch is left playing.
+  const episodePlace = useWatchEpisode(text, at);
   // Up Next's player stops: two sounds would talk over each other.
   const host = useReaderPlayerHost();
   useEffect(() => { host.claim(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -352,7 +357,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           </ScrollView>
         )}
         {video && !shadow.on ? <WatchPlayButton playing={playing} onPress={togglePlaying} /> : null}
-        {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} /> : null}
+        {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} {...episodePlace} /> : null}
       </View>
       {video && theater.on ? (
         <WatchTheater

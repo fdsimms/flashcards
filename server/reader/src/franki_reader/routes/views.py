@@ -77,6 +77,9 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
     if episode is not None:
         out["podcast"] = podcast_json(episode) | {
             "audio": episode.audio,
+            # Which episode it is, so the phone's Up Next and its places match it to the show's list.
+            "feed": episode.feed,
+            "guid": episode.guid,
             "times": [list(t) for t in episode.times],
         }
     # Which story an episode is from, so the reader can wait for that story's next one.

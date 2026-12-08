@@ -2,12 +2,14 @@ import { idleMode, LISTENING_MODE } from './listeningAudio';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Api, AudioLesson } from '../reader/api';
+import { episodeKey, type QueuedEpisode } from '../reader/audioQueue';
 import { afterLine, linePosition, lineShown, skipTo, voicedLineAt, type Handoff } from '../reader/handoff';
 import { firstLine } from '../reader/playback';
 import { lineAudio } from '../reader/lineAudio';
 import { LOOP_BREAK_SOURCE } from './loopBreak';
 import { useOutputWake } from './useOutputWake';
 import { SKIP_SECONDS, skipTo as skipLessonTo } from '../reader/lessons';
+import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../reader/podcasts';
 import { createPreloader, type Preloader } from '../reader/preload';
 import { preloadFiles } from './preloadFiles';
 import { attachListeningPlayer, beginListening, endListening, NO_CONTROLS, setListeningDetail, setListeningLoop, type ListeningControls } from './listeningActivity';
@@ -26,8 +28,8 @@ import { useLessonWaits, type LessonWaits } from './useLessonWaits';
  * screen while it plays keeps it going on the tab bar, with back and forward 15 seconds, and a tap
  * on the pill reopens the lesson where it is (`resumeLesson`).
  *
- * Up Next (useAudioQueue.ts) plays through on this player too: it starts a text or a lesson here
- * (`playText`, `playLesson`) and hears, through `attachQueue`, when one is handed over, plays to its
+ * Up Next (useAudioQueue.ts) plays through on this player too: it starts a text, a lesson or a
+ * podcast episode here (`playText`, `playLesson`, `playEpisode`) and hears, through `attachQueue`, when one is handed over, plays to its
  * end, or is stopped short, so it can go on to the next and keep where each stopped. While it plays
  * here, the lock screen's and headphones' next and previous buttons go to the next or previous item.
  *
@@ -55,13 +57,23 @@ export type MiniPlayer =
     lesson: AudioLesson;
     title: string;
     playing: boolean;
+  }
+  | {
+    kind: 'episode';
+    episode: QueuedEpisode;
+    title: string;
+    playing: boolean;
   };
 
 /** What the player carries on with: a text line by line, or a lesson. */
-export type Carried = { kind: 'text'; handoff: Handoff } | { kind: 'lesson'; lesson: AudioLesson };
+export type Carried = { kind: 'text'; handoff: Handoff } | { kind: 'lesson'; lesson: AudioLesson } | { kind: 'episode'; episode: QueuedEpisode; duration: number | null };
 
 /** Where what's carried is: a text's line (and its first line with audio), or a lesson's seconds. */
-export type Position = { kind: 'text'; textId: number; line: number; first: number } | { kind: 'lesson'; id: number; seconds: number };
+export type Position =
+  | { kind: 'text'; textId: number; line: number; first: number }
+  | { kind: 'lesson'; id: number; seconds: number }
+  /** `key` is the episode's queue key (audioQueue.ts keyOf); `duration` is null until the player knows it. */
+  | { kind: 'episode'; key: string; seconds: number; duration: number | null };
 
 /** Up Next's say in what the player does (useAudioQueue.ts). */
 export interface QueueHooks {
@@ -96,7 +108,7 @@ export interface ReaderPlayerHost {
   /** The reader closed without Play all: stop what it was playing. */
   release: () => void;
   toggle: () => void;
-  /** The previous or next line, or 15 seconds back or forward in a lesson. */
+  /** The previous or next line, 15 seconds back or forward in a lesson, or 15 back and 30 forward in an episode. */
   skip: (step: -1 | 1) => void;
   /** Plays the text's `n`th line with audio (0-based), from Now Playing's scrubber. */
   seekLine: (n: number) => void;
@@ -113,6 +125,10 @@ export interface ReaderPlayerHost {
   playText: (api: Api, handoff: Handoff) => void;
   /** Up Next: plays a lesson from `at` seconds, on here (no screen). */
   playLesson: (api: Api, lesson: AudioLesson, at: number) => Promise<void>;
+  /** Up Next: plays a podcast episode from `at` seconds at `rate`, on here (no screen). */
+  playEpisode: (episode: QueuedEpisode, at: number, rate: number) => Promise<void>;
+  /** Up Next: the episode playing here at another speed, from where it is. */
+  setEpisodeRate: (rate: number) => void;
   /** Up Next: the text playing here at another speed, from the start of its line. */
   setTextRate: (rate: number) => void;
   pause: () => void;
@@ -127,7 +143,12 @@ export interface ReaderPlayerHost {
 /** A lesson's lock screen: 15 seconds back and forward, as its screen has. */
 const LESSON_LOCK_SCREEN = { showSeekBackward: true, showSeekForward: true, seekBackwardIntervalSeconds: SKIP_SECONDS, seekForwardIntervalSeconds: SKIP_SECONDS };
 
+const EPISODE_LOCK_SCREEN = { showSeekBackward: true, showSeekForward: true, seekBackwardIntervalSeconds: EPISODE_BACK_SECONDS, seekForwardIntervalSeconds: EPISODE_FORWARD_SECONDS };
+
 const BACKGROUND_MODE = LISTENING_MODE;
+
+/** The player's length for what it holds, in seconds, or null before it has read it. */
+const knownDuration = (p: AudioPlayer): number | null => (Number.isFinite(p.duration) && p.duration > 0 ? p.duration : null);
 
 function useReaderPlayer(): ReaderPlayerHost {
   const player = useRef<AudioPlayer | null>(null);
@@ -139,6 +160,8 @@ function useReaderPlayer(): ReaderPlayerHost {
   const carrying = useRef<{ api: Api; handoff: Handoff; breakTo?: number } | null>(null);
   // The lesson carrying on after its screen was closed; never set together with `carrying`.
   const carryingLesson = useRef<AudioLesson | null>(null);
+  // The podcast episode Up Next is playing; never set together with either of the two above.
+  const carryingEpisode = useRef<QueuedEpisode | null>(null);
   const listener = useRef<{ remove: () => void } | null>(null);
   // Counts line starts: a slow line is fetched before it plays, and a newer start wins.
   const starting = useRef(0);
@@ -160,6 +183,11 @@ function useReaderPlayer(): ReaderPlayerHost {
   const show = useCallback((playing: boolean) => {
     const c = carrying.current;
     const lesson = carryingLesson.current;
+    const episode = carryingEpisode.current;
+    if (episode) {
+      setMini((prev) => (prev?.kind === 'episode' && prev.episode === episode && prev.playing === playing ? prev : { kind: 'episode', episode, title: episode.title, playing }));
+      return;
+    }
     if (!c && !lesson) { setMini(null); return; }
     if (!c) {
       setMini((prev) => (prev?.kind === 'lesson' && prev.lesson.id === lesson!.id && prev.playing === playing ? prev : { kind: 'lesson', lesson: lesson!, title: lesson!.title, playing }));
@@ -174,6 +202,8 @@ function useReaderPlayer(): ReaderPlayerHost {
   const position = useCallback((): Position | null => {
     const c = carrying.current;
     if (c) return { kind: 'text', textId: c.handoff.textId, line: c.handoff.current, first: firstLine(c.handoff.lines) ?? 0 };
+    const episode = carryingEpisode.current;
+    if (episode) return { kind: 'episode', key: episodeKey(episode.feed, episode.guid), seconds: Math.max(0, player.current!.currentTime), duration: knownDuration(player.current!) };
     const lesson = carryingLesson.current;
     return lesson ? { kind: 'lesson', id: lesson.id, seconds: Math.max(0, player.current!.currentTime) } : null;
   }, []);
@@ -187,6 +217,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     listener.current = null;
     carrying.current = null;
     carryingLesson.current = null;
+    carryingEpisode.current = null;
     starting.current++;
     if (pause) player.current!.pause();
     player.current!.clearLockScreenControls();
@@ -230,7 +261,11 @@ function useReaderPlayer(): ReaderPlayerHost {
   const finished = useCallback(() => {
     const c = carrying.current;
     const lesson = carryingLesson.current;
-    const what: Carried | null = c ? { kind: 'text', handoff: c.handoff } : lesson ? { kind: 'lesson', lesson } : null;
+    const episode = carryingEpisode.current;
+    const what: Carried | null = c ? { kind: 'text', handoff: c.handoff }
+      : lesson ? { kind: 'lesson', lesson }
+      : episode ? { kind: 'episode', episode, duration: knownDuration(player.current!) }
+      : null;
     if (what && queue.current?.ended(what)) return;
     end(false, true);
   }, [end]);
@@ -281,8 +316,16 @@ function useReaderPlayer(): ReaderPlayerHost {
     show(status.playing || status.isBuffering);
   }, [end, finished, show]);
 
+  // An episode is one recording too, with no Loop: it plays to its end, then Up Next goes on.
+  const onEpisodeStatus = useCallback((status: { didJustFinish: boolean; playing: boolean; isBuffering: boolean; error?: unknown }) => {
+    if (!carryingEpisode.current) return;
+    if (status.error) { end(false); return; }
+    if (status.didJustFinish) { finished(); return; }
+    show(status.playing || status.isBuffering);
+  }, [end, finished, show]);
+
   const claim = useCallback(() => {
-    if (!carrying.current && !carryingLesson.current) return;
+    if (!carrying.current && !carryingLesson.current && !carryingEpisode.current) return;
     end(true);
   }, [end]);
 
@@ -328,6 +371,7 @@ function useReaderPlayer(): ReaderPlayerHost {
   const playText = useCallback((api: Api, handoff: Handoff) => {
     listener.current?.remove();
     carryingLesson.current = null;
+    carryingEpisode.current = null;
     watchLesson(null);
     preloader.current!.clear();
     carrying.current = { api, handoff };
@@ -341,6 +385,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     const p = player.current!;
     listener.current?.remove();
     carrying.current = null;
+    carryingEpisode.current = null;
     preloader.current!.clear();
     starting.current++;
     carryingLesson.current = lesson;
@@ -363,6 +408,36 @@ function useReaderPlayer(): ReaderPlayerHost {
     show(true);
     beginListening({ kind: 'lesson', title: lesson.title, detail: '', looping: lessonLoopNow.current.isOn(lesson.id) }, () => buttons.current);
   }, [onLessonStatus, show, watchLesson, waits, wake]);
+
+  // Played from the show's own site, as Watch plays it (EpisodePane), with its show and artwork on the lock screen.
+  const playEpisode = useCallback(async (episode: QueuedEpisode, at: number, rate: number) => {
+    const p = player.current!;
+    listener.current?.remove();
+    carrying.current = null;
+    carryingLesson.current = null;
+    watchLesson(null);
+    preloader.current!.clear();
+    starting.current++;
+    carryingEpisode.current = episode;
+    p.replace({ uri: episode.audio });
+    p.setPlaybackRate(rate, 'high');
+    listener.current = p.addListener('playbackStatusUpdate', onEpisodeStatus);
+    await setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
+    if (carryingEpisode.current !== episode) return;
+    p.setActiveForLockScreen(true, { title: episode.title, artist: episode.show, albumTitle: 'Podcasts', artworkUrl: episode.artwork || undefined }, EPISODE_LOCK_SCREEN);
+    setTrackCommands(true);
+    if (at > 0) await p.seekTo(at).catch(() => undefined);
+    if (carryingEpisode.current !== episode) return;
+    await wake();
+    if (carryingEpisode.current !== episode) return;
+    p.play();
+    show(true);
+    beginListening({ kind: 'lesson', title: episode.title, detail: episode.show, looping: false }, () => buttons.current);
+  }, [onEpisodeStatus, show, watchLesson, wake]);
+
+  const setEpisodeRate = useCallback((rate: number) => {
+    if (carryingEpisode.current) player.current!.setPlaybackRate(rate, 'high');
+  }, []);
 
   const setTextRate = useCallback((rate: number) => {
     const c = carrying.current;
@@ -401,6 +476,11 @@ function useReaderPlayer(): ReaderPlayerHost {
   }, [waits, wake]);
 
   const skip = useCallback((step: -1 | 1) => {
+    if (carryingEpisode.current) {
+      const p = player.current!;
+      p.seekTo(skipLessonTo(p.currentTime, step < 0 ? -EPISODE_BACK_SECONDS : EPISODE_FORWARD_SECONDS, p.duration)).catch(() => undefined);
+      return;
+    }
     if (carryingLesson.current) {
       const p = player.current!;
       waits.moved();
@@ -422,6 +502,7 @@ function useReaderPlayer(): ReaderPlayerHost {
 
   // The Live Activity's Start over and Loop, for what the mini-player carries on.
   const startOver = useCallback(() => {
+    if (carryingEpisode.current) { player.current!.seekTo(0).catch(() => undefined); return; }
     if (carryingLesson.current) { lessonLoopNow.current.startOver(); return; }
     const c = carrying.current;
     if (!c) return;
@@ -450,7 +531,7 @@ function useReaderPlayer(): ReaderPlayerHost {
 
   return {
     player: player.current, preloader: preloader.current, mini, claim, handOff, handOffLesson, resumeLesson, release, toggle, skip, seekLine, stop, waits, turns, lessonLoop, watchLesson,
-    playText, playLesson, setTextRate, pause, position, putDown, attachQueue,
+    playText, playLesson, playEpisode, setEpisodeRate, setTextRate, pause, position, putDown, attachQueue,
   };
 }
 

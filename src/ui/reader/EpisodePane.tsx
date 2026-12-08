@@ -1,7 +1,8 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Image, View } from 'react-native';
 import type { PodcastRef } from '../../reader/api';
+import { EPISODE_BACK_SECONDS as BACK_SECONDS, EPISODE_FORWARD_SECONDS as FORWARD_SECONDS } from '../../reader/podcasts';
 import { videoLength } from '../../reader/video';
 import { haptic } from '../haptics';
 import { Icon, Meter, Tappable, Text } from '../kit';
@@ -10,17 +11,20 @@ import { hairline, radius, space, type, useTheme } from '../theme';
 import { useOutputWake } from '../useOutputWake';
 import type { Media } from './VideoPane';
 
-/** The lock screen's skip buttons, as an audio lesson's: 15 seconds back, 30 forward. */
-const BACK_SECONDS = 15;
-const FORWARD_SECONDS = 30;
+/** How often an episode's place is kept while it plays on Watch, as Up Next keeps one. */
+const PLACE_EVERY_MS = 15_000;
+
 
 /**
  * Watch's podcast episode (docs/read-and-listen/architecture.md, "Podcasts"): the episode's audio,
  * played from the show's own site, as a player under the lines: the show and its artwork, a progress bar, the controls (WatchControls), and back 15, play and forward 30. It
- * keeps playing with the screen locked, with the lock screen's controls, while Watch is open, and
- * stops when Watch closes. The screen drives it through `bind` and hears its time through `onTime`.
+ * keeps playing with the screen locked, with the lock screen's controls, while Watch is open. When
+ * Watch closes it stops, telling `onLeave` where it was and whether it was playing, so Up Next can
+ * carry it on ("Playing an episode"); `onPlace` hears where it is every so often while it plays, and
+ * `startAt` (seconds) is where it starts once it has loaded. The screen drives it through `bind` and
+ * hears its time through `onTime`.
  */
-export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls }: {
+export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls, startAt, onPlace, onLeave }: {
   episode: PodcastRef & { audio: string };
   title: string;
   bind: (media: Media) => void;
@@ -28,6 +32,10 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls 
   onPlaying: (playing: boolean) => void;
   /** The row of icon buttons, shown between the progress bar and the play button (WatchControls). */
   controls: React.ReactNode;
+  /** Where to start, in seconds, once known; undefined while it's still being looked up. */
+  startAt?: number;
+  onPlace?: (seconds: number, duration: number | null) => void;
+  onLeave?: (seconds: number, duration: number | null, playing: boolean) => void;
 }) {
   const c = useTheme();
   const player = useAudioPlayer({ uri: episode.audio }, { updateInterval: 200 });
@@ -44,6 +52,26 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls 
     });
   }, [player, bind, wake]);
 
+  // Starts where it stopped, once, as soon as the audio has loaded and the place is known.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || startAt === undefined || !status.isLoaded) return;
+    started.current = true;
+    if (startAt > 0) void player.seekTo(startAt);
+  }, [startAt, status.isLoaded, player]);
+
+  const known = (d: number) => (Number.isFinite(d) && d > 0 ? d : null);
+  // Where it is, kept every so often while it plays, so it starts there next time however it's opened.
+  const placeRef = useRef(onPlace);
+  placeRef.current = onPlace;
+  useEffect(() => {
+    if (!status.playing) return;
+    const timer = setInterval(() => placeRef.current?.(player.currentTime, known(player.duration)), PLACE_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [status.playing, player]);
+  const leaveRef = useRef(onLeave);
+  leaveRef.current = onLeave;
+
   // Plays on with the screen locked while Watch is open, then lets other apps' sound mix again.
   useEffect(() => {
     setAudioModeAsync(LISTENING_MODE).catch(() => undefined);
@@ -51,6 +79,13 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls 
       showSeekBackward: true, showSeekForward: true, seekBackwardIntervalSeconds: BACK_SECONDS, seekForwardIntervalSeconds: FORWARD_SECONDS,
     });
     return () => {
+      // Read before it's paused: whether it was playing is what decides if Up Next carries it on.
+      // A player already let go throws; then there's nothing to carry on.
+      try {
+        leaveRef.current?.(player.currentTime, known(player.duration), player.playing);
+      } catch {
+        // Nothing to hand over.
+      }
       player.pause();
       player.clearLockScreenControls();
       setAudioModeAsync(idleMode()).catch(() => undefined);

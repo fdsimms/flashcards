@@ -20,13 +20,13 @@ export const LISTEN_AGAIN: readonly ListenAgain[] = [0, 1, 3];
 export type EpisodeOrder = 'newest' | 'oldest';
 export const EPISODE_ORDERS: readonly EpisodeOrder[] = ['newest', 'oldest'];
 
-export type Prefs = { rate: number; highlight: boolean; markNames: boolean; paragraphs: boolean; thaiFont: ThaiFont; textSize: TextSize; followWords: boolean; shareCounts: boolean; hiddenMarks: HideableMark[]; checkEnglish: boolean; guessFirst: boolean; quizKnown: boolean; listenFirst: boolean; listenTwice: boolean; listenAgain: ListenAgain; situationsAzure: boolean; formQuiz: boolean; slowLanguages: Language[]; explainInLanguage: boolean; thaiToneMarks: boolean; topicImages: boolean; offlineDownloads: OfflineDownloads; episodeOrder: EpisodeOrder; listeningActivity: boolean; videos: boolean; podcasts: boolean; photosClaude: boolean };
+export type Prefs = { rate: number; highlight: boolean; markNames: boolean; paragraphs: boolean; thaiFont: ThaiFont; textSize: TextSize; followWords: boolean; shareCounts: boolean; hiddenMarks: HideableMark[]; checkEnglish: boolean; guessFirst: boolean; quizKnown: boolean; listenFirst: boolean; listenTwice: boolean; listenAgain: ListenAgain; situationsAzure: boolean; formQuiz: boolean; slowLanguages: Language[]; explainInLanguage: boolean; thaiToneMarks: boolean; topicImages: boolean; offlineDownloads: OfflineDownloads; episodeOrder: EpisodeOrder; listeningActivity: boolean; videos: boolean; podcasts: boolean; photosClaude: boolean; podcastRate: PodcastRate };
 
 /** The languages that offer the Slow speed unless the owner says otherwise: not the ones the owner finds easy to follow at normal speed. */
 const DEFAULT_SLOW: Language[] = LANGUAGE_ORDER.filter((l) => l !== 'es' && l !== 'fr');
 
 // Sending counts is a network call nobody tapped for, so it's off until turned on (CLAUDE.md, Data flow).
-export const DEFAULT_PREFS: Prefs = { rate: NORMAL_RATE, highlight: false, markNames: true, paragraphs: true, thaiFont: 'looped', textSize: 'default', followWords: true, shareCounts: false, hiddenMarks: [], checkEnglish: false, guessFirst: true, quizKnown: false, listenFirst: false, listenTwice: false, listenAgain: 1, situationsAzure: false, formQuiz: true, slowLanguages: DEFAULT_SLOW, explainInLanguage: false, thaiToneMarks: false, topicImages: false, offlineDownloads: 'wifi', episodeOrder: 'newest', listeningActivity: true, videos: false, podcasts: false, photosClaude: false };
+export const DEFAULT_PREFS: Prefs = { rate: NORMAL_RATE, highlight: false, markNames: true, paragraphs: true, thaiFont: 'looped', textSize: 'default', followWords: true, shareCounts: false, hiddenMarks: [], checkEnglish: false, guessFirst: true, quizKnown: false, listenFirst: false, listenTwice: false, listenAgain: 1, situationsAzure: false, formQuiz: true, slowLanguages: DEFAULT_SLOW, explainInLanguage: false, thaiToneMarks: false, topicImages: false, offlineDownloads: 'wifi', episodeOrder: 'newest', listeningActivity: true, videos: false, podcasts: false, photosClaude: false, podcastRate: 1 };
 
 // Anything unreadable or out of range falls back to the default for that setting. A speed saved
 // before the reader had only slow and normal becomes slow when it was under 1 (toRate).
@@ -66,8 +66,24 @@ export function parsePrefs(raw: string | null): Prefs {
     offlineDownloads: OFFLINE_DOWNLOADS.find((o) => o === saved.offlineDownloads) ?? DEFAULT_PREFS.offlineDownloads,
     episodeOrder: EPISODE_ORDERS.find((o) => o === saved.episodeOrder) ?? DEFAULT_PREFS.episodeOrder,
     listeningActivity: typeof saved.listeningActivity === 'boolean' ? saved.listeningActivity : DEFAULT_PREFS.listeningActivity,
+    podcastRate: PODCAST_RATES.find((r) => r === saved.podcastRate) ?? DEFAULT_PREFS.podcastRate,
   };
 }
+
+/**
+ * A podcast episode's speed in Up Next, as a podcast app offers it: one setting for every episode,
+ * stepped through by the speed button (Now Playing). A text's speed is its own (`rate`, Slow).
+ */
+export const PODCAST_RATES = [1, 1.25, 1.5, 0.75] as const;
+export type PodcastRate = (typeof PODCAST_RATES)[number];
+
+/** The speed after `rate`, round again after the last. */
+export function nextPodcastRate(rate: PodcastRate): PodcastRate {
+  return PODCAST_RATES[(PODCAST_RATES.indexOf(rate) + 1) % PODCAST_RATES.length];
+}
+
+/** "1.25×". */
+export const rateLabel = (rate: number): string => `${rate}×`;
 
 /** Whether `language` offers the Slow speed (Settings, Read & Listen, Slow speed). */
 export function hasSlow(p: Pick<Prefs, 'slowLanguages'>, language: GlossLanguage): boolean {

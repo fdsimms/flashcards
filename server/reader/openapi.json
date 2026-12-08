@@ -9912,6 +9912,11 @@
             "type": "boolean",
             "title": "Preparing",
             "default": false
+          },
+          "audio": {
+            "type": "string",
+            "title": "Audio",
+            "default": ""
           }
         },
         "type": "object",
