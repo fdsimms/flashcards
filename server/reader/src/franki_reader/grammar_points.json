@@ -144,7 +144,7 @@
       "level": 1,
       "note": "Ending a sentence politely",
       "example": "ไปนะ, I'm off, okay?",
-      "explanation": "**ครับ** (said by men) and **ค่ะ** (said by women) end a sentence politely: **ขอบคุณครับ**, \"thank you\". A woman asks a question with **คะ** instead: **เท่าไหร่คะ**, \"how much is it?\"\n\nThey're also how you say \"yes\" politely, and how you answer when someone calls your name.\n\n**นะ** softens what it ends, like \"okay?\" or \"you know\": **ไปก่อนนะ**, \"I'll head off now, okay?\"; **อร่อยนะ**, \"it's good, you know\". It comes before the polite ending: **ขอบคุณนะครับ**.\n\nLeaving every ending off sounds blunt with strangers, but friends often drop them.",
+      "explanation": "**ครับ** (said by men) and **ค่ะ** (said by women) end a sentence politely: **ขอบคุณครับ**, \"thank you\". A woman asks a question with **คะ** instead: **เท่าไหร่คะ**, \"how much is it?\"\n\nThey're also how you say \"yes\" politely, and how you answer when someone calls your name.\n\n**นะ** softens what it ends, like \"okay?\" or \"you know\": **ไปก่อนนะ**, \"I'll head off now, okay?\"; **อร่อยนะ**, \"it's delicious, you know\". It comes before the polite ending: **ขอบคุณนะครับ**.\n\nLeaving every ending off sounds blunt with strangers, but friends often drop them.",
       "related": [
         "th.yes_no"
       ],
@@ -228,7 +228,7 @@
       "level": 7,
       "note": "Saying what you want",
       "example": "อยากไป, want to go",
-      "explanation": "**อยาก** goes before a verb: **อยากไปทะเล**, \"I want to go to the beach\"; **อยากกินส้มตำ**, \"I want to eat som tam\". **อยากจะ** means the same and sounds a little softer.\n\nBefore a thing, say **อยากได้**: **อยากได้เสื้อตัวนี้**, \"I want this shirt\".\n\n**ไม่อยาก** is \"don't want to\": **ไม่อยากไป**, \"I don't want to go\".\n\n**ต้องการ** also means \"want\" or \"need\", but it's formal or written. In a shop or with friends, อยากได้ is what people say.",
+      "explanation": "**อยาก** goes before a verb: **อยากไปทะเล**, \"I want to go to the beach\"; **อยากกินส้มตำ**, \"I want to eat som tam\". **อยากจะ** means the same and sounds a little softer.\n\nBefore a thing, say **อยากได้**: **อยากได้เสื้อตัวนี้**, \"I want this shirt\".\n\n**ไม่อยาก** is \"don't want to\": **ไม่อยากไป**, \"I don't want to go\".\n\n**ต้องการ** also means \"want\" or \"need\", but it's formal or written. In a store or with friends, อยากได้ is what people say.",
       "related": [
         "th.must"
       ],
@@ -270,7 +270,7 @@
       "level": 10,
       "note": "Counting things",
       "example": "กาแฟสองแก้ว, two coffees",
-      "explanation": "To count something, Thai says the noun, the number, then a classifier: a word for the kind of thing it is. **กาแฟสองแก้ว**, \"two coffees\" (two glasses); **แมวสามตัว**, \"three cats\".\n\nEach noun has its own classifier: **คน** for people, **ตัว** for animals and clothes, **อัน** for small things, **ใบ** for bags and fruit, **แก้ว** and **ขวด** for drinks by the glass or bottle.\n\nOnce it's clear what's meant, the noun can go: **ขอสองแก้ว**, \"two, please\".\n\nThe classifier also comes before **นี้** and **นั้น**: **เสื้อตัวนี้**, \"this shirt\". **อัน** works for almost anything when you don't know the right one.",
+      "explanation": "To count something, Thai says the noun, the number, then a classifier: a word for the kind of thing it is. **กาแฟสองแก้ว**, \"two coffees\" (two glasses); **แมวสามตัว**, \"three cats\".\n\nEach noun has its own classifier: **คน** for people, **ตัว** for animals and clothes, **อัน** for small things, **ใบ** for bags and cards, **ลูก** for fruit, **แก้ว** and **ขวด** for drinks by the glass or bottle.\n\nOnce it's clear what's meant, the noun can go: **ขอสองแก้ว**, \"two, please\".\n\nThe classifier also comes before **นี้** and **นั้น**: **เสื้อตัวนี้**, \"this shirt\". **อัน** works for almost anything when you don't know the right one.",
       "related": [
         "th.this_that"
       ]
@@ -598,8 +598,8 @@
       "name": "ที่ (that, which, who)",
       "level": 35,
       "note": "Saying which one you mean",
-      "example": "ร้านที่ชอบ, the shop I like",
-      "explanation": "**ที่** joins a noun to what you say about it, like \"that\", \"which\" or \"who\": **ร้านที่ชอบ**, \"the shop I like\"; **คนที่ใส่เสื้อแดง**, \"the person in the red shirt\".\n\nThe noun comes first, then ที่ and the rest: **หนังที่ดูเมื่อวาน**, \"the movie I saw yesterday\".\n\n**ซึ่ง** does the same job in writing and formal speech.\n\nที่ has other uses too: \"at\" before a place (**ที่บ้าน**), and \"-th\" before a number (**ที่สอง**, \"second\").",
+      "example": "ร้านที่ชอบ, the store I like",
+      "explanation": "**ที่** joins a noun to what you say about it, like \"that\", \"which\" or \"who\": **ร้านที่ชอบ**, \"the store I like\"; **คนที่ใส่เสื้อแดง**, \"the person in the red shirt\".\n\nThe noun comes first, then ที่ and the rest: **หนังที่ดูเมื่อวาน**, \"the movie I saw yesterday\".\n\n**ซึ่ง** does the same job in writing and formal speech.\n\nที่ has other uses too: \"at\" before a place (**ที่บ้าน**), and \"-th\" before a number (**ที่สอง**, \"second\").",
       "related": [
         "th.superlative"
       ]
@@ -1571,7 +1571,7 @@
       "level": 14,
       "note": "Going somewhere",
       "example": "Idę do sklepu., Jadę do Warszawy.",
-      "explanation": "Polish says how you go. **Iść** is on foot: **idę do sklepu**, \"I'm going to the shop\". **Jechać** is by car, bus, train or bike: **jadę do Warszawy**, \"I'm going to Warsaw\".\n\nFor going regularly, or about in general, use **chodzić** and **jeździć**: **chodzę na basen w środy**, \"I go to the pool on Wednesdays\"; **jeżdżę rowerem**, \"I ride a bike\".\n\n**Do** with the genitive says where to for a place or a town: **do domu**, **do Krakowa**. **Na** with the accusative goes with events and open places: **na koncert**, **na pocztę**.\n\nOnce, in the past or future, take **pójść** and **pojechać**: **pojedziemy jutro**, \"we'll go tomorrow\".",
+      "explanation": "Polish says how you go. **Iść** is on foot: **idę do sklepu**, \"I'm going to the store\". **Jechać** is by car, bus, train or bike: **jadę do Warszawy**, \"I'm going to Warsaw\".\n\nFor going regularly, or about in general, use **chodzić** and **jeździć**: **chodzę na basen w środy**, \"I go to the pool on Wednesdays\"; **jeżdżę rowerem**, \"I ride a bike\".\n\n**Do** with the genitive says where to for a place or a town: **do domu**, **do Krakowa**. **Na** with the accusative goes with events and open places: **na koncert**, **na pocztę**.\n\nOnce, in the past or future, take **pójść** and **pojechać**: **pojedziemy jutro**, \"we'll go tomorrow\".",
       "related": [
         "pl.genitive",
         "pl.perfective"
@@ -1600,7 +1600,7 @@
       "level": 18,
       "note": "Pointing something out",
       "example": "ten płaszcz, ta kurtka, to ubranie",
-      "explanation": "\"This\" agrees with the noun: **ten płaszcz**, **ta kurtka**, **to ubranie**, and **te buty** in the plural.\n\nIt changes with the case too: **Wezmę tę kurtkę**, \"I'll take this jacket\" (accusative); **w tym sklepie**, \"in this shop\".\n\n**Tamten** is \"that one over there\", for telling two apart: **Ten czy tamten?**, \"This one or that one?\"\n\n**To** on its own also means \"it\" or \"this is\": **To jest mój brat**.",
+      "explanation": "\"This\" agrees with the noun: **ten płaszcz**, **ta kurtka**, **to ubranie**, and **te buty** in the plural.\n\nIt changes with the case too: **Wezmę tę kurtkę**, \"I'll take this jacket\" (accusative); **w tym sklepie**, \"in this store\".\n\n**Tamten** is \"that one over there\", for telling two apart: **Ten czy tamten?**, \"This one or that one?\"\n\n**To** on its own also means \"it\" or \"this is\": **To jest mój brat**.",
       "related": [
         "pl.possessive",
         "pl.relative"
@@ -1790,7 +1790,7 @@
         "polite"
       ],
       "known": true,
-      "explanation": "Adding **ます** to a verb's stem makes it polite, the way you talk to strangers, colleagues and shop staff: **行きます**, \"I go\" or \"I'll go\". Friends and family use the plain form instead (**行く**).\n\nIt has its own past and negative: **行きました** (went), **行きません** (don't go), **行きませんでした** (didn't go). **行きましょう** is \"let's go\".\n\nThe stem is the form before ます: **食べる** gives **食べます**, **飲む** gives **飲みます**, and the two irregular verbs give **します** (する) and **来ます** (来る).",
+      "explanation": "Adding **ます** to a verb's stem makes it polite, the way you talk to strangers, colleagues and store staff: **行きます**, \"I go\" or \"I'll go\". Friends and family use the plain form instead (**行く**).\n\nIt has its own past and negative: **行きました** (went), **行きません** (don't go), **行きませんでした** (didn't go). **行きましょう** is \"let's go\".\n\nThe stem is the form before ます: **食べる** gives **食べます**, **飲む** gives **飲みます**, and the two irregular verbs give **します** (する) and **来ます** (来る).",
       "related": [
         "ja.past",
         "ja.keigo"
@@ -1935,7 +1935,7 @@
       "jlpt": 3,
       "note": "Respectful and humble speech",
       "example": "いらっしゃる, おっしゃる, 申す, いただく",
-      "explanation": "Keigo replaces everyday verbs with special ones. Respectful verbs raise the other person: **いらっしゃる** (to be, come or go), **おっしゃる** (to say), **召し上がる** (to eat or drink), **なさる** (to do).\n\nHumble verbs lower yourself: **申す** (to say; **田中と申します**, \"my name is Tanaka\"), **参る** (to go or come), **いただく** (to receive or eat), **おる** (to be), **致す** (to do).\n\n**ございます** is a very polite **あります**. You hear keigo from shop staff, at work and in formal speech, and it's usually in the ます form.",
+      "explanation": "Keigo replaces everyday verbs with special ones. Respectful verbs raise the other person: **いらっしゃる** (to be, come or go), **おっしゃる** (to say), **召し上がる** (to eat or drink), **なさる** (to do).\n\nHumble verbs lower yourself: **申す** (to say; **田中と申します**, \"my name is Tanaka\"), **参る** (to go or come), **いただく** (to receive or eat), **おる** (to be), **致す** (to do).\n\n**ございます** is a very polite **あります**. You hear keigo from store staff, at work and in formal speech, and it's usually in the ます form.",
       "related": [
         "ja.masu",
         "ja.te_kudasai"
