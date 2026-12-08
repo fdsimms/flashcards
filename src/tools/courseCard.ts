@@ -22,6 +22,10 @@ export interface CourseRow {
   locked: boolean;
   /** Not in the deck: the words to add, or a card its Skill cards switch would write. */
   missing: boolean;
+  /** Something is being made for it, so the row shows a spinner where its tap would be. */
+  busy?: boolean;
+  /** A second fact, on its own line under `detail`: what the leading circle is waiting on. */
+  note?: string;
 }
 
 /** How full a row's leading circle is drawn. */
@@ -48,6 +52,8 @@ export function courseRows(u: UnitProgress): CourseRow[] {
   const words: CourseRow = {
     id: 'words', kind: 'words', title: 'Words',
     detail: `${u.started} of ${u.words.length} studied`,
+    // The circle fills when the words are learned (a review a week or more out), which comes later than studying them.
+    note: `${u.settled} of ${u.words.length} learned`,
     done: u.settled === u.words.length,
     fill: u.settled === u.words.length ? 'full' : u.started > 0 ? 'partial' : 'empty',
     locked: false,
@@ -79,16 +85,17 @@ export function lessonPhrases(u: UnitProgress): { text: string; english: string 
 
 /**
  * The audio lesson row, which goes before the scene: made from the unit's words on its scene, then ready, then done
- * once played to its end. `lessons` is undefined while they're being read, null without Read & Listen.
+ * once played to its end. `lessons` is undefined while they're being read, null without Read & Listen; `asking` is true
+ * while the request for a new one is on its way, before the server lists it as being made.
  */
-export function lessonRow(u: UnitProgress, lessons: readonly AudioLesson[] | null | undefined): CourseRow {
+export function lessonRow(u: UnitProgress, lessons: readonly AudioLesson[] | null | undefined, asking = false): CourseRow {
   const row = { id: 'lesson', kind: 'lesson' as const, title: 'Audio lesson', missing: false, locked: false };
   if (lessons === null) return { ...row, detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false, fill: 'empty' as const };
   const lesson = lessons && unitLesson(u, lessons);
-  if (!lesson) return { ...row, detail: lessons ? "Made from this unit's words" : 'Looking for it', done: false, fill: 'empty' };
-  if (lesson.state === 'making') return { ...row, detail: 'Being made', done: false, fill: 'empty' };
+  if (asking || lesson?.state === 'making') return { ...row, detail: 'Making your lesson. This can take a few minutes.', done: false, fill: 'empty', busy: true };
+  if (!lesson) return { ...row, detail: lessons ? "Tap to make a lesson from this unit's words" : 'Looking for it', done: false, fill: 'empty' };
   if (lesson.state === 'failed') return { ...row, detail: "Couldn't be made. Tap to try again.", done: false, fill: 'empty' };
-  return { ...row, detail: lesson.heard ? 'Done' : 'Ready to listen', done: !!lesson.heard, fill: lesson.heard ? 'full' : 'empty' };
+  return { ...row, detail: lesson.heard ? 'Done' : 'Ready. Tap to listen.', done: !!lesson.heard, fill: lesson.heard ? 'full' : 'empty' };
 }
 
 /** The unit check row, last on the card (unitCheck.ts's `checkRow`). */
