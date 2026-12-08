@@ -491,10 +491,8 @@ function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, of
     <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
       <Text style={{ ...type.overline, color: c.accentInk }}>{bannerOverline(story)}</Text>
       <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{storyName(story)}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>{bannerLine(story)}</Text>
-        {saved ? <SavedMark state={saved} /> : null}
-      </View>
+      <Text style={{ ...type.subhead, color: c.textSecondary }}>{bannerLine(story)}</Text>
+      {saved ? <SavedMark state={saved} labeled /> : null}
       {story.writing && !next ? <MakingSteps steps={textSteps(story.stage)} /> : null}
       {next && next.stretch.length > 0 ? (
         <PracticeWordRow words={next.stretch} practice={next.practice} onTap={(word, x, y) => setTapped({ word, x, y })} />
