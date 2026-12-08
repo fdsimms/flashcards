@@ -53,7 +53,7 @@ export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }
       onChange={pick}
     />
   ) : null;
-  const watch = page === 'videos' || page === 'podcasts' ? <ListenWatch media={media} only={page} /> : undefined;
+  const watch = page === 'videos' || page === 'podcasts' ? <ListenWatch api={api} media={media} only={page} /> : undefined;
 
   if (!offered) {
     return (
