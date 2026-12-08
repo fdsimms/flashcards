@@ -682,3 +682,24 @@ def test_an_old_paragraph_answer_is_not_shown_and_is_replaced() -> None:
     assert store.get_form_explanation(conn, text_id, 0, "w") is None
     store.save_form_explanation(conn, text_id, 0, "w", EXPLANATION, NOW)
     assert store.get_form_explanation(conn, text_id, 0, "w") == EXPLANATION
+
+
+def test_a_long_text_sends_only_the_lines_around_the_selection() -> None:
+    from franki_reader.explain import CONTEXT_REACH, whole_text
+
+    short = tuple(f"line {i}" for i in range(10))
+    assert whole_text(short, "T", 3)[0] == "The whole text (T):"
+    assert len(whole_text(short, "T", 3)) == 11
+
+    long = tuple(f"line {i}" for i in range(400))
+    out = whole_text(long, "T", 200, 201)
+    assert "lines 171 to 232 of 400" in out[0]
+    assert len(out) == 1 + 2 * CONTEXT_REACH + 2
+    # Numbered as in the text, with the selection marked.
+    assert out[1].startswith("171. ")
+    assert [o for o in out if o.endswith("<- the selected line")] == [
+        "201. line 200   <- the selected line",
+        "202. line 201   <- the selected line",
+    ]
+    # At the start of the text nothing before it is missing.
+    assert whole_text(long, "T", 2)[1].startswith("1. ")

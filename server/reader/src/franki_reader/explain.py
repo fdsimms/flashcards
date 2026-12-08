@@ -257,6 +257,10 @@ class FormRequest:
 ExplainForm = Callable[[FormRequest], Awaitable[tuple[dict[str, Any], Usage]]]
 
 
+# How many lines either side of the selection `whole_text` sends from a long text.
+CONTEXT_REACH = 30
+
+
 def whole_text(
     context: tuple[str, ...], title: str, index: int, through: int | None = None
 ) -> list[str]:
@@ -265,10 +269,19 @@ def whole_text(
     if not context:
         return []
     last = index if through is None else through
-    out = [f"The whole text{f' ({title})' if title else ''}:"]
+    # A long text (a podcast episode's transcript is hundreds of lines) sends the lines around the
+    # selection, numbered as in the text, so one tap doesn't pay for the whole episode.
+    first_shown = max(0, index - CONTEXT_REACH)
+    end_shown = min(len(context), last + CONTEXT_REACH + 1)
+    title_part = f" ({title})" if title else ""
+    if first_shown == 0 and end_shown == len(context):
+        out = [f"The whole text{title_part}:"]
+    else:
+        span = f"lines {first_shown + 1} to {end_shown} of {len(context)}"
+        out = [f"The text{title_part}, {span} (the lines around the selected one):"]
     out.extend(
-        f"{i + 1}. {c}" + ("   <- the selected line" if index <= i <= last else "")
-        for i, c in enumerate(context)
+        f"{i + 1}. {context[i]}" + ("   <- the selected line" if index <= i <= last else "")
+        for i in range(first_shown, end_shown)
     )
     return out
 
