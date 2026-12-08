@@ -11,7 +11,7 @@ import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
 import { isWatched, minutesFor } from '../reader/shelf';
 import { listenOnLessons } from '../reader/storage';
-import { cramLanguageOf, cramStepText, dayName, isAwaitingFinish, isRunning, type Cram } from '../core/cram';
+import { cramLanguageOf, cramStepText, dayName, isAskingHowItWent, isRunning, type Cram } from '../core/cram';
 import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
 import { countNounsKnown } from '../tools/skills';
@@ -109,7 +109,7 @@ export function useTodayPlan() {
   const cram = useMemo<Cram | undefined>(() => {
     if (!language || !collection.loaded) return undefined;
     return crams
-      .filter((c) => (isRunning(c, new Date(), hour) || isAwaitingFinish(c, new Date(), hour)) && cramLanguageOf(c, collection.notes) === language)
+      .filter((c) => (isRunning(c, new Date(), hour) || isAskingHowItWent(c, new Date(), hour)) && cramLanguageOf(c, collection.notes) === language)
       .sort((a, b) => a.date.localeCompare(b.date))[0];
   }, [crams, collection.loaded, collection.notes, language, hour, day]); // eslint-disable-line react-hooks/exhaustive-deps -- a new study day can end one
   const introduced = useCramIntroduced(repo, collection.cards, now, hour);
