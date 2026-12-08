@@ -6,7 +6,7 @@ import { YourWordsCard } from './YourWordsCard';
 import { LANGUAGES } from '../../reader/languages';
 import { anyMaking, lessonDetail, POLL_MS, type Particle } from '../../reader/lessons';
 import { lessonRequestWords } from '../../core/lessonWords';
-import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal, Text } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
 import { LessonMakingRow } from './LessonMakingRow';
 import { LessonReviewCard } from './LessonReviewCard';
 import { LessonTopics } from './LessonTopics';
@@ -17,7 +17,7 @@ import { useApp } from '../AppContext';
 import { useLessonDownloads } from './useLessonDownloads';
 import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, readable, type, useTheme } from '../theme';
+import { space, readable } from '../theme';
 
 /**
  * The Listen tab's Lessons page (ListenTab owns the tabs): audio lessons
@@ -26,15 +26,13 @@ import { space, readable, type, useTheme } from '../theme';
  * about every few seconds until it's ready or failed. Opening one plays it (ReadLesson.tsx).
  * Nothing here grades a card or writes a note.
  */
-export function ReadLessons({ api, language, toolbar, top, above, page, narrator, particle, onOpen }: {
+export function ReadLessons({ api, language, toolbar, top, page, narrator, particle, onOpen }: {
   api: Api;
   language: Language;
   /** The header's language menu. */
   toolbar?: React.ReactNode;
   /** The segments that switch pages, drawn first on every page. */
   top?: React.ReactNode;
-  /** Drawn above the lessons (the Hear again card). Giving it also adds the "Audio lessons" heading under it. */
-  above?: React.ReactNode;
   /** Drawn in place of the lessons when the tab is on another page, full width so its rows of covers run to the screen's edges. The lessons keep loading behind it. */
   page?: React.ReactNode;
   /** The English voice chosen to narrate, or '' for the server's own (Speaking about yourself, in Settings, Speaking). */
@@ -43,7 +41,6 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
   particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
 }) {
-  const c = useTheme();
   const [lessons, setLessons] = useState<AudioLesson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -166,8 +163,6 @@ export function ReadLessons({ api, language, toolbar, top, above, page, narrator
           <View style={{ marginHorizontal: -space.l, paddingTop: space.s, paddingBottom: space.s }}>{page}</View>
         ) : (
         <>
-        {above}
-        {above ? <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text }}>Audio lessons</Text> : null}
         {review ? <LessonReviewCard review={review} onMake={makeReview} busy={reviewing} error={reviewError} /> : null}
         {deck ? <YourWordsCard api={api} language={language} deck={deck} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
         <Card>

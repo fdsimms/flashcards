@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPick, episodeDetail, episodeRowDetail, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
+import { canPick, episodeDetail, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
 
 const show = (feed: string, usedAt = 1): RememberedShow => ({ title: feed, author: '', feed, artwork: '', usedAt });
 
@@ -61,10 +61,17 @@ describe('podcasts', () => {
 
   it('reads the followed shows the phone kept leniently', () => {
     expect(parseFollows([{ title: 'A', feed: 'https://x/f', seen_guid: 'g' }, { title: 'B', feed: '' }, { feed: 'https://y/f' }, null])).toEqual([
-      { title: 'A', author: '', feed: 'https://x/f', artwork: '', seen_guid: 'g' },
+      { title: 'A', author: '', feed: 'https://x/f', artwork: '', seen_guid: 'g', language: 'th' },
     ]);
+    expect(parseFollows([{ title: 'A', feed: 'f', language: 'pl' }, { title: 'B', feed: 'g', language: 'zz' }]).map((f) => f.language)).toEqual(['pl', 'th']);
     expect(parseFollows({})).toEqual([]);
     expect(parseFollows(Array.from({ length: MAX_FOLLOWS + 3 }, (_, i) => ({ title: 't', feed: `f${i}` })))).toHaveLength(MAX_FOLLOWS);
+  });
+
+  it('lists a language only the shows followed in it', () => {
+    const f = (feed: string, language: 'th' | 'pl') => ({ title: feed, author: '', feed, artwork: '', seen_guid: '', language });
+    expect(followedIn([f('a', 'th'), f('b', 'pl'), f('c', 'th')], 'th').map((x) => x.feed)).toEqual(['a', 'c']);
+    expect(followedIn([f('a', 'th')], 'pl')).toEqual([]);
   });
 
   it('tells a link from words to search for', () => {

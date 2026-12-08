@@ -133,7 +133,7 @@ export type ReaderSource =
   // `about`: what really happened, which a text on `words` is written from (a cram's facts).
   | { kind: 'topic'; topic: { id: number; name: string }; words?: string[]; about?: string }
   // `listen`: heard through with the words hidden, starting now, and counted as a listen on the
-  // server (relisten.py); it holds the texts to play after this one, none when this is the last.
+  // server; it holds the texts to play after this one, none when this is the last.
   | { kind: 'past'; text: PastText; listen?: PastText[]; resume?: number };
 
 type UpNext = { id: number; title: string; lines: number; order: number[] };
@@ -404,8 +404,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setWelcomeOpen(!!text && byHand && welcomeBackDue(text.so_far));
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps -- once per text
 
-  // A past text played through with the words hidden counts as heard again (relisten.py), however
-  // it was started: the listen-again card, a Past texts row's button, or the text's own button. A
+  // A past text played through with the words hidden counts as heard again, however
+  // it was started: a Past texts row's button, or the text's own button. A
   // listen-again run then moves on to its next text, in place, so Back still returns where it began.
   const heardThrough = async () => {
     if (!text || source.kind !== 'past' || listenLogged.current) return;

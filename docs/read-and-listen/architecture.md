@@ -209,8 +209,9 @@ Franki's (Client, below).
 - **Listen again** (15 November 2026, the owner chose from a mock). Hearing a text again a few days
   later, with the words hidden, is the spaced, repeated listening the research supports, and by then
   it's easy to follow, so the listen-only gate (rated "About right") is lifted for a text already read.
-  Listen shows a Hear again card ("From your reading", with a play button and Not now) for the finished texts due, up to three at a
-  time, oldest first, and let go 30 days after it was read (`relisten.py`, `GET /api/relisten`).
+  The Hear again card on Listen (Lessons) and its Hear texts again setting were removed (8 December 2026, the owner's); the
+  server's `relisten.py`, `GET /api/relisten` and the `listenAgain` pref went with it. A finished text is picked from Past texts to hear
+  again, and `POST /api/texts/{id}/listen` still counts it. What follows describes how the card worked.
   **How often is a setting, Hear texts again** (15 November 2026, the owner's: reading a new episode
   every day, three more listens each is a daily pile, and the research gives 3 to 4 passes for
   drilling one passage, not for every text, while words are learned across many different texts):
@@ -1581,9 +1582,11 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   `KNOWN_RETRIEVABILITY` (0.8) or more (Anki's own `prop:r`, `collection._forgotten`), so a point
   whose card has faded or gone long overdue is practiced again; a card FSRS never scored settles by
   its interval as before. `GET /api/grammar` and a point's page say `has_card`, and for such a point
-  the Grammar screen and its page show what the card says ("Follows its grammar card: Practicing")
-  with one choice, Don't know it, taken back with Follow my card (`PUT /api/grammar/{id}` with
-  `state: "unset"`; `GrammarCardChoice.tsx`). The Practicing card's Know it, Seen least's Practice
+  the Grammar screen and its page only show what the card says ("Know it" with "Set by your grammar
+  card"), with nothing to pick and nothing shown for a card not started (8 December 2026, the owner: the
+  status "should just be inferred from the grammar point FSRS status"; the Follow my card / Don't know it
+  choice was dropped; `GrammarCardState.tsx`). A "Don't know it" set before the point had a card stays
+  until the card moves on. The Practicing card's Know it, Seen least's Practice
   and the page's "Set it to Know it?" are for points without a card only. The "I know through N_"
   level still sets points by hand.
 - **Lesson** (25 November 2026, the owner, picked from a mock: one page over three steps). What
@@ -2102,15 +2105,15 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   2026, the owner's choice) are a search field that opens Find, then the shows or channels followed as a
   three-across grid of their artwork with a dot for new ones, then the own texts with a video (thumbnails,
   two across) or an episode (rows) (`ownByTab`). A touch and hold on a followed show lists its newest
-  episodes to play now (`useShowEpisodesMenu`). Podcasts' followed shows sit under Continue listening, the
+  episodes to play now, and Move to another language (`useShowEpisodesMenu`). A followed show belongs to one language
+  (`podcast_follows.language`, Thai for those followed before it had one) and Listen shows only the shown language's (`followedIn`);
+  moving one also moves its automatic preparing. Podcasts' followed shows sit under Continue listening, the
   episodes' row then titled Episodes. Downloads is not on the page: it is in Settings, Reading and listening. Each is there only while its switch is on, with an
   Add, and an empty row offers the first one; offline with nothing added, the page says why.
-  **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`). With one page
+  **Lessons** is the audio lessons (`ReadLessons`). With one page
   there is no control. The tab opens on the page picked last (`Prefs.listenPage`), except that a link
   whose point is a lesson (Today's plan's Listen, From zero) opens Lessons (`listenOnLessons`). The
   header's gear opens the shown page's settings: Videos' or Podcasts' switch, or Audio lessons.
-  Hear again is a card, not a segment and not a row of covers: its texts are ones read on
-  the Read tab, so the card says "From your reading", and it plays them all (Play both), with Not now.
   A single text is played from Past texts.
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.

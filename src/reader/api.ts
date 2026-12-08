@@ -1047,9 +1047,6 @@ export function createApi(
       headers: { Authorization: `Bearer ${passphrase}` },
     }),
     pastTexts: (story?: number) => call<PastText[]>('GET', story === undefined ? '/api/texts' : `/api/texts?story=${story}`),
-    // Finished texts due to be heard again with their words hidden (server relisten.py), as pastTexts lists them.
-    // `listens`: how many times each text is wanted again, 3 (1, 4 and 10 days), 1 (3 days) or 0.
-    relisten: (listens: 0 | 1 | 3 = 3) => call<PastText[]>('GET', `/api/relisten?listens=${listens}`),
     // A finished text was heard again, through to its last line. Only counted: no reading, no difficulty change.
     // `key` is this listen's own id (`listenKey`), sent again with it if it's held and resent, so the server counts it once.
     // `seconds` is how long it played, for the week's listening time (undefined for one held before it was kept).
@@ -1119,7 +1116,9 @@ export function createApi(
     addPodcast: (language: GlossLanguage, feed: string, guid: string) => call<Schemas['PodcastAddedOut']>('POST', '/api/podcasts', { language, feed, guid }),
     // The shows being followed, each with the newest episode with a transcript it was last opened at (`seen_guid`, '' if none).
     podcastFollows: () => call<Schemas['FollowsOut']>('GET', '/api/podcasts/follows'),
-    followPodcast: (feed: string, seenGuid: string) => call<PodcastFollow>('POST', '/api/podcasts/follow', { feed, seen_guid: seenGuid }),
+    followPodcast: (feed: string, seenGuid: string, language: GlossLanguage) => call<PodcastFollow>('POST', '/api/podcasts/follow', { feed, seen_guid: seenGuid, language }),
+    // A followed show listed under another language, for one followed in the wrong one.
+    movePodcast: (feed: string, language: GlossLanguage) => call<PodcastFollow>('POST', '/api/podcasts/move', { feed, language }),
     unfollowPodcast: (feed: string) => call<void>('POST', '/api/podcasts/unfollow', { feed }),
     // A followed show was opened with `guid` its newest episode with a transcript: its new ones are counted from there.
     podcastSeen: (feed: string, guid: string) => call<void>('POST', '/api/podcasts/seen', { feed, guid }),

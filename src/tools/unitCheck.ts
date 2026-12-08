@@ -55,6 +55,9 @@ export const unitPassed = (r: UnitCheckRecord | undefined): boolean => CHECK_PAR
 /** The parts taken and not passed yet, in the order they're taken. */
 export const missedParts = (r: UnitCheckRecord | undefined): CheckPart[] => CHECK_PARTS.filter((p) => r?.parts[p] && !r.parts[p]!.passed);
 
+/** What a unit's check, audio lesson and scene say while they wait for the unit's words and grammar. */
+export const UNIT_LOCKED = "Opens once this unit's words and grammar are in Review";
+
 /**
  * Whether a unit's check is open: its words and grammar are in Review. A unit that is done always is; otherwise nine in
  * ten of its words have been answered (as many as make a unit done), and every grammar point and frame card it has
@@ -90,7 +93,7 @@ export function checkRow(p: CourseProgress, records: readonly UnitCheckRecord[])
   const record = checkRecord(records, p.language, u.unit.id);
   const title = i === p.current ? 'Unit check' : `Unit ${i + 1} check`;
   if (unitPassed(record)) return { unit: i, title, detail: 'Passed', open: true, done: true };
-  if (!checkOpens(u)) return { unit: i, title, detail: "Opens once this unit's words and grammar are in Review", open: false, done: false };
+  if (!checkOpens(u)) return { unit: i, title, detail: UNIT_LOCKED, open: false, done: false };
   const missed = missedParts(record);
   const detail = missed.length === 1 ? `${PART_NAMES[missed[0]]} to take again`
     : missed.length ? `${missed.length} parts to take again`

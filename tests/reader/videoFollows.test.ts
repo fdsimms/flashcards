@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { followKey, followKindLabel, parseFollowKey, parseVideoFollows } from '../../src/reader/videoFollows';
+import { followKey, followKindLabel, parseFollowKey, parseVideoFollows, videoFollowsIn } from '../../src/reader/videoFollows';
 
 const CHANNEL = 'UCbxb2fqe9oNgglAoYqsYOtQ';
 
@@ -22,4 +22,9 @@ test("the phone's copy keeps well-formed follows and leaves out the rest", () =>
     { kind: 'playlist', source: 'PL123456789012', language: 'th', title: 'Kru Wee', author: '', thumbnail: '', seen: [] },
   ]);
   expect(parseVideoFollows({})).toEqual([]);
+});
+
+test('lists a language only the channels and playlists followed in it', () => {
+  const f = (source: string, language: 'th' | 'de') => ({ kind: 'channel' as const, source, language, title: source, author: '', thumbnail: '', seen: [] });
+  expect(videoFollowsIn([f('a', 'th'), f('b', 'de')], 'de').map((x) => x.source)).toEqual(['b']);
 });

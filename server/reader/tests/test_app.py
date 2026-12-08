@@ -1,5 +1,6 @@
 import random
 import re
+import sqlite3
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -1968,71 +1969,49 @@ def test_a_failed_anki_read_is_a_503_that_says_so() -> None:
     assert response.status_code == 503 and "didn't answer" in response.json()["detail"]
 
 
-def relisten_client(now: list[datetime]) -> TestClient:
+def listen_client(now: list[datetime]) -> tuple[TestClient, sqlite3.Connection]:
     conn = store.connect(":memory:")
     store.save_snapshot(conn, ENTRIES, NOW)
     engine = Engine(conn, ScriptedModel(IN_RANGE).ask_for, None, lambda: now[0], random.Random(1))
-    return started(create_app(engine, "open sesame"))
+    return started(create_app(engine, "open sesame")), conn
 
 
-def test_a_finished_text_is_offered_to_hear_again_the_next_day_and_counted_once_heard() -> None:
-    now = [NOW]
-    c = relisten_client(now)
+def listens(conn: sqlite3.Connection) -> int:
+    return int(conn.execute("SELECT COUNT(*) FROM listens").fetchone()[0])
+
+
+def test_a_finished_text_heard_again_is_counted_and_is_not_a_reading() -> None:
+    c, conn = listen_client([NOW])
     read(c, "about_right", [])
-    assert c.get("/api/relisten", headers=AUTH).json() == []  # read today
-
-    now[0] = NOW + timedelta(days=1)
-    offered = c.get("/api/relisten", headers=AUTH).json()
-    assert [t["title"] for t in offered] == ["At the stall"]
-    assert offered[0]["rating"] == "about_right" and "read_at" in offered[0]
-
-    assert c.post(f"/api/texts/{offered[0]['id']}/listen", headers=AUTH).status_code == 204
-    assert c.get("/api/relisten", headers=AUTH).json() == []  # its next listen is 3 days on
-    now[0] = NOW + timedelta(days=4)
-    assert len(c.get("/api/relisten", headers=AUTH).json()) == 1
+    text_id = c.get("/api/texts", headers=AUTH).json()[0]["id"]
+    assert c.post(f"/api/texts/{text_id}/listen", headers=AUTH).status_code == 204
+    assert listens(conn) == 1
     # Hearing it again isn't a reading: nothing about difficulty or the log changed.
     assert c.get("/api/progress", headers=AUTH).json()["finished"] == 1
 
 
 def test_a_listen_sent_twice_under_one_key_is_counted_once() -> None:
-    now = [NOW]
-    c = relisten_client(now)
+    c, conn = listen_client([NOW])
     read(c, "about_right", [])
-    now[0] = NOW + timedelta(days=1)
-    text_id = c.get("/api/relisten", headers=AUTH).json()[0]["id"]
+    text_id = c.get("/api/texts", headers=AUTH).json()[0]["id"]
     url = f"/api/texts/{text_id}/listen"
     for _ in range(2):
         assert c.post(url, json={"key": "m1x-abc"}, headers=AUTH).status_code == 204
-    # Its next listen is 3 days on: counted twice, the one after (10 days) would be asked for instead.
-    now[0] = NOW + timedelta(days=5)
-    assert len(c.get("/api/relisten", headers=AUTH).json()) == 1
+    assert listens(conn) == 1
     # Another key, or none, is another listen.
     assert c.post(url, json={"key": "m1x-def"}, headers=AUTH).status_code == 204
     assert c.post(url, headers=AUTH).status_code == 204
+    assert listens(conn) == 3
     assert c.post(url, json={"key": ""}, headers=AUTH).status_code == 422
 
 
 def test_a_text_never_read_to_the_end_cannot_be_counted_as_heard() -> None:
-    c = relisten_client([NOW])
+    c, _ = listen_client([NOW])
     topic = c.post("/api/topics", json={"name": "Food stall"}, headers=AUTH).json()
     unread = next_text(c, topic["id"]).json()
     assert c.post(f"/api/texts/{unread['id']}/listen", headers=AUTH).status_code == 404
     assert c.post("/api/texts/999/listen", headers=AUTH).status_code == 404
     assert c.post("/api/texts/1/listen").status_code == 401
-    assert c.get("/api/relisten").status_code == 401
-
-
-def test_the_listens_wanted_per_text_set_the_schedule() -> None:
-    now = [NOW]
-    c = relisten_client(now)
-    read(c, "about_right", [])
-    now[0] = NOW + timedelta(days=1)
-    assert len(c.get("/api/relisten", headers=AUTH).json()) == 1  # three wanted: due the next day
-    assert c.get("/api/relisten?listens=1", headers=AUTH).json() == []  # one wanted: due at 3 days
-    assert c.get("/api/relisten?listens=0", headers=AUTH).json() == []
-    now[0] = NOW + timedelta(days=3)
-    assert len(c.get("/api/relisten?listens=1", headers=AUTH).json()) == 1
-    assert c.get("/api/relisten?listens=2", headers=AUTH).status_code == 422
 
 
 def test_text_difficulty_is_set_for_the_current_language() -> None:

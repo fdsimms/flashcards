@@ -14,7 +14,7 @@ describe("Today's course card", () => {
     expect(courseRows(p.units[0])[1]).toMatchObject({ detail: 'Not in your deck. Add it in Skill cards.', missing: true });
     expect(hello[0]).toMatchObject({ detail: '0 of 29 studied', missing: true });
     expect(hello[0].note).toBe('0 of 29 learned');
-    expect(hello.at(-1)).toMatchObject({ kind: 'scene', detail: 'Meeting someone for the first time' });
+    expect(hello.at(-1)).toMatchObject({ kind: 'scene', detail: 'Meeting someone for the first time', note: "Opens once this unit's words and grammar are in Review", locked: true });
     expect(wordsToAdd(p.units[0])).toBe(29);
   });
 
@@ -42,7 +42,7 @@ describe("Today's course card", () => {
   });
 
   it("follows the unit's audio lesson from asking for it to played through", () => {
-    const hello = p.units[0];
+    const hello = { ...p.units[0], started: 29, points: [], frames: [] };
     const lesson = (over: Partial<AudioLesson>) => ({ id: 1, scene: hello.unit.scene, state: 'ready', ...over }) as AudioLesson;
     expect(lessonRow(hello, null)).toMatchObject({ detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false });
     expect(lessonRow(hello, undefined).detail).toBe('Looking for it');
@@ -54,6 +54,19 @@ describe("Today's course card", () => {
     expect(lessonRow(hello, [lesson({ heard: true })])).toMatchObject({ detail: 'Done', done: true });
     // Newest first, as the server lists them: the newest for the scene is the unit's.
     expect(unitLesson(hello, [lesson({ id: 2, state: 'making' }), lesson({ id: 1 })])?.id).toBe(2);
+  });
+
+  it("holds the lesson and the scene back until the unit's words and grammar are in Review, like its check", () => {
+    const early = p.units[0];
+    const lesson = { id: 1, scene: early.unit.scene, state: 'ready' } as AudioLesson;
+    expect(lessonRow(early, [])).toMatchObject({ locked: true, detail: "Opens once this unit's words and grammar are in Review" });
+    expect(lessonRow(early, [{ ...lesson, state: 'failed' }]).locked).toBe(true);
+    // A lesson already made stays playable.
+    expect(lessonRow(early, [lesson])).toMatchObject({ locked: false, detail: 'Ready. Tap to listen.' });
+    const ready = { ...early, started: 29, points: [], frames: [] };
+    expect(lessonRow(ready, []).locked).toBe(false);
+    expect(courseRows(ready).at(-1)).toMatchObject({ kind: 'scene', locked: false });
+    expect(courseRows(ready).at(-1)?.note).toBeUndefined();
   });
 
   it("makes the lesson from the unit's words being studied first, at most fifteen", () => {

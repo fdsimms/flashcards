@@ -5,7 +5,7 @@ import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastFollow, type PodcastPreview, type PodcastShow } from '../../reader/api';
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
-import { canPick, episodeRowDetail, isLink, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../reader/podcasts';
+import { canPick, episodeRowDetail, followedIn, isLink, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../reader/podcasts';
 import { loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
 import { canPick as canSelect, itemState, MAX_BATCH, prepareLabel, skippedNote, toggled } from '../../reader/library';
 import { prefs } from '../../reader/storage';
@@ -120,7 +120,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
         // Only a followed show downloads its new episodes; what's downloaded stays.
         episodeDownloads.setAuto({ feed, title: listed.show.title, artwork: listed.show.artwork, language }, false);
       } else {
-        const got = await api.followPodcast(feed, newestWithTranscript(listed.episodes) ?? '');
+        const got = await api.followPodcast(feed, newestWithTranscript(listed.episodes) ?? '', language);
         next = [...followed, got];
       }
       setFollowed(next);
@@ -345,8 +345,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
               onSubmitEditing={search}
             />
             <Help>{`Search Apple's podcast directory, or paste a show's feed or an Apple Podcasts link. An episode with no transcript of its own can be transcribed by Azure, for its price.`}</Help>
-            {followed.length ? (
-              <ShowList title="Following" shows={followed.map((s) => ({ ...s, detail: newEpisodesLabel(counts[s.feed] ?? 0) ?? s.author }))} onPick={(feed) => void openShow(feed)} />
+            {followedIn(followed, language).length ? (
+              <ShowList title="Following" shows={followedIn(followed, language).map((s) => ({ ...s, detail: newEpisodesLabel(counts[s.feed] ?? 0) ?? s.author }))} onPick={(feed) => void openShow(feed)} />
             ) : null}
             {unfollowed(remembered, followed).length ? (
               <ShowList title="Used before" shows={unfollowed(remembered, followed).map((s) => ({ ...s, detail: s.author }))} onPick={(feed) => void openShow(feed)} />

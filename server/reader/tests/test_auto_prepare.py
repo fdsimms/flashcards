@@ -34,7 +34,11 @@ def test_only_a_followed_shows_episodes_from_after_it_was_turned_on_are_prepared
         # Not followed: nothing to turn on.
         refused = c.post("/api/auto-prepare/source", json=on, headers=AUTH)
         assert refused.status_code == 422 and "Follow it first" in refused.json()["detail"]
-        c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": ""}, headers=AUTH)
+        c.post(
+            "/api/podcasts/follow",
+            json={"feed": FEED, "seen_guid": "", "language": "pl"},
+            headers=AUTH,
+        )
         assert c.post("/api/auto-prepare/source", json=on, headers=AUTH).status_code == 204
         state = c.get("/api/auto-prepare", headers=AUTH).json()
         assert state["sources"] == [{"kind": "podcast", "source": FEED, "language": "pl"}]
@@ -70,7 +74,11 @@ def test_the_months_limit_leaves_an_episode_and_a_new_month_doesnt_go_back_to_it
     web = Web(rss(OLD))
     p = source(web)
     with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
-        c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": ""}, headers=AUTH)
+        c.post(
+            "/api/podcasts/follow",
+            json={"feed": FEED, "seen_guid": "", "language": "pl"},
+            headers=AUTH,
+        )
         on = {"kind": "podcast", "source": FEED, "language": "pl", "on": True}
         c.post("/api/auto-prepare/source", json=on, headers=AUTH)
         patched = c.patch("/api/settings", json={"auto_prepare_usd": 0}, headers=AUTH)
@@ -91,7 +99,11 @@ def test_without_azure_an_episode_with_no_transcript_is_left_saying_why() -> Non
     web = Web(rss(OLD))
     p = source(web)
     with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
-        c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": ""}, headers=AUTH)
+        c.post(
+            "/api/podcasts/follow",
+            json={"feed": FEED, "seen_guid": "", "language": "pl"},
+            headers=AUTH,
+        )
         on = {"kind": "podcast", "source": FEED, "language": "pl", "on": True}
         c.post("/api/auto-prepare/source", json=on, headers=AUTH)
         web.feed = rss(BARE, OLD)

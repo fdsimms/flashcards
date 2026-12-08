@@ -38,3 +38,6 @@ export function parseVideoFollows(raw: unknown): VideoFollow[] {
 
 /** What a followed channel's or playlist's cover says it is. */
 export const followKindLabel = (kind: VideoFollowKind): string => (kind === 'channel' ? 'Channel' : 'Playlist');
+
+/** The channels and playlists followed in `language`: Listen's Videos page lists the shown language's only. */
+export const videoFollowsIn = (list: readonly VideoFollow[], language: string): VideoFollow[] => list.filter((f) => f.language === language);
