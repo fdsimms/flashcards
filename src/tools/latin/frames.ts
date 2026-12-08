@@ -18,13 +18,13 @@ const ETRE_VERBS = ['aller', 'venir', 'arriver', 'partir', 'entrer', 'sortir', '
 const SEIN_VERBS = ['gehen', 'kommen', 'fahren', 'fliegen', 'laufen', 'rennen', 'reisen', 'bleiben', 'sein', 'werden', 'fallen', 'sterben', 'wachsen', 'passieren', 'geschehen', 'landen', 'aufstehen', 'einschlafen', 'aufwachen', 'ankommen', 'umziehen', 'verschwinden', 'steigen', 'springen', 'schwimmen', 'folgen', 'begegnen', 'gelingen', 'verblassen'];
 
 export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Voy a _' },
-  'planning': { text: 'Pienso _' },
-  'can': { text: 'Puedo _' },
-  'need-to': { text: 'Tengo que _' },
-  'just': { text: 'Acabo de _' },
-  'want-to': { text: 'Quiero _' },
-  'should': { text: 'Deberías _' },
+  'going-to': { text: 'Voy a _', withObject: { text: 'Voy a _lo' } },
+  'planning': { text: 'Pienso _', withObject: { text: 'Pienso _lo' } },
+  'can': { text: 'Puedo _', withObject: { text: 'Puedo _lo' } },
+  'need-to': { text: 'Tengo que _', withObject: { text: 'Tengo que _lo' } },
+  'just': { text: 'Acabo de _', withObject: { text: 'Acabo de _lo' } },
+  'want-to': { text: 'Quiero _', withObject: { text: 'Quiero _lo' } },
+  'should': { text: 'Deberías _', withObject: { text: 'Deberías _lo' } },
   // Ya comí is "I already ate" and "I've already eaten" alike.
   'have-done': { text: 'Ya _', form: 'preterite · yo', point: 'es.preterite' },
   'didnt-yesterday': { text: 'Ayer no _', form: 'preterite · yo', point: 'es.preterite' },
@@ -40,47 +40,47 @@ export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
 };
 
 export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Je vais _', point: 'fr.near_future' },
-  'planning': { text: 'Je compte _' },
-  'can': { text: 'Je peux _' },
-  'need-to': { text: 'Je dois _' },
-  'might': { text: 'Je risque de _' },
-  'just': { text: 'Je viens de _' },
-  'want-to': { text: 'Je voudrais _' },
-  'should': { text: 'Tu devrais _' },
+  'going-to': { text: 'Je vais _', point: 'fr.near_future', withObject: { text: 'Je vais le _' } },
+  'planning': { text: 'Je compte _', withObject: { text: 'Je compte le _' } },
+  'can': { text: 'Je peux _', withObject: { text: 'Je peux le _' } },
+  'need-to': { text: 'Je dois _', withObject: { text: 'Je dois le _' } },
+  'might': { text: 'Je risque de _', withObject: { text: 'Je risque de le _' } },
+  'just': { text: 'Je viens de _', withObject: { text: 'Je viens de le _' } },
+  'want-to': { text: 'Je voudrais _', withObject: { text: 'Je voudrais le _' } },
+  'should': { text: 'Tu devrais _', withObject: { text: 'Tu devrais le _' } },
   // Said of "il", so no form starts with a vowel after je (j'aimais).
-  'he-did': { text: 'Il a _', form: 'perfect · participle', skip: ETRE_VERBS, point: 'fr.passe_compose' },
-  'he-used-to': { text: 'Il _', form: 'imperfect · il', point: 'fr.imperfect' },
-  'he-will': { text: 'Il _', form: 'future · il', point: 'fr.future' },
-  'he-would-do': { text: 'Il _', form: 'conditional · il', point: 'fr.conditional' },
-  'want-him-to': { text: "Je veux qu'il _", form: 'subjunctive · il', point: 'fr.subjunctive' },
+  'he-did': { text: 'Il a _', form: 'perfect · participle', skip: ETRE_VERBS, point: 'fr.passe_compose', withObject: { text: "Il l'a _" } },
+  'he-used-to': { text: 'Il _', form: 'imperfect · il', point: 'fr.imperfect', withObject: { text: 'Il le _' } },
+  'he-will': { text: 'Il _', form: 'future · il', point: 'fr.future', withObject: { text: 'Il le _' } },
+  'he-would-do': { text: 'Il _', form: 'conditional · il', point: 'fr.conditional', withObject: { text: 'Il le _' } },
+  'want-him-to': { text: "Je veux qu'il _", form: 'subjunctive · il', point: 'fr.subjunctive', withObject: { text: "Je veux qu'il le _" } },
   'favorite': { text: 'Le _ est mon préféré', genders: { m: { text: 'Le _ est mon préféré' }, f: { text: 'La _ est ma préférée' } } },
 };
 
 // The verb ends the clause, as in Ich kann morgen kommen.
 export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Ich werde _', point: 'de.future' },
-  'can': { text: 'Ich kann _' },
-  'need-to': { text: 'Ich muss _' },
-  'might': { text: 'Ich könnte _' },
-  'want-to': { text: 'Ich möchte _' },
-  'should': { text: 'Du solltest _' },
-  'would': { text: 'Ich würde _', point: 'de.subjunctive' },
+  'going-to': { text: 'Ich werde _', point: 'de.future', withObject: { text: 'Ich werde es _' } },
+  'can': { text: 'Ich kann _', withObject: { text: 'Ich kann es _' } },
+  'need-to': { text: 'Ich muss _', withObject: { text: 'Ich muss es _' } },
+  'might': { text: 'Ich könnte _', withObject: { text: 'Ich könnte es _' } },
+  'want-to': { text: 'Ich möchte _', withObject: { text: 'Ich möchte es _' } },
+  'should': { text: 'Du solltest _', withObject: { text: 'Du solltest es _' } },
+  'would': { text: 'Ich würde _', point: 'de.subjunctive', withObject: { text: 'Ich würde es _' } },
   'i-did': { text: 'Ich _', form: 'past · ich', point: 'de.past' },
-  'i-have': { text: 'Ich habe _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.perfect' },
-  'i-had': { text: 'Ich hatte _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.pluperfect' },
+  'i-have': { text: 'Ich habe _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.perfect', withObject: { text: 'Ich habe es _' } },
+  'i-had': { text: 'Ich hatte _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.pluperfect', withObject: { text: 'Ich hatte es _' } },
   // The first clause is fixed; what is practiced is the verb going to the end after weil, the modal last of all.
-  'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate' },
+  'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich bleibe, weil ich es _ muss' } },
   // Favorit is masculine whatever the word, so only the article changes.
   'favorite': { text: 'Der _ ist mein Favorit', genders: { m: { text: 'Der _ ist mein Favorit' }, f: { text: 'Die _ ist mein Favorit' }, n: { text: 'Das _ ist mein Favorit' } } },
 };
 
 // "You should" is left out: Polish says it with a form that changes for the listener's gender.
 export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'planning': { text: 'Zamierzam _' },
-  'can': { text: 'Mogę _' },
-  'need-to': { text: 'Muszę _' },
-  'want-to': { text: 'Chcę _' },
+  'planning': { text: 'Zamierzam _', withObject: { text: 'Zamierzam to _' } },
+  'can': { text: 'Mogę _', withObject: { text: 'Mogę to _' } },
+  'need-to': { text: 'Muszę _', withObject: { text: 'Muszę to _' } },
+  'want-to': { text: 'Chcę _', withObject: { text: 'Chcę to _' } },
   // About a man, so the verb's form doesn't depend on who is speaking: "I" in the past changes with the speaker's gender.
   'he-has': { text: 'On już _', form: 'past · on', point: 'pl.past' },
   // Said of yourself, so the past takes the speaker's gender: zrobiłem or zrobiłam (Speaking about yourself).
@@ -135,13 +135,13 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'take-this': { text: 'Wezmę ten _', form: 'accusative · singular', point: 'pl.demonstratives', genders: { m: { text: 'Wezmę ten _' }, f: { text: 'Wezmę tę _' }, n: { text: 'Wezmę to _' } } },
   // A command not to do something takes the imperfective: nie mów, nie czekaj.
   'dont': { text: 'Nie _!', form: 'imperative · ty', aspect: 'imperfective', point: 'pl.imperative' },
-  'one-must': { text: 'Trzeba _', point: 'pl.impersonal' },
+  'one-must': { text: 'Trzeba _', point: 'pl.impersonal', withObject: { text: 'Trzeba to _' } },
   'like-most': { text: 'Najbardziej lubię _', form: 'accusative · singular', point: 'pl.superlative' },
   'that-i-like': { text: '_, który lubię', point: 'pl.relative', genders: { m: { text: '_, który lubię' }, f: { text: '_, którą lubię' }, n: { text: '_, które lubię' } } },
-  'because-must': { text: 'Zostaję, bo muszę _', point: 'pl.because' },
+  'because-must': { text: 'Zostaję, bo muszę _', point: 'pl.because', withObject: { text: 'Zostaję, bo muszę to _' } },
   'like-more': { text: 'Bardziej lubię _', form: 'accusative · singular', point: 'pl.comparative' },
-  'if-time': { text: 'Jeśli masz czas, możemy _', point: 'pl.if' },
-  'so-i-can': { text: 'Oszczędzam, żeby _', point: 'pl.purpose' },
+  'if-time': { text: 'Jeśli masz czas, możemy _', point: 'pl.if', withObject: { text: 'Jeśli masz czas, możemy to _' } },
+  'so-i-can': { text: 'Oszczędzam, żeby _', point: 'pl.purpose', withObject: { text: 'Oszczędzam, żeby to _' } },
   // The course's frames: sentences each unit's goal needs, with the case each verb or preposition takes.
   'thanks-for-the': { text: 'Dziękuję za _', form: 'accusative · singular' },
   'add-too': { text: 'Poproszę też _', form: 'accusative · singular' },
@@ -162,7 +162,7 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'how-long': { text: 'Ile się jedzie do _?', form: 'genitive · singular' },
   'dont-forget': { text: 'Pamiętaj o _', form: 'locative · singular' },
   'been-to': { text: 'Byłeś kiedyś w _?', form: 'locative · singular' },
-  'should': { text: 'Powinieneś _' },
+  'should': { text: 'Powinieneś _', withObject: { text: 'Powinieneś to _' } },
   'hate': { text: 'Nienawidzę _', form: 'genitive · singular' },
   'worried': { text: 'Martwię się o _', form: 'accusative · singular' },
   // About a man, like he-has, so a course unit has its card before Speaking about yourself is chosen.
@@ -176,14 +176,14 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
 
 // After a modal the infinitive has no å, as in Jeg kan komme.
 export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Jeg skal _', point: 'nb.future' },
-  'can': { text: 'Jeg kan _' },
-  'need-to': { text: 'Jeg må _' },
-  'want-to': { text: 'Jeg vil _' },
-  'should': { text: 'Du bør _' },
-  'i-did': { text: 'Jeg _', form: 'past · jeg', point: 'nb.past' },
-  'i-have': { text: 'Jeg har _', form: 'perfect · participle', point: 'nb.perfect' },
-  'i-had': { text: 'Jeg hadde _', form: 'perfect · participle', point: 'nb.pluperfect' },
+  'going-to': { text: 'Jeg skal _', point: 'nb.future', withObject: { text: 'Jeg skal _ det' } },
+  'can': { text: 'Jeg kan _', withObject: { text: 'Jeg kan _ det' } },
+  'need-to': { text: 'Jeg må _', withObject: { text: 'Jeg må _ det' } },
+  'want-to': { text: 'Jeg vil _', withObject: { text: 'Jeg vil _ det' } },
+  'should': { text: 'Du bør _', withObject: { text: 'Du bør _ det' } },
+  'i-did': { text: 'Jeg _', form: 'past · jeg', point: 'nb.past', withObject: { text: 'Jeg _ det' } },
+  'i-have': { text: 'Jeg har _', form: 'perfect · participle', point: 'nb.perfect', withObject: { text: 'Jeg har _ det' } },
+  'i-had': { text: 'Jeg hadde _', form: 'perfect · participle', point: 'nb.pluperfect', withObject: { text: 'Jeg hadde _ det' } },
   // Favoritten min whatever the word's gender, so no agreeing.
   'favorite': { text: '_ er favoritten min' },
 };

@@ -284,6 +284,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, mining, onDone }: {
         </Stack.Toolbar>
       )}
       hideHeader={theater.on}
+      titleDetail={text.podcast?.show}
       lockGesture={theater.on}
       footer={<Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />}
       // Hidden rather than left out: the screen's layout, and the player in it, stay as they are through the turn.

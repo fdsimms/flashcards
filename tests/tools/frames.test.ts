@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
+import { isTransitive, FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 
@@ -443,5 +443,50 @@ describe('a frame whose words agree with its word', () => {
 
   it('starts the English with a capital when the word comes first', () => {
     expect(frameView('nb', { frame: 'favorite', filler: word('kaffe', 'm') })).toMatchObject({ english: 'Coffee is my favorite.', text: 'Kaffe er favoritten min' });
+  });
+});
+
+describe('a verb that takes an object', () => {
+  const perfect = (text: string) => ({ 'perfect · participle': { text } });
+  const del: FrameFiller = { id: 'd', text: 'supprimer', meaning: 'to delete', categories: ['action'], transitive: true, forms: perfect('supprimé') };
+  const wait: FrameFiller = { id: 'w', text: 'attendre', meaning: 'to wait', categories: ['action'], forms: perfect('attendu') };
+  it('is said with "it" in English and the pronoun in French', () => {
+    const v = frameView('fr', { frame: 'going-to', filler: del })!;
+    expect(v.english).toBe("I'm going to delete it.");
+    expect(v.text).toBe('Je vais le supprimer');
+    expect(v.slot).toBe('supprimer');
+  });
+  it('elides le before a vowel', () => {
+    const buy: FrameFiller = { id: 'b', text: 'acheter', meaning: 'to buy', categories: ['action'], transitive: true };
+    expect(frameView('fr', { frame: 'can', filler: buy })!.text).toBe("Je peux l'acheter");
+  });
+  it('puts "it" after the verb in whatever form the frame needs', () => {
+    expect(frameView('fr', { frame: 'just', filler: del })!.english).toBe("I've just deleted it.");
+    expect(frameView('fr', { frame: 'going-to', filler: { ...del, english: 'delete the file' } })!.english).toBe("I'm going to delete the file.");
+  });
+  it('leaves a verb with no object as it was', () => {
+    const v = frameView('fr', { frame: 'going-to', filler: wait })!;
+    expect(v.english).toBe("I'm going to wait.");
+    expect(v.text).toBe('Je vais attendre');
+  });
+  it('is not offered to a verb frame the language has no sentence with an object for', () => {
+    expect(fillersFor([del, wait], frameSaying('fr', 'going-to')!).map((f) => f.id)).toEqual(['d', 'w']);
+    // Greek's verb frame has no sentence with an object, so only the verb that takes none is offered.
+    const greek = (id: string, transitive: boolean): FrameFiller => ({ id, text: 'x', meaning: 'to x', categories: ['action'], forms: { 'subjunctive · εγώ': { text: 'να x' } }, ...(transitive ? { transitive } : {}) });
+    expect(fillersFor([greek('t', true), greek('i', false)], frameSaying('el', 'want-to')!).map((f) => f.id)).toEqual(['i']);
+  });
+  it('is said with its pronoun where each language puts it', () => {
+    const say = (language: Parameters<typeof frameView>[0], frame: string, text: string, form?: string) =>
+      frameView(language, { frame, filler: { id: 'x', text, meaning: 'to delete', categories: ['action'], transitive: true, ...(form ? { forms: { 'perfect · participle': { text: form } } } : {}) } })!.text;
+    expect(say('es', 'going-to', 'borrar')).toBe('Voy a borrarlo');
+    expect(say('de', 'can', 'löschen')).toBe('Ich kann es löschen');
+    expect(say('de', 'i-have', 'löschen', 'gelöscht')).toBe('Ich habe es gelöscht');
+    expect(say('nb', 'going-to', 'slette')).toBe('Jeg skal slette det');
+    expect(say('pl', 'need-to', 'usunąć')).toBe('Muszę to usunąć');
+    expect(say('fr', 'he-did', 'supprimer', 'supprimé')).toBe("Il l'a supprimé");
+  });
+  it('is read from the note\'s trans tag, whatever its case', () => {
+    expect(isTransitive(['cat::action', 'Trans'])).toBe(true);
+    expect(isTransitive(['cat::action'])).toBe(false);
   });
 });
