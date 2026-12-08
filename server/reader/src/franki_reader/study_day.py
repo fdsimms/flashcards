@@ -23,3 +23,14 @@ def study_day_start(
     start = datetime(day.year, day.month, day.day, rollover)
     local = start.replace(tzinfo=zone) if zone is not None else start.astimezone()
     return local.astimezone(UTC).replace(tzinfo=None)
+
+
+def study_month_start(
+    at: datetime, rollover: int = DEFAULT_ROLLOVER, zone: tzinfo | None = None
+) -> datetime:
+    """When the month of the study day holding naive-UTC `at` began (its first study day's start),
+    as naive UTC: the month a spending limit counts in."""
+    day = study_day(at, rollover, zone)
+    start = datetime(day.year, day.month, 1, rollover)
+    local = start.replace(tzinfo=zone) if zone is not None else start.astimezone()
+    return local.astimezone(UTC).replace(tzinfo=None)

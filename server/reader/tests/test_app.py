@@ -469,6 +469,7 @@ def test_the_stretch_setting_can_be_read_and_changed() -> None:
         "daily_rotate_count": 1,
         "register": "everyday",
         "leech_words": LEECH_WORDS,
+        "auto_prepare_usd": 10.0,
     }
     changed = c.patch("/api/settings", headers=AUTH, json={"stretch_words": "any"})
     assert changed.json() == {
@@ -484,6 +485,7 @@ def test_the_stretch_setting_can_be_read_and_changed() -> None:
         "daily_rotate_count": 1,
         "register": "everyday",
         "leech_words": LEECH_WORDS,
+        "auto_prepare_usd": 10.0,
     }
     assert c.get("/api/settings", headers=AUTH).json() == {
         "stretch_words": "any",
@@ -498,6 +500,7 @@ def test_the_stretch_setting_can_be_read_and_changed() -> None:
         "daily_rotate_count": 1,
         "register": "everyday",
         "leech_words": LEECH_WORDS,
+        "auto_prepare_usd": 10.0,
     }
     assert (
         c.patch("/api/settings", headers=AUTH, json={"stretch_words": "loose"}).status_code == 422
@@ -662,6 +665,7 @@ def test_the_length_setting_can_be_changed_to_a_length_offered() -> None:
         "daily_rotate_count": 1,
         "register": "everyday",
         "leech_words": LEECH_WORDS,
+        "auto_prepare_usd": 10.0,
     }
     assert c.patch("/api/settings", headers=AUTH, json={"lines": 30}).status_code == 422
 

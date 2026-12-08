@@ -2267,9 +2267,8 @@ episode or video is translated and glossed only when asked for, so a course cost
   ("2 new episodes with transcripts"). Opening the show lists those apart ("New since you last looked")
   and moves `seen_guid` to the newest (`POST /api/podcasts/seen`), so the count clears. A `seen_guid`
   that has left the feed can't be counted from, so it shows no count until the show is opened.
-  **There is still no automatic preparing of a new episode, and nothing reads a feed in the
-  background**: it would need the server to fetch feeds and spend on Claude and Azure with no tap, and
-  would need its own switch and spending cap. Reading a feed to count costs nothing.
+  A followed show can also prepare its new episodes without a tap, under a monthly limit ("Preparing
+  automatically").
 
 ## Playing an episode
 
@@ -2377,7 +2376,43 @@ channel's Videos and Playlists, Follow in its header, and a Following row of cov
 - **Listen's Videos page** heads with Following, a cover for each channel and playlist with its count of
   new videos ("2 new videos"); a tap opens it (`/read-write?kind=video&follow=channel:UC...`). A video
   watched to the end says Watched in a list (`/api/videos/shelf`'s `watched`, from the reading log).
-- Preparing new videos automatically is the fourth step.
+- A followed channel or playlist can prepare its new videos without a tap ("Preparing automatically").
+
+## Preparing automatically
+
+Decided 8 December 2026, the last of the four steps in "Playing an episode", from the same mock (Prepare
+new episodes for reading along on a followed show, and a monthly limit), with videos as well as episodes
+(the owner's choice). It is the one exception to "the owner asks for each text": the switch on a show,
+channel or playlist is the asking, for each new one.
+
+- **The switch** (`AutoPrepareRow`) is on a followed show's list, under Download new episodes, and on a
+  followed channel's or playlist's list. It is the server's (`auto_sources`, `auto_store.py`), off at
+  first; unfollowing turns it off. What's out when it's turned on is never prepared: a show's episodes in
+  its feed then, read by the server, and a channel's or playlist's videos listed then (`there`, sent by
+  the phone). Only what comes out after.
+- **One limit a month for all of it** (`Settings.auto_prepare_usd`, $10 at first; $5, $10, $20 or $50 on
+  Downloads, `AutoPrepareLimit`), counted by the study day's month (`study_month_start`), from the
+  estimate shown before a tap prepares one and what Azure charged to transcribe (`auto_spent`). An item
+  is prepared only when its estimate fits what's left; once one doesn't, the rest wait. A tap is never
+  counted against it or stopped by it. Downloads says what's spent ("$3.20 spent in December").
+- **Each new episode or video is decided on once** (`auto_considered`): prepared, left for the limit, or
+  left with the reason (no subtitles in the language, too long). One left for the limit isn't tried
+  again next month, so a new month doesn't start by spending its limit on a backlog; it can still be
+  prepared by a tap. One already prepared by a tap counts as prepared and costs nothing.
+- **Episodes are prepared by the server**, which reads each show's feed once an hour (`AutoPreparer.run_every`,
+  started by the app's lifespan), at most three a show a pass (`PER_PASS`), so a season put out at once
+  goes a few at a time. One with no transcript of its own is transcribed by Azure first when it's set
+  up, as Transcribe does, inside the limit; without Azure it's left with that reason. Longer than two
+  hours (`MAX_EPISODE_SECONDS`) it's left, as a tap would be.
+- **Videos are prepared from the phone while Franki is open**, since YouTube refuses the server: at
+  launch and on coming back, at most every half hour (`runAutoVideos`, called by `EpisodeAutoDownloads`
+  while Videos is on), the phone lists each channel and playlist set to (`listedNow`), asks the server
+  which are new and how many there's room for (`/api/auto-prepare/new-videos`, at most three a source),
+  reads their subtitles as a tap does, and sends them (`/api/auto-prepare/video`), where the limit is
+  decided. A video with no subtitles in the language is sent as refused, so it isn't read again. Not in
+  the background task: the switch's hint says new videos are prepared the next time Franki is opened.
+- Nothing about it rates a card or writes to the collection; a prepared one goes on the shelf as a
+  tapped one does.
 
 ## The speaker's voice
 

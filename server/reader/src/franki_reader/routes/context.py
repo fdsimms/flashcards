@@ -34,6 +34,7 @@ from franki_reader import (
     word_lookup,
 )
 from franki_reader.ask_phrase import AskPhrase
+from franki_reader.auto_prepare import AutoPreparer
 from franki_reader.cram_themes import WriteThemes
 from franki_reader.engine import Engine
 from franki_reader.explain import Explain, ExplainForm, ExplainPhrase
@@ -95,6 +96,8 @@ class AppContext:
     write_cram_say: cram_say.WriteSay | None
     write_rare_words: rare_words.WriteRareWords | None
     look_up_words: word_lookup.LookUpWords | None
+    # Preparing followed shows' and channels' new episodes and videos (auto_prepare.py).
+    auto: AutoPreparer
     # `dependencies=` for a route behind the passphrase, and for /api/status, which also opens
     # with STATUS_TOKEN.
     authed: Sequence[Any]

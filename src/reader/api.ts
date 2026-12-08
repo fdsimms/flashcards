@@ -257,6 +257,9 @@ export type PodcastFollow = Schemas['FollowOut'];
 /** A YouTube channel or playlist followed (docs/read-and-listen/architecture.md, "Following channels and playlists"). */
 export type VideoFollow = Schemas['VideoFollowOut'];
 export type VideoFollowKind = VideoFollow['kind'];
+/** Automatic preparing: the month's limit, what's spent, and which shows, channels and playlists prepare new ones ("Preparing automatically"). */
+export type AutoPrepare = Schemas['AutoOut'];
+export type AutoSourceKind = AutoPrepare['sources'][number]['kind'];
 export type Level = Schemas['LevelOut'];
 // The writing journal (server/reader journal.py): an entry checked by Claude sentence by sentence and kept on
 // the server. A mistake's `kind` is a grammar point's id or a general kind ("case", "word_order"); `case` and
@@ -532,6 +535,8 @@ export type Settings = {
   register?: RegisterLevel;
   /** Whether each language's texts and series are offered a leech to work in (the server's stretch.py); missing from a server older than the setting. */
   leech_words?: Partial<Record<GlossLanguage, boolean>>;
+  /** The most automatic preparing may spend in a month, in dollars (autoPrepare.ts); missing from a server older than the setting. */
+  auto_prepare_usd?: number;
 };
 
 /** The settings as the server sends them: `decks` holds every language, gloss-only ones included. */
@@ -1094,6 +1099,10 @@ export function createApi(
     followVideos: (follow: Schemas['VideoFollowIn']) => call<VideoFollow>('POST', '/api/videos/follow', follow),
     unfollowVideos: (kind: VideoFollowKind, source: string) => call<void>('POST', '/api/videos/unfollow', { kind, source }),
     videosSeen: (kind: VideoFollowKind, source: string, seen: string[]) => call<void>('POST', '/api/videos/seen', { kind, source, seen }),
+    autoPrepare: () => call<AutoPrepare>('GET', '/api/auto-prepare'),
+    setAutoPrepare: (body: Schemas['AutoSourceIn']) => call<void>('POST', '/api/auto-prepare/source', body),
+    autoNewVideos: (kind: AutoSourceKind, source: string, ids: string[]) => call<Schemas['NewVideosOut']>('POST', '/api/auto-prepare/new-videos', { kind, source, ids }),
+    autoPrepareVideo: (body: Schemas['AutoVideoIn']) => call<Schemas['AutoVideoOut']>('POST', '/api/auto-prepare/video', body),
     // Podcasts (server/reader podcast.py): shows in Apple's directory, a show's episodes from its feed or an Apple
     // Podcasts link, then what adding an episode with a transcript would give, and adding it to the Your texts row.
     podcastSearch: (language: GlossLanguage, term: string) =>

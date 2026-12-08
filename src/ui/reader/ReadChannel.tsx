@@ -8,6 +8,7 @@ import { fetchPlaylist, type Playlist } from '../../reader/youtubePlaylist';
 import { ErrorNote, Group, Help, Loading, NavRow, Screen, Segments, TextButton } from '../kit';
 import { readable, space } from '../theme';
 import { ReadPlaylist } from './ReadPlaylist';
+import { AutoPrepareRow } from './AutoPrepareRow';
 import type { FollowDetails, FollowedVideos } from './useFollowedVideos';
 
 /** What a channel's screen says about playing its videos, under its Videos and Playlists. */
@@ -92,6 +93,7 @@ export function ReadChannel({ api, language, channelId, youtube, follows, toggle
         toolbar={toolbar}
         follow={{ what: 'playlist', followed: !!follows.followOf('playlist', playlist.id), onToggle: () => toggle(details, playlist.videos.map((v) => v.id)) }}
         fresh={open.fresh}
+        intro={follows.followOf('playlist', playlist.id) ? <Group><AutoPrepareRow first kind="playlist" source={playlist.id} language={language} there={playlist.videos.map((v) => v.id)} /></Group> : undefined}
         backLabel={`Back to ${channel.title}`}
         onBack={() => setOpen(null)}
         onDone={onDone}
@@ -113,6 +115,8 @@ export function ReadChannel({ api, language, channelId, youtube, follows, toggle
   const ids = channel.videos.map((v) => v.id);
   const details: FollowDetails = { kind: 'channel', source: channel.id, language, title: channel.title, author: '', thumbnail: channel.thumbnail };
   const follow = { what: 'channel' as const, followed: !!follows.followOf('channel', channel.id), onToggle: () => toggle(details, ids) };
+  // A followed channel's switch to prepare its new videos, under the tabs as in the mock.
+  const prepareRow = follow.followed ? <Group><AutoPrepareRow first kind="channel" source={channel.id} language={language} there={ids} /></Group> : null;
   const tabs = (
     <Segments
       options={[{ value: 'videos', label: 'Videos' }, { value: 'playlists', label: 'Playlists' }]}
@@ -131,7 +135,8 @@ export function ReadChannel({ api, language, channelId, youtube, follows, toggle
         toolbar={toolbar}
         follow={follow}
         fresh={fresh}
-        intro={<>{tabs}<Help>{PLAYER_NOTE}</Help></>}
+        channel
+        intro={<>{tabs}{prepareRow}<Help>{PLAYER_NOTE}</Help></>}
         onBack={onBack}
         onDone={onDone}
       />
@@ -153,6 +158,7 @@ export function ReadChannel({ api, language, channelId, youtube, follows, toggle
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.m }}>
         {tabs}
+        {prepareRow}
         <Help>{PLAYER_NOTE}</Help>
         {listError ? <ErrorNote message={listError} /> : null}
         {playlists === null ? (listError ? null : <Loading />) : playlists.length ? (

@@ -3365,6 +3365,216 @@
         }
       }
     },
+    "/api/auto-prepare": {
+      "get": {
+        "summary": "State",
+        "operationId": "state_api_auto_prepare_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auto-prepare/source": {
+      "post": {
+        "summary": "Set Source",
+        "description": "Turns preparing new ones on or off for a followed show, channel or playlist. Only what\ncomes out after it's turned on is prepared.",
+        "operationId": "set_source_api_auto_prepare_source_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoSourceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auto-prepare/new-videos": {
+      "post": {
+        "summary": "New Videos",
+        "description": "Which of the videos a followed channel or playlist lists now are new, for the phone to\nread the subtitles of; none when it isn't set to prepare them.",
+        "operationId": "new_videos_api_auto_prepare_new_videos_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVideosIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewVideosOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auto-prepare/video": {
+      "post": {
+        "summary": "Add Video",
+        "description": "Prepares one of a channel's or a playlist's new videos from the subtitles the phone read,\nwithin the month's limit; or keeps why the phone couldn't read them, so it isn't asked again.",
+        "operationId": "add_video_api_auto_prepare_video_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoVideoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoVideoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/voices": {
       "get": {
         "summary": "Voices",
@@ -9479,6 +9689,210 @@
         ],
         "title": "AttemptIn"
       },
+      "AutoOut": {
+        "properties": {
+          "limit_usd": {
+            "type": "number",
+            "title": "Limit Usd"
+          },
+          "spent_usd": {
+            "type": "number",
+            "title": "Spent Usd"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AutoSourceOut"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit_usd",
+          "spent_usd",
+          "sources"
+        ],
+        "title": "AutoOut",
+        "description": "The month's limit, what's been spent of it, and which are set to prepare new ones."
+      },
+      "AutoSourceIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "podcast",
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "there": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{11}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "There"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "language",
+          "on"
+        ],
+        "title": "AutoSourceIn"
+      },
+      "AutoSourceOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "podcast",
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "language"
+        ],
+        "title": "AutoSourceOut"
+      },
+      "AutoVideoIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "podcast",
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Link"
+          },
+          "captions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptionsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "link"
+        ],
+        "title": "AutoVideoIn"
+      },
+      "AutoVideoOut": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "id"
+        ],
+        "title": "AutoVideoOut"
+      },
       "BookAddedOut": {
         "properties": {
           "id": {
@@ -12051,6 +12465,62 @@
         ],
         "title": "NewTopic"
       },
+      "NewVideosIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "podcast",
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{11}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "ids"
+        ],
+        "title": "NewVideosIn"
+      },
+      "NewVideosOut": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "room": {
+            "type": "boolean",
+            "title": "Room"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "room"
+        ],
+        "title": "NewVideosOut"
+      },
       "NextIn": {
         "properties": {
           "words": {
@@ -13656,6 +14126,19 @@
               }
             ],
             "title": "Register"
+          },
+          "auto_prepare_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Prepare Usd"
           }
         },
         "type": "object",

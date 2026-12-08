@@ -19,6 +19,7 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
 import { ReadPlaylist } from './ReadPlaylist';
 import { youtubeFetch } from './youtubeFetch';
 import { ReadChannel } from './ReadChannel';
+import { AutoPrepareRow } from './AutoPrepareRow';
 import { type FollowDetails, useFollowedVideos } from './useFollowedVideos';
 
 /**
@@ -167,6 +168,7 @@ export function ReadVideo({ api, language: readerLanguage, shared, open, toolbar
         toolbar={toolbar}
         follow={{ what: 'playlist', followed: !!follows.followOf('playlist', list.id), onToggle: () => toggleFollow(details, list.videos.map((v) => v.id)) }}
         fresh={playlist.fresh}
+        intro={follows.followOf('playlist', list.id) ? <Group><AutoPrepareRow first kind="playlist" source={list.id} language={language} there={list.videos.map((v) => v.id)} /></Group> : undefined}
         onBack={() => setPlaylist(null)}
         onDone={onDone}
       />

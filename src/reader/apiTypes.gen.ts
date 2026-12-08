@@ -891,6 +891,86 @@ export interface paths {
         patch: operations["update_settings_api_settings_patch"];
         trace?: never;
     };
+    "/api/auto-prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State */
+        get: operations["state_api_auto_prepare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auto-prepare/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Source
+         * @description Turns preparing new ones on or off for a followed show, channel or playlist. Only what
+         *     comes out after it's turned on is prepared.
+         */
+        post: operations["set_source_api_auto_prepare_source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auto-prepare/new-videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Videos
+         * @description Which of the videos a followed channel or playlist lists now are new, for the phone to
+         *     read the subtitles of; none when it isn't set to prepare them.
+         */
+        post: operations["new_videos_api_auto_prepare_new_videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auto-prepare/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Video
+         * @description Prepares one of a channel's or a playlist's new videos from the subtitles the phone read,
+         *     within the month's limit; or keeps why the phone couldn't read them, so it isn't asked again.
+         */
+        post: operations["add_video_api_auto_prepare_video_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/voices": {
         parameters: {
             query?: never;
@@ -2799,6 +2879,74 @@ export interface components {
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
         };
+        /**
+         * AutoOut
+         * @description The month's limit, what's been spent of it, and which are set to prepare new ones.
+         */
+        AutoOut: {
+            /** Limit Usd */
+            limit_usd: number;
+            /** Spent Usd */
+            spent_usd: number;
+            /** Sources */
+            sources: components["schemas"]["AutoSourceOut"][];
+        };
+        /** AutoSourceIn */
+        AutoSourceIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "podcast" | "channel" | "playlist";
+            /** Source */
+            source: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** On */
+            on: boolean;
+            /** There */
+            there?: string[];
+        };
+        /** AutoSourceOut */
+        AutoSourceOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "podcast" | "channel" | "playlist";
+            /** Source */
+            source: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+        };
+        /** AutoVideoIn */
+        AutoVideoIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "podcast" | "channel" | "playlist";
+            /** Source */
+            source: string;
+            /** Link */
+            link: string;
+            captions?: components["schemas"]["CaptionsIn"] | null;
+            /** Refused */
+            refused?: string | null;
+        };
+        /** AutoVideoOut */
+        AutoVideoOut: {
+            /** Outcome */
+            outcome: string;
+            /** Id */
+            id: number | null;
+        };
         /** BookAddedOut */
         BookAddedOut: {
             /** Id */
@@ -3678,6 +3826,25 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewVideosIn */
+        NewVideosIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "podcast" | "channel" | "playlist";
+            /** Source */
+            source: string;
+            /** Ids */
+            ids: string[];
+        };
+        /** NewVideosOut */
+        NewVideosOut: {
+            /** Ids */
+            ids: string[];
+            /** Room */
+            room: boolean;
+        };
         /** NextIn */
         NextIn: {
             /** Words */
@@ -4165,6 +4332,8 @@ export interface components {
             } | null;
             /** Register */
             register?: ("casual" | "everyday" | "formal") | null;
+            /** Auto Prepare Usd */
+            auto_prepare_usd?: number | null;
         };
         /** ShelfIn */
         ShelfIn: {
@@ -6699,6 +6868,140 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    state_api_auto_prepare_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_source_api_auto_prepare_source_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoSourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_videos_api_auto_prepare_new_videos_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVideosIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewVideosOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_video_api_auto_prepare_video_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoVideoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoVideoOut"];
                 };
             };
             /** @description Validation Error */

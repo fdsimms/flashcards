@@ -9,7 +9,7 @@ from franki_speech.transcribe import TranscribeFailed
 from franki_speech.transcribe import cost_usd as transcribe_cost
 from pydantic import BaseModel, Field
 
-from franki_reader import podcast, podcast_store, store
+from franki_reader import auto_store, podcast, podcast_store, store
 from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code, speech_locale
 from franki_reader.routes.context import AppContext
@@ -18,8 +18,7 @@ from franki_reader.video import Cue
 
 log = logging.getLogger(__name__)
 
-# The longest episode added at once, in seconds of transcript: a long interview.
-MAX_SECONDS = 2 * 60 * 60
+MAX_SECONDS = podcast.MAX_EPISODE_SECONDS
 
 
 class ShowOut(BaseModel):
@@ -379,6 +378,8 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.post("/api/podcasts/unfollow", dependencies=authed, status_code=204)
     async def unfollow(body: FeedIn) -> None:
         podcast_store.unfollow(engine.conn, body.feed)
+        # Only a followed show prepares its new episodes.
+        auto_store.turn_off(engine.conn, "podcast", body.feed)
 
     @routes.post("/api/podcasts/seen", dependencies=authed, status_code=204)
     async def seen(body: SeenIn) -> None:
