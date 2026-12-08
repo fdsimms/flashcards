@@ -237,6 +237,14 @@ describe('skill cards in the collection', () => {
     expect(skillUpgrades([{ ...old, fields: { ...old.fields, Front: '<div>mine</div>' } }])).toEqual([]);
   });
 
+  it('takes front audio off a counter card written before its front was made silent', () => {
+    const [car] = skillDrafts('ja', 'Japanese', ['classifiers']);
+    const old = { id: 'n1', deck: 'Japanese::Skills', model: 'Basic', tags: car.tags, fields: { ...car.fields, Front: `${car.fields.Front}<div>[anki:tts lang=ja_JP]かさ[/anki:tts]</div>` } };
+    const [up] = skillUpgrades([old]);
+    expect(up.fields).toEqual(car.fields);
+    expect(skillUpgrades([{ ...old, fields: up.fields }])).toEqual([]);
+  });
+
   it('asks for three of the noun by its English plural', () => {
     expect(countAsk('umbrella')).toBe('How do you say 3 umbrellas?');
     expect(countAsk('fish')).toBe('How do you say 3 fish?');

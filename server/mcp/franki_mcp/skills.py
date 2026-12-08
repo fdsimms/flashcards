@@ -159,17 +159,20 @@ def stale_notes(col: Collection, deck_name: str, language: str) -> list[tuple[An
     """The deck's skill notes of an upgraded group whose text is out of date, each with the catalog's card for it: the app's
     `skillUpgrades`. A note with a recording in it, or one whose first block was changed by hand, is left alone."""
     wanted = {
-        front_key(n["front"]): n
+        front_key(n["front"]): (g["id"], n)
         for g in CATALOG["languages"][language]["groups"] if g["id"] in UPGRADED_GROUPS for n in g["notes"]
     }
     out = []
     for nid in col.find_notes(f'"deck:{search_text(deck_name)}" "note:{search_text(NOTE_TYPE)}" tag:{TAG} tag:{TAG}::lang::{language} {NOT_WORDS}'):
         note = col.get_note(nid)
         front, back = note["Front"], note["Back"]
-        card = wanted.get(front_key(front))
-        if not card or "[sound:" in front + back or any(t.lower().startswith(DRILL_TAG) for t in note.tags):
+        found = wanted.get(front_key(front))
+        if not found or "[sound:" in front + back or any(t.lower().startswith(DRILL_TAG) for t in note.tags):
             continue
-        if _TTS_DIV.sub("", front) == _TTS_DIV.sub("", card["front"]) and back == card["back"]:
+        group, card = found
+        # A counter card's front is silent on purpose, so audio an older version put there makes it stale.
+        audible = group == "classifiers" and _TTS_DIV.search(front) is not None
+        if not audible and _TTS_DIV.sub("", front) == _TTS_DIV.sub("", card["front"]) and back == card["back"]:
             continue
         out.append((note, card))
     return out
@@ -179,7 +182,7 @@ def upgrade_stale(col: Collection, deck_name: str, language: str) -> int:
     """Rewrites each of `stale_notes` to the catalog's text, keeping an [anki:tts] tag the old front had and the new one doesn't."""
     done = 0
     for note, card in stale_notes(col, deck_name, language):
-        kept = "" if "[anki:tts" in card["front"] else "".join(m.group(0) for m in _TTS_DIV.finditer(note["Front"]))
+        kept = "" if "[anki:tts" in card["front"] or f"{TAG}::classifiers".lower() in [t.lower() for t in note.tags] else "".join(m.group(0) for m in _TTS_DIV.finditer(note["Front"]))
         note["Front"], note["Back"] = card["front"] + kept, card["back"]
         col.update_note(note)
         done += 1
