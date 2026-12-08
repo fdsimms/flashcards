@@ -14,7 +14,7 @@ import { ArtworkTile, EpisodeRow, FindField, MakingTile, SectionHeader, TileGrid
 import { useShowEpisodesMenu } from './useShowEpisodesMenu';
 import { useFollowedShows } from './useFollowedShows';
 import { useFollowedVideos } from './useFollowedVideos';
-import { followKey, followKindLabel } from '../../reader/videoFollows';
+import { followKey, followKindLabel, videoFollowsIn } from '../../reader/videoFollows';
 import { newVideosLabel } from '../../reader/youtubeChannel';
 import { ContinueListening } from './ContinueListening';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
@@ -65,7 +65,8 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     setFollowed(next);
     saveFollowsCopy(next);
   };
-  const { follows: videoFollows, counts: videoCounts } = useFollowedVideos(api, on.videos, visits);
+  const { follows: allVideoFollows, counts: videoCounts } = useFollowedVideos(api, on.videos, visits);
+  const videoFollows = videoFollowsIn(allVideoFollows, shelfLanguage);
   const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
