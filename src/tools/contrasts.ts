@@ -100,6 +100,17 @@ export function contrastSet(id: string): { set: ContrastSet; language: Language 
 /** A set's name: its words, "จน / จนกว่า". */
 export const contrastTitle = (set: ContrastSet): string => set.words.map((w) => w.word).join(' / ');
 
+/**
+ * What the chip over a set's question says. A set of real words is "Which word fits"; a set whose choices are English names
+ * (preterite or imperfect) isn't choosing a word, so the chip names the choice instead.
+ */
+export function contrastChip(setId: string): string {
+  const found = contrastSet(setId);
+  if (!found || !found.set.words.some((w) => w.label)) return 'Which word fits';
+  const names = found.set.words.map((w) => w.word);
+  return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`.replace(/^./, (ch) => ch.toUpperCase());
+}
+
 /** Languages written without spaces between words, whose tokens are joined with nothing. */
 const UNSPACED: readonly Language[] = ['th', 'ja'];
 

@@ -23,7 +23,7 @@ import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
 import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
-import { contrastOf, showSentence } from '../tools/contrasts';
+import { contrastChip, contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundScore } from './RoundScore';
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
@@ -297,7 +297,7 @@ export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDr
             ? <Tag text={`${drill.step.group === 'verbs' ? 'Verb' : 'Noun'} · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
             : isFormStep(drill.step) || drill.step.group === 'articles'
             ? <Tag text={`${LANGUAGES[drill.language].name} · ${drill.step.title.toLowerCase()}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
-            : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
+            : <Tag text={`Skill · ${drill.step.group === 'contrast' ? contrastChip((drill.step as ContrastStep).set) : GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
         </View>
       )}
       {skill.lesson ? <GrammarLesson skill={skill} say={say} onAsk={onAsk} /> : revealed && skill.done && !skill.single ? (
