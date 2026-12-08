@@ -112,6 +112,8 @@ never made up on the fly, and it decides only what comes next:
 - **Today's plan takes its Listen, Read and Speak from the unit under way** (`PlanOffer.unit`): its
   audio lesson until heard, a text on its scene with its words being studied (once 3 are, else the
   shelf's text), and its Situations scene when a scene's turn comes (Just talk still takes turns with it).
+  The lesson and the scene wait for the unit's check to open (below); until then the plan offers Your words
+  and a plain Situations scene.
 - **A pattern can take one aspect only** (`FramePattern.aspect`, read from a verb note's `perfective`
   or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
@@ -119,7 +121,8 @@ never made up on the fly, and it decides only what comes next:
 
 - **Each unit has an audio lesson and a check.** The lesson row asks Read & Listen for a lesson on
   the unit's scene from its words (up to 15, the ones being studied first) and is done once it's
-  played to its end. The unit check (`src/tools/unitCheck.ts`, `UnitCheck.tsx`) opens once 90% of
+  played to its end. The lesson row and the Situations row stay locked, like the check, until the unit's
+  words and grammar are in Review (`checkOpens`); a lesson already made stays playable. The unit check (`src/tools/unitCheck.ts`, `UnitCheck.tsx`) opens once 90% of
   the unit's words have been answered and its grammar and frame cards are in Review. It has three
   parts of 3 questions each, and 2 right passes a part:
   - Listen: a dialogue on the scene, heard and not shown.
