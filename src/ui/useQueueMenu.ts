@@ -1,4 +1,4 @@
-import { ActionSheetIOS } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { keyOf, titleOf, type QueueItem } from '../reader/audioQueue';
 import { isGlossOnly } from '../reader/languages';
 import { haptic } from './haptics';
@@ -30,7 +30,7 @@ export function useQueueMenu() {
     if (actions.length === 0) return;
     const destructive = actions.findIndex((a) => a.destructive);
     haptic.select();
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         title: titleOf(item),
         ...(message ? { message } : {}),

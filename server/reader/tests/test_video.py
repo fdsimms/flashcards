@@ -109,7 +109,10 @@ def test_adding_makes_one_unrecorded_text_with_each_lines_times() -> None:
 
     async def scenario() -> None:
         text_id = e.add_video("th", Captions(ID, "ข้าวเหนียว", "Thai Street", True, THAI_CUES))
+        # Until it is translated it is listed as being made, tagged so Listen puts it in Videos.
+        assert [(j.reason, j.watch) for j in e.writing("th")] == [("own", "video")]
         await settle(e)
+        assert e.writing("th") == []
         [text] = store.own_texts(e.conn, "th")
         assert text.id == text_id and text.title == "ข้าวเหนียว"
         assert [ln.english for ln in text.lines][:2] == ["English 0", "English 1"]
@@ -200,9 +203,9 @@ def test_a_speaker_mark_starts_a_cue_of_its_own_and_is_never_joined_to_the_one_b
         ("สวัสดีค่ะ", False),
         ("สวัสดีค่ะ", True),
     ]
-    # A short cue joins the one before when no one new starts, and the line keeps the first's mark.
+    # A short cue joins the one before when no one new starts (with no space, as Thai is written), and the line keeps the first's mark.
     joined = video.lines_of([Cue(0, 1, "ครับ", True), Cue(1, 2, "ไป")], "th")
-    assert joined == [Cue(0, 2, "ครับ ไป", True)]
+    assert joined == [Cue(0, 2, "ครับไป", True)]
 
 
 def test_a_description_loses_its_links_and_is_cut_short() -> None:

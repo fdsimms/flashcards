@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
+import { showActionSheet } from '../actionSheet';
 import { cramLanguageOf, cramLines, cramNotes, hasTalkLines, meaningOf, MISSED_MAX, pendingRequests, withoutRequest, wordState, type Cram, type CramPhrase, type WordState } from '../../core/cram';
 import { hasFrames } from '../../core/cramFrames';
 import { lineWordsReport } from '../../core/cramLines';
@@ -129,7 +130,7 @@ export function CramWordList(props: {
   const selectWord = (nid: string) => { setOpenWord(null); setProblem(undefined); sel.start(); sel.toggle(nid); };
   const wordMenu = (note: Note) => {
     haptic.tap();
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: headword(note), options: ['Edit note', 'Select', 'Take out of this cram', 'Cancel'], destructiveButtonIndex: 2, cancelButtonIndex: 3 },
       (i) => {
         if (i === 0) props.onEditNote(note.id, collection.reload);
@@ -161,7 +162,7 @@ export function CramWordList(props: {
     haptic.tap();
     if (note?.state === 'ready' && props.approve) { void approveRequest(note); return; }
     if (note?.state === 'failed' && !isRetrying(note) && props.approve) {
-      ActionSheetIOS.showActionSheetWithOptions(
+      showActionSheet(
         { title: text, message: note.error || "Claude couldn't write a card for this.", options: ['Fill in by hand', ...(props.retry ? ['Try again'] : []), 'Stop showing it here', 'Cancel'], destructiveButtonIndex: props.retry ? 2 : 1, cancelButtonIndex: props.retry ? 3 : 2 },
         (i) => {
           if (i === 0) void approveRequest(note);
@@ -171,7 +172,7 @@ export function CramWordList(props: {
       );
       return;
     }
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: text, message: 'Claude is writing a card for this. It shows here as ready to review when it is done, and saving it adds it to the cram.', options: ['Stop showing it here', 'Cancel'], destructiveButtonIndex: 0, cancelButtonIndex: 1 },
       (i) => { if (i === 0) stopShowing(text); },
     );
@@ -179,7 +180,7 @@ export function CramWordList(props: {
   const phraseMenu = (phrase: CramPhrase) => {
     haptic.tap();
     const card = !!props.readerApi;
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: phrase.text, message: phrase.english, options: ['Listen', 'Edit', ...(card ? ['Make a card'] : []), 'Remove', 'Cancel'], destructiveButtonIndex: card ? 3 : 2, cancelButtonIndex: card ? 4 : 3 },
       (i) => {
         if (i === 0 && language) phone.sayLine(phrase.text, LANGUAGES[language].speech, false);

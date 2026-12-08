@@ -70,6 +70,15 @@ function seriesLanguage(note: Note): Language | undefined {
 
 /** A note's place in a series, or undefined when its word is in none. */
 function placeOf(note: Note): Place | undefined {
+  // Memoized by the note object, never changed in place: every build of the queue asks it of every note.
+  if (placeOfNote.has(note)) return placeOfNote.get(note);
+  const place = readPlace(note);
+  placeOfNote.set(note, place);
+  return place;
+}
+const placeOfNote = new WeakMap<Note, Place | undefined>();
+
+function readPlace(note: Note): Place | undefined {
   if (!isOmnilanguage(note)) return undefined;
   const language = seriesLanguage(note);
   return language ? placesFor(language).get(entryKey(note.fields.Entry ?? '')) : undefined;

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActionSheetIOS, Alert, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { showActionSheet } from '../actionSheet';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
 import { heardIn, type Heard } from '../../reader/heardLine';
@@ -218,7 +219,9 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   if (!text) {
     return (
       <Screen title="Watch" largeTitle={false}>
-        <View style={{ flex: 1, padding: space.l }}>{error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}</View>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, flexGrow: 1, padding: space.l }}>
+          {error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}
+        </ScrollView>
       </Screen>
     );
   }
@@ -376,7 +379,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           onSlow={() => chooseRate(rate === 0.75 ? 1 : 0.75)}
           onEnglish={() => setEnglish((e) => !e)}
           onText={() => setHidden((h) => !h)}
-          onMore={() => ActionSheetIOS.showActionSheetWithOptions(
+          onMore={() => showActionSheet(
             { options: ['Translate again', 'Cancel'], cancelButtonIndex: 1 },
             (i) => { if (i === 0) void translateAgain(); },
           )}

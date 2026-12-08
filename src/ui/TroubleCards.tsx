@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, FlatList, ScrollView, View } from 'react-native';
+import { Alert, FlatList, ScrollView, View } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
@@ -114,7 +115,7 @@ export function TroubleCards({ repo, agentFlags, onEditNote, onCardInfo, suggest
       ...(agentFlags ? ['Flag for Claude to check'] : []), 'Edit note', 'Card info', 'Suspend card', 'Cancel',
     ];
     const at = (label: string) => options.indexOf(label);
-    ActionSheetIOS.showActionSheetWithOptions({
+    showActionSheet({
       title: notePreview(row.note).front || undefined,
       options, cancelButtonIndex: at('Cancel'), destructiveButtonIndex: at('Suspend card'),
     }, (i) => {

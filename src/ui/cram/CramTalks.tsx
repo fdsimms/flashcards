@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
+import { showActionSheet } from '../actionSheet';
 import { cramLanguageOf, withoutTalk, type Cram, type CramTalk as Talk } from '../../core/cram';
 import { failureText } from '../../core/failure';
 import type { Api } from '../../reader/api';
@@ -43,12 +44,12 @@ export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; i
     const says = talk.says ?? [];
     const editable = says.length > 0 && !!api;
     const options = [...(editable ? ["Edit what you'll say"] : []), 'Remove', 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: talk.title, options, destructiveButtonIndex: options.length - 2, cancelButtonIndex: options.length - 1 },
       (i) => {
         if (editable && i === 0) {
           if (says.length === 1) { editLine(talk, 0); return; }
-          ActionSheetIOS.showActionSheetWithOptions(
+          showActionSheet(
             { title: 'Which line?', options: [...says.map((l) => l.text), 'Cancel'], cancelButtonIndex: says.length },
             (n) => { if (n < says.length) editLine(talk, n); },
           );

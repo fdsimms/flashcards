@@ -9,8 +9,8 @@ describe('withFieldText', () => {
     expect(withFieldText(fields, 'Mnemonic', 'a < b & c\nsecond line')).toEqual({ Entry: 'derramar', Mnemonic: 'a &lt; b &amp; c<br>second line' });
   });
 
-  it('returns the same fields, markup kept, when the text is what the card already shows', () => {
-    const fields = { Mnemonic: 'I noticed the <b>sangre</b><br>get spilled' };
+  it('returns the same fields, other markup kept, when the text is what the card already shows', () => {
+    const fields = { Mnemonic: 'I noticed the <span class="x">sangre</span><br>get spilled' };
     expect(withFieldText(fields, 'Mnemonic', 'I noticed the sangre\nget spilled')).toBe(fields);
   });
 
@@ -28,5 +28,10 @@ describe('the blocks that can be edited in place', () => {
     const note = omniNote({ Entry: 'derramar', Meaning: 'to spill', Mnemonic: 'I noticed the sangre get spilled', Notes: 'Regular -ar verb', Etymology: 'des- + ramar' });
     const blocks = renderCard(note, 'forward').back.blocks;
     expect(blocks.filter((b) => b.field).map((b) => [b.field, b.text])).toEqual([['Mnemonic', 'I noticed the sangre get spilled'], ['Notes', 'Regular -ar verb']]);
+  });
+  it('edits a formatted field as markup, so saving keeps its bold', () => {
+    const fields = { Mnemonic: 'a <b>bold</b><br>idea' };
+    expect(withFieldText(fields, 'Mnemonic', 'a <b>bold</b>\nidea')).toBe(fields);
+    expect(withFieldText(fields, 'Mnemonic', 'a <b>bold</b>\nnew idea').Mnemonic).toBe('a <b>bold</b><br>new idea');
   });
 });

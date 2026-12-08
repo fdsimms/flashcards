@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Linking, Modal, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Linking, Modal, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { claudeChatLink, GRAMMAR_QUESTIONS, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
 import { failureText } from '../core/failure';
@@ -201,7 +202,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
   ] : [];
   const chooseAction = () => {
     haptic.select();
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: 'What should Claude do?', message: 'You see the result before anything is saved.', options: [...actions.map((a) => a.label), 'Cancel'], cancelButtonIndex: actions.length },
       (i) => { if (i < actions.length) void actions[i].run(); },
     );

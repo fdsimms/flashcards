@@ -93,6 +93,15 @@ export function ownByTab(shelf: Pick<Shelf, 'own'>): { read: ShelfText[]; videos
   return { read: own.filter((t) => !isWatched(t)), videos: own.filter((t) => !!t.video), episodes: own.filter((t) => !t.video && !!t.podcast) };
 }
 
+/**
+ * Pasted texts, videos and episodes still being translated, each in the row it will land in. From a
+ * server older than `watch`, a video's or an episode's text counts as a pasted one.
+ */
+export function makingByTab(shelf: Pick<Shelf, 'writing'>): { read: Shelf['writing']; videos: Shelf['writing']; episodes: Shelf['writing'] } {
+  const own = shelf.writing.filter((w) => w.reason === 'own');
+  return { read: own.filter((w) => !w.watch), videos: own.filter((w) => w.watch === 'video'), episodes: own.filter((w) => w.watch === 'podcast') };
+}
+
 /** A video's or an episode's cover on Listen: what it is, and the channel or show it's from. */
 export function watchedCover(text: Pick<ShelfText, 'video' | 'podcast'>): { kind: 'Video' | 'Podcast'; meta: string } {
   return text.video ? { kind: 'Video', meta: text.video.channel } : { kind: 'Podcast', meta: text.podcast?.show ?? '' };

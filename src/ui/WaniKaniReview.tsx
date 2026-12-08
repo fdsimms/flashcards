@@ -1,7 +1,8 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, AppState, Keyboard, Linking, Pressable, ScrollView, useColorScheme, View, type TextInputInstance } from 'react-native';
+import { Alert, AppState, Keyboard, Linking, Pressable, ScrollView, useColorScheme, View, type TextInputInstance } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { studyDayStart } from '../core/day';
 import { steadyBuild, type SteadyCache } from '../core/steady';
@@ -334,9 +335,9 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   }, []);
   // A sheet that gives focus back when it closes, whichever button closed it. `onPick` returns false when the
   // pick leaves the screen or the app, which has nothing to focus.
-  const showSheet = (config: Parameters<typeof ActionSheetIOS.showActionSheetWithOptions>[0], onPick: (i: number) => boolean | void) => {
+  const showSheet = (config: Parameters<typeof showActionSheet>[0], onPick: (i: number) => boolean | void) => {
     modalOpen.current = true;
-    ActionSheetIOS.showActionSheetWithOptions(config, (i) => {
+    showActionSheet(config, (i) => {
       modalOpen.current = false;
       if (onPick(i) !== false) refocus();
     });
@@ -519,7 +520,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   };
 
   // A wrong typed answer the learner knows was right (a typo, a slip of the keys) is counted right from the
-  // icons in the card's corner (`CardTools`), and for a meaning optionally kept as a synonym on WaniKani too.
+  // icons in a column down the card's right edge (`CardTools`), and for a meaning optionally kept as a synonym on WaniKani too.
   // The save counts at once here and is sent when WaniKani can be reached (useWaniKani's `changeSynonym`).
   // `savedFrom` is the queue the saving answer was given from, so undoing that answer takes the synonym back.
   const savedFrom = useRef<{ queue: Study['session']['queue']; subjectId: number; synonym: string } | null>(null);
@@ -650,7 +651,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     const showR = revealed && (asked === 'reading' || asked === 'both');
     const returnMenu = () => {
       const options = ['Stop cramming this word', 'Open on wanikani.com', 'WaniKani options', 'Cancel'];
-      ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: options.length - 1 }, (i) => {
+      showActionSheet({ options, cancelButtonIndex: options.length - 1 }, (i) => {
         const picked = options[i];
         if (picked === 'Stop cramming this word') { cram.toggle(id, true); resetQuestion(); }
         if (picked === 'Open on wanikani.com' && returnSubject.url) Linking.openURL(returnSubject.url).catch(() => undefined);
@@ -748,7 +749,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     footer = <Button label={study.session.queue[1]?.kind === 'lesson' ? 'Next' : 'Start the quiz'} onPress={() => answer(true)} />;
   } else if (isTyped(study.typed, question.kind)) {
     const result = verdict?.result;
-    // What a wrong answer can still become, as icons in the card's corner (CardTools), so nothing is added above the box.
+    // What a wrong answer can still become, as icons in a column down the card's right edge (CardTools), so nothing is added above the box.
     const onSave = canSaveMeaning(question) && typed.trim() ? saveMeaning : undefined;
     const onAskLater = canAskLater(study.session) ? askLaterAfterMiss : undefined;
     if (result === 'wrong' && canMarkCorrect(question)) wrongActions = { typed: typed.trim(), onCountRight: () => answer(true), onSave, onAskLater };
@@ -838,9 +839,10 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           />
           {/* What's asked, at the card's foot beside the answer: light for the meaning, dark for the reading. */}
           {question.kind !== 'lesson' ? <QuestionBand kind={question.kind} /> : null}
-          {/* In the card's corner, not in its flow, so the answer keeps the height. Play is the reading's, as before. */}
+          {/* A column down the card's right edge from its foot, not in its flow, so the answer keeps the height. Play is the reading's, as before. */}
           {showMeaning || showReading || wrongActions ? (
             <CardTools
+              bottom={question.kind !== 'lesson' ? MIN_TAP : 0}
               wrong={wrongActions}
               onPlay={showReading && audioUrl(subject) ? () => { haptic.tap(); play(audioUrl(subject)); } : undefined}
               onMnemonics={!lesson && hasMnemonicPanel(subject, showMeaning, showReading) ? () => { haptic.tap(); setPanel(true); } : undefined}

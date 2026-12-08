@@ -14,6 +14,7 @@ import { AudioQueueProvider } from '../ui/useAudioQueue';
 import { useStackScreenOptions } from '../ui/stackOptions';
 import { useTheme } from '../ui/theme';
 import { VocabReadyBanner } from '../ui/VocabReadyBanner';
+import { WebViewWarmup } from '../ui/WebViewWarmup';
 
 /**
  * The root of the app: the shared state, the navigation theme (the app's own palette, so a screen
@@ -93,6 +94,7 @@ export default function RootLayout() {
         <VocabReadyBanner />
         <HeldWork />
         <ShelfDownloads />
+        <WebViewWarmup />
         </AudioQueueProvider>
         </ReaderPlayerProvider>
         </FontScope>

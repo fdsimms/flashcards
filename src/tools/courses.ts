@@ -132,7 +132,7 @@ export function courseProgress(language: Language, deck: string, notes: readonly
   const units = COURSES[language];
   if (!units) return undefined;
   const byNote = new Map<string, Card[]>();
-  for (const c of cards) byNote.set(c.noteId, [...(byNote.get(c.noteId) ?? []), c]);
+  for (const c of cards) (byNote.get(c.noteId) ?? byNote.set(c.noteId, []).get(c.noteId)!).push(c);
   const words = new Map<string, Note[]>();
   const steps = new Map<string, Card[]>();
   for (const n of notes) {

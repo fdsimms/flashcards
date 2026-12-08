@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
+import { useOpenOnce } from '../useOpenOnce';
 import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastFollow, type PodcastPreview, type PodcastShow } from '../../reader/api';
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
@@ -41,6 +42,8 @@ type Step =
  */
 export function ReadPodcast({ api, language: readerLanguage, shared, feed, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; feed?: string; toolbar: React.ReactNode; onDone: () => void }) {
   const c = useTheme();
+  // Leaves this screen, then opens the text: a double tap would leave twice, closing the screen under it too.
+  const openText = useOpenOnce((id: number) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id) } }); });
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [query, setQuery] = useState(shared?.url ?? shared?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'find' });
@@ -344,7 +347,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, toolb
                 onSelect={() => { setError(null); setPicked(new Set()); }}
                 onStopSelecting={() => { batch.cancel(); setPicked(null); }}
                 onOpen={(e) => (e.transcript ? void check(step.listed, e.guid) : askTranscribe(step.listed, e))}
-                onOpenText={(id) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id) } }); }}
+                onOpenText={openText}
               />
             )
           )
