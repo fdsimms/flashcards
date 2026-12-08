@@ -494,7 +494,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
       ) : null}
       {typed ? (
         <Card style={{ gap: space.xs }}>
-          {typed.verdict === 'right' ? <Text style={{ ...type.headline, color: c.goodInk }}>Right</Text> : typed.verdict === 'almost' ? (
+          {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.verdict === 'almost' ? (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{typed.counted ? `Counted as right: ${q.answers[0]}` : `Almost: ${q.answers[0]}`}</Text>
               <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
