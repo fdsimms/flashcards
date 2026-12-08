@@ -377,7 +377,9 @@ def _doubled(ws: list[str]) -> list[Span]:
 
 
 FINDERS: dict[str, Finder] = {
-    "th.particles": _word("นะ", "นะคะ", "นะครับ", "น่ะ"),
+    # The polite endings as well as the soft ones: a lesson's lines are read in a woman's voice, so
+    # without ค่ะ and คะ here every kept example was an นะ one (ครับ is for texts in a man's voice).
+    "th.particles": _word("ครับ", "ค่ะ", "คะ", "นะ", "นะคะ", "นะครับ", "น่ะ"),
     "th.to_be": _be,
     "th.yes_no": _thai_any(
         _thai("ไหม", not_after=("ใช่",)), _thai("มั้ย", not_after=("ใช่",)), _thai("หรือเปล่า")

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { hasThai, thaiRoomOver } from '../core/script';
 import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
 import { checkCourseRow, courseRows, courseSummary, lessonRow, unitLesson, unitPlace, wordsToAdd, type CourseRow } from '../tools/courseCard';
@@ -134,9 +135,13 @@ export function CourseCard({ course }: { course: CourseProgress }) {
     const toAdd = unit && row.kind === 'words' && row.missing ? wordsToAdd(unit) : 0;
     const circle = row.fill === 'full' ? 'checkmark.circle.fill' : row.fill === 'partial' ? 'circle.lefthalf.filled' : 'circle';
     const circleColor = row.fill === 'full' ? c.goodInk : row.fill === 'partial' ? c.accent : c.controlEdge;
+    // A title with Thai gets a taller first line (kit's Text), so the circle is centered on that line, not on the plain one.
+    const titleLine: { lineHeight: number; paddingTop?: number } = (hasThai(row.title) ? thaiRoomOver(type.body) : null) ?? type.body;
     const body = (
       <View style={{ flex: 1, flexDirection: 'row', gap: space.m, alignItems: 'flex-start', paddingVertical: space.s }}>
-        <Icon name={circle} size={20} color={circleColor} />
+        <View style={{ height: titleLine.lineHeight, marginTop: titleLine.paddingTop ?? 0, justifyContent: 'center' }}>
+          <Icon name={circle} size={20} color={circleColor} />
+        </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ ...type.body, color: c.text }}>{row.title}</Text>
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.detail}</Text>
