@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { studyDayKey } from '../../core/day';
 import type { NoteStore } from '../../anki/noteService';
-import { dayName, daysUntil, isAwaitingFinish, isDismissedToday, isRunning, type Cram } from '../../core/cram';
+import { dayName, daysUntil, isAskingHowItWent, isDismissedToday, isRunning, type Cram } from '../../core/cram';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { useApp } from '../AppContext';
@@ -25,7 +25,7 @@ import { useCramIntroduced } from './useCramIntroduced';
 export function CramCards({ repo, exceptId }: { repo: NoteStore; exceptId?: string }) {
   const { crams } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
-  const shown = crams.filter((c) => c.id !== exceptId && (isRunning(c, now, H) || isAwaitingFinish(c, now, H)) && !isDismissedToday(c, now, H));
+  const shown = crams.filter((c) => c.id !== exceptId && (isRunning(c, now, H) || isAskingHowItWent(c, now, H)) && !isDismissedToday(c, now, H));
   if (!shown.length) return null;
   return <>{shown.map((c) => <CramCard key={c.id} repo={repo} cram={c} now={now} dayStartsAtHour={H} />)}</>;
 }
