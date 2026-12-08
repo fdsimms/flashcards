@@ -20,6 +20,8 @@ describe('maskMeaning', () => {
   it('keeps a meaning that is only the word, and masks one that merely quotes it', () => {
     expect(maskMeaning('August', 'august')).toBe('August');
     expect(maskMeaning('taxi.', 'taxi')).toBe('taxi.');
+    expect(maskMeaning('euro (currency)', 'euro')).toBe('euro (currency)');
+    expect(maskMeaning('(melde seg på)', 'melde')).toBe('(___ seg på)');
     expect(maskMeaning('to sign up (melde seg på)', 'melde')).toBe('to sign up (___ seg på)');
   });
 });

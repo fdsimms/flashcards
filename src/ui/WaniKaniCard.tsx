@@ -40,8 +40,8 @@ function RadicalImage({ image, size }: { image: NonNullable<Subject['image']>; s
   );
 }
 
-/** The card's corner buttons (Play, Mnemonics) cover this much of its top right, which a header line keeps clear of. */
-const CORNER_TOOLS = MIN_TAP * 2 + space.s;
+/** The card's tool column covers this much of its right edge, which a header line keeps clear of. */
+const CORNER_TOOLS = MIN_TAP + space.s;
 
 /** What a card asks by: the characters, large, or a radical's picture. */
 export function SubjectFront({ subject, label, tier }: { subject: Subject; label: string; tier: FitTier }) {
@@ -196,20 +196,19 @@ function ToolButton({ icon, label, onPress }: { icon: React.ComponentProps<typeo
 export type WrongActions = { typed: string; onCountRight: () => void; onSave?: () => void; onAskLater?: () => void };
 
 /**
- * Play and Mnemonics as small round icon buttons in the card's top corner, out of the way of the
- * answer, so a card read above the keyboard keeps its height for the answer. Each is absent when it
- * has nothing to do (no recording, no mnemonic). Once a typed answer is judged wrong, its options
- * (count it right, save it as a meaning, ask later) stack under them, so they add no height. Each
- * has a spoken label, since counting a typo as right is a decision made with the answer in front of you.
+ * Play and Mnemonics as small round icon buttons in one column down the card's right edge, out of the
+ * way of the answer, so a card read above the keyboard keeps its height for the answer. The column
+ * starts at the card's foot (`bottom` clears the question band) and grows upward, so Play and Mnemonics
+ * stay put when a wrong typed answer adds its options above them (count it right, save it as a
+ * meaning, ask later). Each is absent when it has nothing to do (no recording, no mnemonic). Each has a
+ * spoken label, since counting a typo as right is a decision made with the answer in front of you.
  */
-export function CardTools({ onPlay, onMnemonics, wrong }: { onPlay?: () => void; onMnemonics?: () => void; wrong?: WrongActions }) {
+export function CardTools({ onPlay, onMnemonics, wrong, bottom }: { onPlay?: () => void; onMnemonics?: () => void; wrong?: WrongActions; bottom: number }) {
   if (!onPlay && !onMnemonics && !wrong) return null;
   return (
-    <View style={{ position: 'absolute', top: 0, right: 0, alignItems: 'flex-end' }}>
-      <View style={{ flexDirection: 'row' }}>
-        {onPlay ? <ToolButton icon="speaker.wave.2.fill" label="Play the word" onPress={onPlay} /> : null}
-        {onMnemonics ? <ToolButton icon="lightbulb" label="Show mnemonics" onPress={onMnemonics} /> : null}
-      </View>
+    <View style={{ position: 'absolute', bottom, right: 0, flexDirection: 'column-reverse', alignItems: 'flex-end' }}>
+      {onPlay ? <ToolButton icon="speaker.wave.2.fill" label="Play the word" onPress={onPlay} /> : null}
+      {onMnemonics ? <ToolButton icon="lightbulb" label="Show mnemonics" onPress={onMnemonics} /> : null}
       {wrong ? (
         <>
           <ToolButton icon="checkmark" label={wrong.typed ? `Count "${wrong.typed}" as right` : 'Count my answer as right'} onPress={wrong.onCountRight} />

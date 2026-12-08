@@ -4,6 +4,7 @@ import { space } from './theme';
 
 /** The height of a rating button, and of Show answer, Check and Type it, so flipping a card doesn't change the footer's height. */
 export const FOOTER_BUTTON_HEIGHT = 60;
+// A rating button's interval, gap and label are 44 tall plus its 3px borders, so it takes no vertical padding of its own: padding put it at 66 and the footer grew once the first answer was shown.
 
 /** The Last answer line (44) and a footer button: the tallest the footer is in an ordinary session. */
 const BASE_HEIGHT = 44 + space.s + FOOTER_BUTTON_HEIGHT;

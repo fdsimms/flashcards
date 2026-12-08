@@ -24,14 +24,20 @@ export function maskWord(text: string, word: string): string {
   return text.replace(new RegExp(`${edge}${escape(w)}${edgeEnd}`, 'giu'), MASK);
 }
 
+/** Whether nothing but the mask, punctuation and spaces is left. */
+const onlyMask = (text: string) => !text.replace(new RegExp(escape(MASK), 'g'), '').replace(/[\p{P}\p{S}\s]+/gu, '');
+
 /**
- * A Meaning for a front: `maskWord`, except that a Meaning with nothing left but the mask is kept as
- * written. A cognate (August for august, taxi for taksi) is the whole question, and the front is
- * blank without it.
+ * A Meaning for a front: `maskWord`, except that a Meaning which is the word itself is kept as written,
+ * with or without a gloss in brackets after it ("euro (currency)"). A cognate (August for august, taxi for
+ * taksi, euro for euro) is the whole question, and the front is blank without it.
  */
 export function maskMeaning(meaning: string, word: string): string {
   const masked = maskWord(meaning, word);
-  return masked.replace(new RegExp(escape(MASK), 'g'), '').replace(/[\p{P}\p{S}\s]+/gu, '') ? masked : meaning;
+  if (onlyMask(masked)) return meaning;
+  const outside = meaning.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
+  const maskedOutside = maskWord(outside, word);
+  return maskedOutside !== outside && onlyMask(maskedOutside) ? meaning : masked;
 }
 
 /**
