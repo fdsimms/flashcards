@@ -161,7 +161,7 @@ export function savedState(index: Pick<DownloadIndex, 'texts'>, id: number, savi
   return saving.has(id) ? 'saving' : 'waiting';
 }
 
-export const SAVED_LABEL: Record<SavedState, string> = { saved: 'On this iPhone', saving: 'Saving', waiting: 'Not saved yet' };
+export const SAVED_LABEL: Record<SavedState, string> = { saved: 'On this iPhone', saving: 'Saving to this iPhone', waiting: 'Not saved yet' };
 
 /**
  * `language`'s shelf as it can be read with no connection: its last shelf read, keeping only the
