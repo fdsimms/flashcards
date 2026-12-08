@@ -81,7 +81,10 @@ def test_explains_the_line_with_the_whole_text_as_context() -> None:
 
     c, text_id = client(explain)
     response = c.post(url(text_id, 1), json={}, headers=AUTH)
-    assert response.json() == {"points": POINTS, "grammar": []}
+    body = response.json()
+    assert body["points"] == POINTS
+    # The line ends in ครับ, which is the polite-endings point.
+    assert [g["id"] for g in body["grammar"]] == ["th.particles"]
     assert len(seen) == 1 and not seen[0].simple
     assert "|" not in seen[0].line and "*" not in seen[0].line
     shown_lines = c.get(f"/api/texts/{text_id}", headers=AUTH).json()["lines"]
@@ -190,7 +193,9 @@ def test_lists_the_grammar_found_in_the_line_with_the_choices_as_they_stand() ->
     c.put("/api/grammar/th.yes_no", json={"state": "practice"}, headers=AUTH)
     kept = c.post(url(text_id), json={}, headers=AUTH).json()["grammar"]
     assert kept[0]["state"] == "practice"
-    assert c.post(url(text_id, 1), json={}, headers=AUTH).json()["grammar"] == []
+    # The second line has only ครับ, which is the polite-endings point.
+    second = c.post(url(text_id, 1), json={}, headers=AUTH).json()["grammar"]
+    assert [g["id"] for g in second] == ["th.particles"]
 
 
 # ==== Phrases ====

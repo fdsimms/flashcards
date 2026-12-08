@@ -10,7 +10,7 @@ import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { HandsFreeStart } from './HandsFreeBar';
 
 /**
- * Situations opened from a cram or a theme (Rehearse): the scene is the cram's, so there's nothing to
+ * Situations opened from a cram, a theme or a course unit (Rehearse): the scene is that one's, so there's nothing to
  * pick, and Claude is asked to work its words in where they fit (never to require them). Start begins
  * the conversation (Talk hands-free, with the microphone opening by itself); Pick a different scene goes to the usual scene screen.
  */
@@ -37,7 +37,7 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
           <Text style={{ ...type.overline, color: c.textSecondary }}>Your scene</Text>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{rehearsal.scene}</Text>
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>Claude plays the other person using words from your deck, and tells you at the end what to fix.</Text>
-          {n ? <Tag text={`Leaning on ${n} ${n === 1 ? 'word' : 'words'} from this cram`} color={c.accentInk} fill={c.accentFill} /> : null}
+          {n ? <Tag text={`Leaning on ${n} ${n === 1 ? 'word' : 'words'}`} color={c.accentInk} fill={c.accentFill} /> : null}
           {rehearsal.prepared.length && partner === 'tutor' ? <Tag text="Asks about your talking points" color={c.accentInk} fill={c.accentFill} /> : null}
         </View>
         <Card>
