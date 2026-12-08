@@ -200,9 +200,9 @@ def test_a_speaker_mark_starts_a_cue_of_its_own_and_is_never_joined_to_the_one_b
         ("สวัสดีค่ะ", False),
         ("สวัสดีค่ะ", True),
     ]
-    # A short cue joins the one before when no one new starts, and the line keeps the first's mark.
+    # A short cue joins the one before when no one new starts (with no space, as Thai is written), and the line keeps the first's mark.
     joined = video.lines_of([Cue(0, 1, "ครับ", True), Cue(1, 2, "ไป")], "th")
-    assert joined == [Cue(0, 2, "ครับ ไป", True)]
+    assert joined == [Cue(0, 2, "ครับไป", True)]
 
 
 def test_a_description_loses_its_links_and_is_cut_short() -> None:
