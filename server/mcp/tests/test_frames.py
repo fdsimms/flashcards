@@ -160,7 +160,9 @@ async def test_replaces_or_adds_a_pattern_for_one_of_the_apps_frames_and_removes
     await call(client, "remove_frames", ids=["go-to"], language="es")
     assert next(f for f in (await call(client, "list_frames", language="es"))["frames"] if f["id"] == "go-to")["pattern"] is None
     await call(client, "remove_frames", ids=["go-to"])
-    assert next(f for f in (await call(client, "list_frames", language="th"))["frames"] if f["id"] == "go-to")["pattern"] == {"text": "อยากไป_", "roman": "yàak bpai _"}
+    # Back to the app's own pattern, which carries a lesson of its own.
+    back = next(f for f in (await call(client, "list_frames", language="th"))["frames"] if f["id"] == "go-to")["pattern"]
+    assert (back["text"], back["roman"]) == ("อยากไป_", "yàak bpai _") and back["lesson"]
 
 
 async def test_removes_a_frame_by_id_or_just_one_language_of_it(client):
