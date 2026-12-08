@@ -509,6 +509,22 @@ CREATE TABLE IF NOT EXISTS podcast_follows (
     followed_at TEXT NOT NULL
 );
 
+-- The YouTube channels and playlists being followed (video_store.py). The server can't reach
+-- YouTube, so the phone lists them and says what each is called; `seen` holds the video ids listed
+-- when it was last opened (JSON ["id", ...]), and the phone counts as new the ones listed since.
+-- `language` is the one its videos' subtitles are read in.
+CREATE TABLE IF NOT EXISTS video_follows (
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    language TEXT NOT NULL,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL,
+    thumbnail TEXT NOT NULL,
+    seen TEXT NOT NULL DEFAULT '[]',
+    followed_at TEXT NOT NULL,
+    PRIMARY KEY (kind, source)
+);
+
 -- Your level's figure for each study day (level.py, level_store.py), for its trend: how many of
 -- the 2,000 most common words are known and the share of everyday speech they make up.
 CREATE TABLE IF NOT EXISTS level_days (

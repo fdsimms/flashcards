@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText } from '../../reader/api';
+import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow } from '../../reader/api';
 import { newEpisodesLabel } from '../../reader/podcasts';
 import { makingByTab, ownByTab, watchedCover } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
@@ -11,6 +11,9 @@ import { Help, Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';
+import { useFollowedVideos } from './useFollowedVideos';
+import { followKey, followKindLabel } from '../../reader/videoFollows';
+import { newVideosLabel } from '../../reader/youtubeChannel';
 import { ContinueListening } from './ContinueListening';
 import { EpisodeDownloadsLink } from './EpisodeDownloadsLink';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
@@ -21,8 +24,8 @@ import { useQueueMenu } from '../useQueueMenu';
 const MAKING_POLL_MS = 3000;
 
 /**
- * What the Listen tab's Videos and Podcasts pages show, read once for the tab: the podcasts followed
- * with their new episodes, and the videos and podcast episodes added (the shelf's own texts that
+ * What the Listen tab's Videos and Podcasts pages show, read once for the tab: the podcasts, channels
+ * and playlists followed with their new episodes and videos, and the videos and podcast episodes added (the shelf's own texts that
  * open on Watch, `ownByTab`). Each page is there only while its switch is on (Settings, Reading and
  * listening; `on`, which listenPages reads). Read again each time the tab comes into view, so a video
  * just added or a show just opened shows its new state. A shelf that can't be read leaves the rows
@@ -54,14 +57,15 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
   }, [api, shelf, busy]);
   const shelfLanguage = shelf?.language ?? language;
   const { followed, counts } = useFollowedShows(api, shelfLanguage, on.podcasts, visits);
+  const { follows: videoFollows, counts: videoCounts } = useFollowedVideos(api, on.videos, visits);
   const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
-  return { on, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, shelfLanguage };
+  return { on, followed, counts, videoFollows, videoCounts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, shelfLanguage };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
-/** The Videos page (its videos) or the Podcasts page (shows followed, then episodes), as rows of covers. */
+/** The Videos page (channels and playlists followed, then its videos) or the Podcasts page (shows followed, then episodes), as rows of covers. */
 export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'videos' | 'podcasts' }) {
   const router = useRouter();
   const { followed, counts, canAdd, problem, shelfLanguage } = media;
@@ -74,12 +78,13 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
   };
   const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
   const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
+  const openFollow = (f: VideoFollow) => router.push({ pathname: '/read-write', params: { kind: 'video', follow: followKey(f.kind, f.source), language: f.language } });
   const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
 
   const videos = only === 'videos';
   const added = videos ? media.videos : media.episodes;
   const making = videos ? media.makingVideos : media.makingEpisodes;
-  const shows = !videos && followed.length > 0;
+  const shows = videos ? media.videoFollows.length > 0 : followed.length > 0;
   const row = added.length > 0 || making.length > 0 || canAdd;
   // Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page.
   if (!shows && !row) {
@@ -101,7 +106,12 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
     <View style={{ gap: space.l }}>
       {videos ? null : <ContinueListening />}
       {videos ? null : <EpisodeDownloadsLink />}
-      {shows ? (
+      {shows && videos ? (
+        <CoverRow title="Following" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a channel or playlist', onPress: () => add('video') } : null}>
+          {media.videoFollows.map((f) => <FollowCover key={followKey(f.kind, f.source)} follow={f} count={media.videoCounts[followKey(f.kind, f.source)] ?? 0} onPress={() => openFollow(f)} />)}
+        </CoverRow>
+      ) : null}
+      {shows && !videos ? (
         <CoverRow title="Shows you follow" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a podcast', onPress: () => add('podcast') } : null}>
           {followed.map((s) => <ShowCover key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} />)}
         </CoverRow>
@@ -146,6 +156,23 @@ function ShowCover({ show, count, onPress }: { show: PodcastFollow; count: numbe
       kind="Podcast"
       title={show.title}
       meta={fresh ?? show.author}
+      metaColor={fresh ? c.countDue : undefined}
+      onPress={onPress}
+    />
+  );
+}
+
+/** A followed channel or playlist, with how many new videos it has since it was last opened. */
+function FollowCover({ follow, count, onPress }: { follow: VideoFollow; count: number; onPress: () => void }) {
+  const c = useTheme();
+  const fresh = newVideosLabel(count);
+  return (
+    <Cover
+      tint={useCoverTint(`follow:${followKey(follow.kind, follow.source)}`)}
+      width={150}
+      kind={followKindLabel(follow.kind)}
+      title={follow.title}
+      meta={fresh ?? (follow.author || undefined)}
       metaColor={fresh ? c.countDue : undefined}
       onPress={onPress}
     />

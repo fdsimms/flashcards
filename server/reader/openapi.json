@@ -8489,6 +8489,209 @@
         }
       }
     },
+    "/api/videos/follows": {
+      "get": {
+        "summary": "Followed",
+        "description": "The channels and playlists being followed, with the videos each listed when last opened.",
+        "operationId": "followed_api_videos_follows_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoFollowsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos/follow": {
+      "post": {
+        "summary": "Follow",
+        "description": "Follows a channel or a playlist; one already followed is only brought up to date.",
+        "operationId": "follow_api_videos_follow_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoFollowIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoFollowOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos/unfollow": {
+      "post": {
+        "summary": "Unfollow",
+        "operationId": "unfollow_api_videos_unfollow_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos/seen": {
+      "post": {
+        "summary": "Seen",
+        "description": "A followed channel or playlist was opened: its new videos are counted from `seen` on.",
+        "operationId": "seen_api_videos_seen_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSeenIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/videos/preview": {
       "post": {
         "summary": "Preview",
@@ -10124,6 +10327,29 @@
           "seen_guid"
         ],
         "title": "FollowOut"
+      },
+      "FollowRef": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{13,64}$",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source"
+        ],
+        "title": "FollowRef"
       },
       "FollowsOut": {
         "properties": {
@@ -13500,13 +13726,18 @@
           "preparing": {
             "type": "boolean",
             "title": "Preparing"
+          },
+          "watched": {
+            "type": "boolean",
+            "title": "Watched"
           }
         },
         "type": "object",
         "required": [
           "video_id",
           "text_id",
-          "preparing"
+          "preparing",
+          "watched"
         ],
         "title": "ShelfVideoOut"
       },
@@ -14503,6 +14734,157 @@
         ],
         "title": "VideoAddedOut"
       },
+      "VideoFollowIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{13,64}$",
+            "title": "Source"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Author",
+            "default": ""
+          },
+          "thumbnail": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(https://.*)?$",
+            "title": "Thumbnail",
+            "default": ""
+          },
+          "seen": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{11}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "language",
+          "title",
+          "seen"
+        ],
+        "title": "VideoFollowIn",
+        "description": "A channel or a playlist to follow, as the phone listed it: the server can't reach YouTube, so\nwhat it's called comes from the phone."
+      },
+      "VideoFollowOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "thumbnail": {
+            "type": "string",
+            "title": "Thumbnail"
+          },
+          "seen": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "language",
+          "title",
+          "author",
+          "thumbnail",
+          "seen"
+        ],
+        "title": "VideoFollowOut"
+      },
+      "VideoFollowsOut": {
+        "properties": {
+          "follows": {
+            "items": {
+              "$ref": "#/components/schemas/VideoFollowOut"
+            },
+            "type": "array",
+            "title": "Follows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "follows"
+        ],
+        "title": "VideoFollowsOut"
+      },
       "VideoIn": {
         "properties": {
           "language": {
@@ -14606,6 +14988,39 @@
         ],
         "title": "VideoPreviewOut",
         "description": "What adding a video would give, before it's added."
+      },
+      "VideoSeenIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "channel",
+              "playlist"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{13,64}$",
+            "title": "Source"
+          },
+          "seen": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{11}$"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "seen"
+        ],
+        "title": "VideoSeenIn"
       },
       "WaniKaniIn": {
         "properties": {
