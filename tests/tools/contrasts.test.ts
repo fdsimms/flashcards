@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRAST_SETS, contrastKey, contrastSet, contrastSetsFor, contrastTitle, drawSentence, missingWords, nextContrast, setsKnown, showSentence, type ContrastSet } from '../../src/tools/contrasts';
+import { CONTRAST_SETS, contrastChip, contrastKey, contrastSet, contrastSetsFor, contrastTitle, drawSentence, missingWords, nextContrast, setsKnown, showSentence, type ContrastSet } from '../../src/tools/contrasts';
 
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
@@ -9,6 +9,12 @@ const A: ContrastSet = { id: 'es-a', words: [word('por'), word('para')], sentenc
 const B: ContrastSet = { id: 'es-b', words: [word('ser'), word('estar')], sentences: [sentence('quiero _ médico', 0)] };
 
 describe('Which word fits', () => {
+  it('titles the chip by the choice where the choices are English names, not words', () => {
+    expect(contrastChip('es-past')).toBe('Preterite or imperfect');
+    expect(contrastChip('es-for')).toBe('Which word fits');
+    expect(contrastChip('nope')).toBe('Which word fits');
+  });
+
   it('finds a set and its language by id, and names it by its words', () => {
     expect(contrastSet('th-jon')?.language).toBe('th');
     expect(contrastSet('nope')).toBeUndefined();
