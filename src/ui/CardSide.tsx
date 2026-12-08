@@ -26,12 +26,25 @@ import { PitchReading } from './PitchReading';
 import { ipaLanguageFor } from '../tools/ipaGuide';
 import { TranslationRow } from './TranslationRow';
 import { EDIT_ICON_ROOM, EditableField } from './EditableField';
+import { formattedRuns } from '../core/formatting';
+import { fieldToEditText } from '../core/noteEditing';
 import type { EditableField as FieldName } from '../core/editField';
 import type { SentenceGloss } from './useCardGlosses';
 import { SenseContrastBox, type ContrastActions } from './SenseContrastBox';
 import { MarkableSenses, type SenseMarking } from './SenseMarks';
 
 type Block = RenderedSide['blocks'][number];
+
+/** A note field's text with its bold, italic and underline drawn, as the note editor's preview shows it. */
+function FormattedText({ html, style }: { html: string; style: React.ComponentProps<typeof Text>['style'] }) {
+  return (
+    <Text style={style}>
+      {formattedRuns(html).map((r, i) => (
+        <Text key={i} style={{ fontWeight: r.bold ? '700' : undefined, fontStyle: r.italic ? 'italic' : undefined, textDecorationLine: r.underline ? 'underline' : undefined }}>{r.text}</Text>
+      ))}
+    </Text>
+  );
+}
 type Item = { b: Block; i: number };
 
 /** Chao tone letters (˥˩), which the bundled app fonts lack: a line with them is drawn in the system font, whose face has them, instead of whatever iOS substitutes. */
@@ -215,7 +228,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
 
   // A block that shows a whole note field, with its edit icon when the card lets it be edited.
   const editable = (b: Block, node: React.ReactElement) => (b.field && onEditField
-    ? <EditableField key={node.key} label={b.label ?? b.field} text={b.text} onSave={(text) => onEditField(b.field!, text)} onEditing={onEditing}>{node}</EditableField>
+    ? <EditableField key={node.key} label={b.label ?? b.field} text={b.html ? fieldToEditText(b.html) : b.text} onSave={(text) => onEditField(b.field!, text)} onEditing={onEditing}>{node}</EditableField>
     : node);
 
   // An editable block's box leaves room at its right for the edit icon.
@@ -465,7 +478,8 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
             <View key={i} style={{ gap: space.xs }}>
               {b.label ? <Text style={{ ...type.overline, color: c.accent }}>{b.label}</Text> : null}
               <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, ...editRoom(b) }}>
-                <Text style={{ ...type.subhead, color: c.textBody, lineHeight: 21 }}>{b.text}</Text>
+                {b.html ? <FormattedText html={b.html} style={{ ...(hasThai(b.text) ? thai : type.subhead), color: c.textBody, lineHeight: 21 }} />
+                  : <Text style={{ ...type.subhead, color: c.textBody, lineHeight: 21 }}>{b.text}</Text>}
               </View>
             </View>
           ));
@@ -502,6 +516,8 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
                     </Text>
                   ) : null}
                 </Text>
+              ) : b.html ? (
+                <FormattedText html={b.html} style={{ ...(hasThai(b.text) ? thai : type.subhead), color: c.textBody, lineHeight: 21 }} />
               ) : (
                 // A field can hold Thai and its romanization on separate lines; the Thai lines get the
                 // size of an example sentence, since Thai is hard to read at body size (the size is a setting).

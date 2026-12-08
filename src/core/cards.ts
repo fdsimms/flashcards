@@ -4,6 +4,7 @@ import { parsePicture } from './noteIcon';
 import { examplesOf, sourceOf } from './examples';
 import { genderArticle, genderOf, pluralGender, pluralWord, spokenEntry, verbMarker } from './gender';
 import { fieldSegments } from './highlight';
+import { hasMarks } from './formatting';
 import { htmlToText, soundFiles } from './html';
 import { hasThai } from './script';
 import { SENSE_CONTRAST_FIELD, contrastWords } from './senseContrast';
@@ -191,6 +192,12 @@ function t(note: Note, name: string): string {
 /** The tap label of a meaning kept behind its picture on a reverse card's front (CardSide draws its button). */
 export const SHOW_MEANING = 'Show meaning';
 
+/** A field's HTML when it has bold, italic or underline for the card to draw, else nothing (the block's plain text is enough). */
+function marked(note: Note, name: string): { html: string } | undefined {
+  const html = note.fields[name] ?? '';
+  return hasMarks(html) ? { html } : undefined;
+}
+
 function pushIf(blocks: Block[], text: string, label?: string, emphasis?: boolean, tapLabel?: string, extra?: Partial<Block>) {
   if (text) blocks.push({ label, text, emphasis, tapLabel, ...extra });
 }
@@ -350,8 +357,8 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     const grammar = wordGrammar(note, counting.length > 0, shownForms);
     if (grammar) pushIf(b, grammarText(grammar), 'Grammar', undefined, undefined, { role: 'grammar', ...(grammar.pattern ? { pattern: grammar.pattern } : {}), cells: grammar.cells });
     // What helps remember the word itself comes before the example sentence that uses it.
-    pushIf(b, t(note, 'Mnemonic'), 'Mnemonic', undefined, undefined, { field: 'Mnemonic' });
-    pushIf(b, t(note, 'Notes'), 'Notes', undefined, undefined, { role: 'note', field: 'Notes' });
+    pushIf(b, t(note, 'Mnemonic'), 'Mnemonic', undefined, undefined, { field: 'Mnemonic', ...marked(note, 'Mnemonic') });
+    pushIf(b, t(note, 'Notes'), 'Notes', undefined, undefined, { role: 'note', field: 'Notes', ...marked(note, 'Notes') });
     // The example sentence, its word highlighted. Anki's template wraps the romanization and the
     // translation in {{hint:...}}: a tap-to-show link, not text.
     // A note with ContextLabels has several examples (examples.ts), each with its own two hidden lines.
@@ -360,8 +367,8 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
       pushIf(b, htmlToText(ex.romanized), undefined, undefined, 'Show romanization', { role: 'exampleRomanized', segments: fieldSegments(ex.romanized, translit), tones: isThai });
       pushIf(b, htmlToText(ex.translation), undefined, undefined, 'Show translation', { role: 'exampleTranslation', ...(htmlToText(ex.literal) ? { literal: htmlToText(ex.literal) } : {}) });
     }
-    pushIf(b, t(note, 'Hanzi'), speechLang?.startsWith('ja') ? 'Kanji' : 'Hanzi');
-    pushIf(b, t(note, 'Etymology'), 'Etymology');
+    pushIf(b, t(note, 'Hanzi'), speechLang?.startsWith('ja') ? 'Kanji' : 'Hanzi', undefined, undefined, marked(note, 'Hanzi'));
+    pushIf(b, t(note, 'Etymology'), 'Etymology', undefined, undefined, marked(note, 'Etymology'));
     return b;
   };
 
