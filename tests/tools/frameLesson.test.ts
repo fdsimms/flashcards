@@ -30,7 +30,7 @@ describe("a frame's lesson", () => {
 
   it('carries the written lesson of the pattern when it has one', () => {
     expect(frameLessonHead('fr', 'planning')?.lesson).toMatch(/compter/);
-    expect(frameLessonHead('fr', 'can')?.lesson).toBeUndefined();
+    expect(frameLessonHead('fr', 'going-to')?.lesson).toBeUndefined();
     expect(frameLessonHead('fr', 'no-such-frame')).toBeUndefined();
   });
 

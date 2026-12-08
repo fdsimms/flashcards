@@ -680,8 +680,9 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const bare = agreed && !form ? leadingArticle(q.filler.text) : null;
   const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : q.filler);
   // French drops le and la's vowel before a vowel or a mute h (l'ananas, l'heure). An aspirated h (le héros) is rare in a deck's food and places, and isn't told apart.
-  const before = language === 'fr' && /(?:^|\s)l[ea] $/i.test(patternBefore) && /^[aeiouyhàâæéèêëîïôœùûü]/i.test(word.text)
-    ? patternBefore.replace(/([lL])[ea] $/, "$1'") : patternBefore;
+  // The same for de before a verb (Je viens d'arriver, Je risque d'être).
+  const before = language === 'fr' && /(?:^|\s)[ld][ea] $/i.test(patternBefore) && /^[aeiouyhàâæéèêëîïôœùûü]/i.test(word.text)
+    ? patternBefore.replace(/([lLdD])[ea] $/, "$1'") : patternBefore;
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
   const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no

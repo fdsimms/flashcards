@@ -441,6 +441,13 @@ describe('a frame whose words agree with its word', () => {
     expect(frameView('fr', { frame: 'favorite', filler: word('fromage', 'm', 'cheese') })?.text).toBe('Le fromage est mon préféré');
   });
 
+  it("drops French de's vowel before a verb that starts with one", () => {
+    const verb = (text: string): FrameFiller => ({ id: text, text, meaning: text, categories: ['action'] });
+    expect(frameView('fr', { frame: 'just', filler: verb('arriver') })?.text).toBe("Je viens d'arriver");
+    expect(frameView('fr', { frame: 'might', filler: verb('être') })?.text).toBe("Je risque d'être");
+    expect(frameView('fr', { frame: 'just', filler: verb('partir') })?.text).toBe('Je viens de partir');
+  });
+
   it('starts the English with a capital when the word comes first', () => {
     expect(frameView('nb', { frame: 'favorite', filler: word('kaffe', 'm') })).toMatchObject({ english: 'Coffee is my favorite.', text: 'Kaffe er favoritten min' });
   });

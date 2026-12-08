@@ -2900,48 +2900,59 @@
   "th": {
    "go-to": {
     "text": "อยากไป_",
+    "lesson": "**อยาก** means \"want to\" and **ไป** means \"go\". Thai has no spaces between words: **อยากไปตลาด**.",
     "roman": "yàak bpai _"
    },
    "where-is": {
     "text": "_อยู่ที่ไหน",
+    "lesson": "**อยู่ที่ไหน** asks where something is. The thing comes first: **ห้องน้ำอยู่ที่ไหน**.",
     "roman": "_ yùu thîi-nǎi"
    },
    "do-you-have": {
     "text": "มี_ไหม",
+    "lesson": "**ไหม** at the end turns a sentence into a yes or no question: **มีน้ำไหม**.",
     "roman": "mii _ mǎi"
    },
    "can-i-have": {
     "text": "ขอ_หน่อย",
+    "lesson": "**ขอ** means \"may I have\". **หน่อย** at the end softens the request: **ขอน้ำหน่อย**.",
     "roman": "khǎaw _ nàwi",
     "kind": "statement"
    },
    "how-much": {
     "text": "_เท่าไหร่",
+    "lesson": "**เท่าไหร่** means \"how much\". It stays at the end, where the answer would go: **กาแฟเท่าไหร่**.",
     "roman": "_ thâo-rài"
    },
    "looking-for": {
     "text": "หา_อยู่",
+    "lesson": "**หา** means \"look for\". **อยู่** after it shows it is going on now: **หาห้องน้ำอยู่**.",
     "roman": "hǎa _ yùu"
    },
    "need": {
     "text": "อยากได้_",
+    "lesson": "**อยากได้** means \"want to get\". **อยาก** is \"want\" and **ได้** is \"get\": **อยากได้กาแฟ**.",
     "roman": "yàak dâai _",
     "english": "I want the {}."
    },
    "like": {
     "text": "ชอบ_",
+    "lesson": "**ชอบ** means \"like\". The thing comes right after it, with no extra word: **ชอบกาแฟ**.",
     "roman": "châawp _"
    },
    "favorite": {
     "text": "ชอบ_ที่สุด",
+    "lesson": "**ที่สุด** means \"the most\": **ชอบกาแฟที่สุด**.",
     "roman": "châawp _ thîi-sùt"
    },
    "get-to": {
     "text": "ไป_ยังไง",
+    "lesson": "**ยังไง** means \"how\". **ไป...ยังไง** asks how to get somewhere: **ไปสถานียังไง**.",
     "roman": "bpai _ yang-ngai"
    },
    "help": {
     "text": "ช่วย_หน่อย",
+    "lesson": "**ช่วย** means \"help\". **หน่อย** softens the request: **ช่วยเปิดประตูหน่อย**.",
     "roman": "chûai _ nàwi",
     "english": "Can you {} for me?",
     "slot": [
@@ -2952,38 +2963,47 @@
    },
    "without": {
     "text": "ไม่ใส่_",
+    "lesson": "**ไม่** means \"not\" and **ใส่** means \"put in\": **ไม่ใส่น้ำตาล**.",
     "roman": "mâi sài _"
    },
    "allergic": {
     "text": "แพ้_",
+    "lesson": "**แพ้** means \"be allergic to\". The thing comes right after it: **แพ้ถั่ว**.",
     "roman": "pháae _"
    },
    "what-kinds": {
     "text": "มี_อะไรบ้าง",
+    "lesson": "**อะไรบ้าง** asks for a list, so the answer is several things: **มีผลไม้อะไรบ้าง**.",
     "roman": "mii _ à-rai bâang"
    },
    "what-kind": {
     "text": "_แบบไหน",
+    "lesson": "**แบบไหน** means \"what kind\". **ไหน** means \"which\": **กาแฟแบบไหน**.",
     "roman": "_ bàaep nǎi"
    },
    "dont-have": {
     "text": "ไม่มี_",
+    "lesson": "**ไม่** means \"not\" and **มี** means \"have\": **ไม่มีน้ำแข็ง**.",
     "roman": "mâi mii _"
    },
    "dont-forget": {
     "text": "อย่าลืม_",
+    "lesson": "**อย่า** means \"don't\" when you tell someone not to do something. **ลืม** means \"forget\": **อย่าลืมกุญแจ**.",
     "roman": "yàa luuem _"
    },
    "opens": {
     "text": "_เปิดกี่โมง",
+    "lesson": "**กี่โมง** means \"what time\". **เปิดกี่โมง** asks when something opens: **ร้านเปิดกี่โมง**.",
     "roman": "_ bpə̀ət gìi moong"
    },
    "closes": {
     "text": "_ปิดกี่โมง",
+    "lesson": "**ปิด** means \"close\" and **กี่โมง** means \"what time\": **ร้านปิดกี่โมง**.",
     "roman": "_ bpìt gìi moong"
    },
    "could-you": {
     "text": "_หน่อยได้ไหม",
+    "lesson": "**หน่อย** softens a request. **ได้ไหม** asks whether it is possible: **เปิดประตูหน่อยได้ไหม**.",
     "roman": "_ nàwi dâai mǎi"
    },
    "is-it": {
@@ -2993,42 +3013,52 @@
    },
    "not-anymore": {
     "text": "ไม่_แล้ว",
+    "lesson": "**ไม่...แล้ว** means \"not anymore\". **แล้ว** marks that things have changed: **ไม่ร้อนแล้ว**.",
     "roman": "mâi _ láaeo"
    },
    "visit": {
     "text": "ไปหา_",
+    "lesson": "**ไปหา** means \"go to see someone\". For a place, use **ไป** alone: **ไปหาเพื่อน**.",
     "roman": "bpai hǎa _"
    },
    "worried": {
     "text": "เป็นห่วง_",
+    "lesson": "**เป็นห่วง** means \"worry about\" in the sense of caring for someone: **เป็นห่วงแม่**.",
     "roman": "bpen hùang _"
    },
    "miss": {
     "text": "คิดถึง_",
+    "lesson": "**คิดถึง** means \"miss\". It also means \"think of\": **คิดถึงบ้าน**.",
     "roman": "khít-thǔeng _"
    },
    "last": {
     "text": "_ที่แล้ว",
+    "lesson": "**ที่แล้ว** after a time word means \"last\": **สัปดาห์ที่แล้ว**.",
     "roman": "_ thîi láaeo"
    },
    "done-yet": {
     "text": "_หรือยัง",
+    "lesson": "**หรือยัง** asks \"yet?\": **กินข้าวหรือยัง**.",
     "roman": "_ rǔue-yang"
    },
    "call-in-thai": {
     "text": "ภาษาไทยเรียก_ว่าอะไร",
+    "lesson": "**ภาษาไทยเรียก...ว่าอะไร** asks for the Thai word for something: **ภาษาไทยเรียกโต๊ะว่าอะไร**.",
     "roman": "phaa-sǎa-thai rîiak _ wâa à-rai"
    },
    "just": {
     "text": "เพิ่ง_",
+    "lesson": "**เพิ่ง** before a verb means \"just did\": **เพิ่งมา**.",
     "roman": "phə̂ng _"
    },
    "almost": {
     "text": "เกือบ_",
+    "lesson": "**เกือบ** before a verb means \"almost\": **เกือบลืม**.",
     "roman": "gùeap _"
    },
    "dont": {
     "text": "อย่า_",
+    "lesson": "**อย่า** before a verb means \"don't\": **อย่าไป**.",
     "roman": "yàa _"
    },
    "going-to": {
@@ -3038,10 +3068,12 @@
    },
    "planning": {
     "text": "ว่าจะ_",
+    "lesson": "**ว่าจะ** before a verb means \"plan to\": **ว่าจะไป**.",
     "roman": "wâa jà _"
    },
    "can": {
     "text": "_ได้",
+    "lesson": "**ได้** after a verb means \"can\": **ไปได้**.",
     "roman": "_ dâai"
    },
    "need-to": {
@@ -3051,14 +3083,17 @@
    },
    "might": {
     "text": "อาจจะ_",
+    "lesson": "**อาจจะ** before a verb means \"might\": **อาจจะไป**.",
     "roman": "àat jà _"
    },
    "also": {
     "text": "_เหมือนกัน",
+    "lesson": "**เหมือนกัน** at the end means \"too\" or \"the same\": **ไปเหมือนกัน**.",
     "roman": "_ mǔean-gan"
    },
    "myself": {
     "text": "_เอง",
+    "lesson": "**เอง** after a verb means \"by oneself\": **ทำเอง**.",
     "roman": "_ eeng"
    },
    "right-now": {
@@ -3068,6 +3103,7 @@
    },
    "still": {
     "text": "ยัง_อยู่",
+    "lesson": "**ยัง...อยู่** means \"still\": **ยังทำอยู่**.",
     "roman": "yang _ yùu"
    },
    "more": {
@@ -3087,18 +3123,22 @@
    },
    "want-to": {
     "text": "อยาก_",
+    "lesson": "**อยาก** before a verb means \"want to\": **อยากไป**.",
     "roman": "yàak _"
    },
    "should": {
     "text": "ควร_",
+    "lesson": "**ควร** before a verb means \"should\": **ควรไป**.",
     "roman": "khuan _"
    },
    "please-do": {
     "text": "เชิญ_",
+    "lesson": "**เชิญ** is a polite invitation: **เชิญนั่ง** means \"please sit\".",
     "roman": "chəən _"
    },
    "add-too": {
     "text": "ขอ_ด้วย",
+    "lesson": "**ด้วย** at the end means \"too\" or \"also\": **ขอน้ำด้วย**.",
     "roman": "khǎaw _ dûai"
    },
    "have-done": {
@@ -3129,6 +3169,7 @@
    },
    "proud-of": {
     "text": "ภูมิใจใน_",
+    "lesson": "**ภูมิใจ** means \"proud\" and **ใน** means \"in\": **ภูมิใจในลูก**.",
     "roman": "phuum-jai nai _"
    },
    "angry-at": {
@@ -3161,6 +3202,7 @@
    },
    "dont-like": {
     "text": "ไม่ชอบ_",
+    "lesson": "**ไม่** before a word makes it negative: **ไม่ชอบกาแฟ**.",
     "roman": "mâi châawp _"
    },
    "sick-of": {
@@ -3177,90 +3219,112 @@
    },
    "accustomed-to": {
     "text": "ชินกับ_",
+    "lesson": "**ชิน** means \"be used to\" and **กับ** means \"with\": **ชินกับอากาศ**.",
     "roman": "chin gàp _"
    },
    "craving": {
     "text": "อยากกิน_",
+    "lesson": "**อยากกิน** means \"want to eat\", which is how Thai says \"craving\". The food comes after: **อยากกินส้มตำ**.",
     "roman": "yàak gin _"
    },
    "afraid-to": {
     "text": "ไม่กล้า_",
+    "lesson": "**กล้า** means \"dare\", so **ไม่กล้า** means \"dare not\": **ไม่กล้าไป**.",
     "roman": "mâi glâa _"
    },
    "afraid-ill": {
     "text": "กลัวจะ_",
+    "lesson": "**กลัว** means \"afraid\". **จะ** marks what might happen: **กลัวจะตก**.",
     "roman": "glua jà _"
    },
    "too-lazy": {
     "text": "ขี้เกียจ_",
+    "lesson": "**ขี้เกียจ** means \"lazy\" and goes before the verb: **ขี้เกียจไป**.",
     "roman": "khîi-gìat _"
    },
    "glad-to": {
     "text": "ดีใจที่ได้_",
+    "lesson": "**ที่** links the feeling to its reason. **ดีใจที่ได้** means \"glad to have got to\": **ดีใจที่ได้มา**.",
     "roman": "dii-jai thîi dâai _"
    },
    "thanks-for": {
     "text": "ขอบคุณที่_",
+    "lesson": "**ขอบคุณที่** followed by a verb thanks someone for doing something: **ขอบคุณที่ช่วย**.",
     "roman": "khàawp-khun thîi _"
    },
    "thanks-for-the": {
     "text": "ขอบคุณสำหรับ_",
+    "lesson": "**ขอบคุณสำหรับ** followed by a noun thanks someone for a thing: **ขอบคุณสำหรับของขวัญ**.",
     "roman": "khàawp-khun sǎm-ràp _"
    },
    "wish-you": {
     "text": "ขอให้มี_",
+    "lesson": "**ขอให้** begins a wish: **ขอให้มีความสุข** means \"may you be happy\".",
     "roman": "khǎaw hâi mii _"
    },
    "feel": {
     "text": "รู้สึก_",
+    "lesson": "**รู้สึก** followed by a describing word means \"feel\": **รู้สึกเหนื่อย**.",
     "roman": "rúu-sùek _"
    },
    "very": {
     "text": "_มาก",
+    "lesson": "**มาก** goes after the describing word, not before: **ร้อนมาก**.",
     "roman": "_ mâak"
    },
    "a-little": {
     "text": "_นิดหน่อย",
+    "lesson": "**นิดหน่อย** goes after the describing word: **ร้อนนิดหน่อย**.",
     "roman": "_ nít-nàwi"
    },
    "not-feeling": {
     "text": "ไม่_",
+    "lesson": "**ไม่** before a describing word makes it negative: **ไม่หิว**.",
     "roman": "mâi _"
    },
    "no-longer": {
     "text": "ไม่_แล้ว",
+    "lesson": "**ไม่...แล้ว** means \"not anymore\". **แล้ว** marks that things have changed: **ไม่หิวแล้ว**.",
     "roman": "mâi _ láaeo"
    },
    "starting-to": {
     "text": "เริ่ม_แล้ว",
+    "lesson": "**เริ่ม...แล้ว** means \"starting to\": **เริ่มหิวแล้ว**.",
     "roman": "rə̂əm _ láaeo"
    },
    "you-look": {
     "text": "ดู_",
+    "lesson": "**ดู** before a describing word means \"look\": **ดูเหนื่อย**.",
     "roman": "duu _"
    },
    "are-you": {
     "text": "_ไหม",
+    "lesson": "**ไหม** at the end turns a sentence into a yes or no question: **เหนื่อยไหม**.",
     "roman": "_ mǎi"
    },
    "still-feeling": {
     "text": "ยัง_อยู่ไหม",
+    "lesson": "**ยัง...อยู่ไหม** asks \"still?\": **ยังหิวอยู่ไหม**.",
     "roman": "yang _ yùu mǎi"
    },
    "why-are-you": {
     "text": "ทำไม_",
+    "lesson": "**ทำไม** means \"why\" and comes first: **ทำไมโกรธ**.",
     "roman": "tham-mai _"
    },
    "how-long": {
     "text": "ไป_ใช้เวลากี่นาที",
+    "lesson": "**ใช้เวลา** means \"take time\". **กี่นาที** asks how many minutes: **ไปสถานีใช้เวลากี่นาที**.",
     "roman": "bpai _ chái wee-laa gìi naa-thii"
    },
    "been-to": {
     "text": "เคยไป_ไหม",
+    "lesson": "**เคย** before a verb means \"have ever\": **เคยไป**. **ไหม** at the end makes it a question.",
     "roman": "khəəi bpai _ mǎi"
    },
    "work-at": {
     "text": "ทำงานที่_",
+    "lesson": "**ทำงาน** means \"work\" and **ที่** means \"at\": **ทำงานที่โรงเรียน**.",
     "roman": "tham-ngaan thîi _"
    },
    "okay-then": {
@@ -3533,67 +3597,83 @@
   "ja": {
    "go-to": {
     "text": "_に行きたいです",
+    "lesson": "**に** marks where you are going. **行きたいです** means \"want to go\": **駅に行きたいです**.",
     "roman": "_にいきたいです"
    },
    "where-is": {
     "text": "_はどこですか",
+    "lesson": "**は** marks what you are asking about. **どこですか** means \"where is it?\": **駅はどこですか**.",
     "roman": "_はどこですか"
    },
    "do-you-have": {
     "text": "_はありますか",
+    "lesson": "**ありますか** asks whether something exists or is available: **水はありますか**.",
     "roman": "_はありますか"
    },
    "can-i-have": {
     "text": "_をください",
+    "lesson": "**をください** is a polite request for something. **を** marks the thing you want: **水をください**.",
     "roman": "_をください"
    },
    "how-much": {
     "text": "_はいくらですか",
+    "lesson": "**はいくらですか** asks the price: **これはいくらですか**.",
     "roman": "_はいくらですか"
    },
    "looking-for": {
     "text": "_を探しています",
+    "lesson": "**を** marks what you are looking for. **〜ています** shows it is going on now: **鍵を探しています**.",
     "roman": "_をさがしています"
    },
    "need": {
     "text": "_がほしいです",
+    "lesson": "The thing you want takes **が**, not **を**: **水がほしいです**.",
     "roman": "_がほしいです",
     "english": "I want the {}."
    },
    "like": {
     "text": "_が好きです",
+    "lesson": "The thing you like takes **が**: **犬が好きです**.",
     "roman": "_がすきです"
    },
    "favorite": {
     "text": "_が一番好きです",
+    "lesson": "**一番** means \"number one\", so **が一番好きです** means \"like it the most\": **コーヒーが一番好きです**.",
     "roman": "_がいちばんすきです"
    },
    "get-to": {
     "text": "_にはどうやって行きますか",
+    "lesson": "**どうやって** means \"by what route\". **にはどうやって行きますか** asks how to get somewhere: **駅にはどうやって行きますか**.",
     "roman": "_にはどうやっていきますか"
    },
    "opens": {
     "text": "_は何時に開きますか",
+    "lesson": "**に** marks the time. **開きます** is for something that opens, such as a shop: **店は何時に開きますか**.",
     "roman": "_はなんじにあきますか"
    },
    "closes": {
     "text": "_は何時に閉まりますか",
+    "lesson": "**に** marks the time. **閉まります** is for something that closes, such as a shop: **店は何時に閉まりますか**.",
     "roman": "_はなんじにしまりますか"
    },
    "without": {
     "text": "_抜きでお願いします",
+    "lesson": "**抜きで** means \"without\". **お願いします** makes it a polite request: **わさび抜きでお願いします**.",
     "roman": "_ぬきでおねがいします"
    },
    "allergic": {
     "text": "_のアレルギーがあります",
+    "lesson": "**の** links the allergy to its cause: **卵のアレルギーがあります**.",
     "roman": "_のアレルギーがあります"
    },
    "dont-have": {
     "text": "_はありません",
+    "lesson": "**はありません** is the negative of **あります**. It says something is not here or not available.",
     "roman": "_はありません"
    },
    "dont-forget": {
     "text": "_を忘れないでください",
+    "lesson": "**〜ないでください** means \"please do not\". **を忘れないでください** asks someone not to forget something: **鍵を忘れないでください**.",
     "roman": "_をわすれないでください"
    },
    "is-it": {
@@ -3602,14 +3682,17 @@
    },
    "visit": {
     "text": "_に会いに行きます",
+    "lesson": "**に会いに行きます** means \"go to see someone\". **に** marks the person: **友達に会いに行きます**.",
     "roman": "_にあいにいきます"
    },
    "worried": {
     "text": "_のことが心配です",
+    "lesson": "**のこと** means \"about\", and **が心配です** means \"am worried\": **母のことが心配です**.",
     "roman": "_のことがしんぱいです"
    },
    "miss": {
     "text": "_がいなくて寂しいです",
+    "lesson": "**がいなくて寂しいです** means \"I feel lonely without\". It is for a person: **友達がいなくて寂しいです**.",
     "roman": "_がいなくてさびしいです"
    },
    "right-now": {
@@ -3629,6 +3712,7 @@
    },
    "still": {
     "text": "まだ_います",
+    "lesson": "**まだ** plus a verb in the **て**-form and **います** means \"still doing\": **まだ食べています**.",
     "roman": "まだ_います",
     "form": "te-form · plain",
     "skip": [
@@ -3643,6 +3727,7 @@
    },
    "just": {
     "text": "_ばかりです",
+    "lesson": "After a verb in the **た**-form, **ばかりです** means \"just did\": **食べたばかりです**.",
     "roman": "_ばかりです",
     "form": "past · plain"
    },
@@ -3655,6 +3740,7 @@
    },
    "before": {
     "text": "_ことがあります",
+    "lesson": "After a verb in the **た**-form, **ことがあります** means \"have done it before\": **食べたことがあります**.",
     "roman": "_ことがあります",
     "form": "past · plain"
    },
@@ -3666,6 +3752,7 @@
    },
    "should": {
     "text": "_ほうがいいです",
+    "lesson": "After a verb in the **た**-form, **ほうがいいです** means \"you should\": **休んだほうがいいです**.",
     "roman": "_ほうがいいです",
     "form": "past · plain"
    },
@@ -3677,33 +3764,40 @@
    },
    "could-you": {
     "text": "_もらえますか",
+    "lesson": "After a verb in the **て**-form, **もらえますか** asks someone to do something for you: **手伝ってもらえますか**.",
     "roman": "_もらえますか",
     "form": "te-form · plain"
    },
    "done-yet": {
     "text": "もう_か",
+    "lesson": "**もう** plus a polite past verb asks \"have you done it yet?\": **もう食べましたか**.",
     "roman": "もう_か",
     "form": "polite · past"
    },
    "myself": {
     "text": "自分で_",
+    "lesson": "**自分で** means \"by myself\": **自分でやります**.",
     "roman": "じぶんで_",
     "form": "polite · present"
    },
    "planning": {
     "text": "_つもりです",
+    "lesson": "After a verb in its dictionary form, **つもりです** means \"I plan to\": **行くつもりです**.",
     "roman": "_つもりです"
    },
    "can": {
     "text": "_ことができます",
+    "lesson": "After a verb in its dictionary form, **ことができます** means \"can\": **泳ぐことができます**.",
     "roman": "_ことができます"
    },
    "need-to": {
     "text": "_必要があります",
+    "lesson": "After a verb in its dictionary form, **必要があります** means \"need to\": **行く必要があります**.",
     "roman": "_ひつようがあります"
    },
    "might": {
     "text": "_かもしれません",
+    "lesson": "After a verb in its plain form, **かもしれません** means \"might\": **行くかもしれません**.",
     "roman": "_かもしれません"
    },
    "will-do": {
@@ -3829,63 +3923,78 @@
    },
    "proud-of": {
     "text": "_を誇りに思います",
+    "lesson": "**を** marks what you are proud of: **家族を誇りに思います**.",
     "roman": "_をほこりにおもいます"
    },
    "angry-at": {
     "text": "_に怒っています",
+    "lesson": "**に** marks who you are angry at: **彼に怒っています**.",
     "roman": "_におこっています"
    },
    "jealous-of": {
     "text": "_がうらやましいです",
+    "lesson": "The person you envy takes **が**: **友達がうらやましいです**.",
     "roman": "_がうらやましいです"
    },
    "trust": {
     "text": "_を信頼しています",
+    "lesson": "**を** marks who you trust: **彼を信頼しています**.",
     "roman": "_をしんらいしています"
    },
    "sorry-for": {
     "text": "_がかわいそうです",
+    "lesson": "**がかわいそうです** means \"I feel sorry for\". The one you pity takes **が**: **あの犬がかわいそうです**.",
     "roman": "_がかわいそうです"
    },
    "afraid-of": {
     "text": "_が怖いです",
+    "lesson": "The thing you fear takes **が**: **犬が怖いです**.",
     "roman": "_がこわいです"
    },
    "hate": {
     "text": "_が大嫌いです",
+    "lesson": "**大** makes **嫌い** stronger. The thing you hate takes **が**: **虫が大嫌いです**.",
     "roman": "_がだいきらいです"
    },
    "dont-like": {
     "text": "_が好きではありません",
+    "lesson": "**が好きではありません** is the negative of **が好きです**: **犬が好きではありません**.",
     "roman": "_がすきではありません"
    },
    "sick-of": {
     "text": "_に飽きました",
+    "lesson": "**に** marks what you are tired of. The past form says you have reached that point: **ゲームに飽きました**.",
     "roman": "_にあきました"
    },
    "interested-in": {
     "text": "_に興味があります",
+    "lesson": "**に** marks what you are interested in: **音楽に興味があります**.",
     "roman": "_にきょうみがあります"
    },
    "hooked-on": {
     "text": "_にはまっています",
+    "lesson": "**に** marks what you are into. **〜ています** shows it is going on now: **ゲームにはまっています**.",
     "roman": "_にはまっています"
    },
    "accustomed-to": {
     "text": "_に慣れています",
+    "lesson": "**に** marks what you are used to: **寒さに慣れています**.",
     "roman": "_になれています"
    },
    "thanks-for": {
     "text": "_くれてありがとうございます",
+    "lesson": "After a verb in the **て**-form, **くれてありがとうございます** thanks someone for doing something: **手伝ってくれてありがとうございます**.",
     "roman": "_くれてありがとうございます",
     "form": "te-form · plain"
    },
    "very": {
     "text": "とても_です",
+    "lesson": "**とても** before an adjective means \"very\": **とても高いです**.",
     "roman": "とても_です"
    },
    "a-little": {
     "text": "少し_です",
+    "lesson": "**少し** before an adjective means \"a little\": **少し高いです**.",
     "roman": "すこし_です"
    },
    "are-you": {
@@ -3894,30 +4003,38 @@
    },
    "still-feeling": {
     "text": "まだ_ですか",
+    "lesson": "**まだ** before the feeling asks \"still?\": **まだ眠いですか**.",
     "roman": "まだ_ですか"
    }
   },
   "es": {
    "going-to": {
-    "text": "Voy a _"
+    "text": "Voy a _",
+    "lesson": "After **voy a**, the next verb stays in its infinitive (**Voy a comer**). It is like \"I'm going to\" in English.\n\nOnly **ir** changes with who is speaking: **vas a**, **va a**, **vamos a**."
    },
    "planning": {
-    "text": "Pienso _"
+    "text": "Pienso _",
+    "lesson": "After **pienso**, the next verb stays in its infinitive (**Pienso viajar**). **Pensar** also means to think, so the infinitive after it is what makes it a plan."
    },
    "can": {
-    "text": "Puedo _"
+    "text": "Puedo _",
+    "lesson": "After **puedo**, the next verb stays in its infinitive (**Puedo ayudar**).\n\n**Poder** changes its stem with who is speaking: **puedes**, **puede**, **podemos**."
    },
    "need-to": {
-    "text": "Tengo que _"
+    "text": "Tengo que _",
+    "lesson": "After **tengo que**, the next verb stays in its infinitive (**Tengo que irme**). The **que** never changes.\n\n**Tener** changes with who is speaking: **tienes que**, **tiene que**, **tenemos que**."
    },
    "just": {
-    "text": "Acabo de _"
+    "text": "Acabo de _",
+    "lesson": "After **acabo de**, the next verb stays in its infinitive (**Acabo de llegar**).\n\nOnly **acabar** changes with who is speaking: **acabas de**, **acaba de**."
    },
    "want-to": {
-    "text": "Quiero _"
+    "text": "Quiero _",
+    "lesson": "After **quiero**, the next verb stays in its infinitive (**Quiero comer**).\n\n**Querer** changes its stem with who is speaking: **quieres**, **quiere**, **queremos**."
    },
    "should": {
-    "text": "Deberías _"
+    "text": "Deberías _",
+    "lesson": "**Deberías** is a polite \"you should\", softer than **debes**. The next verb stays in its infinitive (**Deberías descansar**)."
    },
    "have-done": {
     "text": "Ya _",
@@ -3972,6 +4089,7 @@
    },
    "favorite": {
     "text": "El _ es mi favorito",
+    "lesson": "**Favorito** and the article agree with the word: **El café es mi favorito**, **La sopa es mi favorita**. The pattern picks **el** or **la** for the word you are practicing.",
     "genders": {
      "m": {
       "text": "El _ es mi favorito"
@@ -3989,25 +4107,31 @@
    },
    "planning": {
     "text": "Je compte _",
-    "lesson": "After **compter**, the next verb stays in its basic form (**Je compte partir**), as after \"I'm planning to\" in English.\n\nOnly **compter** changes with who is speaking: **je compte**, **tu comptes**, **nous comptons**."
+    "lesson": "After **je compte**, the next verb stays in its infinitive (**Je compte partir**). It is like \"I'm planning to\" in English.\n\nOnly **compter** changes with who is speaking: **tu comptes**, **nous comptons**."
    },
    "can": {
-    "text": "Je peux _"
+    "text": "Je peux _",
+    "lesson": "After **je peux**, the next verb stays in its infinitive (**Je peux aider**).\n\n**Pouvoir** changes with who is speaking: **tu peux**, **nous pouvons**."
    },
    "need-to": {
-    "text": "Je dois _"
+    "text": "Je dois _",
+    "lesson": "After **je dois**, the next verb stays in its infinitive (**Je dois partir**).\n\n**Devoir** changes with who is speaking: **tu dois**, **nous devons**."
    },
    "might": {
-    "text": "Je risque de _"
+    "text": "Je risque de _",
+    "lesson": "After **je risque de**, the next verb stays in its infinitive. It says something could happen, usually something unwanted (**Je risque d'être en retard**).\n\n**De** becomes **d'** before a vowel."
    },
    "just": {
-    "text": "Je viens de _"
+    "text": "Je viens de _",
+    "lesson": "After **je viens de**, the next verb stays in its infinitive (**Je viens d'arriver**). It says something happened a moment ago.\n\nOnly **venir** changes with who is speaking: **tu viens de**, **nous venons de**."
    },
    "want-to": {
-    "text": "Je voudrais _"
+    "text": "Je voudrais _",
+    "lesson": "**Je voudrais** means \"I would like\", more polite than **je veux** (\"I want\"). The next verb stays in its infinitive (**Je voudrais manger**)."
    },
    "should": {
-    "text": "Tu devrais _"
+    "text": "Tu devrais _",
+    "lesson": "**Tu devrais** means \"you should\", softer than **tu dois** (\"you must\"). The next verb stays in its infinitive (**Tu devrais dormir**)."
    },
    "he-did": {
     "text": "Il a _",
@@ -4055,6 +4179,7 @@
    },
    "favorite": {
     "text": "Le _ est mon préféré",
+    "lesson": "**Mon** and **préféré** agree with the word: **Le café est mon préféré**, **La soupe est ma préférée**. The pattern picks **le** or **la** for the word you are practicing.",
     "genders": {
      "m": {
       "text": "Le _ est mon préféré"
@@ -4071,19 +4196,24 @@
     "point": "de.future"
    },
    "can": {
-    "text": "Ich kann _"
+    "text": "Ich kann _",
+    "lesson": "In a German sentence the second verb goes last, in its infinitive (**Ich kann dir helfen**). In this pattern that verb is the last word.\n\n**Können** changes with who is speaking: **du kannst**, **wir können**."
    },
    "need-to": {
-    "text": "Ich muss _"
+    "text": "Ich muss _",
+    "lesson": "The second verb goes last, in its infinitive (**Ich muss gehen**).\n\n**Müssen** changes with who is speaking: **du musst**, **wir müssen**."
    },
    "might": {
-    "text": "Ich könnte _"
+    "text": "Ich könnte _",
+    "lesson": "**Ich könnte** means \"I could\" or \"I might\". The second verb goes last, in its infinitive (**Ich könnte kommen**)."
    },
    "want-to": {
-    "text": "Ich möchte _"
+    "text": "Ich möchte _",
+    "lesson": "**Ich möchte** means \"I would like\", more polite than **ich will** (\"I want\"). The second verb goes last, in its infinitive (**Ich möchte essen**)."
    },
    "should": {
-    "text": "Du solltest _"
+    "text": "Du solltest _",
+    "lesson": "**Du solltest** means \"you should\". The second verb goes last, in its infinitive (**Du solltest schlafen**). To someone you address as **Sie**, say **Sie sollten**."
    },
    "would": {
     "text": "Ich würde _",
@@ -4172,6 +4302,7 @@
    },
    "favorite": {
     "text": "Der _ ist mein Favorit",
+    "lesson": "**Der**, **Die** and **Das** match the word's gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same.",
     "genders": {
      "m": {
       "text": "Der _ ist mein Favorit"
@@ -4187,16 +4318,20 @@
   },
   "pl": {
    "planning": {
-    "text": "Zamierzam _"
+    "text": "Zamierzam _",
+    "lesson": "After **zamierzam**, the next verb stays in its infinitive (**Zamierzam zadzwonić**).\n\n**Zamierzać** changes with who is speaking: **zamierzasz**, **zamierza**."
    },
    "can": {
-    "text": "Mogę _"
+    "text": "Mogę _",
+    "lesson": "After **mogę**, the next verb stays in its infinitive (**Mogę pomóc**).\n\n**Móc** changes with who is speaking: **możesz**, **może**."
    },
    "need-to": {
-    "text": "Muszę _"
+    "text": "Muszę _",
+    "lesson": "After **muszę**, the next verb stays in its infinitive (**Muszę iść**).\n\n**Musieć** changes with who is speaking: **musisz**, **musi**."
    },
    "want-to": {
-    "text": "Chcę _"
+    "text": "Chcę _",
+    "lesson": "After **chcę**, the next verb stays in its infinitive (**Chcę jeść**).\n\n**Chcieć** changes with who is speaking: **chcesz**, **chce**."
    },
    "he-has": {
     "text": "On już _",
@@ -4240,6 +4375,7 @@
    },
    "favorite": {
     "text": "_ to mój ulubiony",
+    "lesson": "**Mój ulubiony** matches the word's gender: **Kawa to moja ulubiona**, **Ciasto to moje ulubione**. The pattern picks the ending for the word you are practicing.",
     "genders": {
      "m": {
       "text": "_ to mój ulubiony"
@@ -4253,20 +4389,24 @@
     }
    },
    "where-is": {
-    "text": "Gdzie jest _?"
+    "text": "Gdzie jest _?",
+    "lesson": "After **gdzie jest**, the word stays in its basic form: **Gdzie jest dworzec?**"
    },
    "how-much": {
-    "text": "Ile kosztuje _?"
+    "text": "Ile kosztuje _?",
+    "lesson": "After **ile kosztuje**, the word stays in its basic form: **Ile kosztuje chleb?** For more than one thing, **kosztuje** becomes **kosztują**."
    },
    "please-do": {
     "text": "Proszę _"
    },
    "afraid-of": {
     "text": "Boję się _",
+    "lesson": "**Bać się** takes the genitive, so the word changes: **Boję się psa** (**pies** becomes **psa**).",
     "form": "genitive · singular"
    },
    "craving": {
     "text": "Mam ochotę na _",
+    "lesson": "**Mieć ochotę na** takes the accusative: **Mam ochotę na kawę** (**kawa** becomes **kawę**).",
     "form": "accusative · singular"
    },
    "is-this": {
@@ -4492,18 +4632,22 @@
    },
    "thanks-for-the": {
     "text": "Dziękuję za _",
+    "lesson": "**Dziękuję za** takes the accusative: **Dziękuję za kawę** (**kawa** becomes **kawę**).",
     "form": "accusative · singular"
    },
    "add-too": {
     "text": "Poproszę też _",
+    "lesson": "**Poproszę** takes the accusative: **Poproszę też herbatę** (**herbata** becomes **herbatę**).",
     "form": "accusative · singular"
    },
    "do-you-have": {
     "text": "Czy macie _?",
+    "lesson": "**Mieć** takes the accusative: **Czy macie herbatę?** (**herbata** becomes **herbatę**).",
     "form": "accusative · singular"
    },
    "last": {
     "text": "Zeszły _",
+    "lesson": "**Zeszły** means \"last\" and matches the word's gender: **zeszły tydzień**, **zeszła środa**, **zeszłe lato**.",
     "genders": {
      "m": {
       "text": "Zeszły _"
@@ -4518,14 +4662,17 @@
    },
    "get-to": {
     "text": "Jak dojść do _?",
+    "lesson": "**Do** takes the genitive: **Jak dojść do dworca?** (**dworzec** becomes **dworca**).",
     "form": "genitive · singular"
    },
    "work-at": {
     "text": "Pracuję w _",
+    "lesson": "**W** takes the locative here: **Pracuję w szkole** (**szkoła** becomes **szkole**).",
     "form": "locative · singular"
    },
    "shall-we": {
     "text": "Może pójdziemy na _?",
+    "lesson": "**Na** takes the accusative when you go somewhere for something: **Może pójdziemy na kawę?** (**kawa** becomes **kawę**).",
     "english": "Shall we go for {}?",
     "slot": [
      "food"
@@ -4535,56 +4682,70 @@
    },
    "visit": {
     "text": "Odwiedzę _",
+    "lesson": "**Odwiedzić** takes the accusative: **Odwiedzę siostrę** (**siostra** becomes **siostrę**).",
     "form": "accusative · singular"
    },
    "go-with": {
     "text": "Idę z _",
+    "lesson": "**Z** (\"with\") takes the instrumental: **Idę z siostrą** (**siostra** becomes **siostrą**).",
     "form": "instrumental · singular"
    },
    "too": {
-    "text": "Jest za _"
+    "text": "Jest za _",
+    "lesson": "**Za** before an adjective means \"too\": **Jest za drogi**."
    },
    "not-anymore": {
-    "text": "Już nie jest _"
+    "text": "Już nie jest _",
+    "lesson": "**Już nie** means \"not anymore\": **Już nie jest drogi**."
    },
    "very": {
     "text": "Jest bardzo _",
+    "lesson": "**Bardzo** before an adjective means \"very\": **Jest bardzo drogi**.",
     "english": "He's very {}."
    },
    "allergic": {
     "text": "Mam alergię na _",
+    "lesson": "**Na** takes the accusative here: **Mam alergię na kawę** (**kawa** becomes **kawę**).",
     "form": "accusative · singular"
    },
    "how-long": {
     "text": "Ile się jedzie do _?",
+    "lesson": "**Do** takes the genitive: **Ile się jedzie do Krakowa?** (**Kraków** becomes **Krakowa**).",
     "form": "genitive · singular"
    },
    "dont-forget": {
     "text": "Pamiętaj o _",
+    "lesson": "**O** takes the locative here: **Pamiętaj o telefonie** (**telefon** becomes **telefonie**).",
     "form": "locative · singular"
    },
    "been-to": {
     "text": "Byłeś kiedyś w _?",
+    "lesson": "**W** takes the locative: **Byłeś kiedyś w Krakowie?** (**Kraków** becomes **Krakowie**). To a woman, say **Byłaś**.",
     "form": "locative · singular"
    },
    "should": {
-    "text": "Powinieneś _"
+    "text": "Powinieneś _",
+    "lesson": "After **powinieneś**, the next verb stays in its infinitive (**Powinieneś odpocząć**). To a woman, say **powinnaś**."
    },
    "hate": {
     "text": "Nienawidzę _",
+    "lesson": "**Nienawidzić** takes the genitive: **Nienawidzę poniedziałku** (**poniedziałek** becomes **poniedziałku**).",
     "form": "genitive · singular"
    },
    "worried": {
     "text": "Martwię się o _",
+    "lesson": "**Martwić się o** takes the accusative: **Martwię się o siostrę** (**siostra** becomes **siostrę**).",
     "form": "accusative · singular"
    },
    "proud-of": {
     "text": "On jest dumny z _",
+    "lesson": "**Dumny z** takes the genitive: **On jest dumny z syna** (**syn** becomes **syna**).",
     "english": "He's proud of {}.",
     "form": "genitive · singular"
    },
    "wish-you": {
     "text": "Życzę ci _",
+    "lesson": "**Życzyć** takes the genitive for what you wish: **Życzę ci szczęścia** (**szczęście** becomes **szczęścia**).",
     "form": "genitive · singular"
    },
    "call-in-thai": {
@@ -4593,11 +4754,13 @@
    },
    "just": {
     "text": "On właśnie _",
+    "lesson": "**Właśnie** plus the past tense means \"just did\": **On właśnie wyszedł**. The past tense changes with gender: **ona właśnie wyszła**.",
     "english": "He's just {}.",
     "form": "past · on"
    },
    "almost": {
     "text": "On prawie _",
+    "lesson": "**Prawie** plus the past tense means \"almost did\": **On prawie upadł**. The past tense changes with gender: **ona prawie upadła**.",
     "english": "He's almost {}.",
     "form": "past · on"
    }
@@ -4608,16 +4771,20 @@
     "point": "nb.future"
    },
    "can": {
-    "text": "Jeg kan _"
+    "text": "Jeg kan _",
+    "lesson": "After **kan**, the next verb stays in its infinitive with no **å** (**Jeg kan hjelpe**).\n\nNorwegian verbs do not change with who is speaking: **kan** is the same for everyone."
    },
    "need-to": {
-    "text": "Jeg må _"
+    "text": "Jeg må _",
+    "lesson": "After **må**, the next verb stays in its infinitive with no **å** (**Jeg må gå**). **Må** is the same for everyone."
    },
    "want-to": {
-    "text": "Jeg vil _"
+    "text": "Jeg vil _",
+    "lesson": "After **vil**, the next verb stays in its infinitive with no **å** (**Jeg vil spise**). **Vil** is the same for everyone."
    },
    "should": {
-    "text": "Du bør _"
+    "text": "Du bør _",
+    "lesson": "After **bør**, the next verb stays in its infinitive with no **å** (**Du bør hvile**). **Bør** is the same for everyone."
    },
    "i-did": {
     "text": "Jeg _",
@@ -4635,7 +4802,8 @@
     "point": "nb.pluperfect"
    },
    "favorite": {
-    "text": "_ er favoritten min"
+    "text": "_ er favoritten min",
+    "lesson": "In Norwegian, **min** comes after the noun: **favoritten min** is \"my favorite\"."
    }
   },
   "el": {
@@ -4671,6 +4839,7 @@
    },
    "favorite": {
     "text": "Ο _ είναι ο αγαπημένος μου",
+    "lesson": "The articles and **αγαπημένος** match the word's gender: **Ο καφές είναι ο αγαπημένος μου**, **Η σοκολάτα είναι η αγαπημένη μου**, **Το ψωμί είναι το αγαπημένο μου**.",
     "roman": "O _ íne o agapiménos mu",
     "genders": {
      "m": {
