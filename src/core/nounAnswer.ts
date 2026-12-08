@@ -33,9 +33,15 @@ export interface NounExtra {
   answers: string[];
 }
 
+/** One line of the reverse card's prompt: what to give, as a label and a blank to fill ("Definite", "the ___"). */
+export interface NounAsk {
+  label: string;
+  blank: string;
+}
+
 export interface NounAnswer {
-  /** The line under the meaning on the front: "Remember the article and the plural". */
-  cue: string;
+  /** The lines under the meaning on the front, one per form to give: Indefinite "a ___", Definite "the ___", Plural "___s". Never empty. */
+  asks: NounAsk[];
   /** The article the answer must start with, where the language asks one (der, un, el). */
   article?: string;
   /** Other articles taken as right: Norwegian's feminine nouns take en as well as ei (en bok, ei bok). */
@@ -146,24 +152,31 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
     else if (classifiers.length) extras.push({ label: 'classifier', answers: classifiers });
   }
 
-  const cue = cueFor(lang, article, extras, selfCounted);
+  const asks = asksFor(lang, article, extras, selfCounted);
   const otherArticles = lang === 'nb' && article === 'ei' ? ['en'] : [];
-  return cue ? { cue, ...(article ? { article } : {}), ...(otherArticles.length ? { otherArticles } : {}), word, extras, ...(selfCounted ? { selfCounted } : {}) } : undefined;
+  return asks.length ? { asks, ...(article ? { article } : {}), ...(otherArticles.length ? { otherArticles } : {}), word, extras, ...(selfCounted ? { selfCounted } : {}) } : undefined;
 }
 
-function cueFor(lang: string, article: string | undefined, extras: NounExtra[], selfCounted: boolean): string | undefined {
-  const labels = extras.map((e) => e.label);
-  if (lang === 'th') return labels.length || selfCounted ? 'With two and its classifier' : undefined;
+/**
+ * The prompt as stacked blanks, one per form, in the order the answer gives them. The blanks are English stand-ins that name
+ * the form without giving the answer ("a ___", "the ___", "___s"), so which article or ending is the learner's to recall.
+ * Norwegian's article is its indefinite, since it also asks the definite.
+ */
+function asksFor(lang: string, article: string | undefined, extras: NounExtra[], selfCounted: boolean): NounAsk[] {
+  const has = (label: string) => extras.some((e) => e.label === label);
+  if (lang === 'th') {
+    if (selfCounted) return [{ label: 'Counted with two', blank: '2 ___' }];
+    return extras.length ? [{ label: 'Counted with two', blank: '___ 2 ___' }] : [];
+  }
   if (lang === 'pl' || lang === 'ru') {
-    if (!labels.length) return undefined;
-    return labels.length > 1 ? 'With the genitive and genitive plural' : 'With the genitive';
+    return extras.map((e) => ({ label: e.label.charAt(0).toUpperCase() + e.label.slice(1), blank: e.label === 'genitive plural' ? 'of ___s' : 'of ___' }));
   }
-  if (!article) return undefined;
-  // The cue says to give the article, not which one: naming "un or une" read as a grammar note of its own.
-  if (labels.includes('definite')) {
-    return labels.includes('plural') ? 'Remember the article, the definite form and the plural' : 'Remember the article and the definite form';
-  }
-  return labels.includes('plural') ? 'Remember the article and the plural' : 'Remember the article';
+  if (!article) return [];
+  return [
+    { label: has('definite') ? 'Indefinite' : 'Article', blank: 'a ___' },
+    ...(has('definite') ? [{ label: 'Definite', blank: 'the ___' }] : []),
+    ...(has('plural') ? [{ label: 'Plural', blank: '___s' }] : []),
+  ];
 }
 
 /** The answer as one line: "der Tisch, die Tische". */

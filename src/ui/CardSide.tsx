@@ -418,10 +418,25 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
           return <MarkableSenses key={i} senses={b.senses} marking={senseMarking} size={b.role === 'gloss' ? { fontSize: type.title.fontSize, lineHeight: 28 } : type.reading} />;
         }
         if (b.role === 'gloss') {
+          // The Meaning is what an audio card asks for, so it is the brightest text on the back; only the Sense under it is grey.
           return (
-            <Text key={i} style={{ ...type.title, fontWeight: '400', lineHeight: 28, color: c.textSecondary, textAlign: 'center' }}>
+            <Text key={i} style={{ ...type.title, fontWeight: '400', lineHeight: 28, color: c.text, textAlign: 'center' }}>
               {b.text}
             </Text>
+          );
+        }
+        if (b.role === 'asks' && b.rows) {
+          // A task, not a hint: a blank per form to give, at the word's size and brightness, each form's name in its own color.
+          const inks = [c.accentInk, c.goodInk, c.violetInk, c.warningInk];
+          return (
+            <View key={i} accessible accessibilityLabel={b.rows.map((r) => `${r.label}: ${r.value.replace(/___/g, 'blank')}`).join('. ')} style={{ alignSelf: 'center', gap: space.xs }}>
+              {b.rows.map((r, k) => (
+                <View key={r.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
+                  <Text style={{ ...type.overline, color: inks[k % inks.length], minWidth: 96, textAlign: 'right' }}>{r.label}</Text>
+                  <Text style={{ ...type.cardFront, color: c.text }}>{r.value}</Text>
+                </View>
+              ))}
+            </View>
           );
         }
         if (b.role === 'wanted') {

@@ -16,9 +16,19 @@ export interface CourseRow {
   detail: string;
   /** Done: the words all settled, or the card settled. */
   done: boolean;
+  /** How far along the leading circle shows it: nothing reviewed yet, some of it, or all (`done`). */
+  fill: RowFill;
+  /** Its card is waiting for its turn in Review, so there is nothing to open or start yet. */
+  locked: boolean;
   /** Not in the deck: the words to add, or a card its Skill cards switch would write. */
   missing: boolean;
 }
+
+/** How full a row's leading circle is drawn. */
+export type RowFill = 'empty' | 'partial' | 'full';
+
+/** A card's state as the circle shows it: a card being learned is partway, a settled one is full. */
+const CARD_FILL: Record<CourseCardState, RowFill> = { none: 'empty', waiting: 'empty', new: 'empty', learning: 'partial', settled: 'full' };
 
 /** What a grammar point's or a frame's card is doing, as the row says it. */
 const CARD_DETAIL: Record<CourseCardState, string> = {
@@ -39,17 +49,19 @@ export function courseRows(u: UnitProgress): CourseRow[] {
     id: 'words', kind: 'words', title: 'Words',
     detail: `${u.started} of ${u.words.length} studied`,
     done: u.settled === u.words.length,
+    fill: u.settled === u.words.length ? 'full' : u.started > 0 ? 'partial' : 'empty',
+    locked: false,
     missing: missing > 0,
   };
   const points = u.points.map((p): CourseRow => ({
     id: p.point, kind: 'point', title: `Grammar: ${grammarPoint(p.point)?.name ?? p.point}`,
-    detail: CARD_DETAIL[p.state], done: p.state === 'settled', missing: p.state === 'none',
+    detail: CARD_DETAIL[p.state], done: p.state === 'settled', fill: CARD_FILL[p.state], locked: p.state === 'waiting', missing: p.state === 'none',
   }));
   const frames = u.frames.map((f): CourseRow => ({
     id: f.frame, kind: 'frame', title: `Sentence: ${FRAMES.find((x) => x.id === f.frame)?.english.replace(ENGLISH_SLOT, '___') ?? f.frame}`,
-    detail: CARD_DETAIL[f.state], done: f.state === 'settled', missing: f.state === 'none',
+    detail: CARD_DETAIL[f.state], done: f.state === 'settled', fill: CARD_FILL[f.state], locked: f.state === 'waiting', missing: f.state === 'none',
   }));
-  const scene: CourseRow = { id: 'scene', kind: 'scene', title: 'Situations', detail: u.unit.scene, done: false, missing: false };
+  const scene: CourseRow = { id: 'scene', kind: 'scene', title: 'Situations', detail: u.unit.scene, done: false, fill: 'empty', locked: false, missing: false };
   return [words, ...points, ...frames, scene];
 }
 
@@ -70,17 +82,17 @@ export function lessonPhrases(u: UnitProgress): { text: string; english: string 
  * once played to its end. `lessons` is undefined while they're being read, null without Read & Listen.
  */
 export function lessonRow(u: UnitProgress, lessons: readonly AudioLesson[] | null | undefined): CourseRow {
-  const row = { id: 'lesson', kind: 'lesson' as const, title: 'Audio lesson', missing: false };
-  if (lessons === null) return { ...row, detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false };
+  const row = { id: 'lesson', kind: 'lesson' as const, title: 'Audio lesson', missing: false, locked: false };
+  if (lessons === null) return { ...row, detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false, fill: 'empty' as const };
   const lesson = lessons && unitLesson(u, lessons);
-  if (!lesson) return { ...row, detail: lessons ? "Made from this unit's words" : 'Looking for it', done: false };
-  if (lesson.state === 'making') return { ...row, detail: 'Being made', done: false };
-  if (lesson.state === 'failed') return { ...row, detail: "Couldn't be made. Tap to try again.", done: false };
-  return { ...row, detail: lesson.heard ? 'Done' : 'Ready to listen', done: !!lesson.heard };
+  if (!lesson) return { ...row, detail: lessons ? "Made from this unit's words" : 'Looking for it', done: false, fill: 'empty' };
+  if (lesson.state === 'making') return { ...row, detail: 'Being made', done: false, fill: 'empty' };
+  if (lesson.state === 'failed') return { ...row, detail: "Couldn't be made. Tap to try again.", done: false, fill: 'empty' };
+  return { ...row, detail: lesson.heard ? 'Done' : 'Ready to listen', done: !!lesson.heard, fill: lesson.heard ? 'full' : 'empty' };
 }
 
 /** The unit check row, last on the card (unitCheck.ts's `checkRow`). */
-export const checkCourseRow = (r: CheckRow): CourseRow => ({ id: 'check', kind: 'check', title: r.title, detail: r.detail, done: r.done, missing: false });
+export const checkCourseRow = (r: CheckRow): CourseRow => ({ id: 'check', kind: 'check', title: r.title, detail: r.detail, done: r.done, fill: r.done ? 'full' : 'empty', locked: false, missing: false });
 
 /** How many of a unit's words the deck doesn't have yet, for the words row's second line. */
 export const wordsToAdd = (u: UnitProgress): number => u.words.length - u.inDeck;
