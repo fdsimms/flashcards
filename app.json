@@ -137,7 +137,8 @@
           "microphonePermission": "Franki uses the microphone when you record yourself, answer by speaking, or answer in an audio lesson. Recordings stay on this iPhone and are deleted when you move on.",
           "speechRecognitionPermission": "Franki turns what you say into text to compare with the answer, when you answer by speaking. Where iOS can, this happens on the iPhone; otherwise Apple's servers do it."
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "extra": {
       "eas": {

@@ -11,6 +11,7 @@ import { voicesSummary } from '../../reader/voiceSlots';
 import { router } from 'expo-router';
 import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from '../kit';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
+import { episodeDownloadsNow } from './EpisodeAutoDownloads';
 import { space, readable } from '../theme';
 
 /**
@@ -245,8 +246,10 @@ export function ReadListening({ voices, setting, onVoices }: {
               onValueChange={(on) => {
                 savePrefs({ podcasts: on });
                 setPodcasts(on);
+                episodeDownloadsNow();
               }}
             />
+            {podcasts ? <NavRow label="Downloads" detail="Episodes on this iPhone, and when new ones download" onPress={() => router.push('/episode-downloads')} /> : null}
           </Group>
         </Section>
         </SettingAnchor>

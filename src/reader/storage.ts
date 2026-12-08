@@ -20,6 +20,16 @@ export const loadPassphrase = () => SecureStore.getItemAsync(PASSPHRASE_KEY);
 export const savePassphrase = (value: string) => SecureStore.setItemAsync(PASSPHRASE_KEY, value);
 export const clearPassphrase = () => SecureStore.deleteItemAsync(PASSPHRASE_KEY);
 
+/**
+ * Lets the passphrase be read while the phone is locked, once it has been unlocked since starting up,
+ * which the background task downloading podcast episodes needs (episodeBackgroundTask.ts): it runs
+ * overnight, locked. Only while a show downloads its new episodes; it stays in the Keychain either way.
+ */
+export async function allowPassphraseInBackground(): Promise<void> {
+  const saved = await SecureStore.getItemAsync(PASSPHRASE_KEY);
+  if (saved) await SecureStore.setItemAsync(PASSPHRASE_KEY, saved, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
+}
+
 let current: Prefs = DEFAULT_PREFS;
 
 /** Loaded once when Read & Listen opens; a failed save only means the setting resets next launch. */

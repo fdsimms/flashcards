@@ -24,6 +24,9 @@ import { placeLabel, placeOf, type EpisodePlace } from '../../reader/episodePlac
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useEpisodePlaces } from './useEpisodePlaces';
+import { ShowAutoDownload } from './ShowAutoDownload';
+import { episodeDownloads } from './episodeDownloadStore';
+import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 
 /** How often a transcription is asked about while Azure works. */
 const TRANSCRIBE_POLL_MS = 4000;
@@ -56,6 +59,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
   const queue = useAudioQueue();
   const queueMenu = useQueueMenu();
   const places = useEpisodePlaces();
+  const downloadActions = useEpisodeDownloadActions();
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [query, setQuery] = useState(shared?.url ?? shared?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'find' });
@@ -112,6 +116,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
       if (was) {
         await api.unfollowPodcast(feed);
         next = followed.filter((f) => f.feed !== feed);
+        // Only a followed show downloads its new episodes; what's downloaded stays.
+        episodeDownloads.setAuto({ feed, title: listed.show.title, artwork: listed.show.artwork, language }, false);
       } else {
         const got = await api.followPodcast(feed, newestWithTranscript(listed.episodes) ?? '');
         next = [...followed, got];
@@ -359,6 +365,10 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
                 <Loading />
               </Card>
             ) : (
+              <>
+              {!picked && followed.some((f) => f.feed === step.listed.show.feed) ? (
+                <ShowAutoDownload show={{ feed: step.listed.show.feed, title: step.listed.show.title, artwork: step.listed.show.artwork, language }} />
+              ) : null}
               <EpisodeList
                 listed={step.listed}
                 fresh={fresh}
@@ -372,8 +382,13 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
                 onOpenText={openText}
                 places={places}
                 onPlay={(e) => queue.playNow(episodeItem(step.listed.show, e, language))}
-                onMenu={(e) => queueMenu(episodeItem(step.listed.show, e, language))}
+                onMenu={(e) => {
+                  const item = episodeItem(step.listed.show, e, language);
+                  queueMenu(item, downloadActions.extras(item));
+                }}
+                markOf={downloadActions.mark}
               />
+              </>
             )
           )
         ) : (
@@ -401,7 +416,7 @@ function followButton(isFollowed: boolean, onPress: () => void) {
  * Select several picks up to `MAX_BATCH` with a transcript, checks them all for a total price, then
  * prepares them one after another.
  */
-function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu }: {
+function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu, markOf }: {
   listed: PodcastEpisodes;
   /** The episodes that were new when the show was opened (a followed show), listed apart from the rest. */
   fresh: ReadonlySet<string>;
@@ -418,6 +433,8 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
   /** Plays it now in Up Next, prepared or not; the menu offers Play Next and Play Later too. */
   onPlay: (e: PodcastEpisodes['episodes'][number]) => void;
   onMenu: (e: PodcastEpisodes['episodes'][number]) => void;
+  /** Its row's tag: downloaded or downloading, and where it stopped (useEpisodeDownloadActions). */
+  markOf: ReturnType<typeof useEpisodeDownloadActions>['mark'];
 }) {
   const c = useTheme();
   if (batch.phase === 'checking' || batch.phase === 'adding') {
@@ -443,9 +460,9 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
           const note = state === 'ready' ? 'On Listen' : state === 'preparing' ? 'Being prepared' : !e.transcript ? 'Transcribe it first' : null;
           return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join(' · ')} checked={picked.has(e.guid)} disabled={!can} onPress={() => onPick(e.guid)} />;
         }
-        // Played, or how much is left, as its own tag rather than one more part of the detail line.
-        const where = placeLabel(placeOf(places, listed.show.feed, e.guid));
-        const badge = where ? { text: where, color: where === 'Played' ? c.textSecondary : c.accentInk, fill: where === 'Played' ? c.fill : c.accentFill } : undefined;
+        // Downloaded, Played, or how much is left, as its own tag rather than one more part of the detail line.
+        const mark = markOf(listed.show.feed, e.guid, placeLabel(placeOf(places, listed.show.feed, e.guid)));
+        const badge = mark ? { text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: mark.quiet ? c.textSecondary : c.accentInk, fill: mark.quiet ? c.fill : c.accentFill } : undefined;
         const play = e.audio ? { action: { icon: 'play.fill' as const, label: `Play ${e.title}`, onPress: () => onPlay(e) }, onLongPress: () => onMenu(e) } : {};
         if (state === 'preparing') return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} {...play} />;
         if (state === 'ready' && e.text_id != null) return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={`On Listen · ${detail}`} onPress={() => onOpenText(e.text_id as number)} {...play} />;

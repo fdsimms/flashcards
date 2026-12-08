@@ -5,17 +5,22 @@ import { continueListening, placeItem, placeLabel } from '../../reader/episodePl
 import { Group, NavRow, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
+import { useQueueMenu } from '../useQueueMenu';
+import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { useEpisodePlaces } from './useEpisodePlaces';
 
 /**
  * The Podcasts page's Continue listening ("Playing an episode"): the podcast episodes started and not
  * finished, the one played last first (episodePlaces.ts). A tap plays it from where it stopped in Up
- * Next and opens Now Playing. Nothing shows until an episode has been started.
+ * Next and opens Now Playing; a touch and hold offers Play Next, Play Later and its download, as its
+ * show's list does. Nothing shows until an episode has been started.
  */
 export function ContinueListening() {
   const c = useTheme();
   const router = useRouter();
   const queue = useAudioQueue();
+  const queueMenu = useQueueMenu();
+  const downloadActions = useEpisodeDownloadActions();
   const started = continueListening(useEpisodePlaces());
   if (started.length === 0) return null;
   return (
@@ -23,15 +28,17 @@ export function ContinueListening() {
       <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text }}>Continue listening</Text>
       <Group>
         {started.map((p, i) => {
-          const left = placeLabel(p);
+          const mark = downloadActions.mark(p.feed, p.guid, placeLabel(p));
+          const item = placeItem(p);
           return (
             <NavRow
               key={`${p.feed}#${p.guid}`}
               first={i === 0}
               label={p.title}
-              badge={left ? { text: left, color: c.accentInk, fill: c.accentFill } : undefined}
+              badge={mark ? { text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: c.accentInk, fill: c.accentFill } : undefined}
               detail={p.show}
-              onPress={() => { queue.playNow(placeItem(p)); router.push('/now-playing'); }}
+              onPress={() => { queue.playNow(item); router.push('/now-playing'); }}
+              onLongPress={() => queueMenu(item, downloadActions.extras(item))}
             />
           );
         })}

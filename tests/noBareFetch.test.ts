@@ -24,6 +24,7 @@ const EXEMPT: Record<string, string> = {
   'src/ui/fontDownloads.ts': 'a font file download, given up when nothing arrives for STALLED_MS and refused offline; the user taps it',
   'src/ui/accentDictionaryFile.ts': 'the accent dictionary download, as a font file is: given up when nothing arrives for STALLED_MS and refused offline; the user taps it',
   'src/ui/reader/readerDownloads.ts': 'texts and lessons kept for offline, each download given up when nothing arrives for STALLED_MS',
+  'src/ui/reader/episodeDownloadStore.ts': 'podcast episodes from their shows\' sites, each download refused offline and given up when nothing arrives for STALLED_MS',
 };
 
 function sourceFiles(dir: string): string[] {

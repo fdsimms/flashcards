@@ -24,7 +24,7 @@ const PLACE_EVERY_MS = 15_000;
  * `startAt` (seconds) is where it starts once it has loaded. The screen drives it through `bind` and
  * hears its time through `onTime`.
  */
-export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls, startAt, onPlace, onLeave }: {
+export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls, source, startAt, onPlace, onLeave }: {
   episode: PodcastRef & { audio: string };
   title: string;
   bind: (media: Media) => void;
@@ -32,13 +32,15 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls,
   onPlaying: (playing: boolean) => void;
   /** The row of icon buttons, shown between the progress bar and the play button (WatchControls). */
   controls: React.ReactNode;
+  /** A downloaded file to play in place of the show's site, read as Watch opens. */
+  source?: string | null;
   /** Where to start, in seconds, once known; undefined while it's still being looked up. */
   startAt?: number;
   onPlace?: (seconds: number, duration: number | null) => void;
   onLeave?: (seconds: number, duration: number | null, playing: boolean) => void;
 }) {
   const c = useTheme();
-  const player = useAudioPlayer({ uri: episode.audio }, { updateInterval: 200 });
+  const player = useAudioPlayer({ uri: source ?? episode.audio }, { updateInterval: 200 });
   const status = useAudioPlayerStatus(player);
   // A Play after quiet waits for Bluetooth headphones, which lose its first words otherwise (useOutputWake).
   const wake = useOutputWake();

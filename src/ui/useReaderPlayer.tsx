@@ -128,7 +128,8 @@ export interface ReaderPlayerHost {
   /** Up Next: plays a lesson from `at` seconds, on here (no screen). */
   playLesson: (api: Api, lesson: AudioLesson, at: number) => Promise<void>;
   /** Up Next: plays a podcast episode from `at` seconds at `rate`, on here (no screen). */
-  playEpisode: (episode: QueuedEpisode, at: number, rate: number) => Promise<void>;
+  /** `source` is a downloaded file to play in place of the show's site (episodeDownloadStore.ts). */
+  playEpisode: (episode: QueuedEpisode, at: number, rate: number, source?: string | null) => Promise<void>;
   /** Up Next: the episode playing here at another speed, from where it is. */
   setEpisodeRate: (rate: number) => void;
   /** Up Next: the text playing here at another speed, from the start of its line. */
@@ -412,7 +413,7 @@ function useReaderPlayer(): ReaderPlayerHost {
   }, [onLessonStatus, show, watchLesson, waits, wake]);
 
   // Played from the show's own site, as Watch plays it (EpisodePane), with its show and artwork on the lock screen.
-  const playEpisode = useCallback(async (episode: QueuedEpisode, at: number, rate: number) => {
+  const playEpisode = useCallback(async (episode: QueuedEpisode, at: number, rate: number, source?: string | null) => {
     const p = player.current!;
     listener.current?.remove();
     carrying.current = null;
@@ -421,7 +422,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     preloader.current!.clear();
     starting.current++;
     carryingEpisode.current = episode;
-    p.replace({ uri: episode.audio });
+    p.replace({ uri: source ?? episode.audio });
     p.setPlaybackRate(rate, 'high');
     listener.current = p.addListener('playbackStatusUpdate', onEpisodeStatus);
     await setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
