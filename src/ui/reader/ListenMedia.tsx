@@ -1,16 +1,19 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText } from '../../reader/api';
 import { newEpisodesLabel } from '../../reader/podcasts';
-import { ownByTab, watchedCover } from '../../reader/shelf';
+import { makingByTab, ownByTab, watchedCover } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { useConnectionProblem } from '../connection';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
-import { Cover, CoverRow, placeholderCover, useCoverTint } from './Cover';
+import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';
+
+/** How often the shelf is read again while a video or an episode is being translated. */
+const MAKING_POLL_MS = 3000;
 
 /**
  * What the Listen tab's Watch & listen page shows, read once for the tab: the podcasts followed with
@@ -18,7 +21,9 @@ import { useFollowedShows } from './useFollowedShows';
  * Watch, `ownByTab`). Videos and Podcasts each show only while their switch is on (Settings, Reading
  * and listening), so `any` says whether the page has anything to offer. Read again each time the tab
  * comes into view, so a video just added or a show just opened shows its new state. A shelf that
- * can't be read leaves the rows out; the lessons say when the server can't be reached.
+ * can't be read leaves the rows out; the lessons say when the server can't be reached. A video or
+ * an episode still being translated is in `making`, and the shelf is read again every few seconds
+ * until it lands, so it shows as a cover being made and then as the cover it becomes.
  */
 export function useListenMedia(api: Api, language: GlossLanguage) {
   const problem = useConnectionProblem();
@@ -33,19 +38,28 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     api.shelf().then((s) => { if (live) setShelf(s); }, () => { if (live) setShelf(null); });
     return () => { live = false; };
   }, [api]));
+  const { videos: makingVideos, episodes: makingEpisodes } = shelf ? makingByTab(shelf) : { videos: [], episodes: [] };
+  const busy = makingVideos.length + makingEpisodes.length > 0;
+  // Asks again while something is being made. A failed read leaves the shelf as it was and tries again next time.
+  useEffect(() => {
+    if (!busy) return;
+    let live = true;
+    const id = setTimeout(() => { api.shelf().then((s) => { if (live) setShelf(s); }, () => undefined); }, MAKING_POLL_MS);
+    return () => { live = false; clearTimeout(id); };
+  }, [api, shelf, busy]);
   const shelfLanguage = shelf?.language ?? language;
   const { followed, counts } = useFollowedShows(api, shelfLanguage, on.podcasts, visits);
   const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
-  return { on, any: on.videos || on.podcasts, followed, counts, videos, episodes, canAdd, shelfLanguage };
+  return { on, any: on.videos || on.podcasts, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd, shelfLanguage };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
 /** The Watch & listen page: shows followed, videos and podcast episodes, as rows of covers. */
 export function ListenWatch({ media }: { media: ListenMediaState }) {
   const router = useRouter();
-  const { on, followed, counts, videos, episodes, canAdd } = media;
+  const { on, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd } = media;
   const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
   const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
   const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
@@ -58,17 +72,19 @@ export function ListenWatch({ media }: { media: ListenMediaState }) {
         </CoverRow>
       ) : null}
 
-      {on.videos && (videos.length > 0 || canAdd) ? (
-        <CoverRow title="Videos" action={canAdd && videos.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a video', onPress: () => add('video') } : null}>
+      {on.videos && (videos.length > 0 || makingVideos.length > 0 || canAdd) ? (
+        <CoverRow title="Videos" action={canAdd && videos.length + makingVideos.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a video', onPress: () => add('video') } : null}>
           {videos.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
-          {videos.length === 0 ? <AddCover label="Add a YouTube video to watch with its subtitles." accessibilityLabel="Add a video" onPress={() => add('video')} /> : null}
+          {makingVideos.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Video" stage={w.stage ?? 'translating'} />)}
+          {videos.length + makingVideos.length === 0 ? <AddCover label="Add a YouTube video to watch with its subtitles." accessibilityLabel="Add a video" onPress={() => add('video')} /> : null}
         </CoverRow>
       ) : null}
 
-      {on.podcasts && (episodes.length > 0 || canAdd) ? (
-        <CoverRow title="Podcasts" action={canAdd && episodes.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a podcast episode', onPress: () => add('podcast') } : null}>
+      {on.podcasts && (episodes.length > 0 || makingEpisodes.length > 0 || canAdd) ? (
+        <CoverRow title="Podcasts" action={canAdd && episodes.length + makingEpisodes.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a podcast episode', onPress: () => add('podcast') } : null}>
           {episodes.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
-          {episodes.length === 0 ? <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} /> : null}
+          {makingEpisodes.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Podcast" stage={w.stage ?? 'translating'} />)}
+          {episodes.length + makingEpisodes.length === 0 ? <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} /> : null}
         </CoverRow>
       ) : null}
     </View>

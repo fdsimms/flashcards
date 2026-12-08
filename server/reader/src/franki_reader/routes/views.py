@@ -265,6 +265,8 @@ def shelf_json(engine: Engine, language: Code | None = None) -> dict[str, Any]:
                 "reason": j.reason,
                 "form": j.form or "dialogue",
                 "stage": engine.stage_of(j),
+                # "video" or "podcast" for a timed text, which shows on Listen rather than Read.
+                "watch": j.watch,
             }
             for j in writing
             if j.story_id is None

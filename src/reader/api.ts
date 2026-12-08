@@ -466,7 +466,7 @@ export type Shelf = {
   own?: ShelfText[];
   // Shelf texts being written now (a typed topic shows here until it's ready), and pasted texts
   // being translated and recorded (reason 'own', its title as the topic).
-  writing: { topic: string; reason: ShelfReason; form: Form; stage?: TextStage | null }[];
+  writing: { topic: string; reason: ShelfReason; form: Form; stage?: TextStage | null; /** For a video's or an episode's text, which: it shows on Listen. Missing from a server older than it. */ watch?: 'video' | 'podcast' | null }[];
   story: ShelfStory | null;
 };
 

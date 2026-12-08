@@ -165,6 +165,8 @@ class Job:
     # already written for the same words is served as it is).
     about: str = ""
     genre: Genre = "any"  # the kind of text asked for (genre.py); not part of `key`
+    # What a timed text (reason "own") is made from, so the app shows it in the right row.
+    watch: Literal["video", "podcast"] | None = None
 
     @property
     def key(self) -> _Key:
@@ -1541,6 +1543,7 @@ class Engine:
                     tuple(c.turn for c in lines),
                 ),
             ),
+            "video",
         )
 
     def add_podcast(
@@ -1570,6 +1573,7 @@ class Engine:
                     episode.description,
                 ),
             ),
+            "podcast",
         )
 
     def _add_timed(
@@ -1578,6 +1582,7 @@ class Engine:
         title: str,
         cues: Sequence[video.Cue],
         keep: Callable[[int, Sequence[video.Cue]], None],
+        watch: Literal["video", "podcast"],
     ) -> int:
         """Adds a timed text as one text on the own row, pending until its lines are translated
         and glossed in the background, with what it plays with kept by `keep` (its id and its
@@ -1604,7 +1609,7 @@ class Engine:
             reason="own",
         )
         keep(text_id, lines_of)
-        job = Job(topic_id, language, reason="own", form="story")
+        job = Job(topic_id, language, reason="own", form="story", watch=watch)
         self._writing.add(job.key)
         self._jobs[job.key] = job
         task = asyncio.create_task(self._make_own(job, [text_id]))
