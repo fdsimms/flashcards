@@ -2,7 +2,8 @@ import * as Clipboard from 'expo-clipboard';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import React from 'react';
-import { ActionSheetIOS, Alert } from 'react-native';
+import { Alert } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { Refusal } from '../core/failure';
 import { JPEG_QUALITY, base64Of, fitsServer, resizeTo } from '../reader/topicImage';
 import { haptic } from './haptics';
@@ -76,7 +77,7 @@ export function TopicImagePicker({ label, onPicked, onFailed, disabled }: {
     haptic.tap();
     const canPaste = await Clipboard.hasImageAsync().catch(() => false);
     const options = ['Take photo', 'Choose from library', ...(canPaste ? ['Paste image'] : []), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: options.length - 1 }, (i) => {
+    showActionSheet({ options, cancelButtonIndex: options.length - 1 }, (i) => {
       if (options[i] === 'Take photo') run(() => fromPicker('camera'));
       if (options[i] === 'Choose from library') run(() => fromPicker('library'));
       if (options[i] === 'Paste image') run(fromClipboard, "Copy a photo or screenshot first, then paste it here.");

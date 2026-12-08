@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { fieldNames } from '../anki/duplicates';
 import type { NoteStore } from '../anki/noteService';
 import { applyFindReplaceRecorded, previewFindReplace, type FindPreview, type FindTarget } from '../anki/upkeepService';
@@ -49,7 +50,7 @@ export function FindReplace({ repo, undo, noteIds, label }: { repo: NoteStore; u
   const chooseWhere = () => {
     haptic.tap();
     const options = ['All fields', ...fields, 'Tags'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Find and replace in', options: [...options, 'Cancel'], cancelButtonIndex: options.length }, (i) => {
+    showActionSheet({ title: 'Find and replace in', options: [...options, 'Cancel'], cancelButtonIndex: options.length }, (i) => {
       if (i >= options.length) return;
       edit(setTarget)(i === 0 ? { kind: 'fields' } : i === options.length - 1 ? { kind: 'tags' } : { kind: 'fields', field: options[i] });
     });

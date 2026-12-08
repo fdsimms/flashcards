@@ -1,5 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { useOpenOnce } from '../useOpenOnce';
 import { Keyboard, ScrollView, View } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { ApiError, MAX_STORY_ABOUT_CHARS, MAX_TOPIC_CHARS, type Api, type GlossLanguage, type TextModel } from '../../reader/api';
@@ -31,6 +32,8 @@ export type NewKind = 'series' | 'dialogue' | 'story' | 'own' | 'video' | 'podca
 export function ReadWrite({ api, language, kind: initialKind, shared, prefill, feed, onDone }: { api: Api; language?: GlossLanguage; kind?: NewKind; /** Text shared from another app, for Your own text. */ shared?: SharedItem; /** A photo's text, for Your own text. */ prefill?: OwnTextPrefill; /** A followed podcast to open, from Listen. */ feed?: string; onDone: () => void }) {
   const c = useTheme();
   const router = useRouter();
+  // Leaves this sheet, then opens another screen: a double tap would leave twice, closing the screen under it too.
+  const openAfterLeaving = useOpenOnce((path: '/read-photo' | '/read-book-add') => { onDone(); router.push(path); });
   // Your own text needs the language it's in; without one (settings not loaded yet) the choice shows instead.
   const [kind, setKind] = useState<NewKind | null>((initialKind === 'own' || initialKind === 'video' || initialKind === 'podcast') && !language ? null : initialKind ?? null);
   const [about, setAbout] = useState('');
@@ -106,8 +109,8 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, f
           <KindTile tintKey="story:alone" icon="doc.text" title="Story" detail="A short story that stands on its own." onPress={() => setKind('story')} />
           <Help>Each one takes about half a minute and shows on your shelf when it's ready.</Help>
           {language ? <KindTile tintKey="own:new" icon="doc.on.clipboard" title="Your own text" detail="Paste an article, a chapter or song lyrics to read and listen to." onPress={() => setKind('own')} /> : null}
-          {language ? <KindTile tintKey="photo:new" icon="camera" title="A photo" detail="A menu, a sign or a page: its text read on your phone, every word tappable." onPress={() => { onDone(); router.push('/read-photo'); }} /> : null}
-          {language ? <KindTile tintKey="book:new" icon="books.vertical" title="A book" detail="An EPUB, read chapter by chapter, each one when you're ready for it." onPress={() => { onDone(); router.push('/read-book-add'); }} /> : null}
+          {language ? <KindTile tintKey="photo:new" icon="camera" title="A photo" detail="A menu, a sign or a page: its text read on your phone, every word tappable." onPress={() => openAfterLeaving('/read-photo')} /> : null}
+          {language ? <KindTile tintKey="book:new" icon="books.vertical" title="A book" detail="An EPUB, read chapter by chapter, each one when you're ready for it." onPress={() => openAfterLeaving('/read-book-add')} /> : null}
         </ScrollView>
       </Screen>
     );

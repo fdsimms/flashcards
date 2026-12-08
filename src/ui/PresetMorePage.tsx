@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { savePresetMoreRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
@@ -52,7 +53,7 @@ export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo
   const choose = (sheetTitle: string, choices: Choices, current: number, apply: (value: number) => void) => {
     haptic.tap();
     const labels = choices.map((c) => c.label);
-    ActionSheetIOS.showActionSheetWithOptions({ title: sheetTitle, options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, (i) => {
+    showActionSheet({ title: sheetTitle, options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, (i) => {
       if (i < choices.length && choices[i].value !== current) apply(choices[i].value);
     });
   };

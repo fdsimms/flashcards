@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActionSheetIOS, View } from 'react-native';
+import { View } from 'react-native';
+import { showActionSheet } from '../actionSheet';
 import { withQuestion, withoutQuestion, type Cram } from '../../core/cram';
 import { failureText } from '../../core/failure';
 import { talkTextStyle, type TextSize } from '../../reader/fonts';
@@ -39,7 +40,7 @@ export function CramQuestions({ repo, cram, language, size }: { repo: NoteStore;
   };
   const menu = (id: string, text: string) => {
     haptic.tap();
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: text, options: ['Remove', 'Cancel'], destructiveButtonIndex: 0, cancelButtonIndex: 1 },
       (i) => { if (i === 0) keep(withoutQuestion(cram, id)); },
     );

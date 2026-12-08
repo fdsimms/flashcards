@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
-import { ActionSheetIOS, Alert } from 'react-native';
+import { Alert } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { deckDeletionPreview, DeckRefused, moveDeck, renameDeck } from '../anki/deckService';
 import { deleteDeckRecorded, setCardStatesRecorded } from '../anki/changeUndo';
 import { emptyFilteredDeckRecorded, rebuildFilteredDeckRecorded } from '../anki/optionsUndo';
@@ -144,7 +145,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     const failed = (e: unknown) => Alert.alert("Couldn't export the deck", failureText(e, { next: 'Try again.' }));
     const text = () => { shareDeckNotes(repo, deck).catch(failed); };
     if (!(await canPackageDeck(repo, deck).catch(() => false))) { text(); return; }
-    ActionSheetIOS.showActionSheetWithOptions({
+    showActionSheet({
       title: `Export "${deck}"`,
       message: 'Images and sounds go with a package.',
       options: ['Anki deck package', 'Package without study history', 'Notes as text', 'Cancel'],
@@ -185,14 +186,14 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     if (isFiltered(deck)) {
       const filteredOptions = ['Overview', 'Rebuild', 'Empty', 'Options', 'Rename', 'Delete', 'Cancel'];
       const filteredActions: DeckAction[] = ['overview', 'rebuild', 'empty', 'options', 'rename', 'delete'];
-      ActionSheetIOS.showActionSheetWithOptions({ title: deck, options: filteredOptions, cancelButtonIndex: 6, destructiveButtonIndex: 5 }, (i) => {
+      showActionSheet({ title: deck, options: filteredOptions, cancelButtonIndex: 6, destructiveButtonIndex: 5 }, (i) => {
         if (i < filteredActions.length) act(deck, filteredActions[i]);
       });
       return;
     }
     const options = ['Overview', 'Quick add', 'Add note', 'Rename', 'Deck options', 'Export', 'Deck counts', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
     const actions: DeckAction[] = ['overview', 'quick', 'note', 'rename', 'options', 'export', 'counts', 'suspend', 'unsuspend', 'delete'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: deck, options, cancelButtonIndex: 10, destructiveButtonIndex: 9 }, (i) => {
+    showActionSheet({ title: deck, options, cancelButtonIndex: 10, destructiveButtonIndex: 9 }, (i) => {
       if (i < actions.length) act(deck, actions[i]);
     });
   }, [act, isFiltered]);

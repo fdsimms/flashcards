@@ -2,7 +2,8 @@ import { useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
 import { Stack, useRouter } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import React, { useEffect, useState } from 'react';
-import { ActionSheetIOS, Image, ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
+import { showActionSheet } from '../actionSheet';
 import { itemDetail, languageOf, nextRepeat, repeatLabel, sleepIn, sleepLabel, SLEEP_MINUTES, titleOf } from '../../reader/audioQueue';
 import { glossInfo } from '../../reader/languages';
 import { clock, SKIP_SECONDS } from '../../reader/lessons';
@@ -66,7 +67,7 @@ export function NowPlaying() {
 
   const chooseSleep = () => {
     const options = [...SLEEP_MINUTES.map((m) => `${m} minutes`), 'End of this item', ...(queue.sleep ? ['Turn off'] : []), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: 'Pause playing after', options, cancelButtonIndex: options.length - 1, ...(queue.sleep ? { destructiveButtonIndex: options.length - 2 } : {}) },
       (i) => {
         if (i < SLEEP_MINUTES.length) queue.setSleep(sleepIn(SLEEP_MINUTES[i], Date.now()));

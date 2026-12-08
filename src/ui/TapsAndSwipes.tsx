@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { failureText } from '../core/failure';
 import { ANSWER_ACTIONS, GESTURE_ACTION_LABELS, gesturesFrom, QUESTION_ACTIONS, type GestureAction, type GestureSettings } from '../core/gestures';
 import type { Repo } from '../db/repo';
@@ -35,7 +36,7 @@ export function TapsAndSwipes({ repo }: { repo: Repo }) {
   const choose = (title: string, allowed: GestureAction[], current: GestureAction, apply: (a: GestureAction) => GestureSettings) => {
     haptic.tap();
     const labels = allowed.map((a) => GESTURE_ACTION_LABELS[a]);
-    ActionSheetIOS.showActionSheetWithOptions({ title, options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, (i) => {
+    showActionSheet({ title, options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, (i) => {
       if (i < allowed.length && allowed[i] !== current) void save(apply(allowed[i]));
     });
   };
