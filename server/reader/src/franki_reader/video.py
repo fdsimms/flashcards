@@ -134,7 +134,7 @@ def lines_of(cues: Iterable[Cue], language: Code) -> list[Cue]:
     Thai are joined with no space."""
     shortest = _MIN_LINE_CHARS.get(language, MIN_LINE_CHARS)
     longest = _MAX_LINE_CHARS.get(language, MAX_LINE_CHARS)
-    gap = "" if language == "ja" else " "
+    gap = "" if language in ("ja", "th") else " "
     lines: list[Cue] = []
     for cue in cues:
         last = lines[-1] if lines else None
