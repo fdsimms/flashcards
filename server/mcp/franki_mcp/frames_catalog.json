@@ -3898,25 +3898,46 @@
   },
   "es": {
    "going-to": {
-    "text": "Voy a _"
+    "text": "Voy a _",
+    "withObject": {
+     "text": "Voy a _lo"
+    }
    },
    "planning": {
-    "text": "Pienso _"
+    "text": "Pienso _",
+    "withObject": {
+     "text": "Pienso _lo"
+    }
    },
    "can": {
-    "text": "Puedo _"
+    "text": "Puedo _",
+    "withObject": {
+     "text": "Puedo _lo"
+    }
    },
    "need-to": {
-    "text": "Tengo que _"
+    "text": "Tengo que _",
+    "withObject": {
+     "text": "Tengo que _lo"
+    }
    },
    "just": {
-    "text": "Acabo de _"
+    "text": "Acabo de _",
+    "withObject": {
+     "text": "Acabo de _lo"
+    }
    },
    "want-to": {
-    "text": "Quiero _"
+    "text": "Quiero _",
+    "withObject": {
+     "text": "Quiero _lo"
+    }
    },
    "should": {
-    "text": "Deberías _"
+    "text": "Deberías _",
+    "withObject": {
+     "text": "Deberías _lo"
+    }
    },
    "have-done": {
     "text": "Ya _",
@@ -4053,27 +4074,42 @@
      "devenir",
      "passer"
     ],
-    "point": "fr.passe_compose"
+    "point": "fr.passe_compose",
+    "withObject": {
+     "text": "Il l'a _"
+    }
    },
    "he-used-to": {
     "text": "Il _",
     "form": "imperfect · il",
-    "point": "fr.imperfect"
+    "point": "fr.imperfect",
+    "withObject": {
+     "text": "Il le _"
+    }
    },
    "he-will": {
     "text": "Il _",
     "form": "future · il",
-    "point": "fr.future"
+    "point": "fr.future",
+    "withObject": {
+     "text": "Il le _"
+    }
    },
    "he-would-do": {
     "text": "Il _",
     "form": "conditional · il",
-    "point": "fr.conditional"
+    "point": "fr.conditional",
+    "withObject": {
+     "text": "Il le _"
+    }
    },
    "want-him-to": {
     "text": "Je veux qu'il _",
     "form": "subjunctive · il",
-    "point": "fr.subjunctive"
+    "point": "fr.subjunctive",
+    "withObject": {
+     "text": "Je veux qu'il le _"
+    }
    },
    "favorite": {
     "text": "Le _ est mon préféré",
@@ -4090,26 +4126,47 @@
   "de": {
    "going-to": {
     "text": "Ich werde _",
-    "point": "de.future"
+    "point": "de.future",
+    "withObject": {
+     "text": "Ich werde es _"
+    }
    },
    "can": {
-    "text": "Ich kann _"
+    "text": "Ich kann _",
+    "withObject": {
+     "text": "Ich kann es _"
+    }
    },
    "need-to": {
-    "text": "Ich muss _"
+    "text": "Ich muss _",
+    "withObject": {
+     "text": "Ich muss es _"
+    }
    },
    "might": {
-    "text": "Ich könnte _"
+    "text": "Ich könnte _",
+    "withObject": {
+     "text": "Ich könnte es _"
+    }
    },
    "want-to": {
-    "text": "Ich möchte _"
+    "text": "Ich möchte _",
+    "withObject": {
+     "text": "Ich möchte es _"
+    }
    },
    "should": {
-    "text": "Du solltest _"
+    "text": "Du solltest _",
+    "withObject": {
+     "text": "Du solltest es _"
+    }
    },
    "would": {
     "text": "Ich würde _",
-    "point": "de.subjunctive"
+    "point": "de.subjunctive",
+    "withObject": {
+     "text": "Ich würde es _"
+    }
    },
    "i-did": {
     "text": "Ich _",
@@ -4150,7 +4207,10 @@
      "gelingen",
      "verblassen"
     ],
-    "point": "de.perfect"
+    "point": "de.perfect",
+    "withObject": {
+     "text": "Ich habe es _"
+    }
    },
    "i-had": {
     "text": "Ich hatte _",
@@ -4186,11 +4246,17 @@
      "gelingen",
      "verblassen"
     ],
-    "point": "de.pluperfect"
+    "point": "de.pluperfect",
+    "withObject": {
+     "text": "Ich hatte es _"
+    }
    },
    "because-must": {
     "text": "Ich bleibe, weil ich _ muss",
-    "point": "de.subordinate"
+    "point": "de.subordinate",
+    "withObject": {
+     "text": "Ich bleibe, weil ich es _ muss"
+    }
    },
    "favorite": {
     "text": "Der _ ist mein Favorit",
@@ -4209,16 +4275,28 @@
   },
   "pl": {
    "planning": {
-    "text": "Zamierzam _"
+    "text": "Zamierzam _",
+    "withObject": {
+     "text": "Zamierzam to _"
+    }
    },
    "can": {
-    "text": "Mogę _"
+    "text": "Mogę _",
+    "withObject": {
+     "text": "Mogę to _"
+    }
    },
    "need-to": {
-    "text": "Muszę _"
+    "text": "Muszę _",
+    "withObject": {
+     "text": "Muszę to _"
+    }
    },
    "want-to": {
-    "text": "Chcę _"
+    "text": "Chcę _",
+    "withObject": {
+     "text": "Chcę to _"
+    }
    },
    "he-has": {
     "text": "On już _",
@@ -4473,7 +4551,10 @@
    },
    "one-must": {
     "text": "Trzeba _",
-    "point": "pl.impersonal"
+    "point": "pl.impersonal",
+    "withObject": {
+     "text": "Trzeba to _"
+    }
    },
    "like-most": {
     "text": "Najbardziej lubię _",
@@ -4497,7 +4578,10 @@
    },
    "because-must": {
     "text": "Zostaję, bo muszę _",
-    "point": "pl.because"
+    "point": "pl.because",
+    "withObject": {
+     "text": "Zostaję, bo muszę to _"
+    }
    },
    "like-more": {
     "text": "Bardziej lubię _",
@@ -4506,11 +4590,17 @@
    },
    "if-time": {
     "text": "Jeśli masz czas, możemy _",
-    "point": "pl.if"
+    "point": "pl.if",
+    "withObject": {
+     "text": "Jeśli masz czas, możemy to _"
+    }
    },
    "so-i-can": {
     "text": "Oszczędzam, żeby _",
-    "point": "pl.purpose"
+    "point": "pl.purpose",
+    "withObject": {
+     "text": "Oszczędzam, żeby to _"
+    }
    },
    "thanks-for-the": {
     "text": "Dziękuję za _",
@@ -4590,7 +4680,10 @@
     "form": "locative · singular"
    },
    "should": {
-    "text": "Powinieneś _"
+    "text": "Powinieneś _",
+    "withObject": {
+     "text": "Powinieneś to _"
+    }
    },
    "hate": {
     "text": "Nienawidzę _",
@@ -4627,34 +4720,58 @@
   "nb": {
    "going-to": {
     "text": "Jeg skal _",
-    "point": "nb.future"
+    "point": "nb.future",
+    "withObject": {
+     "text": "Jeg skal _ det"
+    }
    },
    "can": {
-    "text": "Jeg kan _"
+    "text": "Jeg kan _",
+    "withObject": {
+     "text": "Jeg kan _ det"
+    }
    },
    "need-to": {
-    "text": "Jeg må _"
+    "text": "Jeg må _",
+    "withObject": {
+     "text": "Jeg må _ det"
+    }
    },
    "want-to": {
-    "text": "Jeg vil _"
+    "text": "Jeg vil _",
+    "withObject": {
+     "text": "Jeg vil _ det"
+    }
    },
    "should": {
-    "text": "Du bør _"
+    "text": "Du bør _",
+    "withObject": {
+     "text": "Du bør _ det"
+    }
    },
    "i-did": {
     "text": "Jeg _",
     "form": "past · jeg",
-    "point": "nb.past"
+    "point": "nb.past",
+    "withObject": {
+     "text": "Jeg _ det"
+    }
    },
    "i-have": {
     "text": "Jeg har _",
     "form": "perfect · participle",
-    "point": "nb.perfect"
+    "point": "nb.perfect",
+    "withObject": {
+     "text": "Jeg har _ det"
+    }
    },
    "i-had": {
     "text": "Jeg hadde _",
     "form": "perfect · participle",
-    "point": "nb.pluperfect"
+    "point": "nb.pluperfect",
+    "withObject": {
+     "text": "Jeg hadde _ det"
+    }
    },
    "favorite": {
     "text": "_ er favoritten min"

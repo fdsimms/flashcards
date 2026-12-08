@@ -471,7 +471,19 @@ describe('a verb that takes an object', () => {
   });
   it('is not offered to a verb frame the language has no sentence with an object for', () => {
     expect(fillersFor([del, wait], frameSaying('fr', 'going-to')!).map((f) => f.id)).toEqual(['d', 'w']);
-    expect(fillersFor([del, wait], frameSaying('fr', 'he-did')!).map((f) => f.id)).toEqual(['w']);
+    // Greek's verb frame has no sentence with an object, so only the verb that takes none is offered.
+    const greek = (id: string, transitive: boolean): FrameFiller => ({ id, text: 'x', meaning: 'to x', categories: ['action'], forms: { 'subjunctive · εγώ': { text: 'να x' } }, ...(transitive ? { transitive } : {}) });
+    expect(fillersFor([greek('t', true), greek('i', false)], frameSaying('el', 'want-to')!).map((f) => f.id)).toEqual(['i']);
+  });
+  it('is said with its pronoun where each language puts it', () => {
+    const say = (language: Parameters<typeof frameView>[0], frame: string, text: string, form?: string) =>
+      frameView(language, { frame, filler: { id: 'x', text, meaning: 'to delete', categories: ['action'], transitive: true, ...(form ? { forms: { 'perfect · participle': { text: form } } } : {}) } })!.text;
+    expect(say('es', 'going-to', 'borrar')).toBe('Voy a borrarlo');
+    expect(say('de', 'can', 'löschen')).toBe('Ich kann es löschen');
+    expect(say('de', 'i-have', 'löschen', 'gelöscht')).toBe('Ich habe es gelöscht');
+    expect(say('nb', 'going-to', 'slette')).toBe('Jeg skal slette det');
+    expect(say('pl', 'need-to', 'usunąć')).toBe('Muszę to usunąć');
+    expect(say('fr', 'he-did', 'supprimer', 'supprimé')).toBe("Il l'a supprimé");
   });
   it('is read from the note\'s trans tag, whatever its case', () => {
     expect(isTransitive(['cat::action', 'Trans'])).toBe(true);
