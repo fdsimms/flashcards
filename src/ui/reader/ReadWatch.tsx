@@ -403,6 +403,7 @@ export function ReadWatch({ api, textId, onPlayWord, miningFor, onDone }: {
           if (playing) media.current?.pause();
           if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit));
         }}
+        noDeckFor={mining ? undefined : glossInfo(language).name}
         onAddToDeck={canAdd ? () => {
           const word = tapped!.word;
           closeGloss();

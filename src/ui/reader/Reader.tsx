@@ -1095,6 +1095,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           onPlayWord(tapped.word.text, text.language, saidAs(text.language, tapped.word.text, tapped.word.translit));
         }}
         // A word of "Last time" isn't in the text's lines, so there's no phrase to start from it.
+        noDeckFor={mining || !text ? undefined : glossInfo(text.language).name}
         onAddToDeck={mining && tapped && !tapped.word.deck && tapped.word.status !== 'name' ? () => {
           // The popover is a modal, so it closes before the note editor opens over the reader.
           const word = tapped.word.text;

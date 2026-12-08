@@ -253,6 +253,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
         flagged={false}
         onToggleFlag={null}
         onPlay={() => { if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit)); }}
+        noDeckFor={mining ? undefined : glossInfo(language).name}
         onAddToDeck={canAdd ? () => {
           const word = tapped!.word;
           setTapped(null);
