@@ -519,7 +519,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   };
 
   // A wrong typed answer the learner knows was right (a typo, a slip of the keys) is counted right from the
-  // icons in the card's corner (`CardTools`), and for a meaning optionally kept as a synonym on WaniKani too.
+  // icons in a column down the card's right edge (`CardTools`), and for a meaning optionally kept as a synonym on WaniKani too.
   // The save counts at once here and is sent when WaniKani can be reached (useWaniKani's `changeSynonym`).
   // `savedFrom` is the queue the saving answer was given from, so undoing that answer takes the synonym back.
   const savedFrom = useRef<{ queue: Study['session']['queue']; subjectId: number; synonym: string } | null>(null);
@@ -748,7 +748,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     footer = <Button label={study.session.queue[1]?.kind === 'lesson' ? 'Next' : 'Start the quiz'} onPress={() => answer(true)} />;
   } else if (isTyped(study.typed, question.kind)) {
     const result = verdict?.result;
-    // What a wrong answer can still become, as icons in the card's corner (CardTools), so nothing is added above the box.
+    // What a wrong answer can still become, as icons in a column down the card's right edge (CardTools), so nothing is added above the box.
     const onSave = canSaveMeaning(question) && typed.trim() ? saveMeaning : undefined;
     const onAskLater = canAskLater(study.session) ? askLaterAfterMiss : undefined;
     if (result === 'wrong' && canMarkCorrect(question)) wrongActions = { typed: typed.trim(), onCountRight: () => answer(true), onSave, onAskLater };
@@ -838,9 +838,10 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           />
           {/* What's asked, at the card's foot beside the answer: light for the meaning, dark for the reading. */}
           {question.kind !== 'lesson' ? <QuestionBand kind={question.kind} /> : null}
-          {/* In the card's corner, not in its flow, so the answer keeps the height. Play is the reading's, as before. */}
+          {/* A column down the card's right edge from its foot, not in its flow, so the answer keeps the height. Play is the reading's, as before. */}
           {showMeaning || showReading || wrongActions ? (
             <CardTools
+              bottom={question.kind !== 'lesson' ? MIN_TAP : 0}
               wrong={wrongActions}
               onPlay={showReading && audioUrl(subject) ? () => { haptic.tap(); play(audioUrl(subject)); } : undefined}
               onMnemonics={!lesson && hasMnemonicPanel(subject, showMeaning, showReading) ? () => { haptic.tap(); setPanel(true); } : undefined}

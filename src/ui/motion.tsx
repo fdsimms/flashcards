@@ -105,6 +105,18 @@ const OUT_UPWARD = rollOut(false);
 /** The digits that stay slide over when the number gains or loses one (99 to 100). */
 const SHIFT = LinearTransition.duration(ROLL_MS).easing(ReEasing.out(ReEasing.cubic));
 
+/**
+ * Fades `v` from 0 to 1 on the native driver and then pins it at 1. A native-driven fade that is
+ * interrupted (the keyboard's layout animation landing as a field remounts for the next drill
+ * question) can stay at its first frame, which left a card's whole face invisible. The timer sets
+ * the end state whether or not the animation reported finishing.
+ */
+function fadeInTo(v: Animated.Value, config: { duration: number; delay: number; easing?: (t: number) => number }): () => void {
+  Animated.timing(v, { toValue: 1, useNativeDriver: true, ...config }).start();
+  const timer = setTimeout(() => v.setValue(1), config.delay + config.duration + 400);
+  return () => clearTimeout(timer);
+}
+
 /** Fades its content in, rising a few points, when it first appears. Key it to replay. */
 export function Reveal({ children, style, rise = 8, delay = 0, duration = 240 }: {
   children: React.ReactNode;
@@ -116,9 +128,7 @@ export function Reveal({ children, style, rise = 8, delay = 0, duration = 240 }:
 }) {
   const reduce = useReduceMotion();
   const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => fadeInTo(v, { duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, easing: Easing.out(Easing.cubic) }), [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }) }] }]}>
       {children}
@@ -148,9 +158,7 @@ export function Pop({ ready = true, children, style, from = 0.92, bounciness = 4
 export function FadeIn({ children, style, duration = 140, delay = 0 }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; duration?: number; delay?: number }) {
   const reduce = useReduceMotion();
   const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, useNativeDriver: true }).start();
-  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => fadeInTo(v, { duration: reduce ? 0 : duration, delay: reduce ? 0 : delay }), [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Animated.View pointerEvents="none" style={[style, { opacity: v }]}>{children}</Animated.View>;
 }
 

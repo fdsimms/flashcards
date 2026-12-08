@@ -17,7 +17,7 @@ import type { Card } from './types';
 export type QuietChoice = 'hour' | 'three-hours' | 'tomorrow' | 'manual';
 
 /** What the card's chip starts, and the sheet's selected row until another is picked. */
-export const DEFAULT_QUIET_CHOICE: QuietChoice = 'three-hours';
+export const DEFAULT_QUIET_CHOICE: QuietChoice = 'hour';
 
 export const QUIET_CHOICES: readonly { choice: QuietChoice; label: string }[] = [
   { choice: 'hour', label: 'For 1 hour' },

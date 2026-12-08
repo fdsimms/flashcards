@@ -1673,7 +1673,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           // After a skill card's drill, the rating it suggests is outlined and the others quieter; the tap is still the learner's.
           restOpacity={suggestedRating && suggestedRating !== b.r ? 0.55 : 1}
           style={{
-            flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, paddingVertical: space.s,
+            flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
             alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: b.color,
             // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
             borderWidth: 3, borderColor: suggested === b.r ? c.text : 'transparent',

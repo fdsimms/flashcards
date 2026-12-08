@@ -116,7 +116,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
   // A detail line (WaniKani's level) goes under the name too; the card counts were dropped to save space.
   // The counts are icons and numbers drawn under the text line, so the text line keeps only what words must say.
   const chips = detail || !row.totals ? [] : totalsChips(row.totals);
-  const line = detail ? detail.text : [inDeck, row.setAside ? `${row.setAside.toLocaleString()} listening ${row.setAside === 1 ? 'card' : 'cards'} set aside` : ''].filter(Boolean).join(' · ');
+  const line = detail ? detail.text : inDeck;
   // VoiceOver hears the counts in words (the icons are hidden from it), in the order they were shown.
   const spoken = [line, !detail && row.totals ? totalsLine(row.totals) : ''].filter(Boolean).join(' · ');
   const badge = leadingEmoji(row.name);
