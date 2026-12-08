@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -336,5 +336,19 @@ describe('a goal held to the average', () => {
 
   it('is cleared with the goal when it is turned off', () => {
     expect(goalTurnedOff({ dailyGoal: 20, goalFit: 'average', newPerDay: 4 }, 'own').settings.goalFit).toBeUndefined();
+  });
+});
+
+describe('neverRaisedToday', () => {
+  const r = (day: string, value: number): GoalResult => ({ day, goal: 3, value, newToday: value, loads: [], over: false });
+  it('keeps the earlier value when a retune the same day would raise it', () => {
+    expect(neverRaisedToday(r('2026-12-08', 5), r('2026-12-08', 6)).value).toBe(5);
+  });
+  it('lets a lower value through the same day', () => {
+    expect(neverRaisedToday(r('2026-12-08', 5), r('2026-12-08', 3)).value).toBe(3);
+  });
+  it('lets a new study day start from its own value', () => {
+    expect(neverRaisedToday(r('2026-12-07', 5), r('2026-12-08', 8)).value).toBe(8);
+    expect(neverRaisedToday(undefined, r('2026-12-08', 8)).value).toBe(8);
   });
 });
