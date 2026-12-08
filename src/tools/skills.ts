@@ -24,7 +24,7 @@ import { drawUnseen } from './drillSeen';
 import { stepNeeds, stillNeeded, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
@@ -945,11 +945,11 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const ruleHtml = whatHtml ? `<div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:${NEUTRAL_TINT};text-align:left">${whatHtml}${order.length ? quiet(esc(order.join(' ')), 'margin-top:4px;font-size:.75em;') : ''}</div>` : '';
         drafts.push({
           fields: {
-            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}<div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(noun.meaning)}</div><div>${askBox('Count it', countAsk(noun.meaning))}</div>`,
+            Front: `<div style="display:inline-block;font-size:44px;line-height:1.3">${esc(noun.cue.text)}</div>${noun.cue.roman ? quiet(esc(noun.cue.roman), 'font-size:1em;') : ''}${quiet(esc(noun.meaning), 'margin-top:8px;')}<div>${askBox('Count it', countAsk(noun.meaning))}</div>`,
             Back: `<div style="font-size:1.5em;font-weight:700">${esc(said.text)}</div>${speechTag(saidSpoken, locale)}${said.roman ? quiet(esc(said.roman), 'font-size:1em;') : ''}${ruleHtml}`,
           },
           face: {
-            front: [groupChip(cls.title), { text: noun.cue.text, emphasis: true }, ...(noun.cue.roman ? [{ role: 'transliteration' as const, text: noun.cue.roman, tones: speaks }] : []), { role: 'chips', text: noun.meaning, chips: [noun.meaning] }, ask(countAsk(noun.meaning))],
+            front: [groupChip(cls.title), { text: noun.cue.text, emphasis: true }, ...(noun.cue.roman ? [{ role: 'transliteration' as const, text: noun.cue.roman, tones: speaks }] : []), { role: 'meaning', text: noun.meaning, emphasis: true }, ask(countAsk(noun.meaning))],
             back: [{ text: said.text, emphasis: true }, ...(said.roman ? [{ role: 'transliteration' as const, text: said.roman, tones: speaks }] : []), ...(what ? [{ role: 'note' as const, text: [what, ...order].join(' ') }] : [])],
             backSpeak: saidSpoken,
           },
@@ -968,11 +968,11 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         const locale = LANGUAGES[language].speech;
         drafts.push({
           fields: {
-            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div><div style="display:inline-block;margin-top:8px;padding:3px 14px;border-radius:999px;background:${NEUTRAL_TINT}">${esc(g.meaning)}</div>${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
+            Front: `<div style="font-size:48px;line-height:1.2"><b>${esc(governorId(g))}</b></div>${quiet(esc(g.meaning), 'margin-top:8px;')}${quiet('Which case does it take?', 'font-size:1em;margin-top:14px;', SKILL_ASK_CLASS)}`,
             Back: `${pill(caseName(g.case))}<div style="margin-top:10px">${esc(head)}</div>${also.length ? quiet(esc(also.join(' ')), 'font-size:1em;') : ''}<div style="margin-top:14px;font-size:1.2em">${esc(g.example.text)}</div>${speechTag(g.example.text, locale)}${quiet(esc(g.example.translation), 'font-size:1em;')}`,
           },
           face: {
-            front: [groupChip('Which case'), { text: governorId(g), emphasis: true }, { role: 'chips', text: g.meaning, chips: [g.meaning] }, ask('Which case does it take?')],
+            front: [groupChip('Which case'), { text: governorId(g), emphasis: true }, { role: 'meaning', text: g.meaning, emphasis: true }, ask('Which case does it take?')],
             back: [{ role: 'answerPill', text: caseName(g.case) }, { text: head }, ...(also.length ? [{ text: also.join(' ') }] : []), { text: g.example.text, role: 'example' }, { text: g.example.translation, role: 'exampleTranslation', tapLabel: 'Show translation' }],
             backSpeak: g.example.text,
           },
@@ -1400,10 +1400,11 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   const forms = withDerivedForms(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), wanted);
   const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
   const aspect = aspectOfTags(n.tags);
+  const transitive = isTransitive(n.tags);
   // A Thai noun's classifier, for a pattern that counts it (กาแฟสองแก้ว): the first its Classifier field gives.
   const counting = language === 'th' ? thaiCountingWords(text, htmlToText(n.fields.Classifier ?? '')) : [];
   const classifier = counting[0] ? { text: counting[0], ...(THAI_COUNTING_WORDS[counting[0]] ? { roman: THAI_COUNTING_WORDS[counting[0]].roman } : {}) } : undefined;
-  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}), ...(classifier ? { classifier } : {}) };
+  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}), ...(transitive ? { transitive } : {}), ...(classifier ? { classifier } : {}) };
 }
 
 /** `frameFillers` for any language deck, each worked out once. */

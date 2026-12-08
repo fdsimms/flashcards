@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { deckNewLimitOf, saveDeckNewLimit } from '../anki/presetService';
 import { addCalendarDays, studyDayStart } from '../core/day';
-import { goalFitOf, goalTarget, goalTurnedOff, goalUnitOf, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
+import { goalFitOf, goalTarget, goalTurnedOff, goalUnitOf, neverRaisedToday, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
 import { budgetKey } from '../core/timeBudget';
 import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
@@ -72,8 +72,9 @@ export async function dropGateUnderGoal(repo: Repo & AnkiLink, deck: string, set
  * turned off while it ran (on Deck options, or by a sync) is left for the next run, rather than
  * set to a value worked out for another goal.
  */
-export async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalResult): Promise<GoalResult | undefined> {
+export async function applyTuning(repo: Repo & AnkiLink, deck: string, tuned: GoalResult): Promise<GoalResult | undefined> {
   const [all, params] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams()]);
+  let r = tuned;
   const settings = all.get(deck) ?? {};
   const target = goalTarget(deck, settings, params);
   // A budget tuning is for the whole budget as it was, so it is dropped when the total or any weight changed while it ran.
@@ -82,6 +83,7 @@ export async function applyTuning(repo: Repo & AnkiLink, deck: string, r: GoalRe
     ? settings.budgetWeight !== undefined && budget !== undefined && budgetKey(budget) === r.budget
     : settings.dailyGoal === r.goal && goalUnitOf(settings) === (r.unit ?? 'cards') && goalFitOf(settings) === (r.fit ?? 'ceiling');
   if (!current || !target) return undefined;
+  r = neverRaisedToday(settings.goalTuned, r);
   // What's there before the first tuning is kept, to put back when the goal is turned off (`goalTurnedOff`).
   // Already kept (an earlier tuning here, or on another device): `withTuning` keeps it, so the collection isn't read again.
   const replaced = settings.goalReplaced !== undefined ? settings.goalReplaced : target === 'anki' ? await deckNewLimitOf(repo, deck) : settings.newPerDay ?? null;

@@ -325,6 +325,16 @@ export function withoutGateUnderGoal(settings: DeckSettings): DeckSettings {
 }
 
 /**
+ * A tuning that never raises the day's new cards above what an earlier tuning set the same study day.
+ * Answers already given are not counted in the load, so a retune after finishing the reviews would
+ * read a lighter day and offer another new card. A lower value (a smaller goal) applies at once; a
+ * higher one waits for the next study day.
+ */
+export function neverRaisedToday(prior: GoalResult | undefined, r: GoalResult): GoalResult {
+  return prior && prior.day === r.day && r.value > prior.value ? { ...r, value: prior.value } : r;
+}
+
+/**
  * The deck's own settings with a day's tuning applied: a preset-less deck's own daily new limit set,
  * and the result kept for Deck options. An `anki` target takes its limit in the collection instead
  * (`saveDeckNewLimit`, src/anki/presetService.ts). `replaced` is the value there before this write
