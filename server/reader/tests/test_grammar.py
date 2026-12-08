@@ -140,6 +140,10 @@ def test_a_pluperfects_haber_is_not_also_imperfect() -> None:
         ("เพราะว่าเหนื่อย", "th.because"),
         ("ไปไหม", "th.yes_no"),
         ("ไปหรือเปล่า", "th.yes_no"),
+        ("ขอบคุณครับ", "th.particles"),
+        ("เท่าไหร่คะ", "th.particles"),
+        ("ขอบคุณค่ะ", "th.particles"),
+        ("ไปนะ", "th.particles"),
     ],
 )
 def test_each_thai_point_is_found(text: str, point: str) -> None:
