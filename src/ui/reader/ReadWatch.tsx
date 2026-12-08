@@ -43,12 +43,12 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * does, which takes it off the shelf. Theater turns the phone to landscape with the video filling it and
  * Franki's own subtitles and controls over it (WatchTheater, useTheater). Nothing here grades a card.
  */
-export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
+export function ReadWatch({ api, textId, onPlayWord, miningFor, onDone }: {
   api: Api;
   textId: number;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
-  /** Add to deck, for the reader's language; undefined without a deck. */
-  mining?: { language: GlossLanguage; onAdd: (entry: string, meaning: string, pronunciation?: Partial<Pick<Word, 'translit' | 'ipa' | 'ipa_source'>>, heard?: Heard | null) => void };
+  /** Add to deck, asked with the text's own language; undefined without a deck for it (useMiningFor). */
+  miningFor?: (language: GlossLanguage) => { language: GlossLanguage; onAdd: (entry: string, meaning: string, pronunciation?: Partial<Pick<Word, 'translit' | 'ipa' | 'ipa_source'>>, heard?: Heard | null) => void } | undefined;
   onDone: () => void;
 }) {
   const c = useTheme();
@@ -243,7 +243,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
     if (resumeAfterGloss.current) { resumeAfterGloss.current = false; media.current?.play(); }
   };
   const tappedLine = tapped ? text.lines.find((l) => l.words.includes(tapped.word)) : undefined;
-  const canAdd = tapped && mining && mining.language === language && !tapped.word.deck && tapped.word.status !== 'name';
+  const mining = miningFor?.(language);
+  const canAdd = tapped && mining && !tapped.word.deck && tapped.word.status !== 'name';
   const slowRate = VIDEO_RATES.find((r) => r !== 1) ?? 0.75;
   const controls = (
     <WatchControls
@@ -402,6 +403,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
           if (playing) media.current?.pause();
           if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit));
         }}
+        noDeckFor={mining ? undefined : glossInfo(language).name}
         onAddToDeck={canAdd ? () => {
           const word = tapped!.word;
           closeGloss();
