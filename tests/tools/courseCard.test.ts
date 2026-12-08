@@ -17,6 +17,17 @@ describe("Today's course card", () => {
     expect(wordsToAdd(p.units[0])).toBe(29);
   });
 
+  it("draws each row's circle from how much of it has been reviewed, and locks a card still waiting", () => {
+    const u = p.units[0];
+    const rows = (state: 'none' | 'waiting' | 'new' | 'learning' | 'settled') => courseRows({ ...u, points: [{ point: 'pl.czy', state }] })[1];
+    expect(['none', 'waiting', 'new', 'learning', 'settled'].map((s) => rows(s as never).fill)).toEqual(['empty', 'empty', 'empty', 'partial', 'full']);
+    expect(rows('waiting').locked).toBe(true);
+    expect(rows('new').locked).toBe(false);
+    expect(courseRows({ ...u, started: 0 })[0].fill).toBe('empty');
+    expect(courseRows({ ...u, started: 3 })[0].fill).toBe('partial');
+    expect(courseRows({ ...u, started: 29, settled: 29 })[0].fill).toBe('full');
+  });
+
   it('summarizes a unit in one fact a line for Today, and says nothing once every unit is done', () => {
     expect(courseSummary(p.units[0])).toEqual(['0 of 29 words studied', '29 words to add']);
     expect(courseSummary({ ...p.units[0], inDeck: 29, started: 5 })).toEqual(['5 of 29 words studied']);
@@ -52,7 +63,7 @@ describe("Today's course card", () => {
   });
 
   it('shows the check row as the check says it', () => {
-    expect(checkCourseRow({ unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual({ id: 'check', kind: 'check', title: 'Unit check', detail: 'About 5 minutes', done: false, missing: false });
+    expect(checkCourseRow({ unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual({ id: 'check', kind: 'check', title: 'Unit check', detail: 'About 5 minutes', done: false, fill: 'empty', locked: false, missing: false });
   });
 
   it("opens each of a unit's tools in the course's language, on the mode or sounds it names", () => {

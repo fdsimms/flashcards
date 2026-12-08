@@ -68,28 +68,38 @@ export function CourseCard({ course }: { course: CourseProgress }) {
   const rows: CourseRow[] = unit ? courseRows(unit).flatMap((r) => (r.kind === 'scene' ? [lessonRow(unit, lessons), r] : [r])) : [];
   if (check) rows.push(checkCourseRow(check));
 
-  const tap = (row: CourseRow): (() => void) | undefined => {
+  /**
+   * What a row does. The trailing icon says where it goes: a chevron opens a page, a play button starts a Review session.
+   * A grammar row opens its page and has its own play button for Review; a words or sentence row starts Review itself.
+   * A row whose card is waiting for its turn does nothing yet.
+   */
+  const act = (row: CourseRow): RowAction => {
+    if (row.locked) return { icon: 'none' };
     if (row.kind === 'check') {
-      if (!check?.open || check.done) return undefined;
-      return () => router.push({ pathname: '/unit-check', params: { language: course.language, unit: course.units[check.unit].unit.id } });
+      if (!check?.open || check.done) return { icon: 'none' };
+      return { icon: 'chevron', onPress: () => router.push({ pathname: '/unit-check', params: { language: course.language, unit: course.units[check.unit].unit.id } }) };
     }
-    if (!unit) return undefined;
+    if (!unit) return { icon: 'none' };
     if (row.kind === 'lesson') {
-      if (!reader.api || making || lesson?.state === 'making') return undefined;
-      if (lesson && lesson.state === 'ready') return () => router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } });
-      return lessons ? make : undefined;
+      if (!reader.api || making || lesson?.state === 'making') return { icon: 'none' };
+      if (lesson && lesson.state === 'ready') return { icon: 'chevron', onPress: () => router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } }) };
+      return lessons ? { icon: 'chevron', onPress: make } : { icon: 'none' };
     }
     if (row.kind === 'words') {
-      if (row.missing && reader.api) return () => router.push({ pathname: '/read-new-words', params: { deck: course.deck, language: course.language, perDay: '1', first: String(Math.min(wordsToAdd(unit), 10)) } });
-      return study;
+      if (row.missing && reader.api) return { icon: 'chevron', onPress: () => router.push({ pathname: '/read-new-words', params: { deck: course.deck, language: course.language, perDay: '1', first: String(Math.min(wordsToAdd(unit), 10)) } }) };
+      return { icon: 'play', onPress: study };
     }
-    if (row.missing) return () => router.push({ pathname: '/skill-cards', params: { deck: course.deck } });
+    if (row.missing) return { icon: 'chevron', onPress: () => router.push({ pathname: '/skill-cards', params: { deck: course.deck } }) };
     if (row.kind === 'scene') {
-      if (!reader.api) return undefined;
+      if (!reader.api) return { icon: 'none' };
       const words = unit.words.filter((w) => w.started).map((w) => ({ text: w.word, english: w.meaning }));
-      return () => router.push({ pathname: '/tool', params: { ...rehearsalParams(course.language, unit.unit.scene, words), partner: 'scene' } });
+      return { icon: 'chevron', onPress: () => router.push({ pathname: '/tool', params: { ...rehearsalParams(course.language, unit.unit.scene, words), partner: 'scene' } }) };
     }
-    return row.done ? undefined : study;
+    if (row.kind === 'point') {
+      const open = reader.api ? () => router.push({ pathname: '/read-grammar-point', params: { id: row.id } }) : undefined;
+      return { icon: open ? 'chevron' : 'none', onPress: open, play: row.done ? undefined : study };
+    }
+    return row.done ? { icon: 'none' } : { icon: 'play', onPress: study };
   };
 
   return (
@@ -119,22 +129,42 @@ export function CourseCard({ course }: { course: CourseProgress }) {
   );
 
   function rowView(row: CourseRow) {
-    const onPress = tap(row);
+    const { icon, onPress, play } = act(row);
     const toAdd = unit && row.kind === 'words' && row.missing ? wordsToAdd(unit) : 0;
+    const circle = row.fill === 'full' ? 'checkmark.circle.fill' : row.fill === 'partial' ? 'circle.lefthalf.filled' : 'circle';
+    const circleColor = row.fill === 'full' ? c.goodInk : row.fill === 'partial' ? c.accent : c.controlEdge;
     const body = (
-      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start', paddingVertical: space.s, borderTopWidth: 1, borderTopColor: c.border }}>
-        <Icon name={row.done ? 'checkmark.circle.fill' : 'circle'} size={20} color={row.done ? c.goodInk : c.controlEdge} />
+      <View style={{ flex: 1, flexDirection: 'row', gap: space.m, alignItems: 'flex-start', paddingVertical: space.s }}>
+        <Icon name={circle} size={20} color={circleColor} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ ...type.body, color: c.text }}>{row.title}</Text>
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.detail}</Text>
           {toAdd ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{toAdd === 1 ? '1 word to add' : `${toAdd} words to add`}</Text> : null}
         </View>
-        {onPress ? <Icon name="chevron.right" size={13} color={c.textDim} /> : null}
+        {icon === 'chevron' ? <Icon name="chevron.right" size={13} color={c.textDim} /> : null}
+        {icon === 'play' ? <Icon name="play.circle.fill" size={24} color={c.accent} /> : null}
       </View>
     );
     const label = [row.title, row.detail, toAdd ? `${toAdd} to add` : ''].filter(Boolean).join('. ');
-    return onPress ? (
-      <Tappable key={row.id} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>{body}</Tappable>
-    ) : <View key={row.id} accessible accessibilityLabel={label}>{body}</View>;
+    const main = onPress ? (
+      <Tappable key={row.id} onPress={onPress} accessibilityRole="button" accessibilityLabel={icon === 'play' ? `${label}. Start reviewing` : label} style={{ flex: 1 }}>{body}</Tappable>
+    ) : <View accessible accessibilityLabel={label} accessibilityState={{ disabled: row.locked }} style={{ flex: 1 }}>{body}</View>;
+    return (
+      <View key={row.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, borderTopWidth: 1, borderTopColor: c.border, opacity: row.locked ? 0.45 : 1 }}>
+        {main}
+        {play ? (
+          <Tappable onPress={play} hitSlop={space.s} accessibilityRole="button" accessibilityLabel={`Practice ${row.title} in Review`}>
+            <Icon name="play.circle.fill" size={24} color={c.accent} />
+          </Tappable>
+        ) : null}
+      </View>
+    );
   }
+}
+
+/** What a course row does when tapped, and the icon that says so: a chevron opens a page, a play button starts Review, none is nothing to tap. `play` is a second, separate button that starts Review on a row that opens a page. */
+interface RowAction {
+  icon: 'chevron' | 'play' | 'none';
+  onPress?: () => void;
+  play?: () => void;
 }
