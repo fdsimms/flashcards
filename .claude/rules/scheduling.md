@@ -131,6 +131,7 @@ docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a wo
 its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Its points start in the catalog's order, each once the ones
 before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
+**A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), the way a grammar card does: the pattern with its slot blank, the pattern's own `lesson` text if it has one, and examples from the deck's words, ended by Got it, which only starts the card. The learner can reopen it from Review's menu until the answer shows. Being new is the only record of having seen it, so nothing is stored, and it never rates or schedules.
 
 **Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
 tense card (one per tense, a ladder by `after`) asks `TENSE_QUESTIONS` forms of the learner's settled verbs, missed forms

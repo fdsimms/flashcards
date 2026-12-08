@@ -18,6 +18,17 @@ SEE = {
 }
 
 
+def test_a_patterns_lesson_is_plain_sentences_within_the_limit_and_kept_trimmed():
+    # The app holds a lesson to the same rules (src/tools/userFrames.ts), and shows it when the frame's card first comes up.
+    base = {"text": "Je compte _"}
+    assert frames.pattern_problems("fr", {**base, "lesson": "Short **text**."}) == []
+    for bad in ("  ", "x" * (frames.MAX_LESSON + 1), "one \u2014 two", 5):
+        assert frames.pattern_problems("fr", {**base, "lesson": bad}), bad
+    assert frames._clean_pattern({**base, "lesson": "  hi  "}) == {"text": "Je compte _", "lesson": "hi"}
+    assert "lesson" not in frames._clean_pattern({**base, "lesson": "   "})
+    assert any("lesson" in p for p in frames.CATALOG["patterns"]["fr"].values())
+
+
 def test_the_catalog_is_the_apps_frames():
     # The app writes it (src/tools/framesCatalog.ts); a test there fails when the file is stale.
     ids = [f["id"] for f in frames.CATALOG["frames"]]

@@ -578,7 +578,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       if (!cards) return undefined;
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
       const saying = frameSaying(found.language, (found.step as FramesStep).frame);
-      return saying && fillersFor(fillers, saying).length >= KEEP_FILLERS ? { ...found, fillers } : undefined;
+      return saying && fillersFor(fillers, saying).length >= KEEP_FILLERS ? { ...found, fillers, lesson: !!current && current.sched.state === 0 } : undefined;
     }
     // A grammar point's card asks its frames with the deck's words: the lesson first while the card is new, and its negative and past sentences once it has settled.
     if (found?.step.group === 'grammar') {
@@ -2036,6 +2036,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           onLinkConfused: canLinkConfused(note) ? () => sheets.request(confusedSheetFor(note.id)) : undefined,
           cramOn: !!cram.entry(current.id),
           onCram: isSkillNote(note) ? undefined : () => { haptic.select(); cram.toggle(current.id, history.some((h) => h.before.id === current.id)); },
+          onLesson: drill?.step.group === 'frames' && !revealed && !skill.lesson ? () => { haptic.select(); skill.openLesson(); } : undefined,
           onAskClaude: askClaude,
           onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
           onAgentFlag: agentFlags ? chooseAgentFlag : undefined,

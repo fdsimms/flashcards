@@ -2,7 +2,7 @@ import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { ENGLISH_FORMS } from './englishVerbs';
 import { GRAMMAR_POINTS } from '../core/grammar';
 import { builtinFrames, CASE_FORM_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP } from './frames';
-import { MAX_ENGLISH, MAX_ID, MAX_PATTERN, ROMAN_LANGUAGES, SLOT_MARK } from './userFrames';
+import { MAX_ENGLISH, MAX_ID, MAX_LESSON, MAX_PATTERN, ROMAN_LANGUAGES, SLOT_MARK } from './userFrames';
 import { coursePosition } from './courses';
 import type { Language } from '../reader/api';
 
@@ -33,7 +33,7 @@ export function framesCatalog() {
     romanLanguages: [...ROMAN_LANGUAGES],
     /** Every language by code, with the name the notes' Language field uses (lowercase). */
     languages: Object.fromEntries(LANGUAGE_ORDER.map((l) => [l, LANGUAGES[l].name.toLowerCase()])),
-    limits: { id: MAX_ID, english: MAX_ENGLISH, pattern: MAX_PATTERN },
+    limits: { id: MAX_ID, english: MAX_ENGLISH, pattern: MAX_PATTERN, lesson: MAX_LESSON },
     /** What goes where the word does: in a pattern, and in what the owner types. */
     gap: GAP,
     slotMark: SLOT_MARK,
