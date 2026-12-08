@@ -3,12 +3,13 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, knownAlreadyRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type GrammarStep,
+  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, knownAlreadyRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep,
 } from '../tools/skills';
 import { loadParticle } from './speakerPref';
 import type { Particle } from '../reader/lessons';
 import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
 import { lessonExamples } from '../tools/grammarCards';
+import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
 import { explanationParagraphs, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk } from '../tools/drillRound';
@@ -45,7 +46,7 @@ import type { PracticeRecord, Verdict } from '../core/forms';
  */
 
 /** A drill's step and language, and for dates the months (1 to 12) and days of the month whose words the deck knows: only those are asked about. */
-export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card not yet answered: it opens with the point's lesson. */ lesson?: boolean;
+export interface Drill { step: DrillStep; language: Language; months?: number[]; days?: number[]; /** Sentence frames and grammar points: the learner's words a slot can take (`frameFillers`). */ fillers?: FrameFiller[]; /** A grammar point's card that has settled: its negative and past sentences are asked too. */ later?: boolean; /** A grammar point's card or a frame's not yet answered: it opens with its lesson. */ lesson?: boolean;
   /** A tense card: the learner's verbs (`tenseVerbs`), their forms practice, and where each typed answer is kept. A verb card: its one verb. */
   verbs?: readonly TenseVerb[];
   /** A tense (case) card: whether a verb (noun) missed on an irregular form gets a card of its own (the deck adds them, and it has none). */
@@ -135,13 +136,13 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     return { questions, at: Date.now() };
   }, [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<DrillState | null>(null);
-  // A grammar point's lesson: `intro` before a new card's first question, `again` when it's opened from the results.
+  // A grammar point's or a frame's lesson: `intro` before a new card's first question, `again` when it's opened from the results (a frame's, from the card's menu).
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
-  const lesson = !drill || !showing || drill.step.group !== 'grammar' ? 'off' : lessonState?.key === showing ? lessonState.mode : drill.lesson ? 'intro' : 'off';
+  const lesson = !drill || !showing || (drill.step.group !== 'grammar' && drill.step.group !== 'frames') ? 'off' : lessonState?.key === showing ? lessonState.mode : drill.lesson ? 'intro' : 'off';
   // "I know this already" on a new grammar card's lesson: its sentences are asked at once, and all right outlines Easy (`knownAlreadyRating`).
   const [claimedFor, setClaimedFor] = useState<string | null>(null);
   const claimed = !!showing && claimedFor === showing;
-  const examples = useMemo((): FrameQuestion[] => (drill && showing && drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const examples = useMemo((): FrameQuestion[] => (!drill || !showing ? [] : drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : drill.step.group === 'frames' ? frameLessonExamples(drill.language, (drill.step as FramesStep).frame, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
   const single = !!live && live.total === 1;
@@ -300,7 +301,7 @@ export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDr
             : <Tag text={`Skill · ${GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
         </View>
       )}
-      {skill.lesson ? <GrammarLesson skill={skill} say={say} onAsk={onAsk} /> : revealed && skill.done && !skill.single ? (
+      {skill.lesson ? (drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : <GrammarLesson skill={skill} say={say} onAsk={onAsk} />) : revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <RoundScore heading={drill.step.title} right={right} asked={skill.total} what="right" />
           <Dots results={skill.results} total={skill.total} />
@@ -360,7 +361,6 @@ function FrameLine({ view, speech, size }: { view: NonNullable<ReturnType<typeof
  */
 function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (text: string, speech: string) => void; onAsk?: () => void }) {
   const c = useTheme();
-  const [translated, setTranslated] = useState<readonly number[]>([]);
   const { drill } = skill;
   if (!drill || drill.step.group !== 'grammar') return null;
   const point = grammarPoint((drill.step as GrammarStep).point);
@@ -382,6 +382,22 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
           ))}
         </>
       ) : null}
+      <LessonExamples skill={skill} say={say} />
+      {onAsk ? <TextButton label="Ask Claude about this" icon="sparkles" onPress={onAsk} style={{ alignSelf: 'flex-start' }} /> : null}
+      {skill.lesson === 'again' ? <Button label="Back to your answers" onPress={skill.closeLesson} /> : null}
+    </View>
+  );
+}
+
+/** A lesson's examples: sentences made from the deck's words, each with its sound and its English behind a tap. */
+function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
+  const c = useTheme();
+  const [translated, setTranslated] = useState<readonly number[]>([]);
+  const { drill } = skill;
+  if (!drill) return null;
+  const speech = LANGUAGES[drill.language].speech;
+  return (
+    <>
       {skill.examples.length ? <SectionTitle>Examples</SectionTitle> : null}
       {skill.examples.map((q, i) => {
         const view = frameView(drill.language, q, endingOf(drill.language));
@@ -402,8 +418,37 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
           </View>
         );
       })}
-      {onAsk ? <TextButton label="Ask Claude about this" icon="sparkles" onPress={onAsk} style={{ alignSelf: 'flex-start' }} /> : null}
-      {skill.lesson === 'again' ? <Button label="Back to your answers" onPress={skill.closeLesson} /> : null}
+    </>
+  );
+}
+
+/**
+ * A frame's lesson on its card: the pattern with its slot left blank and what it means, what to know about it when its pattern
+ * has a `lesson` written, then examples made from the deck's words. Shown while the card is new, and again from the card's menu.
+ */
+function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
+  const c = useTheme();
+  const { drill } = skill;
+  if (!drill || drill.step.group !== 'frames') return null;
+  const head = frameLessonHead(drill.language, (drill.step as FramesStep).frame);
+  if (!head) return null;
+  const speech = LANGUAGES[drill.language].speech;
+  const blank = <Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{' ___ '}</Text>;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.m }}>
+      <View style={{ alignSelf: 'center', alignItems: 'center', gap: space.s }}>
+        {skill.lesson === 'intro' ? <Tag text="New frame" color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.frames} /> : null}
+        <Text accessibilityRole="header" accessibilityLanguage={speech} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{head.before}{blank}{head.after}</Text>
+        {head.roman ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.roman.before}{blank}{head.roman.after}</Text> : null}
+        <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.english}</Text>
+      </View>
+      {head.lesson ? explanationParagraphs(head.lesson).map((runs, i) => (
+        <Text key={i} selectable style={{ ...type.callout, color: c.textBody }}>
+          {runs.map((run, j) => (run.language ? <Text key={j} accessibilityLanguage={speech} style={{ color: c.text, fontWeight: '600' }}>{run.text}</Text> : run.text))}
+        </Text>
+      )) : null}
+      <LessonExamples skill={skill} say={say} />
+      <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>The shaded word is the one that changes.</Text>
     </View>
   );
 }
@@ -573,6 +618,8 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   useEffect(() => { if (skill.shown) spoken.cancel(); }, [skill.shown]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!drill || !question) return null;
   if (skill.lesson) {
+    // A frame's lesson ends with Got it before the card, or Back to the card when it was opened from the menu.
+    if (drill.step.group === 'frames') return <Button label={skill.lesson === 'again' ? 'Back to the card' : 'Got it'} onPress={() => { haptic.select(); if (skill.lesson === 'again') skill.closeLesson(); else skill.startPractice(); }} />;
     const practice = <Button label={`Practice ${skill.total} ${skill.total === 1 ? 'sentence' : 'sentences'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
     // Only before a new card's first question: opened again from the results, the sentences are already answered.
     if (skill.lesson !== 'intro' || skill.single) return practice;

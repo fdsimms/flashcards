@@ -391,6 +391,12 @@ export interface FramePattern {
   /** Under it, for a language whose words change with the sentence (a Japanese or a Spanish verb, a Polish noun): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`, `preterite · yo`, `genitive · singular`). A word without that form does not fit. One of the language's `patternForms`. */
   form?: string;
   /**
+   * What to know about the pattern, shown on its card's first showing (the frame's lesson, `src/tools/frameLesson.ts`) and from the
+   * card's menu: plain sentences in English, with `**...**` around the language's own words, blank lines between paragraphs. Optional:
+   * a frame with none still opens with its pattern and examples.
+   */
+  lesson?: string;
+  /**
    * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), one of the catalog's in the pattern's own language. The point's
    * card in Review asks it (grammarCards.ts), and it gets no frames card of its own. Only a sentence that is the point and
    * nothing more names one: a pattern that adds a word with a meaning of its own ("still", "can", "might") is a frame of

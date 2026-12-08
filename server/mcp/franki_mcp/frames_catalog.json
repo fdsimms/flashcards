@@ -1131,7 +1131,8 @@
  "limits": {
   "id": 40,
   "english": 100,
-  "pattern": 120
+  "pattern": 120,
+  "lesson": 600
  },
  "gap": "_",
  "slotMark": "___",
@@ -3987,7 +3988,8 @@
     "point": "fr.near_future"
    },
    "planning": {
-    "text": "Je compte _"
+    "text": "Je compte _",
+    "lesson": "After **compter**, the next verb stays in its basic form (**Je compte partir**), as after \"I'm planning to\" in English.\n\nOnly **compter** changes with who is speaking: **je compte**, **tu comptes**, **nous comptons**."
    },
    "can": {
     "text": "Je peux _"

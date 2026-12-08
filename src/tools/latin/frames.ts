@@ -41,7 +41,7 @@ export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
 
 export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'going-to': { text: 'Je vais _', point: 'fr.near_future' },
-  'planning': { text: 'Je compte _' },
+  'planning': { text: 'Je compte _', lesson: 'After **compter**, the next verb stays in its basic form (**Je compte partir**), as after "I\'m planning to" in English.\n\nOnly **compter** changes with who is speaking: **je compte**, **tu comptes**, **nous comptons**.' },
   'can': { text: 'Je peux _' },
   'need-to': { text: 'Je dois _' },
   'might': { text: 'Je risque de _' },
