@@ -30,12 +30,24 @@ function thousands(n: number): string {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+// "bonk sound", "sound of a thud", "onomatopoeia for knocking". "safe and sound" is not one.
+const SOUND_GLOSS = /\bonomatopoe|\bsound effect\b|\bsound of\b|\b(?!and\b)\w+ (?:sound|noise)s?\s*(?:[;,(]|$)/i;
+
 /**
- * null when there's nothing to say: a name, a space or punctuation, or a server older than the
- * rank (`rank` missing). A rank of null is a word past the end of the list.
+ * Whether a gloss says the word is a sound (a bonk, a thud). The list ranks the spelling, and a
+ * sound's spelling is also a piece of longer words and transliterated names (โด in ชิกิโด, โดย),
+ * so its place says nothing about how often the sound is used.
  */
-export function wordFrequency(word: Pick<Word, 'status' | 'rank'>): WordFrequency | null {
-  if (word.rank === undefined || word.status === null || word.status === 'name') return null;
+export function isSoundGloss(gloss: string | null | undefined): boolean {
+  return !!gloss && SOUND_GLOSS.test(gloss);
+}
+
+/**
+ * null when there's nothing to say: a name, a space or punctuation, a sound (`isSoundGloss`), or a
+ * server older than the rank (`rank` missing). A rank of null is a word past the end of the list.
+ */
+export function wordFrequency(word: Pick<Word, 'status' | 'rank'> & { gloss?: string | null }): WordFrequency | null {
+  if (word.rank === undefined || word.status === null || word.status === 'name' || isSoundGloss(word.gloss)) return null;
   return rankFrequency(word.rank);
 }
 

@@ -5,7 +5,7 @@ import type { Api, Language, WordSuggestions } from '../../reader/api';
 import {
   firstTicked, suggestionDetail, suggestionSections, tickedEntries, wordsToTick,
 } from '../../reader/newWords';
-import { rankFrequency } from '../../reader/frequency';
+import { isSoundGloss, rankFrequency } from '../../reader/frequency';
 import { connection } from '../connection';
 import { haptic } from '../haptics';
 import { FrequencyMeter } from './FrequencyMeter';
@@ -134,7 +134,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
                 {s.words.map((w, i) => {
                   const on = picked.has(w.word);
                   const detail = suggestionDetail(w);
-                  const frequency = w.rank === undefined ? null : rankFrequency(w.rank);
+                  const frequency = w.rank === undefined || isSoundGloss(w.meaning) ? null : rankFrequency(w.rank);
                   return (
                     <View key={w.word} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: space.xs }}>
                       {i ? <Divider inset={space.l + 24 + space.m} /> : null}

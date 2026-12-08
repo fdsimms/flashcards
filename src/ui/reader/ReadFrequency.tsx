@@ -6,7 +6,7 @@ import type { Word } from '../../reader/api';
 import { radius, space, type, useTheme } from '../theme';
 
 /** How common the tapped word is, in the word popup: a meter, the band and its place in the list. */
-export function ReadFrequency({ word }: { word: Pick<Word, 'status' | 'rank'> }) {
+export function ReadFrequency({ word }: { word: Pick<Word, 'status' | 'rank' | 'gloss'> }) {
   const c = useTheme();
   const found = wordFrequency(word);
   if (!found) return null;
