@@ -6,6 +6,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
+from franki_reader.languages import Code
 from franki_reader.video import Cue
 
 
@@ -115,6 +116,8 @@ class Followed:
     artwork: str
     # The newest episode with a transcript as of when the show was last opened, '' if it had none.
     seen_guid: str
+    # The language the show is listed under on Listen.
+    language: Code
 
 
 class TooManyFollowed(Exception):
@@ -124,7 +127,7 @@ class TooManyFollowed(Exception):
 def follows(conn: sqlite3.Connection) -> list[Followed]:
     """The shows followed, in the order they were followed."""
     rows = conn.execute(
-        "SELECT feed, title, author, artwork, seen_guid FROM podcast_follows"
+        "SELECT feed, title, author, artwork, seen_guid, language FROM podcast_follows"
         " ORDER BY followed_at, feed"
     )
     return [Followed(*row) for row in rows]
@@ -136,24 +139,45 @@ def follow(conn: sqlite3.Connection, show: Followed, now: datetime) -> None:
     with conn:
         if conn.execute("SELECT 1 FROM podcast_follows WHERE feed = ?", (show.feed,)).fetchone():
             conn.execute(
-                "UPDATE podcast_follows SET title = ?, author = ?, artwork = ?, seen_guid = ?"
-                " WHERE feed = ?",
-                (show.title, show.author, show.artwork, show.seen_guid, show.feed),
+                "UPDATE podcast_follows SET title = ?, author = ?, artwork = ?, seen_guid = ?,"
+                " language = ? WHERE feed = ?",
+                (show.title, show.author, show.artwork, show.seen_guid, show.language, show.feed),
             )
             return
         (count,) = conn.execute("SELECT COUNT(*) FROM podcast_follows").fetchone()
         if count >= MAX_FOLLOWS:
             raise TooManyFollowed
         conn.execute(
-            "INSERT INTO podcast_follows (feed, title, author, artwork, seen_guid, followed_at)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (show.feed, show.title, show.author, show.artwork, show.seen_guid, now.isoformat()),
+            "INSERT INTO podcast_follows"
+            " (feed, title, author, artwork, seen_guid, language, followed_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                show.feed,
+                show.title,
+                show.author,
+                show.artwork,
+                show.seen_guid,
+                show.language,
+                now.isoformat(),
+            ),
         )
 
 
 def unfollow(conn: sqlite3.Connection, feed: str) -> None:
     with conn:
         conn.execute("DELETE FROM podcast_follows WHERE feed = ?", (feed,))
+
+
+def move(conn: sqlite3.Connection, feed: str, language: Code) -> bool:
+    """Lists a followed show under `language` instead (for one followed in the wrong language).
+    Whether it was followed. The episodes already added stay in the language they were added in."""
+    with conn:
+        return (
+            conn.execute(
+                "UPDATE podcast_follows SET language = ? WHERE feed = ?", (language, feed)
+            ).rowcount
+            > 0
+        )
 
 
 def mark_seen(conn: sqlite3.Connection, feed: str, guid: str) -> None:

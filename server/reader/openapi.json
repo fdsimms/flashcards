@@ -8408,6 +8408,63 @@
         }
       }
     },
+    "/api/podcasts/move": {
+      "post": {
+        "summary": "Move",
+        "description": "Lists a followed show under another language, for one followed in the wrong one. What\nis prepared automatically from it is prepared in that language from now on.",
+        "operationId": "move_api_podcasts_move_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/podcasts/seen": {
       "post": {
         "summary": "Seen",
@@ -10636,12 +10693,30 @@
             "type": "string",
             "maxLength": 1000,
             "title": "Seen Guid"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
           }
         },
         "type": "object",
         "required": [
           "feed",
-          "seen_guid"
+          "seen_guid",
+          "language"
         ],
         "title": "FollowIn"
       },
@@ -10666,6 +10741,23 @@
           "seen_guid": {
             "type": "string",
             "title": "Seen Guid"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
           }
         },
         "type": "object",
@@ -10674,7 +10766,8 @@
           "author",
           "feed",
           "artwork",
-          "seen_guid"
+          "seen_guid",
+          "language"
         ],
         "title": "FollowOut"
       },
@@ -12257,6 +12350,39 @@
           "meaning"
         ],
         "title": "MnemonicIn"
+      },
+      "MoveIn": {
+        "properties": {
+          "feed": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Feed"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed",
+          "language"
+        ],
+        "title": "MoveIn"
       },
       "NativeFindIn": {
         "properties": {

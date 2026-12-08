@@ -2,7 +2,8 @@
 // as a text while the episode plays (server/reader podcast.py). The shows used before, kept on the
 // phone for the add screen, and what the screens say about shows and episodes. Pure, so it's tested;
 // podcastStorage.ts keeps the list. Nothing here grades a card.
-import type { PodcastFollow, PodcastShow } from './api';
+import type { GlossLanguage, PodcastFollow, PodcastShow } from './api';
+import { isKnownLanguage } from './languages';
 
 /** How many shows used before the add screen remembers, newest first. */
 export const REMEMBERED_SHOWS = 8;
@@ -39,14 +40,19 @@ export function parseShows(raw: unknown): RememberedShow[] {
 export const unfollowed = (list: readonly RememberedShow[], followed: readonly { feed: string }[]): RememberedShow[] =>
   list.filter((s) => !followed.some((f) => f.feed === s.feed));
 
+/** The followed shows listed under `language`: Listen shows a language's own shows only. */
+export const followedIn = (list: readonly PodcastFollow[], language: GlossLanguage): PodcastFollow[] => list.filter((f) => f.language === language);
+
 /** The followed shows the phone kept from the server's list, read leniently: anything unreadable is dropped. */
 export function parseFollows(raw: unknown): PodcastFollow[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((x): PodcastFollow[] => {
     if (!x || typeof x !== 'object') return [];
-    const { title, author, feed, artwork, seen_guid } = x as Record<string, unknown>;
+    const { title, author, feed, artwork, seen_guid, language } = x as Record<string, unknown>;
     if (typeof title !== 'string' || typeof feed !== 'string' || !feed) return [];
-    return [{ title, author: typeof author === 'string' ? author : '', feed, artwork: typeof artwork === 'string' ? artwork : '', seen_guid: typeof seen_guid === 'string' ? seen_guid : '' }];
+    return [{ title, author: typeof author === 'string' ? author : '', feed, artwork: typeof artwork === 'string' ? artwork : '', seen_guid: typeof seen_guid === 'string' ? seen_guid : '',
+      // A copy from before shows had a language: the server files those under Thai too.
+      language: (typeof language === 'string' && isKnownLanguage(language) ? language : 'th') }];
   }).slice(0, MAX_FOLLOWS);
 }
 

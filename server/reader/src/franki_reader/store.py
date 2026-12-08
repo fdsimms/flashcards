@@ -499,9 +499,11 @@ CREATE TABLE IF NOT EXISTS podcast_transcripts (
 
 -- The podcast shows being followed (podcast_store.py): the feed's address and what the add screen
 -- lists it by, and the newest episode with a transcript as of when it was last opened, which the
--- phone counts the new ones from ('' when it had none).
+-- phone counts the new ones from ('' when it had none). `language` is the one the show is listed
+-- under on Listen (a show is followed in one language; it can be moved to another).
 CREATE TABLE IF NOT EXISTS podcast_follows (
     feed TEXT PRIMARY KEY,
+    language TEXT NOT NULL DEFAULT 'th',
     title TEXT NOT NULL,
     author TEXT NOT NULL,
     artwork TEXT NOT NULL,
@@ -901,6 +903,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
         conn.execute("ALTER TABLE video_texts ADD COLUMN title TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE video_texts ADD COLUMN description TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE video_texts ADD COLUMN turns TEXT NOT NULL DEFAULT '[]'")
+    if "language" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_follows)")}:
+        # Shows followed before they had a language were all Thai, as everything from before Spanish was.
+        conn.execute("ALTER TABLE podcast_follows ADD COLUMN language TEXT NOT NULL DEFAULT 'th'")
     if "description" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_texts)")}:
         conn.execute("ALTER TABLE podcast_texts ADD COLUMN description TEXT NOT NULL DEFAULT ''")
     if "plan" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:

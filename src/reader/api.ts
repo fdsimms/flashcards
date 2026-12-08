@@ -1116,7 +1116,9 @@ export function createApi(
     addPodcast: (language: GlossLanguage, feed: string, guid: string) => call<Schemas['PodcastAddedOut']>('POST', '/api/podcasts', { language, feed, guid }),
     // The shows being followed, each with the newest episode with a transcript it was last opened at (`seen_guid`, '' if none).
     podcastFollows: () => call<Schemas['FollowsOut']>('GET', '/api/podcasts/follows'),
-    followPodcast: (feed: string, seenGuid: string) => call<PodcastFollow>('POST', '/api/podcasts/follow', { feed, seen_guid: seenGuid }),
+    followPodcast: (feed: string, seenGuid: string, language: GlossLanguage) => call<PodcastFollow>('POST', '/api/podcasts/follow', { feed, seen_guid: seenGuid, language }),
+    // A followed show listed under another language, for one followed in the wrong one.
+    movePodcast: (feed: string, language: GlossLanguage) => call<PodcastFollow>('POST', '/api/podcasts/move', { feed, language }),
     unfollowPodcast: (feed: string) => call<void>('POST', '/api/podcasts/unfollow', { feed }),
     // A followed show was opened with `guid` its newest episode with a transcript: its new ones are counted from there.
     podcastSeen: (feed: string, guid: string) => call<void>('POST', '/api/podcasts/seen', { feed, guid }),

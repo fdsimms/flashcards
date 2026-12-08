@@ -13,7 +13,7 @@ from franki_speech.transcribe import Phrase, TranscribeFailed, Transcription
 from scripted import ENTRIES
 from test_own_text import AUTH, NOW, Translator, settle
 
-from franki_reader import podcast, podcast_store, store
+from franki_reader import auto_store, podcast, podcast_store, store
 from franki_reader.app import create_app
 from franki_reader.engine import Engine
 from franki_reader.podcast import PodcastRefused, Podcasts, Transcript
@@ -403,11 +403,17 @@ def test_following_a_show_keeps_it_with_the_episode_it_was_seen_at() -> None:
     with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
         assert c.get("/api/podcasts/follows", headers=AUTH).json() == {"shows": []}
         assert (
-            c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": "new"}).status_code
+            c.post(
+                "/api/podcasts/follow", json={"feed": FEED, "seen_guid": "new", "language": "pl"}
+            ).status_code
             == 401
         )
         # The show is named from its own feed, not by what the phone says.
-        got = c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": "new"}, headers=AUTH)
+        got = c.post(
+            "/api/podcasts/follow",
+            json={"feed": FEED, "seen_guid": "new", "language": "pl"},
+            headers=AUTH,
+        )
         assert got.status_code == 200, got.json()
         assert got.json() == {
             "title": "Polski z Anią",
@@ -415,9 +421,14 @@ def test_following_a_show_keeps_it_with_the_episode_it_was_seen_at() -> None:
             "feed": FEED,
             "artwork": "https://img.example.com/a.jpg",
             "seen_guid": "new",
+            "language": "pl",
         }
         # Following again only brings it up to date, and opening it moves where new ones count from.
-        c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": ""}, headers=AUTH)
+        c.post(
+            "/api/podcasts/follow",
+            json={"feed": FEED, "seen_guid": "", "language": "pl"},
+            headers=AUTH,
+        )
         [only] = c.get("/api/podcasts/follows", headers=AUTH).json()["shows"]
         assert only["seen_guid"] == ""
         seen = c.post("/api/podcasts/seen", json={"feed": FEED, "guid": "new"}, headers=AUTH)
@@ -433,24 +444,55 @@ def test_following_a_show_keeps_it_with_the_episode_it_was_seen_at() -> None:
         assert c.get("/api/podcasts/follows", headers=AUTH).json() == {"shows": []}
 
 
+def test_a_followed_show_can_be_moved_to_another_language() -> None:
+    e = engine()
+    p = source(Web(FEED_BODY))
+    with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
+        move = {"feed": FEED, "language": "de"}
+        assert c.post("/api/podcasts/move", json=move, headers=AUTH).status_code == 404
+        c.post(
+            "/api/podcasts/follow",
+            json={"feed": FEED, "seen_guid": "new", "language": "pl"},
+            headers=AUTH,
+        )
+        assert c.post("/api/podcasts/move", json=move).status_code == 401
+        bad = c.post("/api/podcasts/move", json={**move, "language": "xx"}, headers=AUTH)
+        assert bad.status_code == 422
+        got = c.post("/api/podcasts/move", json=move, headers=AUTH)
+        assert got.status_code == 200 and got.json()["language"] == "de"
+        [only] = c.get("/api/podcasts/follows", headers=AUTH).json()["shows"]
+        # Only its language changes: where it was last seen stays.
+        assert only["language"] == "de" and only["seen_guid"] == "new"
+        # Automatic preparing goes with it.
+        auto_store.turn_on(e.conn, "podcast", FEED, "de", [], NOW)
+        c.post("/api/podcasts/move", json={**move, "language": "pl"}, headers=AUTH)
+        assert auto_store.source(e.conn, "podcast", FEED).language == "pl"  # type: ignore[union-attr]
+
+
 def test_a_show_is_followed_only_from_a_public_address_and_only_so_many() -> None:
     e = engine()
     p = source(Web(FEED_BODY))
     with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
         private = c.post(
             "/api/podcasts/follow",
-            json={"feed": "http://127.0.0.1/feed.xml", "seen_guid": ""},
+            json={"feed": "http://127.0.0.1/feed.xml", "seen_guid": "", "language": "pl"},
             headers=AUTH,
         )
         assert private.status_code == 422
     for i in range(podcast_store.MAX_FOLLOWS):
-        show = podcast_store.Followed(f"https://f.example/{i}", f"Show {i}", "", "", "")
+        show = podcast_store.Followed(f"https://f.example/{i}", f"Show {i}", "", "", "", "pl")
         podcast_store.follow(e.conn, show, NOW)
     with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
-        full = c.post("/api/podcasts/follow", json={"feed": FEED, "seen_guid": ""}, headers=AUTH)
+        full = c.post(
+            "/api/podcasts/follow",
+            json={"feed": FEED, "seen_guid": "", "language": "pl"},
+            headers=AUTH,
+        )
         assert full.status_code == 422 and "up to 40" in full.json()["detail"]
         # A show already followed can still be brought up to date when the list is full.
         podcast_store.follow(
-            e.conn, podcast_store.Followed("https://f.example/0", "New name", "", "", "g"), NOW
+            e.conn,
+            podcast_store.Followed("https://f.example/0", "New name", "", "", "g", "pl"),
+            NOW,
         )
         assert podcast_store.follows(e.conn)[0].title == "New name"
