@@ -218,7 +218,9 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   if (!text) {
     return (
       <Screen title="Watch" largeTitle={false}>
-        <View style={{ flex: 1, padding: space.l }}>{error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}</View>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, flexGrow: 1, padding: space.l }}>
+          {error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}
+        </ScrollView>
       </Screen>
     );
   }

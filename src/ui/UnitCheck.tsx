@@ -85,7 +85,7 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
 
   const title = index >= 0 ? `Unit ${index + 1} check` : 'Unit check';
   if (!course || !unit) {
-    return <Screen title={title}><View style={{ padding: space.l }}>{loaded ? <Help>This unit is no longer in your course.</Help> : <Loading />}</View></Screen>;
+    return <Screen title={title}><ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>{loaded ? <Help>This unit is no longer in your course.</Help> : <Loading />}</ScrollView></Screen>;
   }
 
   // ==== Opening ====
@@ -205,13 +205,13 @@ function TextPart({ api, language, unit, part, onDone }: {
   const started = useRef(Date.now());
   const questions = useMemo(() => (text ? textPartQuestions(text) : []), [text]);
 
-  if (problem) return <View style={{ padding: space.l }}><ErrorNote message={problem} onRetry={retry} /></View>;
+  if (problem) return <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><ErrorNote message={problem} onRetry={retry} /></ScrollView>;
   if (!text) {
     return (
-      <View style={{ padding: space.l, gap: space.m }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
         <Loading />
         <Help>{`${part === 'listen' ? 'The conversation' : 'The text'} is being written for this unit's words. ${stage ? `${STAGE[stage]}.` : ''}`.trim()}</Help>
-      </View>
+      </ScrollView>
     );
   }
   const textStyle = readStyle(text, font, prefs().textSize);
