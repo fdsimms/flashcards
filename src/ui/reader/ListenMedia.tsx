@@ -12,6 +12,8 @@ import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';
 import { ContinueListening } from './ContinueListening';
+import { watchedEpisode } from '../../reader/episodePlaces';
+import { useQueueMenu } from '../useQueueMenu';
 
 /** How often the shelf is read again while a video or an episode is being translated. */
 const MAKING_POLL_MS = 3000;
@@ -60,7 +62,13 @@ export type ListenMediaState = ReturnType<typeof useListenMedia>;
 /** The Watch & listen page: episodes to carry on with, shows followed, videos and podcast episodes, as rows of covers. */
 export function ListenWatch({ media }: { media: ListenMediaState }) {
   const router = useRouter();
-  const { on, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd } = media;
+  const { on, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd, shelfLanguage } = media;
+  const queueMenu = useQueueMenu();
+  // A prepared episode can be queued as any episode is: Play Now, Play Next or Play Later ("Playing an episode").
+  const episodeMenu = (t: ShelfText) => {
+    const item = watchedEpisode({ title: t.title, language: shelfLanguage, podcast: t.podcast ? { ...t.podcast, audio: t.podcast.audio ?? '' } : undefined });
+    return item ? () => queueMenu(item) : undefined;
+  };
   const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
   const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
   const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
@@ -84,7 +92,7 @@ export function ListenWatch({ media }: { media: ListenMediaState }) {
 
       {on.podcasts && (episodes.length > 0 || makingEpisodes.length > 0 || canAdd) ? (
         <CoverRow title="Podcasts" action={canAdd && episodes.length + makingEpisodes.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a podcast episode', onPress: () => add('podcast') } : null}>
-          {episodes.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
+          {episodes.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} onLongPress={episodeMenu(t)} />)}
           {makingEpisodes.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Podcast" stage={w.stage ?? 'translating'} />)}
           {episodes.length + makingEpisodes.length === 0 ? <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} /> : null}
         </CoverRow>
@@ -93,10 +101,13 @@ export function ListenWatch({ media }: { media: ListenMediaState }) {
   );
 }
 
-/** A video's or an episode's text, which opens on Watch. It has no recordings of its own, so there's nothing to queue in Up Next. */
-function WatchedCover({ text, onPress }: { text: ShelfText; onPress: () => void }) {
+/**
+ * A video's or an episode's text, which opens on Watch. It has no recordings of its own; an episode's
+ * touch and hold queues the episode itself in Up Next (`onLongPress`), and a video has nothing to queue.
+ */
+function WatchedCover({ text, onPress, onLongPress }: { text: ShelfText; onPress: () => void; onLongPress?: () => void }) {
   const { kind, meta } = watchedCover(text);
-  return <Cover tint={useCoverTint(text.id)} kind={kind} title={text.title} subtitle={text.title_english} meta={meta} onPress={onPress} />;
+  return <Cover tint={useCoverTint(text.id)} kind={kind} title={text.title} subtitle={text.title_english} meta={meta} onPress={onPress} onLongPress={onLongPress} />;
 }
 
 /** A followed show, with how many new episodes with a transcript it has since it was last opened. */

@@ -299,6 +299,10 @@ function useAudioQueueHost(): AudioQueueHost {
         }
       },
       track: (step) => { (step > 0 ? nextRef : previousRef).current(); },
+      // Said on the mini-player and in Now Playing, where Play tries again.
+      failed: (what) => setProblem(what === 'episode'
+        ? "Couldn't play the episode from the show's site. Check your connection, then try again."
+        : "Couldn't play the lesson. Check your connection, then try again."),
     });
   }, [host.attachQueue, logPlayed, start, update, keepPlaying]); // eslint-disable-line react-hooks/exhaustive-deps -- host.stop is stable
 

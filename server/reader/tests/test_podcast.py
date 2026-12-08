@@ -262,6 +262,9 @@ def test_the_routes_list_preview_add_and_send_the_episode_with_the_text() -> Non
         assert shelf["own"][0]["podcast"] == {
             "show": "Polski z Anią",
             "artwork": "https://img.example.com/a.jpg",
+            "audio": "https://cdn.example.com/new.mp3",
+            "feed": FEED,
+            "guid": "new",
         }
         text = c.get(f"/api/texts/{shelf['own'][0]['id']}", headers=AUTH).json()
         assert (text["podcast"]["feed"], text["podcast"]["guid"]) == (FEED, "new")

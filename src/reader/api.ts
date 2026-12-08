@@ -422,8 +422,8 @@ export type ShelfText = {
   created_at?: string | null;
   /** A text made from a video's subtitles, which opens on Watch; missing for any other text. */
   video?: VideoRef;
-  /** A text made from a podcast episode's transcript, which opens on Watch too; missing for any other text. */
-  podcast?: PodcastRef;
+  /** A text made from a podcast episode's transcript, which opens on Watch too; missing for any other text. Its audio, feed and guid let Up Next play it; missing from a server older than them. */
+  podcast?: PodcastRef & { audio?: string; feed?: string; guid?: string };
 };
 
 // A series' "Story so far": one English sentence per episode told, oldest first, and the whole days since the learner last finished an episode (null when none was), and the characters as of the episode before the one it's shown for.

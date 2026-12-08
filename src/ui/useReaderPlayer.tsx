@@ -85,6 +85,8 @@ export interface QueueHooks {
   stopped: (at: Position) => void;
   /** The lock screen's or the headphones' next or previous button, while this player has them. */
   track: (step: -1 | 1) => void;
+  /** A lesson or an episode couldn't be played (no connection, or the show's site didn't answer): it has stopped. */
+  failed: (what: 'lesson' | 'episode') => void;
 }
 
 export interface ReaderPlayerHost {
@@ -310,7 +312,7 @@ function useReaderPlayer(): ReaderPlayerHost {
   const onLessonStatus = useCallback((status: { didJustFinish: boolean; playing: boolean; isBuffering: boolean; error?: unknown }) => {
     const lesson = carryingLesson.current;
     if (!lesson) return;
-    if (status.error) { end(false); return; }
+    if (status.error) { end(false); queue.current?.failed('lesson'); return; }
     // With Loop on, useLessonLoop starts it again; otherwise Up Next goes on to the next item.
     if (status.didJustFinish && !lessonLoopNow.current.isOn(lesson.id)) { finished(); return; }
     show(status.playing || status.isBuffering);
@@ -319,7 +321,7 @@ function useReaderPlayer(): ReaderPlayerHost {
   // An episode is one recording too, with no Loop: it plays to its end, then Up Next goes on.
   const onEpisodeStatus = useCallback((status: { didJustFinish: boolean; playing: boolean; isBuffering: boolean; error?: unknown }) => {
     if (!carryingEpisode.current) return;
-    if (status.error) { end(false); return; }
+    if (status.error) { end(false); queue.current?.failed('episode'); return; }
     if (status.didJustFinish) { finished(); return; }
     show(status.playing || status.isBuffering);
   }, [end, finished, show]);

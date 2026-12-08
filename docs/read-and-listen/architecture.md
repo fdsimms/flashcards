@@ -2264,7 +2264,11 @@ preparing within a monthly limit come after it.
   It plays in Up Next (`QueuedEpisode`, keyed by feed and guid) on the shared player, from the show's
   own site as Watch plays it: no server, no Claude and no Azure, so playing costs nothing. The server
   sends each episode's `audio` with the list for this, and a prepared episode's text says which episode
-  it is (`podcast.feed`, `podcast.guid`).
+  it is (`podcast.feed`, `podcast.guid`). A prepared episode's cover on Listen's Podcasts row offers
+  the same three on a touch and hold, from the shelf card's own `podcast` (show, artwork, audio, feed
+  and guid). An episode that won't load from the show's site stops the queue with "Couldn't play the
+  episode from the show's site. Check your connection, then try again.", as a lesson that won't load
+  now says too.
 - **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
   name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
   the sleep timer, and a speed button stepping through 1×, 1.25×, 1.5× and 0.75× (`prefs.podcastRate`,
