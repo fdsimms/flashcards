@@ -13,20 +13,24 @@ import { videoLength } from '../../reader/video';
 import type { SharedItem } from '../../core/shareInbox';
 import { failureText } from '../../core/failure';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Meter, NavRow, Screen, Select, Text, TextButton } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Meter, NavRow, Screen, Select, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { BatchProgress, BatchReview } from './LibraryBatch';
 import { useFollowedShows } from './useFollowedShows';
 import { usePrepareBatch } from './usePrepareBatch';
-import { episodeItem } from '../../reader/audioQueue';
+import { episodeItem, episodeKey } from '../../reader/audioQueue';
 import { placeLabel, placeOf, type EpisodePlace } from '../../reader/episodePlaces';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { useEpisodePlaces } from './useEpisodePlaces';
+import { finishEpisode, useEpisodePlaces } from './useEpisodePlaces';
 import { ShowAutoDownload } from './ShowAutoDownload';
 import { AutoPrepareRow } from './AutoPrepareRow';
-import { episodeDownloads } from './episodeDownloadStore';
+import { episodeDownloads, useEpisodeDownloads } from './episodeDownloadStore';
+import { savedOf } from '../../reader/episodeDownloads';
+import { emptyLine, FILTERS, SORTS, viewEpisodes, viewOf, type EpisodeView } from '../../reader/episodeView';
+import { EpisodeViewBar } from './EpisodeViewBar';
+import { setEpisodesArchived, setEpisodeView, useEpisodeListState } from './useEpisodeView';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 
 /** How often a transcription is asked about while Azure works. */
@@ -61,6 +65,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
   const queueMenu = useQueueMenu();
   const places = useEpisodePlaces();
   const downloadActions = useEpisodeDownloadActions();
+  const downloads = useEpisodeDownloads();
+  const listState = useEpisodeListState();
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [query, setQuery] = useState(shared?.url ?? shared?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'find' });
@@ -266,6 +272,21 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
     return () => clearInterval(timer);
   }, [api, language, listedShow?.show.feed, anyPreparing]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Archiving hides an episode from its show's list (on this phone only). A downloaded one asks whether its file goes too.
+  const archive = (listed: PodcastEpisodes, e: PodcastEpisodes['episodes'][number], on: boolean) => {
+    const feed = listed.show.feed;
+    if (!on || !savedOf(downloads, feed, e.guid)) {
+      setEpisodesArchived(feed, [e.guid], on);
+      haptic.tap();
+      return;
+    }
+    Alert.alert('Remove the download too?', `"${e.title}" is downloaded to this iPhone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Keep Download', onPress: () => setEpisodesArchived(feed, [e.guid], true) },
+      { text: 'Remove Download', style: 'destructive', onPress: () => { setEpisodesArchived(feed, [e.guid], true); episodeDownloads.remove([episodeKey(feed, e.guid)]); } },
+    ]);
+  };
+
   const checkPicked = (listed: PodcastEpisodes) => {
     if (!picked?.size || batch.phase !== 'idle') return;
     setError(null);
@@ -306,6 +327,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
       </Screen>
     );
   }
+
+  const archivedSet = new Set(step.kind === 'episodes' ? listState.archived[step.listed.show.feed] ?? [] : []);
 
   const footer = step.kind === 'preview'
     ? <Button label="Add to Listen" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
@@ -387,8 +410,19 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
                 onPlay={(e) => queue.playNow(episodeItem(step.listed.show, e, language))}
                 onMenu={(e) => {
                   const item = episodeItem(step.listed.show, e, language);
-                  queueMenu(item, downloadActions.extras(item));
+                  const archived = archivedSet.has(e.guid);
+                  const played = placeOf(places, item.feed, item.guid)?.finished;
+                  queueMenu(item, [
+                    ...downloadActions.extras(item),
+                    ...(played ? [] : [{ label: 'Mark as Played', onPress: () => finishEpisode(item, null) }]),
+                    { label: archived ? 'Unarchive' : 'Archive', onPress: () => archive(step.listed, e, !archived) },
+                  ]);
                 }}
+                view={viewOf(listState, step.listed.show.feed)}
+                onView={(v) => setEpisodeView(step.listed.show.feed, v)}
+                archived={archivedSet}
+                isDownloaded={(guid) => !!savedOf(downloads, step.listed.show.feed, guid)}
+                onArchive={(e, on) => archive(step.listed, e, on)}
                 markOf={downloadActions.mark}
               />
               </>
@@ -419,7 +453,7 @@ function followButton(isFollowed: boolean, onPress: () => void) {
  * Select several picks up to `MAX_BATCH` with a transcript, checks them all for a total price, then
  * prepares them one after another.
  */
-function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu, markOf }: {
+function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu, markOf, view, onView, archived, isDownloaded, onArchive }: {
   listed: PodcastEpisodes;
   /** The episodes that were new when the show was opened (a followed show), listed apart from the rest. */
   fresh: ReadonlySet<string>;
@@ -438,8 +472,17 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
   onMenu: (e: PodcastEpisodes['episodes'][number]) => void;
   /** Its row's tag: downloaded or downloading, and where it stopped (useEpisodeDownloadActions). */
   markOf: ReturnType<typeof useEpisodeDownloadActions>['mark'];
+  /** The show's sort and filter, and what changes them (kept on the phone, per show). */
+  view: EpisodeView;
+  onView: (view: EpisodeView) => void;
+  /** The episodes archived out of the list: shown only under the Archived filter. */
+  archived: ReadonlySet<string>;
+  isDownloaded: (guid: string) => boolean;
+  onArchive: (e: PodcastEpisodes['episodes'][number], on: boolean) => void;
 }) {
   const c = useTheme();
+  // The row slid open to Archive; only one at a time.
+  const [openGuid, setOpenGuid] = useState<string | null>(null);
   if (batch.phase === 'checking' || batch.phase === 'adding') {
     return <BatchProgress label={batch.phase === 'checking' ? 'Checking episodes' : 'Preparing episodes'} done={batch.progress.done} total={batch.progress.total} />;
   }
@@ -467,14 +510,32 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
         const mark = markOf(listed.show.feed, e.guid, placeLabel(placeOf(places, listed.show.feed, e.guid)));
         const badge = mark ? { text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: mark.quiet ? c.textSecondary : c.accentInk, fill: mark.quiet ? c.fill : c.accentFill } : undefined;
         const play = e.audio ? { action: { icon: 'play.fill' as const, label: `Play ${e.title}`, onPress: () => onPlay(e) }, onLongPress: () => onMenu(e) } : {};
-        if (state === 'preparing') return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} {...play} />;
-        if (state === 'ready' && e.text_id != null) return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={`On Listen · ${detail}`} onPress={() => onOpenText(e.text_id as number)} {...play} />;
-        return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={detail} disabled={!canPick(e)} onPress={() => onOpen(e)} {...play} />;
+        const isArchived = archived.has(e.guid);
+        // Tapping a row that's slid open closes it, rather than opening the episode.
+        const tap = (go: () => void) => () => (openGuid === e.guid ? setOpenGuid(null) : go());
+        const row = state === 'preparing'
+          ? <NavRow first={i === 0} label={e.title} badge={badge} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} {...play} />
+          : state === 'ready' && e.text_id != null
+            ? <NavRow first={i === 0} label={e.title} badge={badge} detail={`On Listen · ${detail}`} onPress={tap(() => onOpenText(e.text_id as number))} {...play} />
+            : <NavRow first={i === 0} label={e.title} badge={badge} detail={detail} disabled={!canPick(e)} onPress={tap(() => onOpen(e))} {...play} />;
+        return (
+          <View key={e.guid}>
+            <SwipeToReveal
+              open={openGuid === e.guid}
+              onOpenChange={(open) => setOpenGuid(open ? e.guid : null)}
+              onFullSwipe={() => onArchive(e, !isArchived)}
+              action={<SwipeAction icon={isArchived ? 'tray.and.arrow.up' : 'archivebox'} label={isArchived ? 'Unarchive' : 'Archive'} accessibilityLabel={`${isArchived ? 'Unarchive' : 'Archive'} ${e.title}`} onPress={() => { setOpenGuid(null); onArchive(e, !isArchived); }} />}
+            >
+              {row}
+            </SwipeToReveal>
+          </View>
+        );
       })}
     </Group>
   );
-  const newOnes = listed.episodes.filter((e) => fresh.has(e.guid));
-  const earlier = listed.episodes.filter((e) => !fresh.has(e.guid));
+  const shown = viewEpisodes(listed.episodes, view, { place: (guid) => placeOf(places, listed.show.feed, guid), downloaded: isDownloaded, archived });
+  const newOnes = shown.filter((e) => fresh.has(e.guid));
+  const earlier = shown.filter((e) => !fresh.has(e.guid));
   return (
     <>
       {picked ? (
@@ -483,7 +544,7 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
           <TextButton label="Cancel" onPress={onStopSelecting} />
         </>
       ) : (
-        <TextButton label="Select several" icon="checkmark.circle" onPress={onSelect} disabled={busy} />
+        <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={SORTS} filters={FILTERS} defaultFilter="all" onSort={(sort) => onView({ ...view, sort })} onFilter={(filter) => onView({ ...view, filter })} shown={shown.length} total={listed.episodes.length} selectDisabled={busy} onSelect={onSelect} />
       )}
       {left ? <Help>{left}</Help> : null}
       {newOnes.length ? (
@@ -499,7 +560,7 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
             </View>
           ) : null}
         </>
-      ) : rows(listed.episodes)}
+      ) : shown.length ? rows(shown) : <Help>{emptyLine(view.filter)}</Help>}
     </>
   );
 }
