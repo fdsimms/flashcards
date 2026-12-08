@@ -13,7 +13,7 @@ import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanati
 import { haptic } from '../haptics';
 import { grammarTag } from '../grammarTag';
 import { Card, ErrorNote, Group, HeaderAction, Help, NavRow, PageTitle, Screen, SectionTitle, Segments, Tag, Tappable, Text } from '../kit';
-import { GrammarCardChoice } from './GrammarCardChoice';
+import { GrammarCardState } from './GrammarCardState';
 import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
 import { hairline, radius, space, type, useTheme, readable, smooth } from '../theme';
@@ -152,7 +152,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
         {page ? (
           <View style={{ gap: space.s }}>
             {page.has_card ? (
-              <GrammarCardChoice name={point.name} state={page.state} onChange={choose} />
+              <GrammarCardState state={page.state} />
             ) : (
               /* A point not set yet has no segment selected. */
               <Segments<GrammarChoice | 'unset'>

@@ -5,7 +5,7 @@ import { ApiError, type Api, type GrammarChoice, type GrammarList, type GrammarS
 import { DEFAULT_MAX_PRACTICE, grammarChoiceOptions, jlptName, seenLine } from '../../reader/grammar';
 import { Card, EmptyState, ErrorNote, HeaderAction, Help, Icon, Loading, Screen, Segments, Tag, Tappable, Text } from '../kit';
 import { haptic } from '../haptics';
-import { GrammarCardChoice } from './GrammarCardChoice';
+import { GrammarCardState } from './GrammarCardState';
 import { ReadGrammarLevel } from './ReadGrammarLevel';
 import { hairline, space, type, useTheme, readable } from '../theme';
 
@@ -146,7 +146,7 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                   </Tappable>
                   {seen ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{seen}</Text> : null}
                   {p.has_card ? (
-                    <GrammarCardChoice name={p.name} state={p.state} onChange={(state) => choose(p.id, state, 'list')} />
+                    <GrammarCardState state={p.state} />
                   ) : (
                     /* A point not set yet has no segment selected. */
                     <Segments<GrammarChoice | 'unset'>
