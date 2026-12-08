@@ -526,8 +526,8 @@ body { margin: 0; padding: ${opts.underPill ? PILL_CLEARANCE_PX : 16}px 16px 16p
 img { max-width: 100%; height: auto; }
 #qa:has(#answer) .${SKILL_ASK_CLASS} { display: none !important; }
 .cloze { font-weight: bold; color: ${colors.cloze}; }
-/* A play button is a round control in the page's own text color, not a link's default blue. A deck's own CSS, after this, can restyle it. */
-.replay-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 6px; border-radius: 50%; box-sizing: border-box; padding: 0 0 0 3px; font-size: 18px; line-height: 1; text-decoration: none; color: inherit; background: ${opts.dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}; -webkit-tap-highlight-color: transparent; }
+/* A play button is a round control in the page's own text color, not a link's default blue, fixed in the card's bottom right corner as Review's own Play button is, so it is under the thumb whatever the card's length. A deck's own CSS, after this, can restyle it. */
+.replay-button { position: fixed; right: 16px; bottom: 16px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; border-radius: 50%; box-sizing: border-box; padding: 0 0 0 3px; font-size: 18px; line-height: 1; text-decoration: none; color: inherit; background: ${opts.dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'}; -webkit-tap-highlight-color: transparent; }
 /* A typed answer's comparison, as Anki's reviewer styles it (a deck's own CSS, after this, can restyle it). */
 code#typeans { display: inline-block; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; line-height: 1.75; }
 .typeGood { color: black; background: #afa; }
@@ -538,6 +538,7 @@ code#typeans { display: inline-block; white-space: pre-wrap; font-family: ui-mon
 #image-occlusion-container { position: relative; margin: 0 auto; max-height: calc(95vh - 40px); }
 #image-occlusion-container img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: unset; max-height: unset; }
 #image-occlusion-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+body:has(.replay-button) { padding-bottom: 76px; }
 ${opts.css}
 ${thaiCss}
 ${opts.scale && opts.scale !== 1 ? `#qa { zoom: ${opts.scale}; }` : ''}
