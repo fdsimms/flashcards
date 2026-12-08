@@ -16,7 +16,7 @@ import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extr
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
 import { countNounsKnown } from '../tools/skills';
 import { lessonRow, unitLesson } from '../tools/courseCard';
-import { checkRecord, missedPart } from '../tools/unitCheck';
+import { checkOpens, checkRecord, missedPart } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import {
   FOCUS_REF, UNIT_READ_WORDS, dayNumberOf, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
@@ -185,7 +185,7 @@ export function useTodayPlan() {
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
       ...(course ? { course } : {}),
       ...(api && unit && unitIndex !== undefined ? {
-        unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
+        unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: checkOpens(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
       } : {}),
     };
   }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);

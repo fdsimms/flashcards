@@ -68,7 +68,7 @@ describe("Today's plan", () => {
   });
 
   it("takes Read, Listen and Speak from the course unit under way", () => {
-    const unit = { number: 3, id: 'pl-cafe', scene: 'Ordering coffee and cake at a café', lesson: true, read: true };
+    const unit = { number: 3, id: 'pl-cafe', scene: 'Ordering coffee and cake at a café', open: true, lesson: true, read: true };
     const course = { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false }, unit };
     const takeIn = (day: number, offer: PlanOffer = course) => planDay(prefs(), offer, day).find((i) => ['read', 'watch', 'listen'].includes(i.kind));
     expect(takeIn(0)).toEqual({ kind: 'read', title: 'Read: Ordering coffee and cake at a café', detail: "A text with Unit 3's words", minutes: 5, ref: 'unit:pl-cafe' });
@@ -77,6 +77,9 @@ describe("Today's plan", () => {
     // Too few of its words studied for a text, or its lesson heard: the shelf's text and Your words, as without a course.
     expect(takeIn(0, { ...course, unit: { ...unit, read: false } })?.title).toBe('Read: Na targu');
     expect(takeIn(2, { ...course, unit: { ...unit, lesson: false } })?.title).toBe('Listen: Your words');
+    // Until its words and grammar are in Review, its lesson and scene wait: Your words and a plain Situations scene instead.
+    expect(takeIn(2, { ...course, unit: { ...unit, open: false } })?.title).toBe('Listen: Your words');
+    expect(planDay(prefs(), { ...course, unit: { ...unit, open: false } }, 1).at(-1)).toMatchObject({ title: 'Speak: a Situations scene' });
     // A unit's text and lesson are on offer with nothing on the shelf.
     expect(takeIn(1, { due: 0, fresh: 0, unit })?.kind).toBe('listen');
     // Speaking: the unit's scene when a scene's turn comes, Just talk otherwise.

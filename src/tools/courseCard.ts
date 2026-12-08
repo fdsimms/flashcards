@@ -6,7 +6,7 @@ import { ENGLISH_SLOT, FRAMES } from './frames';
 import { HEARING } from './hearing';
 import { SCRIPT_MODE_LABELS } from './script';
 import { toolById } from './tools';
-import type { CheckRow } from './unitCheck';
+import { checkOpens, UNIT_LOCKED, type CheckRow } from './unitCheck';
 
 /** One row of Today's course card (src/ui/CourseCard.tsx), as it reads. */
 export interface CourseRow {
@@ -67,7 +67,9 @@ export function courseRows(u: UnitProgress): CourseRow[] {
     id: f.frame, kind: 'frame', title: `Sentence: ${FRAMES.find((x) => x.id === f.frame)?.english.replace(ENGLISH_SLOT, '___') ?? f.frame}`,
     detail: CARD_DETAIL[f.state], done: f.state === 'settled', fill: CARD_FILL[f.state], locked: f.state === 'waiting', missing: f.state === 'none',
   }));
-  const scene: CourseRow = { id: 'scene', kind: 'scene', title: 'Situations', detail: u.unit.scene, done: false, fill: 'empty', locked: false, missing: false };
+  // Like the unit check, the scene waits until the unit's words and grammar are in Review.
+  const open = checkOpens(u);
+  const scene: CourseRow = { id: 'scene', kind: 'scene', title: 'Situations', detail: u.unit.scene, ...(open ? {} : { note: UNIT_LOCKED }), done: false, fill: 'empty', locked: !open, missing: false };
   return [words, ...points, ...frames, scene];
 }
 
@@ -85,11 +87,13 @@ export function lessonPhrases(u: UnitProgress): { text: string; english: string 
 
 /**
  * The audio lesson row, which goes before the scene: made from the unit's words on its scene, then ready, then done
- * once played to its end. `lessons` is undefined while they're being read, null without Read & Listen; `asking` is true
+ * once played to its end. It waits, like the unit check, until the unit's words and grammar are in Review, unless a lesson
+ * is already made for it. `lessons` is undefined while they're being read, null without Read & Listen; `asking` is true
  * while the request for a new one is on its way, before the server lists it as being made.
  */
 export function lessonRow(u: UnitProgress, lessons: readonly AudioLesson[] | null | undefined, asking = false): CourseRow {
   const row = { id: 'lesson', kind: 'lesson' as const, title: 'Audio lesson', missing: false, locked: false };
+  if (!checkOpens(u) && !(lessons && unitLesson(u, lessons)?.state === 'ready')) return { ...row, locked: true, detail: UNIT_LOCKED, done: false, fill: 'empty' };
   if (lessons === null) return { ...row, detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false, fill: 'empty' as const };
   const lesson = lessons && unitLesson(u, lessons);
   if (asking || lesson?.state === 'making') return { ...row, detail: 'Making your lesson. This can take a few minutes.', done: false, fill: 'empty', busy: true };
