@@ -25,6 +25,7 @@ import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useEpisodePlaces } from './useEpisodePlaces';
 import { ShowAutoDownload } from './ShowAutoDownload';
+import { AutoPrepareRow } from './AutoPrepareRow';
 import { episodeDownloads } from './episodeDownloadStore';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 
@@ -367,7 +368,9 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
             ) : (
               <>
               {!picked && followed.some((f) => f.feed === step.listed.show.feed) ? (
-                <ShowAutoDownload show={{ feed: step.listed.show.feed, title: step.listed.show.title, artwork: step.listed.show.artwork, language }} />
+                <ShowAutoDownload show={{ feed: step.listed.show.feed, title: step.listed.show.title, artwork: step.listed.show.artwork, language }}>
+                  <AutoPrepareRow kind="podcast" source={step.listed.show.feed} language={language} />
+                </ShowAutoDownload>
               ) : null}
               <EpisodeList
                 listed={step.listed}

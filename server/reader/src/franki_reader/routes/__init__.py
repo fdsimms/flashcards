@@ -11,6 +11,7 @@ the routes not converted yet, and a route changed is a good time to convert it.
 
 from franki_reader.routes import (
     audit,
+    auto_prepare,
     books,
     cards,
     clips,
@@ -53,6 +54,7 @@ AREAS = (
     audit,
     explain,
     settings,
+    auto_prepare,
     voices,
     practice,
     journal,

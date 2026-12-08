@@ -43,7 +43,7 @@ they win and this is stale. The rules that must not break:
 - **Batch and cache.** Texts are written in the background and queued, never inside a request, and
   never one API call per word or page view.
 - **The owner asks for each text.** The shelf (`architecture.md`, Shelf) holds only texts asked for
-  (a typed topic, Surprise me) and each running story's next episode, once its last is read; nothing is written ahead. Already rejected, don't
+  (a typed topic, Surprise me) and each running story's next episode, once its last is read; nothing is written ahead. The one exception is a followed show's, channel's or playlist's new ones, once its Prepare new episodes switch is on, and within the month's limit (`architecture.md`, Preparing automatically). Already rejected, don't
   revisit: cloze cards, saving generated sentences as Anki cards, rescheduling Thai cards.
 - **A video or an episode is translated with its `own_text.Context`** (what it is, its title and source, who turns, the lines before each run), never as bare lines: told nothing, the translator read two speakers as one. A new kind of timed text builds one in `Engine.translation_context`.
 - **It reads Anki as a sync client of the sync server beside it**, through Anki's own `anki`

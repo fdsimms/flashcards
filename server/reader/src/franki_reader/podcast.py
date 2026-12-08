@@ -39,6 +39,8 @@ CHECKED_RESULTS = 8
 SEARCH_RESULTS = 20
 # A feed read this recently is used again, so the episode list and adding an episode don't ask twice.
 FEED_KEEP_SECONDS = 30 * 60
+# The longest episode added at once, in seconds of transcript: a long interview.
+MAX_EPISODE_SECONDS = 2 * 60 * 60
 TIMEOUT = 15.0
 
 # Apple's directory is searched in the language's own storefront, so its shows come first.

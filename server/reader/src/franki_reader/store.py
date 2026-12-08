@@ -525,6 +525,35 @@ CREATE TABLE IF NOT EXISTS video_follows (
     PRIMARY KEY (kind, source)
 );
 
+-- Automatic preparing (auto_prepare.py, auto_store.py). `auto_sources`: the followed shows (kind
+-- 'podcast', by feed), channels and playlists whose new episodes and videos are prepared without a tap,
+-- in `language`. `auto_considered`: each episode (by guid) or video (by id) already decided on, and how
+-- ('before' for one there when it was turned on, 'prepared', 'limit', or why it was left), so none is
+-- looked at twice. `auto_spent`: what it spent, for the monthly limit: a text's estimate until its own
+-- cost is known (`text_id`), and an Azure transcript's cost.
+CREATE TABLE IF NOT EXISTS auto_sources (
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    language TEXT NOT NULL,
+    since TEXT NOT NULL,
+    PRIMARY KEY (kind, source)
+);
+CREATE TABLE IF NOT EXISTS auto_considered (
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    item TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (kind, source, item)
+);
+CREATE TABLE IF NOT EXISTS auto_spent (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL,
+    text_id INTEGER,
+    estimate_usd REAL NOT NULL DEFAULT 0,
+    transcribe_usd REAL NOT NULL DEFAULT 0
+);
+
 -- Your level's figure for each study day (level.py, level_store.py), for its trend: how many of
 -- the 2,000 most common words are known and the share of everyday speech they make up.
 CREATE TABLE IF NOT EXISTS level_days (
@@ -724,6 +753,9 @@ class Settings:
     # The languages whose texts and series may be offered a leech to work in (stretch.py,
     # `pick_stretch`'s `leeches`), where it's on. Off for a language that isn't here.
     leech_words: dict[str, bool] = field(default_factory=dict)
+    # The most automatic preparing may spend in a month, in dollars (auto_prepare.py): new episodes and
+    # videos of the shows and channels set to prepare them stop once it's reached.
+    auto_prepare_usd: float = 10.0
 
     def common_for(self, language: Code) -> int:
         return self.common.get(language, LANGUAGES[language].common)

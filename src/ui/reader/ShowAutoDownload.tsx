@@ -6,9 +6,10 @@ import { episodeDownloads, useEpisodeDownloads } from './episodeDownloadStore';
 /**
  * A followed show's Download new episodes (docs/read-and-listen/architecture.md, "Downloading
  * episodes"), at the top of its episode list: on, its newest few download by themselves, with Franki
- * open or closed. Turning it off keeps what's already downloaded.
+ * open or closed. Turning it off keeps what's already downloaded. `children`: more rows for the same
+ * card (Prepare new episodes for reading along).
  */
-export function ShowAutoDownload({ show }: { show: AutoShow }) {
+export function ShowAutoDownload({ show, children }: { show: AutoShow; children?: React.ReactNode }) {
   const on = isAuto(useEpisodeDownloads(), show.feed);
   return (
     <Group>
@@ -20,6 +21,7 @@ export function ShowAutoDownload({ show }: { show: AutoShow }) {
         // EpisodeAutoDownloads starts a pass when the list of shows changes.
         onValueChange={(next) => episodeDownloads.setAuto(show, next)}
       />
+      {children}
     </Group>
   );
 }

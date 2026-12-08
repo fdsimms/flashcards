@@ -7,6 +7,7 @@ import { connection, useBackOnline } from '../connection';
 import { runEpisodeDownloads } from './episodeDownloadRun';
 import { useEpisodeDownloads, useEpisodeDownloadSettings } from './episodeDownloadStore';
 import { scheduleEpisodeTask, setBackgroundAddress } from './episodeBackgroundTask';
+import { runAutoVideos } from './autoPrepareStore';
 
 /** Has the mounted EpisodeAutoDownloads look again now (Settings' Podcasts switch, which isn't state it watches). */
 let kick: () => void = () => {};
@@ -17,7 +18,8 @@ export const episodeDownloadsNow = () => kick();
  * (episodeDownloadRun.ts): at launch, on coming back to the app, on joining Wi-Fi, when a show is
  * turned on and when a download setting changes. It also keeps the background task, which does the
  * same with Franki closed, registered exactly while a show is set and Read & Listen and Podcasts are
- * on. Drawn once, under AppProvider, and draws nothing.
+ * on. While Franki is open it also prepares followed channels' and playlists' new videos where they're
+ * set to (runAutoVideos), at most every half hour. Drawn once, under AppProvider, and draws nothing.
  */
 export function EpisodeAutoDownloads() {
   const { reader } = useApp();
@@ -31,7 +33,10 @@ export function EpisodeAutoDownloads() {
   useEffect(() => { setPodcasts(prefs().podcasts); }, [server]);
   const latest = useRef(() => {});
   latest.current = () => {
-    if (!server || !prefs().podcasts || connection.cantReachHome()) return;
+    if (!server || connection.cantReachHome()) return;
+    // Followed channels' and playlists' new videos (autoPrepareStore.ts), which the server can't find itself.
+    if (prefs().videos) void runAutoVideos(server);
+    if (!prefs().podcasts) return;
     void runEpisodeDownloads(server, () => connection.get().path);
   };
 

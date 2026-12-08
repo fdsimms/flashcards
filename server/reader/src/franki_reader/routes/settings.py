@@ -59,6 +59,8 @@ class SettingsUpdate(BaseModel):
     # How casual or formal the text Claude writes sounds (register.py).
     # Named `register_level` because a pydantic model has a `register` of its own (ABCMeta's).
     register_level: Register | None = Field(default=None, alias="register")
+    # The most automatic preparing may spend in a month, in dollars (auto_prepare.py).
+    auto_prepare_usd: float | None = Field(default=None, ge=0, le=200)
 
 
 async def _check_voice_gender(speech: Speech | None, name: str, slot: VoiceSlot) -> None:
@@ -217,6 +219,11 @@ def router(ctx: AppContext) -> APIRouter:
             daily_rotate_count=body.daily_rotate_count or current.daily_rotate_count,
             register=body.register_level or current.register,
             leech_words=leech_words,
+            auto_prepare_usd=(
+                body.auto_prepare_usd
+                if body.auto_prepare_usd is not None
+                else current.auto_prepare_usd
+            ),
         )
         store.save_settings(engine.conn, updated)
         for code in changed_decks:

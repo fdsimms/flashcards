@@ -58,16 +58,23 @@ export function parseCues(xml: string): VideoCue[] {
   return cues;
 }
 
+/**
+ * A refusal about the video itself (no subtitles in the language, subtitles off, an age limit, gone),
+ * which asking again won't change; any other `Refusal` here is YouTube or the connection, and may.
+ * Automatic preparing (autoPrepare.ts) leaves a video for the first and tries again after the second.
+ */
+export class VideoHasNoCaptions extends Refusal {}
+
 /** What a player response's playability says is wrong, as a refusal; null when the video plays. */
 export function playabilityRefusal(status: { status?: string; reason?: string } | undefined): Refusal | null {
   if (!status?.status || status.status === 'OK') return null;
   const reason = status.reason ?? '';
   if (status.status === 'LOGIN_REQUIRED') {
     if (reason.includes('not a bot')) return new Refusal(BLOCKED);
-    if (reason.includes('inappropriate for some users')) return new Refusal("YouTube won't give out the subtitles of a video with an age limit.");
+    if (reason.includes('inappropriate for some users')) return new VideoHasNoCaptions("YouTube won't give out the subtitles of a video with an age limit.");
   }
-  if (status.status === 'ERROR' && reason.includes('unavailable')) return new Refusal("YouTube says this video isn't available.");
-  return new Refusal(`YouTube won't play this video${reason ? ` (${reason})` : ''}. Try another video.`);
+  if (status.status === 'ERROR' && reason.includes('unavailable')) return new VideoHasNoCaptions("YouTube says this video isn't available.");
+  return new VideoHasNoCaptions(`YouTube won't play this video${reason ? ` (${reason})` : ''}. Try another video.`);
 }
 
 async function ask(fetchImpl: Fetch, url: string, init?: RequestInit): Promise<Response> {
@@ -110,9 +117,9 @@ export async function fetchVideoCaptions(fetchImpl: Fetch, id: string, language:
   const refused = playabilityRefusal(player?.playabilityStatus);
   if (refused) throw refused;
   const tracks: Track[] | undefined = player?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
-  if (!tracks?.length) throw new Refusal('This video has subtitles turned off.');
+  if (!tracks?.length) throw new VideoHasNoCaptions('This video has subtitles turned off.');
   const track = chooseTrack(tracks, language);
-  if (!track?.baseUrl) throw new Refusal(`This video has no ${name} subtitles, so there's nothing to read along with.`);
+  if (!track?.baseUrl) throw new VideoHasNoCaptions(`This video has no ${name} subtitles, so there's nothing to read along with.`);
   // A link marked as needing a proof-of-origin token would be answered with nothing.
   if (track.baseUrl.includes('&exp=xpe')) throw new Refusal(BLOCKED);
   const xml = await (await ask(fetchImpl, track.baseUrl.replace('&fmt=srv3', ''))).text();

@@ -9,11 +9,13 @@ import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { episodeDownloads, useEpisodeDownloadSettings, useEpisodeDownloads } from './episodeDownloadStore';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
+import { AutoPrepareLimit } from './AutoPrepareLimit';
 
 /**
  * Podcast episodes on this iPhone (docs/read-and-listen/architecture.md, "Downloading episodes"):
  * how much room they take of Most space to use, when new ones download (Only on Wi-Fi), whether a
- * played one is deleted a day later, and the episodes kept, each to play or remove. Reached from the
+ * played one is deleted a day later, the month's limit on preparing new ones automatically
+ * (AutoPrepareLimit), and the episodes kept, each to play or remove. Reached from the
  * Podcasts page and from Settings, Reading and listening, Podcasts.
  */
 export function EpisodeDownloads({ setting }: { setting?: string }) {
@@ -66,6 +68,7 @@ export function EpisodeDownloads({ setting }: { setting?: string }) {
           />
         </Section>
         </SettingAnchor>
+        <AutoPrepareLimit />
         <Section
           title="On this iPhone"
           footer={episodes.length ? null : <Help>{"Touch and hold an episode in a show's list to download it, or turn on Download new episodes for a show you follow."}</Help>}

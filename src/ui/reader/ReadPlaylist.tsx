@@ -27,7 +27,7 @@ const PREPARING_POLL_MS = 5000;
  * `follow` puts Follow in the header ("Following channels and playlists"), and `fresh` lists the videos
  * new since it was last opened apart.
  */
-export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack, onDone, follow, fresh, intro, backLabel = 'Another link' }: {
+export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack, onDone, follow, fresh, intro, channel = false, backLabel = 'Another link' }: {
   api: Api;
   language: GlossLanguage;
   playlist: Playlist;
@@ -38,6 +38,8 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   follow?: { followed: boolean; onToggle: () => void; what: 'channel' | 'playlist' };
   fresh?: ReadonlySet<string>;
   intro?: React.ReactNode;
+  /** A channel's newest videos (ReadChannel), which aren't counted: the list is only the latest ones. */
+  channel?: boolean;
   backLabel?: string;
 }) {
   const c = useTheme();
@@ -133,7 +135,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
           <>
             {intro}
             <Card style={{ gap: space.xs }}>
-              {intro ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${playlist.videos.length}${playlist.truncated ? '+' : ''} videos`}</Text>}
+              {channel ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${playlist.videos.length}${playlist.truncated ? '+' : ''} videos`}</Text>}
               <Help>{`Pick the videos to read along with. Each one's ${name} subtitles are read on this phone, and nothing is translated until you've seen the price. Videos with no ${name} subtitles are left out when checked.`}</Help>
               {playlist.truncated ? <Help>{`Only the first ${playlist.videos.length} videos are listed.`}</Help> : null}
             </Card>

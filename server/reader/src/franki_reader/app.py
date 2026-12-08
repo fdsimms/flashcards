@@ -271,6 +271,19 @@ marked words, ideas) is in the current language, the `language` setting.
                                       it has no transcript with times, or is over two hours
     POST  /api/podcasts               {language, feed, guid} -> 202 {id}: the episode's transcript as
                                       a text on the own row, translated and glossed, not recorded
+    GET   /api/videos/follows         the YouTube channels and playlists followed (video_store.py)
+    POST  /api/videos/follow          {kind, source, language, title, author, thumbnail, seen}
+    POST  /api/videos/unfollow        {kind, source} -> 204
+    POST  /api/videos/seen            {kind, source, seen} -> 204: the video ids listed when opened
+    GET   /api/auto-prepare           automatic preparing (auto_prepare.py): {limit_usd, spent_usd,
+                                      sources}, this month's limit, what's spent of it, and the
+                                      shows, channels and playlists set to prepare new ones
+    POST  /api/auto-prepare/source    {kind, source, language, on, there} -> 204: turns it on or off
+                                      for a followed one; what's there now is never prepared
+    POST  /api/auto-prepare/new-videos {kind, source, ids} -> {ids, room}: which of a channel's or
+                                      a playlist's videos listed now are new
+    POST  /api/auto-prepare/video     {kind, source, link, captions | refused} -> {outcome, id}:
+                                      prepares one within the month's limit
     POST  /api/native/find            {language, words} each word's native speakers' recordings on
                                       Wikimedia Commons (franki_speech.commons: Lingua Libre's,
                                       then Wiktionary's older files), each with its speaker,
@@ -436,6 +449,7 @@ marked words, ideas) is in the current language, the `language` setting.
                                       had no meaning, so they have one next time
 """
 
+import asyncio
 import hmac
 import ipaddress
 import logging
@@ -489,6 +503,7 @@ from franki_reader import (
     written_points,
     xray_spellings,
 )
+from franki_reader.auto_prepare import AutoPreparer
 from franki_reader.collection import AnkiDeck, SyncSettings
 from franki_reader.cram_themes import WriteThemes
 from franki_reader.engine import Engine
@@ -535,6 +550,9 @@ from franki_reader.tts import (
     azure_transcribe,
 )
 from franki_reader.wanikani import wanikani_reader
+
+# How often followed shows set to prepare new episodes are read (auto_prepare.py), in seconds.
+AUTO_PREPARE_EVERY = 60 * 60
 
 # Wrong passphrases from one source before it's refused for a while (refuse_if_guessing).
 MAX_WRONG = 20
@@ -603,6 +621,7 @@ def create_app(
     write_cram_say: cram_say.WriteSay | None = None,
     write_rare_words: rare_words.WriteRareWords | None = None,
     look_up_words: word_lookup.LookUpWords | None = None,
+    auto_prepare_every: float | None = None,
 ) -> FastAPI:
     # No /docs, /redoc or /openapi.json: FastAPI serves those without the passphrase. The schema the
     # app's types are generated from comes from app.openapi() (openapi.py), which needs no route.
@@ -610,7 +629,13 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Pasted texts' parts a restart left without English are translated once it's started.
         engine.start_own_retry()
+        # Followed shows set to prepare new episodes are read once an hour (auto_prepare.py).
+        every = (
+            asyncio.create_task(auto.run_every(auto_prepare_every)) if auto_prepare_every else None
+        )
         yield
+        if every is not None:
+            every.cancel()
 
     app = FastAPI(
         title="franki-reader", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
@@ -671,6 +696,7 @@ def create_app(
             count_wrong(source)
             raise HTTPException(401, "Wrong passphrase or status key.")
 
+    auto = AutoPreparer(engine, podcasts, transcribe)
     ctx = AppContext(
         engine=engine,
         speech=speech,
@@ -715,11 +741,14 @@ def create_app(
         write_cram_say=write_cram_say,
         write_rare_words=write_rare_words,
         look_up_words=look_up_words,
+        auto=auto,
         authed=[Depends(require_passphrase)],
         status_auth=[Depends(require_status_key)],
     )
     for area in AREAS:
         app.include_router(area.router(ctx))
+    # For tests, which run a pass themselves.
+    app.state.auto = auto
     return app
 
 
@@ -936,4 +965,5 @@ def production_app() -> FastAPI:
         write_cram_say=write_cram_say,
         write_rare_words=write_rare_words,
         look_up_words=look_up_words,
+        auto_prepare_every=AUTO_PREPARE_EVERY,
     )

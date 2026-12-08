@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from franki_reader import video, video_store
+from franki_reader import auto_store, video, video_store
 from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.routes.context import AppContext
@@ -212,6 +212,8 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.post("/api/videos/unfollow", dependencies=authed, status_code=204)
     async def unfollow(body: FollowRef) -> None:
         video_store.unfollow(engine.conn, body.kind, body.source)
+        # Only a followed channel or playlist prepares its new videos.
+        auto_store.turn_off(engine.conn, body.kind, body.source)
 
     @routes.post("/api/videos/seen", dependencies=authed, status_code=204)
     async def seen(body: VideoSeenIn) -> None:
