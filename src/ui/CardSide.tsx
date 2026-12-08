@@ -425,6 +425,20 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
             </Text>
           );
         }
+        if (b.role === 'asks' && b.rows) {
+          // A task, not a hint: a blank per form to give, at the word's size and brightness, each form's name in its own color.
+          const inks = [c.accentInk, c.goodInk, c.violetInk, c.warningInk];
+          return (
+            <View key={i} accessible accessibilityLabel={b.rows.map((r) => `${r.label}: ${r.value.replace(/___/g, 'blank')}`).join('. ')} style={{ alignSelf: 'center', gap: space.xs }}>
+              {b.rows.map((r, k) => (
+                <View key={r.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
+                  <Text style={{ ...type.overline, color: inks[k % inks.length], minWidth: 96, textAlign: 'right' }}>{r.label}</Text>
+                  <Text style={{ ...type.cardFront, color: c.text }}>{r.value}</Text>
+                </View>
+              ))}
+            </View>
+          );
+        }
         if (b.role === 'wanted') {
           // A hint, not a headline: a small pill under the meaning, "Not" set apart from the words it names.
           const names = b.text.startsWith(NOT_PREFIX);

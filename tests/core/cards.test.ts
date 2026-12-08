@@ -40,7 +40,8 @@ describe('cards', () => {
   });
   it('asks a noun\'s article and plural on the reverse card, and gives them with the word', () => {
     const r = renderCard(omniNote({ Entry: 'Tisch', Language: 'german', Meaning: 'table', PartOfSpeech: 'noun', Gender: 'm', Plural: 'Tische' }), 'reverse');
-    expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'Remember the article and the plural']);
+    expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'Article: a ___\nPlural: ___s']);
+    expect(r.front.blocks[1]).toMatchObject({ role: 'asks', rows: [{ label: 'Article', value: 'a ___' }, { label: 'Plural', value: '___s' }] });
     expect(r.back.blocks[0]).toMatchObject({ text: 'Tisch', prefix: 'der', forms: ['die Tische'] });
     // French asks un or une, so the answer shows it in place of le or l'.
     const fr = renderCard(omniNote({ Entry: 'arbre', Language: 'french', Meaning: 'tree', PartOfSpeech: 'noun', Gender: 'm' }), 'reverse');
@@ -54,7 +55,7 @@ describe('cards', () => {
   });
   it('gives a Thai noun counted with two, in the extras shade', () => {
     const r = renderCard(omniNote({ Entry: 'โต๊ะ', Language: 'thai', Meaning: 'table', PartOfSpeech: 'noun', Classifier: 'ตัว' }), 'reverse');
-    expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'With two and its classifier']);
+    expect(r.front.blocks.map((b) => b.text)).toEqual(['table', 'Counted with two: ___ 2 ___']);
     expect(r.back.blocks[0]).toMatchObject({ text: 'โต๊ะ', extras: 'สองตัว', extrasCounted: true });
     // A noun that is its own classifier takes the number before it, so the classifier isn't said twice.
     expect(renderCard(omniNote({ Entry: 'คน', Language: 'thai', Meaning: 'person', PartOfSpeech: 'noun', Classifier: 'คน' }), 'reverse').back.blocks[0]).toMatchObject({ text: 'คน', prefix: 'สอง', extras: '', extrasCounted: true });
