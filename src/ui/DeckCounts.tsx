@@ -6,7 +6,7 @@ import { waitingForWord } from '../core/reverseHold';
 import { waitingForSeries } from '../core/seriesHold';
 import type { Repo } from '../db/repo';
 import type { DeckRow } from '../core/deckTree';
-import { Card, Help, Screen, Text } from './kit';
+import { Card, Help, PageTitle, Screen, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 
 /**
@@ -85,8 +85,9 @@ export function DeckCounts({ row, repo }: { row?: DeckRow; repo: Pick<Repo, 'lis
     return () => { live = false; };
   }, [repo, deck]);
   return (
-    <Screen title={row?.name ?? 'Deck counts'}>
+    <Screen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
+        <PageTitle>{row?.name ?? 'Deck counts'}</PageTitle>
         {!t ? <Help>This deck isn't in the deck list. Go back and open it again.</Help> : (
           <>
             <DeckTotalsCard totals={t} waiting={waiting?.deck === deck ? waiting : undefined} waitingParts={waitingParts?.deck === deck ? waitingParts : undefined} waitingSeries={waitingSeries?.deck === deck ? waitingSeries : undefined} />
