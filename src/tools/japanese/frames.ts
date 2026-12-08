@@ -34,7 +34,7 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'dont-have': { text: '_はありません', lesson: '**はありません** is the negative of **あります**. It says something is not here or not available.', roman: '_はありません' },
   'dont-forget': { text: '_を忘れないでください', lesson: '**〜ないでください** means "please do not". **を忘れないでください** asks someone not to forget something: **鍵を忘れないでください**.', roman: '_をわすれないでください' },
   // An adjective in its dictionary form takes ですか as it is: 辛いですか, 静かですか.
-  'is-it': { text: '_ですか', roman: '_ですか' },
+  'is-it': { text: '_ですか', lesson: '**か** at the end of a sentence makes it a question: **犬ですか**.', roman: '_ですか' },
   'visit': { text: '_に会いに行きます', lesson: '**に会いに行きます** means "go to see someone". **に** marks the person: **友達に会いに行きます**.', roman: '_にあいにいきます' },
   'worried': { text: '_のことが心配です', lesson: '**のこと** means "about", and **が心配です** means "am worried": **母のことが心配です**.', roman: '_のことがしんぱいです' },
   // "I'm lonely without ___": 寂しい is the word for missing someone who isn't there.
@@ -96,6 +96,6 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   // A feeling that is an adjective takes です as it is written: 嬉しいです, 不安です.
   'very': { text: 'とても_です', lesson: '**とても** before an adjective means "very": **とても高いです**.', roman: 'とても_です' },
   'a-little': { text: '少し_です', lesson: '**少し** before an adjective means "a little": **少し高いです**.', roman: 'すこし_です' },
-  'are-you': { text: '_ですか', roman: '_ですか' },
+  'are-you': { text: '_ですか', lesson: '**ですか** after a feeling asks "are you...?": **眠いですか**.', roman: '_ですか' },
   'still-feeling': { text: 'まだ_ですか', lesson: '**まだ** before the feeling asks "still?": **まだ眠いですか**.', roman: 'まだ_ですか' },
 };

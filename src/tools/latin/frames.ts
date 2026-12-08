@@ -95,7 +95,7 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'favorite': { text: '_ to mój ulubiony', lesson: '**Mój ulubiony** matches the word\'s gender: **Kawa to moja ulubiona**, **Ciasto to moje ulubione**. The pattern picks the ending for the word you are practicing.', genders: { m: { text: '_ to mój ulubiony' }, f: { text: '_ to moja ulubiona' }, n: { text: '_ to moje ulubione' } } },
   'where-is': { text: 'Gdzie jest _?', lesson: 'After **gdzie jest**, the word stays in its basic form: **Gdzie jest dworzec?**' },
   'how-much': { text: 'Ile kosztuje _?', lesson: 'After **ile kosztuje**, the word stays in its basic form: **Ile kosztuje chleb?** For more than one thing, **kosztuje** becomes **kosztują**.' },
-  'please-do': { text: 'Proszę _' },
+  'please-do': { text: 'Proszę _', lesson: 'After **proszę**, the verb stays in its infinitive. It is a polite request: **Proszę usiąść**.' },
   'afraid-of': { text: 'Boję się _', lesson: '**Bać się** takes the genitive, so the word changes: **Boję się psa** (**pies** becomes **psa**).', form: 'genitive · singular' },
   'craving': { text: 'Mam ochotę na _', lesson: '**Mieć ochotę na** takes the accusative: **Mam ochotę na kawę** (**kawa** becomes **kawę**).', form: 'accusative · singular' },
   // The course's grammar (src/tools/courses/polish.ts): czy, and each case after a verb or preposition that takes it.
@@ -169,7 +169,7 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'proud-of': { text: 'On jest dumny z _', lesson: '**Dumny z** takes the genitive: **On jest dumny z syna** (**syn** becomes **syna**).', english: "He's proud of {}.", form: 'genitive · singular' },
   'wish-you': { text: 'Życzę ci _', lesson: '**Życzyć** takes the genitive for what you wish: **Życzę ci szczęścia** (**szczęście** becomes **szczęścia**).', form: 'genitive · singular' },
   // The frame's English names Thai; asked in Polish it is the same question about Polish.
-  'call-in-thai': { text: 'Jak się mówi po polsku _?', english: 'What do you call the {} in Polish?' },
+  'call-in-thai': { text: 'Jak się mówi po polsku _?', lesson: '**Jak się mówi po polsku** asks how to say something in Polish. **Po polsku** means "in Polish".', english: 'What do you call the {} in Polish?' },
   'just': { text: 'On właśnie _', lesson: '**Właśnie** plus the past tense means "just did": **On właśnie wyszedł**. The past tense changes with gender: **ona właśnie wyszła**.', english: "He's just {}.", form: 'past · on' },
   'almost': { text: 'On prawie _', lesson: '**Prawie** plus the past tense means "almost did": **On prawie upadł**. The past tense changes with gender: **ona prawie upadła**.', english: "He's almost {}.", form: 'past · on' },
 };

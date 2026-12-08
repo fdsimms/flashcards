@@ -81,18 +81,18 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Feelings. Each is the feeling word with its object straight after it, as in the deck's own เป็นห่วง and คิดถึง;
   // ภูมิใจ takes ใน and ชิน takes กับ. Hand-written from standard usage and not checked against a live source.
   'proud-of': { text: 'ภูมิใจใน_', lesson: '**ภูมิใจ** means "proud" and **ใน** means "in": **ภูมิใจในลูก**.', roman: 'phuum-jai nai _' },
-  'angry-at': { text: 'โกรธ_', roman: 'gròot _' },
-  'jealous-of': { text: 'อิจฉา_', roman: 'ìt-chǎa _' },
-  'trust': { text: 'ไว้ใจ_', roman: 'wái-jai _' },
-  'sorry-for': { text: 'สงสาร_', roman: 'sǒng-sǎan _' },
-  'annoyed-by': { text: 'รำคาญ_', roman: 'ram-khaan _' },
-  'afraid-of': { text: 'กลัว_', roman: 'glua _' },
-  'hate': { text: 'เกลียด_', roman: 'glìat _' },
+  'angry-at': { text: 'โกรธ_', lesson: '**โกรธ** means "angry at". The person comes right after it, with no extra word: **โกรธเขา**.', roman: 'gròot _' },
+  'jealous-of': { text: 'อิจฉา_', lesson: '**อิจฉา** means "jealous of". The person comes right after it: **อิจฉาเพื่อน**.', roman: 'ìt-chǎa _' },
+  'trust': { text: 'ไว้ใจ_', lesson: '**ไว้ใจ** means "trust". The person comes right after it: **ไว้ใจเขา**.', roman: 'wái-jai _' },
+  'sorry-for': { text: 'สงสาร_', lesson: '**สงสาร** means "feel sorry for". The one you pity comes right after it: **สงสารแมว**.', roman: 'sǒng-sǎan _' },
+  'annoyed-by': { text: 'รำคาญ_', lesson: '**รำคาญ** means "be annoyed by". The cause comes right after it: **รำคาญเสียง**.', roman: 'ram-khaan _' },
+  'afraid-of': { text: 'กลัว_', lesson: '**กลัว** means "afraid of". The thing comes right after it: **กลัวผี**.', roman: 'glua _' },
+  'hate': { text: 'เกลียด_', lesson: '**เกลียด** means "hate". The thing comes right after it: **เกลียดฝน**.', roman: 'glìat _' },
   'dont-like': { text: 'ไม่ชอบ_', lesson: '**ไม่** before a word makes it negative: **ไม่ชอบกาแฟ**.', roman: 'mâi châawp _' },
-  'sick-of': { text: 'เบื่อ_', roman: 'bùea _' },
-  'interested-in': { text: 'สนใจ_', roman: 'sǒn-jai _' },
+  'sick-of': { text: 'เบื่อ_', lesson: '**เบื่อ** means "bored of" or "sick of". The thing comes right after it: **เบื่องาน**.', roman: 'bùea _' },
+  'interested-in': { text: 'สนใจ_', lesson: '**สนใจ** means "be interested in". The thing comes right after it: **สนใจดนตรี**.', roman: 'sǒn-jai _' },
   // ติดกาแฟ, ติดเกม: "stuck on" it.
-  'hooked-on': { text: 'ติด_', roman: 'dtìt _' },
+  'hooked-on': { text: 'ติด_', lesson: '**ติด** means "stick to". It is how Thai says "hooked on": **ติดเกม**.', roman: 'dtìt _' },
   'accustomed-to': { text: 'ชินกับ_', lesson: '**ชิน** means "be used to" and **กับ** means "with": **ชินกับอากาศ**.', roman: 'chin gàp _' },
   // กิน is said of a drink as well in everyday speech (กินน้ำ).
   'craving': { text: 'อยากกิน_', lesson: '**อยากกิน** means "want to eat", which is how Thai says "craving". The food comes after: **อยากกินส้มตำ**.', roman: 'yàak gin _' },
