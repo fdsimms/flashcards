@@ -2307,6 +2307,10 @@ preparing within a monthly limit come after it.
 - **Watch and Up Next hand an episode over.** Opening Watch stops Up Next (`claim`), keeping its place,
   and Watch starts there. Leaving Watch while it plays carries it on in Up Next from that second, as
   leaving a lesson that's playing does; leaving it paused keeps the place.
+- **A link opens a show** (`franki://podcast?feed=...&language=ru`, `src/app/podcast.tsx`), for a dundundun
+  task such as the daily language podcast: `feed` is the show's feed or its Apple Podcasts link (encoded),
+  and `language` is the one its episodes are read in, for Read along and Download new episodes. It opens
+  the show's episode list, as a tap on a followed show does.
 - **Never a rating, and never logged as read**: an episode played through is only marked played on the
   phone. Today's plan's Listen item counts lessons, not episodes.
 
