@@ -29,7 +29,7 @@ export type NewKind = 'series' | 'dialogue' | 'story' | 'own' | 'video' | 'podca
  * a typed topic. Each is written in the background and shows on the home when it's ready, so the
  * sheet closes as soon as it's asked for.
  */
-export function ReadWrite({ api, language, kind: initialKind, shared, prefill, feed, onDone }: { api: Api; language?: GlossLanguage; kind?: NewKind; /** Text shared from another app, for Your own text. */ shared?: SharedItem; /** A photo's text, for Your own text. */ prefill?: OwnTextPrefill; /** A followed podcast to open, from Listen. */ feed?: string; onDone: () => void }) {
+export function ReadWrite({ api, language, kind: initialKind, shared, prefill, feed, episode, onDone }: { api: Api; language?: GlossLanguage; kind?: NewKind; /** Text shared from another app, for Your own text. */ shared?: SharedItem; /** A photo's text, for Your own text. */ prefill?: OwnTextPrefill; /** A followed podcast to open, from Listen. */ feed?: string; /** With `feed`, its episode to open (Now Playing's Read along), and where it's got to. */ episode?: { guid: string; at?: number }; onDone: () => void }) {
   const c = useTheme();
   const router = useRouter();
   // Leaves this sheet, then opens another screen: a double tap would leave twice, closing the screen under it too.
@@ -117,7 +117,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, f
   }
 
   if (kind === 'podcast' && language) {
-    return <ReadPodcast api={api} language={language} shared={shared} feed={feed} toolbar={cancel} onDone={onDone} />;
+    return <ReadPodcast api={api} language={language} shared={shared} feed={feed} guid={episode?.guid} at={episode?.at} toolbar={cancel} onDone={onDone} />;
   }
 
   if (kind === 'video' && language) {

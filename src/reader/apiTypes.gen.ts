@@ -2962,6 +2962,11 @@ export interface components {
              * @default false
              */
             preparing: boolean;
+            /**
+             * Audio
+             * @default
+             */
+            audio: string;
         };
         /** EpisodesOut */
         EpisodesOut: {

@@ -11,6 +11,9 @@ import { Help, Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';
+import { ContinueListening } from './ContinueListening';
+import { watchedEpisode } from '../../reader/episodePlaces';
+import { useQueueMenu } from '../useQueueMenu';
 
 /** How often the shelf is read again while a video or an episode is being translated. */
 const MAKING_POLL_MS = 3000;
@@ -59,7 +62,13 @@ export type ListenMediaState = ReturnType<typeof useListenMedia>;
 /** The Videos page (its videos) or the Podcasts page (shows followed, then episodes), as rows of covers. */
 export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'videos' | 'podcasts' }) {
   const router = useRouter();
-  const { followed, counts, canAdd, problem } = media;
+  const { followed, counts, canAdd, problem, shelfLanguage } = media;
+  const queueMenu = useQueueMenu();
+  // A prepared episode can be queued as any episode is: Play Now, Play Next or Play Later ("Playing an episode").
+  const episodeMenu = (t: ShelfText) => {
+    const item = watchedEpisode({ title: t.title, language: shelfLanguage, podcast: t.podcast ? { ...t.podcast, audio: t.podcast.audio ?? '' } : undefined });
+    return item ? () => queueMenu(item) : undefined;
+  };
   const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
   const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
   const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
@@ -71,17 +80,22 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
   const row = added.length > 0 || making.length > 0 || canAdd;
   // Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page.
   if (!shows && !row) {
-    if (!problem) return null;
     const what = videos ? 'videos' : 'podcasts';
     return (
-      <View style={{ paddingHorizontal: space.l }}>
-        <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
+      <View style={{ gap: space.l }}>
+        {videos ? null : <ContinueListening />}
+        {problem ? (
+          <View style={{ paddingHorizontal: space.l }}>
+            <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
+          </View>
+        ) : null}
       </View>
     );
   }
   const kind = videos ? 'Video' : 'Podcast';
   return (
     <View style={{ gap: space.l }}>
+      {videos ? null : <ContinueListening />}
       {shows ? (
         <CoverRow title="Shows you follow" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a podcast', onPress: () => add('podcast') } : null}>
           {followed.map((s) => <ShowCover key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} />)}
@@ -94,7 +108,7 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
           title={videos ? 'Videos' : shows ? 'Episodes' : 'Podcasts'}
           action={canAdd && added.length + making.length > 0 ? { label: 'Add', accessibilityLabel: videos ? 'Add a video' : 'Add a podcast episode', onPress: () => add(videos ? 'video' : 'podcast') } : null}
         >
-          {added.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
+          {added.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} onLongPress={videos ? undefined : episodeMenu(t)} />)}
           {making.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind={kind} stage={w.stage ?? 'translating'} />)}
           {added.length + making.length === 0 ? (
             videos
@@ -107,10 +121,13 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
   );
 }
 
-/** A video's or an episode's text, which opens on Watch. It has no recordings of its own, so there's nothing to queue in Up Next. */
-function WatchedCover({ text, onPress }: { text: ShelfText; onPress: () => void }) {
+/**
+ * A video's or an episode's text, which opens on Watch. It has no recordings of its own; an episode's
+ * touch and hold queues the episode itself in Up Next (`onLongPress`), and a video has nothing to queue.
+ */
+function WatchedCover({ text, onPress, onLongPress }: { text: ShelfText; onPress: () => void; onLongPress?: () => void }) {
   const { kind, meta } = watchedCover(text);
-  return <Cover tint={useCoverTint(text.id)} kind={kind} title={text.title} subtitle={text.title_english} meta={meta} onPress={onPress} />;
+  return <Cover tint={useCoverTint(text.id)} kind={kind} title={text.title} subtitle={text.title_english} meta={meta} onPress={onPress} onLongPress={onLongPress} />;
 }
 
 /** A followed show, with how many new episodes with a transcript it has since it was last opened. */

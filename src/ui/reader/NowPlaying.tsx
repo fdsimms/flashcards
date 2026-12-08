@@ -4,16 +4,18 @@ import type { SFSymbol } from 'expo-symbols';
 import React, { useEffect, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { showActionSheet } from '../actionSheet';
-import { itemDetail, languageOf, nextRepeat, repeatLabel, sleepIn, sleepLabel, SLEEP_MINUTES, titleOf } from '../../reader/audioQueue';
+import { itemDetail, keyOf, languageOf, nextRepeat, repeatLabel, sleepIn, sleepLabel, SLEEP_MINUTES, titleOf } from '../../reader/audioQueue';
 import { glossInfo } from '../../reader/languages';
 import { clock, SKIP_SECONDS } from '../../reader/lessons';
 import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
+import { rateLabel } from '../../reader/prefs';
 import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
+import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../../reader/podcasts';
 import { LessonScrubber } from './LessonScrubber';
 import { LineScrubber } from './LineScrubber';
 import type { ReaderSource } from './Reader';
@@ -26,6 +28,10 @@ import { PlayCircle } from '../PlayCircle';
  * for a text in a language that offers Slow), a sleep timer, repeat (off, the whole queue, this
  * one), and Up Next. Stop takes the one playing out of the queue. A text opens in the reader and a
  * lesson on its own screen from here, which take the player over as they always have.
+ *
+ * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
+ * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens its show's list
+ * at that episode: on Watch from where it is when it's prepared, or its check when it isn't.
  */
 export function NowPlaying() {
   const c = useTheme();
@@ -49,13 +55,20 @@ export function NowPlaying() {
 
   const language = languageOf(now);
   const lesson = now.kind === 'lesson' ? now.lesson : null;
+  const episode = now.kind === 'episode' ? now : null;
+  // A lesson or an episode is one recording, moved through by seconds; a text by its lines.
+  const seconds = lesson ? lesson.duration_ms / 1000 : episode ? episode.seconds ?? 0 : null;
   const yourTurn = queue.live && lesson !== null && host.waits.held;
   const tap = (run: () => void) => () => { haptic.tap(); run(); };
 
   const open = () => {
     router.back();
     if (now.kind === 'lesson') router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(now.lesson) } });
-    else {
+    else if (now.kind === 'episode') {
+      const at = host.position();
+      const from = at?.kind === 'episode' && at.key === keyOf(now) ? at.seconds : now.resume ?? 0;
+      router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: now.feed, guid: now.guid, language: now.language, at: String(Math.round(from)) } });
+    } else {
       // Where it is now if it's playing, else where Up Next stopped it: the reader plays on from that line.
       const at = host.position();
       const line = at?.kind === 'text' && at.textId === now.textId ? at.line : now.resume;
@@ -110,13 +123,19 @@ export function NowPlaying() {
           importantForAccessibility="no-hide-descendants"
           style={{ alignSelf: 'center', width: 168, height: 168, borderRadius: radius.xl, ...smooth, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center', gap: space.s }}
         >
-          <Image source={FLAG_IMAGES[language]} style={{ width: 48, height: 48, borderRadius: radius.pill }} />
-          <Icon name={lesson ? 'waveform' : 'book.fill'} size={26} color={c.accentInk} />
+          {episode?.artwork ? (
+            <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: 168, height: 168, borderRadius: radius.xl }} />
+          ) : (
+            <>
+              <Image source={FLAG_IMAGES[language]} style={{ width: 48, height: 48, borderRadius: radius.pill }} />
+              <Icon name={lesson ? 'waveform' : episode ? 'mic.fill' : 'book.fill'} size={26} color={c.accentInk} />
+            </>
+          )}
         </View>
 
-        <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : 'Opens the text in Read'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
+        <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : episode ? 'Opens Read along' : 'Opens the text in Read'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>
+          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{episode ? episode.show : `${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>
         </Tappable>
 
         {queue.shown ? (
@@ -129,12 +148,12 @@ export function NowPlaying() {
         {queue.problem ? <ErrorNote message={queue.problem} onRetry={queue.toggle} /> : null}
 
         <View style={{ gap: space.s }}>
-          {queue.live && lesson ? (
+          {queue.live && seconds !== null ? (
             <>
               <View style={{ height: 22, marginHorizontal: -space.l }}>
-                <LessonScrubber player={host.player} fallbackDuration={lesson.duration_ms / 1000} onScrub={() => undefined} onSeek={host.waits.moved} />
+                <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={() => undefined} onSeek={host.waits.moved} />
               </View>
-              <LessonTimes player={host.player} fallback={lesson.duration_ms / 1000} />
+              <LessonTimes player={host.player} fallback={seconds} />
             </>
           ) : queue.line ? (
             <>
@@ -152,11 +171,15 @@ export function NowPlaying() {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {control('backward.fill', 'Previous item', queue.previous)}
-          {lesson
+          {episode
+            ? control('gobackward.15', `Back ${EPISODE_BACK_SECONDS} seconds`, () => host.skip(-1), !queue.live)
+            : lesson
             ? control('gobackward.15', `Back ${SKIP_SECONDS} seconds`, () => host.skip(-1), !queue.live)
             : control('chevron.left', 'Previous line', () => host.skip(-1), !queue.live)}
           <PlayCircle playing={queue.playing && !yourTurn} onPress={tap(queue.toggle)} accessibilityLabel={yourTurn ? 'Continue' : queue.playing ? 'Pause' : 'Play'} />
-          {lesson
+          {episode
+            ? control('goforward.30', `Forward ${EPISODE_FORWARD_SECONDS} seconds`, () => host.skip(1), !queue.live)
+            : lesson
             ? control('goforward.15', `Forward ${SKIP_SECONDS} seconds`, () => host.skip(1), !queue.live)
             : control('chevron.right', 'Next line', () => host.skip(1), !queue.live)}
           {control('forward.fill', 'Next item', queue.next, queue.queue.next.length === 0 && queue.queue.repeat !== 'all')}
@@ -172,6 +195,15 @@ export function NowPlaying() {
               onPress={() => queue.setRate(queue.speed!.rate < NORMAL_RATE ? NORMAL_RATE : SLOW_RATE)}
             />
           ) : null}
+          {episode ? (
+            <PlayerToggle
+              icon="gauge.with.dots.needle.50percent"
+              label={rateLabel(queue.podcastRate)}
+              on={queue.podcastRate !== 1}
+              accessibilityLabel={`Speed: ${rateLabel(queue.podcastRate)}. Changes to the next speed`}
+              onPress={queue.nextPodcastRate}
+            />
+          ) : null}
           <PlayerToggle icon="moon.zzz" label={sleepLabel(queue.sleep, clockNow)} on={queue.sleep !== null} accessibilityLabel={`Sleep timer: ${queue.sleep ? sleepLabel(queue.sleep, clockNow) : 'off'}`} onPress={chooseSleep} />
           <PlayerToggle
             icon={queue.queue.repeat === 'one' ? 'repeat.1' : 'repeat'}
@@ -183,7 +215,8 @@ export function NowPlaying() {
           <PlayerToggle icon="list.bullet" label="Up Next" on={false} accessibilityLabel={`Up Next: ${queue.queue.next.length} after this`} onPress={() => router.push('/up-next')} />
         </View>
 
-        <Button label={lesson ? 'Open the lesson' : 'Open in Read'} variant="secondary" onPress={open} />
+        <Button label={lesson ? 'Open the lesson' : episode ? 'Read along' : 'Open in Read'} variant="secondary" onPress={open} />
+        {episode ? <Help>Read along shows the transcript under the episode, with every word tappable. If it isn't prepared yet, you'll see what preparing it costs first.</Help> : null}
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}
       </ScrollView>
     </Screen>

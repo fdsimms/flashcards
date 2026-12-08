@@ -240,6 +240,11 @@ def test_the_routes_list_preview_add_and_send_the_episode_with_the_text() -> Non
             ("bare", False),
         ]
         assert listed["show"]["title"] == "Polski z Anią" and listed["picked"] is None
+        # Every episode says where its audio is, so the phone can play it before it's prepared.
+        assert [x["audio"] for x in listed["episodes"]] == [
+            "https://cdn.example.com/new.mp3",
+            "https://cdn.example.com/bare.mp3",
+        ]
         preview = c.post("/api/podcasts/preview", json=body, headers=AUTH)
         assert preview.status_code == 200, preview.json()
         assert preview.json()["lines"] == 2 and preview.json()["seconds"] == 6
@@ -257,8 +262,12 @@ def test_the_routes_list_preview_add_and_send_the_episode_with_the_text() -> Non
         assert shelf["own"][0]["podcast"] == {
             "show": "Polski z Anią",
             "artwork": "https://img.example.com/a.jpg",
+            "audio": "https://cdn.example.com/new.mp3",
+            "feed": FEED,
+            "guid": "new",
         }
         text = c.get(f"/api/texts/{shelf['own'][0]['id']}", headers=AUTH).json()
+        assert (text["podcast"]["feed"], text["podcast"]["guid"]) == (FEED, "new")
         assert text["podcast"]["audio"].endswith("new.mp3") and len(
             text["podcast"]["times"]
         ) == len(text["lines"])

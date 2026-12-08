@@ -1,5 +1,5 @@
-// Up Next (docs/read-and-listen/architecture.md, Up Next): one queue of Read & Listen texts and
-// audio lessons that the shared player (src/ui/useReaderPlayer.tsx) plays through in order, the way
+// Up Next (docs/read-and-listen/architecture.md, Up Next): one queue of Read & Listen texts, audio
+// lessons and podcast episodes that the shared player (src/ui/useReaderPlayer.tsx) plays through in order, the way
 // a podcast app plays its queue. What's in it, the order, where each item stopped, what was played
 // and the repeat mode are decided here; src/ui/useAudioQueue.ts keeps it on the phone and drives
 // the player. Pure, so it's tested. Nothing here grades a card: a text played to its end is logged
@@ -34,7 +34,30 @@ export type QueuedLesson = {
   resume?: number;
 };
 
-export type QueueItem = QueuedText | QueuedLesson;
+/**
+ * A podcast episode, played from the show's own site whether or not it has been prepared to read
+ * along (docs/read-and-listen/architecture.md, "Playing an episode"). Its place is kept apart from the
+ * queue as well (episodePlaces.ts), so it starts where it stopped however it's opened again.
+ */
+export type QueuedEpisode = {
+  kind: 'episode';
+  feed: string;
+  guid: string;
+  title: string;
+  /** The show's name, and its artwork ('' when it has none). */
+  show: string;
+  artwork: string;
+  /** The episode's audio on the show's site. */
+  audio: string;
+  /** The language its show was opened in, where Read along looks for its text. */
+  language: GlossLanguage;
+  /** Its length as the feed gives it, in seconds; null when the feed doesn't say. */
+  seconds: number | null;
+  /** Where it stopped, in seconds. */
+  resume?: number;
+};
+
+export type QueueItem = QueuedText | QueuedLesson | QueuedEpisode;
 
 /** Repeat: off, the whole queue (a played item goes to the end again), or the item playing. */
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -59,15 +82,19 @@ export const HISTORY_LIMIT = 20;
 
 /** One key per text or lesson, so the same one is never in the queue twice. */
 export function keyOf(item: QueueItem): string {
+  if (item.kind === 'episode') return episodeKey(item.feed, item.guid);
   return item.kind === 'text' ? `text:${item.textId}` : `lesson:${item.lesson.id}`;
 }
 
+/** An episode's key, the same for its queue item and its kept place (episodePlaces.ts). */
+export const episodeKey = (feed: string, guid: string): string => `episode:${feed}#${guid}`;
+
 export function titleOf(item: QueueItem): string {
-  return item.kind === 'text' ? item.title : item.lesson.title;
+  return item.kind === 'lesson' ? item.lesson.title : item.title;
 }
 
 export function languageOf(item: QueueItem): GlossLanguage {
-  return item.kind === 'text' ? item.language : item.lesson.language;
+  return item.kind === 'lesson' ? item.lesson.language : item.language;
 }
 
 const without = (list: readonly QueueItem[], key: string) => list.filter((i) => keyOf(i) !== key);
@@ -186,8 +213,8 @@ export const RESTART_SECONDS = 3;
  * Whether the previous button starts the one playing again rather than going back: past the first
  * few seconds of a lesson, or past a text's first line, as a music app's does.
  */
-export function backRestarts(position: { kind: 'text'; line: number; first: number } | { kind: 'lesson'; seconds: number }): boolean {
-  return position.kind === 'lesson' ? position.seconds > RESTART_SECONDS : position.line > position.first;
+export function backRestarts(position: { kind: 'text'; line: number; first: number } | { kind: 'lesson' | 'episode'; seconds: number }): boolean {
+  return position.kind === 'text' ? position.line > position.first : position.seconds > RESTART_SECONDS;
 }
 
 /** Keeps where `key` stopped (a line, or seconds), to start again from there. */
@@ -224,6 +251,15 @@ export function lessonItem(lesson: AudioLesson): QueuedLesson {
   return { kind: 'lesson', lesson };
 }
 
+/** An episode of a show's list as a queue item. */
+export function episodeItem(
+  show: { feed: string; title: string; artwork: string },
+  episode: { guid: string; title: string; audio: string; seconds: number | null },
+  language: GlossLanguage,
+): QueuedEpisode {
+  return { kind: 'episode', feed: show.feed, guid: episode.guid, title: episode.title, show: show.title, artwork: show.artwork, audio: episode.audio, language, seconds: episode.seconds };
+}
+
 /**
  * What Keep playing the shelf plays after `finished` once Up Next is empty: the shelf's first text
  * not played lately and not the one just finished. The story's next episode is left to its own
@@ -239,6 +275,11 @@ const FORMS: Record<Form, string> = { dialogue: 'Dialogue', story: 'Story' };
 
 /** A row's second line: what it is, and where it starts again when it was stopped partway. */
 export function itemDetail(item: QueueItem): string {
+  if (item.kind === 'episode') {
+    if (item.resume && item.seconds) return `Started, ${clock(item.resume)} of ${clock(item.seconds)}`;
+    if (item.resume) return `Started, ${clock(item.resume)} in`;
+    return item.show;
+  }
   if (item.kind === 'lesson') {
     const length = clock(item.lesson.duration_ms / 1000);
     return item.resume ? `Lesson · started, ${clock(item.resume)} of ${length}` : `Lesson · ${length}`;
@@ -310,7 +351,19 @@ function validItem(raw: unknown): QueueItem | null {
   if (o.kind === 'lesson' && o.lesson && typeof o.lesson.id === 'number' && typeof o.lesson.title === 'string') {
     return { kind: 'lesson', lesson: o.lesson, ...resume };
   }
+  if (o.kind === 'episode') return validEpisode(raw as Record<string, unknown>, resume);
   return null;
+}
+
+function validEpisode(o: Record<string, unknown>, resume: { resume?: number }): QueuedEpisode | null {
+  const { feed, guid, title, show, artwork, audio, language, seconds } = o;
+  if (typeof feed !== 'string' || !feed || typeof guid !== 'string' || !guid || typeof audio !== 'string' || !audio) return null;
+  if (typeof title !== 'string' || typeof language !== 'string') return null;
+  return {
+    kind: 'episode', feed, guid, title, audio, language: language as GlossLanguage,
+    show: typeof show === 'string' ? show : '', artwork: typeof artwork === 'string' ? artwork : '',
+    seconds: typeof seconds === 'number' && seconds > 0 ? seconds : null, ...resume,
+  };
 }
 
 function validList(raw: unknown, limit = Infinity): QueueItem[] {

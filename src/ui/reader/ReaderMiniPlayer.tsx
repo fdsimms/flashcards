@@ -13,8 +13,8 @@ import { useReaderPlayerHost } from '../useReaderPlayer';
 
 /**
  * What the tab bar's bottom accessory holds while Up Next has something (useAudioQueue.ts): the
- * title, where it is ("Line 6 of 18", or an audio lesson's seek line along the bottom edge,
- * LessonScrubber) and how many come after it, with Play or Pause and the next item. Something paused
+ * title, where it is ("Line 6 of 18", or an audio lesson's or a podcast episode's seek line along
+ * the bottom edge, LessonScrubber, with the episode's show under its title) and how many come after it, with Play or Pause and the next item. Something paused
  * where it stopped, or waiting for Play, shows here too, so the queue is always one tap away. A tap
  * on the title opens Now Playing. A lesson stopped at a pause for the learner's answer says "Your
  * turn", and its Play goes on. Drawn on the system's glass, so it has no background of its own; the
@@ -32,13 +32,18 @@ export function ReaderMiniPlayer() {
   if (!now) return null;
   const compact = placement === 'inline';
   const lesson = now.kind === 'lesson' ? now.lesson : null;
+  const episode = now.kind === 'episode' ? now : null;
+  // A lesson's or an episode's length, for its seek line; null for a text, which moves by lines.
+  const seconds = lesson ? lesson.duration_ms / 1000 : episode ? episode.seconds ?? 0 : null;
   // A lesson stopped at a pause for the learner's answer (Wait for my answer): Play goes on.
   const yourTurn = queue.live && lesson !== null && host.waits.held;
   const more = moreAfter(queue.queue);
   const where = queue.problem ? "Couldn't play this. Tap to see why"
     : !queue.live ? itemDetail(now)
     : queue.line ? `Line ${queue.line.n} of ${queue.line.of}`
-    : scrubAt !== null && lesson ? `${clock(scrubAt)} of ${clock(lesson.duration_ms / 1000)}`
+    : scrubAt !== null && seconds ? `${clock(scrubAt)} of ${clock(seconds)}`
+    : scrubAt !== null ? clock(scrubAt)
+    : episode ? episode.show
     : 'Audio lesson';
   const subtitle = more && scrubAt === null ? `${where} · ${more}` : where;
   const button = (icon: 'pause.fill' | 'play.fill' | 'forward.fill', label: string, onPress: () => void) => (
@@ -69,7 +74,7 @@ export function ReaderMiniPlayer() {
       </Tappable>
       {button(queue.playing && !yourTurn ? 'pause.fill' : 'play.fill', yourTurn ? 'Continue' : queue.playing ? 'Pause' : 'Play', queue.toggle)}
       {queue.queue.next.length > 0 || queue.queue.repeat === 'all' ? button('forward.fill', 'Next item', queue.next) : null}
-      {queue.live && lesson ? <LessonScrubber player={host.player} fallbackDuration={lesson.duration_ms / 1000} onScrub={setScrubAt} onSeek={host.waits.moved} /> : null}
+      {queue.live && seconds !== null ? <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={setScrubAt} onSeek={host.waits.moved} /> : null}
     </View>
   );
 }

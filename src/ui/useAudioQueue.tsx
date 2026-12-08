@@ -11,7 +11,8 @@ import { holdsPlayAll } from '../reader/choices';
 import { mayDownload, shelfCardFor } from '../reader/downloads';
 import { atEnd } from '../reader/lessons';
 import { firstLine } from '../reader/playback';
-import { hasSlow, speedFor } from '../reader/prefs';
+import { hasSlow, nextPodcastRate, speedFor, type PodcastRate } from '../reader/prefs';
+import { placeOf, startAt } from '../reader/episodePlaces';
 import { prefs, savePrefs } from '../reader/storage';
 import { failureText } from '../core/failure';
 import { useApp } from './AppContext';
@@ -20,10 +21,11 @@ import { downloads } from './reader/readerDownloads';
 import { useReaderPlayerHost, type Carried, type Position } from './useReaderPlayer';
 import { useKeepPlaying } from './reader/useKeepPlaying';
 import { recordPlanItem } from '../tools/planStorage';
+import { episodePlacesNow, finishEpisode, keepEpisodePlace, loadEpisodePlaces } from './reader/useEpisodePlaces';
 
 /**
- * Up Next (src/reader/audioQueue.ts has the rules): Read & Listen texts and audio lessons played one
- * after another on the shared player, kept on the phone with where each stopped, so the queue and its
+ * Up Next (src/reader/audioQueue.ts has the rules): Read & Listen texts, audio lessons and podcast
+ * episodes played one after another on the shared player, kept on the phone with where each stopped, so the queue and its
  * places survive the app being closed. The tab bar's mini-player, Now Playing and Up Next read it
  * from here. The player (useReaderPlayer.tsx) tells it, through `attachQueue`, when a screen hands
  * something over, when an item plays to its end (it goes on to the next, or repeats, or keeps playing
@@ -90,6 +92,9 @@ export interface AudioQueueHost {
   sleep: SleepTimer | null;
   setSleep: (timer: SleepTimer | null) => void;
   setRate: (rate: number) => void;
+  /** A podcast episode's speed (every episode's), and the speed button's step to the next. */
+  podcastRate: PodcastRate;
+  nextPodcastRate: () => void;
 }
 
 function useAudioQueueHost(): AudioQueueHost {
@@ -109,6 +114,10 @@ function useAudioQueueHost(): AudioQueueHost {
   // Counts starts: a text is fetched before it plays, and a newer start wins.
   const starting = useRef(0);
   const keepWhilePlaying = useKeepPlaying();
+  // A podcast episode's speed, the same for every episode (prefs.podcastRate).
+  const [podcastRate, setPodcastRate] = useState<PodcastRate>(prefs().podcastRate);
+  const podcastRateRef = useRef(podcastRate);
+  podcastRateRef.current = podcastRate;
 
   const update = useCallback((change: (q: AudioQueue) => AudioQueue) => {
     const next = change(queueRef.current);
@@ -131,6 +140,7 @@ function useAudioQueueHost(): AudioQueueHost {
   const carryingNow = useCallback((item: QueueItem | null): boolean => {
     const at = host.position();
     if (!item || !at) return false;
+    if (item.kind === 'episode') return at.kind === 'episode' && at.key === keyOf(item);
     return item.kind === 'text' ? at.kind === 'text' && at.textId === item.textId : at.kind === 'lesson' && at.id === item.lesson.id;
   }, [host]);
 
@@ -139,6 +149,18 @@ function useAudioQueueHost(): AudioQueueHost {
     const mine = ++starting.current;
     const server = apiRef.current;
     setProblem(null);
+    if (item.kind === 'episode') {
+      // From the show's site, so it needs no server. It starts where it stopped, however it was played before (episodePlaces.ts).
+      playingText.current = null;
+      began.current = { key: keyOf(item), at: Date.now(), logged: false };
+      await loadEpisodePlaces();
+      if (starting.current !== mine) return;
+      // The kept place is the newest (Watch keeps it too, and the queue's copy can be older), so it comes first.
+      const place = placeOf(episodePlacesNow(), item.feed, item.guid);
+      const at = from ?? (place ? startAt(place) : item.resume ?? 0);
+      await host.playEpisode(item, item.seconds && atEnd(at, item.seconds) ? 0 : at, podcastRateRef.current);
+      return;
+    }
     if (!server) {
       setProblem("Up Next plays Read & Listen's texts and lessons, which needs its passphrase. Enter it in Settings, Read & Listen.");
       return;
@@ -218,8 +240,8 @@ function useAudioQueueHost(): AudioQueueHost {
   useEffect(() => {
     host.attachQueue({
       carried: (what) => {
-        const item: QueueItem = what.kind === 'lesson'
-          ? { kind: 'lesson', lesson: what.lesson }
+        const item: QueueItem = what.kind === 'lesson' ? { kind: 'lesson', lesson: what.lesson }
+          : what.kind === 'episode' ? what.episode
           : { kind: 'text', textId: what.handoff.textId, title: what.handoff.title, language: what.handoff.language, from: what.handoff.from ?? null };
         const key = keyOf(item);
         // The queue's own copy keeps the text's form and length for its row.
@@ -230,13 +252,15 @@ function useAudioQueueHost(): AudioQueueHost {
           return what.kind === 'text' ? setResume(moved, key, what.handoff.current) : moved;
         });
         if (began.current?.key !== key) began.current = { key, at: Date.now(), logged: false };
-        if (what.kind === 'lesson') playingText.current = null;
+        if (what.kind !== 'text') playingText.current = null;
       },
       ended: (what) => {
         const q = queueRef.current;
         const now = q.now;
         if (!now) return false;
         logPlayed(now, what);
+        // Played to its end: it starts from the beginning next time, and its show's list says Played.
+        if (what.kind === 'episode') finishEpisode(what.episode, what.duration);
         // Repeat one plays it again; it was logged the first time through, and isn't again.
         if (q.repeat === 'one') {
           void start(now, 0);
@@ -268,9 +292,17 @@ function useAudioQueueHost(): AudioQueueHost {
         } else if (at.kind === 'lesson' && now.kind === 'lesson' && now.lesson.id === at.id) {
           const done = atEnd(at.seconds, now.lesson.duration_ms / 1000);
           update((x) => setResume(x, keyOf(now), at.seconds > 1 && !done ? at.seconds : null));
+        } else if (at.kind === 'episode' && now.kind === 'episode' && keyOf(now) === at.key) {
+          keepEpisodePlace(now, at.seconds, at.duration);
+          const done = at.duration !== null && atEnd(at.seconds, at.duration);
+          update((x) => setResume(x, keyOf(now), at.seconds > 1 && !done ? at.seconds : null));
         }
       },
       track: (step) => { (step > 0 ? nextRef : previousRef).current(); },
+      // Said on the mini-player and in Now Playing, where Play tries again.
+      failed: (what) => setProblem(what === 'episode'
+        ? "Couldn't play the episode from the show's site. Check your connection, then try again."
+        : "Couldn't play the lesson. Check your connection, then try again."),
     });
   }, [host.attachQueue, logPlayed, start, update, keepPlaying]); // eslint-disable-line react-hooks/exhaustive-deps -- host.stop is stable
 
@@ -281,16 +313,20 @@ function useAudioQueueHost(): AudioQueueHost {
     const now = queueRef.current.now;
     if (at?.kind === 'text' && now?.kind === 'text' && now.textId === at.textId) update((q) => setResume(q, keyOf(now), at.line > at.first ? at.line : null));
   }, [lineNow]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the line moves
-  const lessonPlaying = host.mini?.kind === 'lesson' && host.mini.playing;
+  const secondsPlaying = (host.mini?.kind === 'lesson' || host.mini?.kind === 'episode') && host.mini.playing;
   useEffect(() => {
-    if (!lessonPlaying) return;
+    if (!secondsPlaying) return;
     const timer = setInterval(() => {
       const at = host.position();
       const now = queueRef.current.now;
       if (at?.kind === 'lesson' && now?.kind === 'lesson' && now.lesson.id === at.id) update((q) => setResume(q, keyOf(now), at.seconds > 1 ? at.seconds : null));
+      if (at?.kind === 'episode' && now?.kind === 'episode' && keyOf(now) === at.key) {
+        keepEpisodePlace(now, at.seconds, at.duration);
+        update((q) => setResume(q, keyOf(now), at.seconds > 1 ? at.seconds : null));
+      }
     }, KEEP_EVERY_MS);
     return () => clearInterval(timer);
-  }, [lessonPlaying, host, update]);
+  }, [secondsPlaying, host, update]);
 
   // The sleep timer: pauses when it's due (End of item is the player's, in `ended`).
   useEffect(() => {
@@ -313,6 +349,8 @@ function useAudioQueueHost(): AudioQueueHost {
   serverRef.current = serverApi;
   const keep = useCallback((item: QueueItem) => {
     const server = serverRef.current;
+    // An episode streams from the show's site; it isn't downloaded.
+    if (item.kind === 'episode') return;
     if (!server || !mayDownload(prefs().offlineDownloads, connection.get().path)) return;
     const kept = downloads.get();
     if (item.kind === 'lesson') {
@@ -390,7 +428,7 @@ function useAudioQueueHost(): AudioQueueHost {
     if (!q.now) return;
     const live = carryingNow(q.now);
     const at = live ? host.position() : null;
-    const restarts = at ? backRestarts(at.kind === 'text' ? { kind: 'text', line: at.line, first: at.first } : { kind: 'lesson', seconds: at.seconds }) : false;
+    const restarts = at ? backRestarts(at.kind === 'text' ? { kind: 'text', line: at.line, first: at.first } : { kind: at.kind, seconds: at.seconds }) : false;
     // Stopped first, so the one playing keeps its place as it goes back to Up Next.
     if (live) host.stop();
     const went = restarts ? null : back(queueRef.current);
@@ -420,6 +458,13 @@ function useAudioQueueHost(): AudioQueueHost {
     setRateState(r);
     host.setTextRate(r);
   }, [host]);
+  const stepPodcastRate = useCallback(() => {
+    const r = nextPodcastRate(podcastRateRef.current);
+    savePrefs({ podcastRate: r });
+    podcastRateRef.current = r;
+    setPodcastRate(r);
+    host.setEpisodeRate(r);
+  }, [host]);
   const speed = queue.now?.kind === 'text'
     ? { rate: speedFor({ ...prefs(), rate }, queue.now.language), slowOffered: hasSlow(prefs(), queue.now.language) }
     : null;
@@ -433,7 +478,8 @@ function useAudioQueueHost(): AudioQueueHost {
     speed,
     problem,
     playNow, playNext, playLater, remove, move, clear, toggle, next, previous, stopNow, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, stopNow, setRepeat, setKeepPlaying, sleep, setSleep, setRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+    podcastRate, nextPodcastRate: stepPodcastRate,
+  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, stopNow, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);
