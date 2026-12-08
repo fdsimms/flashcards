@@ -1175,7 +1175,7 @@ export function Chip({ label, icon, selected = false, onPress, disabled, accessi
       hitSlop={{ top: 4, bottom: 4 }}
       style={{
         minHeight: 36, justifyContent: 'center', flexDirection: icon ? 'row' : undefined, alignItems: icon ? 'center' : undefined, gap: icon ? space.xs : undefined, paddingHorizontal: space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
-        backgroundColor: selected ? c.accent : c.surface, borderWidth: hairline, borderColor: selected ? c.accent : c.border,
+        backgroundColor: selected ? c.accent : c.surface, borderWidth: 1, borderColor: selected ? c.accent : c.controlEdge,
       }}
     >
       {icon ? <Icon name={icon} size={13} color={selected ? c.onAccent : c.text} weight="semibold" /> : null}
