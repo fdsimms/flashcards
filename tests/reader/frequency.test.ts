@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { rankFrequency, wordFrequency } from '../../src/reader/frequency';
+import { isSoundGloss, rankFrequency, wordFrequency } from '../../src/reader/frequency';
 
 test('a suggested word, which is never a name, is banded by its rank alone', () => {
   expect(rankFrequency(2410)).toMatchObject({ band: 'Common', bars: 3, place: '#2,410' });
@@ -28,4 +28,20 @@ test('a name, punctuation or a server without ranks shows nothing', () => {
 test('a screen reader hears the band and the place in words', () => {
   expect(wordFrequency({ status: 'known', rank: 6412 })?.spoken).toBe('Uncommon. Number 6,412 among the most common words');
   expect(wordFrequency({ status: 'unknown', rank: null })?.spoken).toBe('Rare. Beyond the top 10,000 most common words');
+});
+
+test('a sound shows no rating, because its spelling is counted inside other words', () => {
+  expect(wordFrequency({ status: 'unknown', rank: 858, gloss: 'bonk sound' })).toBeNull();
+  expect(wordFrequency({ status: 'unknown', rank: 858, gloss: 'the sound of a thud' })).toBeNull();
+  expect(wordFrequency({ status: 'unknown', rank: 858, gloss: 'to knock; knocking noise' })).toBeNull();
+  expect(wordFrequency({ status: 'known', rank: 858, gloss: 'by' })).toMatchObject({ band: 'Very common' });
+  expect(wordFrequency({ status: 'known', rank: 858, gloss: null })).toMatchObject({ band: 'Very common' });
+});
+
+test('only a gloss that names a sound counts as one', () => {
+  expect(isSoundGloss('safe and sound')).toBe(false);
+  expect(isSoundGloss('sound; healthy')).toBe(false);
+  expect(isSoundGloss('to sound out a word')).toBe(false);
+  expect(isSoundGloss('onomatopoeia for knocking')).toBe(true);
+  expect(isSoundGloss(undefined)).toBe(false);
 });

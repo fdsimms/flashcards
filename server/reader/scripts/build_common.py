@@ -69,6 +69,9 @@ _REPEATED = re.compile(r"(.)\1\1")
 # A leading vowel and one letter (เธ), what an OCR or a split leaves of a word. A few real words are
 # written so (ไป, ใน, แก), so the dictionary's own spellings are kept.
 _BROKEN = re.compile(r"[\u0e40-\u0e44].")
+# Thai read as the wrong encoding: a letter's UTF-8 bytes come out as เธ and one more letter (เธซ,
+# เธน). The real words that start with เธ (เธอ, เธอร์, เธค) have อ or ค next.
+_MOJIBAKE = re.compile(r"เธ(?![อค])[\u0e01-\u0e2e]")
 
 
 def build_japanese() -> list[tuple[str, float]]:
@@ -111,6 +114,7 @@ def _thai_word(word: str) -> bool:
     return (
         bool(_THAI_WORD.fullmatch(word))
         and not _REPEATED.search(word)
+        and not _MOJIBAKE.match(word)
         and (not _BROKEN.fullmatch(word) or word in _dictionary())
     )
 
