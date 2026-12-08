@@ -2088,7 +2088,8 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   Add, and an empty row offers the first one; offline with nothing added, the page says why.
   **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`). With one page
   there is no control. The tab opens on the page picked last (`Prefs.listenPage`), except that a link
-  whose point is a lesson (Today's plan's Listen, From zero) opens Lessons (`listenOnLessons`).
+  whose point is a lesson (Today's plan's Listen, From zero) opens Lessons (`listenOnLessons`). The
+  header's gear opens the shown page's settings: Videos' or Podcasts' switch, or Audio lessons.
   Hear again is a card, not a segment and not a row of covers: its texts are ones read on
   the Read tab, so the card says "From your reading", and it plays them all (Play both), with Not now.
   A single text is played from Past texts.

@@ -23,7 +23,8 @@ import { ReadListenAgain } from './ReadListenAgain';
 export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }: {
   api: Api;
   language: Language;
-  toolbar: React.ReactNode;
+  /** The header's buttons for the page shown, whose gear opens that page's settings. */
+  toolbar: (page: ListenPage | null) => React.ReactNode;
   narrator: string;
   particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
@@ -56,7 +57,7 @@ export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }
 
   if (!offered) {
     return (
-      <Screen title="Listen" toolbar={toolbar}>
+      <Screen title="Listen" toolbar={toolbar(page)}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.l }}>
           {segments}
           {again}
@@ -70,7 +71,7 @@ export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }
     <ReadLessons
       api={api}
       language={language}
-      toolbar={toolbar}
+      toolbar={toolbar(page)}
       top={segments}
       above={page === 'lessons' ? again : undefined}
       page={watch}
