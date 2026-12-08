@@ -33,13 +33,14 @@ type Stage = { at: 'none' } | { at: 'reading' } | { at: 'claude' } | { at: 'off'
  * recorded. Only the text is kept: a shared photo is deleted with its share, and nothing is sent anywhere
  * but the glossing (and Claude's read, when asked for).
  */
-export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, mining, onKeep, toolbar }: {
+export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, miningFor, onKeep, toolbar }: {
   api: Api;
   language: GlossLanguage;
   /** A photo shared to Franki. */
   shared?: SharedItem;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
-  mining?: { language: GlossLanguage; onAdd: (entry: string, meaning: string, pronunciation: Partial<Pick<Word, 'translit' | 'ipa' | 'ipa_source'>>, heard: Heard) => void };
+  /** Add to deck, asked with the language the photo is being read in (it can differ from the reader's); undefined without a deck for it (useMiningFor). */
+  miningFor?: (language: GlossLanguage) => { language: GlossLanguage; onAdd: (entry: string, meaning: string, pronunciation: Partial<Pick<Word, 'translit' | 'ipa' | 'ipa_source'>>, heard: Heard) => void } | undefined;
   /** Add to Your texts: the text, its name and language, for Your own text. */
   onKeep: (text: string, title: string, language: GlossLanguage) => void;
   toolbar: React.ReactNode;
@@ -162,7 +163,8 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
   const fontSize = scaledFontSize(info.fontSize, prefs().textSize);
   const textStyle: ReadTextStyle = { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, readingFont) };
   const tappedLine = tapped && lines ? lines.find((l) => l.includes(tapped.word)) : undefined;
-  const canAdd = tapped && mining && mining.language === language && !tapped.word.deck && tapped.word.status !== 'name';
+  const mining = miningFor?.(language);
+  const canAdd = tapped && mining && !tapped.word.deck && tapped.word.status !== 'name';
 
   return (
     <Screen

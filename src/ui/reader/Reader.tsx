@@ -138,15 +138,15 @@ export type ReaderSource =
 
 type UpNext = { id: number; title: string; lines: number; order: number[] };
 
-export function Reader({ api, playerHost, source, settings, onSettings, onPlayWord, onNext, onDone, onOpenGrammar, mining }: {
+export function Reader({ api, playerHost, source, settings, onSettings, onPlayWord, onNext, onDone, onOpenGrammar, miningFor }: {
   api: Api;
   /** The shared audio player, which keeps playing on the tab bar when this is closed on Play all (useReaderPlayer). */
   playerHost: ReaderPlayerHost;
   source: ReaderSource;
   /** Opens a grammar point's page, from a line's explanation. */
   onOpenGrammar: (id: string) => void;
-  /** Adding a selected phrase to the deck through the note editor; missing when there's no deck to add to. */
-  mining?: PhraseMining;
+  /** Adding a word or selected phrase to the deck, asked with the text's own language; undefined when there's no deck for it (useMiningFor). */
+  miningFor?: (language: GlossLanguage | undefined) => PhraseMining | undefined;
   /** Plays a tapped word: its deck recording, else the phone's voice (useWordAudio). */
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   /** Read & Listen's settings, for the length new texts are written at; null until loaded. */
@@ -159,6 +159,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const review = source.kind === 'past';
   const c = useTheme();
   const [text, setText] = useState<ReaderText | null>(null);
+  // Add to deck goes into the deck of the text on screen's language, whatever the reader's own setting says.
+  const mining = miningFor?.(text?.language);
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -1093,7 +1095,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           onPlayWord(tapped.word.text, text.language, saidAs(text.language, tapped.word.text, tapped.word.translit));
         }}
         // A word of "Last time" isn't in the text's lines, so there's no phrase to start from it.
-        onAddToDeck={mining?.language === text?.language && mining && tapped && !tapped.word.deck && tapped.word.status !== 'name' ? () => {
+        onAddToDeck={mining && tapped && !tapped.word.deck && tapped.word.status !== 'name' ? () => {
           // The popover is a modal, so it closes before the note editor opens over the reader.
           const word = tapped.word.text;
           setTapped(null);
@@ -1121,8 +1123,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           phrase={phraseText(text.lines, phrase)}
           heard={phraseHeard(text, phrase)}
           anchor={phraseAnchor}
-          // Only into the deck of the language being read.
-          mining={mining?.language === text.language ? mining : undefined}
+          mining={mining}
           dock={wordPanel ? SIDE_PANEL_WIDTH : 0}
           askFirst={askOnOpen}
           onClose={() => setPhrase(null)}
