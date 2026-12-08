@@ -47,7 +47,7 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     ['Cuando _ pequeña, vivía en Sevilla.', 1, 'When I was little, I lived in Seville.', 'era', 'feminine'],
     ['Mientras yo cocinaba, mi hermano _ a la puerta.', 0, 'While I was cooking, my brother knocked at the door.', 'llamó'],
     ['_ las ocho cuando llegamos.', 1, 'It was eight when we arrived.', 'Eran'],
-    ['El año pasado _ a Japón.', 0, 'Last year I traveled to Japan.', 'viajé'],
+    ['El año pasado _ a Japón por primera vez.', 0, 'Last year I traveled to Japan for the first time.', 'viajé'],
     ['La casa _ grande y tenía un jardín.', 1, 'The house was big and had a yard.', 'era'],
     ['De repente, _ a llover.', 0, 'Suddenly, it started to rain.', 'empezó'],
     ['Siempre _ café por la mañana.', 1, 'I always used to drink coffee in the morning.', 'tomaba'],

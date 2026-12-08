@@ -10,9 +10,9 @@ export const FRENCH_CONTRASTS: readonly ContrastSet[] = [
     { word: 'emporter', rule: 'To take a thing away with you.' },
   ], [
     ['Tu peux _ du vin ce soir ?', 1, 'Can you bring some wine tonight?'],
-    ['Je vais _ les enfants au parc.', 2, "I'm going to take the kids to the park."],
-    ['Pense à _ ton parapluie.', 3, 'Remember to take your umbrella.'],
-    ['Vous pouvez _ votre ami à la fête.', 0, 'You can bring your friend to the party.'],
+    ['Je pars en voyage et je vais _ les enfants avec moi.', 2, "I'm going on a trip and I'm taking the kids with me."],
+    ['Ne sors pas sans _ ton parapluie.', 3, "Don't go out without taking your umbrella."],
+    ['Vous pouvez _ votre ami chez nous ce soir.', 0, 'You can bring your friend over to our place tonight.'],
     ["Le serveur va _ l'addition.", 1, 'The waiter is going to bring the check.'],
     ['Sur place ou à _ ?', 3, 'For here or to go?'],
     ['Ce soir, il _ sa copine au cinéma.', 2, "Tonight he's taking his girlfriend to the movies.", 'emmène'],
