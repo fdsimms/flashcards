@@ -78,6 +78,11 @@ Franki's (Client, below).
   there. The request carries the whole text (title, every line numbered with its speaker and English,
   the selected one marked; about 0.1 cent more than five neighbouring lines), and the prompt says to
   use it only where it sharpens the meaning (what "one thing" points to), never to retell the text.
+  A long text sends the `CONTEXT_REACH` (30) lines either side of the selection instead, numbered as
+  in the text (`explain.whole_text`), so one tap in a podcast transcript doesn't pay for the episode.
+  The same hold-and-drag works in Watch, on a video's or an episode's lines (8 December 2026, by the
+  owner's request), with the same popup, questions and Add to deck; the line playing isn't scrolled
+  into view while a phrase is held or explained.
   The app sends the phrase as it appears (the pieces joined, spaces
   and punctuation included, `src/reader/phrase.ts`), and the server refuses one that isn't in the
   line. Asked only on the tap (`POST /api/texts/{id}/lines/{n}/phrase`, `explain.py`) and kept per

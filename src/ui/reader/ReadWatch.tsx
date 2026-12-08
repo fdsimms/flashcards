@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, AppState, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
-import { heardIn, type Heard } from '../../reader/heardLine';
+import { heardIn } from '../../reader/heardLine';
+import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
+import { phraseHeard } from '../../reader/textParts';
 import { readFont, scaledFontSize } from '../../reader/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
@@ -16,7 +18,10 @@ import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
+import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
+import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
+import { usePhraseDrag } from './usePhraseDrag';
 import { WordView, type ReadTextStyle } from './ReadWord';
 import { useReadingFont } from './useReadingFont';
 import { useHeaderInset } from '../useHeaderInset';
@@ -40,7 +45,8 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its own player under the lines, EpisodePane), Loop line plays it again and again,
  * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
- * opens its gloss, with Add to deck as the reader has it. Finished logs it as read, as the reader
+ * opens its gloss, with Add to deck as the reader has it, and holding a word and dragging to the last
+ * word of a phrase has Claude explain it, with questions, as in the reader (usePhraseDrag, PhraseExplanation). Finished logs it as read, as the reader
  * does, which takes it off the shelf. Theater turns the phone to landscape with the video filling it and
  * Franki's own subtitles and controls over it (WatchTheater, useTheater). Nothing here grades a card.
  */
@@ -51,7 +57,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
   at?: number;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   /** Add to deck, asked with the text's own language; undefined without a deck for it (useMiningFor). */
-  miningFor?: (language: GlossLanguage) => { language: GlossLanguage; onAdd: (entry: string, meaning: string, pronunciation?: Partial<Pick<Word, 'translit' | 'ipa' | 'ipa_source'>>, heard?: Heard | null) => void } | undefined;
+  miningFor?: (language: GlossLanguage) => PhraseMining | undefined;
   onDone: () => void;
 }) {
   const c = useTheme();
@@ -69,6 +75,14 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // A phrase being selected or selected, explained beside it (it can run over several lines); the popup opens with its question field ready after a gloss's Ask Claude.
+  const [phrase, setPhrase] = useState<PhrasePick | null>(null);
+  const [askOnOpen, setAskOnOpen] = useState(false);
+  useEffect(() => { if (!phrase) setAskOnOpen(false); }, [phrase]);
+  const [phraseAnchor, setPhraseAnchor] = useState<PhraseAnchor | null>(null);
+  const phraseNow = useRef<PhrasePick | null>(null);
+  phraseNow.current = phrase;
+  const problem = useConnectionProblem();
   // Theater mode: the video fills the landscape screen with its own subtitles and controls (WatchTheater).
   const theater = useTheater();
   const theaterOn = useRef(false);
@@ -149,7 +163,8 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
 
   // The line being said stays in view, a little below the top, unless the text is hidden.
   useEffect(() => {
-    if (line < 0 || hidden || searching) return;
+    // Not while a phrase is held or explained: the text sits still under the finger and the popup.
+    if (line < 0 || hidden || searching || phraseNow.current) return;
     const y = lineTops.current[line];
     if (y !== undefined) scroller.current?.scrollTo({ y: Math.max(0, y - space.xl), animated: true });
   }, [line, hidden, searching]);
@@ -221,6 +236,39 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
     }
   };
 
+  // Holding a word and dragging to the last word of a phrase; held without dragging, it's a tap (tap, below).
+  const tapRef = useRef<(word: Word, x: number, y: number) => void>(() => undefined);
+  const phraseDrag = usePhraseDrag({ lines: text?.lines ?? null, setPhrase, onHeld: (word, x, y) => tapRef.current(word, x, y) });
+
+  // The popups are Modals: one closed while the app is in the background can stay on screen as an invisible layer that takes every tap, so they close on the way out.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') return;
+      setTapped(null);
+      setPhrase(null);
+    });
+    return () => sub.remove();
+  }, []);
+  // Hiding the text takes the lines the phrase is in off the screen.
+  useEffect(() => { if (hidden || theater.on) setPhrase(null); }, [hidden, theater.on]);
+
+  // Where the finished phrase is on screen, for its popup to open beside: measured once it is complete and no longer dragged.
+  const phraseKey = phrase ? `${phrase.start.line}:${phrase.start.index}:${phrase.end.line}:${phrase.end.index}` : null;
+  useEffect(() => {
+    setPhraseAnchor(null);
+    const range = phrase && text && !phraseDrag.dragging ? phraseRange(phrase) : null;
+    if (!phrase || !text || !range) return;
+    const first = text.lines[range.from.line]?.words[range.from.index];
+    const last = text.lines[range.to.line]?.words[range.to.index];
+    if (!first || !last) return;
+    let current = true;
+    Promise.all([phraseDrag.measureWord(first), phraseDrag.measureWord(last)]).then(([a, b]) => {
+      if (current && a && b) setPhraseAnchor({ top: a.y, bottom: b.y + b.height });
+    });
+    return () => { current = false; };
+    // Only when the phrase or the drag changes: the text sits still under the popup.
+  }, [phraseKey, phraseDrag.dragging]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!text) {
     return (
       <Screen title="Watch" largeTitle={false}>
@@ -243,6 +291,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
     if (theater.on && playing) { media.current?.pause(); resumeAfterGloss.current = true; }
     setTapped({ word, x, y });
   };
+  tapRef.current = tap;
   const closeGloss = () => {
     setTapped(null);
     if (resumeAfterGloss.current) { resumeAfterGloss.current = false; media.current?.play(); }
@@ -250,6 +299,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
   const tappedLine = tapped ? text.lines.find((l) => l.words.includes(tapped.word)) : undefined;
   const mining = miningFor?.(language);
   const canAdd = tapped && mining && !tapped.word.deck && tapped.word.status !== 'name';
+  const phraseSpan = phrase ? phraseRange(phrase) : null;
   const slowRate = VIDEO_RATES.find((r) => r !== 1) ?? 0.75;
   const controls = (
     <WatchControls
@@ -318,7 +368,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
         {hidden ? (
           <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>
         ) : (
-          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
+          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
             {video?.generated ? <Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
               <View
@@ -343,11 +393,24 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
                   )}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <View {...phraseDrag.lineProps} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
                     {wrapGroups(l.words).map((chunk, j) => (
                       <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
                         {chunk.map((word, m) => (
-                          <WordView key={m} word={word} textStyle={textStyle} grammar={null} flagged={false} highlighted={false} named={false} selected={tapped?.word === word} onPress={tap} />
+                          <WordView
+                            key={m}
+                            word={word}
+                            textStyle={textStyle}
+                            grammar={null}
+                            flagged={false}
+                            highlighted={false}
+                            named={false}
+                            selected={tapped?.word === word}
+                            phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
+                            onPress={tap}
+                            onLongPress={phraseDrag.begin}
+                            viewRef={phraseDrag.wordRef(word)}
+                          />
                         ))}
                       </View>
                     ))}
@@ -404,6 +467,13 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
         onGrammarChosen={() => undefined}
         flagged={false}
         onToggleFlag={null}
+        // The phrase popup on this one word, with its question field open. The popover is a modal, so it closes first.
+        onAsk={problem !== 'offline' && tapped && locate(text.lines, tapped.word) ? () => {
+          const at = locate(text.lines, tapped.word);
+          setTapped(null);
+          if (at) setPhrase({ start: at, end: at });
+          setAskOnOpen(true);
+        } : null}
         onPlay={() => {
           if (playing) media.current?.pause();
           if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit));
@@ -418,6 +488,22 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
         } : null}
         onClose={closeGloss}
       />
+      {/* The selected phrase's explanation, keyed by the phrase so a new one asks again. */}
+      {phrase && phraseAnchor && !phraseDrag.dragging && !theater.on ? (
+        <PhraseExplanation
+          key={`${phraseRange(phrase).from.line}:${phraseRange(phrase).to.line}:${phraseText(text.lines, phrase)}`}
+          api={api}
+          textId={text.id}
+          line={phraseRange(phrase).from.line}
+          toLine={phraseRange(phrase).to.line}
+          phrase={phraseText(text.lines, phrase)}
+          heard={phraseHeard(text, phrase)}
+          anchor={phraseAnchor}
+          mining={mining}
+          askFirst={askOnOpen}
+          onClose={() => setPhrase(null)}
+        />
+      ) : null}
     </Screen>
   );
 }
