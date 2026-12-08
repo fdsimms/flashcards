@@ -78,6 +78,16 @@ export function noteLanguageOfDeck(deck: string): string | undefined {
  * the word as English, which a learner can't recognize.
  */
 export function speechLangFor(note: Note): string | undefined {
+  // Memoized by the note object, which is never changed in place (an edit makes a new one): the queue's holds,
+  // courses and aspect pairs read it for every note each time Review builds its queue, and it parses HTML.
+  if (speechLangs.has(note)) return speechLangs.get(note);
+  const lang = readSpeechLang(note);
+  speechLangs.set(note, lang);
+  return lang;
+}
+const speechLangs = new WeakMap<Note, string | undefined>();
+
+function readSpeechLang(note: Note): string | undefined {
   const raw = htmlToText(note.fields.Language ?? '').normalize('NFC').trim().toLowerCase();
   // A note in a deck set to no language (trivia named after a place) says so, over its deck's name.
   if (raw === NO_LANGUAGE.toLowerCase()) return undefined;
