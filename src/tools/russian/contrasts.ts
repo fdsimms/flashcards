@@ -26,7 +26,7 @@ export const RUSSIAN_CONTRASTS: readonly ContrastSet[] = [
     ['Не _ это, слишком дорого.', 0, "Don't buy that, it's too expensive.", 'покупай'],
     ['Где ты _ эту куртку?', 1, 'Where did you buy this jacket?', 'купил'],
     ['Она часто _ цветы.', 0, 'She often buys flowers.', 'покупает'],
-    ['Мы _ продукты, когда ты позвонил.', 0, 'We were buying groceries when you called.', 'покупали'],
+    ['Мы весь день _ продукты.', 0, 'We spent all day buying groceries.', 'покупали'],
     ['Я наконец _ машину!', 1, 'I finally bought a car!', 'купил', 'masculine'],
     ['Вчера я _ новый телефон.', 1, 'Yesterday I bought a new phone.', 'купила', 'feminine'],
     ['Я наконец _ машину!', 1, 'I finally bought a car!', 'купила', 'feminine'],

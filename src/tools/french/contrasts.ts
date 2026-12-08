@@ -15,11 +15,11 @@ export const FRENCH_CONTRASTS: readonly ContrastSet[] = [
     ['Vous pouvez _ votre ami chez nous ce soir.', 0, 'You can bring your friend over to our place tonight.'],
     ["Le serveur va _ l'addition.", 1, 'The waiter is going to bring the check.'],
     ['Sur place ou à _ ?', 3, 'For here or to go?'],
-    ['Ce soir, il _ sa copine au cinéma.', 2, "Tonight he's taking his girlfriend to the movies.", 'emmène'],
+    ['Pendant les vacances, il _ sa copine avec lui au Maroc.', 2, "During the vacation, he's taking his girlfriend with him to Morocco.", 'emmène'],
     ['_ ta sœur dimanche, on sera contents de la voir.', 0, "Bring your sister on Sunday, we'll be glad to see her.", 'Amène'],
     ["Je t'ai _ un cadeau.", 1, 'I brought you a present.', 'apporté'],
     ['Le vent a _ mon chapeau.', 3, 'The wind blew my hat away.', 'emporté'],
-    ['Il faut _ le chien chez le vétérinaire.', 2, 'We need to take the dog to the vet.'],
+    ['Pars sans moi, mais _ les enfants avec toi.', 2, 'Go without me, but take the kids with you.', 'Emmène'],
     ['Qui va _ grand-mère ici demain ?', 0, "Who's bringing Grandma here tomorrow?"],
   ]),
   plainSet('fr-some', [

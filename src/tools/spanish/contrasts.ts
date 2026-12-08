@@ -18,7 +18,7 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     ['La mesa _ de madera.', 0, 'The table is made of wood.', 'es'],
     ['¿Ya _ listo?', 1, 'Are you ready yet?', 'estás'],
     ['Ella _ hablando por teléfono.', 1, "She's talking on the phone.", 'está'],
-    ['Este libro _ muy interesante.', 0, 'This book is very interesting.', 'es'],
+    ['La reunión _ el martes.', 0, 'The meeting is on Tuesday.', 'es'],
     ['Hoy _ muy cansada.', 1, "I'm very tired today.", 'estoy', 'feminine'],
   ]),
   plainSet('es-for', [
