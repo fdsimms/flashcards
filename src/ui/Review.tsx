@@ -877,7 +877,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
 
   // Auto-speak the front when a card with audio appears.
   useEffect(() => {
-    if (rendered) speak(autoplayFor(rendered, false, autoplay));
+    if (rendered) speak(autoplayFor(rendered, false, autoplay), { wait: true });
   }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
   // A side whose sound the volume warning held plays once the volume comes down or the strip is closed. A
   // template page does this itself, rebuilt with autoplay on (`page`).
@@ -885,7 +885,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   useEffect(() => {
     const before = heldBefore.current;
     heldBefore.current = { key: sideKey, held: sideHeld };
-    if (before.key === sideKey && before.held && !sideHeld && rendered) speak(autoplayFor(rendered, revealed, presetAutoplay));
+    if (before.key === sideKey && before.held && !sideHeld && rendered) speak(autoplayFor(rendered, revealed, presetAutoplay), { wait: true });
   }, [sideKey, sideHeld]); // eslint-disable-line react-hooks/exhaustive-deps
   // VolumeStrip shows only while a side's sound is actually held: one with nothing to play needs no warning.
   const sideWouldPlay = rendered
@@ -1595,7 +1595,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const from = showing;
       cancelAnimationFrame(answerSound.current);
       answerSound.current = requestAnimationFrame(() => {
-        answerSound.current = requestAnimationFrame(() => { if (showingNow.current === from) speak(what); });
+        answerSound.current = requestAnimationFrame(() => { if (showingNow.current === from) speak(what, { wait: true }); });
       });
     }
   };

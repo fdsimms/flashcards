@@ -7,6 +7,7 @@ import type { TtsTag } from '../core/tts';
 import type { Card, RenderedCard } from '../core/types';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
+import { sounding, whenQuiet } from '../core/sounding';
 import { idleMode } from './listeningAudio';
 import { useSoundPrefs } from './soundPrefs';
 import { useSelfRecording } from './useSelfRecording';
@@ -16,6 +17,8 @@ import { trackPlayer } from './useSoundingButton';
 
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;
+// The longest an autoplay waits for the previous card's sound to finish before it plays anyway.
+const AUTOPLAY_WAIT_MS = 6000;
 
 /**
  * The sounds of the card Review is showing, kept beside Review rather than inside it: the note's
@@ -70,9 +73,15 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   // Only the latest request plays: one that was waiting on the voice to stop must not speak over, or after, a newer one.
   const speakSeq = useRef(0);
   const speak = useCallback(
-    async (what: Playback | undefined) => {
+    async (what: Playback | undefined, opts?: { wait?: boolean }) => {
       const mine = ++speakSeq.current;
       if (!what || !rendered || quiet.active) return;
+      // A card's own autoplay lets the sound before it finish (the previous answer's word), rather than
+      // cutting it off or talking over it. A play button's tap still replaces what is playing at once.
+      if (opts?.wait) {
+        await whenQuiet(sounding, AUTOPLAY_WAIT_MS);
+        if (mine !== speakSeq.current) return;
+      }
       self.stopTake();
       await stopSpeechIfRunning();
       // A notification, call or alarm can end the app's audio session, and nothing starts it again: set the mode
