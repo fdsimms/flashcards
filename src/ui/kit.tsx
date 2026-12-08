@@ -2,7 +2,7 @@ import { Stack, useNavigation, useRouter } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, View,
+  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, useWindowDimensions, View,
   type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
@@ -148,6 +148,24 @@ export function Tappable({ style, scaleTo = 0.97, dimTo = 1, restOpacity = 1, on
 }
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+/** The header's title as a button (`Screen`'s `onTitlePress`), drawn like the native one: one line, the same weight. */
+function TitleButton({ title, onPress }: { title: string; onPress: () => void }) {
+  const c = useTheme();
+  const { width } = useWindowDimensions();
+  return (
+    <Tappable
+      onPress={() => { haptic.select(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint="Shows the full title"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: width * 0.5 }}
+    >
+      <Text numberOfLines={1} style={{ ...type.headline, color: c.text, flexShrink: 1 }}>{title}</Text>
+      <Icon name="chevron.down" size={11} color={c.textSecondary} />
+    </Tappable>
+  );
+}
+
 /**
  * A screen's content, with its native header: the title (large by default, collapsing as the list
  * under it scrolls), `toolbar` for the buttons (a `Stack.Toolbar`, or several), and `footer`
@@ -180,6 +198,11 @@ export function Screen(props: {
   lockGesture?: boolean;
   /** Hides the native header, for a screen that takes over the whole display (Watch's theater mode). */
   hideHeader?: boolean;
+  /**
+   * Makes the title a button, with a small chevron after it: for a title the header cuts short (a podcast
+   * episode's), so a tap can show all of it. The title stays one line. Needn't be a stable function.
+   */
+  onTitlePress?: () => void;
   /** False to leave out the header's Offline button, shown while the user's server can't be reached (the Offline sheet itself). */
   offlineButton?: boolean;
   children: React.ReactNode;
@@ -226,9 +249,14 @@ export function Screen(props: {
       : withHome;
   }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
   const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
+  // Read through a ref so a screen passing a new function each render doesn't hand the header new options.
+  const titlePress = useRef(props.onTitlePress);
+  titlePress.current = props.onTitlePress;
+  const titleTappable = !!props.onTitlePress && !props.leadingTitle;
   const options = useMemo(
     () => ({
       title: props.title ?? '',
+      ...(titleTappable ? { headerTitle: (p: { children: string }) => <TitleButton title={p.children} onPress={() => titlePress.current?.()} /> } : {}),
       // A leading title is drawn at the left (below), so the centered one is blanked or the name shows twice.
       // `title` stays set for the back button's label.
       ...(props.leadingTitle && props.title ? { headerTitle: '' } : {}),
@@ -236,7 +264,7 @@ export function Screen(props: {
       gestureEnabled: !props.lockGesture,
       headerShown: !props.hideHeader,
     }),
-    [props.title, props.leadingTitle, largeTitle, props.lockGesture, props.hideHeader],
+    [props.title, props.leadingTitle, titleTappable, largeTitle, props.lockGesture, props.hideHeader],
   );
   const leading = useMemo(() => (props.leadingTitle && props.title ? (
     <Stack.Toolbar placement="left">

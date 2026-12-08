@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
@@ -15,7 +15,7 @@ import { saidAs } from '../../reader/wordAudio';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
-import { radius, readable, space, type, useTheme } from '../theme';
+import { hairline, lift, radius, readable, space, type, useTheme } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { WordView, type ReadTextStyle } from './ReadWord';
 import { useReadingFont } from './useReadingFont';
@@ -63,6 +63,8 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const header = useHeaderInset();
+  // The full title in a card over the player, from a tap on the header's title.
+  const [titleOpen, setTitleOpen] = useState(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -279,6 +281,7 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
         </Stack.Toolbar>
       )}
       hideHeader={theater.on}
+      onTitlePress={() => setTitleOpen(true)}
       lockGesture={theater.on}
       footer={<Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />}
       // Hidden rather than left out: the screen's layout, and the player in it, stay as they are through the turn.
@@ -354,6 +357,14 @@ export function ReadWatch({ api, textId, onPlayWord, mining, onDone }: {
         {video && !shadow.on ? <WatchPlayButton playing={playing} onPress={togglePlaying} /> : null}
         {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} /> : null}
       </View>
+      {titleOpen && !theater.on ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setTitleOpen(false)} style={StyleSheet.absoluteFill}>
+          <View style={{ position: 'absolute', left: space.l, right: space.l, top: header.top + space.s, backgroundColor: c.raised, borderColor: c.raisedEdge, borderWidth: hairline, borderRadius: radius.l, padding: space.l, gap: space.xs, ...lift(c, 'high') }}>
+            <Text selectable style={{ ...type.headline, color: c.text }}>{text.title}</Text>
+            {text.podcast?.show ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{text.podcast.show}</Text> : null}
+          </View>
+        </Pressable>
+      ) : null}
       {video && theater.on ? (
         <WatchTheater
           line={line >= 0 ? text.lines[line] ?? null : null}
