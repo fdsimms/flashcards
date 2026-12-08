@@ -1,0 +1,27 @@
+# Studying: a deck with one new card opens Review from its row, Show answer turns the card over, a
+# rating moves on, and the session ends. After Good a new card can wait in its learning step, so the
+# last screen is either "All done for now" or "Nothing due right now" (Review.tsx).
+# Selectors: DeckRowView.tsx's row label ("<deck>: <n> due, <n> new"), Review.tsx's "Show answer" and
+# rating buttons (Again, Hard, Good, Easy).
+appId: com.fdsimms.franki
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- tapOn: "Decks"
+- tapOn: "Make a deck"
+- inputText: "Spanish"
+- tapOn: "Make deck"
+- tapOn: "Browse and search notes"
+- tapOn: "Add a note"
+- inputText: "gato"
+- tapOn: "Save the note"
+- assertVisible: "gato.*"
+# Back to the deck list, then study from the deck's row.
+- tapOn: "Decks"
+- tapOn: "Spanish: .*"
+- assertVisible: "Show answer"
+- tapOn: "Show answer"
+- tapOn: "Good"
+- assertVisible: "(All done for now|Nothing due right now)"

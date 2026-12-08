@@ -1,0 +1,23 @@
+# Adding a note: Browse's "Add a note" opens the editor, a note saved there is listed in Browse. A deck
+# made in Franki on a fresh install starts as an Omnilanguage note (startNoteFor), whose first field is
+# Entry; the editor focuses the first field on open, so the text goes straight in. Meaning is left
+# empty on purpose: both its label and its input read "Meaning", which a text selector can't tell apart.
+# Selectors: DeckList.tsx's toolbar ("Browse and search notes"), Browse.tsx ("Add a note"),
+# NoteEditor.tsx ("Save the note").
+appId: com.fdsimms.franki
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- tapOn: "Decks"
+- tapOn: "Make a deck"
+- inputText: "Spanish"
+- tapOn: "Make deck"
+- assertVisible: "Spanish.*"
+- tapOn: "Browse and search notes"
+- tapOn: "Add a note"
+- assertVisible: "Add note"
+- inputText: "gato"
+- tapOn: "Save the note"
+- assertVisible: "gato.*"
