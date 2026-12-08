@@ -228,6 +228,8 @@ export interface RenderedSide {
     picture?: Picture;
     /** The note field this block shows whole, when the card lets it be edited in place (Mnemonic, Notes; see `editField.ts`). */
     field?: 'Mnemonic' | 'Notes';
+    /** The block's field HTML (Mnemonic, Notes, Kanji or Hanzi, Etymology), set only when it has bold, italic or underline, so the card draws them (`formattedRuns`); `text` is the same words as plain text. */
+    html?: string;
     /** The word's reading in kana (a Japanese Entry's KanaReading), for furigana over it once the answer shows (furigana.ts). */
     reading?: string;
     /** A `reading` block's kana and its pitch accents from the accent dictionary (accentDictionary.ts), which the screen draws over the morae. */

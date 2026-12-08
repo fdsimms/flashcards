@@ -62,6 +62,11 @@ export function clearFormatting(text: string, sel: Selection): Edit {
   return { text: text.slice(0, start) + inner + text.slice(end), selection: { start, end: start + inner.length } };
 }
 
+/** Whether a field's HTML has bold, italic or underline, which a card draws. */
+export function hasMarks(html: string): boolean {
+  return /<\/?(b|strong|i|em|u)(\s[^>]*)?>/i.test(html);
+}
+
 /** Whether a field has formatting worth previewing. */
 export function hasFormatting(text: string): boolean {
   return /<[a-z/][^>]*>|&[a-z#0-9]+;/i.test(text);
