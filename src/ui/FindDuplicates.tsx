@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import { fieldNames } from '../anki/duplicates';
 import type { NoteStore } from '../anki/noteService';
@@ -54,7 +55,7 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
   const chooseField = () => {
     if (!fields) return;
     haptic.tap();
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Look for duplicates in', options: [...fields, 'Cancel'], cancelButtonIndex: fields.length }, (i) => {
+    showActionSheet({ title: 'Look for duplicates in', options: [...fields, 'Cancel'], cancelButtonIndex: fields.length }, (i) => {
       if (i < fields.length) { setOpen(null); setField(fields[i]); }
     });
   };

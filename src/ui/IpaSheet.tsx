@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
+import { useOpenOnce } from './useOpenOnce';
 import { ScrollView } from 'react-native';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
@@ -23,6 +24,8 @@ export function IpaSheet({ ipa, language, allSounds, onSay }: {
 }) {
   const c = useTheme();
   const router = useRouter();
+  // The sheet closes, then the guide opens: a double tap would close twice, taking the card under it too.
+  const openSounds = useOpenOnce(() => { router.back(); router.push({ pathname: '/sounds', params: { language, tab: 'ipa' } }); });
   const { parts, marks } = ipaBreakdown(ipa, language);
   const info = LANGUAGES[language];
   return (
@@ -46,7 +49,7 @@ export function IpaSheet({ ipa, language, allSounds, onSay }: {
             icon={{ name: 'waveform', color: c.accent }}
             label={`All ${info.name} sounds`}
             // The sheet closes first, so the guide opens over the card and Back returns to it, rather than pushing on top of a sheet.
-            onPress={() => { router.back(); router.push({ pathname: '/sounds', params: { language, tab: 'ipa' } }); }}
+            onPress={openSounds}
           />
         </Group> : null}
       </ScrollView>

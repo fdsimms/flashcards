@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActionSheetIOS, View } from 'react-native';
+import { View } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import type { MissReason } from '../core/misses';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
@@ -27,7 +28,7 @@ export function AgainSplit({ interval, reasons, suggested, onAnswer }: {
   const choose = () => {
     haptic.tap();
     const options = [...reasons.map((r) => r.label), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: 'Again', message: 'What went wrong?', options, cancelButtonIndex: options.length - 1 },
       (i) => { if (i < reasons.length) onAnswer(reasons[i].key); },
     );

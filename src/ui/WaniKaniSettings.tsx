@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { problemText, WaniKaniError } from '../wanikani/api';
 import { APPRENTICE_LIMIT_CHOICES, NEW_PER_DAY_CHOICES, parseLimit } from '../wanikani/prefs';
 import { PRODUCTION_BATCH } from '../wanikani/productionService';
@@ -79,13 +80,13 @@ export function WaniKaniSettings({ wanikani, decks }: {
 
   const chooseDeck = () => {
     const options = [...decks, 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Deck for handed-off words', options, cancelButtonIndex: decks.length }, (i) => {
+    showActionSheet({ title: 'Deck for handed-off words', options, cancelButtonIndex: decks.length }, (i) => {
       if (i < decks.length) setPrefs({ productionDeck: decks[i] });
     });
   };
 
   const bringBack = (subjectId: number, name: string) => {
-    ActionSheetIOS.showActionSheetWithOptions({ title: name, options: ['Bring back', 'Cancel'], cancelButtonIndex: 1 }, (i) => {
+    showActionSheet({ title: name, options: ['Bring back', 'Cancel'], cancelButtonIndex: 1 }, (i) => {
       if (i === 0) wanikani.unskip(subjectId);
     });
   };

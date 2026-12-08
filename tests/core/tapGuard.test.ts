@@ -28,3 +28,14 @@ describe('tapGuard', () => {
     expect(ok()).toBe(true);
   });
 });
+
+describe('tapGuard.release', () => {
+  it('lets a tap through at once after the thing it guarded has closed', () => {
+    let t = 5000;
+    const ok = tapGuard(1000, () => t);
+    ok();
+    t += 200;
+    ok.release();
+    expect(ok()).toBe(true);
+  });
+});

@@ -1,6 +1,7 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActionSheetIOS, Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import type { NoteStore } from '../anki/noteService';
 import { clearUnusedTagsRecorded, deleteTagRecorded, loadTags, renameTagRecorded } from '../anki/upkeepService';
 import { failureText } from '../core/failure';
@@ -55,7 +56,7 @@ export function Tags({ repo, undo }: { repo: NoteStore; undo: UndoState }) {
 
   const open = (tag: string, notes: number) => {
     haptic.tap();
-    ActionSheetIOS.showActionSheetWithOptions({ title: tag, options: ['Browse notes', 'Rename…', 'Delete…', 'Cancel'], cancelButtonIndex: 3, destructiveButtonIndex: 2 }, (i) => {
+    showActionSheet({ title: tag, options: ['Browse notes', 'Rename…', 'Delete…', 'Cancel'], cancelButtonIndex: 3, destructiveButtonIndex: 2 }, (i) => {
       if (i === 0) router.push({ pathname: '/browse', params: { search: `tag:"${tag}"` } });
       if (i === 1) rename(tag);
       if (i === 2) remove(tag, notes);

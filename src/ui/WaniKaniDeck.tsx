@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActionSheetIOS, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import type { WaniKaniProblem } from '../wanikani/api';
 import { offlineText } from '../wanikani/offline';
 import { droppedLine } from '../wanikani/prefs';
@@ -40,7 +41,7 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
     : { text: (wanikani.user ? `${levelLine(wanikani.user.level, wanikani.stats?.progress ?? null)}${wanikani.user.onVacation ? ', on vacation' : ''}` : 'Loading…') + unsent };
   const menu = () => {
     const options = ['Stats', 'Options', 'Open wanikani.com', 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'WaniKani', options, cancelButtonIndex: 3 }, (i) => {
+    showActionSheet({ title: 'WaniKani', options, cancelButtonIndex: 3 }, (i) => {
       if (i === 0) onStats();
       if (i === 1) onOptions();
       if (i === 2) Linking.openURL('https://www.wanikani.com/dashboard').catch(() => undefined);

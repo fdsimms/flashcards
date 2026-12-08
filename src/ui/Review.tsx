@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, AppState, Keyboard, Pressable, ScrollView, useColorScheme, View, type ViewInstance } from 'react-native';
+import { Alert, AppState, Keyboard, Pressable, ScrollView, useColorScheme, View, type ViewInstance } from 'react-native';
+import { showActionSheet } from './actionSheet';
 import { flagLabel, flagName, flagNames, noteCards, type CardState } from '../core/cardState';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import { repositionProblem } from '../core/browseActions';
@@ -1914,7 +1915,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const chooseFlag = () => {
     const names = flagNames(collection.flagLabels);
     const options = [...names, ...(current.flag ? ['Remove flag'] : []), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Flag this card', options, cancelButtonIndex: options.length - 1 }, (i) => {
+    showActionSheet({ title: 'Flag this card', options, cancelButtonIndex: options.length - 1 }, (i) => {
       if (i === options.length - 1) return;
       const flag = i < names.length ? i + 1 : 0;
       setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels));
@@ -1949,7 +1950,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   };
   const chooseForget = () => {
     const options = ['Forget', 'Forget and reset counts', 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions({
+    showActionSheet({
       title: 'Forget this card?',
       message: 'It goes back to being a new card, in its old place. Forget and reset counts also sets its review and lapse counts to zero.',
       options, cancelButtonIndex: 2, destructiveButtonIndex: 0,
