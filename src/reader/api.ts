@@ -109,6 +109,8 @@ export type Word = {
 // allowed at most twice in a text, and marked in the reader. Only the server reports unset.
 export type GrammarState = 'practice' | 'avoid' | 'normal' | 'unset';
 export type GrammarChoice = Exclude<GrammarState, 'unset'>;
+// What `setGrammar` takes: a choice, or 'unset' to take it back so a point with a grammar card follows the card again.
+export type GrammarSetting = GrammarState;
 
 // How often a point came up in texts read to the end. Absent from a server older than it.
 export type GrammarSeen = { texts: number; uses: number; last: string | null };
@@ -129,6 +131,8 @@ export type GrammarPointPage = {
   choices: Record<string, GrammarState>;
   /** Know it only by the catalog's default, not the owner's choice, so not drilled on a schedule. Absent from a server older than it. */
   default?: boolean;
+  /** The point has a grammar card, which sets Practice and Know it. Absent from a server older than it. */
+  has_card?: boolean;
   /** How many points may be practiced at once. Absent from a server older than it. */
   max_practice?: number;
   examples: GrammarExample[];
@@ -155,7 +159,8 @@ export type GrammarTopic = {
 export type GrammarTopicRow = { id: number; title: string; status: TopicStatus; created_at: string };
 
 // `jlpt`: the JLPT level a Japanese point is taught at, 5 for N5 (the easiest) up to 1 for N1; other languages have none.
-export type GrammarPoint = { id: string; name: string; note: string; example: string; state: GrammarState; seen?: GrammarSeen; jlpt?: number };
+// `has_card`: the point has a grammar card, which sets Practice and Know it; missing from a server older than it.
+export type GrammarPoint = { id: string; name: string; note: string; example: string; state: GrammarState; seen?: GrammarSeen; jlpt?: number; has_card?: boolean };
 
 // `least`: the known points the next texts are asked to work in, least seen first.
 // `stretch`: how many times a text may use grammar not set (1 to 4), and the easiest point not yet
@@ -914,7 +919,7 @@ export function createApi(
     grammarRotations: () => call<{ rotations: GrammarRotation[] }>('GET', '/api/grammar/rotations'),
     dismissRotation: (id: number) => call<void>('POST', `/api/grammar/rotations/${id}/dismiss`),
     undoRotation: (id: number) => call<void>('POST', `/api/grammar/rotations/${id}/undo`),
-    setGrammar: (id: string, state: GrammarChoice) =>
+    setGrammar: (id: string, state: GrammarSetting) =>
       call<GrammarList>('PUT', `/api/grammar/${id}`, { state }),
     // "I know through N_" (Japanese): points at that JLPT level or easier become Know it unless practiced, harder ones Don't know it.
     setGrammarLevel: (through: number) => call<GrammarList>('PUT', '/api/grammar/level', { through }),

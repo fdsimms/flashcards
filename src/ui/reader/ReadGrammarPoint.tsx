@@ -6,13 +6,14 @@ import { knowItReason, pointPractice, POINT_PRACTICE_DAYS, practiceSince, sugges
 import { formsPracticeDetail, practiceKinds, type GrammarAnswer } from '../../core/grammarDrills';
 import { GRAMMAR_STEPS } from '../../tools/skills';
 import type { Note } from '../../core/types';
-import { ApiError, type Api, type GrammarChoice, type GrammarExample, type GrammarPointPage } from '../../reader/api';
+import { ApiError, type Api, type GrammarChoice, type GrammarExample, type GrammarPointPage, type GrammarSetting } from '../../reader/api';
 import { canShuffleExamples, DEFAULT_MAX_PRACTICE, EXAMPLES_SHOWN, grammarChoiceOptions, grammarStateWord, seenLine } from '../../reader/grammar';
 import { GrammarExamples } from '../GrammarExamples';
 import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanation';
 import { haptic } from '../haptics';
 import { grammarTag } from '../grammarTag';
 import { Card, ErrorNote, Group, HeaderAction, Help, NavRow, Screen, SectionTitle, Segments, Tag, Tappable, Text } from '../kit';
+import { GrammarCardChoice } from './GrammarCardChoice';
 import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
 import { hairline, radius, space, type, useTheme, readable, smooth } from '../theme';
@@ -70,14 +71,16 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
   useEffect(() => { load(); }, [load]);
   useEffect(() => { phone.load().then(setLocal); }, [phone]);
 
-  const choose = async (state: GrammarChoice) => {
+  const choose = async (state: GrammarSetting) => {
     if (!page || choosing.current || page.state === state) return;
     choosing.current = true;
     const before = page;
     setChoiceError(null);
-    setPage({ ...page, state, default: false, choices: { ...page.choices, [id]: state } });
+    // Taking a choice back leaves the card to say, which the server knows: read the page again.
+    if (state !== 'unset') setPage({ ...page, state, default: false, choices: { ...page.choices, [id]: state } });
     try {
       await api.setGrammar(id, state);
+      if (state === 'unset') await load();
       setChanged(true);
     } catch (e) {
       setPage(before);
@@ -147,13 +150,17 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
         {!page && !error ? <MakingCard title="Loading the page" detail="Getting the explanation and examples" /> : null}
         {page ? (
           <View style={{ gap: space.s }}>
-            {/* A point not set yet has no segment selected. */}
-            <Segments<GrammarChoice | 'unset'>
-              options={grammarChoiceOptions(point.name, page.state, practicingCount, maxPractice)}
-              value={page.state}
-              onChange={(state) => { if (state !== 'unset') choose(state); }}
-            />
-            {page.state !== 'practice' && practicingCount >= maxPractice ? (
+            {page.has_card ? (
+              <GrammarCardChoice name={point.name} state={page.state} onChange={choose} />
+            ) : (
+              /* A point not set yet has no segment selected. */
+              <Segments<GrammarChoice | 'unset'>
+                options={grammarChoiceOptions(point.name, page.state, practicingCount, maxPractice)}
+                value={page.state}
+                onChange={(state) => { if (state !== 'unset') choose(state); }}
+              />
+            )}
+            {!page.has_card && page.state !== 'practice' && practicingCount >= maxPractice ? (
               <Help>{`You're already practicing ${maxPractice} grammar points. Set one to Know it on the Grammar screen to practice this one.`}</Help>
             ) : changed ? (
               <Help>Applies to texts written from now on.</Help>
@@ -162,7 +169,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
           </View>
         ) : null}
 
-        {suggestion && page ? (
+        {suggestion && page && !page.has_card ? (
           <View style={{ backgroundColor: c.accentFill, borderRadius: radius.l, ...smooth, padding: space.l, gap: space.s }}>
             <Text style={{ ...type.headline, color: c.text }}>Set it to Know it?</Text>
             <Text style={{ ...type.subhead, color: c.text }}>{knowItReason(suggestion, page.seen.texts)}</Text>

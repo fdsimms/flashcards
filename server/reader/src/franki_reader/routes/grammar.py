@@ -27,7 +27,8 @@ from franki_reader.routes.views import instant, seen_json
 
 
 class GrammarChoice(BaseModel):
-    state: Literal["practice", "avoid", "normal"]
+    # "unset" takes the choice back, so a point with a grammar card follows its card again.
+    state: Literal["practice", "avoid", "normal", "unset"]
 
 
 class GrammarLevelIn(BaseModel):
@@ -93,6 +94,7 @@ def router(ctx: AppContext) -> APIRouter:
         language = engine.language()
         choices = store.load_grammar(engine.conn)
         seen = engine.grammar_exposure(language)
+        cards = store.card_grammar(engine.conn)
         return {
             "max_practice": grammar.MAX_PRACTICE,
             # The points follow the grammar cards (a course language with some): the screen says so.
@@ -117,6 +119,8 @@ def router(ctx: AppContext) -> APIRouter:
                     "note": p.note,
                     "example": p.example,
                     "state": choices.get(p.id, "unset"),
+                    # It has a grammar card, which sets Practice and Know it (store.from_cards).
+                    "has_card": p.id in cards,
                     "seen": seen_json(seen[p.id]),
                     # The JLPT level, 5 for N5 up to 1 for N1; left out for a language with none.
                     **({"jlpt": p.jlpt} if p.jlpt else {}),
@@ -295,6 +299,7 @@ def router(ctx: AppContext) -> APIRouter:
             "state": choices.get(point.id, "unset"),
             # Know it by the catalog's default rather than the owner's choice.
             "default": point.id in store.default_grammar(engine.conn),
+            "has_card": point.id in store.card_grammar(engine.conn),
             "max_practice": grammar.MAX_PRACTICE,
             "seen": seen_json(engine.grammar_exposure(point.language)[point.id]),
             "choices": {
@@ -370,7 +375,9 @@ def router(ctx: AppContext) -> APIRouter:
                 422,
                 f"Practice at most {grammar.MAX_PRACTICE} at a time. Set one to Know it first.",
             )
-        store.set_grammar_many(engine.conn, {point_id: body.state}, engine.clock())
+        store.set_grammar_many(
+            engine.conn, {point_id: None if body.state == "unset" else body.state}, engine.clock()
+        )
         if body.state in ("practice", "normal"):
             # Drilled from now on (docs/grammar.md, step 5): its questions are written ahead.
             background.add_task(top_up_drills, (point_id,))

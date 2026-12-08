@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { noteWithExample } from '../../core/grammar';
-import { ApiError, type Api, type GrammarChoice, type GrammarList } from '../../reader/api';
+import { ApiError, type Api, type GrammarChoice, type GrammarList, type GrammarSetting } from '../../reader/api';
 import { DEFAULT_MAX_PRACTICE, grammarChoiceOptions, jlptName, seenLine } from '../../reader/grammar';
 import { Card, EmptyState, ErrorNote, HeaderAction, Help, Icon, Loading, Screen, Segments, Tag, Tappable, Text } from '../kit';
 import { haptic } from '../haptics';
+import { GrammarCardChoice } from './GrammarCardChoice';
 import { ReadGrammarLevel } from './ReadGrammarLevel';
 import { hairline, space, type, useTheme, readable } from '../theme';
 
@@ -37,9 +38,9 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
   }, [api]);
   useEffect(() => { load(); }, [load]);
 
-  const choose = async (id: string, state: GrammarChoice, where: Where) => {
+  const choose = async (id: string, state: GrammarSetting, where: Where) => {
     const before = list;
-    setList((l) => l && { ...l, points: l.points.map((p) => (p.id === id ? { ...p, state } : p)) });
+    setList((l) => l && { ...l, points: l.points.map((p) => (p.id === id && state !== 'unset' ? { ...p, state } : p)) });
     setFailed(null);
     try {
       setList(await api.setGrammar(id, state));
@@ -65,7 +66,7 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
         </Help>
         {list?.follows_cards ? (
           <Help>
-            {"Each grammar point follows its grammar card: Practice while you're learning the card, Know it once it has settled. A point whose card you haven't started is Not set. If you change one here, your choice stays until you start learning its card or the card settles."}
+            {"A grammar point with a grammar card follows it: Practice while you're learning the card, Know it once your memory of it holds, and back to Practice if it fades. A point whose card you haven't started is Not set. Only points without a card can be set here."}
           </Help>
         ) : null}
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
@@ -79,10 +80,10 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${practicing.length} of ${max}`}</Text>
             </View>
             {practicing.length === 0 ? (
-              <Text style={{ ...type.subhead, color: c.textSecondary }}>Nothing set to Practice. Pick a grammar point below, or Practice one from the suggestions.</Text>
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>Nothing is being practiced. A grammar point is practiced while you learn its card.</Text>
             ) : (
               <>
-                <Text style={{ ...type.subhead, color: c.textSecondary }}>Used at least twice in every text. Know it takes a grammar point out of Practice.</Text>
+                <Text style={{ ...type.subhead, color: c.textSecondary }}>Used at least twice in every text. A point with a grammar card leaves Practice once its card holds.</Text>
                 {practicing.map((p) => (
                   <View key={p.id} style={{ gap: space.s, paddingTop: space.s, borderTopWidth: hairline, borderTopColor: c.border }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -90,7 +91,7 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                         <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{p.name}</Text>
                         {p.seen ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{seenLine(p.seen, p.state, now, dayStartsAtHour, true)}</Text> : null}
                       </View>
-                      <HeaderAction label="Know it" accessibilityLabel={`Set ${p.name} to Know it`} onPress={() => choose(p.id, 'normal', 'practicing')} />
+                      {p.has_card ? null : <HeaderAction label="Know it" accessibilityLabel={`Set ${p.name} to Know it`} onPress={() => choose(p.id, 'normal', 'practicing')} />}
                     </View>
                     {failure(p.id, 'practicing')}
                   </View>
@@ -105,7 +106,7 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
             <Text style={{ ...type.subhead, color: c.textSecondary }}>
               {full
                 ? 'These are being worked into your next texts. Remove a practiced grammar point above to practice one of these.'
-                : 'These are being worked into your next texts. Practice one to see it in every text.'}
+                : 'These are being worked into your next texts.'}
             </Text>
             {least.map((p) => (
               <View key={p.id} style={{ gap: space.s, paddingTop: space.s, borderTopWidth: hairline, borderTopColor: c.border }}>
@@ -114,7 +115,7 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                     <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{p.name}</Text>
                     {p.seen ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{seenLine(p.seen, p.state, now, dayStartsAtHour, true)}</Text> : null}
                   </View>
-                  {full ? null : <HeaderAction label="Practice" accessibilityLabel={`Practice ${p.name}`} onPress={() => choose(p.id, 'practice', 'least')} />}
+                  {full || p.has_card ? null : <HeaderAction label="Practice" accessibilityLabel={`Practice ${p.name}`} onPress={() => choose(p.id, 'practice', 'least')} />}
                 </View>
                 {failure(p.id, 'least')}
               </View>
@@ -144,13 +145,17 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                     <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />
                   </Tappable>
                   {seen ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{seen}</Text> : null}
-                  {/* A point not set yet has no segment selected. */}
-                  <Segments<GrammarChoice | 'unset'>
-                    style={{ marginTop: space.s }}
-                    options={grammarChoiceOptions(p.name, p.state, practicing.length, max)}
-                    value={p.state}
-                    onChange={(state) => { if (state !== 'unset') choose(p.id, state, 'list'); }}
-                  />
+                  {p.has_card ? (
+                    <GrammarCardChoice name={p.name} state={p.state} onChange={(state) => choose(p.id, state, 'list')} />
+                  ) : (
+                    /* A point not set yet has no segment selected. */
+                    <Segments<GrammarChoice | 'unset'>
+                      style={{ marginTop: space.s }}
+                      options={grammarChoiceOptions(p.name, p.state, practicing.length, max)}
+                      value={p.state}
+                      onChange={(state) => { if (state !== 'unset') choose(p.id, state, 'list'); }}
+                    />
+                  )}
                   {failure(p.id, 'list')}
                 </View>
               );

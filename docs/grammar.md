@@ -100,8 +100,9 @@ never made up on the fly, and it decides only what comes next:
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`).
 - **Read & Listen's grammar follows the grammar cards** (store.py's `from_cards`;
   docs/read-and-listen/architecture.md, "A course language follows its grammar cards"): a point
-  whose card has settled is Know it in texts, one being learned is practiced, so the course never
-  asks for a point to be set by hand.
+  whose card has settled (FSRS stability of a week or more and recall still at 80% or better) is Know
+  it in texts, one being learned or faded is practiced, so the course never asks for a point to be
+  set by hand and the screen offers no Practice or Know it for a point with a card.
 - Today shows one row per course (`CourseCard.tsx`'s `CourseSummary`: the unit, its bar, words studied and what to add), which opens the whole unit on the course's own screen (`CourseScreen.tsx`). Today's plan names the unit when every
   new word it plans comes from it ("5 from Unit 3").
 - **Each unit lists the Practice tools that fit it** (`CourseUnit.tools`): the card's Practice row

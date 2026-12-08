@@ -1570,6 +1570,17 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   (`store.follows_cards`), and the Grammar screen says so (`follows_cards` in `GET /api/grammar`).
   Nothing here grades or writes a card: it only reads them. A know-through-unit dial was mocked
   first and dropped for this, since it still had to be moved by hand.
+  **FSRS decides settled, and the screen stops offering Practice and Know it for a point with a
+  card** (8 December 2026, the owner: "it should all feed off the grammar point FSRS"). A card is
+  settled while its FSRS stability is `SETTLED_DAYS` (7) or more and its recall chance now is
+  `KNOWN_RETRIEVABILITY` (0.8) or more (Anki's own `prop:r`, `collection._forgotten`), so a point
+  whose card has faded or gone long overdue is practiced again; a card FSRS never scored settles by
+  its interval as before. `GET /api/grammar` and a point's page say `has_card`, and for such a point
+  the Grammar screen and its page show what the card says ("Follows its grammar card: Practicing")
+  with one choice, Don't know it, taken back with Follow my card (`PUT /api/grammar/{id}` with
+  `state: "unset"`; `GrammarCardChoice.tsx`). The Practicing card's Know it, Seen least's Practice
+  and the page's "Set it to Know it?" are for points without a card only. The "I know through N_"
+  level still sets points by hand.
 - **Lesson** (25 November 2026, the owner, picked from a mock: one page over three steps). What
   meets a point when it starts being practiced, opened from the rotation card's Open lesson and a
   point's page (`ReadGrammarLesson.tsx`, `/read-grammar-lesson`): the catalog's explanation, then

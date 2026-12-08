@@ -55,6 +55,9 @@ GRAMMAR_CARD_TAG = "skill::drill::grammar-"
 # A card whose next review is this many days out or more has settled (GURU_INTERVAL_DAYS in
 # src/core/progress.ts, which the app's course progress reads).
 SETTLED_DAYS = 7
+# A grammar card whose FSRS memory is this fresh counts as known (retrievability now, Anki's
+# `prop:r`). One that has slipped under it, overdue or forgotten, goes back to being practiced.
+KNOWN_RETRIEVABILITY = 0.8
 
 
 @dataclass(frozen=True)
@@ -215,8 +218,10 @@ def read_entries(col: Collection, language: Language) -> list[Entry]:
 
 def read_grammar_cards(col: Collection, language: Code) -> dict[str, GrammarCardStage]:
     """Each of the language's grammar points with a card in the collection, by how far its card
-    has come: settled once a card's next review is SETTLED_DAYS or more out, learning once one has
-    been answered, new before that (released or still suspended). Reads only."""
+    has come: settled once the card's FSRS memory holds (a stability of SETTLED_DAYS or more and a
+    retrievability now of KNOWN_RETRIEVABILITY or more), learning once one has been answered (or
+    has slipped under that), new before that (released or still suspended). A card FSRS never
+    scored settles by its interval instead. Reads only."""
     prefix = f"{GRAMMAR_CARD_TAG}{language}."
     points: dict[int, str] = {}
     for nid in col.find_notes(f'"tag:{prefix}*"'):
@@ -226,21 +231,33 @@ def read_grammar_cards(col: Collection, language: Code) -> dict[str, GrammarCard
     if not points:
         return {}
     assert col.db is not None  # open: find_notes just used it
-    rows = col.db.all(f"select nid, type, ivl from cards where nid in {ids2str(points)}")
+    rows = col.db.all(f"select id, nid, type, queue, ivl from cards where nid in {ids2str(points)}")
+    forgotten = _forgotten(col, [cid for cid, *_ in rows])
     rank: dict[GrammarCardStage, int] = {"new": 0, "learning": 1, "settled": 2}
     out: dict[str, GrammarCardStage] = {}
-    for nid, card_type, ivl in rows:
+    for cid, nid, card_type, queue, ivl in rows:
+        stability = _stability(col, cid, card_type, queue)
+        held = (
+            stability >= SETTLED_DAYS and cid not in forgotten
+            if stability is not None
+            else ivl >= SETTLED_DAYS
+        )
         stage: GrammarCardStage = (
-            "settled"
-            if card_type == 2 and ivl >= SETTLED_DAYS
-            else "learning"
-            if card_type != 0
-            else "new"
+            "settled" if card_type == 2 and held else "learning" if card_type != 0 else "new"
         )
         pid = points[nid]
         if rank[stage] > rank[out.get(pid, "new")] or pid not in out:
             out[pid] = stage
     return out
+
+
+def _forgotten(col: Collection, card_ids: list[int]) -> set[int]:
+    """Which of the cards FSRS now gives a recall chance under KNOWN_RETRIEVABILITY (Anki's own
+    `prop:r` search, so the number is the one Anki and the app work out). A card with no memory
+    state never matches, so it settles by its interval."""
+    if not card_ids:
+        return set()
+    return {int(c) for c in col.find_cards(f"prop:r<{KNOWN_RETRIEVABILITY}")} & set(card_ids)
 
 
 def _stability(col: Collection, card_id: int, card_type: int, queue: int) -> float | None:

@@ -3168,7 +3168,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "practice" | "avoid" | "normal";
+            state: "practice" | "avoid" | "normal" | "unset";
         };
         /** GrammarLevelIn */
         GrammarLevelIn: {
