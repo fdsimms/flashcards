@@ -40,14 +40,14 @@ export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
 };
 
 export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Je vais _', point: 'fr.near_future' },
-  'planning': { text: 'Je compte _' },
-  'can': { text: 'Je peux _' },
-  'need-to': { text: 'Je dois _' },
-  'might': { text: 'Je risque de _' },
-  'just': { text: 'Je viens de _' },
-  'want-to': { text: 'Je voudrais _' },
-  'should': { text: 'Tu devrais _' },
+  'going-to': { text: 'Je vais _', point: 'fr.near_future', withObject: { text: 'Je vais le _' } },
+  'planning': { text: 'Je compte _', withObject: { text: 'Je compte le _' } },
+  'can': { text: 'Je peux _', withObject: { text: 'Je peux le _' } },
+  'need-to': { text: 'Je dois _', withObject: { text: 'Je dois le _' } },
+  'might': { text: 'Je risque de _', withObject: { text: 'Je risque de le _' } },
+  'just': { text: 'Je viens de _', withObject: { text: 'Je viens de le _' } },
+  'want-to': { text: 'Je voudrais _', withObject: { text: 'Je voudrais le _' } },
+  'should': { text: 'Tu devrais _', withObject: { text: 'Tu devrais le _' } },
   // Said of "il", so no form starts with a vowel after je (j'aimais).
   'he-did': { text: 'Il a _', form: 'perfect · participle', skip: ETRE_VERBS, point: 'fr.passe_compose' },
   'he-used-to': { text: 'Il _', form: 'imperfect · il', point: 'fr.imperfect' },

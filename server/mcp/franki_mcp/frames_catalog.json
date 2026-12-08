@@ -3984,28 +3984,52 @@
   "fr": {
    "going-to": {
     "text": "Je vais _",
-    "point": "fr.near_future"
+    "point": "fr.near_future",
+    "withObject": {
+     "text": "Je vais le _"
+    }
    },
    "planning": {
-    "text": "Je compte _"
+    "text": "Je compte _",
+    "withObject": {
+     "text": "Je compte le _"
+    }
    },
    "can": {
-    "text": "Je peux _"
+    "text": "Je peux _",
+    "withObject": {
+     "text": "Je peux le _"
+    }
    },
    "need-to": {
-    "text": "Je dois _"
+    "text": "Je dois _",
+    "withObject": {
+     "text": "Je dois le _"
+    }
    },
    "might": {
-    "text": "Je risque de _"
+    "text": "Je risque de _",
+    "withObject": {
+     "text": "Je risque de le _"
+    }
    },
    "just": {
-    "text": "Je viens de _"
+    "text": "Je viens de _",
+    "withObject": {
+     "text": "Je viens de le _"
+    }
    },
    "want-to": {
-    "text": "Je voudrais _"
+    "text": "Je voudrais _",
+    "withObject": {
+     "text": "Je voudrais le _"
+    }
    },
    "should": {
-    "text": "Tu devrais _"
+    "text": "Tu devrais _",
+    "withObject": {
+     "text": "Tu devrais le _"
+    }
    },
    "he-did": {
     "text": "Il a _",
