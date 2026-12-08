@@ -220,7 +220,8 @@ other decks on its preset keep theirs), or Deck options' own limit for a deck wi
 the scheduled reviews already exceed sets new cards to none (`over`). **A goal and a progress gate are never on
 together**: turning one on turns the other off (`DeckOptions` toggle, `DeckDailyGoal`), the MCP refuses a gate on a
 goal deck, and a deck that had both is settled when it is next tuned or opened (`withoutGateUnderGoal`, which drops
-the gate's cap and the tuning worked out for it). The goal is kept in the collection like the gate
+the gate's cap and the tuning worked out for it). **A retune never raises the day's new cards** (`neverRaisedToday`): answers
+already given aren't in the load, so finishing the reviews and then retuning would offer another new card; a lower value applies at once, a higher one waits for the next study day. The goal is kept in the collection like the gate
 (`frankiDailyGoals`, `src/anki/dailyGoals.ts`); the day's result is the phone's own (`goalTuned`). While a goal is
 on, Deck options shows the value it sets rather than offering it. Turning it off puts back the value its first
 tuning replaced (`goalReplaced`, `goalTurnedOff`), kept in the collection beside the goal (`frankiGoalReplaced`) so
