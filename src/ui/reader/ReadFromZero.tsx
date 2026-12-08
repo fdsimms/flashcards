@@ -3,6 +3,7 @@ import React from 'react';
 import { studiedCount, TEXTS_AT } from '../../core/fromZero';
 import type { GlossLanguage } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
+import { listenOnLessons } from '../../reader/storage';
 import { usePathWords } from '../FromZeroCards';
 import { useFromZero } from '../fromZeroStorage';
 import { Button, Card, Meter, Text } from '../kit';
@@ -27,7 +28,7 @@ export function ReadFromZero({ language }: { language: GlossLanguage }) {
       <Text style={{ ...type.body, color: c.text }}>{`Texts start once you've studied about ${TEXTS_AT} words.`}</Text>
       <Meter value={studied / TEXTS_AT} color={c.accent} />
       <Text style={{ ...type.footnote, color: c.textSecondary }}>{`You've studied ${studied}. Until then, the lessons made from your first words are on Listen.`}</Text>
-      <Button label="Go to Listen" variant="secondary" onPress={() => router.push(LESSONS_PATH)} />
+      <Button label="Go to Listen" variant="secondary" onPress={() => { listenOnLessons(); router.push(LESSONS_PATH); }} />
     </Card>
   );
 }
