@@ -125,3 +125,18 @@ def test_a_deck_read_saves_its_grammar_cards() -> None:
     assert store.card_grammar(c) == {"th.ever": "settled"}
     asyncio.run(e.refresh_lexicon("th"))  # today's snapshot is fresh: no read, nothing saved again
     assert asked == ["th"]
+
+
+def test_the_list_says_which_points_have_a_card_and_a_choice_can_be_taken_back() -> None:
+    c = conn()
+    store.save_settings(c, store.Settings(language="th"))
+    store.save_card_grammar(c, "th", {"th.yes_no": "settled"})
+    with TestClient(create_app(engine(c), "p")) as client:
+        points = {p["id"]: p for p in client.get("/api/grammar", headers=AUTH).json()["points"]}
+        assert points["th.yes_no"]["has_card"] and not points["th.ever"]["has_card"]
+        assert client.get("/api/grammar/th.yes_no", headers=AUTH).json()["has_card"] is True
+
+        client.put("/api/grammar/th.yes_no", json={"state": "avoid"}, headers=AUTH)
+        assert store.load_grammar(c)["th.yes_no"] == "avoid"
+        client.put("/api/grammar/th.yes_no", json={"state": "unset"}, headers=AUTH)
+        assert store.load_grammar(c)["th.yes_no"] == "normal"  # the card speaks again

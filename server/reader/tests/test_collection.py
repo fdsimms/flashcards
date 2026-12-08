@@ -243,6 +243,37 @@ def test_reads_how_far_each_thai_grammar_card_has_come(desktop: Desktop, deck: A
     assert "es" not in deck.grammar_cards  # Spanish has no course
 
 
+def test_grammar_cards_settle_by_fsrs_memory_when_scored(desktop: Desktop, deck: AnkiDeck) -> None:
+    from anki.cards import FSRSMemoryState
+
+    skills = f"{THAI}::Skills"
+    tag = "skill::drill::grammar-"
+    cases = {
+        # name: (stability, days overdue)
+        "th.particles": (30.0, -20),  # held, not due for 20 days
+        "th.to_be": (3.0, -20),  # reviewed, but its memory is still short
+        "th.yes_no": (10.0, 60),  # was held, now long overdue: recall chance has dropped
+    }
+    for point, (stability, overdue) in cases.items():
+        nid = desktop.add(skills, point, "", ivl=30, tags=("skill", f"{tag}{point}"))
+        card = desktop.col.get_card(desktop.col.card_ids_of_note(nid)[0])  # type: ignore[arg-type]
+        card.memory_state = FSRSMemoryState(stability=stability, difficulty=5.0)
+        card.due = desktop.col.sched.today - overdue
+        card.last_review_time = (
+            int(time.time()) - (30 + overdue) * 86400
+        )  # when it was last answered
+        desktop.col.update_card(card)
+    desktop.sync()
+
+    read(deck)
+
+    assert deck.grammar_cards["th"] == {
+        "th.particles": "settled",
+        "th.to_be": "learning",
+        "th.yes_no": "learning",
+    }
+
+
 def test_reads_the_review_log_of_the_languages_notes(desktop: Desktop, deck: AnkiDeck) -> None:
     from anki.scheduler.v3 import CardAnswer, Scheduler
 
