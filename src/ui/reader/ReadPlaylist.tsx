@@ -1,13 +1,13 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useOpenOnce } from '../useOpenOnce';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { type Api, type GlossLanguage } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { canPick, itemState, MAX_BATCH, prepareLabel, rowDetail, skippedNote, toggled } from '../../reader/library';
 import { videoLength, youtubeLink } from '../../reader/video';
 import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
-import type { Playlist } from '../../reader/youtubePlaylist';
+import type { Playlist, PlaylistVideo } from '../../reader/youtubePlaylist';
 import { haptic } from '../haptics';
 import { Button, Card, CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, Text, TextButton } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
@@ -21,10 +21,13 @@ const PREPARING_POLL_MS = 5000;
  * A YouTube playlist's videos (docs/read-and-listen/architecture.md, "Playlists"), listed by the phone
  * (youtubePlaylist.ts). Nothing is read or translated until videos are picked: Check reads each one's
  * subtitles on the phone and asks the server what adding it would give, then Prepare adds them one
- * after another, and each opens on Watch once its text is made. A video already on the shelf says so.
- * `youtube` is the phone's guarded connection to YouTube, kept by ReadVideo.
+ * after another, and each opens on Watch once its text is made. A video already on the shelf says so,
+ * and one watched to the end says Watched. `youtube` is the phone's guarded connection to YouTube, kept
+ * by ReadVideo. A channel's videos are listed here too (ReadChannel), with its own `intro` above them.
+ * `follow` puts Follow in the header ("Following channels and playlists"), and `fresh` lists the videos
+ * new since it was last opened apart.
  */
-export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack, onDone }: {
+export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack, onDone, follow, fresh, intro, backLabel = 'Another link' }: {
   api: Api;
   language: GlossLanguage;
   playlist: Playlist;
@@ -32,6 +35,10 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   toolbar: React.ReactNode;
   onBack: () => void;
   onDone: () => void;
+  follow?: { followed: boolean; onToggle: () => void; what: 'channel' | 'playlist' };
+  fresh?: ReadonlySet<string>;
+  intro?: React.ReactNode;
+  backLabel?: string;
 }) {
   const c = useTheme();
   // Leaves this screen, then opens the text: a double tap would leave twice, closing the screen under it too.
@@ -39,14 +46,14 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   const name = glossInfo(language).name;
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [footerHeight, setFooterHeight] = useState(0);
-  const [shelf, setShelf] = useState<Map<string, { textId: number; preparing: boolean }>>(new Map());
+  const [shelf, setShelf] = useState<Map<string, { textId: number; preparing: boolean; watched: boolean }>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const batch = usePrepareBatch();
   const ids = useMemo(() => playlist.videos.map((v) => v.id), [playlist]);
 
   const loadShelf = async () => {
     const got = await api.videoShelf(language, ids);
-    setShelf(new Map(got.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing }])));
+    setShelf(new Map(got.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing, watched: v.watched }])));
   };
   useEffect(() => { void loadShelf().catch(() => undefined); }, [language, ids]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -91,9 +98,28 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
     ? <Button label={prepareLabel(batch.checked.length)} onPress={() => void prepare()} />
     : <Button label={picked.size ? `Check ${picked.size}` : 'Pick videos'} onPress={checkPicked} busy={busy} busyLabel={batch.phase === 'adding' ? 'Preparing' : 'Checking'} disabled={!picked.size || batch.phase !== 'idle'} />;
   const left = skippedNote(batch.skipped);
+  const newOnes = fresh?.size ? playlist.videos.filter((v) => fresh.has(v.id)) : [];
+  const rest = newOnes.length ? playlist.videos.filter((v) => !fresh?.has(v.id)) : playlist.videos;
+  const row = (v: PlaylistVideo & { published?: string }, i: number) => {
+    const have = shelf.get(v.id);
+    const state = itemState({ textId: have?.textId, preparing: have?.preparing });
+    const length = v.seconds ? videoLength(v.seconds) : null;
+    if (state === 'preparing') return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'Being prepared' })} working disabled onPress={() => undefined} />;
+    if (state === 'ready' && have) return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: have.watched ? 'Watched' : 'On Listen' })} onPress={() => openText(have.textId)} />;
+    // A channel's own videos say when they came out; a playlist's say whose they are.
+    return <CheckboxRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: v.published || v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={() => setPicked((p) => toggled(p, v.id))} />;
+  };
+  const header = follow ? (
+    <>
+      {toolbar}
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button accessibilityLabel={follow.followed ? `Stop following this ${follow.what}` : `Follow this ${follow.what}`} onPress={follow.onToggle}>{follow.followed ? 'Following' : 'Follow'}</Stack.Toolbar.Button>
+      </Stack.Toolbar>
+    </>
+  ) : toolbar;
 
   return (
-    <Screen title={playlist.title} largeTitle={false} toolbar={toolbar} footer={footer} onFooterLayout={setFooterHeight}>
+    <Screen title={playlist.title} largeTitle={false} toolbar={header} footer={footer} onFooterLayout={setFooterHeight}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + footerHeight, gap: space.m }}>
         {error ? <ErrorNote message={error} /> : null}
         {batch.phase === 'checking' || batch.phase === 'adding' ? (
@@ -105,24 +131,22 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
           </>
         ) : (
           <>
+            {intro}
             <Card style={{ gap: space.xs }}>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${playlist.videos.length}${playlist.truncated ? '+' : ''} videos`}</Text>
+              {intro ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${playlist.videos.length}${playlist.truncated ? '+' : ''} videos`}</Text>}
               <Help>{`Pick the videos to read along with. Each one's ${name} subtitles are read on this phone, and nothing is translated until you've seen the price. Videos with no ${name} subtitles are left out when checked.`}</Help>
               {playlist.truncated ? <Help>{`Only the first ${playlist.videos.length} videos are listed.`}</Help> : null}
             </Card>
             {left ? <Help>{left}</Help> : null}
-            <Group>
-              {playlist.videos.map((v, i) => {
-                const have = shelf.get(v.id);
-                const state = itemState({ textId: have?.textId, preparing: have?.preparing });
-                const length = v.seconds ? videoLength(v.seconds) : null;
-                if (state === 'preparing') return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'Being prepared' })} working disabled onPress={() => undefined} />;
-                if (state === 'ready' && have) return <NavRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: 'On Listen' })} onPress={() => openText(have.textId)} />;
-                return <CheckboxRow key={v.id} first={i === 0} label={v.title} detail={rowDetail({ length, note: v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={() => setPicked((p) => toggled(p, v.id))} />;
-              })}
-            </Group>
+            {newOnes.length ? (
+              <View style={{ gap: space.xs }}>
+                <Text style={{ ...type.overline, color: c.textTertiary }}>New since you last looked</Text>
+                <Group>{newOnes.map(row)}</Group>
+              </View>
+            ) : null}
+            <Group>{rest.map(row)}</Group>
             {picked.size >= MAX_BATCH ? <Help>{`${MAX_BATCH} is the most to prepare at once. Prepare these, then pick more.`}</Help> : null}
-            <TextButton label="Another link" onPress={onBack} />
+            <TextButton label={backLabel} onPress={onBack} />
           </>
         )}
       </ScrollView>

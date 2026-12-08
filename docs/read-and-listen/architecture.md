@@ -2255,7 +2255,7 @@ episode or video is translated and glossed only when asked for, so a course cost
   unofficial and can change, so a failure is a `Refusal` saying so. A video's subtitles are read when
   it's checked, not when the list opens, so opening a playlist asks YouTube for the list only. Paste a
   playlist's own link (`youtube.com/playlist?list=`) into A video; a watch link that names a playlist
-  is still that video, and automatic mixes (`RD`) can't be listed. A playlist shared to Franki is `kind: 'video'` (`ShareViewController.isVideo` accepts a `/playlist` link with a `list`) and opens its list at once.
+  is still that video, and automatic mixes (`RD`) can't be listed. A playlist shared to Franki is `kind: 'video'` (`ShareViewController.isVideo` accepts a `/playlist` link with a `list`) and opens its list at once, and a channel's link opens the channel ("Following channels and playlists").
 - **Following** (decided 30 November 2026, the owner choosing from a mock: rows, and opening a show clears
   its count). A Follow button in the header of a show's episode list keeps it on the server
   (`podcast_follows`, up to `MAX_FOLLOWS` = 40, named from its own feed), so it is on every device; the
@@ -2346,6 +2346,38 @@ background as well as with Franki open (the owner's choice, over open-only, for 
   Keychain), the server's address is in `episode-background.json`, and the passphrase is re-saved
   readable after the first unlock since starting up (`allowPassphraseInBackground`) while a show
   downloads its new episodes. Without that the Keychain refuses it until the phone is unlocked.
+
+## Following channels and playlists
+
+Decided 8 December 2026, the third of the four steps in "Playing an episode", from the same mock (a
+channel's Videos and Playlists, Follow in its header, and a Following row of covers on Listen).
+
+- **A channel's link opens the channel** (A video, `ReadChannel.tsx`): `youtube.com/@name`, `/channel/UC...`,
+  `/c/name` or a bare `@name`, looked up to its channel (`resolveChannel`, YouTube's `navigation/resolve_url`)
+  and shared to Franki too (`ShareViewController.isVideo`). It lists the newest videos from the channel's
+  Videos tab (about 30, with their lengths; live streams and premieres yet to air are left out) and, on its
+  Playlists tab, its playlists, each opening as a pasted playlist does. Picking, checking and preparing are
+  the playlist's (`ReadPlaylist`), so nothing is translated without its price shown. All of it is read by
+  the phone (`youtubeChannel.ts`) through the same unofficial browse route as a playlist, since YouTube
+  refuses the server; a failure is a `Refusal` saying so. A video can't be played before it's prepared:
+  it plays only in YouTube's player on Watch, which needs its text, and the screen says it can't be
+  downloaded or played locked.
+- **Follow** in the header of a channel's or a playlist's list keeps it on the server (`video_follows`,
+  `video_store.py`, up to `MAX_FOLLOWS` = 40), with the phone's copy (`video-follows.json`) for when the
+  server can't be reached, as a show's is. The server can't reach YouTube, so the phone sends what it's
+  called and its picture, and the language its videos are read in (the one picked on A video), which
+  opening it uses again.
+- **New videos are counted from the ids listed when it was last opened** (`seen`, up to 500), not from the
+  newest one, since a playlist isn't in date order. A channel is counted from its public feed
+  (`/feeds/videos.xml?channel_id=`, its newest 15, Shorts left out); a playlist from the playlist itself
+  (`fetchPlaylist`, up to 300), since its feed lists only its first videos and a course adds new ones at
+  the end. What YouTube lists is asked at most every half hour (`useFollowedVideos`). Opening one lists
+  its new videos apart ("New since you last looked") and moves `seen` to what's listed now, the feed's
+  ids included, so a video the feed lists and the Videos tab doesn't (a live stream) isn't counted again.
+- **Listen's Videos page** heads with Following, a cover for each channel and playlist with its count of
+  new videos ("2 new videos"); a tap opens it (`/read-write?kind=video&follow=channel:UC...`). A video
+  watched to the end says Watched in a list (`/api/videos/shelf`'s `watched`, from the reading log).
+- Preparing new videos automatically is the fourth step.
 
 ## The speaker's voice
 

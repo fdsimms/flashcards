@@ -184,8 +184,83 @@ def test_the_shelf_route_says_which_videos_are_added_and_adding_twice_makes_one(
         assert (have["video_id"], have["text_id"]) == (ID, first)
         other = c.post("/api/videos/shelf", json={**ask, "language": "pl"}, headers=AUTH)
         assert other.json() == {"videos": []}
+        assert have["watched"] is False
     asyncio.run(settle(e))
     assert len(store.own_texts(e.conn, "th")) == 1
+    # Watched to the end (Watch's Finished), the list says so.
+    store.log_reading(e.conn, first, store.Reading(None, True, (), (), None, False, 60), NOW)
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        [have] = c.post("/api/videos/shelf", json=ask, headers=AUTH).json()["videos"]
+        assert have["watched"] is True
+
+
+CHANNEL = "UCbxb2fqe9oNgglAoYqsYOtQ"
+
+
+def test_following_a_channel_keeps_what_the_phone_listed_and_where_new_ones_count_from() -> None:
+    e = engine(None)
+    body = {
+        "kind": "channel",
+        "source": CHANNEL,
+        "language": "de",
+        "title": "Easy German",
+        "thumbnail": "https://yt3.example/a.jpg",
+        "seen": [ID],
+    }
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        assert c.get("/api/videos/follows", headers=AUTH).json() == {"follows": []}
+        assert c.post("/api/videos/follow", json=body).status_code == 401
+        got = c.post("/api/videos/follow", json=body, headers=AUTH)
+        assert got.status_code == 200, got.json()
+        assert got.json() == {**body, "author": ""}
+        # A playlist is followed apart from its channel.
+        playlist = {**body, "kind": "playlist", "source": "PLk1fjOl39-50kWobutO8NVFzbw9PHtbbg"}
+        assert c.post("/api/videos/follow", json=playlist, headers=AUTH).status_code == 200
+        # Following again only brings it up to date, and opening it moves where new ones count from.
+        c.post("/api/videos/follow", json={**body, "title": "Easy German!"}, headers=AUTH)
+        listed = c.get("/api/videos/follows", headers=AUTH).json()["follows"]
+        assert [(f["kind"], f["title"]) for f in listed] == [
+            ("channel", "Easy German!"),
+            ("playlist", "Easy German"),
+        ]
+        later = [ID, "AAAAAAAAAAA"]
+        seen = {"kind": "channel", "source": CHANNEL, "seen": later}
+        assert c.post("/api/videos/seen", json=seen, headers=AUTH).status_code == 204
+        assert c.get("/api/videos/follows", headers=AUTH).json()["follows"][0]["seen"] == later
+        gone = c.post(
+            "/api/videos/unfollow", json={"kind": "channel", "source": CHANNEL}, headers=AUTH
+        )
+        assert gone.status_code == 204
+        [left] = c.get("/api/videos/follows", headers=AUTH).json()["follows"]
+        assert left["kind"] == "playlist"
+
+
+def test_a_follow_is_refused_when_its_details_are_malformed_or_there_are_too_many() -> None:
+    e = engine(None)
+    body = {"kind": "channel", "source": CHANNEL, "language": "de", "title": "E", "seen": []}
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        for bad in (
+            {"source": "UC../../x"},
+            {"kind": "playlist", "source": "RDdQw4w9WgXcQabc"},
+            {"source": "PLk1fjOl39-50kWobutO8NVFzbw9PHtbbg"},
+            {"thumbnail": "javascript:alert(1)"},
+            {"seen": ["not a video id"]},
+            {"title": ""},
+            {"language": "xx"},
+        ):
+            assert (
+                c.post("/api/videos/follow", json={**body, **bad}, headers=AUTH).status_code == 422
+            )
+    for i in range(video_store.MAX_FOLLOWS):
+        f = video_store.Followed("playlist", f"PL{i:020d}", "de", f"P {i}", "", "", ())
+        video_store.follow(e.conn, f, NOW)
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        full = c.post("/api/videos/follow", json=body, headers=AUTH)
+        assert full.status_code == 422 and "up to 40" in full.json()["detail"]
+        # One already followed can still be brought up to date when the list is full.
+        again = {**body, "kind": "playlist", "source": f"PL{0:020d}", "title": "New name"}
+        assert c.post("/api/videos/follow", json=again, headers=AUTH).status_code == 200
+        assert video_store.follows(e.conn)[0].title == "New name"
 
 
 def test_a_speaker_mark_starts_a_cue_of_its_own_and_is_never_joined_to_the_one_before() -> None:

@@ -1,7 +1,10 @@
 """Videos (video.py): a YouTube video's subtitles, previewed and then added as a text to read along."""
 
+import re
+from typing import Annotated
+
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from franki_reader import video, video_store
 from franki_reader.engine import NotAvailable
@@ -65,6 +68,7 @@ class ShelfVideoOut(BaseModel):
     video_id: str
     text_id: int
     preparing: bool  # still being translated and glossed
+    watched: bool  # watched to the end (Watch's Finished)
 
 
 class ShelfOut(BaseModel):
@@ -75,6 +79,66 @@ class ShelfOut(BaseModel):
 
 class VideoAddedOut(BaseModel):
     id: int  # pending until translated and glossed
+
+
+VideoId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{11}$")]
+Source = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{13,64}$")]
+FollowKind = video_store.FollowKind
+
+
+class FollowRef(BaseModel):
+    kind: FollowKind
+    # A channel's id (UC and 22 more) or a playlist's (an automatic mix, RD..., can't be listed).
+    source: Source
+
+    @model_validator(mode="after")
+    def _source_fits_kind(self) -> "FollowRef":
+        if self.kind == "channel" and not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", self.source):
+            raise ValueError("That isn't a YouTube channel's id.")
+        if self.kind == "playlist" and self.source.startswith("RD"):
+            raise ValueError("YouTube's automatic mixes can't be followed.")
+        return self
+
+
+class VideoFollowIn(FollowRef):
+    """A channel or a playlist to follow, as the phone listed it: the server can't reach YouTube, so
+    what it's called comes from the phone."""
+
+    language: Code
+    title: str = Field(min_length=1, max_length=500)
+    author: str = Field("", max_length=500)
+    thumbnail: str = Field("", max_length=2000, pattern=r"^(https://.*)?$")
+    seen: list[VideoId] = Field(max_length=500)
+
+
+class VideoFollowOut(BaseModel):
+    kind: FollowKind
+    source: str
+    language: Code
+    title: str
+    author: str
+    thumbnail: str
+    seen: list[str]  # the video ids listed when it was last opened
+
+
+class VideoFollowsOut(BaseModel):
+    follows: list[VideoFollowOut]
+
+
+class VideoSeenIn(FollowRef):
+    seen: list[VideoId] = Field(max_length=500)
+
+
+def follow_out(f: video_store.Followed) -> VideoFollowOut:
+    return VideoFollowOut(
+        kind=f.kind,
+        source=f.source,
+        language=f.language,
+        title=f.title,
+        author=f.author,
+        thumbnail=f.thumbnail,
+        seen=list(f.seen),
+    )
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -109,9 +173,50 @@ def router(ctx: AppContext) -> APIRouter:
         """Which of a playlist's videos are on the shelf already, so the list can say so."""
         language_of(body.language)
         have = video_store.added(engine.conn, body.ids, body.language)
+        done = video_store.watched(engine.conn, [t for t, _ in have.values()])
         return ShelfOut(
-            videos=[ShelfVideoOut(video_id=i, text_id=t, preparing=p) for i, (t, p) in have.items()]
+            videos=[
+                ShelfVideoOut(video_id=i, text_id=t, preparing=p, watched=t in done)
+                for i, (t, p) in have.items()
+            ]
         )
+
+    @routes.get("/api/videos/follows", dependencies=authed, response_model=VideoFollowsOut)
+    async def followed() -> VideoFollowsOut:
+        """The channels and playlists being followed, with the videos each listed when last opened."""
+        return VideoFollowsOut(follows=[follow_out(f) for f in video_store.follows(engine.conn)])
+
+    @routes.post("/api/videos/follow", dependencies=authed, response_model=VideoFollowOut)
+    async def follow(body: VideoFollowIn) -> VideoFollowOut:
+        """Follows a channel or a playlist; one already followed is only brought up to date."""
+        language_of(body.language)
+        followed = video_store.Followed(
+            body.kind,
+            body.source,
+            body.language,
+            body.title.strip(),
+            body.author.strip(),
+            body.thumbnail,
+            tuple(body.seen),
+        )
+        try:
+            video_store.follow(engine.conn, followed, engine.clock())
+        except video_store.TooManyFollowed as e:
+            raise HTTPException(
+                422,
+                f"You can follow up to {video_store.MAX_FOLLOWS} channels and playlists."
+                " Unfollow one to follow this one.",
+            ) from e
+        return follow_out(followed)
+
+    @routes.post("/api/videos/unfollow", dependencies=authed, status_code=204)
+    async def unfollow(body: FollowRef) -> None:
+        video_store.unfollow(engine.conn, body.kind, body.source)
+
+    @routes.post("/api/videos/seen", dependencies=authed, status_code=204)
+    async def seen(body: VideoSeenIn) -> None:
+        """A followed channel or playlist was opened: its new videos are counted from `seen` on."""
+        video_store.mark_seen(engine.conn, body.kind, body.source, list(body.seen))
 
     @routes.post("/api/videos/preview", dependencies=authed, response_model=VideoPreviewOut)
     async def preview(body: VideoIn) -> VideoPreviewOut:

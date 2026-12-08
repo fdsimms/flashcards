@@ -24,7 +24,7 @@ const KEY = 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
 const CONTEXT = { client: { clientName: 'WEB', clientVersion: '2.20250101.00.00', hl: 'en' } };
 
 const FAILED = "Couldn't read this playlist from YouTube. Try again, or try another playlist.";
-const BLOCKED = "YouTube wouldn't give this phone the playlist right now. Try again later, or on another connection.";
+const BLOCKED = "YouTube wouldn't answer this phone right now. Try again later, or on another connection.";
 
 const LIST = /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?youtube\.com\/playlist\?(?:[^#]*&)?list=([A-Za-z0-9_-]{13,64})(?:[&#]|$)/;
 
@@ -37,11 +37,11 @@ export function playlistIdOf(link: string): string | null {
   return id && !id.startsWith('RD') ? id : null;
 }
 
-type Json = unknown;
-const isObject = (x: Json): x is Record<string, Json> => !!x && typeof x === 'object' && !Array.isArray(x);
+export type Json = unknown;
+export const isObject = (x: Json): x is Record<string, Json> => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** Every object under `root` that has the key `key`, in document order. */
-function findAll(root: Json, key: string, into: Record<string, Json>[] = []): Record<string, Json>[] {
+export function findAll(root: Json, key: string, into: Record<string, Json>[] = []): Record<string, Json>[] {
   if (Array.isArray(root)) for (const x of root) findAll(x, key, into);
   else if (isObject(root)) {
     if (key in root && isObject(root[key])) into.push(root[key] as Record<string, Json>);
@@ -51,7 +51,7 @@ function findAll(root: Json, key: string, into: Record<string, Json>[] = []): Re
 }
 
 /** The text of a YouTube text object (`{ simpleText }` or `{ runs: [{ text }] }`). */
-function textOf(x: Json): string {
+export function textOf(x: Json): string {
   if (!isObject(x)) return '';
   if (typeof x.simpleText === 'string') return x.simpleText;
   if (Array.isArray(x.runs)) return x.runs.map((r) => (isObject(r) && typeof r.text === 'string' ? r.text : '')).join('');
@@ -73,17 +73,21 @@ export function parsePage(response: Json): { videos: PlaylistVideo[]; next: stri
   return { videos, next: typeof token === 'string' ? token : null, title: header ? textOf(header.title) : '' };
 }
 
-async function browse(fetchImpl: Fetch, body: Record<string, unknown>): Promise<Json> {
+/**
+ * One request to YouTube's own web API (`browse`, or another `path` such as `navigation/resolve_url`).
+ * `failed` is what a refusal says when YouTube answers with an error.
+ */
+export async function browse(fetchImpl: Fetch, body: Record<string, unknown>, failed = FAILED, path = 'browse'): Promise<Json> {
   let response: Response;
   try {
-    response = await fetchImpl(BROWSE(KEY), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept-Language': 'en-US' }, body: JSON.stringify({ context: CONTEXT, ...body }) });
+    response = await fetchImpl(BROWSE(KEY).replace('/browse?', `/${path}?`), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept-Language': 'en-US' }, body: JSON.stringify({ context: CONTEXT, ...body }) });
   } catch {
     throw new Refusal("Couldn't reach YouTube. Check your connection and try again.");
   }
   if (response.status === 429) throw new Refusal(BLOCKED);
-  if (!response.ok) throw new Refusal(FAILED);
+  if (!response.ok) throw new Refusal(failed);
   return response.json().catch(() => {
-    throw new Refusal(FAILED);
+    throw new Refusal(failed);
   });
 }
 

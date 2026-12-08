@@ -59,7 +59,7 @@ test('stops at the most videos and says the rest were not read', async () => {
 
 test('a private playlist, a refused phone and a failed answer are refusals that say so', async () => {
   await expect(fetchPlaylist(youtube([first([])]).impl, LIST)).rejects.toThrow(/private/);
-  await expect(fetchPlaylist(youtube([{}], 429).impl, LIST)).rejects.toThrow(/wouldn't give this phone/);
+  await expect(fetchPlaylist(youtube([{}], 429).impl, LIST)).rejects.toThrow(/wouldn't answer this phone/);
   await expect(fetchPlaylist(youtube([{}], 500).impl, LIST)).rejects.toBeInstanceOf(Refusal);
   await expect(fetchPlaylist(async () => { throw new Error('offline'); }, LIST)).rejects.toThrow(/Couldn't reach YouTube/);
 });

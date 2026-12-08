@@ -181,9 +181,9 @@ class ShareViewController: UIViewController {
     next(0)
   }
 
-  /// Whether a link is a YouTube video's or a playlist's page, which Franki adds as a video (or lists
-  /// the playlist's videos to pick from) rather than reads (the app's video.ts and youtubePlaylist.ts,
-  /// and the server's video.py, read the id out of it).
+  /// Whether a link is a YouTube video's, a playlist's or a channel's page, which Franki adds as a video
+  /// (or lists the playlist's or the channel's videos to pick from) rather than reads (the app's
+  /// video.ts, youtubePlaylist.ts and youtubeChannel.ts, and the server's video.py, read the id out of it).
   static func isVideo(_ link: String) -> Bool {
     guard let url = URL(string: link), let host = url.host?.lowercased() else { return false }
     let youtube = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"]
@@ -192,6 +192,7 @@ class ShareViewController: UIViewController {
     if url.path == "/playlist" {
       return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "list" && !($0.value ?? "").isEmpty } ?? false
     }
+    if url.path.hasPrefix("/@") || url.path.hasPrefix("/channel/UC") || url.path.hasPrefix("/c/") { return true }
     return url.path == "/watch" || url.path.hasPrefix("/shorts/") || url.path.hasPrefix("/live/")
   }
 

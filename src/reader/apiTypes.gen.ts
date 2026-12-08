@@ -2465,6 +2465,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/videos/follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Followed
+         * @description The channels and playlists being followed, with the videos each listed when last opened.
+         */
+        get: operations["followed_api_videos_follows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/videos/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow
+         * @description Follows a channel or a playlist; one already followed is only brought up to date.
+         */
+        post: operations["follow_api_videos_follow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/videos/unfollow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unfollow */
+        post: operations["unfollow_api_videos_unfollow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/videos/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seen
+         * @description A followed channel or playlist was opened: its new videos are counted from `seen` on.
+         */
+        post: operations["seen_api_videos_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/videos/preview": {
         parameters: {
             query?: never;
@@ -3036,6 +3113,16 @@ export interface components {
             artwork: string;
             /** Seen Guid */
             seen_guid: string;
+        };
+        /** FollowRef */
+        FollowRef: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "channel" | "playlist";
+            /** Source */
+            source: string;
         };
         /** FollowsOut */
         FollowsOut: {
@@ -4105,6 +4192,8 @@ export interface components {
             text_id: number;
             /** Preparing */
             preparing: boolean;
+            /** Watched */
+            watched: boolean;
         };
         /** ShowOut */
         ShowOut: {
@@ -4437,6 +4526,67 @@ export interface components {
             /** Id */
             id: number;
         };
+        /**
+         * VideoFollowIn
+         * @description A channel or a playlist to follow, as the phone listed it: the server can't reach YouTube, so
+         *     what it's called comes from the phone.
+         */
+        VideoFollowIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "channel" | "playlist";
+            /** Source */
+            source: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Title */
+            title: string;
+            /**
+             * Author
+             * @default
+             */
+            author: string;
+            /**
+             * Thumbnail
+             * @default
+             */
+            thumbnail: string;
+            /** Seen */
+            seen: string[];
+        };
+        /** VideoFollowOut */
+        VideoFollowOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "channel" | "playlist";
+            /** Source */
+            source: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Thumbnail */
+            thumbnail: string;
+            /** Seen */
+            seen: string[];
+        };
+        /** VideoFollowsOut */
+        VideoFollowsOut: {
+            /** Follows */
+            follows: components["schemas"]["VideoFollowOut"][];
+        };
         /** VideoIn */
         VideoIn: {
             /**
@@ -4475,6 +4625,18 @@ export interface components {
             lines: number;
             /** Cost Usd */
             cost_usd: number;
+        };
+        /** VideoSeenIn */
+        VideoSeenIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "channel" | "playlist";
+            /** Source */
+            source: string;
+            /** Seen */
+            seen: string[];
         };
         /**
          * WaniKaniIn
@@ -9586,6 +9748,138 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ShelfOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    followed_api_videos_follows_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoFollowsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    follow_api_videos_follow_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoFollowIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoFollowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unfollow_api_videos_unfollow_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seen_api_videos_seen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoSeenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
