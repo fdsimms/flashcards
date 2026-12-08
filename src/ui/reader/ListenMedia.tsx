@@ -3,19 +3,19 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow } from '../../reader/api';
 import { newEpisodesLabel } from '../../reader/podcasts';
-import { makingByTab, ownByTab, watchedCover } from '../../reader/shelf';
+import { makingByTab, minutesFor, ownByTab } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { useConnectionProblem } from '../connection';
-import { haptic } from '../haptics';
-import { Help, Icon, Tappable, Text } from '../kit';
-import { space, type, useTheme } from '../theme';
-import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
+import { Group, Help, NavRow } from '../kit';
+import { space, useTheme } from '../theme';
+import { useCoverTint } from './Cover';
+import { ArtworkTile, EpisodeRow, FindField, MakingTile, SectionHeader, TileGrid, VideoTile } from './ArtworkGrid';
+import { useShowEpisodesMenu } from './useShowEpisodesMenu';
 import { useFollowedShows } from './useFollowedShows';
 import { useFollowedVideos } from './useFollowedVideos';
 import { followKey, followKindLabel } from '../../reader/videoFollows';
 import { newVideosLabel } from '../../reader/youtubeChannel';
 import { ContinueListening } from './ContinueListening';
-import { EpisodeDownloadsLink } from './EpisodeDownloadsLink';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { watchedEpisode } from '../../reader/episodePlaces';
 import { useQueueMenu } from '../useQueueMenu';
@@ -65,12 +65,22 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
-/** The Videos page (channels and playlists followed, then its videos) or the Podcasts page (shows followed, then episodes), as rows of covers. */
-export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'videos' | 'podcasts' }) {
+/** A video's picture on YouTube, as its thumbnail. */
+const thumbnailOf = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
+/**
+ * The Videos page (a search field, the channels and playlists followed as a grid of thumbnails, then
+ * the videos added) or the Podcasts page (a search field, Continue listening, the shows followed as a
+ * grid of artwork, then the episodes added as rows). Downloads isn't here: it is in Settings, Reading
+ * and listening.
+ */
+export function ListenWatch({ api, media, only }: { api: Api; media: ListenMediaState; only: 'videos' | 'podcasts' }) {
+  const c = useTheme();
   const router = useRouter();
   const { followed, counts, canAdd, problem, shelfLanguage } = media;
   const queueMenu = useQueueMenu();
   const downloadActions = useEpisodeDownloadActions();
+  const showMenu = useShowEpisodesMenu(api, shelfLanguage);
   // A prepared episode can be queued as any episode is: Play Now, Play Next or Play Later ("Playing an episode").
   const episodeMenu = (t: ShelfText) => {
     const item = watchedEpisode({ title: t.title, language: shelfLanguage, podcast: t.podcast ? { ...t.podcast, audio: t.podcast.audio ?? '' } : undefined });
@@ -92,7 +102,6 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
     return (
       <View style={{ gap: space.l }}>
         {videos ? null : <ContinueListening />}
-      {videos ? null : <EpisodeDownloadsLink />}
         {problem ? (
           <View style={{ paddingHorizontal: space.l }}>
             <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
@@ -101,96 +110,107 @@ export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'v
       </View>
     );
   }
-  const kind = videos ? 'Video' : 'Podcast';
+  const kind = videos ? 'video' : 'podcast';
   return (
     <View style={{ gap: space.l }}>
+      {canAdd ? (
+        <FindField
+          label={videos ? 'Find a channel or playlist' : 'Find a podcast'}
+          accessibilityLabel={videos ? 'Find a channel or playlist' : 'Find a podcast'}
+          onPress={() => add(kind)}
+        />
+      ) : null}
       {videos ? null : <ContinueListening />}
-      {videos ? null : <EpisodeDownloadsLink />}
       {shows && videos ? (
-        <CoverRow title="Following" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a channel or playlist', onPress: () => add('video') } : null}>
-          {media.videoFollows.map((f) => <FollowCover key={followKey(f.kind, f.source)} follow={f} count={media.videoCounts[followKey(f.kind, f.source)] ?? 0} onPress={() => openFollow(f)} />)}
-        </CoverRow>
+        <View style={{ gap: space.s }}>
+          <SectionHeader title="Following" />
+          <TileGrid>
+            {media.videoFollows.map((f) => <FollowTile key={followKey(f.kind, f.source)} follow={f} count={media.videoCounts[followKey(f.kind, f.source)] ?? 0} onPress={() => openFollow(f)} />)}
+          </TileGrid>
+        </View>
       ) : null}
       {shows && !videos ? (
-        <CoverRow title="Shows you follow" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a podcast', onPress: () => add('podcast') } : null}>
-          {followed.map((s) => <ShowCover key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} />)}
-        </CoverRow>
+        <View style={{ gap: space.s }}>
+          <SectionHeader title="Shows you follow" />
+          <TileGrid>
+            {followed.map((s) => <ShowTile key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} onLongPress={() => { void showMenu(s); }} />)}
+          </TileGrid>
+        </View>
       ) : null}
 
       {row ? (
         // On the Podcasts page under Shows you follow, the episodes' row is Episodes rather than a second "Podcasts".
-        <CoverRow
-          title={videos ? 'Videos' : shows ? 'Episodes' : 'Podcasts'}
-          action={canAdd && added.length + making.length > 0 ? { label: 'Add', accessibilityLabel: videos ? 'Add a video' : 'Add a podcast episode', onPress: () => add(videos ? 'video' : 'podcast') } : null}
-        >
-          {added.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} onLongPress={videos ? undefined : episodeMenu(t)} />)}
-          {making.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind={kind} stage={w.stage ?? 'translating'} />)}
+        <View style={{ gap: space.s }}>
+          <SectionHeader
+            title={videos ? 'Videos' : shows ? 'Episodes' : 'Podcasts'}
+            action={canAdd && added.length + making.length > 0 ? { label: 'Add', accessibilityLabel: videos ? 'Add a video' : 'Add a podcast episode', onPress: () => add(kind) } : null}
+          />
+          {videos ? (
+            <TileGrid>
+              {added.map((t) => <WatchedVideo key={t.id} text={t} onPress={() => watch(t.id)} />)}
+            </TileGrid>
+          ) : (
+            <View>
+              {added.map((t) => <WatchedEpisode key={t.id} text={t} onPress={() => watch(t.id)} onLongPress={episodeMenu(t)} />)}
+            </View>
+          )}
+          {making.map((w, i) => <MakingTile key={`${w.topic}:${i}`} title={w.topic} stage={w.stage ?? 'translating'} />)}
           {added.length + making.length === 0 ? (
-            videos
-              ? <AddCover label="Add a YouTube video to watch with its subtitles." accessibilityLabel="Add a video" onPress={() => add('video')} />
-              : <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} />
+            <View style={{ paddingHorizontal: space.l }}>
+              <Group>
+                <NavRow
+                  first
+                  icon={{ name: 'plus.circle.fill', color: c.accent }}
+                  label={videos ? 'Add a video' : 'Add a podcast episode'}
+                  detail={videos ? 'Watch a YouTube video with its subtitles.' : 'Listen to an episode with its transcript.'}
+                  onPress={() => add(kind)}
+                />
+              </Group>
+            </View>
           ) : null}
-        </CoverRow>
+        </View>
       ) : null}
     </View>
   );
 }
 
-/**
- * A video's or an episode's text, which opens on Watch. It has no recordings of its own; an episode's
- * touch and hold queues the episode itself in Up Next (`onLongPress`), and a video has nothing to queue.
- */
-function WatchedCover({ text, onPress, onLongPress }: { text: ShelfText; onPress: () => void; onLongPress?: () => void }) {
-  const { kind, meta } = watchedCover(text);
-  return <Cover tint={useCoverTint(text.id)} kind={kind} title={text.title} subtitle={text.title_english} meta={meta} onPress={onPress} onLongPress={onLongPress} />;
+/** A video added: its YouTube thumbnail and title, with its channel under it. */
+function WatchedVideo({ text, onPress }: { text: ShelfText; onPress: () => void }) {
+  return <VideoTile tint={useCoverTint(text.id)} uri={text.video ? thumbnailOf(text.video.id) : ''} title={text.title} subtitle={text.video?.channel ?? ''} onPress={onPress} />;
 }
 
-/** A followed show, with how many new episodes with a transcript it has since it was last opened. */
-function ShowCover({ show, count, onPress }: { show: PodcastFollow; count: number; onPress: () => void }) {
-  const c = useTheme();
+/** An episode added, which opens on Watch; a touch and hold queues the episode itself in Up Next (`onLongPress`). */
+function WatchedEpisode({ text, onPress, onLongPress }: { text: ShelfText; onPress: () => void; onLongPress?: () => void }) {
+  return <EpisodeRow tint={useCoverTint(text.id)} uri={text.podcast?.artwork ?? ''} title={text.title} show={text.podcast?.show ?? ''} length={`${minutesFor(text.lines)} min`} onPress={onPress} onLongPress={onLongPress} />;
+}
+
+/** A followed show's artwork, with a dot when it has new episodes with a transcript since it was last opened. */
+function ShowTile({ show, count, onPress, onLongPress }: { show: PodcastFollow; count: number; onPress: () => void; onLongPress: () => void }) {
   const fresh = newEpisodesLabel(count);
   return (
-    <Cover
+    <ArtworkTile
       tint={useCoverTint(`show:${show.feed}`)}
-      width={150}
-      kind="Podcast"
+      uri={show.artwork}
       title={show.title}
-      meta={fresh ?? show.author}
-      metaColor={fresh ? c.countDue : undefined}
+      fresh={!!fresh}
+      accessibilityLabel={[show.title, fresh ?? show.author].filter(Boolean).join('. ')}
       onPress={onPress}
+      onLongPress={onLongPress}
     />
   );
 }
 
-/** A followed channel or playlist, with how many new videos it has since it was last opened. */
-function FollowCover({ follow, count, onPress }: { follow: VideoFollow; count: number; onPress: () => void }) {
-  const c = useTheme();
+/** A followed channel or playlist's picture, with a dot when it has new videos since it was last opened. */
+function FollowTile({ follow, count, onPress }: { follow: VideoFollow; count: number; onPress: () => void }) {
   const fresh = newVideosLabel(count);
   return (
-    <Cover
+    <ArtworkTile
       tint={useCoverTint(`follow:${followKey(follow.kind, follow.source)}`)}
-      width={150}
-      kind={followKindLabel(follow.kind)}
+      uri={follow.thumbnail}
       title={follow.title}
-      meta={fresh ?? (follow.author || undefined)}
-      metaColor={fresh ? c.countDue : undefined}
+      fresh={!!fresh}
+      accessibilityLabel={[follow.title, followKindLabel(follow.kind), fresh ?? follow.author].filter(Boolean).join('. ')}
       onPress={onPress}
     />
-  );
-}
-
-/** With nothing in a row yet: the way to add the first, where the covers would be. */
-function AddCover({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel: string; onPress: () => void }) {
-  const c = useTheme();
-  return (
-    <Tappable
-      onPress={() => { haptic.tap(); onPress(); }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={{ ...placeholderCover(c), alignItems: 'center', justifyContent: 'center', gap: space.s }}
-    >
-      <Icon name="plus" size={24} color={c.textSecondary} />
-      <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary, textAlign: 'center' }}>{label}</Text>
-    </Tappable>
   );
 }

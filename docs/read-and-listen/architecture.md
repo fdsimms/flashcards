@@ -2093,9 +2093,12 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   (`ListenTab.tsx`, `src/reader/listenPages.ts`; 8 December 2026, the owner's choice: two pages, Lessons
   and Watch & listen, hid videos and podcasts behind Lessons, a one-page mock of all of it was turned
   down for sub-navigation, and a custom tab bar for a sixth tab was turned down, below). **Videos**
-  and **Podcasts** (`ListenMedia.tsx`) are the own texts with a video or an episode (`ownByTab`), and
-  Podcasts has Shows you follow above them (each with its new-episode count, a tap opening its
-  episodes), the episodes' row then titled Episodes. Each is there only while its switch is on, with an
+  and **Podcasts** (`ListenMedia.tsx`, built from `ArtworkGrid.tsx`; laid out like Pocket Casts, 8 December
+  2026, the owner's choice) are a search field that opens Find, then the shows or channels followed as a
+  three-across grid of their artwork with a dot for new ones, then the own texts with a video (thumbnails,
+  two across) or an episode (rows) (`ownByTab`). A touch and hold on a followed show lists its newest
+  episodes to play now (`useShowEpisodesMenu`). Podcasts' followed shows sit under Continue listening, the
+  episodes' row then titled Episodes. Downloads is not on the page: it is in Settings, Reading and listening. Each is there only while its switch is on, with an
   Add, and an empty row offers the first one; offline with nothing added, the page says why.
   **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`). With one page
   there is no control. The tab opens on the page picked last (`Prefs.listenPage`), except that a link
