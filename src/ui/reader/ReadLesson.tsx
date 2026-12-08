@@ -8,7 +8,7 @@ import { scriptOf } from '../../reader/lessonScript';
 import { CardSentence } from '../CardSentence';
 import { haptic } from '../haptics';
 import { useOutputWake } from '../useOutputWake';
-import { Button, Divider, ErrorNote, Group, Icon, Meter, NavRow, Screen, Tappable, Text } from '../kit';
+import { Button, Divider, ErrorNote, Group, Icon, Meter, NavRow, PageTitle, Screen, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
 import type { CardGlossing, SentenceGloss } from '../useCardGlosses';
 import { lessonAudioMode } from '../useLessonTurns';
@@ -219,8 +219,9 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
   // Start over and Loop, on either side of the skip buttons, as in the reader's player bar.
   const chip = { width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
-    <Screen title={lesson.title}>
+    <Screen>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.l }}>
+        <PageTitle>{lesson.title}</PageTitle>
         <View style={{ gap: space.xs }}>
           <Meter value={progress} color={c.accent} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

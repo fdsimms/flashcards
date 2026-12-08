@@ -6,7 +6,7 @@ import { languageOfDeck } from '../reader/practice';
 import { ScrollView } from 'react-native';
 import { useApp } from '../ui/AppContext';
 import { EmptyDeckCard } from '../ui/EmptyDeckCard';
-import { Screen } from '../ui/kit';
+import { PageTitle, Screen } from '../ui/kit';
 import { readable, space } from '../ui/theme';
 import { lastStudiedDeck } from '../ui/lastDeck';
 import { useReviewOpen } from '../ui/reviewOpen';
@@ -76,8 +76,9 @@ export default function ReviewRoute() {
   // A deck with no cards yet (just made): what to do next, in place of "All done for now".
   if (!filtered && decks.find((r) => r.deck === deck)?.cards === 0) {
     return (
-      <Screen title={deck.split('::').pop() ?? deck}>
+      <Screen>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+          <PageTitle>{deck.split('::').pop() ?? deck}</PageTitle>
           <EmptyDeckCard deck={deck} />
         </ScrollView>
       </Screen>
