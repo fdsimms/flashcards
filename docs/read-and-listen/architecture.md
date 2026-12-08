@@ -2340,9 +2340,15 @@ header menu; the full set of filters; archive kept on the phone; each show remem
   episodes carry on as before.
 - **Played comes from the places** (`episodePlaces.ts`), so the touch and hold also offers Mark as Played
   for an episode not played yet (`finishEpisode`). It is a mark on the phone, never a rating.
-- **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's sort and
-  filter, and up to 1,000 archived episodes per show (the oldest archived go first), for up to 100
-  shows. A show's choice is remembered the next time its list opens.
+- **A playlist's or a channel's videos have the same bar** (`ReadPlaylist.tsx`, which lists both), without
+  Select several since a video list is always being picked from. Sort is As listed (YouTube's order, the
+  default), Reverse order, Shortest first or Longest first; a video's date isn't read, so there is no date
+  sort. Filter is All videos, Not watched, Watched, On Listen, Not prepared or Archived, from the shelf
+  (`/api/videos/shelf`). Archive is a swipe, or picking videos and Archive N under the bar (a swipe can't
+  be found by VoiceOver); it is the same phone-only archive, keyed by the list's id.
+- **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's, playlist's and
+  channel's sort and filter, and up to 1,000 archived episodes or videos per list (the oldest archived go
+  first), for up to 100 lists. A list's choice is remembered the next time it opens.
 
 ## Downloading episodes
 

@@ -1,10 +1,10 @@
 import { Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
-import { EMPTY_LIST_STATE, parseListState, withArchived, withView, type EpisodeListState, type EpisodeView } from '../../reader/episodeView';
+import { EMPTY_LIST_STATE, parseListState, withArchived, withVideoView, withView, type EpisodeListState, type EpisodeView, type VideoView } from '../../reader/episodeView';
 import { readJsonSafely, writeJsonSafely } from '../../media/safeJson';
 
 /**
- * Each show's sort and filter, and the episodes archived out of its list (src/reader/episodeView.ts
+ * Each show's, playlist's and channel's sort and filter, and the episodes or videos archived out of its list (src/reader/episodeView.ts
  * has the rules), kept in a file in the documents folder on this phone only. One store for the whole
  * app, so a show's list opened from Listen or from the add screen shows the same thing.
  */
@@ -30,7 +30,7 @@ function load(): Promise<void> {
     try {
       const read = parseListState(await readJsonSafely(Paths.document, FILE));
       // A change made before the file was read is newer than the file's.
-      state = { views: { ...read.views, ...state.views }, archived: { ...read.archived, ...state.archived } };
+      state = { views: { ...read.views, ...state.views }, videoViews: { ...read.videoViews, ...state.videoViews }, archived: { ...read.archived, ...state.archived } };
       for (const l of listeners) l();
     } catch {
       // An unreadable file keeps nothing.
@@ -40,6 +40,7 @@ function load(): Promise<void> {
 }
 
 export const setEpisodeView = (feed: string, view: EpisodeView) => set(withView(state, feed, view));
+export const setVideoView = (id: string, view: VideoView) => set(withVideoView(state, id, view));
 export const setEpisodesArchived = (feed: string, guids: readonly string[], on: boolean) => set(withArchived(state, feed, guids, on));
 
 function subscribe(listener: () => void) {

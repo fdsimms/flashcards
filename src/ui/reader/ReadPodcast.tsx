@@ -28,7 +28,7 @@ import { ShowAutoDownload } from './ShowAutoDownload';
 import { AutoPrepareRow } from './AutoPrepareRow';
 import { episodeDownloads, useEpisodeDownloads } from './episodeDownloadStore';
 import { savedOf } from '../../reader/episodeDownloads';
-import { emptyLine, viewEpisodes, viewOf, type EpisodeView } from '../../reader/episodeView';
+import { emptyLine, FILTERS, SORTS, viewEpisodes, viewOf, type EpisodeView } from '../../reader/episodeView';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { setEpisodesArchived, setEpisodeView, useEpisodeListState } from './useEpisodeView';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
@@ -544,7 +544,7 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
           <TextButton label="Cancel" onPress={onStopSelecting} />
         </>
       ) : (
-        <EpisodeViewBar view={view} shown={shown.length} total={listed.episodes.length} selectDisabled={busy} onChange={onView} onSelect={onSelect} />
+        <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={SORTS} filters={FILTERS} defaultFilter="all" onSort={(sort) => onView({ ...view, sort })} onFilter={(filter) => onView({ ...view, filter })} shown={shown.length} total={listed.episodes.length} selectDisabled={busy} onSelect={onSelect} />
       )}
       {left ? <Help>{left}</Help> : null}
       {newOnes.length ? (
