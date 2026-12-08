@@ -15,7 +15,7 @@ export function GrammarCardChoice({ name, state, onChange }: { name: string; sta
   return (
     <View style={{ gap: space.s }}>
       <Text style={{ ...type.footnote, color: c.textSecondary }}>
-        {out ? "Kept out of texts until you follow its grammar card again." : `Follows its grammar card: ${grammarStateWord(state)}.`}
+        {out ? "Kept out of texts until you follow its grammar card again." : `Your grammar card says: ${grammarStateWord(state)}.`}
       </Text>
       <Segments<GrammarSetting>
         options={[
