@@ -2102,7 +2102,9 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   2026, the owner's choice) are a search field that opens Find, then the shows or channels followed as a
   three-across grid of their artwork with a dot for new ones, then the own texts with a video (thumbnails,
   two across) or an episode (rows) (`ownByTab`). A touch and hold on a followed show lists its newest
-  episodes to play now (`useShowEpisodesMenu`). Podcasts' followed shows sit under Continue listening, the
+  episodes to play now, and Move to another language (`useShowEpisodesMenu`). A followed show belongs to one language
+  (`podcast_follows.language`, Thai for those followed before it had one) and Listen shows only the shown language's (`followedIn`);
+  moving one also moves its automatic preparing. Podcasts' followed shows sit under Continue listening, the
   episodes' row then titled Episodes. Downloads is not on the page: it is in Settings, Reading and listening. Each is there only while its switch is on, with an
   Add, and an empty row offers the first one; offline with nothing added, the page says why.
   **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`). With one page

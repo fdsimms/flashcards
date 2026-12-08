@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 from fake_anki import FakeDeck, card, note
@@ -534,3 +535,19 @@ def test_texts_written_unasked_are_taken_off_the_shelf_once(tmp_path) -> None:  
 
 def _status(conn, text_id: int) -> str:  # type: ignore[no-untyped-def]
     return str(conn.execute("SELECT status FROM texts WHERE id = ?", (text_id,)).fetchone()[0])
+
+
+def test_a_database_from_before_followed_shows_had_a_language_files_them_under_thai(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "old.db"
+    first = connect(path)
+    first.execute(
+        "INSERT INTO podcast_follows (feed, title, author, artwork, followed_at)"
+        " VALUES ('https://f.example/a', 'A', '', '', '2026-01-01')"
+    )
+    first.execute("ALTER TABLE podcast_follows DROP COLUMN language")
+    first.commit()
+    first.close()
+    rows = connect(path).execute("SELECT language FROM podcast_follows").fetchall()
+    assert rows == [("th",)]

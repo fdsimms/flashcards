@@ -2,7 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow } from '../../reader/api';
-import { newEpisodesLabel } from '../../reader/podcasts';
+import { followedIn, newEpisodesLabel } from '../../reader/podcasts';
+import { saveFollowsCopy } from '../../reader/podcastStorage';
 import { makingByTab, minutesFor, ownByTab } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { useConnectionProblem } from '../connection';
@@ -56,12 +57,19 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     return () => { live = false; clearTimeout(id); };
   }, [api, shelf, busy]);
   const shelfLanguage = shelf?.language ?? language;
-  const { followed, counts } = useFollowedShows(api, shelfLanguage, on.podcasts, visits);
+  const { followed: allFollowed, setFollowed, counts } = useFollowedShows(api, shelfLanguage, on.podcasts, visits);
+  // Listen lists the shows of the language it is showing; moving one (`moveShow`) sends it to another language's.
+  const followed = followedIn(allFollowed, shelfLanguage);
+  const moveShow = (moved: PodcastFollow) => {
+    const next = allFollowed.map((f) => (f.feed === moved.feed ? moved : f));
+    setFollowed(next);
+    saveFollowsCopy(next);
+  };
   const { follows: videoFollows, counts: videoCounts } = useFollowedVideos(api, on.videos, visits);
   const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
-  return { on, followed, counts, videoFollows, videoCounts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, shelfLanguage };
+  return { on, followed, moveShow, counts, videoFollows, videoCounts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, shelfLanguage };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
@@ -77,10 +85,10 @@ const thumbnailOf = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 export function ListenWatch({ api, media, only }: { api: Api; media: ListenMediaState; only: 'videos' | 'podcasts' }) {
   const c = useTheme();
   const router = useRouter();
-  const { followed, counts, canAdd, problem, shelfLanguage } = media;
+  const { followed, moveShow, counts, canAdd, problem, shelfLanguage } = media;
   const queueMenu = useQueueMenu();
   const downloadActions = useEpisodeDownloadActions();
-  const showMenu = useShowEpisodesMenu(api, shelfLanguage);
+  const showMenu = useShowEpisodesMenu(api, shelfLanguage, moveShow);
   // A prepared episode can be queued as any episode is: Play Now, Play Next or Play Later ("Playing an episode").
   const episodeMenu = (t: ShelfText) => {
     const item = watchedEpisode({ title: t.title, language: shelfLanguage, podcast: t.podcast ? { ...t.podcast, audio: t.podcast.audio ?? '' } : undefined });

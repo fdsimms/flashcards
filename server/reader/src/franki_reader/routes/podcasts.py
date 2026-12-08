@@ -103,10 +103,16 @@ class FollowIn(BaseModel):
     feed: str = Field(min_length=1, max_length=1000)
     # The newest episode with a transcript the phone has just seen, '' if there is none.
     seen_guid: str = Field(max_length=1000)
+    # The language the show is listed under on Listen.
+    language: Code
 
 
 class FeedIn(BaseModel):
     feed: str = Field(min_length=1, max_length=1000)
+
+
+class MoveIn(FeedIn):
+    language: Code
 
 
 class SeenIn(FeedIn):
@@ -119,6 +125,7 @@ class FollowOut(BaseModel):
     feed: str
     artwork: str
     seen_guid: str
+    language: Code
 
 
 class FollowsOut(BaseModel):
@@ -363,7 +370,12 @@ def router(ctx: AppContext) -> APIRouter:
         except podcast.PodcastRefused as e:
             raise HTTPException(422, str(e)) from e
         show = podcast_store.Followed(
-            feed.url, feed.title, feed.author, feed.artwork, body.seen_guid
+            feed.url,
+            feed.title,
+            feed.author,
+            feed.artwork,
+            body.seen_guid,
+            language_of(body.language),
         )
         try:
             podcast_store.follow(engine.conn, show, engine.clock())
@@ -380,6 +392,18 @@ def router(ctx: AppContext) -> APIRouter:
         podcast_store.unfollow(engine.conn, body.feed)
         # Only a followed show prepares its new episodes.
         auto_store.turn_off(engine.conn, "podcast", body.feed)
+
+    @routes.post("/api/podcasts/move", dependencies=authed, response_model=FollowOut)
+    async def move(body: MoveIn) -> FollowOut:
+        """Lists a followed show under another language, for one followed in the wrong one. What
+        is prepared automatically from it is prepared in that language from now on."""
+        language = language_of(body.language)
+        if not podcast_store.move(engine.conn, body.feed, language):
+            raise HTTPException(404, "That show isn't followed.")
+        auto_store.set_language(engine.conn, "podcast", body.feed, language)
+        return FollowOut(
+            **next(f for f in podcast_store.follows(engine.conn) if f.feed == body.feed).__dict__
+        )
 
     @routes.post("/api/podcasts/seen", dependencies=authed, status_code=204)
     async def seen(body: SeenIn) -> None:

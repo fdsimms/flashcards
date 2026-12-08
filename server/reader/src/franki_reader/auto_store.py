@@ -74,6 +74,15 @@ def turn_on(
         )
 
 
+def set_language(conn: sqlite3.Connection, kind: SourceKind, source: str, language: Code) -> None:
+    """Prepares new ones of it in `language` from now on; nothing for one that isn't turned on."""
+    with conn:
+        conn.execute(
+            "UPDATE auto_sources SET language = ? WHERE kind = ? AND source = ?",
+            (language, kind, source),
+        )
+
+
 def turn_off(conn: sqlite3.Connection, kind: SourceKind, source: str) -> None:
     """Stops preparing new ones of it, forgetting what was decided on, so turning it on again starts
     from what's there then. What was prepared stays, and so does what it spent."""
