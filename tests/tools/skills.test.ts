@@ -5,7 +5,7 @@ import {
   retiredGroupCards, isOwnRound, CASE_STEPS,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, knownAlreadyRating, TIME_STEPS, type SkillCardInfo,
-  countAsk, formsOf, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
+  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
 } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
@@ -23,7 +23,8 @@ const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรี
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
     expect(new Set(DRILL_STEPS.map((s) => s.id)).size).toBe(DRILL_STEPS.length);
-    for (const ladder of [TIME_STEPS, NUMBER_STEPS, DATE_STEPS, MONEY_STEPS, COUNT_STEPS]) {
+    // Hearing numbers branches off 11 to 99, so it isn't a rung of the ladder the others are.
+    for (const ladder of [TIME_STEPS, NUMBER_STEPS.filter((s) => !('ear' in s)), DATE_STEPS, MONEY_STEPS, COUNT_STEPS]) {
       expect(ladder[0].after).toBeUndefined();
       ladder.slice(1).forEach((s, i) => expect(s.after).toBe(ladder[i].id));
     }
@@ -45,7 +46,7 @@ describe('skill drills', () => {
   });
 
   it('draws numbers within each step', () => {
-    for (const step of NUMBER_STEPS) {
+    for (const step of NUMBER_STEPS.filter((s) => !('ear' in s))) {
       for (let k = 0; k < 200; k++) {
         const q = drawQuestion(step);
         if (q.kind !== 'number' || q.question.kind !== 'number') throw new Error('not a number');
@@ -58,7 +59,8 @@ describe('skill drills', () => {
 
   it('never asks the same question twice in a row', () => {
     // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
-    for (const step of DRILL_STEPS.filter((s) => !isOwnRound(s))) {
+    // Months and weekdays have one question each, so there is no other to ask.
+    for (const step of DRILL_STEPS.filter((s) => !isOwnRound(s) && s.group !== 'order')) {
       let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
         const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, FRAME_FILLERS);
@@ -146,8 +148,8 @@ describe('frame steps', () => {
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
@@ -1088,5 +1090,84 @@ describe('skill cards drawn natively', () => {
         skillDrafts(language, LANGUAGES[language].name, [group]).forEach((d, i) => expect(d.face, `${language} ${group} ${i}`).toBeDefined());
       }
     }
+  });
+});
+
+describe('months and weekdays in order', () => {
+  it('is one card each, in every language', () => {
+    expect(ORDER_STEPS.map((s) => s.id)).toEqual(['order-months', 'order-weekdays']);
+    for (const language of LANGUAGE_ORDER.filter((l) => l !== 'en')) expect(skillGroups(language).some((g) => g.id === 'order')).toBe(true);
+  });
+
+  it('shows the reading of each Thai and Japanese name, and no other language\'s', () => {
+    for (const language of ['th', 'ja'] as const) {
+      for (const list of ['months', 'weekdays'] as const) {
+        expect(orderReadings(list, language)).toHaveLength(orderWords(list, language).length);
+        expect(orderReadings(list, language).every(Boolean)).toBe(true);
+      }
+    }
+    expect(orderReadings('months', 'th')[0]).toBe('mók-gà-raa-khom');
+    expect(orderReadings('weekdays', 'th')[0]).toBe('wan aa-thít');
+    expect(orderReadings('months', 'ja')[6]).toBe('しちがつ');
+    expect(orderReadings('weekdays', 'ja')[1]).toBe('げつようび');
+    expect(orderReadings('months', 'pl')).toEqual([]);
+  });
+
+  it('starts the week where the language\'s calendar does', () => {
+    expect(orderWords('weekdays', 'th')[0]).toBe('วันอาทิตย์');
+    expect(orderWords('weekdays', 'ja')[0]).toBe('日曜日');
+    expect(orderWords('weekdays', 'pl')[0]).toBe('poniedziałek');
+    expect(questionNote({ kind: 'order', list: 'weekdays' }, 'ja')).toBe('Say all 7 in order, starting with Sunday.');
+    expect(questionNote({ kind: 'order', list: 'months' }, 'pl')).toBe('Say all 12 in order, starting with January.');
+  });
+
+  it('asks the whole list as one question, so the card is answered like any flashcard', () => {
+    for (const step of ORDER_STEPS) {
+      expect(drillQuestions(step)).toBe(1);
+      expect(drawRound(step, undefined, 'pl')).toEqual([{ kind: 'order', list: step.list }]);
+    }
+  });
+
+  it('answers with the names in order, January and Monday first', () => {
+    const months = drillAnswer({ kind: 'order', list: 'months' }, 'pl');
+    expect(months?.everyday.text.split(', ')).toHaveLength(12);
+    expect(months?.everyday.text.startsWith('styczeń, luty, marzec')).toBe(true);
+    expect(months?.everyday.text.endsWith('listopad, grudzień')).toBe(true);
+    expect(orderWords('weekdays', 'pl')).toEqual(['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela']);
+    expect(orderWords('weekdays', 'de')[0]).toBe('Montag');
+    expect(orderWords('weekdays', 'de')[6]).toBe('Sonntag');
+  });
+
+  it('waits until all twelve months are known, not just the three a date needs', () => {
+    expect(stepNeeds('order-months', 'pl')[0].min).toBe(12);
+    expect(stepNeeds('order-weekdays', 'pl')[0].min).toBe(7);
+    expect(stepNeeds('dates-day', 'pl').find((n) => n.label === 'month names')?.min).toBe(3);
+  });
+});
+
+describe('hearing numbers', () => {
+  const ear = NUMBER_STEPS.find((s) => 'ear' in s)!;
+
+  it('plays a number to 99 and never the one before it', () => {
+    let previous = drawQuestion(ear);
+    for (let k = 0; k < 300; k++) {
+      const next = drawQuestion(ear, previous);
+      if (next.kind !== 'heard') throw new Error('not heard');
+      expect(next.n).toBeGreaterThanOrEqual(1);
+      expect(next.n).toBeLessThanOrEqual(99);
+      expect(questionKey(next)).not.toBe(questionKey(previous));
+      previous = next;
+    }
+  });
+
+  it('waits for the 11 to 99 card, and for the number words', () => {
+    expect(ear.after).toBe('numbers-99');
+    expect(stepNeeds('numbers-ear', 'pl').some((n) => n.label === 'number words')).toBe(true);
+  });
+
+  it('answers with the number in words, and is not a shown number', () => {
+    const answer = drillAnswer({ kind: 'heard', n: 17 }, 'pl');
+    expect(answer?.everyday.text).toBe('siedemnaście');
+    expect(questionKey({ kind: 'heard', n: 17 })).not.toBe(questionKey({ kind: 'number', question: { kind: 'number', n: 17 } }));
   });
 });

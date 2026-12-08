@@ -30,9 +30,11 @@ import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
+import { checkDigits } from '../tools/number';
+import { HeardFace, HeardFooter, OrderAnswer } from './SkillSequenceParts';
 
 /** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
-const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles';
+const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || (step.group === 'numbers' && 'ear' in step);
 import type { PracticeRecord, Verdict } from '../core/forms';
 
 /**
@@ -64,7 +66,7 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat'> = { articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat'> = { order: 'calendar', articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
 
 /**
  * What each card's carried misses were before its latest answers, newest last, so an undo puts them
@@ -195,7 +197,14 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     typed: live?.typed,
     /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
     check: (text: string) => {
-      if (!live || live.shown || !drill || live.question.kind !== 'tense' || !text.trim()) return;
+      if (!live || live.shown || !drill || !text.trim()) return;
+      // A heard number: the digits typed are right or wrong, and nothing about them is kept.
+      if (live.question.kind === 'heard') {
+        const right = checkDigits(text, { kind: 'number', n: live.question.n }, drill.language);
+        setState({ ...live, shown: true, typed: { given: text.trim(), verdict: right ? 'right' : 'wrong' }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
+        return;
+      }
+      if (live.question.kind !== 'tense') return;
       const verdict = checkTense(text, live.question);
       drill.onPractice?.(tenseRecord(live.question, verdict, text.trim(), new Date()));
       setState({ ...live, shown: true, typed: { given: text.trim(), verdict }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
@@ -287,7 +296,7 @@ export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDr
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || !!skill.lesson || question.kind === 'contrast' || question.kind === 'tense'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || !!skill.lesson || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.l, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       {skill.lesson ? null : (
         <View style={{ alignSelf: 'center' }}>
@@ -320,7 +329,8 @@ export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDr
           {skill.single ? null : <Dots results={skill.results} total={skill.total} at={skill.results.length} />}
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} say={say} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
-          {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
+          {question.kind === 'contrast' || question.kind === 'heard' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
@@ -333,7 +343,9 @@ export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDr
                   <Text accessibilityLanguage={LANGUAGES[drill.language].speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${skill.heard.text || 'nothing'}`}</Text>
                 </View>
               ) : null}
-              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={() => undefined} /></ToolLanguage.Provider>
+              {question.kind === 'order'
+                ? <OrderAnswer skill={skill} say={say} />
+                : <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={() => undefined} /></ToolLanguage.Provider>}
             </View>
           ) : null}
         </Reveal>
@@ -612,6 +624,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
     );
   }
   if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} />;
+  if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={say} back={<SkillBackButton skill={skill} />} />;
   if (!skill.shown) {
     return (
       <View style={{ gap: space.s }}>

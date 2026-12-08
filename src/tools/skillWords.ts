@@ -164,9 +164,11 @@ const onSteps = (languages: readonly Language[], steps: readonly string[]): NonN
 
 export const WORD_SETS: readonly WordSet[] = [
   { label: 'month names', min: MIN_MONTHS, steps: ['dates-day', 'dates-weekday', 'dates-year'], words: bySet(MONTH_WORDS, MONTH_MEANINGS) },
-  { label: 'weekday names', min: 'all', steps: ['dates-weekday', 'dates-year'], words: bySet(WEEKDAY_WORDS, WEEKDAY_MEANINGS) },
+  // The months in order need all twelve, where a date needs only a few.
+  { label: 'month names', min: 'all', steps: ['order-months'], words: bySet(MONTH_WORDS, MONTH_MEANINGS) },
+  { label: 'weekday names', min: 'all', steps: ['dates-weekday', 'dates-year', 'order-weekdays'], words: bySet(WEEKDAY_WORDS, WEEKDAY_MEANINGS) },
   // One to ten are said in every step that says a number, so they wait for the numbers drill's words everywhere (Counting things too).
-  { label: 'number words', min: 'all', steps: ['numbers-10', 'time-hours', 'money-100', 'dates-day', 'counting-one'], words: bySet(DIGIT_WORDS, DIGIT_MEANINGS, 'numeral') },
+  { label: 'number words', min: 'all', steps: ['numbers-10', 'numbers-ear', 'time-hours', 'money-100', 'dates-day', 'counting-one'], words: bySet(DIGIT_WORDS, DIGIT_MEANINGS, 'numeral') },
   // A price of exactly 100 or 1,000 says them, a year says them in some languages, and a count of 100 says "sto".
   { label: 'hundred', min: 'all', steps: ['numbers-999', 'money-1000', 'money-100'], extraSteps: { ...onSteps(['th', 'nb', 'de', 'fr', 'ja'], ['dates-year']), ...onSteps(['pl', 'ru'], ['counting-many']) }, words: single(HUNDRED, 'hundred', 'numeral') },
   { label: 'thousand', min: 'all', steps: ['numbers-big', 'money-10000', 'money-1000'], extraSteps: onSteps(ALL, ['dates-year']), words: single(THOUSAND, 'thousand', 'numeral') },

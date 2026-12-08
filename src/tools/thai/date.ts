@@ -10,7 +10,7 @@ import { thaiNumber } from './numbers';
  */
 
 /** Sunday first, as `weekdayOf` counts: the full name, and the short one heard in speech. */
-const WEEKDAYS: [full: Word, short: Word][] = [
+export const WEEKDAYS: [full: Word, short: Word][] = [
   [['อาทิตย์', 'aa-thít'], ['อาทิตย์', 'aa-thít']],
   [['จันทร์', 'jan'], ['จันทร์', 'jan']],
   [['อังคาร', 'ang-khaan'], ['อังคาร', 'ang-khaan']],
@@ -21,7 +21,7 @@ const WEEKDAYS: [full: Word, short: Word][] = [
 ];
 
 /** January first: the full name, and the short one heard in speech (the ending คม/ยน/พันธ์ left off). */
-const MONTHS: [full: Word, short: Word][] = [
+export const MONTHS: [full: Word, short: Word][] = [
   [['มกราคม', 'mók-gà-raa-khom'], ['มกรา', 'mók-gà-raa']],
   [['กุมภาพันธ์', 'gum-phaa-phan'], ['กุมภา', 'gum-phaa']],
   [['มีนาคม', 'mii-naa-khom'], ['มีนา', 'mii-naa']],
