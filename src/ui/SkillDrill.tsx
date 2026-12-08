@@ -318,7 +318,7 @@ export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDr
       ) : (
         <Reveal key={`${skill.results.length}`} rise={6} duration={140} style={{ alignItems: 'center', gap: space.l }}>
           {skill.single ? null : <Dots results={skill.results} total={skill.total} at={skill.results.length} />}
-          {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} /> : null}
+          {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} say={say} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'contrast' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
@@ -459,15 +459,32 @@ function FrameAnswer({ question, language, heard }: { question: DrillQuestion; l
   );
 }
 
-/** Which word fits' question on the card: the sentence with its gap, and once a word is picked, the verdict, the sentence filled in and the rule. The choices are in the footer, under the thumb. */
-function ContrastFace({ skill }: { skill: SkillDrillState }) {
+/** Which word fits' question on the card: the sentence with its gap, and once a word is picked, the verdict, the sentence filled in and the rule. The words to pick from sit under it, in the card, where the eye already is. */
+function ContrastFace({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
   const q = skill.question;
   if (q?.kind !== 'contrast') return null;
   const found = contrastOf(q);
   const shown = found && showSentence(found.set, q.index, found.language);
   if (!shown) return null;
   const answered = skill.picked !== undefined;
-  return <ContrastSentenceView speech={LANGUAGES[found.language].speech} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === found.set.sentences[q.index].answer} answer={shown.answer.word} /> : undefined} />;
+  const speech = LANGUAGES[found.language].speech;
+  const answer = found.set.sentences[q.index].answer;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.xl }}>
+      <ContrastSentenceView speech={speech} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === answer} answer={shown.answer.word} /> : undefined} />
+      <ContrastChoices
+        set={found.set}
+        language={found.language}
+        answer={answer}
+        picked={skill.picked}
+        onPick={(i) => {
+          if (i === answer) haptic.success(); else haptic.answer();
+          skill.pick(i);
+          say(shown.filled, speech);
+        }}
+      />
+    </View>
+  );
 }
 
 /**
@@ -587,25 +604,10 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
     const found = contrastOf(question);
     if (!found) return null;
     const answer = found.set.sentences[question.index]?.answer ?? 0;
-    const shownSentence = showSentence(found.set, question.index, found.language);
     return (
-      <View style={{ gap: space.s }}>
-        <ContrastChoices
-          key={questionKey(question)}
-          set={found.set}
-          language={drill.language}
-          answer={answer}
-          picked={skill.picked}
-          onPick={(i) => {
-            if (i === answer) haptic.success(); else haptic.answer();
-            skill.pick(i);
-            if (shownSentence && speech) say(shownSentence.filled, speech);
-          }}
-        />
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          <SkillBackButton skill={skill} />
-          {skill.shown ? <Button label="Next" style={{ flex: 1 }} onPress={() => { haptic.select(); if (skill.mark(skill.picked === answer)) onFinished(); }} /> : null}
-        </View>
+      <View style={{ flexDirection: 'row', gap: space.s }}>
+        <SkillBackButton skill={skill} />
+        {skill.shown ? <Button label="Next" style={{ flex: 1 }} onPress={() => { haptic.select(); if (skill.mark(skill.picked === answer)) onFinished(); }} /> : null}
       </View>
     );
   }

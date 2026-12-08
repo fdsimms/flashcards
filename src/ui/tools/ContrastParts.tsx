@@ -64,7 +64,7 @@ export function ContrastSentenceView({ shown, answered, verdict, speech }: { sho
   );
 }
 
-/** The set's words as buttons: open until one is picked, then the right one marked, and a wrong pick too. */
+/** The set's words as buttons, in the card under the sentence: open until one is picked, then the right one marked, and a wrong pick too. */
 export function ContrastChoices({ set, language, answer, picked, onPick }: { set: ContrastSet; language: Language; answer: number; picked: number | undefined; onPick: (index: number) => void }) {
   const c = useTheme();
   const speech = LANGUAGES[language].speech;
@@ -85,11 +85,13 @@ export function ContrastChoices({ set, language, answer, picked, onPick }: { set
             accessibilityState={{ selected: picked === i, disabled: picked !== undefined }}
             scaleTo={0.97}
             style={{
-              flexGrow: 1, flexBasis: 60, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
+              flexGrow: 1, flexBasis: 60, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
               paddingHorizontal: space.s, ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
+              // Open choices get the accent's outline so they read as the thing to tap, not as part of the background.
+              ...(picked === undefined ? { borderColor: c.accent } : null),
             }}
           >
-            <Text accessibilityLanguage={w.label ? 'en-US' : speech} style={{ ...(thai ? { fontSize: 20, lineHeight: 30 } : type.headline), color: c.text, fontWeight: isRight ? '600' : '400' }}>{w.word}</Text>
+            <Text accessibilityLanguage={w.label ? 'en-US' : speech} style={{ ...(thai ? { fontSize: 20, lineHeight: 30 } : type.headline), color: c.text, fontWeight: isRight || picked === undefined ? '600' : '400' }}>{w.word}</Text>
             {isRight ? <Icon name="checkmark.circle.fill" size={16} color={c.countDue} /> : null}
             {isWrong ? <Icon name="xmark.circle.fill" size={16} color={c.danger} /> : null}
           </Tappable>
