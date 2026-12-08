@@ -418,8 +418,9 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
           return <MarkableSenses key={i} senses={b.senses} marking={senseMarking} size={b.role === 'gloss' ? { fontSize: type.title.fontSize, lineHeight: 28 } : type.reading} />;
         }
         if (b.role === 'gloss') {
+          // The Meaning is what an audio card asks for, so it is the brightest text on the back; only the Sense under it is grey.
           return (
-            <Text key={i} style={{ ...type.title, fontWeight: '400', lineHeight: 28, color: c.textSecondary, textAlign: 'center' }}>
+            <Text key={i} style={{ ...type.title, fontWeight: '400', lineHeight: 28, color: c.text, textAlign: 'center' }}>
               {b.text}
             </Text>
           );

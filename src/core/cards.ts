@@ -470,7 +470,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   pushEntry(back, stressed || entry);
   pushTakes(back);
   pushPicture(back);
-  // The word is the answer here, so the meaning under it is a gloss, not a second headline.
+  // The word is heard on the front, so the meaning is what is recalled: smaller than the word's headline, but in full text color (CardSide).
   pushIf(back, meaning, undefined, undefined, undefined, { role: 'gloss', ...sensed });
   pushIf(back, t(note, 'Sense'), undefined, undefined, undefined, { role: 'sense' });
   pushContrast(back);
