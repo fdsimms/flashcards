@@ -13,6 +13,7 @@ describe("Today's course card", () => {
     expect(hello[1]).toMatchObject({ title: 'Grammar: Questions with czy', detail: 'Starts in Review once its turn comes', done: false, missing: false });
     expect(courseRows(p.units[0])[1]).toMatchObject({ detail: 'Not in your deck. Add it in Skill cards.', missing: true });
     expect(hello[0]).toMatchObject({ detail: '0 of 29 studied', missing: true });
+    expect(hello[0].note).toBe('0 of 29 learned');
     expect(hello.at(-1)).toMatchObject({ kind: 'scene', detail: 'Meeting someone for the first time' });
     expect(wordsToAdd(p.units[0])).toBe(29);
   });
@@ -45,10 +46,11 @@ describe("Today's course card", () => {
     const lesson = (over: Partial<AudioLesson>) => ({ id: 1, scene: hello.unit.scene, state: 'ready', ...over }) as AudioLesson;
     expect(lessonRow(hello, null)).toMatchObject({ detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false });
     expect(lessonRow(hello, undefined).detail).toBe('Looking for it');
-    expect(lessonRow(hello, [lesson({ scene: 'Somewhere else' })]).detail).toBe("Made from this unit's words");
-    expect(lessonRow(hello, [lesson({ state: 'making' })]).detail).toBe('Being made');
+    expect(lessonRow(hello, [lesson({ scene: 'Somewhere else' })]).detail).toBe("Tap to make a lesson from this unit's words");
+    expect(lessonRow(hello, [lesson({ state: 'making' })]).detail).toBe('Making your lesson. This can take a few minutes.');
+    expect(lessonRow(hello, [], true)).toMatchObject({ detail: 'Making your lesson. This can take a few minutes.', busy: true });
     expect(lessonRow(hello, [lesson({ state: 'failed' })]).detail).toBe("Couldn't be made. Tap to try again.");
-    expect(lessonRow(hello, [lesson({})])).toMatchObject({ detail: 'Ready to listen', done: false });
+    expect(lessonRow(hello, [lesson({})])).toMatchObject({ detail: 'Ready. Tap to listen.', done: false });
     expect(lessonRow(hello, [lesson({ heard: true })])).toMatchObject({ detail: 'Done', done: true });
     // Newest first, as the server lists them: the newest for the scene is the unit's.
     expect(unitLesson(hello, [lesson({ id: 2, state: 'making' }), lesson({ id: 1 })])?.id).toBe(2);
