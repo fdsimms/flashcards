@@ -5,7 +5,6 @@ import { endListening } from '../listeningActivity';
 import { useAudioQueue } from '../useAudioQueue';
 import { ReadOfflineSettings } from './ReadOfflineSettings';
 import { LANGUAGE_ORDER, flaggedName } from '../../reader/languages';
-import type { ListenAgain } from '../../reader/prefs';
 import { prefs, savePrefs } from '../../reader/storage';
 import { voicesSummary } from '../../reader/voiceSlots';
 import { router } from 'expo-router';
@@ -31,7 +30,6 @@ export function ReadListening({ voices, setting, onVoices }: {
   // Up Next's own setting, kept with the queue (useAudioQueue), shown here beside the other listening ones.
   const queue = useAudioQueue();
   const [listeningActivity, setListeningActivity] = useState(prefs().listeningActivity);
-  const [listenAgain, setListenAgain] = useState(prefs().listenAgain);
   const [listenFirst, setListenFirst] = useState(prefs().listenFirst);
   const [listenTwice, setListenTwice] = useState(prefs().listenTwice);
   const [situationsAzure, setSituationsAzure] = useState(prefs().situationsAzure);
@@ -278,29 +276,6 @@ export function ReadListening({ voices, setting, onVoices }: {
           </Group>
         </Section>
         </SettingAnchor>
-        <Section
-          title="Hear texts again"
-        >
-          <Card style={{ gap: space.s }}>
-            <Segments<ListenAgain>
-              options={[
-                { value: 0, label: 'Never' },
-                { value: 1, label: 'Once' },
-                { value: 3, label: 'Three times' },
-              ]}
-              value={listenAgain}
-              onChange={(value) => {
-                savePrefs({ listenAgain: value });
-                setListenAgain(value);
-              }}
-            />
-            <Help>
-              Texts you finish come back under Hear again, to listen to with the words hidden. Once is 3 days after you read
-              it. Three times is 1, 4 and 10 days after. A text isn't offered once it's been heard that many times, or
-              a month after you read it.
-            </Help>
-          </Card>
-        </Section>
         <Section
           title="Meanings"
           footer={(

@@ -209,8 +209,9 @@ Franki's (Client, below).
 - **Listen again** (15 November 2026, the owner chose from a mock). Hearing a text again a few days
   later, with the words hidden, is the spaced, repeated listening the research supports, and by then
   it's easy to follow, so the listen-only gate (rated "About right") is lifted for a text already read.
-  Listen shows a Hear again card ("From your reading", with a play button and Not now) for the finished texts due, up to three at a
-  time, oldest first, and let go 30 days after it was read (`relisten.py`, `GET /api/relisten`).
+  The Hear again card on Listen (Lessons) and its Hear texts again setting were removed (8 December 2026, the owner's); the
+  server still has `relisten.py` and `GET /api/relisten`, which no screen calls. A finished text is picked from Past texts to hear again.
+  What follows describes how the card worked.
   **How often is a setting, Hear texts again** (15 November 2026, the owner's: reading a new episode
   every day, three more listens each is a daily pile, and the research gives 3 to 4 passes for
   drilling one passage, not for every text, while words are learned across many different texts):
@@ -2105,12 +2106,10 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   episodes to play now (`useShowEpisodesMenu`). Podcasts' followed shows sit under Continue listening, the
   episodes' row then titled Episodes. Downloads is not on the page: it is in Settings, Reading and listening. Each is there only while its switch is on, with an
   Add, and an empty row offers the first one; offline with nothing added, the page says why.
-  **Lessons** is the Hear again card, then the audio lessons as before (`ReadLessons`). With one page
+  **Lessons** is the audio lessons (`ReadLessons`). With one page
   there is no control. The tab opens on the page picked last (`Prefs.listenPage`), except that a link
   whose point is a lesson (Today's plan's Listen, From zero) opens Lessons (`listenOnLessons`). The
   header's gear opens the shown page's settings: Videos' or Podcasts' switch, or Audio lessons.
-  Hear again is a card, not a segment and not a row of covers: its texts are ones read on
-  the Read tab, so the card says "From your reading", and it plays them all (Play both), with Not now.
   A single text is played from Past texts.
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.
