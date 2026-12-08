@@ -109,7 +109,10 @@ def test_adding_makes_one_unrecorded_text_with_each_lines_times() -> None:
 
     async def scenario() -> None:
         text_id = e.add_video("th", Captions(ID, "ข้าวเหนียว", "Thai Street", True, THAI_CUES))
+        # Until it is translated it is listed as being made, tagged so Listen puts it in Videos.
+        assert [(j.reason, j.watch) for j in e.writing("th")] == [("own", "video")]
         await settle(e)
+        assert e.writing("th") == []
         [text] = store.own_texts(e.conn, "th")
         assert text.id == text_id and text.title == "ข้าวเหนียว"
         assert [ln.english for ln in text.lines][:2] == ["English 0", "English 1"]
