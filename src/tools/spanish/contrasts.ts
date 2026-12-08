@@ -35,7 +35,7 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     ['Te llamo _ teléfono.', 0, "I'll call you on the phone."],
     ['Viví en Chile _ dos años.', 0, 'I lived in Chile for two years.'],
     ['_ mí, está bien.', 1, "As far as I'm concerned, it's fine.", 'Para'],
-    ['El libro fue escrito _ Cervantes.', 0, 'The book was written by Cervantes.'],
+    ['El ladrón fue arrestado _ la policía.', 0, 'The thief was arrested by the police.'],
     ['Compré flores _ mi madre.', 1, 'I bought flowers for my mom.'],
   ], []),
   plainSet('es-past', [
