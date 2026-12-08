@@ -912,11 +912,11 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
         drafts.push({
           fields: {
             Front: `${tile(v.shown, 64)}${quiet('Short or long?', 'font-size:1em;margin-top:8px;', SKILL_ASK_CLASS)}`,
-            Back: `${pill(v.long ? 'Long' : 'Short')}<div style="margin-top:10px">${esc(vowelSyllable(v))} · ${esc(sound)}</div>${thaiSpeech(v.example.text)}${why.length ? `<div>${esc(why.join(' '))}</div>` : ''}`,
+            Back: `${pill(v.long ? 'Long' : 'Short')}<div style="margin-top:10px">${esc(vowelSyllable(v))} · ${esc(sound)}</div>${thaiSpeech(v.shown)}${why.length ? `<div>${esc(why.join(' '))}</div>` : ''}`,
           },
           face: {
             front: [groupChip('Vowel length'), { text: v.shown, emphasis: true }, ask('Short or long?')],
-            back: [{ role: 'answerPill', text: v.long ? 'Long' : 'Short' }, { role: 'transliteration', text: `${vowelSyllable(v)} · ${sound}`, tones: true }, ...(why.length ? [{ text: why.join(' ') }] : [])], backSpeak: v.example.text,
+            back: [{ role: 'answerPill', text: v.long ? 'Long' : 'Short' }, { role: 'transliteration', text: `${vowelSyllable(v)} · ${sound}`, tones: true }, ...(why.length ? [{ text: why.join(' ') }] : [])], backSpeak: v.shown,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::vowels`, lang],
           suspended: false,
