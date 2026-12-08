@@ -208,8 +208,15 @@ export const cramEnd = (cram: Pick<Cram, 'date'>, dayStartsAtHour: number) => ne
 /** Running: not finished, and its day hasn't ended. Rounds, the cap and adding new cards apply only then. */
 export const isRunning = (cram: Cram, now: Date, dayStartsAtHour: number) => !cram.finishedAt && now < cramEnd(cram, dayStartsAtHour);
 
-/** Its day has ended and At the lesson's Finish hasn't been pressed: Today asks how it went. */
+/** Its day has ended and Finish hasn't been pressed (`isAskingHowItWent` is the part Today still asks about). */
 export const isAwaitingFinish = (cram: Cram, now: Date, dayStartsAtHour: number) => !cram.finishedAt && now >= cramEnd(cram, dayStartsAtHour);
+
+/**
+ * Today asks how it went only until the end of the study day after the lesson's. Past that it is
+ * stale, so Today stops asking; the cram's page and list still offer the check-off (`isAwaitingFinish`).
+ */
+export const isAskingHowItWent = (cram: Cram, now: Date, dayStartsAtHour: number) =>
+  isAwaitingFinish(cram, now, dayStartsAtHour) && now < nextStudyDayStart(cramEnd(cram, dayStartsAtHour), dayStartsAtHour);
 
 /** Its Today card was dismissed during this study day. It comes back the next one. */
 export const isDismissedToday = (cram: Pick<Cram, 'dismissedOn'>, now: Date, dayStartsAtHour: number) => cram.dismissedOn === studyDayKey(now, dayStartsAtHour);

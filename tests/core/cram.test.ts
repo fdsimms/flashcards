@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carriedText, carryOver, hasLeftovers, learnedAt, learnedText, finishedCounts, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
+  addableNotes, AUTO_FINISH_DAYS, autoFinishAt, autoFinished, capDays, cardsToCap, carriedText, carryOver, hasLeftovers, learnedAt, learnedText, finishedCounts, cramLanguage, lessonIsCurrent, lessonPhrases, meaningOf, noteAddedAt, textWords, cramId, cramNotes, cramProblem, cramTag, dayName, daysUntil, finished, fullDate, isAskingHowItWent, isAwaitingFinish, isDismissedToday, isRunning, lastDayToFinish,
   afterCardsAsked, SOLID_PASSES, standInName, themeTopic, withThemes, dayChoices, lastCramLanguage, lastMissed, missedLately, parseCram, pendingRequests, practiceLabel, practiceProgress, practiceSummary, practiceWords, runningCramTags, searchNotes,
   cramLessonPhrases, LESSON_TALK_LINES, practiceOrder, preparedLines, cramTextTopic, talkLessonLines, talkScene, talkSummary, withoutTalk, withTalkAsked, withTalkLine, cramNextStep, cramStepText, hasPractice, lessonContents, stageOf, type CramTalk,
   withCapture, withoutCapture, withoutQuestion, withoutRequest, withQuestion, withQuestionAsked, withRequest, wordState, withRound, type Cram,
@@ -53,6 +53,15 @@ describe('the cram day', () => {
     expect(isAwaitingFinish(cram(), new Date(2026, 10, 21, 4), H)).toBe(true);
     expect(isAwaitingFinish(cram({ finishedAt: WED.toISOString() }), new Date(2026, 10, 21, 4), H)).toBe(false);
     expect(isRunning(cram({ finishedAt: WED.toISOString() }), WED, H)).toBe(false);
+  });
+  it('asks how it went on Today only for the study day after the lesson', () => {
+    expect(isAskingHowItWent(cram(), new Date(2026, 10, 20, 12), H)).toBe(false);
+    expect(isAskingHowItWent(cram(), new Date(2026, 10, 21, 4), H)).toBe(true);
+    expect(isAskingHowItWent(cram(), new Date(2026, 10, 22, 3), H)).toBe(true);
+    expect(isAskingHowItWent(cram(), new Date(2026, 10, 22, 4), H)).toBe(false);
+    expect(isAskingHowItWent(cram(), new Date(2026, 10, 25, 12), H)).toBe(false);
+    // The cram's page still offers the check-off.
+    expect(isAwaitingFinish(cram(), new Date(2026, 10, 22, 4), H)).toBe(true);
   });
   it('counts study days until it', () => {
     expect(daysUntil(cram(), WED, H)).toBe(2);

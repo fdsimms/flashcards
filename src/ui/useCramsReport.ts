@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, isAwaitingFinish, isRunning } from '../core/cram';
+import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, isAskingHowItWent, isRunning } from '../core/cram';
 import { loadIntroducedToday } from './cram/useCramIntroduced';
 import { cramsReport, stepReport, type CramStepReport } from '../core/cramsReport';
 import { studyDayKey } from '../core/day';
@@ -57,7 +57,7 @@ export function useCramsReport(reader: ReaderState, repo: NoteStore | null, dayS
       // Each running or just-over cram's step today, as its page and Today card work it out.
       const steps = new Map<string, CramStepReport>();
       for (const c of crams) {
-        if (!isRunning(c, at, dayStartsAtHour) && !isAwaitingFinish(c, at, dayStartsAtHour)) continue;
+        if (!isRunning(c, at, dayStartsAtHour) && !isAskingHowItWent(c, at, dayStartsAtHour)) continue;
         const mine = cramNotes(c, notes);
         const ids = mine.map((n) => n.id);
         const language = cramLanguageOf(c, notes);
