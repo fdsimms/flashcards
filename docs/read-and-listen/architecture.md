@@ -2321,6 +2321,29 @@ preparing within a monthly limit come after it.
 - **Never a rating, and never logged as read**: an episode played through is only marked played on the
   phone. Today's plan's Listen item counts lessons, not episodes.
 
+## Sorting, filtering and archiving episodes
+
+Decided 8 December 2026, the owner choosing from a mock (a row of controls above the list over a
+header menu; the full set of filters; archive kept on the phone; each show remembering its choice).
+
+- **A show's list has Sort and Filter** (`EpisodeViewBar.tsx`, the rules in `src/reader/episodeView.ts`),
+  each opening the system's sheet of choices, beside Select several. Sort is Newest first (the
+  default), Oldest first, Shortest first or Longest first; an episode with no date or length goes last
+  either way. Filter is All episodes, Not played (anything not played to its end, so one in progress
+  is still there), In progress, Played, Downloaded, On Listen (prepared) or Archived. A filter that's
+  on is filled, and "23 of 31 episodes" says the list is short. Select several picks from what the
+  view shows, and its controls are hidden while selecting.
+- **Archive hides an episode from its show's list**, for episodes that are done with. A touch and hold
+  offers Archive or Unarchive, and so does a swipe on the row. Archived episodes are out of every
+  filter but Archived, which lists only them. Archiving a downloaded episode asks whether to remove the
+  download too. It changes nothing on the server, and a show's Download new episodes and Prepare new
+  episodes carry on as before.
+- **Played comes from the places** (`episodePlaces.ts`), so the touch and hold also offers Mark as Played
+  for an episode not played yet (`finishEpisode`). It is a mark on the phone, never a rating.
+- **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's sort and
+  filter, and up to 1,000 archived episodes per show (the oldest archived go first), for up to 100
+  shows. A show's choice is remembered the next time its list opens.
+
 ## Downloading episodes
 
 Decided 8 December 2026, the second of the four steps in "Playing an episode", from the same mock
