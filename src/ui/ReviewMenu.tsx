@@ -14,7 +14,7 @@ import { textRows, type TextFont } from './textMenu';
  * its own Button, Menu, Spacer and View children and silently drops any other element, so `<ReviewMenu />`
  * left the whole menu off the header.
  */
-export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, onReplay, onReposition, onGradeNow, onPreviousCardInfo, whiteboardOn, onWhiteboard, autoAdvanceOn, onAutoAdvance, cramOn, onCram, onAskClaude, onMnemonic, onLinkConfused, onFlag, onAgentFlag, onBuryCard, onBuryNote, onSuspend, onSuspendNote, onDueDate, onForget, onCardInfo, onBrowse, quietOn, onQuiet, onSettings }: {
+export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, onReplay, onReposition, onGradeNow, onPreviousCardInfo, whiteboardOn, onWhiteboard, autoAdvanceOn, onAutoAdvance, cramOn, onCram, onLesson, onAskClaude, onMnemonic, onLinkConfused, onFlag, onAgentFlag, onBuryCard, onBuryNote, onSuspend, onSuspendNote, onDueDate, onForget, onCardInfo, onBrowse, quietOn, onQuiet, onSettings }: {
   /** The Text submenu's font rows, for the card's language; none when `code` is missing (a deck with its own card font). */
   text: TextFont;
   /** The Text size shared with Read & Listen, which scales the card's text. */
@@ -44,6 +44,8 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
   cramOn: boolean;
   /** Marks or unmarks the card for a mini cram; missing for a card that can't (a skill card, which has its own drill). */
   onCram?: () => void;
+  /** Opens a sentence frame's lesson again; missing on any other card, and once the answer is showing. */
+  onLesson?: () => void;
   /** Opens Ask Claude for the card on screen. */
   onAskClaude: () => void;
   /** Write a mnemonic for the word; missing when the card's note can't take one (`canAddMnemonic`). */
@@ -80,6 +82,7 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
         <Stack.Toolbar.MenuAction icon="pause.circle" onPress={onSuspendNote}>Suspend note</Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
       <Stack.Toolbar.Menu inline>
+        {onLesson ? <Stack.Toolbar.MenuAction icon="book" onPress={onLesson}>Lesson</Stack.Toolbar.MenuAction> : null}
         <Stack.Toolbar.MenuAction icon="sparkles" onPress={onAskClaude}>Ask Claude</Stack.Toolbar.MenuAction>
         {onCram ? <Stack.Toolbar.MenuAction icon="repeat" isOn={cramOn} onPress={onCram}>Cram this card</Stack.Toolbar.MenuAction> : null}
         {/* Quiet mode is also started from a listening card's own chip; here it can be started before one comes up. */}

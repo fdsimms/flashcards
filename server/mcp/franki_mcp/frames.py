@@ -39,6 +39,7 @@ SLOT_MARK: str = CATALOG["slotMark"]
 MAX_ID: int = CATALOG["limits"]["id"]
 MAX_ENGLISH: int = CATALOG["limits"]["english"]
 MAX_PATTERN: int = CATALOG["limits"]["pattern"]
+MAX_LESSON: int = CATALOG["limits"]["lesson"]
 BUILTIN_IDS = {f["id"] for f in CATALOG["frames"]}
 ENGLISH_FORMS: tuple[str, ...] = tuple(CATALOG["englishForms"])  # how the English words the slot: participle, past, gerund, comparative, superlative, plural
 FORM_LABELS: dict[str, tuple[str, ...]] = {lang: tuple(labels) for lang, labels in CATALOG["formLabels"].items()}  # the forms of a verb a pattern can ask for, by language, as its note's Forms field labels them
@@ -59,6 +60,8 @@ unless the pattern asks for a form of a verb with `form`, a line of the verb not
 or a noun's case form ({"; ".join(f"{lang}: {', '.join(labels[2:4])}..." for lang, labels in CASE_FORM_LABELS.items())}): only words whose note has that line fit.
 Leave out a frame the language can only say by changing the slot word some other way (an adjective that needs a form, a noun that takes
 an article by gender).
+A pattern can carry a `lesson`: what to know about it, in up to {MAX_LESSON} characters of plain English sentences (blank line between paragraphs, **bold** around the language's own words).
+Franki shows it when the frame's card first comes up and from the card's menu; without one the card still opens with the pattern and examples. Say what the pattern means and what changes in it, not a grammar chapter.
 A pattern can be practice for one of the language's grammar points (`point`, e.g. "ru.past"; suggest_frames lists the language's as `points`, with which already have a card): the point then
 has a card in Franki's Review that opens with its lesson and asks its patterns as short sentences, and the frame gets no card of its own.
 Give a point one to three plain sentences, and mark a negative or past one `later: true`, which joins once the plain ones are known. Base a frame on a pattern the learner's phrase notes already show, or one you are sure of, and say which. Show the learner the
@@ -127,6 +130,8 @@ def pattern_problems(language: str, p: Any) -> list[str]:
     if "form" in p and p["form"] not in PATTERN_FORMS.get(language, ()):
         out.append(f"form is one of: {', '.join(PATTERN_FORMS[language])}." if language in PATTERN_FORMS
                    else f"form is only for a language whose verb notes have forms: {', '.join(FORM_LABELS)}.")
+    if "lesson" in p and not (isinstance(p["lesson"], str) and p["lesson"].strip() and len(p["lesson"]) <= MAX_LESSON and EM_DASH not in p["lesson"]):
+        out.append(f"The lesson is plain sentences, up to {MAX_LESSON} characters, with no em dash.")
     if "point" in p and not (isinstance(p["point"], str) and POINTS.get(p["point"], {}).get("language") == language):
         mine = [pid for pid, point in POINTS.items() if point["language"] == language]
         out.append(f"point is one of this language's grammar points: {', '.join(mine) or 'it has none'}.")
@@ -186,6 +191,8 @@ def _clean_pattern(p: dict[str, Any]) -> dict[str, Any]:
         out["inflect"] = "participle"  # a value saved before `inflect`
     if isinstance(p.get("form"), str):
         out["form"] = p["form"]
+    if isinstance(p.get("lesson"), str) and p["lesson"].strip():
+        out["lesson"] = p["lesson"].strip()
     if isinstance(p.get("point"), str):
         out["point"] = p["point"]
     if p.get("later") is True:

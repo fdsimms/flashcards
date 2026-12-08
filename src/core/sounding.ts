@@ -69,3 +69,22 @@ export function createSounding(clock: () => number = Date.now): Sounding {
 
 /** The app's one: every play button and every sound reports here. */
 export const sounding = createSounding();
+
+/**
+ * Resolves once nothing reported to `s` is playing, or after `maxMs`, whichever comes first, and says
+ * whether it was quiet. A sound that starts by itself (a card's autoplay) waits its turn with this
+ * instead of talking over the one before it; a play button's tap doesn't wait.
+ */
+export function whenQuiet(s: Sounding, maxMs: number): Promise<boolean> {
+  if (s.quietSince() !== null) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = s.subscribe(() => {
+      if (s.quietSince() === null) return;
+      clearTimeout(timer);
+      off();
+      resolve(true);
+    });
+    timer = setTimeout(() => { off(); resolve(false); }, maxMs);
+  });
+}

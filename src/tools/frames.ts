@@ -395,6 +395,12 @@ export interface FramePattern {
   /** Under it, for a language whose words change with the sentence (a Japanese or a Spanish verb, a Polish noun): which form of the word goes in the slot, as the note's Forms field labels it (`te-form · plain`, `preterite · yo`, `genitive · singular`). A word without that form does not fit. One of the language's `patternForms`. */
   form?: string;
   /**
+   * What to know about the pattern, shown on its card's first showing (the frame's lesson, `src/tools/frameLesson.ts`) and from the
+   * card's menu: plain sentences in English, with `**...**` around the language's own words, blank lines between paragraphs. Optional:
+   * a frame with none still opens with its pattern and examples.
+   */
+  lesson?: string;
+  /**
    * The grammar point this pattern is practice for (`ja.tai`, src/core/grammar.ts), one of the catalog's in the pattern's own language. The point's
    * card in Review asks it (grammarCards.ts), and it gets no frames card of its own. Only a sentence that is the point and
    * nothing more names one: a pattern that adds a word with a meaning of its own ("still", "can", "might") is a frame of
@@ -691,8 +697,9 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const bare = agreed && !form ? leadingArticle(q.filler.text) : null;
   const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : q.filler);
   // French drops le and la's vowel before a vowel or a mute h (l'ananas, l'heure). An aspirated h (le héros) is rare in a deck's food and places, and isn't told apart.
-  const before = language === 'fr' && /(?:^|\s)l[ea] $/i.test(patternBefore) && /^[aeiouyhàâæéèêëîïôœùûü]/i.test(word.text)
-    ? patternBefore.replace(/([lL])[ea] $/, "$1'") : patternBefore;
+  // The same for de before a verb (Je viens d'arriver, Je risque d'être).
+  const before = language === 'fr' && /(?:^|\s)[ld][ea] $/i.test(patternBefore) && /^[aeiouyhàâæéèêëîïôœùûü]/i.test(word.text)
+    ? patternBefore.replace(/([lLdD])[ea] $/, "$1'") : patternBefore;
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
   const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no

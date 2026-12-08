@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSounding } from '../../src/core/sounding';
+import { createSounding, whenQuiet } from '../../src/core/sounding';
 
 describe('sounding', () => {
   it('shows pause on the pressed button while its sound plays', () => {
@@ -80,5 +80,24 @@ describe('sounding', () => {
     now = 3000;
     s.stop();
     expect(s.quietSince()).toBe(3000);
+  });
+
+  it('whenQuiet resolves at once when nothing plays, and after the sound ends otherwise', async () => {
+    const s = createSounding();
+    expect(await whenQuiet(s, 50)).toBe(true);
+    const t = s.begin(() => {});
+    let done: boolean | undefined;
+    const waiting = whenQuiet(s, 1000).then((v) => { done = v; });
+    await Promise.resolve();
+    expect(done).toBeUndefined();
+    s.end(t);
+    await waiting;
+    expect(done).toBe(true);
+  });
+
+  it('whenQuiet gives up after its limit while a sound keeps playing', async () => {
+    const s = createSounding();
+    s.begin(() => {});
+    expect(await whenQuiet(s, 20)).toBe(false);
   });
 });

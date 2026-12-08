@@ -7,7 +7,7 @@ import { makingByTab, ownByTab, watchedCover } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { useConnectionProblem } from '../connection';
 import { haptic } from '../haptics';
-import { Icon, Tappable, Text } from '../kit';
+import { Help, Icon, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { Cover, CoverRow, WritingCover, placeholderCover, useCoverTint } from './Cover';
 import { useFollowedShows } from './useFollowedShows';
@@ -16,12 +16,12 @@ import { useFollowedShows } from './useFollowedShows';
 const MAKING_POLL_MS = 3000;
 
 /**
- * What the Listen tab's Watch & listen page shows, read once for the tab: the podcasts followed with
- * their new episodes, and the videos and podcast episodes added (the shelf's own texts that open on
- * Watch, `ownByTab`). Videos and Podcasts each show only while their switch is on (Settings, Reading
- * and listening), so `any` says whether the page has anything to offer. Read again each time the tab
- * comes into view, so a video just added or a show just opened shows its new state. A shelf that
- * can't be read leaves the rows out; the lessons say when the server can't be reached. A video or
+ * What the Listen tab's Videos and Podcasts pages show, read once for the tab: the podcasts followed
+ * with their new episodes, and the videos and podcast episodes added (the shelf's own texts that
+ * open on Watch, `ownByTab`). Each page is there only while its switch is on (Settings, Reading and
+ * listening; `on`, which listenPages reads). Read again each time the tab comes into view, so a video
+ * just added or a show just opened shows its new state. A shelf that can't be read leaves the rows
+ * out, and a page left empty by that says why (`problem`). A video or
  * an episode still being translated is in `making`, and the shelf is read again every few seconds
  * until it lands, so it shows as a cover being made and then as the cover it becomes.
  */
@@ -52,39 +52,55 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
   const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
-  return { on, any: on.videos || on.podcasts, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd, shelfLanguage };
+  return { on, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, shelfLanguage };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
-/** The Watch & listen page: shows followed, videos and podcast episodes, as rows of covers. */
-export function ListenWatch({ media }: { media: ListenMediaState }) {
+/** The Videos page (its videos) or the Podcasts page (shows followed, then episodes), as rows of covers. */
+export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'videos' | 'podcasts' }) {
   const router = useRouter();
-  const { on, followed, counts, videos, episodes, makingVideos, makingEpisodes, canAdd } = media;
+  const { followed, counts, canAdd, problem } = media;
   const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
   const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
   const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
 
+  const videos = only === 'videos';
+  const added = videos ? media.videos : media.episodes;
+  const making = videos ? media.makingVideos : media.makingEpisodes;
+  const shows = !videos && followed.length > 0;
+  const row = added.length > 0 || making.length > 0 || canAdd;
+  // Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page.
+  if (!shows && !row) {
+    if (!problem) return null;
+    const what = videos ? 'videos' : 'podcasts';
+    return (
+      <View style={{ paddingHorizontal: space.l }}>
+        <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
+      </View>
+    );
+  }
+  const kind = videos ? 'Video' : 'Podcast';
   return (
     <View style={{ gap: space.l }}>
-      {on.podcasts && followed.length > 0 ? (
+      {shows ? (
         <CoverRow title="Shows you follow" action={canAdd ? { label: 'Find', accessibilityLabel: 'Find a podcast', onPress: () => add('podcast') } : null}>
           {followed.map((s) => <ShowCover key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} />)}
         </CoverRow>
       ) : null}
 
-      {on.videos && (videos.length > 0 || makingVideos.length > 0 || canAdd) ? (
-        <CoverRow title="Videos" action={canAdd && videos.length + makingVideos.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a video', onPress: () => add('video') } : null}>
-          {videos.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
-          {makingVideos.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Video" stage={w.stage ?? 'translating'} />)}
-          {videos.length + makingVideos.length === 0 ? <AddCover label="Add a YouTube video to watch with its subtitles." accessibilityLabel="Add a video" onPress={() => add('video')} /> : null}
-        </CoverRow>
-      ) : null}
-
-      {on.podcasts && (episodes.length > 0 || makingEpisodes.length > 0 || canAdd) ? (
-        <CoverRow title="Podcasts" action={canAdd && episodes.length + makingEpisodes.length > 0 ? { label: 'Add', accessibilityLabel: 'Add a podcast episode', onPress: () => add('podcast') } : null}>
-          {episodes.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
-          {makingEpisodes.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Podcast" stage={w.stage ?? 'translating'} />)}
-          {episodes.length + makingEpisodes.length === 0 ? <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} /> : null}
+      {row ? (
+        // On the Podcasts page under Shows you follow, the episodes' row is Episodes rather than a second "Podcasts".
+        <CoverRow
+          title={videos ? 'Videos' : shows ? 'Episodes' : 'Podcasts'}
+          action={canAdd && added.length + making.length > 0 ? { label: 'Add', accessibilityLabel: videos ? 'Add a video' : 'Add a podcast episode', onPress: () => add(videos ? 'video' : 'podcast') } : null}
+        >
+          {added.map((t) => <WatchedCover key={t.id} text={t} onPress={() => watch(t.id)} />)}
+          {making.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind={kind} stage={w.stage ?? 'translating'} />)}
+          {added.length + making.length === 0 ? (
+            videos
+              ? <AddCover label="Add a YouTube video to watch with its subtitles." accessibilityLabel="Add a video" onPress={() => add('video')} />
+              : <AddCover label="Add a podcast episode to listen to with its transcript." accessibilityLabel="Add a podcast episode" onPress={() => add('podcast')} />
+          ) : null}
         </CoverRow>
       ) : null}
     </View>

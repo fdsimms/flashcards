@@ -17,7 +17,7 @@ const OTHER_READINGS: Spelling[] = [['しちねん', 'ななねん'], [/(?<![ろ
  */
 
 /** Sunday first, as `weekdayOf` counts: the full name, the short one, and the one kanji written. */
-const WEEKDAYS: [full: Word, short: Word, kanji: string][] = [
+export const WEEKDAYS: [full: Word, short: Word, kanji: string][] = [
   [['日曜日', 'にちようび'], ['日曜', 'にちよう'], '日'],
   [['月曜日', 'げつようび'], ['月曜', 'げつよう'], '月'],
   [['火曜日', 'かようび'], ['火曜', 'かよう'], '火'],
