@@ -150,7 +150,7 @@ export function Tappable({ style, scaleTo = 0.97, dimTo = 1, restOpacity = 1, on
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** How wide the header's title may be before it runs into the buttons at either side. */
-const titleRoom = (windowWidth: number) => windowWidth * 0.5;
+const titleRoom = (windowWidth: number) => windowWidth * 0.4;
 const TITLE_CHEVRON = 15;
 
 /**
@@ -316,12 +316,13 @@ export function Screen(props: {
     <>
       <Stack.Screen options={options} />
       {watchTitle ? <TitleProbe title={props.title ?? ''} onCut={setCut} /> : null}
-      {titleOpen && titleTappable ? <TitleCard title={props.title ?? ''} detail={props.titleDetail} onClose={() => setTitleOpen(false)} /> : null}
       {leading}
       {toolbar}
     </>
   );
-  if (!props.footer) return <>{head}{props.children}</>;
+  // Drawn after the content so it sits on top of it: a card placed before the content is covered by it.
+  const titleCard = titleOpen && titleTappable ? <TitleCard title={props.title ?? ''} detail={props.titleDetail} onClose={() => setTitleOpen(false)} /> : null;
+  if (!props.footer) return <>{head}{props.children}{titleCard}</>;
   return (
     <View style={{ flex: 1 }}>
       {head}
@@ -332,6 +333,7 @@ export function Screen(props: {
       <View onLayout={props.onFooterLayout ? (e) => props.onFooterLayout?.(e.nativeEvent.layout.height) : undefined} style={[{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: Math.max(insets.bottom, space.l), gap: space.s }, props.footerStyle]}>
         {props.footer}
       </View>
+      {titleCard}
     </View>
   );
 }
