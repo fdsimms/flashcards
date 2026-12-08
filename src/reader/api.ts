@@ -1047,9 +1047,6 @@ export function createApi(
       headers: { Authorization: `Bearer ${passphrase}` },
     }),
     pastTexts: (story?: number) => call<PastText[]>('GET', story === undefined ? '/api/texts' : `/api/texts?story=${story}`),
-    // Finished texts due to be heard again with their words hidden (server relisten.py), as pastTexts lists them.
-    // `listens`: how many times each text is wanted again, 3 (1, 4 and 10 days), 1 (3 days) or 0.
-    relisten: (listens: 0 | 1 | 3 = 3) => call<PastText[]>('GET', `/api/relisten?listens=${listens}`),
     // A finished text was heard again, through to its last line. Only counted: no reading, no difficulty change.
     // `key` is this listen's own id (`listenKey`), sent again with it if it's held and resent, so the server counts it once.
     // `seconds` is how long it played, for the week's listening time (undefined for one held before it was kept).
