@@ -76,7 +76,6 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
         out["video"] = video_json(video) | {"times": [list(t) for t in video.times]}
     if episode is not None:
         out["podcast"] = podcast_json(episode) | {
-            "audio": episode.audio,
             "times": [list(t) for t in episode.times],
         }
     # Which story an episode is from, so the reader can wait for that story's next one.
@@ -142,9 +141,16 @@ def video_json(video: video_store.VideoText) -> dict[str, Any]:
 
 
 def podcast_json(episode: podcast_store.PodcastText) -> dict[str, Any]:
-    """The podcast episode a text plays with (podcast.py): its show and artwork. The reader's copy
-    also has the episode's audio and each line's times."""
-    return {"show": episode.show, "artwork": episode.artwork}
+    """The podcast episode a text plays with (podcast.py): its show and artwork, its audio, and which
+    episode it is (feed and guid), so the phone's Up Next can play it and keep its place as the show's
+    list does. The reader's copy also has each line's times."""
+    return {
+        "show": episode.show,
+        "artwork": episode.artwork,
+        "audio": episode.audio,
+        "feed": episode.feed,
+        "guid": episode.guid,
+    }
 
 
 def shelf_text(text: StoredText, engine: Engine, practice: bool = False) -> dict[str, Any]:

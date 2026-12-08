@@ -57,6 +57,9 @@ class EpisodeOut(BaseModel):
     # still being translated and glossed.
     text_id: int | None = None
     preparing: bool = False
+    # The episode's audio on the show's own site, which the phone plays from whether or not the
+    # episode has been prepared (Up Next; docs/read-and-listen/architecture.md, "Playing an episode").
+    audio: str = ""
 
 
 class TranscriptStateOut(BaseModel):
@@ -211,6 +214,7 @@ def router(ctx: AppContext) -> APIRouter:
                 EpisodeOut(
                     guid=e.guid,
                     title=e.title,
+                    audio=e.audio,
                     published=_published(e.published),
                     seconds=e.seconds,
                     transcript=e.transcript is not None or e.guid in made,

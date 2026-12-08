@@ -19,6 +19,11 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
 import { BatchProgress, BatchReview } from './LibraryBatch';
 import { useFollowedShows } from './useFollowedShows';
 import { usePrepareBatch } from './usePrepareBatch';
+import { episodeItem } from '../../reader/audioQueue';
+import { placeLabel, placeOf, type EpisodePlace } from '../../reader/episodePlaces';
+import { useAudioQueue } from '../useAudioQueue';
+import { useQueueMenu } from '../useQueueMenu';
+import { useEpisodePlaces } from './useEpisodePlaces';
 
 /** How often a transcription is asked about while Azure works. */
 const TRANSCRIBE_POLL_MS = 4000;
@@ -39,11 +44,18 @@ type Step =
  * first with a count of the new episodes with a transcript since each was last opened, which opening
  * it clears. Shows used before that aren't followed are kept on the phone (the last few). Off until
  * Settings, Reading and listening, Podcasts turns it on. `toolbar` is the sheet's Cancel.
+ *
+ * Any episode plays at once from its Play button, in Up Next, whether or not it's prepared ("Playing an
+ * episode"); a touch and hold offers Play Next and Play Later. `guid` (with `feed`) opens that episode
+ * as Now Playing's Read along asks: on Watch from `at` seconds if it's on Listen, else its check.
  */
-export function ReadPodcast({ api, language: readerLanguage, shared, feed, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; feed?: string; toolbar: React.ReactNode; onDone: () => void }) {
+export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid, at, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; feed?: string; guid?: string; at?: number; toolbar: React.ReactNode; onDone: () => void }) {
   const c = useTheme();
   // Leaves this screen, then opens the text: a double tap would leave twice, closing the screen under it too.
-  const openText = useOpenOnce((id: number) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id) } }); });
+  const openText = useOpenOnce((id: number, from?: number) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id), ...(from ? { at: String(Math.round(from)) } : {}) } }); });
+  const queue = useAudioQueue();
+  const queueMenu = useQueueMenu();
+  const places = useEpisodePlaces();
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [query, setQuery] = useState(shared?.url ?? shared?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'find' });
@@ -114,6 +126,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, toolb
     }
   };
 
+  const openedEpisode = useRef(false);
   const openShow = async (link: string) => {
     if (busy) return;
     Keyboard.dismiss();
@@ -122,9 +135,18 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, toolb
     try {
       const listed = await api.podcastEpisodes(language, link);
       openedFollowed(listed);
-      // An Apple Podcasts link to an episode goes straight to its check.
-      if (listed.picked) await check(listed, listed.picked);
-      else setStep({ kind: 'episodes', listed });
+      // An Apple Podcasts link to an episode goes straight to its check, and Read along from Now Playing to its episode.
+      // Read along's episode is opened once: the same show opened again later lists it as usual.
+      const asked = guid && link === feed && !openedEpisode.current ? guid : null;
+      if (asked) openedEpisode.current = true;
+      const target = listed.picked ?? asked;
+      const episode = target ? listed.episodes.find((e) => e.guid === target) : undefined;
+      if (episode?.text_id != null && !episode.preparing) openText(episode.text_id, at);
+      else if (target && (!episode || episode.transcript)) await check(listed, target);
+      else {
+        setStep({ kind: 'episodes', listed });
+        if (episode && episode.transcribe_usd != null) askTranscribe(listed, episode);
+      }
     } catch (e) {
       fail(e, "Couldn't open the podcast. Try again.");
     } finally {
@@ -348,6 +370,9 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, toolb
                 onStopSelecting={() => { batch.cancel(); setPicked(null); }}
                 onOpen={(e) => (e.transcript ? void check(step.listed, e.guid) : askTranscribe(step.listed, e))}
                 onOpenText={openText}
+                places={places}
+                onPlay={(e) => queue.playNow(episodeItem(step.listed.show, e, language))}
+                onMenu={(e) => queueMenu(episodeItem(step.listed.show, e, language))}
               />
             )
           )
@@ -376,7 +401,7 @@ function followButton(isFollowed: boolean, onPress: () => void) {
  * Select several picks up to `MAX_BATCH` with a transcript, checks them all for a total price, then
  * prepares them one after another.
  */
-function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText }: {
+function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu }: {
   listed: PodcastEpisodes;
   /** The episodes that were new when the show was opened (a followed show), listed apart from the rest. */
   fresh: ReadonlySet<string>;
@@ -388,6 +413,11 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
   onStopSelecting: () => void;
   onOpen: (e: PodcastEpisodes['episodes'][number]) => void;
   onOpenText: (id: number) => void;
+  /** Where each episode stopped, for its row's Played or time left. */
+  places: readonly EpisodePlace[];
+  /** Plays it now in Up Next, prepared or not; the menu offers Play Next and Play Later too. */
+  onPlay: (e: PodcastEpisodes['episodes'][number]) => void;
+  onMenu: (e: PodcastEpisodes['episodes'][number]) => void;
 }) {
   const c = useTheme();
   if (batch.phase === 'checking' || batch.phase === 'adding') {
@@ -413,9 +443,13 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
           const note = state === 'ready' ? 'On Listen' : state === 'preparing' ? 'Being prepared' : !e.transcript ? 'Transcribe it first' : null;
           return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join(' · ')} checked={picked.has(e.guid)} disabled={!can} onPress={() => onPick(e.guid)} />;
         }
-        if (state === 'preparing') return <NavRow key={e.guid} first={i === 0} label={e.title} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} />;
-        if (state === 'ready' && e.text_id != null) return <NavRow key={e.guid} first={i === 0} label={e.title} detail={`On Listen · ${detail}`} onPress={() => onOpenText(e.text_id as number)} />;
-        return <NavRow key={e.guid} first={i === 0} label={e.title} detail={detail} disabled={!canPick(e)} onPress={() => onOpen(e)} />;
+        // Played, or how much is left, as its own tag rather than one more part of the detail line.
+        const where = placeLabel(placeOf(places, listed.show.feed, e.guid));
+        const badge = where ? { text: where, color: where === 'Played' ? c.textSecondary : c.accentInk, fill: where === 'Played' ? c.fill : c.accentFill } : undefined;
+        const play = e.audio ? { action: { icon: 'play.fill' as const, label: `Play ${e.title}`, onPress: () => onPlay(e) }, onLongPress: () => onMenu(e) } : {};
+        if (state === 'preparing') return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} {...play} />;
+        if (state === 'ready' && e.text_id != null) return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={`On Listen · ${detail}`} onPress={() => onOpenText(e.text_id as number)} {...play} />;
+        return <NavRow key={e.guid} first={i === 0} label={e.title} badge={badge} detail={detail} disabled={!canPick(e)} onPress={() => onOpen(e)} {...play} />;
       })}
     </Group>
   );

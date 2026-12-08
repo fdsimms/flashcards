@@ -56,8 +56,9 @@ they win and this is stale. The rules that must not break:
 - **In the app, the server holds Read & Listen's data** (topics, texts, the reading log, marked
   words, grammar choices, each language's deck); the screens fetch and show it, and keep nothing but
   the passphrase, the reader's own settings (`src/reader/prefs.ts`, which include whether the deck
-  list's counts are shared for dundundun, off by default) and today's count of words added to the
-  deck (`src/reader/storage.ts`). For offline use the phone also keeps copies, each replaced when
+  list's counts are shared for dundundun, off by default), today's count of words added to the
+  deck (`src/reader/storage.ts`), and Up Next with where each podcast episode stopped
+  (`audioQueue.ts`, `episodePlaces.ts`). For offline use the phone also keeps copies, each replaced when
   the server is read again: the server's settings (`saveSettingsCopy`), card glosses
   and a cram's line glosses (`useCardGlosses`, `useTalkGlosses`, both kept by `keptGlosses.ts`), the shelf's texts with their audio and the lessons downloaded
   (`src/reader/downloads.ts`), and what's done offline until it's sent: words for the note queue

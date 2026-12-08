@@ -12,6 +12,10 @@ export type RememberedShow = Pick<PodcastShow, 'title' | 'author' | 'feed' | 'ar
   usedAt: number;
 };
 
+/** An episode skips as a podcast app does: back 15 seconds, forward 30. Watch's player and Up Next's both do (EpisodePane, useReaderPlayer). */
+export const EPISODE_BACK_SECONDS = 15;
+export const EPISODE_FORWARD_SECONDS = 30;
+
 /** The most shows followed at once; the server refuses more (podcast_store.MAX_FOLLOWS). */
 export const MAX_FOLLOWS = 40;
 

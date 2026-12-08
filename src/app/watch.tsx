@@ -13,13 +13,15 @@ export default function WatchRoute() {
   const { reader, repo } = useApp();
   const miningFor = useMiningFor();
   const playWord = useWordAudio(repo);
-  const { text } = useLocalSearchParams<{ text?: string }>();
+  // `at`: where an episode starts, in seconds, from Now Playing's Read along.
+  const { text, at } = useLocalSearchParams<{ text?: string; at?: string }>();
   const textId = Number(text);
   if (!reader.api || !Number.isInteger(textId)) return <Redirect href={reader.api ? LESSONS_PATH : '/read-settings'} />;
   return (
     <ReadWatch
       api={reader.api}
       textId={textId}
+      at={Number(at) > 0 ? Number(at) : undefined}
       onPlayWord={playWord}
       miningFor={miningFor}
       onDone={() => leaveScreen(router, LESSONS_PATH)}
