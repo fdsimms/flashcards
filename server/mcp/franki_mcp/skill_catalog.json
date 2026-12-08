@@ -2967,7 +2967,7 @@
      "notes": [
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ga · A, as in \"cup\". Example: จะ (jà), will.</div><div>[anki:tts lang=th_TH]จะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ga · A, as in \"cup\". Example: จะ (jà), will.</div><div>[anki:tts lang=th_TH]กะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2977,7 +2977,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กิ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gi · I, as in \"sit\". Example: คิด (khít), think.</div><div>[anki:tts lang=th_TH]คิด[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gi · I, as in \"sit\". Example: คิด (khít), think.</div><div>[anki:tts lang=th_TH]กิ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2987,7 +2987,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กึ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gue · Example: ตึก (dtùek), building.</div><div>[anki:tts lang=th_TH]ตึก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gue · Example: ตึก (dtùek), building.</div><div>[anki:tts lang=th_TH]กึ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -2997,7 +2997,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กุ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gu · U, as in \"put\". Example: สุข (sùk), happy.</div><div>[anki:tts lang=th_TH]สุข[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gu · U, as in \"put\". Example: สุข (sùk), happy.</div><div>[anki:tts lang=th_TH]กุ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3007,7 +3007,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ge · E, as in \"bed\". Example: เด็ก (dèk), child.</div><div>[anki:tts lang=th_TH]เด็ก[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">ge · E, as in \"bed\". Example: เด็ก (dèk), child.</div><div>[anki:tts lang=th_TH]เกะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3017,7 +3017,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gae · A, as in \"cat\". Example: และ (láe), and.</div><div>[anki:tts lang=th_TH]และ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gae · A, as in \"cat\". Example: และ (láe), and.</div><div>[anki:tts lang=th_TH]แกะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3027,7 +3027,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โกะ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">go · Example: โต๊ะ (dtó), table.</div><div>[anki:tts lang=th_TH]โต๊ะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">go · Example: โต๊ะ (dtó), table.</div><div>[anki:tts lang=th_TH]โกะ[/anki:tts]</div><div>A short vowel with nothing after it makes the syllable dead, so with no tone mark its tone follows the dead-syllable rule.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3047,7 +3047,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กา</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaa · A, as in \"father\". Example: มา (maa), come.</div><div>[anki:tts lang=th_TH]มา[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaa · A, as in \"father\". Example: มา (maa), come.</div><div>[anki:tts lang=th_TH]กา[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3057,7 +3057,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กี</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gii · Ee, as in \"see\". Example: ดี (dii), good.</div><div>[anki:tts lang=th_TH]ดี[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gii · Ee, as in \"see\". Example: ดี (dii), good.</div><div>[anki:tts lang=th_TH]กี[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3067,7 +3067,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กือ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guue · Example: ซื้อ (súue), buy.</div><div>[anki:tts lang=th_TH]ซื้อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guue · Example: ซื้อ (súue), buy.</div><div>[anki:tts lang=th_TH]กือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3077,7 +3077,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กู</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guu · Oo, as in \"moon\". Example: ดู (duu), watch.</div><div>[anki:tts lang=th_TH]ดู[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guu · Oo, as in \"moon\". Example: ดู (duu), watch.</div><div>[anki:tts lang=th_TH]กู[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3087,7 +3087,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gee · Ay, as in \"say\", held steady. Example: เพลง (phleeng), song.</div><div>[anki:tts lang=th_TH]เพลง[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gee · Ay, as in \"say\", held steady. Example: เพลง (phleeng), song.</div><div>[anki:tts lang=th_TH]เก[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3097,7 +3097,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">แก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaae · A, as in \"cat\", held longer. Example: แม่ (mâae), mother.</div><div>[anki:tts lang=th_TH]แม่[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaae · A, as in \"cat\", held longer. Example: แม่ (mâae), mother.</div><div>[anki:tts lang=th_TH]แก[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3107,7 +3107,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">โก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">goo · O, as in \"go\", held steady. Example: โทร (thoo), phone, call.</div><div>[anki:tts lang=th_TH]โทร[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">goo · O, as in \"go\", held steady. Example: โทร (thoo), phone, call.</div><div>[anki:tts lang=th_TH]โก[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3117,7 +3117,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กอ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaaw · Aw, as in \"saw\". Example: พ่อ (phâaw), father.</div><div>[anki:tts lang=th_TH]พ่อ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gaaw · Aw, as in \"saw\". Example: พ่อ (phâaw), father.</div><div>[anki:tts lang=th_TH]กอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3127,7 +3127,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกอ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gəə · Er, as in \"her\". Example: เธอ (thəə), she, you.</div><div>[anki:tts lang=th_TH]เธอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gəə · Er, as in \"her\". Example: เธอ (thəə), she, you.</div><div>[anki:tts lang=th_TH]เกอ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3137,7 +3137,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กัว</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guua · Example: ตัว (dtuua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]ตัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guua · Example: ตัว (dtuua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]กัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3147,7 +3147,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกีย</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">giia · Example: เรียน (riian), study.</div><div>[anki:tts lang=th_TH]เรียน[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">giia · Example: เรียน (riian), study.</div><div>[anki:tts lang=th_TH]เกีย[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3157,7 +3157,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกือ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guea · Example: เรือ (ruea), boat.</div><div>[anki:tts lang=th_TH]เรือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guea · Example: เรือ (ruea), boat.</div><div>[anki:tts lang=th_TH]เกือ[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3167,7 +3167,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กำ</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gam · Um, as in \"drum\". Example: ทำ (tham), do, make.</div><div>[anki:tts lang=th_TH]ทำ[/anki:tts]</div><div>A short vowel, but it ends in m, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gam · Um, as in \"drum\". Example: ทำ (tham), do, make.</div><div>[anki:tts lang=th_TH]กำ[/anki:tts]</div><div>A short vowel, but it ends in m, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3177,7 +3177,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ไก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\". Example: ไม่ (mâi), not.</div><div>[anki:tts lang=th_TH]ไม่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\". Example: ไม่ (mâi), not.</div><div>[anki:tts lang=th_TH]ไก[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3187,7 +3187,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ใก</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\", the same sound as ไ. Example: ใช่ (châi), yes, that's right.</div><div>[anki:tts lang=th_TH]ใช่[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gai · I, as in \"Thai\", the same sound as ไ. Example: ใช่ (châi), yes, that's right.</div><div>[anki:tts lang=th_TH]ใก[/anki:tts]</div><div>A short vowel, but it ends in i, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3197,7 +3197,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกา</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gao · Ow, as in \"now\". Example: เขา (khǎo), he, she, they.</div><div>[anki:tts lang=th_TH]เขา[/anki:tts]</div><div>A short vowel, but it ends in o, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Short</span></div><div style=\"margin-top:10px\">gao · Ow, as in \"now\". Example: เขา (khǎo), he, she, they.</div><div>[anki:tts lang=th_TH]เกา[/anki:tts]</div><div>A short vowel, but it ends in o, which makes the syllable live: with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
