@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createWaniKaniApi, outcomeRequest, parseUser, problemForStatus, query, startedSince, WaniKaniError } from '../../src/wanikani/api';
 import { createPacer } from '../../src/wanikani/pace';
 import { parseAssignment } from '../../src/wanikani/subjects';
@@ -17,6 +17,22 @@ function fakeFetch(routes: (url: string, init?: RequestInit) => { status?: numbe
 }
 
 describe('requests', () => {
+  it('gives up on a body that stops arriving, instead of waiting forever', async () => {
+    vi.useFakeTimers();
+    try {
+      // Headers arrive; the body never does, until the request is aborted.
+      const fn = async (_url: string, init?: RequestInit) => ({
+        ok: true, status: 200, headers: new Headers(),
+        json: () => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))),
+      } as unknown as Response);
+      const result = createWaniKaniApi('t', fn).user().then(() => 'read', (e) => e);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await result).toMatchObject({ problem: 'unavailable' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('sends the token and the API revision', async () => {
     const { fn, calls } = fakeFetch(() => ({ body: { data: { username: 'me', level: 14, subscription: { max_level_granted: 60 }, current_vacation_started_at: null, preferences: { lessons_batch_size: 7 } } } }));
     expect(await createWaniKaniApi('tok', fn).user()).toEqual({ username: 'me', level: 14, maxLevel: 60, onVacation: false, lessonBatch: 7 });

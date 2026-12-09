@@ -15,7 +15,8 @@ import type { Outcome } from './session';
 
 export const API_BASE = 'https://api.wanikani.com/v2';
 const API_REVISION = '20170710';
-const REQUEST_TIMEOUT_MS = 15_000;
+/** The whole request, the body included: a subjects page is large, and a body that stalls mid-download must fail, not wait forever. */
+const REQUEST_TIMEOUT_MS = 30_000;
 /** Subject ids per request: well under any URL length limit. */
 const IDS_PER_REQUEST = 200;
 /**
@@ -165,24 +166,30 @@ export interface WaniKaniApi {
  */
 export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = createPacer()): WaniKaniApi {
   async function request(url: string, init: { method?: string; body?: unknown } = {}): Promise<unknown> {
-    let response = await attempt(url, init);
+    let { response, done } = await attempt(url, init);
     if (response.status === 429) {
+      done();
       pacer.hold(retryDelay(response.headers?.get('RateLimit-Reset'), Date.now()));
-      response = await attempt(url, init);
+      ({ response, done } = await attempt(url, init));
     }
-    if (!response.ok) throw new WaniKaniError(problemForStatus(response.status), response.status);
     try {
+      if (!response.ok) throw new WaniKaniError(problemForStatus(response.status), response.status);
+      // Still under the timeout: aborting it also ends a body that stops arriving.
       return await response.json();
-    } catch {
-      throw new WaniKaniError('unavailable');
+    } catch (e) {
+      throw e instanceof WaniKaniError ? e : new WaniKaniError('unavailable');
+    } finally {
+      done();
     }
   }
 
-  async function attempt(url: string, init: { method?: string; body?: unknown }): Promise<Response> {
+  /** The response once its headers are in, and `done`, which stops the timeout once the caller has read what it wants of the body. */
+  async function attempt(url: string, init: { method?: string; body?: unknown }): Promise<{ response: Response; done: () => void }> {
     // The wait comes before the timeout starts: time spent waiting for a slot isn't WaniKani being slow.
     await pacer.wait();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const done = () => clearTimeout(timeout);
     let response: Response;
     try {
       response = await fetchFn(url, {
@@ -197,11 +204,10 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
         signal: controller.signal,
       });
     } catch {
+      done();
       throw new WaniKaniError('unavailable');
-    } finally {
-      clearTimeout(timeout);
     }
-    return response;
+    return { response, done };
   }
 
   /** Whether WaniKani already holds this very outcome (same item, same time), so sending it again was refused for that. */
