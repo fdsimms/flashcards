@@ -28,7 +28,7 @@ import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './c
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
-import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing } from './grammarCards';
+import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing, sentenceCount } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
@@ -472,7 +472,10 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
  */
 export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[], later = false): DrillQuestion[] {
   const round: DrillQuestion[] = [];
-  const count = drillQuestions(step);
+  // A grammar card with fewer different sentences than questions would ask one twice: it asks as many as there are.
+  const count = step.group === 'grammar' && language
+    ? Math.max(1, Math.min(drillQuestions(step), sentenceCount(language, (step as GrammarStep).point, fillers ?? [], later)))
+    : drillQuestions(step);
   for (let i = 0; i < count; i++) {
     // The round's own questions count as asked, so a small step doesn't repeat one within the round.
     const asked = [...recent, ...round.map(questionKey)];
