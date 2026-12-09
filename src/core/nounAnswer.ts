@@ -40,7 +40,7 @@ export interface NounAsk {
 }
 
 export interface NounAnswer {
-  /** The lines under the meaning on the front, one per form to give: Indefinite "a ___", Definite "the ___", Plural "___s". Never empty. */
+  /** The blanks under the meaning on the front, one per form to give: Indefinite "a ___", Definite "the ___", Plural "___s". Never empty. */
   asks: NounAsk[];
   /** The article the answer must start with, where the language asks one (der, un, el). */
   article?: string;
@@ -158,7 +158,7 @@ export function nounAnswer(note: Note, lang: string): NounAnswer | undefined {
 }
 
 /**
- * The prompt as stacked blanks, one per form, in the order the answer gives them. The blanks are English stand-ins that name
+ * The prompt as blanks, one per form, in the order the answer gives them. The blanks are English stand-ins that name
  * the form without giving the answer ("a ___", "the ___", "___s"), so which article or ending is the learner's to recall.
  * Norwegian's article is its indefinite, since it also asks the definite.
  */

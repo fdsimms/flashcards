@@ -50,6 +50,9 @@ type Item = { b: Block; i: number };
 /** Chao tone letters (˥˩), which the bundled app fonts lack: a line with them is drawn in the system font, whose face has them, instead of whatever iOS substitutes. */
 const TONE_LETTERS = /[˥-˩]/;
 
+/** The noun prompt's form names that its own blank already says ("a ___", "the ___", "___s"), so the line shows only the blank. */
+const NAMED_BY_BLANK = new Set(['Article', 'Indefinite', 'Definite', 'Plural']);
+
 const isExample = (b: Block) => b.role === 'example' || b.role === 'exampleRomanized' || b.role === 'exampleTranslation';
 
 /** A hint button's name and icon: an example's two lines are named by their role, the word's own by its tap label without "Show" (Transliteration). */
@@ -426,14 +429,14 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
           );
         }
         if (b.role === 'asks' && b.rows) {
-          // A task, not a hint: a blank per form to give, at the word's size and brightness, each form's name in its own color.
-          const inks = [c.accentInk, c.goodInk, c.violetInk, c.warningInk];
+          // What to give besides the word: one quiet line of blanks at body size, set apart by space alone, so the
+          // meaning stays the headline. A form's name shows only where its blank doesn't already say it ("of ___").
           return (
-            <View key={i} accessible accessibilityLabel={b.rows.map((r) => `${r.label}: ${r.value.replace(/___/g, 'blank')}`).join('. ')} style={{ alignSelf: 'center', gap: space.xs }}>
-              {b.rows.map((r, k) => (
-                <View key={r.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
-                  <Text style={{ ...type.overline, color: inks[k % inks.length], minWidth: 96, textAlign: 'right' }}>{r.label}</Text>
-                  <Text style={{ ...type.cardFront, color: c.text }}>{r.value}</Text>
+            <View key={i} accessible accessibilityLabel={b.rows.map((r) => `${r.label}: ${r.value.replace(/___/g, 'blank')}`).join('. ')} style={{ alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.l + space.xs, rowGap: space.xs }}>
+              {b.rows.map((r) => (
+                <View key={r.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
+                  {NAMED_BY_BLANK.has(r.label) ? null : <Text style={{ ...type.overline, color: c.textDim }}>{r.label}</Text>}
+                  <Text style={{ ...type.body, color: c.textBody }}>{r.value}</Text>
                 </View>
               ))}
             </View>
