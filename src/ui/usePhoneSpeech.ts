@@ -14,7 +14,9 @@ import { NORMAL_RATE, SLOW_RATE } from '../reader/playbackRate';
  * the voice rather than stop it blind. Every "stop, then play" goes through this.
  */
 export async function stopSpeechIfRunning(): Promise<void> {
-  if (!(await Speech.isSpeakingAsync().catch(() => false))) return;
+  // An utterance handed to the voice a moment ago that hasn't reported starting isn't "speaking" yet, but
+  // will be: skipping the stop let the previous card's word start under the next card's.
+  if (!(await Speech.isSpeakingAsync().catch(() => false)) && !utteranceInFlight()) return;
   await Speech.stop().catch(() => {});
   // iOS drops an utterance spoken the instant after a stop, so a word answered quickly after the
   // last one stayed silent at random. Wait until the voice reports it is quiet (at most STOP_WAIT_MS).
@@ -23,6 +25,15 @@ export async function stopSpeechIfRunning(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, STOP_POLL_MS));
   }
   await new Promise((resolve) => setTimeout(resolve, STOP_POLL_MS));
+}
+// Utterances handed to the voice that haven't reported start, done, stopped or error, with when they were handed over.
+// One older than IN_FLIGHT_MS is taken as dropped by iOS (it sometimes says nothing), so it never makes a stop blind.
+const inFlight = new Map<object, number>();
+const IN_FLIGHT_MS = 2000;
+function utteranceInFlight(): boolean {
+  const now = Date.now();
+  for (const [key, at] of inFlight) if (now - at > IN_FLIGHT_MS) inFlight.delete(key);
+  return inFlight.size > 0;
 }
 const STOP_WAIT_MS = 400;
 const STOP_POLL_MS = 30;
@@ -43,12 +54,15 @@ function speakUntilStarted(text: string, options: Parameters<typeof speechTracki
   const attempt = (left: number) => {
     const tracked = speechTracking(options);
     let heard = false;
+    const key = {};
+    inFlight.set(key, Date.now());
+    const settle = () => { heard = true; inFlight.delete(key); };
     Speech.speak(text, {
       ...tracked,
-      onStart: () => { heard = true; tracked.onStart?.(); },
-      onDone: () => { heard = true; tracked.onDone?.(); },
-      onStopped: () => { heard = true; tracked.onStopped?.(); },
-      onError: (e) => { heard = true; tracked.onError?.(e); },
+      onStart: () => { settle(); tracked.onStart?.(); },
+      onDone: () => { settle(); tracked.onDone?.(); },
+      onStopped: () => { settle(); tracked.onStopped?.(); },
+      onError: (e) => { settle(); tracked.onError?.(e); },
     });
     setTimeout(async () => {
       if (heard || left <= 0 || mine !== latestSpeech) return;
