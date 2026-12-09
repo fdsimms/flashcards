@@ -263,9 +263,12 @@ describe("a point's lesson", () => {
 describe('when a grammar card starts and what it sets aside', () => {
   const state = (id: string, stepId: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ id, stepId, language: 'ja' as const, suspended: true, settled: false, ...over });
 
-  it('starts the first point at once, and each next one once those before it have settled', () => {
+  it('starts the first point at once, and each next one once those before it have been answered', () => {
     expect(releasable([state('a', 'grammar-ja.masu'), state('b', 'grammar-ja.past')])).toEqual(['a']);
     expect(releasable([state('a', 'grammar-ja.masu', { suspended: false }), state('b', 'grammar-ja.past')])).toEqual([]);
+    expect(releasable([state('a', 'grammar-ja.masu', { suspended: false, fresh: true }), state('b', 'grammar-ja.past')])).toEqual([]);
+    // Answered once, not settled: the next starts, and the one after waits for that one.
+    expect(releasable([state('a', 'grammar-ja.masu', { suspended: false, fresh: false }), state('b', 'grammar-ja.past'), state('c', 'grammar-ja.te_kudasai')])).toEqual(['b']);
     expect(releasable([state('a', 'grammar-ja.masu', { suspended: false, settled: true }), state('b', 'grammar-ja.past'), state('c', 'grammar-ja.te_kudasai')])).toEqual(['b']);
   });
 
