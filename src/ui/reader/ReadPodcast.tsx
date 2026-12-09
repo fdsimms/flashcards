@@ -368,16 +368,16 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
               onSubmitEditing={search}
             />
             <Help>{`Search Apple's podcast directory, or paste a show's feed or an Apple Podcasts link. An episode with no transcript of its own can be transcribed by Azure, for its price.`}</Help>
+            {results ? (
+              results.length
+                ? <ShowList title={`Results for "${query.trim()}"`} shows={results.map((s) => ({ ...s, detail: transcriptsLabel(s.transcripts) ?? s.author }))} onPick={(feed) => void openShow(feed)} />
+                : <Help>No shows matched. Try another name, or paste the show's feed.</Help>
+            ) : null}
             {followedIn(followed, language).length ? (
               <ShowList title="Following" shows={followedIn(followed, language).map((s) => ({ ...s, detail: newEpisodesLabel(counts[s.feed] ?? 0) ?? s.author }))} onPick={(feed) => void openShow(feed)} />
             ) : null}
             {unfollowed(remembered, followed).length ? (
               <ShowList title="Used before" shows={unfollowed(remembered, followed).map((s) => ({ ...s, detail: s.author }))} onPick={(feed) => void openShow(feed)} />
-            ) : null}
-            {results ? (
-              results.length
-                ? <ShowList title={`Results for "${query.trim()}"`} shows={results.map((s) => ({ ...s, detail: transcriptsLabel(s.transcripts) ?? s.author }))} onPick={(feed) => void openShow(feed)} />
-                : <Help>No shows matched. Try another name, or paste the show's feed.</Help>
             ) : null}
           </>
         ) : step.kind === 'episodes' ? (
