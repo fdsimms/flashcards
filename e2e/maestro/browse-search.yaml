@@ -1,0 +1,26 @@
+# Browse's search: two notes are added, and searching for one lists it and not the other.
+# Selectors: Browse.tsx's search bar (placeholder "Words, or e.g. deck:Polski is:due") and its note
+# rows, which are labelled "<front>, <back>, <deck>".
+appId: com.fdsimms.franki
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- tapOn: "Decks"
+- tapOn: "Make a deck"
+- inputText: "Spanish"
+- tapOn: "Make deck"
+- tapOn: "Browse and search notes"
+- tapOn: "Add a note"
+- inputText: "gato"
+- tapOn: "Save the note"
+- tapOn: "Add a note"
+- inputText: "perro"
+- tapOn: "Save the note"
+- assertVisible: "gato.*"
+- assertVisible: "perro.*"
+- tapOn: "Words, or e.g. deck:Polski is:due"
+- inputText: "perro"
+- assertVisible: "perro.*"
+- assertNotVisible: "gato.*"

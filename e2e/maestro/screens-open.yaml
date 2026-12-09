@@ -1,0 +1,21 @@
+# Smoke test: the tabs and the screens off the Decks toolbar open and show their titles, so a route
+# that crashes on mount or a renamed screen fails here. Nothing is typed or saved.
+# Selectors: the tab labels in src/app/(tabs)/_layout.tsx and DeckList.tsx's toolbar ("Decks
+# settings", and the "More" menu's Stats). Each screen's title is its <Screen title>.
+appId: com.fdsimms.franki
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- assertVisible: "Today"
+- tapOn: "Practice"
+- assertVisible: "Practice"
+- tapOn: "Decks"
+- assertVisible: "No decks yet"
+- tapOn: "Decks settings"
+- assertVisible: "Settings"
+- tapOn: "Decks"
+- tapOn: "More: new deck, edit decks, stats or look up a word"
+- tapOn: "Stats"
+- assertVisible: "Stats"
