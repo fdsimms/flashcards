@@ -742,6 +742,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   const againDetail = item.lesson ? 'Asked again' : outcomeText(nextStage(item.srsStage, wrong + 1, system), system);
 
   let footer: React.ReactNode;
+  // A note on the typed answer floats over the card's foot instead of joining the footer, which keeps the tallest height it has shown and left a gap above the box for the rest of the session.
+  let typedNote: React.ReactNode = null;
   let tapToShow = false;
   let wrongActions: WrongActions | undefined;
   if (lesson) {
@@ -753,10 +755,13 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     const onSave = canSaveMeaning(question) && typed.trim() ? saveMeaning : undefined;
     const onAskLater = canAskLater(study.session) ? askLaterAfterMiss : undefined;
     if (result === 'wrong' && canMarkCorrect(question)) wrongActions = { typed: typed.trim(), onCountRight: () => answer(true), onSave, onAskLater };
+    typedNote = retry
+      ? <Text style={{ ...type.subhead, color: c.warning, textAlign: 'center', paddingBottom: space.s }}>{retry}</Text>
+      : verdict?.result === 'correct' && verdict.close
+        ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center', paddingBottom: space.s }}>Close enough: check the spelling.</Text>
+        : null;
     footer = (
       <ReviewFooter>
-        {retry ? <Text style={{ ...type.subhead, color: c.warning, textAlign: 'center' }}>{retry}</Text> : null}
-        {verdict?.result === 'correct' && verdict.close ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>Close enough: check the spelling.</Text> : null}
         <TextInput
           ref={answerBox}
           value={typed}
@@ -813,7 +818,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   const slots = stackSlots(popups.stack);
   return (
     <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: keyboardPad }}>
-      <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={toolbar} footer={footer}>
+      <Screen title={compact ? countTitle : title} largeTitle={false} toolbar={toolbar} footer={footer} floating={typedNote}>
         {countRow}
         {copySavedAt || wanikani.offline ? (
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
