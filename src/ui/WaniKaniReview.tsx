@@ -42,6 +42,7 @@ import { useOutputWake } from './useOutputWake';
 import { trackPlayer } from './useSoundingButton';
 import { StagePopup } from './StagePopup';
 import { useStagePopups } from './useStagePopups';
+import { SessionTiles } from './ReviewSessionSummary';
 import { WaniKaniMissList } from './WaniKaniMisses';
 import { CardContent, CardTools, hasMnemonicPanel, MnemonicsPanel, QuestionBand, subjectColor, type WrongActions } from './WaniKaniCard';
 import { RateButton } from './WaniKaniAnswerParts';
@@ -701,6 +702,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
 
   if (!question || !item || !subject) {
     const done = study.session.finished.length;
+    // Time on the items still standing (an undone one has left `finished`), as the Anki summary adds up its answers.
+    const sessionMs = study.session.finished.reduce((sum, id) => sum + (itemMs.current.get(id) ?? 0), 0);
     // While the counts are read again for the lessons that follow, there is nothing to tap.
     const checking = kind === 'reviews' && !advanced;
     // Lessons are offered once the reviews are done; they begin on a tap, and the screen stays until they're loaded.
@@ -720,6 +723,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>
             {done ? `${done} ${done === 1 ? 'item' : 'items'} this session` : 'Nothing due right now'}
           </Text>
+          {done && sessionMs > 0 ? <SessionTiles answered={done} again={missedItems(study.session).length} takenMs={sessionMs} unit="item" againLabel="Missed" /> : null}
           {lessonsNext ? <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>{`${next.lessons} ${next.lessons === 1 ? 'lesson' : 'lessons'} next`}</Text> : null}
           {droppedNote()}
           {/* Not while `checking`: `next` still holds the counts from before these reviews, and the note would show them and then change. */}
