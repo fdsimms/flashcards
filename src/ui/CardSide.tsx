@@ -117,13 +117,13 @@ function EntryText({ text, gender, classes, stress, c }: { text: string; gender?
 }
 
 /**
- * A chip's colors: the aspect chip in its aspect's, and the Register chip by kind (register.ts): a warning for a
+ * A chip's colors: the aspect chip in its aspect's, and the Register chip by kind (register.ts): red for a
  * word that can offend, a dashed outline for a dated or bookish one, the accent for a casual one.
  */
 function chipLook(c: Colors, b: Block, chip: string): { fill: string; ink: string; edge?: string } {
   if (b.aspect && chip === b.aspect) return { fill: c.fill, ink: aspectColor(c, b.aspect) };
   const look = b.register && chip === b.register ? registerLook(chip) : undefined;
-  if (look === 'warning') return { fill: c.warningFill, ink: c.warningInk };
+  if (look === 'warning') return { fill: c.dangerFill, ink: c.danger };
   if (look === 'muted') return { fill: 'transparent', ink: c.textSecondary, edge: c.controlEdge };
   if (look === 'casual') return { fill: c.accentFill, ink: c.accentInk };
   return { fill: c.fill, ink: c.textSecondary };
