@@ -83,9 +83,17 @@ const usable = (language: Language, ids: readonly string[], fillers: readonly Fr
  */
 export function pointSentences(language: Language, point: string, fillers: readonly FrameFiller[]): { have: number; words: string } {
   const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
-  const have = sayings.reduce((n, saying) => n + fillersFor(fillers, saying).length, 0);
+  const have = sentenceCount(language, point, fillers, false);
   const kinds = [...new Set(sayings.flatMap((s) => s.slot))].map((c) => CATEGORY_LABELS[c]);
   return { have, words: `${kinds.join(' or ')} words` };
+}
+
+/**
+ * How many different sentences a point's card can ask: its frames (with the later ones when `later`) times the words
+ * that fit each. A round asks no more than this, since past it a sentence could only come up twice.
+ */
+export function sentenceCount(language: Language, point: string, fillers: readonly FrameFiller[], later: boolean): number {
+  return framesOfPoint(language, point, later).reduce((n, id) => { const saying = frameSaying(language, id); return n + (saying ? fillersFor(fillers, saying).length : 0); }, 0);
 }
 
 /** What a point's card still waits for, said for a person, or undefined when it has enough: a waiting card needs more than a running one, as a frames card does. */

@@ -185,6 +185,10 @@ describe("a grammar card's sentences", () => {
     expect(new Set(plain.map((q) => (q.kind === 'frame' ? q.frame : '')))).toEqual(new Set(['want-to']));
     // No sentence twice in a round.
     expect(new Set(plain.map((q) => (q.kind === 'frame' ? `${q.frame}:${q.filler.id}` : ''))).size).toBe(4);
+    // Fewer different sentences than questions: the round is as long as there are sentences, none asked twice.
+    const few = drawRound(step, seeded(), 'ja', undefined, [], [], VERBS.slice(0, 2), false);
+    expect(few).toHaveLength(2);
+    expect(new Set(few.map((q) => (q.kind === 'frame' ? `${q.frame}:${q.filler.id}` : ''))).size).toBe(2);
     const all = new Set<string>();
     const random = seeded(3);
     for (let i = 0; i < 10; i++) for (const q of drawRound(step, random, 'ja', undefined, [], [], VERBS, true)) if (q.kind === 'frame') all.add(q.frame);
