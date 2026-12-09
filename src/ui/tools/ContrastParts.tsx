@@ -56,7 +56,6 @@ export function ContrastSentenceView({ shown, answered, verdict, speech }: { sho
       )}
       {answered ? (
         <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m }}>
-          <Text accessibilityLanguage={speech} style={{ ...type.overline, color: c.textSecondary }}>{shown.answer.word}</Text>
           <RuleLine rule={shown.answer.rule} />
         </View>
       ) : null}
