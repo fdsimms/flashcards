@@ -1150,11 +1150,12 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
     const step = drillStep(c.stepId);
     if (!step) return false;
     if (step.after) return settled.has(`${c.language}|${step.after}`);
-    // A grammar point starts once every point before it in the language has settled, or can't start yet for want of words (so one stuck point doesn't hold the rest).
+    // A grammar point starts once every point before it in the language has been answered at least once (`fresh` false, so it is being learned or settled), or can't start yet for want of words (so one stuck point doesn't hold the rest).
+    // Waiting for a settled review a week out chained a unit's points one week apart; answering the one before keeps a single new grammar card at a time without that wait.
     if (step.group === 'grammar') {
       const order = GRAMMAR_STEPS.filter((s) => s.language === c.language).map((s) => s.id);
       const before = new Set(order.slice(0, Math.max(0, order.indexOf(step.id))));
-      return cards.every((o) => o.language !== c.language || !before.has(o.stepId) || o.settled || !!o.setAside || (o.suspended && !!o.missing?.length));
+      return cards.every((o) => o.language !== c.language || !before.has(o.stepId) || o.settled || o.fresh === false || !!o.setAside || (o.suspended && !!o.missing?.length));
     }
     // A language's first tense waits only for verbs, which `missing` has already said it has.
     if (isFormStep(step) || step.group === 'articles') return true;

@@ -278,8 +278,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    - **Plain first, then the rest.** A pattern marked `later` (the negative and the past: 食べたく
      ない, 食べたかった) joins once the card has settled, a review a week or more out. A form the
      note's Forms field doesn't list is made from one it does (`DERIVED_FORMS`).
-   - **Points start in the catalog's order** (`level`), each once the ones before it have settled
-     or can't start for want of words (`releasable`). A card waits for five sentences its plain
+   - **Points start in the catalog's order** (`level`), each once the ones before it have been answered
+     at least once, or can't start for want of words (`releasable`; waiting for a settled review chained points a week apart). A card waits for five sentences its plain
      frames can make from the deck (`pointMissing`), as a frames card waits for five words.
      While either waits, the deck's new words that fit its slots come first in Review, with the
      skill words' quarter of new cards (`slotWordsWanted`, `boostFor`), and stop once it has enough.
