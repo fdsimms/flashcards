@@ -1030,8 +1030,12 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       // A marked card whose return is due comes up before the queue's next card (the queue is rebuilt as usual).
       const comesBack = !redo && !preview ? cram.answered(cur.id, rating, !next, usableAfter(new Map([updated, ...buried].map((cd) => [cd.id, cd])), pool)) : undefined;
       setSettling(next && !comesBack && queue && cards ? { at: history.length + 1, next, queue, cards, now, counts: countsAfterAnswer(queue, cur, updated, buried, when, collection.learnAheadMinutes) } : null);
-      setPreferId(next?.id);
-      setRevealedAt(undefined);
+      // A Change to Good or Again answers a card that isn't on screen, so the card being looked at stays, on
+      // the side it was showing: clearing the preference let the rebuilt queue put another card up.
+      if (!redo) {
+        setPreferId(next?.id);
+        setRevealedAt(undefined);
+      } else if (current) setPreferId(current.id);
       setNow(when);
 
       writes.current++;
