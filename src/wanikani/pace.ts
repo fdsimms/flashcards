@@ -38,8 +38,11 @@ export function retryDelay(reset: string | null | undefined, now: number): numbe
 }
 
 export interface Pacer {
-  /** Waits until a request may go, and books it. */
-  wait(): Promise<void>;
+  /**
+   * Waits until a request may go, and books it. An `urgent` one (the study screen's own reads, which a
+   * person is waiting on) goes ahead of requests already booked for later, which are background reads.
+   */
+  wait(urgent?: boolean): Promise<void>;
   /** Holds every request until `ms` from now: after a refusal. */
   hold(ms: number): void;
 }
@@ -51,11 +54,12 @@ export function createPacer(
   let booked: number[] = [];
   let heldUntil = 0;
   return {
-    async wait() {
+    async wait(urgent = false) {
       const now = clock();
-      const at = nextSlot(booked, now, heldUntil);
+      // Only what has already gone counts against an urgent request: the slots booked ahead of it are background reads it passes.
+      const at = nextSlot(urgent ? booked.filter((t) => t <= now) : booked, now, heldUntil);
       // Booked before the wait, so requests asking at the same moment (a Promise.all) each get their own slot.
-      booked = [...booked.filter((t) => t > now - WINDOW_MS), at].slice(-REQUESTS_PER_MINUTE);
+      booked = [...booked.filter((t) => t > now - WINDOW_MS), at].sort((a, b) => a - b).slice(-REQUESTS_PER_MINUTE);
       if (at > now) await sleep(at - now);
     },
     hold(ms) {

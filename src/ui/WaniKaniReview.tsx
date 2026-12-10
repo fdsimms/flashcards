@@ -63,6 +63,18 @@ interface Source {
   savedAt?: Date;
 }
 
+/** How long the study screen waits on WaniKani before it says so and offers Try again, instead of showing a spinner with nothing behind it (ms). */
+const LOAD_TIMEOUT_MS = 40_000;
+/** How long the done screen waits before it reads the lessons a second time when the first read found none (ms). */
+const LESSONS_RECHECK_MS = 3000;
+
+/** `read`, or a `WaniKaniError('unavailable')` when it hasn't finished in `LOAD_TIMEOUT_MS`. */
+function withTimeout<T>(read: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new WaniKaniError('unavailable')), LOAD_TIMEOUT_MS); });
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
+}
+
 async function source(api: WaniKaniApi, wanikani: WaniKaniState): Promise<Source> {
   const copy = () => {
     const d = wanikani.offlineData();
@@ -183,7 +195,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     setError(null);
     (async () => {
       try {
-        const src = await source(api, wanikani);
+        const src = await withTimeout(source(api.urgent(), wanikani));
         const { user, started, apprentice } = src;
         // Skipped and handed-off words are left out of both (`shown`), so a skipped word's lesson isn't offered either.
         const reviews = wanikani.shown(src.reviews);
@@ -194,12 +206,12 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
         const lessonCount = lessonsToday(lessons.length, prefs.newPerDay, started, apprentice, prefs.maxApprentice);
         const held = lessonCount === 0 && offered > 0;
         // With the radicals and kanji they're made of, for the "Made of" row: one more batched read.
-        const own = await src.subjects((lessonKind ? lessons : reviews).map((a) => a.subjectId));
-        const read = new Map((await withComponents(own, src.subjects)).map((s) => [s.id, s]));
+        const own = await withTimeout(src.subjects((lessonKind ? lessons : reviews).map((a) => a.subjectId)));
+        const read = new Map((await withTimeout(withComponents(own, src.subjects))).map((s) => [s.id, s]));
         const items = lessonKind ? sessionItems([], lessons, read, lessonCount) : sessionItems(reviews, [], read, 0);
         // The user's own synonyms count as right answers when typing; without them, only WaniKani's do.
         const typed: TypedKinds = { meaning: prefs.typeMeaning, reading: prefs.typeReading };
-        const syn = typed.meaning ? await src.synonyms(items.map((i) => i.subjectId)).catch(() => new Map<number, string[]>()) : new Map<number, string[]>();
+        const syn = typed.meaning ? await withTimeout(src.synonyms(items.map((i) => i.subjectId))).catch(() => new Map<number, string[]>()) : new Map<number, string[]>();
         if (gone) return;
         setSubjects(read);
         // Saved on this phone and not sent yet counts too.
@@ -211,7 +223,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       } catch (e) {
         if (gone) return;
         const why = e instanceof WaniKaniError ? e.problem : 'unavailable';
-        setError(why === 'unavailable' ? `${problemText(why)} No offline copy has been saved yet: Franki makes one each time it reaches WaniKani.` : problemText(why));
+        setError(why === 'unavailable' && !wanikani.offlineData() ? `${problemText(why)} No offline copy has been saved yet: Franki makes one each time it reaches WaniKani.` : problemText(why));
       }
     })();
     return () => { gone = true; };
@@ -276,7 +288,13 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       send(flushed.send);
       await wanikani.refresh(true);
       try {
-        const src = await source(api, wanikani);
+        // WaniKani can take a few seconds to list the lessons these reviews unlocked, so an empty answer is read once more.
+        let src = await withTimeout(source(api.urgent(), wanikani));
+        if (!wanikani.shown(src.lessons).length) {
+          await new Promise((resolve) => setTimeout(resolve, LESSONS_RECHECK_MS));
+          if (!mounted.current) return;
+          src = await withTimeout(source(api.urgent(), wanikani));
+        }
         const lessons = wanikani.shown(src.lessons);
         const offered = lessonsToday(lessons.length, prefs.newPerDay, src.started);
         const count = lessonsToday(lessons.length, prefs.newPerDay, src.started, src.apprentice, prefs.maxApprentice);
@@ -288,6 +306,16 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       }
       if (mounted.current) setAdvanced(true);
     })();
+  }, [study, question, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Lessons have no step after them, so when the last one is done the held answer goes and the counts are read again here, rather than only as the screen closes.
+  const lessonsFlushed = useRef<Study | null>(null);
+  useEffect(() => {
+    if (!api || !study || question || kind !== 'lessons' || lessonsFlushed.current === study) return;
+    const flushed = studyFlush(study);
+    lessonsFlushed.current = flushed.study;
+    setStudy(flushed.study);
+    send(flushed.send);
+    void wanikani.refresh(true);
   }, [study, question, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const lesson = question?.kind === 'lesson';
   const asksMeaning = question?.kind === 'meaning' || question?.kind === 'both';
