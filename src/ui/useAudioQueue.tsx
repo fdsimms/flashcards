@@ -86,8 +86,6 @@ export interface AudioQueueHost {
   /** The next or previous item (previous starts the one playing again past its start). */
   next: () => void;
   previous: () => void;
-  /** Stops the one playing and takes it out; the next waits, paused. */
-  stopNow: () => void;
   setRepeat: (mode: RepeatMode) => void;
   setKeepPlaying: (on: boolean) => void;
   sleep: SleepTimer | null;
@@ -382,6 +380,7 @@ function useAudioQueueHost(): AudioQueueHost {
   const playNext = useCallback((item: QueueItem) => { update((q) => queueNext(q, item)); keep(item); }, [keep, update]);
   const playLater = useCallback((item: QueueItem) => { update((q) => queueLater(q, item)); keep(item); }, [keep, update]);
 
+  // Stops the one playing and takes it out; the next waits, paused.
   const stopNow = useCallback(() => {
     const now = queueRef.current.now;
     if (!now) return;
@@ -478,9 +477,9 @@ function useAudioQueueHost(): AudioQueueHost {
     shown: live && host.mini?.kind === 'text' ? host.mini.shown : null,
     speed,
     problem,
-    playNow, playNext, playLater, remove, move, clear, toggle, next, previous, stopNow, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
+    playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
     podcastRate, nextPodcastRate: stepPodcastRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, stopNow, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);
