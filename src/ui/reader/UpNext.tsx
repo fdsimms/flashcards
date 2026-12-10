@@ -52,7 +52,7 @@ export function UpNext() {
           <>
             <SectionTitle>Now Playing</SectionTitle>
             <Group>
-              <NavRow first label={titleOf(now)} detail={queue.live && queue.line ? `Line ${queue.line.n} of ${queue.line.of}` : itemDetail(now)} onPress={() => router.back()} />
+              <NavRow first label={titleOf(now)} artwork={now.kind === 'episode' ? now.artwork : undefined} detail={queue.live && queue.line ? `Line ${queue.line.n} of ${queue.line.of}` : itemDetail(now)} onPress={() => router.back()} />
             </Group>
           </>
         ) : null}
@@ -97,6 +97,7 @@ export function UpNext() {
                   key={keyOf(item)}
                   first={i === 0}
                   label={titleOf(item)}
+                  artwork={item.kind === 'episode' ? item.artwork : undefined}
                   detail={itemDetail(item)}
                   onPress={() => { haptic.tap(); queue.playNow(item); router.back(); }}
                   onLongPress={() => menu(item)}

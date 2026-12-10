@@ -94,8 +94,8 @@ export function attachListeningPlayer(shared: AudioPlayer) {
   if (player === shared) return;
   player = shared;
   shared.addListener('playbackStatusUpdate', (status) => {
-    // A lesson that played to its end is over, unless Loop starts it again; a text's line ending is only the next line starting.
-    if (status.didJustFinish && listening?.kind === 'lesson' && !listening.looping) { end(); return; }
+    // A lesson or an episode that played to its end is over, unless Loop starts it again; a text's line ending is only the next line starting.
+    if (status.didJustFinish && listening && listening.kind !== 'text' && !listening.looping) { end(); return; }
     sync({ playing: status.playing, position: Math.max(0, status.currentTime), duration: Math.max(0, status.duration) });
   });
 }
@@ -108,7 +108,7 @@ export function beginListening(what: Listening, buttons: () => ListeningControls
   if (!native || !prefs().listeningActivity) return;
   listening = what;
   controls = buttons;
-  skipsBySeconds = what.kind === 'lesson';
+  skipsBySeconds = what.kind !== 'text';
   actions ??= native.addListener('onAction', onAction);
   sync();
 }
