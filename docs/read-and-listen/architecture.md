@@ -2313,7 +2313,7 @@ preparing within a monthly limit come after it.
   so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
   minutes left.
 - **Continue listening** heads Listen's Podcasts page: the five episodes started and not
-  finished, the one played last first. A tap plays it on and opens Now Playing.
+  finished, the one played last first, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens Now Playing.
 - **Watch and Up Next hand an episode over.** Opening Watch stops Up Next (`claim`), keeping its place,
   and Watch starts there. Leaving Watch while it plays carries it on in Up Next from that second, as
   leaving a lesson that's playing does; leaving it paused keeps the place.
