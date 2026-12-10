@@ -2,7 +2,7 @@ import { Stack, useNavigation, useRouter } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, useWindowDimensions, View,
+  ActivityIndicator, Animated, Image, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, useWindowDimensions, View,
   type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
@@ -383,7 +383,10 @@ export function Divider({ inset }: { inset: number }) {
  * `icon`, a colored tile holds the symbol, as in iOS Settings; `icon.color` should be a theme
  * color that white reads on (the rating colors are).
  */
-export function NavRow({ label, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, disabled, action, indent = 0 }: {
+/** The side of a row's artwork (NavRow's `artwork`), the same 56 as an episode's row in a show's list. */
+const ARTWORK_TILE = 56;
+
+export function NavRow({ label, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, disabled, action, indent = 0 }: {
   label: string;
   detail?: string;
   /** A colored `Tag` at the start of the line under the name, before `detail` (a grammar point's state). */
@@ -401,6 +404,8 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
   onLongPress?: () => void;
   first?: boolean;
   icon?: { name: SFSymbol; color: string };
+  /** A picture before the name (a podcast's artwork), square: its address, or '' for the show with none, which gets a microphone. Wins over `icon`. */
+  artwork?: string;
   /** Dimmed and not tappable; the detail should say why. */
   disabled?: boolean;
   /** A round button before the chevron, for a second thing the row can do (Past texts' listen). */
@@ -409,7 +414,7 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
   indent?: number;
 }) {
   const c = useTheme();
-  const tile = 30;
+  const tile = artwork !== undefined ? ARTWORK_TILE : 30;
   const start = space.l + indent * space.xl;
   return (
     <Hoverable effect={disabled ? 'none' : 'highlight'}>
@@ -425,8 +430,12 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
         paddingVertical: space.m, paddingLeft: start, paddingRight: space.l, backgroundColor: pressed ? c.fill : 'transparent',
       })}
     >
-      {first ? null : <Divider inset={start + (icon ? tile + space.m : 0)} />}
-      {icon ? (
+      {first ? null : <Divider inset={start + (icon || artwork !== undefined ? tile + space.m : 0)} />}
+      {artwork !== undefined ? (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: disabled ? 0.45 : 1, width: tile, height: tile, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
+          {artwork ? <Image source={{ uri: artwork }} accessibilityIgnoresInvertColors style={{ width: tile, height: tile }} /> : <Icon name="mic.fill" size={22} color={c.accentInk} />}
+        </View>
+      ) : icon ? (
         <View style={{ opacity: disabled ? 0.45 : 1, width: tile, height: tile, borderRadius: 7, ...smooth, backgroundColor: icon.color, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={icon.name} size={17} color={c.onRating} />
         </View>

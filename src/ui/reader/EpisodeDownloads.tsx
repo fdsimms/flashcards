@@ -83,6 +83,7 @@ export function EpisodeDownloads({ setting }: { setting?: string }) {
                       key={savedKey(e)}
                       first={i === 0}
                       label={e.title}
+                      artwork={item.artwork}
                       detail={e.show}
                       badge={{ text: sizeLabel(e.bytes), color: c.textSecondary, fill: c.fill }}
                       onPress={() => { queue.playNow(item); router.push('/now-playing'); }}

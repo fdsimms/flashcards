@@ -1,20 +1,20 @@
 import { useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { itemDetail, moreAfter, titleOf } from '../../reader/audioQueue';
 import { clock } from '../../reader/lessons';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { LessonScrubber } from './LessonScrubber';
-import { MIN_TAP, space, type, useTheme } from '../theme';
+import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 
 /**
  * What the tab bar's bottom accessory holds while Up Next has something (useAudioQueue.ts): the
  * title, where it is ("Line 6 of 18", or an audio lesson's or a podcast episode's seek line along
- * the bottom edge, LessonScrubber, with the episode's show under its title) and how many come after it, with Play or Pause and the next item. Something paused
+ * the bottom edge, LessonScrubber, with the episode's show under its title, and its artwork before them) and how many come after it, with Play or Pause and the next item. Something paused
  * where it stopped, or waiting for Play, shows here too, so the queue is always one tap away. A tap
  * on the title opens Now Playing. A lesson stopped at a pause for the learner's answer says "Your
  * turn", and its Play goes on. Drawn on the system's glass, so it has no background of its own; the
@@ -59,6 +59,9 @@ export function ReaderMiniPlayer() {
   );
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: space.l, paddingRight: space.xs, gap: space.s }}>
+      {episode?.artwork ? (
+        <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: compact ? 28 : 36, height: compact ? 28 : 36, borderRadius: radius.s, ...smooth }} />
+      ) : null}
       <Tappable
         onPress={() => router.push('/now-playing')}
         accessibilityRole="button"

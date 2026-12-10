@@ -35,6 +35,7 @@ export function ContinueListening() {
               key={`${p.feed}#${p.guid}`}
               first={i === 0}
               label={p.title}
+              artwork={p.artwork}
               badge={mark ? { text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: c.accentInk, fill: c.accentFill } : undefined}
               detail={p.show}
               onPress={() => { queue.playNow(item); router.push('/now-playing'); }}
