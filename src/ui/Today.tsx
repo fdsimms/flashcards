@@ -12,8 +12,6 @@ import { Group, Icon, Loading, Screen, Text } from './kit';
 import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
 import type { StudiedToday } from './useTodaySummary';
 import { NewWordsCards } from './NewWordsCard';
-import { FromZeroCards } from './FromZeroCards';
-import { CourseCards } from './CourseCard';
 import { NoteQueueCard, useNoteQueueBanner } from './NoteQueueBanner';
 import { QuietCard } from './QuietCard';
 import { WeekCard } from './WeekCard';
@@ -119,6 +117,9 @@ export function Today(props: {
   crams?: React.ReactNode;
   /** Today's plan (TodayPlanCard), at the top. */
   plan?: React.ReactNode;
+  /** The cards for languages started from zero, then the Courses card. Built from one read of the collection that the route waits for, so they are in the first frame rather than pushing the rest down. */
+  fromZero?: React.ReactNode;
+  courses?: React.ReactNode;
   /** When the last backup was made, and whether another is due (`backupStatus`); warned about only when overdue, and not while sync is on. */
   backup?: { text: string; overdue: boolean };
   /** Why the decks couldn't be loaded, when the last try failed: the rows shown may be out of date. */
@@ -219,8 +220,8 @@ export function Today(props: {
                 {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}
                 {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
                 {shared ? <SharedCard banner={shared} /> : null}
-                <FromZeroCards />
-                <CourseCards />
+                {props.fromZero}
+                {props.courses}
                 <NewWordsCards />
                 {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
                 <QuietCard />

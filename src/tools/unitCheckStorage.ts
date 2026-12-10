@@ -43,3 +43,14 @@ export function useUnitChecks(): UnitCheckRecord[] {
   }, []);
   return records;
 }
+
+/** Whether the results have been read, so a screen that waits for them (Today) doesn't draw before they're in. */
+export function useUnitChecksLoaded(): boolean {
+  const [loaded, setLoaded] = useState(current !== undefined);
+  useEffect(() => {
+    let live = true;
+    loadUnitChecks().then(() => { if (live) setLoaded(true); });
+    return () => { live = false; };
+  }, []);
+  return loaded;
+}
