@@ -74,6 +74,9 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
   const [found, setFound] = useState<{ meaning: string; words: FoundWord[] } | null>(null);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Set once an add has gone through and the sheet is closing: `busy` must stay on until it's gone, or the
+  // leave guard below comes back on (the words are still listed) and asks to discard what was just added.
+  const leaving = useRef(false);
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const [problem, setProblem] = useState<string | null>(null);
   // Words the deck refused when Add was tapped, by entry, with why: they stay on the list.
@@ -157,6 +160,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
       if (filled) {
         const queued = await onQueue(deck, toAdd);
         onDeckChosen?.(deck);
+        leaving.current = true;
         stopAsking();
         if (queued === 'held') {
           Alert.alert(toAdd.length === 1 ? 'Added 1 word' : `Added ${toAdd.length} words`, "Claude fills them in once your server answers. Then they'll be ready to review on Today.");
@@ -169,6 +173,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
       onDeckChosen?.(deck);
       if (!done.refused.length) {
         haptic.success();
+        leaving.current = true;
         stopAsking();
         onDone();
         return;
@@ -183,7 +188,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
     } catch (e) {
       setProblem(failureText(e, { what: filled ? "Couldn't add these words to the queue." : "Couldn't add these notes.", next: 'Try again.' }));
     } finally {
-      setBusy(false);
+      if (!leaving.current) setBusy(false);
     }
   };
 
