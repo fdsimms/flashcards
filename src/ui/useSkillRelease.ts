@@ -6,6 +6,7 @@ import { DRILL_MAX_INTERVAL_DAYS, drillDueTooFar, setAsideOf, SKILL_COVERED_TAG 
 import { setDueDates } from '../anki/rescheduleService';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
+import { startPass } from './busyMonitor';
 import type { AnkiLink } from '../db/ankiLink';
 import { coverable, drillCapped, drillOfTags, fillersIn, verbsIn, holdable, knownIn, missingByCard, releasable, retiredGroupCards, uncoverable } from '../tools/skills';
 
@@ -36,6 +37,7 @@ export function useSkillRelease(
       // Without the pause switches nothing is released: a paused deck's cards must stay as they are.
       let settings;
       try { settings = await repo.ankiSkillSettings(); } catch { return; }
+      const endPass = startPass('skill release');
       const missing = missingByCard(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards), verbsIn(notes.values(), cards));
       const skill = cards.flatMap((card) => {
         const note = notes.get(card.noteId);
@@ -54,6 +56,7 @@ export function useSkillRelease(
       const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && drillCapped(notes.get(sk.card.noteId)?.tags ?? []) && drillDueTooFar(sk.card, new Date(), dayStartsAtHour)).map((sk) => sk.card);
       // A group its language no longer offers (Thai's classifiers, which every noun's card now asks) is set aside as covered.
       const retired = retiredGroupCards(cards, notes);
+      endPass();
       if (!release.size && !hold.size && !cover.size && !far.length && !uncover.size && !retired.length) return;
       const targets = (ids: Set<string>) => skill.filter((s) => ids.has(s.card.id)).map((s) => s.card);
       reviewWrites.add(async () => {
