@@ -72,4 +72,21 @@ describe('createPacer', () => {
     await pacer.wait();
     expect(slept).toEqual([20_000]);
   });
+
+  it('lets an urgent request pass the background reads already booked ahead', async () => {
+    const slept: number[] = [];
+    const pacer = createPacer(() => T, async (ms) => { slept.push(ms); });
+    // A background burst books well past the limit, so its tail waits minutes.
+    await Promise.all(Array.from({ length: REQUESTS_PER_MINUTE * 3 }, () => pacer.wait()));
+    slept.length = 0;
+    await pacer.wait(true);
+    expect(slept).toEqual([]);
+  });
+
+  it('still holds an urgent request after a refusal', async () => {
+    const { pacer, slept } = clocked();
+    pacer.hold(20_000);
+    await pacer.wait(true);
+    expect(slept).toEqual([20_000]);
+  });
 });

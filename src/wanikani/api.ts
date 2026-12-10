@@ -158,13 +158,15 @@ export interface WaniKaniApi {
   send(outcome: Outcome): Promise<void>;
   /** A pronunciation recording, for a production note's Audio field. */
   download(url: string): Promise<Uint8Array>;
+  /** The same API for what a person is waiting on (the study screen's load): its requests go ahead of background reads in the pacer's queue. */
+  urgent(): WaniKaniApi;
 }
 
 /**
  * `fetchFn` has no default: the app's goes through the connection guard (`guardedFetch`, src/ui/connection.ts).
  * Every request to the API is spaced by `pacer` (pace.ts), and one refused for the rate limit is tried once more after the reset.
  */
-export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = createPacer()): WaniKaniApi {
+export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = createPacer(), urgent = false): WaniKaniApi {
   async function request(url: string, init: { method?: string; body?: unknown } = {}): Promise<unknown> {
     let { response, done } = await attempt(url, init);
     if (response.status === 429) {
@@ -186,7 +188,7 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
   /** The response once its headers are in, and `done`, which stops the timeout once the caller has read what it wants of the body. */
   async function attempt(url: string, init: { method?: string; body?: unknown }): Promise<{ response: Response; done: () => void }> {
     // The wait comes before the timeout starts: time spent waiting for a slot isn't WaniKani being slow.
-    await pacer.wait();
+    await pacer.wait(urgent);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     const done = () => clearTimeout(timeout);
@@ -261,7 +263,8 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
     else if (!remove) await request(`${API_BASE}/study_materials`, { method: 'POST', body: { study_material: { subject_id: subjectId, meaning_synonyms } } });
   }
 
-  return {
+  const api: WaniKaniApi = {
+    urgent: () => (urgent ? api : createWaniKaniApi(token, fetchFn, pacer, true)),
     async user() {
       const user = parseUser(await request(`${API_BASE}/user`));
       if (!user) throw new WaniKaniError('unavailable');
@@ -356,4 +359,5 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
       return new Uint8Array(await response.arrayBuffer());
     },
   };
+  return api;
 }
