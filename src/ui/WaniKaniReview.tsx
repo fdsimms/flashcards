@@ -126,6 +126,11 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   // The current question's state: the answer shown, what was typed, and how it was judged.
   const [revealed, setRevealed] = useState(false);
   const [typed, setTyped] = useState('');
+  // What the box holds right now, written by the keystroke itself. A Check tap that lands before the screen has
+  // re-rendered runs `check` from the previous render, where `typed` is still the text from before the last keys.
+  const typedNow = useRef('');
+  // Set when a check has judged the current question, so a second tap on the same render can't judge it again.
+  const judged = useRef(false);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [retry, setRetry] = useState<string | null>(null);
   // An item marked to come back a few more times this session, by assignment id (src/core/miniCram.ts), and the
@@ -364,6 +369,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     setPanel(false);
     setRevealed(false);
     setTyped('');
+    typedNow.current = '';
+    judged.current = false;
     setVerdict(null);
     setRetry(null);
   };
@@ -478,6 +485,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   const check = () => {
     if (!subject || !question) return;
     if (verdict) return answer(verdict.result === 'correct');
+    if (judged.current) return;
+    const typed = typedNow.current;
     // Check stays tappable even when `typed` is empty: iOS can hold text from the Japanese keyboard back
     // until it's confirmed, so an empty `typed` doesn't mean an empty field. Say what to do instead of dimming.
     if (!typed.trim()) {
@@ -492,6 +501,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       if (study && v.credit && canCredit(study.session, v.credit)) {
         setStudy(studyCredit(study, v.credit));
         setTyped('');
+        typedNow.current = '';
         setRetry(v.credit === 'reading' ? 'Counted as the reading. Now type the meaning.' : 'Counted as the meaning. Now type the reading.');
         return;
       }
@@ -499,6 +509,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       return;
     }
     setRetry(null);
+    judged.current = true;
     setVerdict(v);
     setRevealed(true);
     // The flash comes with the check, not with the Next press after it.
@@ -769,7 +780,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
         <TextInput
           ref={answerBox}
           value={typed}
-          onChangeText={(t) => { if (!verdict) setTyped(question.kind === 'reading' ? toKana(t) : t); }}
+          onChangeText={(t) => { if (!verdict && !judged.current) { const v = question.kind === 'reading' ? toKana(t) : t; typedNow.current = v; setTyped(v); } }}
           // Still editable once judged so the keyboard stays up for the whole session: the text is held
           // (onChangeText ignores it) and the caret hidden, and return goes to the next question. The same
           // box serves every typed question (no `key`, which unmounted it and dropped the keyboard on each
