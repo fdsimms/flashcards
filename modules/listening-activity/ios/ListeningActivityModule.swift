@@ -16,6 +16,13 @@ public class ListeningActivityModule: Module {
 
     Events("onAction", "onTrack")
 
+    // A new process has no player behind it, so any activity still showing is one the last process
+    // couldn't end (the app was closed, or suspended, while paused: the idle timer in
+    // src/ui/listeningActivity.ts is JS and stops with the app). Its buttons would do nothing.
+    OnCreate {
+      self.endAll()
+    }
+
     OnStartObserving {
       self.observer = NotificationCenter.default.addObserver(forName: .frankiListeningAction, object: nil, queue: .main) { [weak self] note in
         self?.sendEvent("onAction", ["action": note.userInfo?["action"] as? String ?? ""])
