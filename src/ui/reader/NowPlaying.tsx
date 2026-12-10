@@ -1,5 +1,5 @@
 import { useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import React, { useEffect, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
@@ -26,7 +26,7 @@ import { PlayCircle } from '../PlayCircle';
  * the previous and next item on the outside, the previous and next line (or 15 seconds back and
  * forward in a lesson) on the inside, and Play in the middle. Under them: the speed (Normal or Slow,
  * for a text in a language that offers Slow), a sleep timer, repeat (off, the whole queue, this
- * one), and Up Next. Stop takes the one playing out of the queue. A text opens in the reader and a
+ * one), and Up Next, where items are removed (swipe, or Clear), as in other players. A text opens in the reader and a
  * lesson on its own screen from here, which take the player over as they always have.
  *
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
@@ -49,7 +49,7 @@ export function NowPlaying() {
     return () => clearInterval(timer);
   }, [queue.sleep]);
 
-  // Emptied (Stop on the last one, or Clear): nothing to show, so the sheet closes.
+  // Emptied (a removal elsewhere, or Clear): nothing to show, so the sheet closes.
   useEffect(() => { if (!now && router.canGoBack()) router.back(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!now) return <Screen title="Now Playing" largeTitle={false}><View /></Screen>;
 
@@ -108,15 +108,7 @@ export function NowPlaying() {
   );
 
   return (
-    <Screen
-      title="Now Playing"
-      largeTitle={false}
-      toolbar={(
-        <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Button icon="stop.fill" accessibilityLabel="Stop and remove from Up Next" onPress={() => { haptic.tap(); queue.stopNow(); }} />
-        </Stack.Toolbar>
-      )}
-    >
+    <Screen title="Now Playing" largeTitle={false}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: space.xxl, gap: space.l }}>
         <View
           accessibilityElementsHidden
