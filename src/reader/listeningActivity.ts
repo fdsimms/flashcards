@@ -1,6 +1,6 @@
 /**
- * What the listening Live Activity (lock screen and Dynamic Island, while an audio lesson or a Read &
- * Listen text plays) shows, and when it needs telling something new. Pure; the native side is
+ * What the listening Live Activity (lock screen and Dynamic Island, while an audio lesson, a podcast
+ * episode or a Read & Listen text plays) shows, and when it needs telling something new. Pure; the native side is
  * modules/listening-activity and the wiring is src/ui/listeningActivity.ts.
  *
  * The activity draws its progress bar on its own clock while playing, so it is only updated when
@@ -8,7 +8,7 @@
  * turned on or off, the length of what's playing, or a jump in the position (a skip, a seek).
  */
 
-export type ListeningKind = 'lesson' | 'text';
+export type ListeningKind = 'lesson' | 'episode' | 'text';
 
 /** What's playing, as the activity names it. */
 export interface Listening {
@@ -55,7 +55,7 @@ export function parseAction(value: unknown): ListeningAction | null {
 
 /** The activity's name for what kind of thing is playing. */
 export function kindLabel(kind: ListeningKind): string {
-  return kind === 'lesson' ? 'Audio lesson' : 'Read & Listen';
+  return kind === 'lesson' ? 'Audio lesson' : kind === 'episode' ? 'Podcast' : 'Read & Listen';
 }
 
 /** "Line n of m" for a text's activity. */

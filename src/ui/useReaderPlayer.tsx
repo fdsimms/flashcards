@@ -435,7 +435,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     if (carryingEpisode.current !== episode) return;
     p.play();
     show(true);
-    beginListening({ kind: 'lesson', title: episode.title, detail: episode.show, looping: false }, () => buttons.current);
+    beginListening({ kind: 'episode', title: episode.title, detail: episode.show, looping: false }, () => buttons.current);
   }, [onEpisodeStatus, show, watchLesson, wake]);
 
   const setEpisodeRate = useCallback((rate: number) => {
