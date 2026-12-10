@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { median, openLine, TIMING_SAMPLES, timingLine, withSample } from '../../src/core/answerTiming';
+import { busyLine, median, openLine, TIMING_SAMPLES, timingLine, withBusy, withSample } from '../../src/core/answerTiming';
 
 describe('answer timing', () => {
   it('takes the middle value, or the mean of the middle two', () => {
@@ -38,5 +38,26 @@ describe('openLine', () => {
     expect(openLine({ screen: 3100.4, reads: 1800, counts: 300, holds: 200, queue: 150, card: 5200, fromTap: true, again: 1 }))
       .toBe('Opening: Screen: 3100 ms after the tap. Reading: 1800 ms. Counts: 300 ms. Holds: 200 ms. Queue: 150 ms. First card: 5200 ms after the tap. Loaded 2 times.');
     expect(openLine({ reads: 90, card: 400 })).toBe('Opening: Reading: 90 ms. First card: 400 ms.');
+  });
+});
+
+describe('busyLine', () => {
+  it('says nothing when nothing was busy', () => {
+    expect(busyLine([], [], 5000)).toBeNull();
+  });
+
+  it('lists stalls with how long ago they ended, and named work', () => {
+    const line = busyLine([{ endedAt: 1000, ms: 2900 }, { endedAt: 3800, ms: 310 }], [{ name: 'skill release', endedAt: 900, ms: 2800 }], 5000);
+    expect(line).toBe('Busy: 2900 ms, 4.0 s ago. 310 ms, 1.2 s ago. Work: skill release 2800 ms.');
+  });
+
+  it('leaves out what ended more than 30 seconds ago', () => {
+    expect(busyLine([{ endedAt: 1000, ms: 500 }], [{ name: 'verb cards', endedAt: 1000, ms: 90 }], 40_000)).toBeNull();
+  });
+
+  it('keeps only the latest few', () => {
+    let list: number[] = [];
+    for (let i = 0; i < 12; i++) list = withBusy(list, i);
+    expect(list).toEqual([4, 5, 6, 7, 8, 9, 10, 11]);
   });
 });

@@ -4,6 +4,7 @@ import { skillSettingsIn } from '../anki/skillSettings';
 import { SKILL_LEARNED_TAG } from '../core/skillTag';
 import type { Card, Note, ReviewLogEntry } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
+import { startPass } from './busyMonitor';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { languageOfDeck, SKILL_NOTE_TYPE, verbsIn } from '../tools/skills';
@@ -45,6 +46,7 @@ export function useVerbCards(
         for (const r of await repo.listReviews(since)) if (candidates.has(r.cardId)) logs.set(r.cardId, [...(logs.get(r.cardId) ?? []), r]);
       }
       const now = new Date();
+      const endPass = startPass('verb cards');
       const plan = planVerbCards({
         notes, cards, practice, now, dayStartsAtHour,
         settingsOf: (deck) => skillSettingsIn(deck, settings),
@@ -52,6 +54,7 @@ export function useVerbCards(
         verbsIn: verbsIn(notes.values(), cards),
         languageOf: (deck) => languageOfDeck(deck)?.language,
       });
+      endPass();
       if (!plan.add.length && !plan.release.length && !plan.learned.length) return;
       reviewWrites.add(async () => {
         const written = new Map<string, Card>();

@@ -91,3 +91,33 @@ export function openLine(o: OpenTiming | undefined): string | null {
   ].filter((p): p is string => p !== null);
   return `Opening: ${parts.join(' ')}`;
 }
+
+/** A stretch where the JS thread was too busy to run its timer, so a tap in it waited: when it ended and how long it lasted. */
+export interface Stall { endedAt: number; ms: number }
+/** A named piece of background work that ran on the JS thread (a one-time pass over the collection). */
+export interface Pass { name: string; endedAt: number; ms: number }
+
+/** The shortest gap in the thread's timer that counts as a stall, and the shortest pass worth naming. */
+export const STALL_MIN_MS = 120;
+export const PASS_MIN_MS = 30;
+/** How many of each are kept, and how far back the line looks. */
+export const BUSY_KEPT = 8;
+export const BUSY_WINDOW_MS = 30_000;
+
+/** `list` with `item` added at the end, at most `BUSY_KEPT` kept. */
+export function withBusy<T>(list: readonly T[], item: T): T[] {
+  return [...list, item].slice(-BUSY_KEPT);
+}
+
+/**
+ * What kept the thread busy lately: "Busy: 2900 ms, 4.1 s ago. 310 ms, 1.2 s ago. Work: skill release 2800 ms. verb
+ * cards 90 ms." Stalls and passes older than `BUSY_WINDOW_MS` are left out; null when there are none.
+ */
+export function busyLine(stalls: readonly Stall[], passes: readonly Pass[], now: number): string | null {
+  const recent = <T extends { endedAt: number }>(list: readonly T[]) => list.filter((x) => now - x.endedAt <= BUSY_WINDOW_MS);
+  const ago = (endedAt: number) => `${((now - endedAt) / 1000).toFixed(1)} s ago`;
+  const busy = recent(stalls).map((s) => `${Math.round(s.ms)} ms, ${ago(s.endedAt)}.`);
+  const work = recent(passes).map((p) => `${p.name} ${Math.round(p.ms)} ms.`);
+  const parts = [busy.length ? `Busy: ${busy.join(' ')}` : null, work.length ? `Work: ${work.join(' ')}` : null].filter((p): p is string => p !== null);
+  return parts.length ? parts.join(' ') : null;
+}

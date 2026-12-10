@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { openLine, timingLine, withSample, type AnswerTiming, type OpenTiming } from '../core/answerTiming';
+import { busyLine, openLine, timingLine, withSample, type AnswerTiming, type OpenTiming } from '../core/answerTiming';
+import { busySoFar, setBusyMonitor } from './busyMonitor';
 
 // A diagnostic, turned on from Settings, Decks and cards: it stays on until the app is closed, across decks.
 let timingOn = false;
@@ -10,6 +11,7 @@ export const answerTimingOn = (): boolean => timingOn;
 /** Turns answer timing on or off; Review reads it each time it opens. */
 export function setAnswerTimingOn(on: boolean): void {
   timingOn = on;
+  setBusyMonitor(on);
 }
 
 // The tap that last opened a deck, for the opening line: taken by the review screen it opened.
@@ -121,8 +123,9 @@ export function useAnswerTiming() {
     setLatest(of.timing);
   }, []);
 
+  const busyText = () => { const b = busySoFar(); return busyLine(b.stalls, b.passes, b.now); };
   const withFlip = flip === undefined ? latest : { ...latest, flip };
   // The opening's line stays above the answers' until the first answer is timed.
-  const lines = [latest === undefined ? openLine(opening) : null, timingLine(withFlip, recent)].filter((l): l is string => l !== null);
+  const lines = [latest === undefined ? openLine(opening) : null, timingLine(withFlip, recent), on ? busyText() : null].filter((l): l is string => l !== null);
   return { on, revealPressed, revealShown, pressed, shown, opened, queueTook, flush, saved, line: on && lines.length ? lines.join('\n') : null };
 }
