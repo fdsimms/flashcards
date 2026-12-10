@@ -63,6 +63,7 @@ describe('idleExpired', () => {
 describe('labels and actions', () => {
   it('names the kinds and lines', () => {
     expect(kindLabel('lesson')).toBe('Audio lesson');
+    expect(kindLabel('episode')).toBe('Podcast');
     expect(kindLabel('text')).toBe('Read & Listen');
     expect(lineDetail({ n: 4, of: 12 })).toBe('Line 4 of 12');
   });

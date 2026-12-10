@@ -23,7 +23,7 @@ struct ListeningActivityAttributes: ActivityAttributes {
     }
 
     let title: String
-    /// "Audio lesson" or "Read & Listen".
+    /// "Audio lesson", "Podcast" or "Read & Listen".
     let kind: String
     /// A lesson skips back and forward 15 seconds; a text goes to the previous and next line.
     let skipsBySeconds: Bool
