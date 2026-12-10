@@ -2298,6 +2298,13 @@ preparing within a monthly limit come after it.
   and guid). An episode that won't load from the show's site stops the queue with "Couldn't play the
   episode from the show's site. Check your connection, then try again.", as a lesson that won't load
   now says too.
+- **A tap on an episode's row opens the episode** (`EpisodeDetail.tsx`, a step of `ReadPodcast.tsx`), with
+  Back to episodes under it: its title, date, length and place, then Play, Download (or Stop Downloading,
+  Remove Download) and one button for reading along, each a full-width button. That one is Read along when
+  the episode is on Listen, Add to Listen when it has a transcript, and "Transcribe for reading along
+  ($0.54)" when it has none, which asks first with the price and length, since Azure is paid for it. Play
+  starts the episode and opens Now Playing, from the row's Play button as well, so there is always
+  something on screen saying it plays. Decided 10 December 2026, from a mock.
 - **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
   name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
   the sleep timer, and a speed button stepping through 1×, 1.25×, 1.5× and 0.75× (`prefs.podcastRate`,

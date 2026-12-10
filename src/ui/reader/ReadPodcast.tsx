@@ -32,6 +32,7 @@ import { emptyLine, FILTERS, SORTS, viewEpisodes, viewOf, type EpisodeView } fro
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { setEpisodesArchived, setEpisodeView, useEpisodeListState } from './useEpisodeView';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
+import { EpisodeDetail } from './EpisodeDetail';
 
 /** How often a transcription is asked about while Azure works. */
 const TRANSCRIBE_POLL_MS = 4000;
@@ -41,6 +42,7 @@ const PREPARING_POLL_MS = 5000;
 type Step =
   | { kind: 'find' }
   | { kind: 'episodes'; listed: PodcastEpisodes }
+  | { kind: 'episode'; listed: PodcastEpisodes; guid: string }
   | { kind: 'preview'; listed: PodcastEpisodes; guid: string; found: PodcastPreview };
 
 /**
@@ -53,7 +55,7 @@ type Step =
  * it clears. Shows used before that aren't followed are kept on the phone (the last few). Off until
  * Settings, Reading and listening, Podcasts turns it on. `toolbar` is the sheet's Cancel.
  *
- * Any episode plays at once from its Play button, in Up Next, whether or not it's prepared ("Playing an
+ * A tap on an episode's row opens it (`EpisodeDetail`). Any episode plays at once from its Play button, in Up Next, whether or not it's prepared ("Playing an
  * episode"); a touch and hold offers Play Next and Play Later. `guid` (with `feed`) opens that episode
  * as Now Playing's Read along asks: on Watch from `at` seconds if it's on Listen, else its check.
  */
@@ -328,10 +330,13 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
     );
   }
 
+  const detailOf = (s: Extract<Step, { kind: 'episode' }>) => s.listed.episodes.find((e) => e.guid === s.guid);
   const archivedSet = new Set(step.kind === 'episodes' ? listState.archived[step.listed.show.feed] ?? [] : []);
 
   const footer = step.kind === 'preview'
     ? <Button label="Add to Listen" onPress={add} busy={busy === 'add'} busyLabel="Adding" />
+    : step.kind === 'episode'
+      ? <Button label="Back to episodes" variant="secondary" onPress={() => { setError(null); setStep({ kind: 'episodes', listed: step.listed }); }} disabled={busy !== null} />
     : step.kind === 'episodes'
       ? picked
         ? batch.phase === 'review'
@@ -380,6 +385,24 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
               <ShowList title="Used before" shows={unfollowed(remembered, followed).map((s) => ({ ...s, detail: s.author }))} onPick={(feed) => void openShow(feed)} />
             ) : null}
           </>
+        ) : step.kind === 'episode' ? (
+          busy === 'check' ? <Loading /> : busy === 'transcribe' ? (
+            <Card style={{ gap: space.s }}>
+              <Text style={{ ...type.overline, color: c.textTertiary }}>Transcribing</Text>
+              <Help>About a minute for a half-hour episode. You can leave this screen: it carries on, and the episode shows as transcribed next time.</Help>
+              <Loading />
+            </Card>
+          ) : detailOf(step) ? (
+            <EpisodeDetail
+              listed={step.listed}
+              episode={detailOf(step)!}
+              language={language}
+              onPlay={() => { queue.playNow(episodeItem(step.listed.show, detailOf(step)!, language)); router.push('/now-playing'); }}
+              onTranscribe={() => askTranscribe(step.listed, detailOf(step)!)}
+              onCheck={() => void check(step.listed, step.guid)}
+              onOpenText={openText}
+            />
+          ) : <Help>This episode isn't in the show's list any more.</Help>
         ) : step.kind === 'episodes' ? (
           busy === 'check' ? <Loading /> : (
             busy === 'transcribe' ? (
@@ -404,10 +427,10 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
                 onPick={(guid) => setPicked((p) => (p ? toggled(p, guid) : p))}
                 onSelect={() => { setError(null); setPicked(new Set()); }}
                 onStopSelecting={() => { batch.cancel(); setPicked(null); }}
-                onOpen={(e) => (e.transcript ? void check(step.listed, e.guid) : askTranscribe(step.listed, e))}
-                onOpenText={openText}
+                onOpen={(e) => setStep({ kind: 'episode', listed: step.listed, guid: e.guid })}
+                onOpenText={(id) => { const e = step.listed.episodes.find((x) => x.text_id === id); if (e) setStep({ kind: 'episode', listed: step.listed, guid: e.guid }); }}
                 places={places}
-                onPlay={(e) => queue.playNow(episodeItem(step.listed.show, e, language))}
+                onPlay={(e) => { queue.playNow(episodeItem(step.listed.show, e, language)); router.push('/now-playing'); }}
                 onMenu={(e) => {
                   const item = episodeItem(step.listed.show, e, language);
                   const archived = archivedSet.has(e.guid);
