@@ -18,10 +18,17 @@ import { useCollection } from './useCrams';
 import { useOpenOnce } from './useOpenOnce';
 import { markDeckTap } from './useAnswerTiming';
 
+/** What `useCollection` returns: every note and card. */
+type Collection = ReturnType<typeof useCollection>;
+
 /** The words of the deck a path is on, in the order they came, and whether each is studied. */
 export function usePathWords(path: FromZero | undefined): { words: DeckWord[]; loaded: boolean } {
   const { repo } = useApp();
-  const { notes, cards, loaded } = useCollection(repo);
+  return usePathWordsIn(useCollection(repo), path);
+}
+
+/** `usePathWords` over a collection already read: Today reads it once for all its cards. */
+function usePathWordsIn({ notes, cards, loaded }: Collection, path: FromZero | undefined): { words: DeckWord[]; loaded: boolean } {
   const words = useMemo(
     () => (path ? deckWords(notes, cards, (n) => isInDeck(n.deck, path.deck), headword, meaningOf) : []),
     [notes, cards, path],
@@ -34,19 +41,19 @@ export function usePathWords(path: FromZero | undefined): { words: DeckWord[]; l
  * and what's next, each a tap to it. Once texts can start the path ends, and the language's common-words
  * setting goes back as it was. Nothing here grades a card.
  */
-export function FromZeroCards() {
+export function FromZeroCards({ collection }: { collection: Collection }) {
   // A hidden path still ends when texts can start, so its card is mounted and draws nothing.
   const paths = useFromZero();
-  return <>{paths.map((z) => <FromZeroCard key={z.language} path={z} />)}</>;
+  return <>{paths.map((z) => <FromZeroCard key={z.language} path={z} collection={collection} />)}</>;
 }
 
-function FromZeroCard({ path }: { path: FromZero }) {
+function FromZeroCard({ path, collection }: { path: FromZero; collection: Collection }) {
   const c = useTheme();
   const router = useRouter();
   const study = useOpenOnce(() => { markDeckTap(); router.push({ pathname: '/review', params: { deck: path.deck } }); });
   const { reader } = useApp();
   const api = reader.api;
-  const { words, loaded } = usePathWords(path);
+  const { words, loaded } = usePathWordsIn(collection, path);
   const [making, setMaking] = useState(false);
   const ending = useRef(false);
   const name = LANGUAGES[path.language].name;

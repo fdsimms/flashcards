@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { ActivityIndicator, Animated, Easing, LayoutAnimation, View } from 'react-native';
 import { hasThai, thaiRoomOver } from '../core/script';
 import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
@@ -11,20 +11,49 @@ import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
 import { CoursePractice } from './CoursePractice';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
-import { space, type, useTheme } from './theme';
+import { hairline, space, type, useTheme } from './theme';
+import { useReduceMotion } from './motion';
+import { useCoursesOpen } from './coursesOpenStorage';
 import { markDeckTap } from './useAnswerTiming';
-import { useCourses } from './useCourses';
 import { useOpenOnce } from './useOpenOnce';
 import { useUnitLessons } from './useUnitLessons';
 
 /**
- * Today's row for each language course (src/tools/courses.ts): the unit being learned, how far along it is, and what is
- * next. A tap opens the course's own screen (CourseScreen.tsx) with the whole unit. The words and grammar already come
- * through Review in course order, so Today only says where the course stands.
+ * Today's Courses card (src/tools/courses.ts): a header that opens and closes it, and under it a row for each language
+ * course with the unit being learned, how far along it is, and what is next. It is a section because there is no limit
+ * on how many courses are active. A tap on a row opens the course's own screen (CourseScreen.tsx) with the whole unit.
+ * The words and grammar already come through Review in course order, so Today only says where each course stands.
+ * Whether it is open is kept on the phone (coursesOpenStorage.ts) and read before Today draws. `courses` comes from
+ * Today's one read of the collection (`useCoursesIn`).
  */
-export function CourseCards() {
-  const courses = useCourses();
-  return <>{courses.map((p) => <CourseSummary key={p.language} course={p} />)}</>;
+export function CourseCards({ courses }: { courses: CourseProgress[] }) {
+  const c = useTheme();
+  const reduce = useReduceMotion();
+  const { open, toggle } = useCoursesOpen();
+  const turn = useRef(new Animated.Value(open ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(turn, { toValue: open ? 1 : 0, duration: reduce ? 0 : 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [open, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!courses.length) return null;
+  return (
+    <Card style={{ gap: 0, padding: 0, overflow: 'hidden' }}>
+      <Tappable
+        onPress={() => { if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); toggle(); }}
+        accessibilityRole="button"
+        accessibilityLabel="Courses"
+        accessibilityState={{ expanded: open }}
+        scaleTo={1}
+      >
+        <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', paddingHorizontal: space.l, paddingVertical: space.m, minHeight: 44 }}>
+          <Text style={{ ...type.headline, color: c.text, flex: 1 }}>Courses</Text>
+          <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) }] }}>
+            <Icon name="chevron.down" size={13} color={c.textDim} />
+          </Animated.View>
+        </View>
+      </Tappable>
+      {open ? courses.map((p) => <CourseSummary key={p.language} course={p} />) : null}
+    </Card>
+  );
 }
 
 function CourseSummary({ course }: { course: CourseProgress }) {
@@ -36,18 +65,16 @@ function CourseSummary({ course }: { course: CourseProgress }) {
   const lines = courseSummary(unit, check);
   const title = unit ? `Unit ${course.current! + 1}: ${unit.unit.title}` : 'Every unit is done';
   return (
-    <Tappable onPress={() => router.push({ pathname: '/course', params: { language: course.language } })} accessibilityRole="button" accessibilityLabel={[`${name} course`, title, ...lines].join('. ')}>
-      <Card style={{ gap: space.xs }}>
-        <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ ...type.overline, color: c.textSecondary }}>{`${name} course`}</Text>
-            <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
-          </View>
-          <Icon name="chevron.right" size={13} color={c.textDim} />
+    <Tappable onPress={() => router.push({ pathname: '/course', params: { language: course.language } })} accessibilityRole="button" accessibilityLabel={[`${name} course`, title, ...lines].join('. ')} scaleTo={1}>
+      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', paddingHorizontal: space.l, paddingVertical: space.m, borderTopWidth: hairline, borderTopColor: c.border }}>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text style={{ ...type.overline, color: c.textSecondary }}>{name}</Text>
+          <Text style={{ ...type.body, color: c.text }}>{title}</Text>
+          {unit ? <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit`} /> : null}
+          {lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
         </View>
-        {unit ? <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit`} /> : null}
-        {lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
-      </Card>
+        <Icon name="chevron.right" size={13} color={c.textDim} />
+      </View>
     </Tappable>
   );
 }

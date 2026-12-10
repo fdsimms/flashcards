@@ -7,7 +7,13 @@ import { useApp } from '../../../ui/AppContext';
 import { CramCards } from '../../../ui/cram/CramCards';
 import { useDeckActions } from '../../../ui/DeckActions';
 import { Today } from '../../../ui/Today';
-import { useCrams } from '../../../ui/useCrams';
+import { CourseCards } from '../../../ui/CourseCard';
+import { useCoursesOpen } from '../../../ui/coursesOpenStorage';
+import { FromZeroCards } from '../../../ui/FromZeroCards';
+import { useFromZeroLoaded } from '../../../ui/fromZeroStorage';
+import { useUnitChecksLoaded } from '../../../tools/unitCheckStorage';
+import { useCoursesIn } from '../../../ui/useCourses';
+import { useCollection, useCrams } from '../../../ui/useCrams';
 import { useTodayReady } from '../../../ui/useTodayReady';
 import { useTodaySummary } from '../../../ui/useTodaySummary';
 import { WaniKaniDeck } from '../../../ui/WaniKaniDeck';
@@ -41,7 +47,12 @@ export default function TodayRoute() {
     repo.listDeckParams().then((all) => { if (live) setFilteredDecks(new Set([...all].filter(([, p]) => p.filtered).map(([d]) => d))); }).catch(() => undefined);
     return () => { live = false; };
   }, [repo, decks]);
-  const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded]);
+  // The course and from-zero cards are built from one read of every note and card, and from three settings kept on the
+  // phone. Today waits for all of them, so those cards are in the first frame instead of pushing the decks down.
+  const collection = useCollection(repo);
+  const courses = useCoursesIn(collection);
+  const coursesOpen = useCoursesOpen();
+  const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded, collection.loaded, coursesOpen.loaded, useFromZeroLoaded(), useUnitChecksLoaded()]);
   return (
     <Today
       decks={decks}
@@ -51,6 +62,8 @@ export default function TodayRoute() {
       studied={studied}
       crams={<CramCards repo={repo} exceptId={plan.cramId} />}
       plan={<TodayPlanCard plan={plan} />}
+      fromZero={<FromZeroCards collection={collection} />}
+      courses={<CourseCards courses={courses} />}
       backup={backup}
       loadProblem={loadProblem ? { text: loadProblem, onRetry: refresh } : undefined}
       onImport={() => router.push('/anki')}
