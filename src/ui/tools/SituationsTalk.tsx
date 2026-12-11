@@ -23,6 +23,7 @@ import { useTrackedPlayer } from '../useSoundingButton';
 import { useOutputWake } from '../useOutputWake';
 import { useHeaderInset } from '../useHeaderInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { keyboardPadding } from '../useKeyboardInset';
 import type { ToolScreenProps } from './index';
 import { MyLine, SituationResult, TheirLine } from './SituationParts';
 import { MakingBody } from '../MakingCard';
@@ -328,7 +329,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     );
   }
   return (
-    <View style={{ flex: 1, paddingBottom: Math.max(0, keyboard - insets.bottom) }}>
+    <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
       <Screen
         title="Conversation"
         largeTitle={false}

@@ -15,6 +15,7 @@ import { haptic } from '../haptics';
 import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, ProgressBar, Screen, Segments, Text, TextButton } from '../kit';
 import { hairline, radius, space, type, useTheme, readable } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
 import { TranslationRow } from '../TranslationRow';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
@@ -164,7 +165,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
     : !picking ? <Button label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim()} /> : undefined;
 
   return (
-    <View style={{ flex: 1, paddingBottom: picking ? 0 : Math.max(0, keyboard - insets.bottom) }}>
+    <View style={{ flex: 1, paddingBottom: picking ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen title={`${index + 1} of ${prompts.length}`} largeTitle={false} footer={footer}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"

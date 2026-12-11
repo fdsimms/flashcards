@@ -22,7 +22,7 @@ import { nextStage, outcomeText, stageChange, type StageChange } from '../wanika
 import { stackSlots } from '../wanikani/stagePopups';
 import { localAudioUri } from '../wanikani/storage';
 import { madeOf, SUBJECT_TYPE_NAMES, withComponents, type Assignment, type Subject } from '../wanikani/subjects';
-import { useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { haptic } from './haptics';
 import { Button, Count, Icon, Loading, ProgressBar, Screen, Text, TextInput } from './kit';
 import { LessonsPausedNote } from './LessonsPausedNote';
@@ -351,7 +351,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     return () => clearTimeout(t);
   }, [questionKey]);
   const holding = keyboard === 0 && typedQuestion && !revealed && Date.now() < holdUntil.current;
-  const keyboardPad = Math.max(0, (keyboard > 0 ? keyboard : holding ? lastKeyboard.current : 0) - insets.bottom);
+  const keyboardPad = keyboardPadding(keyboard > 0 ? keyboard : holding ? lastKeyboard.current : 0, insets.bottom);
 
   // ==== keeping the keyboard up ====
   // One answer box serves every typed question, and anything that takes focus from it is undone: iOS drops the
