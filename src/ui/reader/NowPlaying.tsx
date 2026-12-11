@@ -33,7 +33,8 @@ import { PlayCircle } from '../PlayCircle';
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
  * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens its show's list
  * at that episode: on Watch from where it is when it's prepared, or its check when it isn't. Its label and the line
- * under it follow the episode's state (`readAlongAsk`), read once as Now Playing opens.
+ * under it follow the episode's state (`readAlongAsk`), read once as Now Playing opens. The show's name under the
+ * title opens the show's episode list on its own.
  */
 export function NowPlaying() {
   const c = useTheme();
@@ -79,6 +80,13 @@ export function NowPlaying() {
       const source: ReaderSource = now.past ? { kind: 'past', text: now.past, ...resume } : { kind: 'shelf', textId: now.textId, order: [now.textId], ...resume };
       router.push({ pathname: '/reader', params: { source: JSON.stringify(source) } });
     }
+  };
+
+  // The sheet closes first: a screen pushed from inside a formSheet isn't reliably shown over the one beneath it.
+  const openShow = () => {
+    if (now.kind !== 'episode') return;
+    router.back();
+    router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: now.feed, language: now.language } });
   };
 
   const chooseSleep = () => {
@@ -130,8 +138,15 @@ export function NowPlaying() {
 
         <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : episode ? 'Opens Read along' : 'Opens the text in Read'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{episode ? episode.show : `${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>
+          {episode ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>}
         </Tappable>
+        {episode ? (
+          // The show's own page, as a tap on it in Listen opens: its episodes, this one among them.
+          <Tappable onPress={tap(openShow)} accessibilityRole="link" accessibilityLabel={`${episode.show}, all episodes`} accessibilityHint="Opens the show's episodes" scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', gap: space.xs, minHeight: MIN_TAP, marginTop: -space.m }}>
+            <Text style={{ ...type.subhead, color: c.accentInk, textAlign: 'center', flexShrink: 1 }}>{episode.show}</Text>
+            <Icon name="chevron.right" size={12} color={c.accentInk} weight="semibold" />
+          </Tappable>
+        ) : null}
 
         {queue.shown ? (
           <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, paddingVertical: space.m, paddingHorizontal: space.l, gap: space.xs }}>
