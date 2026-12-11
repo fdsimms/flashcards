@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { episodeItem } from '../../src/reader/audioQueue';
 import {
-  continueListening, keepPlace, markFinished, parsePlaces, placeItem, placeLabel, placeOf, placeShare, PLACES_KEPT, startAt, watchedEpisode,
+  continueListening, keepPlace, markFinished, markUnfinished, parsePlaces, placeItem, placeLabel, placeOf, placeShare, PLACES_KEPT, startAt, watchedEpisode,
 } from '../../src/reader/episodePlaces';
 
 const show = { feed: 'https://feeds.example.com/riam', title: 'RIAM THAI', artwork: '' };
@@ -80,5 +80,20 @@ describe("a prepared episode's text", () => {
   it("isn't one when the server didn't say which episode it is, or for another text", () => {
     expect(watchedEpisode({ title: 'EP 2', language: 'th', podcast })).toBeNull();
     expect(watchedEpisode({ title: 'A story', language: 'th' })).toBeNull();
+  });
+});
+
+describe('marking an episode not played', () => {
+  it('drops a finished place so the episode starts over untagged', () => {
+    const list = markFinished(keepPlace([], ep('2'), 60, 1200, 500), ep('1'), null, 1000);
+    const after = markUnfinished(list, ep('1'));
+    expect(placeOf(after, show.feed, '1')).toBeUndefined();
+    expect(placeLabel(placeOf(after, show.feed, '1'))).toBeNull();
+    expect(placeOf(after, show.feed, '2')).toBeDefined();
+  });
+
+  it('leaves an episode in progress alone', () => {
+    const list = keepPlace([], ep('1'), 300, 1200, 1000);
+    expect(markUnfinished(list, ep('1'))).toEqual(list);
   });
 });

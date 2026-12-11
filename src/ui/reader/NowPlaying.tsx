@@ -11,7 +11,7 @@ import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { rateLabel } from '../../reader/prefs';
 import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextButton } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
@@ -20,6 +20,8 @@ import { LessonScrubber } from './LessonScrubber';
 import { LineScrubber } from './LineScrubber';
 import type { ReaderSource } from './Reader';
 import { PlayCircle } from '../PlayCircle';
+import { placeOf } from '../../reader/episodePlaces';
+import { useEpisodePlaces } from './useEpisodePlaces';
 
 /**
  * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), with
@@ -38,6 +40,7 @@ export function NowPlaying() {
   const router = useRouter();
   const queue = useAudioQueue();
   const host = useReaderPlayerHost();
+  const places = useEpisodePlaces();
   const now = queue.queue.now;
   // The line under a finger on the text's scrubber, shown in the label until it lifts.
   const [scrubbing, setScrubbing] = useState<number | null>(null);
@@ -208,6 +211,12 @@ export function NowPlaying() {
         </View>
 
         <Button label={lesson ? 'Open the lesson' : episode ? 'Read along' : 'Open in Read'} variant="secondary" onPress={open} />
+        {episode ? (
+          <TextButton
+            label={placeOf(places, episode.feed, episode.guid)?.finished ? 'Mark as Unplayed' : 'Mark as Played'}
+            onPress={() => { haptic.tap(); queue.setPlayed(!placeOf(places, episode.feed, episode.guid)?.finished); }}
+          />
+        ) : null}
         {episode ? <Help>Read along shows the transcript under the episode, with every word tappable. If it isn't prepared yet, you'll see what preparing it costs first.</Help> : null}
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}
       </ScrollView>

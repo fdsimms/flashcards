@@ -124,6 +124,8 @@ export const VIDEO_FILTERS: readonly { value: VideoFilter; label: string }[] = [
 export type VideoContext = {
   shelf: (id: string) => { textId: number; preparing: boolean; watched: boolean } | undefined;
   archived: ReadonlySet<string>;
+  /** The videos marked watched by hand (videoMarks.ts); they count as watched whether or not they're on the shelf. */
+  marked: ReadonlySet<string>;
 };
 
 /**
@@ -138,8 +140,8 @@ export function viewVideos<T extends { id: string; seconds: number | null }>(vid
     const have = ctx.shelf(v.id);
     switch (view.filter) {
       case 'all': return true;
-      case 'unwatched': return !have?.watched;
-      case 'watched': return !!have?.watched;
+      case 'unwatched': return !have?.watched && !ctx.marked.has(v.id);
+      case 'watched': return !!have?.watched || ctx.marked.has(v.id);
       case 'listen': return !!have && !have.preparing;
       case 'unprepared': return !have;
     }
