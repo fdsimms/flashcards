@@ -1,7 +1,7 @@
 import { Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { QueuedEpisode } from '../../reader/audioQueue';
-import { keepPlace, markFinished, parsePlaces, type EpisodePlace } from '../../reader/episodePlaces';
+import { keepPlace, markFinished, markUnfinished, parsePlaces, type EpisodePlace } from '../../reader/episodePlaces';
 import { readJsonSafely, writeJsonSafely } from '../../media/safeJson';
 
 /**
@@ -51,6 +51,11 @@ export function keepEpisodePlace(episode: QueuedEpisode, at: number, duration: n
 
 export function finishEpisode(episode: QueuedEpisode, duration: number | null) {
   set(markFinished(places, episode, duration, Date.now()));
+}
+
+export function unfinishEpisode(episode: QueuedEpisode) {
+  const next = markUnfinished(places, episode);
+  if (next.length !== places.length) set(next);
 }
 
 function subscribe(listener: () => void) {

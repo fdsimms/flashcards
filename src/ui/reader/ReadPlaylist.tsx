@@ -8,6 +8,7 @@ import { canPick, itemState, MAX_BATCH, prepareLabel, rowDetail, skippedNote, to
 import { videoLength, youtubeLink } from '../../reader/video';
 import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
 import type { Playlist, PlaylistVideo } from '../../reader/youtubePlaylist';
+import { showActionSheet } from '../actionSheet';
 import { haptic } from '../haptics';
 import { Button, Card, CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
@@ -16,6 +17,7 @@ import { usePrepareBatch } from './usePrepareBatch';
 import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoViewOf, viewVideos } from '../../reader/episodeView';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { setEpisodesArchived, setVideoView, useEpisodeListState } from './useEpisodeView';
+import { setVideoWatched, useWatchedVideos } from './useWatchedVideos';
 
 /** How often the list asks which videos are done while any is being prepared. */
 const PREPARING_POLL_MS = 5000;
@@ -57,6 +59,8 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   // How the list is ordered and narrowed, and which videos are archived out of it (kept on the phone, per list).
   const listState = useEpisodeListState();
   const view = videoViewOf(listState, playlist.id);
+  // Videos marked watched by hand, kept on the phone: they read Watched even when never prepared.
+  const marked = useWatchedVideos();
   const archived = useMemo(() => new Set(listState.archived[playlist.id] ?? []), [listState, playlist.id]);
   // The row slid open to Archive; only one at a time.
   const [openId, setOpenId] = useState<string | null>(null);
@@ -109,7 +113,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
     ? <Button label={prepareLabel(batch.checked.length)} onPress={() => void prepare()} />
     : <Button label={picked.size ? `Check ${picked.size}` : 'Pick videos'} onPress={checkPicked} busy={busy} busyLabel={batch.phase === 'adding' ? 'Preparing' : 'Checking'} disabled={!picked.size || batch.phase !== 'idle'} />;
   const left = skippedNote(batch.skipped);
-  const shown = viewVideos(playlist.videos, view, { shelf: (id) => shelf.get(id), archived });
+  const shown = viewVideos(playlist.videos, view, { shelf: (id) => shelf.get(id), archived, marked });
   const newOnes = fresh?.size ? shown.filter((v) => fresh.has(v.id)) : [];
   const rest = newOnes.length ? shown.filter((v) => !fresh?.has(v.id)) : shown;
   const archiveOne = (id: string, on: boolean) => { setEpisodesArchived(playlist.id, [id], on); haptic.tap(); };
@@ -124,21 +128,41 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
     const state = itemState({ textId: have?.textId, preparing: have?.preparing });
     const length = v.seconds ? videoLength(v.seconds) : null;
     const isArchived = archived.has(v.id);
+    const isWatched = !!have?.watched || marked.has(v.id);
+    // The server's Watched (a finished reading) can't be taken back from here, only a mark made on this phone.
+    const canUnmark = marked.has(v.id);
+    const markWatched = (on: boolean) => { setVideoWatched(v.id, on); haptic.tap(); };
+    const menu = () => {
+      const watchedOption = isWatched ? (canUnmark ? 'Mark as Unwatched' : null) : 'Mark as Watched';
+      const options = [...(watchedOption ? [watchedOption] : []), isArchived ? 'Unarchive' : 'Archive', 'Cancel'];
+      showActionSheet({ title: v.title, options, cancelButtonIndex: options.length - 1 }, (i) => {
+        if (watchedOption && i === 0) markWatched(!isWatched);
+        else if (i === options.length - 2) archiveOne(v.id, !isArchived);
+      });
+    };
     // Tapping a row that's slid open closes it, rather than opening or picking the video.
     const tap = (go: () => void) => () => (openId === v.id ? setOpenId(null) : go());
     const inner = state === 'preparing'
       ? <NavRow first={i === 0} label={v.title} detail={rowDetail({ length, note: 'Being prepared' })} working disabled onPress={() => undefined} />
       : state === 'ready' && have
-        ? <NavRow first={i === 0} label={v.title} detail={rowDetail({ length, note: have.watched ? 'Watched' : 'On Listen' })} onPress={tap(() => openText(have.textId))} />
+        ? <NavRow first={i === 0} label={v.title} detail={rowDetail({ length, note: isWatched ? 'Watched' : 'On Listen' })} onPress={tap(() => openText(have.textId))} onLongPress={menu} />
         // A channel's own videos say when they came out; a playlist's say whose they are.
-        : <CheckboxRow first={i === 0} label={v.title} detail={rowDetail({ length, note: v.published || v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={tap(() => setPicked((p) => toggled(p, v.id)))} />;
+        : <CheckboxRow first={i === 0} label={v.title} detail={rowDetail({ length, note: isWatched ? 'Watched' : v.published || v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={tap(() => setPicked((p) => toggled(p, v.id)))} />;
     return (
       <View key={v.id}>
         <SwipeToReveal
           open={openId === v.id}
           onOpenChange={(open) => setOpenId(open ? v.id : null)}
           onFullSwipe={() => archiveOne(v.id, !isArchived)}
-          action={<SwipeAction icon={isArchived ? 'tray.and.arrow.up' : 'archivebox'} label={isArchived ? 'Unarchive' : 'Archive'} accessibilityLabel={`${isArchived ? 'Unarchive' : 'Archive'} ${v.title}`} onPress={() => { setOpenId(null); archiveOne(v.id, !isArchived); }} />}
+          width={canUnmark || !isWatched ? 184 : 92}
+          action={(
+            <View style={{ flex: 1, flexDirection: 'row' }}>
+              {canUnmark || !isWatched ? (
+                <SwipeAction icon={isWatched ? 'arrow.counterclockwise' : 'checkmark'} label={isWatched ? 'Unwatched' : 'Watched'} accessibilityLabel={`Mark ${v.title} as ${isWatched ? 'unwatched' : 'watched'}`} onPress={() => { setOpenId(null); markWatched(!isWatched); }} />
+              ) : null}
+              <SwipeAction icon={isArchived ? 'tray.and.arrow.up' : 'archivebox'} label={isArchived ? 'Unarchive' : 'Archive'} accessibilityLabel={`${isArchived ? 'Unarchive' : 'Archive'} ${v.title}`} onPress={() => { setOpenId(null); archiveOne(v.id, !isArchived); }} />
+            </View>
+          )}
         >
           {inner}
         </SwipeToReveal>

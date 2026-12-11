@@ -11,7 +11,7 @@ import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { rateLabel } from '../../reader/prefs';
 import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextButton } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
@@ -21,6 +21,8 @@ import { useEpisodeReadAlong } from './useEpisodeReadAlong';
 import { LineScrubber } from './LineScrubber';
 import type { ReaderSource } from './Reader';
 import { PlayCircle } from '../PlayCircle';
+import { placeOf } from '../../reader/episodePlaces';
+import { useEpisodePlaces } from './useEpisodePlaces';
 
 /**
  * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), with
@@ -41,6 +43,7 @@ export function NowPlaying() {
   const router = useRouter();
   const queue = useAudioQueue();
   const host = useReaderPlayerHost();
+  const places = useEpisodePlaces();
   const now = queue.queue.now;
   // The line under a finger on the text's scrubber, shown in the label until it lifts.
   const [scrubbing, setScrubbing] = useState<number | null>(null);
@@ -227,6 +230,12 @@ export function NowPlaying() {
 
         <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
         {episode ? <Help>{readAlong.help}</Help> : null}
+        {episode ? (
+          <TextButton
+            label={placeOf(places, episode.feed, episode.guid)?.finished ? 'Mark as Unplayed' : 'Mark as Played'}
+            onPress={() => { haptic.tap(); queue.setPlayed(!placeOf(places, episode.feed, episode.guid)?.finished); }}
+          />
+        ) : null}
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}
       </ScrollView>
     </Screen>

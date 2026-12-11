@@ -21,7 +21,7 @@ import { downloads } from './reader/readerDownloads';
 import { useReaderPlayerHost, type Carried, type Position } from './useReaderPlayer';
 import { useKeepPlaying } from './reader/useKeepPlaying';
 import { recordPlanItem } from '../tools/planStorage';
-import { episodePlacesNow, finishEpisode, keepEpisodePlace, loadEpisodePlaces } from './reader/useEpisodePlaces';
+import { episodePlacesNow, finishEpisode, keepEpisodePlace, loadEpisodePlaces, unfinishEpisode } from './reader/useEpisodePlaces';
 import { episodeDownloads } from './reader/episodeDownloadStore';
 
 /**
@@ -86,6 +86,8 @@ export interface AudioQueueHost {
   /** The next or previous item (previous starts the one playing again past its start). */
   next: () => void;
   previous: () => void;
+  /** Marks the episode playing now as played, or as not played; marking it played stops it, so its place isn't kept over the mark. */
+  setPlayed: (played: boolean) => void;
   setRepeat: (mode: RepeatMode) => void;
   setKeepPlaying: (on: boolean) => void;
   sleep: SleepTimer | null;
@@ -423,6 +425,16 @@ function useAudioQueueHost(): AudioQueueHost {
     if (now && wasPlaying) void start(now);
   }, [carryingNow, host, start, update]);
 
+  const setPlayed = useCallback((played: boolean) => {
+    const now = queueRef.current.now;
+    if (!now || now.kind !== 'episode') return;
+    if (!played) { unfinishEpisode(now); return; }
+    // Stopped first: stopping keeps the place it stopped at, which the mark must come after.
+    if (carryingNow(now)) host.stop();
+    finishEpisode(now, null);
+    update((x) => setResume(x, keyOf(now), null));
+  }, [carryingNow, host, update]);
+
   const previous = useCallback(() => {
     const q = queueRef.current;
     if (!q.now) return;
@@ -477,9 +489,9 @@ function useAudioQueueHost(): AudioQueueHost {
     shown: live && host.mini?.kind === 'text' ? host.mini.shown : null,
     speed,
     problem,
-    playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
+    playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
     podcastRate, nextPodcastRate: stepPodcastRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);

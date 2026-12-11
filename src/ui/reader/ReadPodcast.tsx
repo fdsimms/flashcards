@@ -23,7 +23,7 @@ import { episodeItem, episodeKey } from '../../reader/audioQueue';
 import { placeLabel, placeOf, type EpisodePlace } from '../../reader/episodePlaces';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { finishEpisode, useEpisodePlaces } from './useEpisodePlaces';
+import { finishEpisode, unfinishEpisode, useEpisodePlaces } from './useEpisodePlaces';
 import { ShowAutoDownload } from './ShowAutoDownload';
 import { AutoPrepareRow } from './AutoPrepareRow';
 import { episodeDownloads, useEpisodeDownloads } from './episodeDownloadStore';
@@ -289,6 +289,14 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
     ]);
   };
 
+  // Played is a mark on the phone (its place), from the row's menu or its swipe.
+  const setPlayed = (e: PodcastEpisodes['episodes'][number], played: boolean) => {
+    if (step.kind !== 'episodes') return;
+    const item = episodeItem(step.listed.show, e, language);
+    if (played) finishEpisode(item, null); else unfinishEpisode(item);
+    haptic.tap();
+  };
+
   const checkPicked = (listed: PodcastEpisodes) => {
     if (!picked?.size || batch.phase !== 'idle') return;
     setError(null);
@@ -437,7 +445,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
                   const played = placeOf(places, item.feed, item.guid)?.finished;
                   queueMenu(item, [
                     ...downloadActions.extras(item),
-                    ...(played ? [] : [{ label: 'Mark as Played', onPress: () => finishEpisode(item, null) }]),
+                    { label: played ? 'Mark as Unplayed' : 'Mark as Played', onPress: () => setPlayed(e, !played) },
                     { label: archived ? 'Unarchive' : 'Archive', onPress: () => archive(step.listed, e, !archived) },
                   ]);
                 }}
@@ -446,6 +454,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
                 archived={archivedSet}
                 isDownloaded={(guid) => !!savedOf(downloads, step.listed.show.feed, guid)}
                 onArchive={(e, on) => archive(step.listed, e, on)}
+                onSetPlayed={setPlayed}
                 markOf={downloadActions.mark}
               />
               </>
@@ -476,7 +485,7 @@ function followButton(isFollowed: boolean, onPress: () => void) {
  * Select several picks up to `MAX_BATCH` with a transcript, checks them all for a total price, then
  * prepares them one after another.
  */
-function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu, markOf, view, onView, archived, isDownloaded, onArchive }: {
+function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu, markOf, view, onView, archived, isDownloaded, onArchive, onSetPlayed }: {
   listed: PodcastEpisodes;
   /** The episodes that were new when the show was opened (a followed show), listed apart from the rest. */
   fresh: ReadonlySet<string>;
@@ -500,6 +509,8 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
   onView: (view: EpisodeView) => void;
   /** The episodes archived out of the list: shown only under the Archived filter. */
   archived: ReadonlySet<string>;
+  /** Marks an episode played or not played, from its row's swipe. */
+  onSetPlayed: (e: PodcastEpisodes['episodes'][number], played: boolean) => void;
   isDownloaded: (guid: string) => boolean;
   onArchive: (e: PodcastEpisodes['episodes'][number], on: boolean) => void;
 }) {
@@ -534,6 +545,7 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
         const badge = mark ? { text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: mark.quiet ? c.textSecondary : c.accentInk, fill: mark.quiet ? c.fill : c.accentFill } : undefined;
         const play = e.audio ? { action: { icon: 'play.fill' as const, label: `Play ${e.title}`, onPress: () => onPlay(e) }, onLongPress: () => onMenu(e) } : {};
         const isArchived = archived.has(e.guid);
+        const isPlayed = !!placeOf(places, listed.show.feed, e.guid)?.finished;
         // Tapping a row that's slid open closes it, rather than opening the episode.
         const tap = (go: () => void) => () => (openGuid === e.guid ? setOpenGuid(null) : go());
         const row = state === 'preparing'
@@ -547,7 +559,13 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
               open={openGuid === e.guid}
               onOpenChange={(open) => setOpenGuid(open ? e.guid : null)}
               onFullSwipe={() => onArchive(e, !isArchived)}
-              action={<SwipeAction icon={isArchived ? 'tray.and.arrow.up' : 'archivebox'} label={isArchived ? 'Unarchive' : 'Archive'} accessibilityLabel={`${isArchived ? 'Unarchive' : 'Archive'} ${e.title}`} onPress={() => { setOpenGuid(null); onArchive(e, !isArchived); }} />}
+              width={184}
+              action={(
+                <View style={{ flex: 1, flexDirection: 'row' }}>
+                  <SwipeAction icon={isPlayed ? 'arrow.counterclockwise' : 'checkmark'} label={isPlayed ? 'Unplayed' : 'Played'} accessibilityLabel={`Mark ${e.title} as ${isPlayed ? 'unplayed' : 'played'}`} onPress={() => { setOpenGuid(null); onSetPlayed(e, !isPlayed); }} />
+                  <SwipeAction icon={isArchived ? 'tray.and.arrow.up' : 'archivebox'} label={isArchived ? 'Unarchive' : 'Archive'} accessibilityLabel={`${isArchived ? 'Unarchive' : 'Archive'} ${e.title}`} onPress={() => { setOpenGuid(null); onArchive(e, !isArchived); }} />
+                </View>
+              )}
             >
               {row}
             </SwipeToReveal>

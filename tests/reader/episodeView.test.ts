@@ -65,8 +65,8 @@ describe('episode view', () => {
       b: { textId: 2, preparing: false, watched: false },
       c: { textId: 3, preparing: true, watched: false },
     };
-    const v = (sort: 'listed' | 'reversed' | 'shortest' | 'longest', filter: 'all' | 'unwatched' | 'watched' | 'listen' | 'unprepared' | 'archived', archived: string[] = []) =>
-      viewVideos(vids, { sort, filter }, { shelf: (id) => shelf[id], archived: new Set(archived) }).map((x) => x.id);
+    const v = (sort: 'listed' | 'reversed' | 'shortest' | 'longest', filter: 'all' | 'unwatched' | 'watched' | 'listen' | 'unprepared' | 'archived', archived: string[] = [], marked: string[] = []) =>
+      viewVideos(vids, { sort, filter }, { shelf: (id) => shelf[id], archived: new Set(archived), marked: new Set(marked) }).map((x) => x.id);
 
     it('orders as listed, reversed, or by length with no length last', () => {
       expect(v('listed', 'all')).toEqual(['a', 'b', 'c', 'd']);
@@ -82,6 +82,11 @@ describe('episode view', () => {
       expect(v('listed', 'unprepared')).toEqual(['d']);
       expect(v('listed', 'all', ['b'])).toEqual(['a', 'c', 'd']);
       expect(v('listed', 'archived', ['b'])).toEqual(['b']);
+    });
+
+    it('counts a video marked watched by hand, prepared or not', () => {
+      expect(v('listed', 'watched', [], ['d'])).toEqual(['a', 'd']);
+      expect(v('listed', 'unwatched', [], ['b', 'd'])).toEqual(['c']);
     });
 
     it('keeps a view per list and drops the default one', () => {
