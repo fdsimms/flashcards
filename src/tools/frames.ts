@@ -613,6 +613,22 @@ export function firstSense(meaning: string): string {
   return first || text.trim();
 }
 
+/** The small words a meaning may put in parentheses after a verb ("to hang (up)"), which are part of the verb in a sentence. */
+const GLOSS_PARTICLES = /^(?:up|down|out|off|on|in|over|away|back|around|about|along|apart|through|together)$/i;
+
+/**
+ * A verb's meaning in a sentence, with its object when it takes one. A trailing parenthetical is part of the verb when
+ * it is a particle ("hang (up)" is "hang up", with an object "hang it up"), and otherwise a hint about which sense is
+ * meant, which stays in parentheses after the object ("spend it (money)") so it never splits the verb from its object.
+ */
+function withGloss(sense: string, object: boolean | undefined): string {
+  const m = sense.match(/^(.*?\S)\s*\(([^()]+)\)$/);
+  if (!m) return object ? `${sense} it` : sense;
+  const [, verb, gloss] = m;
+  if (GLOSS_PARTICLES.test(gloss.trim())) return object ? `${verb} it ${gloss.trim()}` : `${verb} ${gloss.trim()}`;
+  return object ? `${verb} it (${gloss})` : sense;
+}
+
 /**
  * The English prompt for a filler: the note's own phrase in place of the slot and its article ("some water"), else the
  * first meaning in the prompt as written (an action's without the "to", so "Can you wait for me?").
@@ -626,7 +642,7 @@ function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
   const stripped = saying.verb ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
   // A verb that takes an object gets one ("I'm going to delete it."), unless the frame already has its own ("I'll {} it for you.").
-  const bare = saying.verb && f.transitive && !/\bit\b/.test(template) ? `${stripped} it` : stripped;
+  const bare = saying.verb ? withGloss(stripped, f.transitive && !/\bit\b/.test(template)) : stripped;
   const out = template.replace('{}', () => shape(bare));
   // A frame that opens with its word ("{} is my favorite.") starts the sentence with a capital.
   return out.charAt(0).toUpperCase() + out.slice(1);
