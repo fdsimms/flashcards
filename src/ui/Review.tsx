@@ -50,7 +50,7 @@ import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
-import { useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
 import { useAccentDictionary } from './accentDictionaryFile';
@@ -656,8 +656,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
   const [typed, setTyped] = useState('');
-  // The box sits in the footer, so the screen is padded by the keyboard's height while it's up. The
-  // keyboard covers the home indicator area the footer already leaves, so that much isn't added twice.
+  // The box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
   const insets = useSafeAreaInsets();
   const header = useHeaderInset();
   const keyboard = useKeyboardInset();
@@ -2004,7 +2003,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   return (
     <>
     {sheetHost}
-    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: fieldEdit.editing || hookFocused ? 0 : Math.max(0, keyboard - insets.bottom) }}>
+    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}
