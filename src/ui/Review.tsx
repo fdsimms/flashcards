@@ -677,7 +677,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const soundPrefs = useSoundPrefs();
   const [volumeClosed, setVolumeClosed] = useState(false);
   const loudVolume = useLoudVolume(quiet.active ? null : soundPrefs.warnAbove, volumeClosed);
-  const holdSound = loudVolume !== null;
+  // The missed card's mnemonic cover (MissMnemonic.tsx) holds the next card's sound the same way: it plays on Continue, not underneath.
+  const holdSound = loudVolume !== null || !!missCover.shown;
   const sideKey = showing ? `${showing}:${revealed ? 'back' : 'front'}` : '';
   const latch = useRef({ key: '', held: false });
   if (latch.current.key !== sideKey) latch.current = { key: sideKey, held: holdSound };
