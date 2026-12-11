@@ -6,9 +6,9 @@ import { Chip, ErrorNote, TextButton } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**
- * The New lesson card's "Suggest topics": Claude writes a few scenes (fitted to the words chosen,
+ * The Lesson on a topic card's "Suggest topics": Claude writes a few scenes (fitted to the words chosen,
  * and never one already made as a lesson), and tapping one fills the scene field. Nothing is
- * asked for until Make a lesson, and the ideas are dropped when the language or the words change,
+ * asked for until Make lesson on this topic, and the ideas are dropped when the language or the words change,
  * since they were written for those.
  */
 export function LessonTopics({ api, language, words, onPick }: {
