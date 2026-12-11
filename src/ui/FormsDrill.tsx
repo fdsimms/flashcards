@@ -13,6 +13,7 @@ import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, 
 import { Reveal } from './motion';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import { keyboardPadding } from './useKeyboardInset';
 import { TranslationRow } from './TranslationRow';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
 import { READABLE_WIDTH } from '../core/wide';
@@ -195,7 +196,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   ) : undefined;
 
   return (
-    <View style={{ flex: 1, paddingBottom: picking ? 0 : Math.max(0, keyboard - insets.bottom) }}>
+    <View style={{ flex: 1, paddingBottom: picking ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen title={`${index + 1} of ${prompts.length}`} largeTitle={false} footer={footer}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"

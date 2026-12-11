@@ -18,6 +18,7 @@ import { TagTokenField } from './TagTokenField';
 import type { UndoState } from './useUndo';
 import { space, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import { keyboardPadding } from './useKeyboardInset';
 
 /**
  * Anki's Custom Study for a deck: raise today's limits, or pick cards (forgotten, due soon, new,
@@ -90,7 +91,7 @@ export function CustomStudy({ repo, undo, deck, onStarted }: {
 
   const name = deck.split('::').pop();
   return (
-    <View style={{ flex: 1, paddingBottom: Math.max(0, keyboard - insets.bottom) }}>
+    <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title="Custom study"
       largeTitle={false}

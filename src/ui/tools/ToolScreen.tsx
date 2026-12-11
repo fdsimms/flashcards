@@ -20,6 +20,7 @@ import { useLanguageFont } from '../AppFont';
 import { textMenu, useTextFont } from '../textMenu';
 import { useHeaderInset } from '../useHeaderInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 
@@ -142,7 +143,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
   const text = useTextFont(language);
   const openSettings = () => router.push({ pathname: '/settings-page', params: { page: 'practice' } });
   return (
-    <View style={{ flex: 1, paddingBottom: Math.max(0, keyboard - insets.bottom) }}>
+    <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={tool.title}
       largeTitle={false}

@@ -22,7 +22,7 @@ import { nextStage, outcomeText, stageChange, type StageChange } from '../wanika
 import { stackSlots } from '../wanikani/stagePopups';
 import { localAudioUri } from '../wanikani/storage';
 import { madeOf, SUBJECT_TYPE_NAMES, withComponents, type Assignment, type Subject } from '../wanikani/subjects';
-import { useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { haptic } from './haptics';
 import { Button, Count, Icon, Loading, ProgressBar, Screen, Text, TextInput } from './kit';
 import { LessonsPausedNote } from './LessonsPausedNote';
@@ -351,7 +351,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     return () => clearTimeout(t);
   }, [questionKey]);
   const holding = keyboard === 0 && typedQuestion && !revealed && Date.now() < holdUntil.current;
-  const keyboardPad = Math.max(0, (keyboard > 0 ? keyboard : holding ? lastKeyboard.current : 0) - insets.bottom);
+  const keyboardPad = keyboardPadding(keyboard > 0 ? keyboard : holding ? lastKeyboard.current : 0, insets.bottom);
 
   // ==== keeping the keyboard up ====
   // One answer box serves every typed question, and anything that takes focus from it is undone: iOS drops the
@@ -798,10 +798,16 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     const onSave = canSaveMeaning(question) && typed.trim() ? saveMeaning : undefined;
     const onAskLater = canAskLater(study.session) ? askLaterAfterMiss : undefined;
     if (result === 'wrong' && canMarkCorrect(question)) wrongActions = { typed: typed.trim(), onCountRight: () => answer(true), onSave, onAskLater };
+    // Floats over the card's foot, so it sits above the question band (not on it) and inside the card's margins, on its own surface so it reads on any card color.
+    const noteBox = (text: string, color: string) => (
+      <View style={{ marginHorizontal: space.l, marginBottom: MIN_TAP + space.s, paddingHorizontal: space.m, paddingVertical: space.s, backgroundColor: c.raised, borderRadius: radius.m, ...smooth, borderWidth: hairline, borderColor: c.raisedEdge }}>
+        <Text accessibilityLiveRegion="polite" style={{ ...type.subhead, color, textAlign: 'center' }}>{text}</Text>
+      </View>
+    );
     typedNote = retry
-      ? <Text style={{ ...type.subhead, color: c.warning, textAlign: 'center', paddingBottom: space.s }}>{retry}</Text>
+      ? noteBox(retry, c.warning)
       : verdict?.result === 'correct' && verdict.close
-        ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center', paddingBottom: space.s }}>Close enough: check the spelling.</Text>
+        ? noteBox('Close enough: check the spelling.', c.textSecondary)
         : null;
     footer = (
       <ReviewFooter>

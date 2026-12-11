@@ -169,6 +169,15 @@ describe('English wording', () => {
     expect(frameView('th', { frame: 'can-i-have', filler: { ...BANK, english: 'some water' } })?.english).toBe('Can I have some water?');
     expect(frameView('th', { frame: 'do-you-have', filler: { ...BANK, english: 'water' } })?.english).toBe('Do you have water?');
   });
+  it('keeps a verb\'s parenthetical from splitting it from its object', () => {
+    const verb = (meaning: string, transitive: boolean) => ({ id: 'v', text: 'x', meaning, categories: ['action' as const], transitive });
+    const english = (frame: string, meaning: string, transitive = true) => frameView('fr', { frame, filler: verb(meaning, transitive) })?.english;
+    expect(english('need-to', 'to hang (up)')).toBe('I need to hang it up.');
+    expect(english('need-to', 'to hang (up)', false)).toBe('I need to hang up.');
+    expect(english('need-to', 'to spend (money)')).toBe('I need to spend it (money).');
+    expect(english('he-did', 'to spend (money)')).toBe('He spent it (money).');
+    expect(english('need-to', 'to spend (money)', false)).toBe('I need to spend (money).');
+  });
   it('reads a phrase from a note tag', () => {
     expect(englishOverride(['cat::food', 'eng::some_water'])).toBe('some water');
     expect(englishOverride(['cat::food', 'eng::'])).toBeUndefined();
