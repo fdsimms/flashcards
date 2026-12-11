@@ -58,10 +58,10 @@ export function AspectQuestion({ check, revealed, inline = false }: { check: Ret
     <View
       onLayout={inline ? undefined : (e) => setBandHeight(Math.ceil(e.nativeEvent.layout.height))}
       style={inline
-        ? { gap: space.s, alignSelf: 'stretch', padding: space.m, borderRadius: radius.m, backgroundColor: c.fill }
-        : { gap: space.s, alignSelf: 'stretch', padding: space.m, borderTopWidth: hairline, borderTopColor: c.border, backgroundColor: c.fill }}
+        ? { gap: space.s, alignSelf: 'stretch', padding: space.m, borderRadius: radius.m, backgroundColor: c.accentFill }
+        : { gap: space.s, alignSelf: 'stretch', padding: space.m, borderTopWidth: hairline, borderTopColor: c.accent, backgroundColor: c.accentFill }}
     >
-      <Text style={{ ...type.footnote, fontWeight: '600', color: c.accentInk, textAlign: 'center' }}>Imperfective or perfective?</Text>
+      <Text style={{ ...type.callout, fontWeight: '600', color: c.accentInk, textAlign: 'center' }}>Imperfective or perfective?</Text>
       <View style={{ flexDirection: 'row', gap: space.s }}>
         {CHOICES.map((o) => {
           const mark = !pick ? 'open' : o.value === aspect ? 'right' : o.value === pick ? 'wrong' : 'open';
@@ -73,7 +73,7 @@ export function AspectQuestion({ check, revealed, inline = false }: { check: Ret
               accessibilityRole="button"
               accessibilityLabel={pick && o.value === pick && verdict ? `${o.label}. ${verdict.text}` : o.label}
               accessibilityState={{ selected: pick === o.value, disabled: !!pick }}
-              style={{ flex: 1, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center', ...answerLook(c, mark) }}
+              style={{ flex: 1, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center', ...answerLook(c, mark), ...(mark === 'open' && !pick ? { borderColor: c.accent } : null) }}
             >
               <Text style={{ ...type.body, color: mark === 'right' ? aspectColor(c, o.value) : c.text, fontWeight: mark === 'right' ? '600' : '400' }}>{o.label}</Text>
             </Tappable>
