@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPick, episodeDetail, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
+import { canPick, episodeDetail, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
 
 const show = (feed: string, usedAt = 1): RememberedShow => ({ title: feed, author: '', feed, artwork: '', usedAt });
 
@@ -96,5 +96,22 @@ describe('transcribing an episode', () => {
       "31 minutes of audio, about $0.52 with Azure. Then you'll see how much of it you'd understand before adding it. A transcript is made once and kept.",
     );
     expect(transcribeAsk({ transcript: false, transcribe_usd: 0.2 }).startsWith('About $0.20')).toBe(true);
+  });
+});
+
+describe('Now Playing\'s Read along', () => {
+  it('says what tapping it does for each state of the episode', () => {
+    expect(readAlongAsk({ transcript: true, text_id: 4 })).toMatchObject({ label: 'Read along', disabled: false });
+    expect(readAlongAsk({ transcript: true, text_id: 4, preparing: true })).toMatchObject({ label: 'Being prepared', disabled: true });
+    expect(readAlongAsk({ transcript: true })).toMatchObject({ label: 'Add to Listen', disabled: false });
+    const priced = readAlongAsk({ transcript: false, transcribe_usd: 0.54 });
+    expect(priced.label).toBe('Transcribe for reading along ($0.54)');
+    expect(priced.help).toContain('$0.54');
+    expect(priced.disabled).toBe(false);
+    expect(readAlongAsk({ transcript: false })).toMatchObject({ label: 'Read along', disabled: true });
+  });
+
+  it('stays a plain, enabled Read along while the state is unknown', () => {
+    expect(readAlongAsk(undefined)).toMatchObject({ label: 'Read along', disabled: false });
   });
 });

@@ -65,6 +65,15 @@ export function markFinished(list: readonly EpisodePlace[], episode: QueuedEpiso
   return [place, ...list.filter((p) => placeKey(p) !== key)].slice(0, PLACES_KEPT);
 }
 
+/**
+ * The list with `episode` not played: its place is dropped, so it starts from the beginning and its
+ * show's list tags it as nothing. A finished place has already gone back to second 0, so none is lost.
+ */
+export function markUnfinished(list: readonly EpisodePlace[], episode: QueuedEpisode): EpisodePlace[] {
+  const key = episodeKey(episode.feed, episode.guid);
+  return list.filter((p) => placeKey(p) !== key || !p.finished);
+}
+
 export function placeOf(list: readonly EpisodePlace[], feed: string, guid: string): EpisodePlace | undefined {
   const key = episodeKey(feed, guid);
   return list.find((p) => placeKey(p) === key);

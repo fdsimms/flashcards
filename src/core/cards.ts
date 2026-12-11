@@ -349,13 +349,6 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     if (looksLike !== undefined) b.push({ text: falseFriendText(looksLike), role: 'falseFriend' });
     const registerChip = register.toLowerCase() === 'neutral' ? '' : register;
     pushIf(b, meta.join(' · '), undefined, undefined, undefined, { role: 'chips', chips: meta, gender: genderOf(gender), ...(aspect ? { aspect } : {}), ...(registerChip ? { register: registerChip } : {}) });
-    // The line the word was met in (a game, a show), first after the chips: the strongest hook for the word. It is laid
-    // out as an example is, its translation behind the same tap, under "From" and the title instead of "Example".
-    const source = sourceOf(note);
-    if (source) {
-      pushIf(b, htmlToText(source.line), undefined, undefined, undefined, { role: 'example', segments: fieldSegments(source.line, entry), source: source.where });
-      pushIf(b, htmlToText(source.translation), undefined, undefined, 'Show translation', { role: 'exampleTranslation' });
-    }
     // A Thai counting word isn't a form of the word: it's shown counted, with the noun and a number.
     const counting = thaiCountingWords(t(note, 'Entry'), t(note, 'Classifier'));
     pushIf(b, counting.map((w) => countedExample(t(note, 'Entry'), w)).join('\n'), 'Counting', undefined, undefined,
@@ -376,6 +369,13 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
       pushIf(b, htmlToText(ex.context), undefined, undefined, undefined, { role: 'example', segments: fieldSegments(ex.context, entry), ...(ex.tag ? { tag: ex.tag } : {}) });
       pushIf(b, htmlToText(ex.romanized), undefined, undefined, 'Show romanization', { role: 'exampleRomanized', segments: fieldSegments(ex.romanized, translit), tones: isThai });
       pushIf(b, htmlToText(ex.translation), undefined, undefined, 'Show translation', { role: 'exampleTranslation', ...(htmlToText(ex.literal) ? { literal: htmlToText(ex.literal) } : {}) });
+    }
+    // The line the word was met in (a game, a show, a text read), after the note's own examples, which are the official
+    // ones. It is laid out as an example is, its translation behind the same tap, under "From" and the title instead of "Example".
+    const source = sourceOf(note);
+    if (source) {
+      pushIf(b, htmlToText(source.line), undefined, undefined, undefined, { role: 'example', segments: fieldSegments(source.line, entry), source: source.where });
+      pushIf(b, htmlToText(source.translation), undefined, undefined, 'Show translation', { role: 'exampleTranslation' });
     }
     pushIf(b, t(note, 'Hanzi'), speechLang?.startsWith('ja') ? 'Kanji' : 'Hanzi', undefined, undefined, marked(note, 'Hanzi'));
     pushIf(b, t(note, 'Etymology'), 'Etymology', undefined, undefined, marked(note, 'Etymology'));

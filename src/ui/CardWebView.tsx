@@ -1,3 +1,4 @@
+import { setAudioModeAsync } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
@@ -9,10 +10,18 @@ import { playSoundScript, replayScript, soundTapped, START_AUTOPLAY } from '../c
 import { installCardFont } from '../media/cardFonts';
 import { installMathJax } from '../media/mathjax';
 import { ErrorNote } from './kit';
+import { idleMode } from './listeningAudio';
 import { space } from './theme';
 import { useOutputWake } from './useOutputWake';
 
 let pageCount = 0;
+
+/**
+ * Puts the app's mixing audio session back (`idleMode`) before a page's sound starts. The page plays through
+ * the web view, not a native player, so nothing else sets the session first, and whatever was set last
+ * decides whether a sound pauses the music playing in another app.
+ */
+const mixWithOthers = () => setAudioModeAsync(idleMode()).catch(() => undefined);
 
 // Posts a tap that isn't on something with its own action (a link, the tts play button, a field, media), with
 // how far across the page it landed (0 at the left edge, 1 at the right), for the tap areas (src/core/gestures.ts).
@@ -151,7 +160,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
   useEffect(() => {
     if (hidden || loads === 0) return;
     let live = true;
-    void wake().then(() => { if (live) view.current?.injectJavaScript(START_AUTOPLAY); });
+    void wake().then(mixWithOthers).then(() => { if (live) view.current?.injectJavaScript(START_AUTOPLAY); });
     onShown?.();
     return () => { live = false; };
   }, [hidden, loads]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,14 +168,14 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
   useEffect(() => {
     if (!replay?.key || hidden) return;
     let live = true;
-    void wake().then(() => { if (live) view.current?.injectJavaScript(replayScript(replay.first)); });
+    void wake().then(mixWithOthers).then(() => { if (live) view.current?.injectJavaScript(replayScript(replay.first)); });
     return () => { live = false; };
   }, [replay?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // A play button in the page asks for its sound here, to play it once the headphones are awake. Only the latest tap plays.
   const tapped = useRef(0);
   const playTapped = (file: string) => {
     const mine = ++tapped.current;
-    void wake().then(() => { if (mine === tapped.current) view.current?.injectJavaScript(playSoundScript(file)); });
+    void wake().then(mixWithOthers).then(() => { if (mine === tapped.current) view.current?.injectJavaScript(playSoundScript(file)); });
   };
 
   useEffect(() => {

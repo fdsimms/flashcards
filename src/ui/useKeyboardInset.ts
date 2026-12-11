@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, LayoutAnimation, Platform } from 'react-native';
+import { space } from './theme';
 
 /**
  * The keyboard's height while it is up, else 0, for a screen that pads itself by it (a footer
@@ -24,4 +25,15 @@ export function useKeyboardInset(maxDuration?: number, animate = true) {
     return () => { show.remove(); hide.remove(); };
   }, [maxDuration, animate]);
   return inset;
+}
+
+/**
+ * How far to pad a screen whose footer holds a typing box and its button, for a keyboard `keyboard` tall:
+ * the keyboard covers the home indicator area the footer already leaves (`bottomInset`), so that much
+ * isn't added twice, plus a gap. Flush against the keyboard, the button's first tap after typing went to
+ * the keyboard instead (WaniKani's Check did nothing and didn't even press), while the same button worked
+ * once nothing had been typed.
+ */
+export function keyboardPadding(keyboard: number, bottomInset: number) {
+  return keyboard > 0 ? Math.max(0, keyboard - bottomInset) + space.m : 0;
 }

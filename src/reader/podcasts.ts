@@ -4,6 +4,7 @@
 // podcastStorage.ts keeps the list. Nothing here grades a card.
 import type { GlossLanguage, PodcastFollow, PodcastShow } from './api';
 import { isKnownLanguage } from './languages';
+import { itemState } from './library';
 
 /** How many shows used before the add screen remembers, newest first. */
 export const REMEMBERED_SHOWS = 8;
@@ -101,7 +102,7 @@ export function newEpisodesLabel(count: number): string | null {
 /** Whether what was typed is a link (a feed or an Apple Podcasts link) rather than words to search for. */
 export const isLink = (text: string): boolean => /^https?:\/\/\S+$/i.test(text.trim());
 
-type ListedEpisode = { published?: string | null; seconds?: number | null; transcript: boolean; transcribe_usd?: number | null };
+type ListedEpisode = { published?: string | null; seconds?: number | null; transcript: boolean; transcribe_usd?: number | null; text_id?: number | null; preparing?: boolean };
 
 /** How an episode's price to transcribe is said: "$0.52". */
 export const transcribePrice = (usd: number): string => `$${usd.toFixed(2)}`;
@@ -122,4 +123,24 @@ export function transcribeAsk(e: ListedEpisode): string {
   const price = transcribePrice(e.transcribe_usd ?? 0);
   const lead = e.seconds ? `${Math.max(1, Math.round(e.seconds / 60))} minutes of audio, about ${price}` : `About ${price}`;
   return `${lead} with Azure. Then you'll see how much of it you'd understand before adding it. A transcript is made once and kept.`;
+}
+
+/**
+ * Now Playing's Read along button and the line under it, from the episode's state on the server
+ * (`undefined` while it isn't known: not read yet, or the server can't be reached). The labels are
+ * the ones EpisodeDetail gives the same states, and the tap is the same for all of them: it opens
+ * the show at that episode, which plays, checks or asks for the price (ReadPodcast `openShow`),
+ * so nothing is paid for without the price shown first.
+ */
+export function readAlongAsk(e: ListedEpisode | undefined): { label: string; help: string; disabled: boolean } {
+  if (!e) return { label: 'Read along', help: "Opens the transcript. If it isn't ready, you'll see the price to prepare it before anything is charged.", disabled: false };
+  const state = itemState({ textId: e.text_id, preparing: e.preparing });
+  if (state === 'ready') return { label: 'Read along', help: 'Shows the transcript under the episode, with every word tappable.', disabled: false };
+  if (state === 'preparing') return { label: 'Being prepared', help: 'The transcript will be ready to read along in a few minutes.', disabled: true };
+  if (e.transcript) return { label: 'Add to Listen', help: "This episode has a transcript. You'll see how much of it you'd understand before adding it.", disabled: false };
+  if (e.transcribe_usd != null) {
+    const price = transcribePrice(e.transcribe_usd);
+    return { label: `Transcribe for reading along (${price})`, help: `This episode has no transcript. Transcribing it costs about ${price}, and you'll confirm before anything is charged.`, disabled: false };
+  }
+  return { label: 'Read along', help: "This episode has no transcript, so it can't be read along.", disabled: true };
 }

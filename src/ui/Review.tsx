@@ -28,7 +28,7 @@ import { ratingsShown, type AnswerButtons } from '../core/answerButtons';
 import { becameLeech, DEFAULT_LEARN_STEPS, DEFAULT_LEECH, DEFAULT_RELEARN_STEPS, paramsForDeck, previewIntervals, previewLog, review, type AnswerContext, type RatingValue } from '../core/scheduler';
 import { fuzzSeed } from '../core/ankiFuzz';
 import { balancerFor, buildLoadSnapshot, forgetCard, loadDayIndex, recordAnswer, type LoadSnapshot } from '../core/loadBalance';
-import { ankiToday, fnvHash } from '../core/order';
+import { ankiToday, fnvHash, retrievability } from '../core/order';
 import { saveLeechHint, saveNote, type NoteStore } from '../anki/noteService';
 import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleService';
 import { dueDateLabel, parseDueDate } from '../core/reschedule';
@@ -50,7 +50,7 @@ import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
-import { useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
 import { useAccentDictionary } from './accentDictionaryFile';
@@ -175,6 +175,7 @@ import { MissingKeyboardNote } from './useMissingKeyboard';
 import { READABLE_WIDTH } from '../core/wide';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { SessionSummary } from './ReviewSessionSummary';
+import { RecallVsExpectedCard } from './RecallVsExpectedCard';
 import { useReviewSound } from './useReviewSound';
 export { CardSurface };
 
@@ -656,8 +657,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
   const [typed, setTyped] = useState('');
-  // The box sits in the footer, so the screen is padded by the keyboard's height while it's up. The
-  // keyboard covers the home indicator area the footer already leaves, so that much isn't added twice.
+  // The box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
   const insets = useSafeAreaInsets();
   const header = useHeaderInset();
   const keyboard = useKeyboardInset();
@@ -677,7 +677,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const soundPrefs = useSoundPrefs();
   const [volumeClosed, setVolumeClosed] = useState(false);
   const loudVolume = useLoudVolume(quiet.active ? null : soundPrefs.warnAbove, volumeClosed);
-  const holdSound = loudVolume !== null;
+  // The missed card's mnemonic cover (MissMnemonic.tsx) holds the next card's sound the same way: it plays on Continue, not underneath.
+  const holdSound = loudVolume !== null || !!missCover.shown;
   const sideKey = showing ? `${showing}:${revealed ? 'back' : 'front'}` : '';
   const latch = useRef({ key: '', held: false });
   if (latch.current.key !== sideKey) latch.current = { key: sideKey, held: holdSound };
@@ -977,6 +978,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const record: AnswerRecord = {
         before: cur, deck: cardDeck(cur, nt.deck), buried: siblings,
         rating, takenMs, preview, counts: answerCounts(cur, when, H, !!preview, isSkillNote(nt)), ...(keptMiss ? { miss: keptMiss } : {}),
+        // FSRS's prediction for a review card, for the session end's recall against expected.
+        ...(cur.sched.state === 2 ? { recall: retrievability(cur, when, params?.weights ?? []) } : {}),
       };
       const stepCounts = { learn: (params?.learnSteps ?? DEFAULT_LEARN_STEPS).length, relearn: (params?.relearnSteps ?? DEFAULT_RELEARN_STEPS).length };
       const desiredRetention = params?.desiredRetention;
@@ -1552,7 +1555,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
               </Text>
             </Reveal>
           ) : null}
-          {history.length ? <Reveal rise={8} delay={560} style={{ alignSelf: 'stretch' }}><SessionSummary history={history} delay={560} /></Reveal> : null}
+          {history.length ? <Reveal rise={8} delay={560} style={{ alignSelf: 'stretch' }}><SessionSummary history={history} delay={560} /><RecallVsExpectedCard history={history} /></Reveal> : null}
           {sessionMisses.rows.length || steps.length || extraCard ? (
             <Reveal rise={8} delay={760} style={{ alignSelf: 'stretch', gap: space.s }}>
               <SessionMissList
@@ -2004,7 +2007,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   return (
     <>
     {sheetHost}
-    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: fieldEdit.editing || hookFocused ? 0 : Math.max(0, keyboard - insets.bottom) }}>
+    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}

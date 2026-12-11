@@ -2312,6 +2312,9 @@ preparing within a monthly limit come after it.
 - **Read along** (Now Playing) opens the show's list at that episode: on Watch from where it is when
   it's on Listen already, or else its check (and Transcribe first, for one with no transcript), so
   nothing is paid for without the price being shown, as before.
+  The button's label and the line under it follow the episode's state (`readAlongAsk`, read once as Now
+  Playing opens): Read along, Being prepared, Add to Listen, "Transcribe for reading along ($0.54)", or
+  disabled when it has no transcript. Until the server answers it is a plain Read along.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
   a show's list, Continue listening and Watch all read that one place, and it wins over the queue's own
@@ -2348,13 +2351,19 @@ header menu; the full set of filters; archive kept on the phone; each show remem
   filter but Archived, which lists only them. Archiving a downloaded episode asks whether to remove the
   download too. It changes nothing on the server, and a show's Download new episodes and Prepare new
   episodes carry on as before.
-- **Played comes from the places** (`episodePlaces.ts`), so the touch and hold also offers Mark as Played
-  for an episode not played yet (`finishEpisode`). It is a mark on the phone, never a rating.
+- **Played comes from the places** (`episodePlaces.ts`), so the touch and hold offers Mark as Played, or
+  Mark as Unplayed for one already played (`finishEpisode`, `unfinishEpisode`, which drops the place), and so
+  does the row's swipe (Played or Unplayed beside Archive; a full swipe still archives) and Now Playing
+  (`setPlayed` in `useAudioQueue.ts`: it stops the episode first, since stopping keeps the place it stopped
+  at and the mark must come after). It is a mark on the phone, never a rating.
 - **A playlist's or a channel's videos have the same bar** (`ReadPlaylist.tsx`, which lists both), without
   Select several since a video list is always being picked from. Sort is As listed (YouTube's order, the
   default), Reverse order, Shortest first or Longest first; a video's date isn't read, so there is no date
   sort. Filter is All videos, Not watched, Watched, On Listen, Not prepared or Archived, from the shelf
-  (`/api/videos/shelf`). Archive is a swipe, or picking videos and Archive N under the bar (a swipe can't
+  (`/api/videos/shelf`). A video can also be marked watched by hand, from its swipe (Watched beside Archive)
+  or a touch and hold, for any video listed, prepared or not: a mark on the phone by YouTube id
+  (`videoMarks.ts`, `watched-videos.json`), counted by the Watched and Not watched filters and never a
+  reading logged on the server. A Watched from Watch's Finished can't be unmarked here. Archive is a swipe, or picking videos and Archive N under the bar (a swipe can't
   be found by VoiceOver); it is the same phone-only archive, keyed by the list's id.
 - **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's, playlist's and
   channel's sort and filter, and up to 1,000 archived episodes or videos per list (the oldest archived go

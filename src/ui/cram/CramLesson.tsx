@@ -12,6 +12,7 @@ import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, Loading
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { keyboardPadding } from '../useKeyboardInset';
 import { cramsNow, finishCram, saveCram, useCollection, useCrams } from '../useCrams';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useWordAudio } from '../useWordAudio';
@@ -116,7 +117,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
       title="Lesson"
       largeTitle={false}
       toolbar={<Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, lessonText)}</Stack.Toolbar>}
-      footerStyle={keyboard ? { marginBottom: Math.max(0, keyboard - insets.bottom) } : undefined}
+      footerStyle={keyboard ? { marginBottom: keyboardPadding(keyboard, insets.bottom) } : undefined}
       footer={(
         <>
           {problem ? <ErrorNote message={problem} /> : null}

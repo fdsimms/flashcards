@@ -53,7 +53,9 @@ For each numbered word below, give its meaning in English as it is used in that 
 words (a verb as "to go", a past or inflected form as its own meaning: "went", "warm (neuter)"). The \
 English is a free translation of the line, so the word may have no counterpart in it, and a nearby \
 word's translation is not this word's meaning: a word that only links others (a preposition, a \
-particle) means what it does in the line ("about"), not a noun beside it. Read the line itself, not \
+particle) means what it does in the line ("about"), not a noun beside it. A word that introduces a \
+topic (Thai เรื่อง in "confused about the time") means "about" or "matter", and the noun after it \
+("time") is the next word's meaning, not its own. Read the line itself, not \
 only its translation. A \
 word can be listed more than once, with different lines: give each the meaning its own line uses. A \
 compound means what the whole word means, not what its parts mean. Leave out a preposition or \

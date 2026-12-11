@@ -11,15 +11,18 @@ import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { rateLabel } from '../../reader/prefs';
 import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextButton } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../../reader/podcasts';
 import { LessonScrubber } from './LessonScrubber';
+import { useEpisodeReadAlong } from './useEpisodeReadAlong';
 import { LineScrubber } from './LineScrubber';
 import type { ReaderSource } from './Reader';
 import { PlayCircle } from '../PlayCircle';
+import { placeOf } from '../../reader/episodePlaces';
+import { useEpisodePlaces } from './useEpisodePlaces';
 
 /**
  * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), with
@@ -31,13 +34,16 @@ import { PlayCircle } from '../PlayCircle';
  *
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
  * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens its show's list
- * at that episode: on Watch from where it is when it's prepared, or its check when it isn't.
+ * at that episode: on Watch from where it is when it's prepared, or its check when it isn't. Its label and the line
+ * under it follow the episode's state (`readAlongAsk`), read once as Now Playing opens. The show's name under the
+ * title opens the show's episode list on its own.
  */
 export function NowPlaying() {
   const c = useTheme();
   const router = useRouter();
   const queue = useAudioQueue();
   const host = useReaderPlayerHost();
+  const places = useEpisodePlaces();
   const now = queue.queue.now;
   // The line under a finger on the text's scrubber, shown in the label until it lifts.
   const [scrubbing, setScrubbing] = useState<number | null>(null);
@@ -49,6 +55,7 @@ export function NowPlaying() {
     return () => clearInterval(timer);
   }, [queue.sleep]);
 
+  const readAlong = useEpisodeReadAlong(now?.kind === 'episode' ? now : null);
   // Emptied (a removal elsewhere, or Clear): nothing to show, so the sheet closes.
   useEffect(() => { if (!now && router.canGoBack()) router.back(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!now) return <Screen title="Now Playing" largeTitle={false}><View /></Screen>;
@@ -76,6 +83,13 @@ export function NowPlaying() {
       const source: ReaderSource = now.past ? { kind: 'past', text: now.past, ...resume } : { kind: 'shelf', textId: now.textId, order: [now.textId], ...resume };
       router.push({ pathname: '/reader', params: { source: JSON.stringify(source) } });
     }
+  };
+
+  // The sheet closes first: a screen pushed from inside a formSheet isn't reliably shown over the one beneath it.
+  const openShow = () => {
+    if (now.kind !== 'episode') return;
+    router.back();
+    router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: now.feed, language: now.language } });
   };
 
   const chooseSleep = () => {
@@ -127,8 +141,15 @@ export function NowPlaying() {
 
         <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : episode ? 'Opens Read along' : 'Opens the text in Read'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{episode ? episode.show : `${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>
+          {episode ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>}
         </Tappable>
+        {episode ? (
+          // The show's own page, as a tap on it in Listen opens: its episodes, this one among them.
+          <Tappable onPress={tap(openShow)} accessibilityRole="link" accessibilityLabel={`${episode.show}, all episodes`} accessibilityHint="Opens the show's episodes" scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', gap: space.xs, minHeight: MIN_TAP, marginTop: -space.m }}>
+            <Text style={{ ...type.subhead, color: c.accentInk, textAlign: 'center', flexShrink: 1 }}>{episode.show}</Text>
+            <Icon name="chevron.right" size={12} color={c.accentInk} weight="semibold" />
+          </Tappable>
+        ) : null}
 
         {queue.shown ? (
           <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, paddingVertical: space.m, paddingHorizontal: space.l, gap: space.xs }}>
@@ -207,8 +228,14 @@ export function NowPlaying() {
           <PlayerToggle icon="list.bullet" label="Up Next" on={false} accessibilityLabel={`Up Next: ${queue.queue.next.length} after this`} onPress={() => router.push('/up-next')} />
         </View>
 
-        <Button label={lesson ? 'Open the lesson' : episode ? 'Read along' : 'Open in Read'} variant="secondary" onPress={open} />
-        {episode ? <Help>Read along shows the transcript under the episode, with every word tappable. If it isn't prepared yet, you'll see what preparing it costs first.</Help> : null}
+        <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
+        {episode ? <Help>{readAlong.help}</Help> : null}
+        {episode ? (
+          <TextButton
+            label={placeOf(places, episode.feed, episode.guid)?.finished ? 'Mark as Unplayed' : 'Mark as Played'}
+            onPress={() => { haptic.tap(); queue.setPlayed(!placeOf(places, episode.feed, episode.guid)?.finished); }}
+          />
+        ) : null}
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}
       </ScrollView>
     </Screen>
