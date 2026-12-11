@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { mix } from '../../src/core/order';
 import { studiedKind, type Queue } from '../../src/core/queue';
-import { answerTimeMs, answerTimer, bumpStudied, clockText, currentCard, keepSessionOrder, nextUndo, restoreCard, sessionProgress, sessionSummary, SWIPE_DISTANCE, swipeRating, timeboxMessage, timeboxReached, upNext, type AnswerRecord, type CardAction } from '../../src/core/session';
+import { answerTimeMs, answerTimer, bumpStudied, clockText, currentCard, keepSessionOrder, nextUndo, restoreCard, sessionProgress, recallVsExpected, sessionSummary, SWIPE_DISTANCE, swipeRating, timeboxMessage, timeboxReached, upNext, type AnswerRecord, type CardAction } from '../../src/core/session';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
 
@@ -267,5 +267,25 @@ describe('answerTimer', () => {
     expect(clockText(7)).toBe('0:07');
     expect(clockText(60)).toBe('1:00');
     expect(clockText(125)).toBe('2:05');
+  });
+});
+
+describe('recallVsExpected', () => {
+  const answer = (rating: 1 | 2 | 3 | 4, recall?: number, preview?: boolean) => ({ rating, recall, preview }) as AnswerRecord;
+  const many = (n: number, rating: 1 | 3, recall: number) => Array.from({ length: n }, () => answer(rating, recall));
+
+  it('compares the share not answered Again with the mean prediction, over answers that have one', () => {
+    const history = [...many(36, 3, 0.8), ...many(4, 1, 0.8), answer(3), answer(1, 0.5, true)];
+    // The unpredicted answer (a new or learning card) and the preview are left out.
+    const result = recallVsExpected(history)!;
+    expect(result.reviews).toBe(40);
+    expect(result.recalled).toBeCloseTo(0.9);
+    expect(result.expected).toBeCloseTo(0.8);
+  });
+
+  it('says nothing under 30 reviews, where the gap is mostly chance', () => {
+    expect(recallVsExpected(many(29, 3, 0.9))).toBeUndefined();
+    expect(recallVsExpected(many(30, 3, 0.9))?.reviews).toBe(30);
+    expect(recallVsExpected([])).toBeUndefined();
   });
 });

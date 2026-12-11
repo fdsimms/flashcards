@@ -66,6 +66,8 @@ export interface AnswerRecord {
   counts: 'new' | 'review' | null;
   /** What went wrong, chosen from Again's menu (misses.ts), for the session end's list of misses. */
   miss?: string;
+  /** FSRS's chance of recalling the card at the moment of the answer (`retrievability`). Only a review card has one: a new, learning or relearning card is left unset. */
+  recall?: number;
 }
 
 /**
@@ -170,6 +172,33 @@ export function sessionSummary(history: AnswerRecord[]): SessionSummary {
     answered: history.length,
     again: history.filter((a) => a.rating === 1).length,
     takenMs: history.reduce((sum, a) => sum + a.takenMs, 0),
+  };
+}
+
+/** The fewest reviews with a prediction before the session end compares recall to it; fewer is mostly chance. */
+export const MIN_RECALL_REVIEWS = 30;
+
+export interface RecallVsExpected {
+  /** Reviews answered that had a prediction. */
+  reviews: number;
+  /** The share of them not answered Again, 0 to 1. */
+  recalled: number;
+  /** The mean of FSRS's predicted chance of recall for them, 0 to 1. */
+  expected: number;
+}
+
+/**
+ * How the session's reviews went against what FSRS predicted for them. Only answers carrying a
+ * `recall` count (a review card's first answer; once it lapses it is relearning and carries none),
+ * and previews don't. Undefined under `MIN_RECALL_REVIEWS`, where the gap is noise.
+ */
+export function recallVsExpected(history: AnswerRecord[]): RecallVsExpected | undefined {
+  const rated = history.filter((a) => a.recall !== undefined && !a.preview);
+  if (rated.length < MIN_RECALL_REVIEWS) return undefined;
+  return {
+    reviews: rated.length,
+    recalled: rated.filter((a) => a.rating > 1).length / rated.length,
+    expected: rated.reduce((sum, a) => sum + (a.recall ?? 0), 0) / rated.length,
   };
 }
 

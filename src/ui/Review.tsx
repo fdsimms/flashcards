@@ -28,7 +28,7 @@ import { ratingsShown, type AnswerButtons } from '../core/answerButtons';
 import { becameLeech, DEFAULT_LEARN_STEPS, DEFAULT_LEECH, DEFAULT_RELEARN_STEPS, paramsForDeck, previewIntervals, previewLog, review, type AnswerContext, type RatingValue } from '../core/scheduler';
 import { fuzzSeed } from '../core/ankiFuzz';
 import { balancerFor, buildLoadSnapshot, forgetCard, loadDayIndex, recordAnswer, type LoadSnapshot } from '../core/loadBalance';
-import { ankiToday, fnvHash } from '../core/order';
+import { ankiToday, fnvHash, retrievability } from '../core/order';
 import { saveLeechHint, saveNote, type NoteStore } from '../anki/noteService';
 import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleService';
 import { dueDateLabel, parseDueDate } from '../core/reschedule';
@@ -175,6 +175,7 @@ import { MissingKeyboardNote } from './useMissingKeyboard';
 import { READABLE_WIDTH } from '../core/wide';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { SessionSummary } from './ReviewSessionSummary';
+import { RecallVsExpectedCard } from './RecallVsExpectedCard';
 import { useReviewSound } from './useReviewSound';
 export { CardSurface };
 
@@ -977,6 +978,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       const record: AnswerRecord = {
         before: cur, deck: cardDeck(cur, nt.deck), buried: siblings,
         rating, takenMs, preview, counts: answerCounts(cur, when, H, !!preview, isSkillNote(nt)), ...(keptMiss ? { miss: keptMiss } : {}),
+        // FSRS's prediction for a review card, for the session end's recall against expected.
+        ...(cur.sched.state === 2 ? { recall: retrievability(cur, when, params?.weights ?? []) } : {}),
       };
       const stepCounts = { learn: (params?.learnSteps ?? DEFAULT_LEARN_STEPS).length, relearn: (params?.relearnSteps ?? DEFAULT_RELEARN_STEPS).length };
       const desiredRetention = params?.desiredRetention;
@@ -1552,7 +1555,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
               </Text>
             </Reveal>
           ) : null}
-          {history.length ? <Reveal rise={8} delay={560} style={{ alignSelf: 'stretch' }}><SessionSummary history={history} delay={560} /></Reveal> : null}
+          {history.length ? <Reveal rise={8} delay={560} style={{ alignSelf: 'stretch' }}><SessionSummary history={history} delay={560} /><RecallVsExpectedCard history={history} /></Reveal> : null}
           {sessionMisses.rows.length || steps.length || extraCard ? (
             <Reveal rise={8} delay={760} style={{ alignSelf: 'stretch', gap: space.s }}>
               <SessionMissList
