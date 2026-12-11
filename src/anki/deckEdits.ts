@@ -1,4 +1,4 @@
-import { decodeMessage, MessageWriter } from './protobuf';
+import { BLOB_PARAM, decodeMessage, MessageWriter } from './protobuf';
 import { emptyFilteredDeck } from './customStudyWrites';
 import { hasUnicase, type SyncDb } from './sync/collectionSync';
 import { nativeDeckName } from './sync/deckRows';
@@ -66,7 +66,7 @@ export async function newDeckId(db: SyncDb, nowMs: number): Promise<number> {
 /** Adds a normal deck called `native` (unsent), with `id` when given (Check Database recovering a deck its cards name), else a new one. */
 export async function insertNormalDeck(db: SyncDb, native: string, now: Date, id?: number): Promise<void> {
   id ??= await newDeckId(db, now.getTime());
-  await db.run('INSERT INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ?, ?)', id, native, Math.floor(now.getTime() / 1000), NEW_COMMON, NEW_KIND);
+  await db.run(`INSERT INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ${BLOB_PARAM}, ?)`, id, native, Math.floor(now.getTime() / 1000), NEW_COMMON, NEW_KIND);
 }
 
 /** Adds each missing parent of `native`, the nearest first, as Anki's `create_missing_parents` does. */

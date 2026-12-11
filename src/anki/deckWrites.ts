@@ -1,4 +1,4 @@
-import { decodeMessage, uint } from './protobuf';
+import { BLOB_PARAM, decodeMessage, uint } from './protobuf';
 import type { SyncDb } from './sync/collectionSync';
 import { deckCommon, deckJson } from './sync/deckRows';
 import { COL_MODIFIED_SQL } from './writeback';
@@ -34,7 +34,7 @@ export async function setAnkiDeckCollapsed(db: SyncDb, name: string, collapsed: 
   const json = deckJson({ id: Number(row.id), name: row.name, mtime: row.mtime_secs, usn: row.usn, common: row.common, kind: row.kind });
   if (json.collapsed === collapsed) return true;
   await db.transaction(async () => {
-    await db.run('UPDATE decks SET common = ?, mtime_secs = ?, usn = -1 WHERE id = ?', deckCommon({ ...json, collapsed }), Math.floor(now.getTime() / 1000), row.id);
+    await db.run(`UPDATE decks SET common = ${BLOB_PARAM}, mtime_secs = ?, usn = -1 WHERE id = ?`, deckCommon({ ...json, collapsed }), Math.floor(now.getTime() / 1000), row.id);
     await db.run(COL_MODIFIED_SQL, now.getTime());
   });
   return true;

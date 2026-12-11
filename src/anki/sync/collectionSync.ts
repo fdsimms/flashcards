@@ -1,4 +1,4 @@
-import { decodeMessage, uint, utf8Decode, utf8Encode } from '../protobuf';
+import { BLOB_PARAM, decodeMessage, uint, utf8Decode, utf8Encode } from '../protobuf';
 import type { SyncClient } from './client';
 import { deckConfigJson, deckConfigRow, type DeckConfigJson } from './deckConfigRow';
 import { deckJson, deckRow } from './deckRows';
@@ -344,11 +344,11 @@ async function applyUnchunked(db: SyncDb, c: UnchunkedChanges, usn: number, now:
         row.mtime = nowSecs;
         row.usn = usn;
       }
-      await db.run('INSERT OR REPLACE INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, ?, ?, ?)', row.id, row.name, row.mtime, row.usn, row.common, row.kind);
+      await db.run(`INSERT OR REPLACE INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, ?, ${BLOB_PARAM}, ?)`, row.id, row.name, row.mtime, row.usn, row.common, row.kind);
       changed = true;
     } else if (existing && existing.name === row.name) {
       // Without the collation only the columns outside the name's index can be written.
-      await db.run('UPDATE decks SET mtime_secs = ?, usn = ?, common = ?, kind = ? WHERE id = ?', row.mtime, row.usn, row.common, row.kind, row.id);
+      await db.run(`UPDATE decks SET mtime_secs = ?, usn = ?, common = ${BLOB_PARAM}, kind = ? WHERE id = ?`, row.mtime, row.usn, row.common, row.kind, row.id);
       changed = true;
     } else {
       if (!existing) state.extraDecks.add(row.id);

@@ -59,7 +59,8 @@ pages), checked by `make-apkg-export.py` and, with Anki itself, `verify-deck-pac
   `tests/anki/sync/unicase.test.ts`. The tests load the same C as a SQLite extension
   (`tests/support/unicase.ts`).
 - **Blobs are protobuf.** Read and write only field numbers taken from `proto/anki/*.proto` in
-  ankitects/anki, named where they're used (`collection.ts`, `packageFormat.ts`); don't guess.
+  ankitects/anki, named where they're used (`collection.ts`, `packageFormat.ts`); don't guess. A message with every field at its default is zero bytes, which
+  binds as NULL, so `decks.common` is written through `BLOB_PARAM` (`tests/noBareDeckCommon.test.ts`).
 - **Packages are written with zstd's uncompressed blocks** (`RawZstdEncoder`): there's no JS zstd
   compressor, and Anki reads raw blocks like any other. Each media file needs its SHA-1 in the
   media list, or Anki refuses the package.

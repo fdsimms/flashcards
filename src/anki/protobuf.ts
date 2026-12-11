@@ -14,6 +14,15 @@ export type Field =
 
 export type Message = Map<number, Field[]>;
 
+/**
+ * The SQL placeholder for a protobuf blob in a NOT NULL column (`decks.common`). A message with
+ * every field at its default is zero bytes (Anki writes X'' for a deck never studied, collapsed or
+ * expanded), and an empty byte array binds as NULL: expo-sqlite passes SQLite an empty buffer's nil
+ * address, which `sqlite3_bind_blob` reads as NULL, and Node's SQLite does the same for one read
+ * back from a row. So write it through this, never a bare `?`.
+ */
+export const BLOB_PARAM = "coalesce(?, x'')";
+
 export function decodeMessage(bytes: Uint8Array): Message {
   const out: Message = new Map();
   let i = 0;

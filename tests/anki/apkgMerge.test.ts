@@ -160,6 +160,19 @@ describe.skipIf(!unicaseExtension())('merging a deck package into the collection
     expect(Number(atlas.id)).toBeGreaterThan(0);
   });
 
+  it("adds a deck whose settings are all at their defaults, which Anki stores as no bytes at all", async () => {
+    const { db, pkg } = await setup();
+    const edit = await nodeSyncDb(pkg, { unicase: true });
+    opened.push(edit);
+    await edit.run("UPDATE decks SET common = x'' WHERE name = '🧠 Trivia' || char(31) || 'Geography'");
+    edit.close();
+    opened.pop();
+    const plan = await mergeDeckPackage(db, pkg, CTX);
+    expect(plan.newDecks).toEqual(['🧠 Trivia::Geography']);
+    const deck = (await db.first<{ t: string; l: number }>("SELECT typeof(common) t, length(common) l FROM decks NOT INDEXED WHERE name = '🧠 Trivia' || char(31) || 'Geography'"))!;
+    expect(deck).toEqual({ t: 'blob', l: 0 });
+  });
+
   it('adds a note type changed since under a name of its own, beside the one here', async () => {
     const { db, pkg } = await setup();
     // The collection's "Basic" gains a field, so the package's "Basic" (same id) no longer matches it.

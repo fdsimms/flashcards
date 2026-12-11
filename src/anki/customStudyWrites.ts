@@ -1,4 +1,4 @@
-import { decodeMessage, MessageWriter, withField } from './protobuf';
+import { BLOB_PARAM, decodeMessage, MessageWriter, withField } from './protobuf';
 import { hasUnicase, type SyncDb } from './sync/collectionSync';
 import { deckRow } from './sync/deckRows';
 import { filteredPlan, type CustomStudy, type FilteredPlan } from '../core/customStudy';
@@ -205,7 +205,7 @@ export async function buildCustomStudyDeck(
     if (existing) {
       await db.run('UPDATE decks SET kind = ?, mtime_secs = ?, usn = -1 WHERE id = ?', row.kind, nowSecs, row.id);
     } else {
-      await db.run('INSERT INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ?, ?)', row.id, row.name, nowSecs, row.common, row.kind);
+      await db.run(`INSERT INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ${BLOB_PARAM}, ?)`, row.id, row.name, nowSecs, row.common, row.kind);
     }
 
     let position = POSITION_BASE;
