@@ -5,7 +5,7 @@ import { gatherFiltered, type FilteredDeckConfig } from '../core/filteredDeck';
 import { emptyFilteredDeck } from './customStudyWrites';
 import { deckNamed, matchOrCreateParents, newDeckId, requireCollation } from './deckEdits';
 import { DeckRefused } from './deckService';
-import { utf8Decode } from './protobuf';
+import { BLOB_PARAM, utf8Decode } from './protobuf';
 import { hasUnicase, type SyncDb } from './sync/collectionSync';
 import { deckJson, deckRow, nativeDeckName } from './sync/deckRows';
 import { parseJson } from './sync/json';
@@ -159,7 +159,7 @@ export async function saveFilteredDeck(
       // Its own counts and collapsed state stay: only the name and settings change.
       await db.run('UPDATE decks SET name = ?, kind = ?, mtime_secs = ?, usn = -1 WHERE id = ?', native, row.kind, nowSecs, row.id);
     } else {
-      await db.run('INSERT INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ?, ?)', row.id, native, nowSecs, row.common, row.kind);
+      await db.run(`INSERT INTO decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ${BLOB_PARAM}, ?)`, row.id, native, nowSecs, row.common, row.kind);
     }
     const count = await rebuildInside(db, row.id, { ...c, terms: c.terms.map((t) => ({ ...t, search: t.search.trim() })) }, r.timing, r.knownFields, r.now, r.random);
     // As Anki's Build: a deck its searches leave empty isn't made (or changed). Throwing rolls it all back.

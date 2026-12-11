@@ -2,7 +2,7 @@ import { ankiToday } from '../core/order';
 import { Refusal } from '../core/failure';
 import { readDeckKind } from './collection';
 import { canonicalTags } from './noteWrites';
-import { decodeMessage, uint, utf8Decode } from './protobuf';
+import { BLOB_PARAM, decodeMessage, uint, utf8Decode } from './protobuf';
 import { hasUnicase, type SqlValue, type SyncDb } from './sync/collectionSync';
 import { parseJson } from './sync/json';
 import { sortFieldAndChecksum } from './sync/noteFields';
@@ -255,7 +255,7 @@ async function prepare(db: SyncDb, ctx: { now: Date; dayStartsAtHour: number }, 
       }
       // A left-out parent has no id of its own to keep: a new one, as Anki gives one (never 0, which no deck has).
       const id = takeDeckId(src ? n(src.id) : ctx.now.getTime());
-      await db.run('INSERT INTO main.decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ?, ?)', id, name, nowSecs, like.common, like.kind);
+      await db.run(`INSERT INTO main.decks (id, name, mtime_secs, usn, common, kind) VALUES (?, ?, ?, -1, ${BLOB_PARAM}, ?)`, id, name, nowSecs, like.common, like.kind);
       keptDeckByName.set(fold(name), id);
     }
     const deckMap = new Map([...usedDecks].map((pkgDid) => [pkgDid, keptDeckByName.get(fold(String(pkgDecks.get(pkgDid)!.name)))!]));

@@ -7,6 +7,7 @@ import { ankiDeckIdOrCreate } from './deckEdits';
 import { deckAndParents, studiedDelta, withStudied, type DeckStatsRow } from './deckStats';
 import { ordOf, type NoteStore } from './noteService';
 import { ankiNoteType, insertAnkiNote, type AnkiNoteType } from './noteWrites';
+import { BLOB_PARAM } from './protobuf';
 import type { SyncDb } from './sync/collectionSync';
 import { notesWithFirstField } from './textImportWrites';
 import {
@@ -108,7 +109,7 @@ export interface MoveResult {
 }
 
 const DECKS_SQL = 'SELECT id, name, mtime_secs, usn, common FROM decks NOT INDEXED';
-const DECK_STATS_UPDATE_SQL = 'UPDATE decks SET common = ?, mtime_secs = ?, usn = ? WHERE id = ?';
+const DECK_STATS_UPDATE_SQL = `UPDATE decks SET common = ${BLOB_PARAM}, mtime_secs = ?, usn = ? WHERE id = ?`;
 
 /** The words `moveToAnki` would move now: what Settings, Anki offers. */
 export async function countMovable(store: NoteStore): Promise<number> {

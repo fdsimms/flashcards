@@ -1,4 +1,5 @@
 import { STRIP_UNICASE_SQL } from './collection';
+import { BLOB_PARAM } from './protobuf';
 import { DAILY_GOAL_AVERAGE_KEY, DAILY_GOAL_MINUTES_KEY, DAILY_GOALS_KEY, GOAL_REPLACED_KEY } from './dailyGoals';
 import { TIME_BUDGET_KEY } from './timeBudget';
 import { PROGRESS_GATES_KEY } from './progressGates';
@@ -82,5 +83,5 @@ export const keptSql = (schema = 'anki') => ({
   crams: `SELECT val FROM ${schema}.config WHERE KEY = '${CRAMS_KEY}'`,
   // An answer's "studied today" counts (deckStats.ts). Only `common` and the stamps change, which no index covers.
   deckStats: `SELECT id, name, mtime_secs, usn, common FROM ${schema}.decks NOT INDEXED`,
-  deckStatsUpdate: `UPDATE ${schema}.decks SET common = ?, mtime_secs = ?, usn = ? WHERE id = ?`,
+  deckStatsUpdate: `UPDATE ${schema}.decks SET common = ${BLOB_PARAM}, mtime_secs = ?, usn = ? WHERE id = ?`,
 });
