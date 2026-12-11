@@ -17,6 +17,7 @@ import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../../reader/podcasts';
 import { LessonScrubber } from './LessonScrubber';
+import { useEpisodeReadAlong } from './useEpisodeReadAlong';
 import { LineScrubber } from './LineScrubber';
 import type { ReaderSource } from './Reader';
 import { PlayCircle } from '../PlayCircle';
@@ -31,7 +32,8 @@ import { PlayCircle } from '../PlayCircle';
  *
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
  * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens its show's list
- * at that episode: on Watch from where it is when it's prepared, or its check when it isn't.
+ * at that episode: on Watch from where it is when it's prepared, or its check when it isn't. Its label and the line
+ * under it follow the episode's state (`readAlongAsk`), read once as Now Playing opens.
  */
 export function NowPlaying() {
   const c = useTheme();
@@ -49,6 +51,7 @@ export function NowPlaying() {
     return () => clearInterval(timer);
   }, [queue.sleep]);
 
+  const readAlong = useEpisodeReadAlong(now?.kind === 'episode' ? now : null);
   // Emptied (a removal elsewhere, or Clear): nothing to show, so the sheet closes.
   useEffect(() => { if (!now && router.canGoBack()) router.back(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!now) return <Screen title="Now Playing" largeTitle={false}><View /></Screen>;
@@ -207,8 +210,8 @@ export function NowPlaying() {
           <PlayerToggle icon="list.bullet" label="Up Next" on={false} accessibilityLabel={`Up Next: ${queue.queue.next.length} after this`} onPress={() => router.push('/up-next')} />
         </View>
 
-        <Button label={lesson ? 'Open the lesson' : episode ? 'Read along' : 'Open in Read'} variant="secondary" onPress={open} />
-        {episode ? <Help>Read along shows the transcript under the episode, with every word tappable. If it isn't prepared yet, you'll see what preparing it costs first.</Help> : null}
+        <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
+        {episode ? <Help>{readAlong.help}</Help> : null}
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}
       </ScrollView>
     </Screen>
