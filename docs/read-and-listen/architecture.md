@@ -724,14 +724,14 @@ aloud is never heard by the phone.
   names (an instrument, a place, an event), in B's lines (28 November 2026, the owner: a lesson asked
   for "my violin recital last night" came out as "I played music yesterday"). The app
   keeps the lesson's id in the cram (`Cram.lesson`) and offers to make it again once the words change.
-  The Listen tab asks the same way (18 November 2026, the owner's request): the New lesson card's
+  The Listen tab asks the same way (18 November 2026, the owner's request): the Lesson on a topic card's
   "Words to teach (optional)" row takes up to 15 words, chosen from the decks (`LessonWordPicker.tsx`: the
   language's notes, newest first, or only those due today or lapsed, searched by word or meaning; what's
   offered is what `lessonPhraseOf` would send) or typed in (`LessonWordAdd.tsx`, for a tutor's or a book's
   words; never saved as a note). The draft is per language and held in memory (`useLessonWords`), emptied once
   the lesson is asked for, and `core/lessonWords.ts` refuses a blank, too-long, repeated or sixteenth word with
   the reason. The scene stays required: with words it's what they're for. With none chosen, Claude picks the phrases as before.
-- **Claude can suggest the scene** (18 November 2026, the owner's request). A "Suggest topics" link under the New lesson card's
+- **Claude can suggest the scene** (18 November 2026, the owner's request). A "Suggest topics" link under the Lesson on a topic card's
   scene field (`LessonTopics.tsx`) shows four short scenes as chips; tapping one fills the field and nothing is made until
   Make a lesson, and "More ideas" asks again without repeating. `POST /api/lessons/topics` (`lesson_topics.py`, one small
   Claude call, the cheap model) is given the language, the words chosen (so the scenes are where they'd come up) and the

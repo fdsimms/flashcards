@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
 import { DEFAULT_LISTEN_COUNT, LISTEN_COUNTS, LISTEN_MIN, listenMinutes, listenSummary, type ListenCount } from '../../core/listenWords';
 import { ApiError, type Api, type Language } from '../../reader/api';
-import { Button, Card, ErrorNote, Segments, Tag, Text } from '../kit';
-import { space, type, useTheme } from '../theme';
+import { Button, Card, ErrorNote, Select, Text } from '../kit';
+import { type, useTheme } from '../theme';
 import { useListenWords } from '../useListenWords';
+
+const WORD_FIRST = 'Word first';
+const MEANING_FIRST = 'Meaning first';
+const lengthLabel = (n: ListenCount) => `Up to ${n} words`;
 
 /**
  * Your words on the Lessons tab (docs/read-and-listen/architecture.md,
@@ -45,26 +48,24 @@ export function YourWordsCard({ api, language, deck, narrator, particle, onMade 
     }
   };
 
+  const order = meaningFirst ? MEANING_FIRST : WORD_FIRST;
   return (
     <Card>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.s }}>
-        <Text style={{ ...type.headline, color: c.text, flex: 1 }}>Your words</Text>
-        <Tag text={`${listenMinutes(words)} min`} color={c.accentInk} fill={c.accentFill} />
-      </View>
+      <Text style={{ ...type.headline, color: c.text }}>Review your words</Text>
       <Text style={{ ...type.subhead, color: c.textSecondary }}>
-        {`${words.length} words: ${listenSummary(words)}. ${meaningFirst ? 'Each meaning in English, a pause to say the word, then the word and an example.' : 'Each word, a pause to recall it, then its meaning and an example.'}`}
+        {`${words.length} ${words.length === 1 ? 'word' : 'words'}: ${listenSummary(words)}. The lesson takes about ${listenMinutes(words)} min.`}
       </Text>
-      <Segments<'word' | 'meaning'>
-        options={[{ value: 'word', label: 'Word first' }, { value: 'meaning', label: 'Meaning first' }]}
-        value={meaningFirst ? 'meaning' : 'word'}
-        onChange={(v) => setMeaningFirst(v === 'meaning')}
+      <Text style={{ ...type.subhead, color: c.textSecondary }}>
+        {meaningFirst ? 'Each meaning in English, a pause to say the word, then the word and an example.' : 'Each word, a pause to recall it, then its meaning and an example.'}
+      </Text>
+      <Select label="Order" options={[WORD_FIRST, MEANING_FIRST]} value={order} onChange={(v) => setMeaningFirst(v === MEANING_FIRST)} />
+      <Select
+        label="Length"
+        options={LISTEN_COUNTS.map(lengthLabel)}
+        value={lengthLabel(count)}
+        onChange={(v) => setCount(LISTEN_COUNTS.find((n) => lengthLabel(n) === v) ?? DEFAULT_LISTEN_COUNT)}
       />
-      <Segments<`${ListenCount}`>
-        options={LISTEN_COUNTS.map((n) => ({ value: `${n}` as `${ListenCount}`, label: `Up to ${n}` }))}
-        value={`${count}`}
-        onChange={(v) => setCount(Number(v) as ListenCount)}
-      />
-      <Button label="Make the lesson" onPress={make} busy={busy} />
+      <Button label="Make lesson from my due words" onPress={make} busy={busy} />
       {error ? <ErrorNote message={error} /> : null}
     </Card>
   );

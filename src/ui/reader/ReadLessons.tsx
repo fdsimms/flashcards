@@ -6,7 +6,7 @@ import { YourWordsCard } from './YourWordsCard';
 import { LANGUAGES } from '../../reader/languages';
 import { anyMaking, lessonDetail, POLL_MS, type Particle } from '../../reader/lessons';
 import { lessonRequestWords } from '../../core/lessonWords';
-import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal, Text } from '../kit';
 import { LessonMakingRow } from './LessonMakingRow';
 import { LessonReviewCard } from './LessonReviewCard';
 import { LessonTopics } from './LessonTopics';
@@ -17,7 +17,7 @@ import { useApp } from '../AppContext';
 import { useLessonDownloads } from './useLessonDownloads';
 import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, readable } from '../theme';
+import { space, readable, type, useTheme } from '../theme';
 
 /**
  * The Listen tab's Lessons page (ListenTab owns the tabs): audio lessons
@@ -41,6 +41,7 @@ export function ReadLessons({ api, language, toolbar, top, page, narrator, parti
   particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
 }) {
+  const c = useTheme();
   const [lessons, setLessons] = useState<AudioLesson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -166,26 +167,27 @@ export function ReadLessons({ api, language, toolbar, top, page, narrator, parti
         {review ? <LessonReviewCard review={review} onMake={makeReview} busy={reviewing} error={reviewError} /> : null}
         {deck ? <YourWordsCard api={api} language={language} deck={deck} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
         <Card>
+          <Text style={{ ...type.headline, color: c.text }}>Lesson on a topic</Text>
+          <Help>
+            {chosen.words.length
+              ? `Claude writes the dialogue around your ${chosen.words.length === 1 ? 'word' : `${chosen.words.length} words`} and teaches every one of them, and a voice records the lesson with spaces for you to answer in.`
+              : `Claude writes about five ${LANGUAGES[language].name} words to teach in that scene, and a voice records the lesson with spaces for you to answer in.`}
+            {' '}It takes about a minute, and the spoken parts cost a few cents.
+          </Help>
           <Field
-            label="New lesson"
+            label="Topic"
             value={scene}
             onChangeText={setScene}
-            placeholder={chosen.words.length ? "Where you'd use them, like at a cafe" : "Ordering a coffee"}
+            placeholder={chosen.words.length ? "e.g. Where you'd use them, like at a cafe" : "e.g. Ordering a coffee"}
             maxLength={200}
             returnKeyType="done"
             onSubmitEditing={make}
           />
           <LessonTopics api={api} language={language} words={chosen.words} onPick={setScene} />
           <LessonWords words={chosen.words} onRemove={chosen.remove} onClear={chosen.clear} />
-          <Button label="Make a lesson" onPress={make} busy={asking} disabled={!scene.trim()} />
+          <Button label="Make lesson on this topic" onPress={make} busy={asking} disabled={!scene.trim()} />
           {askError ? <ErrorNote message={askError} /> : null}
         </Card>
-        <Help>
-          {chosen.words.length
-            ? `Claude writes the dialogue around your ${chosen.words.length === 1 ? 'word' : `${chosen.words.length} words`} and teaches every one of them, and a voice records the lesson with spaces for you to answer in.`
-            : `Claude writes about five ${LANGUAGES[language].name} words to teach in that scene, and a voice records the lesson with spaces for you to answer in.`}
-          {' '}It takes about a minute, and the spoken parts cost a few cents.
-        </Help>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {lessons === null && !error ? <Loading /> : null}
         {problem ? <Help>{problem === 'offline' ? "You're offline, so only lessons on this iPhone are listed." : "Couldn't reach your server, so only lessons on this iPhone are listed."}</Help> : null}
