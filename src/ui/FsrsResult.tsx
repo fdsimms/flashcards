@@ -27,6 +27,7 @@ export function FsrsResult({ repo, deck, kind, result, found }: { repo: Repo & A
   const [applied, setApplied] = useState(false);
   const [reschedule, setReschedule] = useState(false);
   const [showWeights, setShowWeights] = useState(false);
+  const [footerHeight, setFooterHeight] = useState(0);
   const opt = kind === 'optimize' ? (result as OptimizeResult) : undefined;
   const ev = kind === 'evaluate' ? (result as EvaluateResult) : undefined;
   const none = opt ? nothingToApply(opt) : undefined;
@@ -54,6 +55,7 @@ export function FsrsResult({ repo, deck, kind, result, found }: { repo: Repo & A
 
   return (
     <Screen
+      onFooterLayout={setFooterHeight}
       title={opt ? 'New FSRS weights' : 'Evaluate'}
       largeTitle={false}
       footer={applying ? (
@@ -63,7 +65,7 @@ export function FsrsResult({ repo, deck, kind, result, found }: { repo: Repo & A
         </>
       ) : <Button label="Done" variant="secondary" onPress={() => router.back()} />}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + footerHeight, gap: SECTION_GAP }}>
         {opt && applying ? <FitVerdictCard verdict={fitVerdict(opt)} /> : null}
         <Help>{foundAt !== undefined ? `Found by your server's monthly check on ${dateLabel(serverDate(foundAt))}. ` : ''}{fromReviews(reviews, decks)}</Help>
         {opt && applying ? (

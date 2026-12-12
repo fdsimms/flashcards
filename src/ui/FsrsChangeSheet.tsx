@@ -24,6 +24,7 @@ export function FsrsChangeSheet({ repo, deck, view }: { repo: Repo & AnkiLink; d
   const { busy, ask } = useFsrsServer(repo);
   const { preset, change, canGoBack } = view;
   const [reschedule, setReschedule] = useState(false);
+  const [footerHeight, setFooterHeight] = useState(0);
   const { count, error, retry } = useRescheduleCount(repo, deck, canGoBack);
   const goBack = async () => {
     if (count === undefined) return;
@@ -31,6 +32,7 @@ export function FsrsChangeSheet({ repo, deck, view }: { repo: Repo & AnkiLink; d
   };
   return (
     <Screen
+      onFooterLayout={setFooterHeight}
       title="Last change"
       largeTitle={false}
       footer={(
@@ -40,7 +42,7 @@ export function FsrsChangeSheet({ repo, deck, view }: { repo: Repo & AnkiLink; d
         </>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + footerHeight, gap: SECTION_GAP }}>
         <Help>{`The weights of "${preset}" changed on ${dateLabel(serverDate(change.at))}.`}</Help>
         <Group>
           <WeightsRow first label="Earlier weights" weights={change.previous} />
