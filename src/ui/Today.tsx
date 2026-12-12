@@ -231,6 +231,7 @@ export function Today(props: {
             crams={props.crams}
             decks={(
               <>
+                {props.extra && props.extra.due + props.extra.fresh > 0 ? props.extra.node : null}
                 {!anyDecks ? (props.loaded === false ? <Loading /> : <NoDecksCard onImport={props.onImport} />) : (
                   groups.map((g) => (
                     <Group key={g[0].deck}>
@@ -251,7 +252,6 @@ export function Today(props: {
                     </Group>
                   ))
                 )}
-                {props.extra && props.extra.due + props.extra.fresh > 0 ? props.extra.node : null}
               </>
             )}
           />
