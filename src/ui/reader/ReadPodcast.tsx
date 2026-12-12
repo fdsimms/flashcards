@@ -539,7 +539,9 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
         if (picked) {
           const can = e.transcript && canSelect(state, picked, e.guid);
           const note = state === 'ready' ? 'On Listen' : state === 'preparing' ? 'Being prepared' : !e.transcript ? 'Transcribe it first' : null;
-          return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join(' · ')} checked={picked.has(e.guid)} disabled={!can} onPress={() => onPick(e.guid)} />;
+          // An episode with no transcript can't be checked in a batch, but it can be transcribed: tapping it opens its page, where Transcribe is, rather than doing nothing.
+          const transcribable = state === 'idle' && !e.transcript && canPick(e);
+          return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join(' · ')} checked={picked.has(e.guid)} disabled={!can && !transcribable} onPress={() => (transcribable ? onOpen(e) : onPick(e.guid))} />;
         }
         // Downloaded, Played, or how much is left, as its own tag rather than one more part of the detail line.
         const mark = markOf(listed.show.feed, e.guid, placeLabel(placeOf(places, listed.show.feed, e.guid)));
