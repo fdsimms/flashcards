@@ -2,6 +2,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import React from 'react';
 import { useApp } from '../../ui/AppContext';
 import { ReaderMiniPlayer } from '../../ui/reader/ReaderMiniPlayer';
+import { useInboxDriver, useInboxItems } from '../../ui/inboxStore';
 import { useAudioQueue } from '../../ui/useAudioQueue';
 import { useHomeShortcuts } from '../../ui/useHomeShortcuts';
 import { useShareInbox } from '../../ui/useShareInbox';
@@ -19,6 +20,9 @@ export default function TabsLayout() {
   useHomeShortcuts();
   // Text shared to Franki from another app opens Your own text or Quick add (useShareInbox).
   useShareInbox();
+  // New FSRS weights and skill cards waiting for a look (src/core/inbox.ts): read after each sync, counted on the Decks tab.
+  useInboxDriver();
+  const waiting = useInboxItems().length;
   // Up Next has something playing or waiting to (useAudioQueue).
   const playing = useAudioQueue().queue.now !== null;
   return (
@@ -33,6 +37,7 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="(decks)">
         <NativeTabs.Trigger.Label>Decks</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'rectangle.stack', selected: 'rectangle.stack.fill' }} md="style" />
+        <NativeTabs.Trigger.Badge hidden={waiting === 0}>{String(waiting)}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(read)" hidden={!reader.api && !reader.notice}>
         <NativeTabs.Trigger.Label>Read</NativeTabs.Trigger.Label>

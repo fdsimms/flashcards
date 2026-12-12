@@ -18,6 +18,7 @@ export const SHEET_ROUTES: readonly string[] = [
   'deck-new',
   'find-replace',
   'fsrs-result',
+  'inbox',
   'offline',
   'ipa',
   'norwegian-tones',

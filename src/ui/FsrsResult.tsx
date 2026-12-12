@@ -18,8 +18,8 @@ import { dateLabel, WeightsRow } from './WeightsRow';
  * reschedule the cards) is made on the sheet, with the count, and Apply has the server save the new weights as
  * Anki's deck options do and syncs them here. Keep current weights changes nothing.
  *
- * With `found` the result is one the server's monthly check kept (FsrsReadyBanner.tsx): the sheet says
- * when, and Keep current weights tells the server to drop it, so the notice on Decks goes too.
+ * With `found` the result is one the server's monthly check kept (Inbox.tsx): the sheet says
+ * when, and Keep current weights tells the server to drop it, so the row in Needs a look goes too.
  */
 export function FsrsResult({ repo, deck, kind, result, found }: { repo: Repo & AnkiLink; deck: string; kind: 'evaluate' | 'optimize'; result: EvaluateResult | OptimizeResult; found?: boolean }) {
   const c = useTheme();

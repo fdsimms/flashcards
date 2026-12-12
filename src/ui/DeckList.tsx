@@ -5,7 +5,6 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { useDeckDrag } from './DeckDrag';
-import { FsrsReadyBanners } from './FsrsReadyBanner';
 import { haptic } from './haptics';
 import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
@@ -19,6 +18,7 @@ import { SIDE_PANEL_WIDTH, twoColumnsFit } from '../core/wide';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { radius, smooth, space, type, useTheme, readable } from './theme';
 import { DeckChip, DeckRowLink, DeckRowView } from './DeckRowView';
+import { useInboxItems } from './inboxStore';
 
 export type ShownRow = DeckRow & { hasSubdecks: boolean; collapsed: boolean };
 
@@ -119,6 +119,8 @@ export function DeckList(props: {
   extra?: { node: React.ReactNode; due: number; fresh: number; refresh: () => Promise<unknown> };
 }) {
   const c = useTheme();
+  const router = useRouter();
+  const waiting = useInboxItems().length;
   const header = useHeaderInset();
   const shown = useMemo(() => shownDeckRows(props.decks, props.collapsed ?? new Set()), [props.decks, props.collapsed]);
   const groups = useMemo(() => groupByTopLevel(shown), [shown]);
@@ -165,6 +167,8 @@ export function DeckList(props: {
       undo: props.undo.undo, redo: props.undo.redo,
     } : undefined,
     sync: props.sync ? { busy: syncTap.busy, tap: syncTap.tap } : undefined,
+    inbox: waiting,
+    openInbox: () => router.push('/inbox'),
     accent: c.accent,
     canEdit: groups.length > 0,
     doneEditing: () => { haptic.tap(); setEditing(false); },
@@ -177,6 +181,12 @@ export function DeckList(props: {
       {p.undo ? undoMenu(p.undo) : null}
       {p.editing ? (
         <Stack.Toolbar.Button accessibilityLabel="Done editing decks" onPress={p.doneEditing}>Done</Stack.Toolbar.Button>
+      ) : null}
+      {/* Needs a look (Inbox.tsx), only while something is waiting: the bar is already full. */}
+      {!p.editing && p.inbox > 0 ? (
+        <Stack.Toolbar.Button icon="tray" accessibilityLabel={`Needs a look, ${p.inbox} ${p.inbox === 1 ? 'item' : 'items'}`} onPress={p.openInbox}>
+          <Stack.Toolbar.Badge>{String(p.inbox)}</Stack.Toolbar.Badge>
+        </Stack.Toolbar.Button>
       ) : null}
       {!p.editing && p.sync ? (
         <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={p.sync.busy} tintColor={p.sync.busy ? p.accent : undefined} accessibilityLabel={p.sync.busy ? 'Syncing' : 'Sync now'} onPress={p.sync.tap} />
@@ -221,7 +231,6 @@ export function DeckList(props: {
           {props.loadProblem ? (
             <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
           ) : null}
-          {editing ? null : <FsrsReadyBanners />}
           {props.extra?.node}
           {groups.length === 0 ? (props.loaded === false ? <Loading /> : (
             <NoDecksCard onImport={props.onImport} />
