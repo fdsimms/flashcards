@@ -33,9 +33,9 @@ import { useEpisodePlaces } from './useEpisodePlaces';
  * lesson on its own screen from here, which take the player over as they always have.
  *
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
- * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens its show's list
- * at that episode: on Watch from where it is when it's prepared, or its check when it isn't. Its label and the line
- * under it follow the episode's state (`readAlongAsk`), read once as Now Playing opens. The show's name under the
+ * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens Watch from where it is
+ * when the episode is prepared, else its show's list at that episode, with its check. Its label and the line
+ * under it (only where the button doesn't say it all) follow the episode's state (`readAlongAsk`), read once as Now Playing opens. The show's name under the
  * title opens the show's episode list on its own.
  */
 export function NowPlaying() {
@@ -74,7 +74,9 @@ export function NowPlaying() {
     else if (now.kind === 'episode') {
       const at = host.position();
       const from = at?.kind === 'episode' && at.key === keyOf(now) ? at.seconds : now.resume ?? 0;
-      router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: now.feed, guid: now.guid, language: now.language, at: String(Math.round(from)) } });
+      // A prepared episode opens Watch itself, a page; the others open the show at it, where the check or the price is.
+      if (readAlong.watch != null) router.push({ pathname: '/watch', params: { text: String(readAlong.watch), at: String(Math.round(from)) } });
+      else router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: now.feed, guid: now.guid, language: now.language, at: String(Math.round(from)) } });
     } else {
       // Where it is now if it's playing, else where Up Next stopped it: the reader plays on from that line.
       const at = host.position();
@@ -229,7 +231,7 @@ export function NowPlaying() {
         </View>
 
         <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
-        {episode ? <Help>{readAlong.help}</Help> : null}
+        {episode && readAlong.help ? <Help>{readAlong.help}</Help> : null}
         {episode ? (
           <TextButton
             label={placeOf(places, episode.feed, episode.guid)?.finished ? 'Mark as Unplayed' : 'Mark as Played'}

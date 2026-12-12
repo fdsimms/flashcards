@@ -101,9 +101,10 @@ describe('transcribing an episode', () => {
 
 describe('Now Playing\'s Read along', () => {
   it('says what tapping it does for each state of the episode', () => {
-    expect(readAlongAsk({ transcript: true, text_id: 4 })).toMatchObject({ label: 'Read along', disabled: false });
+    expect(readAlongAsk({ transcript: true, text_id: 4 })).toMatchObject({ label: 'Read along', disabled: false, help: '', watch: 4 });
     expect(readAlongAsk({ transcript: true, text_id: 4, preparing: true })).toMatchObject({ label: 'Being prepared', disabled: true });
-    expect(readAlongAsk({ transcript: true })).toMatchObject({ label: 'Add to Listen', disabled: false });
+    expect(readAlongAsk({ transcript: true })).toMatchObject({ label: 'Add to Listen', disabled: false, watch: null });
+    expect(readAlongAsk({ transcript: true, text_id: 4, preparing: true }).watch).toBeNull();
     const priced = readAlongAsk({ transcript: false, transcribe_usd: 0.54 });
     expect(priced.label).toBe('Transcribe for reading along ($0.54)');
     expect(priced.help).toContain('$0.54');
@@ -112,6 +113,6 @@ describe('Now Playing\'s Read along', () => {
   });
 
   it('stays a plain, enabled Read along while the state is unknown', () => {
-    expect(readAlongAsk(undefined)).toMatchObject({ label: 'Read along', disabled: false });
+    expect(readAlongAsk(undefined)).toMatchObject({ label: 'Read along', disabled: false, help: '', watch: null });
   });
 });

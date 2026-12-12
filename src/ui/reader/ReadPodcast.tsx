@@ -5,7 +5,7 @@ import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastFollow, type PodcastPreview, type PodcastShow } from '../../reader/api';
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
-import { canPick, episodeRowDetail, followedIn, isLink, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../reader/podcasts';
+import { canPick, episodeRowDetail, followedIn, isLink, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, readableTextId, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../reader/podcasts';
 import { loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
 import { canPick as canSelect, itemState, MAX_BATCH, prepareLabel, skippedNote, toggled } from '../../reader/library';
 import { prefs } from '../../reader/storage';
@@ -156,7 +156,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
       if (asked) openedEpisode.current = true;
       const target = listed.picked ?? asked;
       const episode = target ? listed.episodes.find((e) => e.guid === target) : undefined;
-      if (episode?.text_id != null && !episode.preparing) openText(episode.text_id, at);
+      const readable = readableTextId(episode);
+      if (readable != null) openText(readable, at);
       else if (target && (!episode || episode.transcript)) await check(listed, target);
       else {
         setStep({ kind: 'episodes', listed });
