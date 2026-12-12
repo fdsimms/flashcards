@@ -553,7 +553,7 @@ export function SwitchRow({ label, hint, value, onValueChange, first, style }: {
 /**
  * A row that slides left under the finger to show an action behind it, as a table row does in
  * iOS: dragged past halfway (or flicked) it stays open on `action`, which fills `width`. Dragged
- * most of the way across (or flicked hard) it runs `onFullSwipe` instead, as a full swipe does in
+ * twice that far (or flicked hard) it runs `onFullSwipe` instead, as a full swipe does in
  * Mail, and settles shut. Whether it's open is the parent's (`open`), so only one row in a list is
  * open at a time. The action must also be reachable another way (a visible button), since a swipe
  * can't be found by VoiceOver or by someone who never tries it.
@@ -599,18 +599,22 @@ export function SwipeToReveal({ open, onOpenChange, action, onFullSwipe, width =
     onUpdate: (e) => {
       const base = isOpen.value ? -wide.value : 0;
       const canFull = full.value;
-      const min = canFull ? -rowWidth.value : -wide.value * 1.15;
+      // A full swipe is reached at twice the panel's width at most (less on a narrow row), and the
+      // row stops just past it, so the panel never stretches across the screen.
+      const fullAt = Math.min(rowWidth.value * 0.55, wide.value * 2);
+      const min = canFull ? -fullAt * 1.1 : -wide.value * 1.15;
       const next = Math.max(min, Math.min(0, base + e.translationX));
       x.value = next;
-      const past = canFull && -next > rowWidth.value * 0.55;
+      const past = canFull && -next > fullAt;
       if (past !== crossedFull.value) { crossedFull.value = past; if (past) scheduleOnRN(tick); }
     },
     onDeactivate: (e) => {
       crossedFull.value = false;
       const base = isOpen.value ? -wide.value : 0;
-      const end = Math.max(-rowWidth.value, Math.min(0, base + e.translationX));
+      const fullAt = Math.min(rowWidth.value * 0.55, wide.value * 2);
+      const end = Math.max(-fullAt * 1.1, Math.min(0, base + e.translationX));
       if (e.canceled) { scheduleOnRN(finish, isOpen.value ? 'open' : 'close'); return; }
-      if (full.value && (-end > rowWidth.value * 0.55 || (e.velocityX < -1600 && -end > wide.value * 1.3))) { scheduleOnRN(finish, 'full'); return; }
+      if (full.value && (-end > fullAt || (e.velocityX < -1600 && -end > Math.min(wide.value * 1.3, fullAt)))) { scheduleOnRN(finish, 'full'); return; }
       const next = e.velocityX < -500 ? 'open' : e.velocityX > 500 ? 'close' : end < -wide.value / 2 ? 'open' : 'close';
       scheduleOnRN(finish, next);
     },
