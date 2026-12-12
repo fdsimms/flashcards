@@ -2309,12 +2309,15 @@ preparing within a monthly limit come after it.
   name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
   the sleep timer, and a speed button stepping through 1×, 1.25×, 1.5× and 0.75× (`prefs.podcastRate`,
   one speed for every episode, apart from a text's Slow). The lock screen shows the show and artwork.
-- **Read along** (Now Playing) opens the show's list at that episode: on Watch from where it is when
-  it's on Listen already, or else its check (and Transcribe first, for one with no transcript), so
-  nothing is paid for without the price being shown, as before.
+- **Read along** (Now Playing) opens Watch, a page, from where it is when the episode is on Listen
+  already (`readAlongAsk`'s `watch`, `readableTextId`, the same test ReadPodcast uses). Any other state
+  opens the show's list at that episode as a sheet: its check (and Transcribe first, for one with no
+  transcript), so nothing is paid for without the price being shown, as before.
   The button's label and the line under it follow the episode's state (`readAlongAsk`, read once as Now
   Playing opens): Read along, Being prepared, Add to Listen, "Transcribe for reading along ($0.54)", or
-  disabled when it has no transcript. Until the server answers it is a plain Read along.
+  disabled when it has no transcript. The line is there only where it says something the label doesn't
+  (the price, why it's disabled), so a prepared episode shows the button alone. Until the server
+  answers it is a plain Read along with no line, and a tap opens the show at the episode as before.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
   a show's list, Continue listening and Watch all read that one place, and it wins over the queue's own
