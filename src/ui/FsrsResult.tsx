@@ -7,7 +7,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { FitVerdictCard, RescheduleChoice, useRescheduleCount } from './FsrsApplyChoice';
 import { Button, Group, Help, Screen, SECTION_GAP, Text, TextButton, ValueRow } from './kit';
-import { readable, space, type, useTheme } from './theme';
+import { hairline, readable, space, type, useTheme } from './theme';
 import { useFsrsServer } from './useFsrsServer';
 import { dateLabel, WeightsRow } from './WeightsRow';
 
@@ -56,6 +56,7 @@ export function FsrsResult({ repo, deck, kind, result, found }: { repo: Repo & A
   return (
     <Screen
       onFooterLayout={setFooterHeight}
+      footerStyle={{ backgroundColor: c.bg, borderTopWidth: hairline, borderColor: c.border }}
       title={opt ? 'New FSRS weights' : 'Evaluate'}
       largeTitle={false}
       footer={applying ? (

@@ -7,7 +7,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { RescheduleChoice, useRescheduleCount } from './FsrsApplyChoice';
 import { Button, Group, Help, Screen, SECTION_GAP } from './kit';
-import { readable, space } from './theme';
+import { hairline, readable, space, useTheme } from './theme';
 import { useFsrsServer } from './useFsrsServer';
 import { dateLabel, WeightsRow } from './WeightsRow';
 
@@ -23,6 +23,7 @@ export interface FsrsChangeView { preset: string; change: FsrsChange; canGoBack:
 export function FsrsChangeSheet({ repo, deck, view }: { repo: Repo & AnkiLink; deck: string; view: FsrsChangeView }) {
   const { busy, ask } = useFsrsServer(repo);
   const { preset, change, canGoBack } = view;
+  const c = useTheme();
   const [reschedule, setReschedule] = useState(false);
   const [footerHeight, setFooterHeight] = useState(0);
   const { count, error, retry } = useRescheduleCount(repo, deck, canGoBack);
@@ -33,6 +34,7 @@ export function FsrsChangeSheet({ repo, deck, view }: { repo: Repo & AnkiLink; d
   return (
     <Screen
       onFooterLayout={setFooterHeight}
+      footerStyle={{ backgroundColor: c.bg, borderTopWidth: hairline, borderColor: c.border }}
       title="Last change"
       largeTitle={false}
       footer={(
