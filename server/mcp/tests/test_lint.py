@@ -93,7 +93,9 @@ async def test_an_update_is_held_to_the_style_only_where_it_writes(client, deskt
 def test_an_entry_loses_its_article_only_when_one_is_there():
     from franki_mcp.lint import _bare
 
-    assert [_bare(e) for e in ("la ficha", "Der Tisch", "l'amertume", "l’eau", "το σπίτι")] == ["ficha", "tisch", "amertume", "eau", "σπίτι"]
+    assert [_bare(e) for e in ("la ficha", "Der Tisch", "l'amertume", "l’eau", "το σπίτι")] == ["ficha", "Tisch", "amertume", "eau", "σπίτι"]
+    # Case is kept, and a phrase keeps its first word: Haken and haken, πάντα and τα πάντα are not repeats.
+    assert _bare("Haken") != _bare("haken") and _bare("τα πάντα", "phrase") == "τα πάντα" and _bare("τα πάντα") == "πάντα"
     # A word that only starts with an article's letters keeps them: these were read as "n", "ko" and "ser".
     assert [_bare(e) for e in ("len", "leko", "dieser", "elegir")] == ["len", "leko", "dieser", "elegir"]
 

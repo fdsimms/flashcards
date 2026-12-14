@@ -33,9 +33,12 @@ DUPLICATE = "duplicate-entry"
 _ARTICLE = re.compile(r"^(?:(?:el|la|los|las|le|les|der|die|das|en|ei|et|å|ο|η|το|οι|τα)\s+|l['’]\s*)", re.IGNORECASE)
 
 
-def _bare(entry: str) -> str:
-    """An Entry as two notes of one word share it: lower case, without a leading article."""
-    return _ARTICLE.sub("", entry.strip().lower(), count=1).strip()
+def _bare(entry: str, pos: str = "") -> str:
+    """An Entry as two notes of one word share it: without a leading article, in the case it is written in
+    (German writes a noun with a capital and a verb without, so Haken and haken are two words on the card).
+    A phrase keeps its first word, since that word is part of the phrase (τα πάντα, "everything", is not πάντα)."""
+    entry = entry.strip()
+    return entry if pos.strip().lower() == "phrase" else _ARTICLE.sub("", entry, count=1).strip()
 
 
 def _short(value: str, limit: int = 120) -> str:
@@ -109,7 +112,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             words: dict[tuple[str, str], list[int]] = defaultdict(list)
             for note, fields, tags in notes:
                 entry = omnilanguage.plain(fields.get("Entry", ""))
-                words[(omnilanguage.plain(fields.get("Language", "")).lower(), _bare(entry))].append(note.id)
+                words[(omnilanguage.plain(fields.get("Language", "")).lower(), _bare(entry, omnilanguage.plain(fields.get("PartOfSpeech", ""))))].append(note.id)
                 for p in omnilanguage.problems(fields, tags):
                     if wanted is None or p.rule in wanted:
                         value = " ".join(tags) if p.field == "tags" else fields.get(p.field, "")
