@@ -20,6 +20,12 @@ describe('pastParticiple', () => {
     expect(pastParticiple('Lower the price')).toBe('lowered the price');
     expect(pastParticiple('')).toBe('');
   });
+  it('takes a bare "lie" as telling an untruth, and "lie down" as resting', () => {
+    expect(simplePast('lie')).toBe('lied');
+    expect(pastParticiple('lie')).toBe('lied');
+    expect(simplePast('lie down')).toBe('lay down');
+    expect(pastParticiple('lie down')).toBe('lain down');
+  });
 });
 
 describe('presentParticiple', () => {

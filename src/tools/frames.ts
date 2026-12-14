@@ -616,6 +616,17 @@ export function firstSense(meaning: string): string {
 /** The small words a meaning may put in parentheses after a verb ("to hang (up)"), which are part of the verb in a sentence. */
 const GLOSS_PARTICLES = /^(?:up|down|out|off|on|in|over|away|back|around|about|along|apart|through|together)$/i;
 
+/** The particles of a phrasal verb that go after its object when it is "it": "pick it up", never "pick up it". */
+const PHRASAL_PARTICLES = /^(?:up|down|out|off|on|over|away|back|apart|together)$/i;
+
+/** A verb phrase with "it" as its object: "pick up" is "pick it up", "delete" is "delete it". */
+function withObject(sense: string): string {
+  const words = sense.trim().split(/\s+/);
+  const last = words[words.length - 1];
+  if (words.length < 2 || !PHRASAL_PARTICLES.test(last)) return `${sense} it`;
+  return [...words.slice(0, -1), 'it', last].join(' ');
+}
+
 /**
  * A verb's meaning in a sentence, with its object when it takes one. A trailing parenthetical is part of the verb when
  * it is a particle ("hang (up)" is "hang up", with an object "hang it up"), and otherwise a hint about which sense is
@@ -623,7 +634,7 @@ const GLOSS_PARTICLES = /^(?:up|down|out|off|on|in|over|away|back|around|about|a
  */
 function withGloss(sense: string, object: boolean | undefined): string {
   const m = sense.match(/^(.*?\S)\s*\(([^()]+)\)$/);
-  if (!m) return object ? `${sense} it` : sense;
+  if (!m) return object ? withObject(sense) : sense;
   const [, verb, gloss] = m;
   if (GLOSS_PARTICLES.test(gloss.trim())) return object ? `${verb} it ${gloss.trim()}` : `${verb} ${gloss.trim()}`;
   return object ? `${verb} it (${gloss})` : sense;

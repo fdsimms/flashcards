@@ -36,16 +36,24 @@ const PAST_IRREGULAR: Readonly<Record<string, string>> = {
   steal: 'stole', rise: 'rose', show: 'showed', lie: 'lay',
 };
 
+/** Words that make "lie" the one for resting ("lie down": lay, lain). A bare "lie" is telling an untruth: lied. */
+const RECLINING = /^(?:down|in|around|back|ahead|low|still|awake|there|here)$/i;
+const isReclining = (first: string, rest: string[]): boolean => first.toLowerCase() === 'lie' && RECLINING.test(rest[0] ?? '');
+
 /** "eat" is "ate", "wake up" is "woke up", "open it" is "opened it": only the first word changes. */
 export function simplePast(phrase: string): string {
   const [first, ...rest] = phrase.trim().split(/\s+/);
-  return first ? [PAST_IRREGULAR[first.toLowerCase()] ?? participleOf(first), ...rest].join(' ') : phrase;
+  if (!first) return phrase;
+  const past = first.toLowerCase() === 'lie' ? (isReclining(first, rest) ? 'lay' : 'lied') : PAST_IRREGULAR[first.toLowerCase()] ?? participleOf(first);
+  return [past, ...rest].join(' ');
 }
 
 /** "eat" is "eaten", "wake up" is "woken up", "open it" is "opened it": only the first word changes. */
 export function pastParticiple(phrase: string): string {
   const [first, ...rest] = phrase.trim().split(/\s+/);
-  return first ? [participleOf(first), ...rest].join(' ') : phrase;
+  if (!first) return phrase;
+  const participle = first.toLowerCase() === 'lie' ? (isReclining(first, rest) ? 'lain' : 'lied') : participleOf(first);
+  return [participle, ...rest].join(' ');
 }
 
 /** How a frame's English words the slot: as the note's meaning gives it, or put in another form to fit the sentence. */
