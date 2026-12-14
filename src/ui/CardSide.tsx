@@ -418,7 +418,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
           );
         }
         if (b.senses && senseMarking && which === 'back') {
-          return <MarkableSenses key={i} senses={b.senses} marking={senseMarking} size={b.role === 'gloss' ? { fontSize: type.title.fontSize, lineHeight: 28 } : type.reading} />;
+          return <MarkableSenses key={i} senses={b.senses} marking={senseMarking} readings={b.senseReadings} readingStyle={ja} size={b.role === 'gloss' ? { fontSize: type.title.fontSize, lineHeight: 28 } : type.reading} />;
         }
         if (b.role === 'gloss') {
           // The Meaning is what an audio card asks for, so it is the brightest text on the back; only the Sense under it is grey.

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { View, type TextStyle } from 'react-native';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text, TextButton } from './kit';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from './theme';
@@ -23,7 +23,13 @@ export interface SenseMarking {
  * tinted and says so until it is given a verdict. `size` is the meaning's own text style, so the rows read as
  * the Meaning they stand in for.
  */
-export function MarkableSenses({ senses, marking, size }: { senses: string[]; marking: SenseMarking; size: { fontSize: number; lineHeight?: number } }) {
+export function MarkableSenses({ senses, marking, size, readings, readingStyle }: {
+  senses: string[]; marking: SenseMarking; size: { fontSize: number; lineHeight?: number };
+  /** The reading each sense takes (`Block.senseReadings`): a run of senses with the same one is headed by it. */
+  readings?: string[];
+  /** The text style for a reading's heading (the Japanese font). */
+  readingStyle?: (text: string) => TextStyle;
+}) {
   const c = useTheme();
   const verdictButton = (n: number, sense: string, verdict: SenseVerdict, current: SenseVerdict | undefined) => {
     const on = current === verdict;
@@ -50,9 +56,11 @@ export function MarkableSenses({ senses, marking, size }: { senses: string[]; ma
         const n = k + 1;
         const verdict = marking.verdicts.get(n);
         const before = !verdict && marking.last.includes(n);
+        const heading = readings && readings[k] !== readings[k - 1] ? readings[k] : undefined;
         return (
+          <React.Fragment key={n}>
+          {heading ? <Text accessibilityRole="header" style={{ ...size, ...(readingStyle?.(heading) ?? {}), color: c.accentInk, paddingLeft: space.m, paddingTop: k === 0 ? 0 : space.s }}>{heading}</Text> : null}
           <View
-            key={n}
             style={{
               flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP, paddingLeft: space.m, paddingRight: space.xs, paddingVertical: space.xs,
               borderRadius: radius.m, ...smooth, backgroundColor: verdict === 'missed' ? c.dangerFill : verdict === 'got' ? c.goodFill : before ? c.accentFill : 'transparent',
@@ -76,6 +84,7 @@ export function MarkableSenses({ senses, marking, size }: { senses: string[]; ma
               {verdictButton(n, sense, 'missed', verdict)}
             </View>
           </View>
+          </React.Fragment>
         );
       })}
     </View>

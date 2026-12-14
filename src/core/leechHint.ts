@@ -1,5 +1,6 @@
 import { isOmnilanguage, speechLangFor } from './cards';
 import { htmlToText, textToHtml } from './html';
+import { cardReading } from './readings';
 import type { Language } from '../reader/api';
 import type { Note, SchedState } from './types';
 
@@ -44,7 +45,7 @@ export function mnemonicQuestion(note: Note): MnemonicQuestion | undefined {
   return {
     language: code, entry, meaning,
     // A Japanese note keeps its reading in KanaReading.
-    transliteration: htmlToText(note.fields.Transliteration || note.fields.KanaReading || ''),
+    transliteration: htmlToText(note.fields.Transliteration ?? '') || cardReading(note.fields.KanaReading),
     context: htmlToText(note.fields.Context ?? ''),
   };
 }

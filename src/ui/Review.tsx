@@ -133,6 +133,7 @@ import { answeredSince } from '../core/senseMarks';
 import { useSenseMarks } from './useSenseMarks';
 import { SenseCount, SenseReminder } from './SenseMarks';
 import { isSenseMiss, senseCountLabel } from '../core/senseMarks';
+import { cardReading, readingCountLabel } from '../core/readings';
 import type { AddWord } from './useAddMinedWord';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { spokenAnswerNote } from '../core/speaking';
@@ -742,7 +743,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const rendered = useMemo(() => {
     const drawn = current && note && !page ? (skillCardOf(note) ?? renderCard(note, current.kind, wanted.get(note.id))) : undefined;
     if (!drawn) return undefined;
-    const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? htmlToText(note!.fields.KanaReading ?? '').trim() : '';
+    const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? cardReading(note!.fields.KanaReading) : '';
     const accents = kana ? accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana) : [];
     const entry = htmlToText(note!.fields.Entry ?? '');
     const tones = norwegianTones && isNorwegian(drawn.speechLang) ? tonesOf(norwegianTones, entry) : [];
@@ -2134,7 +2135,12 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
               <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
-              {senseCountOn && !senseMarks.reminder && !revealed && senseCountLabel(senseMarks.count) ? <SenseCount text={senseCountLabel(senseMarks.count)!} /> : null}
+              {senseCountOn && !revealed && (readingCountLabel(senseMarks.readingCount) || (!senseMarks.reminder && senseCountLabel(senseMarks.count))) ? (
+                <View style={{ gap: space.xs }}>
+                  {!senseMarks.reminder && senseCountLabel(senseMarks.count) ? <SenseCount text={senseCountLabel(senseMarks.count)!} /> : null}
+                  {readingCountLabel(senseMarks.readingCount) ? <SenseCount text={readingCountLabel(senseMarks.readingCount)!} /> : null}
+                </View>
+              ) : null}
               {senseMarks.reminder && !revealed ? <SenseReminder key={current.id} {...senseMarks.reminder} /> : null}
               {canRecordYourself(rendered) && !quiet.active && !idleRecording(self) ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}>

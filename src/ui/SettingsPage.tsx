@@ -161,8 +161,8 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
           </SettingAnchor>
           <SettingAnchor id="senseCount" row>
             <SwitchRow
-              label="Show number of meanings"
-              hint="On the front of a card, show how many meanings the answer has (e.g. 2 meanings)."
+              label="Show number of meanings and readings"
+              hint="On the front of a card, show how many meanings the answer has (e.g. 2 meanings), and how many readings when a Japanese word is read more than one way (e.g. 2 readings)."
               value={!!senseCount}
               onValueChange={(on) => save(() => repo.saveShowSenseCount(on), () => setSenseCount(on))}
             />

@@ -5,6 +5,7 @@ import type { Particle } from '../reader/lessons';
 import { speechLangFor, thaiCountingWords } from '../core/cards';
 import { THAI_COUNTING_WORDS } from '../core/thaiCounting';
 import { studyDayStart } from '../core/day';
+import { cardReading } from '../core/readings';
 import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
@@ -1461,7 +1462,7 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   const meaning = htmlToText(n.fields.Meaning ?? '').replace(/\s+/g, ' ').trim();
   if (!categories.length || !text || !meaning) return undefined;
   // The line under the slot word: its romanization, or for Japanese its reading in kana.
-  const roman = htmlToText(n.fields[language === 'ja' ? 'KanaReading' : 'Transliteration'] ?? '').replace(/\s+/g, ' ').trim();
+  const roman = (language === 'ja' ? cardReading(n.fields.KanaReading) : htmlToText(n.fields.Transliteration ?? '')).replace(/\s+/g, ' ').trim();
   const english = englishOverride(n.tags);
   // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
   // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
