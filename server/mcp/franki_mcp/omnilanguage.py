@@ -201,7 +201,7 @@ RULES: dict[str, str] = {
     "romanization-tone-mismatch": "A Thai transliteration whose tone marks disagree with the Pronunciation",
     "romanization-unneeded": "A romanization in a language that is not romanized",
     "kana-missing": "A word with kanji and no KanaReading",
-    "kana-format": "KanaReading is not one reading in kana",
+    "kana-format": "KanaReading is not kana, or several readings are not numbered by meaning",
     "kanji-breakdown": "The kanji breakdown lists something that is not in the Entry",
     "grammar-gap": "A grammar field this kind of word carries is empty",
     "keyforms-unlabeled": "KeyForms has a form with nothing saying which form it is",
@@ -307,6 +307,36 @@ def senses(meaning: str) -> list[str]:
     if _NUMBER.match(text):
         text = re.sub(r"\s+(?=\d+[.)]\s)", "\n", text)
     return [item for item in (_NUMBER.sub("", line.strip(), count=1).strip() for line in text.split("\n")) if item]
+
+
+_READING_SENSES = re.compile(r"\s*[(（]\s*(\d+(?:\s*[,、，]\s*\d+)*)\s*[)）]\s*$")
+
+
+def kana_readings(raw: str) -> list[tuple[str, list[int]]]:
+    """KanaReading as a list of (reading, sense numbers): one reading per line, the numbers in a
+    trailing "(1)" or "(2, 3)". A reading with no numbers has an empty list. Mirrors src/core/readings.ts."""
+    out = []
+    for line in _lines(raw):
+        m = _READING_SENSES.search(line)
+        numbers = [int(n) for n in re.findall(r"\d+", m.group(1))] if m else []
+        out.append((line[: m.start()].strip() if m else line, numbers))
+    return out
+
+
+def first_reading(raw: str) -> str:
+    """The reading a card is read as: the first alternative of the first line."""
+    parsed = kana_readings(raw)
+    return re.split(r"[、,]", parsed[0][0])[0].strip() if parsed else ""
+
+
+def all_readings(raw: str) -> list[str]:
+    """Every distinct reading in KanaReading, alternatives split."""
+    seen = []
+    for reading, _ in kana_readings(raw):
+        for part in re.split(r"[、,]", reading):
+            if part.strip() and part.strip() not in seen:
+                seen.append(part.strip())
+    return seen
 
 
 _STOP = frozenset("or and to a an the of in for as be on at by with from is are e g".split())
@@ -764,10 +794,17 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
                 add("romanization-unneeded", name, "format", f"{lang.name.capitalize()} notes carry no romanization: leave {name} empty.")
     if lang and lang.name == "japanese":
         kana = txt("KanaReading")
+        parsed = kana_readings(kana)
+        sense_count = len(senses(raw("Meaning")))
         if _KANJI.search(entry) and not kana:
             add("kana-missing", "KanaReading", "required", "Give the word's reading in kana.")
-        elif kana and not _KANA_ONLY.match(kana):
-            add("kana-format", "KanaReading", "format", "KanaReading is one reading, in kana only: the one for this meaning.")
+        elif kana and not all(_KANA_ONLY.match(part) for reading, _ in parsed for part in re.split(r"\s*[、,]\s*", reading)):
+            add("kana-format", "KanaReading", "format", "KanaReading is in kana only. A word with one reading has one line. Two or more readings are one line each, with the meanings they belong to: つらい (1)<br>からい (2, 3).")
+        elif len(parsed) > 1:
+            numbers = sorted(n for _, ns in parsed for n in ns)
+            if any(not ns for _, ns in parsed) or numbers != list(range(1, sense_count + 1)):
+                add("kana-format", "KanaReading", "format",
+                    "With several readings, each line ends with the meaning numbers it is for, and every meaning is covered once: つらい (1)<br>からい (2, 3).")  # fmt: skip
         breakdown = txt("Hanzi")
         if breakdown.lower() in REGISTERS:
             add("kanji-breakdown", "Hanzi", "format", "The kanji breakdown holds a Register value.", {"Hanzi": ""})
@@ -1081,7 +1118,8 @@ _PER_LANGUAGE = {
               "AspectPartner: every verb's partner of the other aspect, as one word.\n"
               "KeyForms for a noun: genitive: mężczyzny, plural: mężczyźni; for a verb: I: mam, you: masz.\n"
               "fill_forms writes the Forms tables.",
-    "japanese": "KanaReading: a word with kanji gets its reading in kana, one reading only. Empty for a kana-only word.\n"
+    "japanese": "KanaReading: a word with kanji gets its reading in kana. Empty for a kana-only word. A word read two ways\n"
+                "for different meanings has one line per reading, ending with its meaning numbers: つらい (1)<br>からい (2, 3).\n"
                 "Hanzi (the kanji breakdown): only kanji in the Entry, each with the reading this word uses (hiragana for\n"
                 "kun, katakana for on) and a keyword, joined by \"; \": 割(わ)divide; 込(こ)go into.\n"
                 "VerbClass: godan, ichidan, suru or irregular. Context ends with 。",

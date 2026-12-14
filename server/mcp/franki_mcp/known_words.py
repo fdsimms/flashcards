@@ -118,7 +118,7 @@ def _form_values(line: str) -> list[str]:
 def note_forms(fields: Mapping[str, str]) -> tuple[list[str], list[str]]:
     """A note's own forms (its Entry first) and the aspect partner it names, each as written."""
     own = [fields.get("Entry", "")]
-    own.append(fields.get("KanaReading", ""))
+    own.extend(omnilanguage.all_readings(fields.get("KanaReading", "")))
     for name in ("Plural", "Genitive"):
         if (value := omnilanguage.plain(fields.get(name, ""))) != omnilanguage.NO_FORM:
             own += [BRACKET.sub("", v).strip() for v in value.split("/")]

@@ -26,6 +26,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from .collection import CollectionManager
+from . import omnilanguage
 from .forms import _plain
 from .reader import ReaderClient
 
@@ -130,6 +131,8 @@ def survey(col: Collection, query: str = "") -> Survey:
             continue
         reading_field = {"ja": "KanaReading", "th": "Transliteration"}.get(code, "")
         reading = _plain(note[reading_field]) if reading_field in note else ""
+        if code == "ja" and reading:
+            reading = omnilanguage.first_reading(note[reading_field])
         candidates.append(Candidate(nid, word, code, reading))
     return Survey(candidates, unsupported)
 

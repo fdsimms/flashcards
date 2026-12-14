@@ -76,6 +76,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
+from . import omnilanguage
 from .collection import CollectionManager
 from .irregular import (NOUN_CONDITION, NOUNISH, Analogy, forget_regular, is_kept_regular, japanese_irregular, keep_regular, marked_lines,
                         noun_irregular)
@@ -1201,7 +1202,7 @@ def survey(col: Collection, query: str = "") -> Survey:
             continue
         pos = _pos_of(note)
         if lang == JAPANESE and pos in (VERB, ADJECTIVE):
-            reading = _plain(note["KanaReading"]) if "KanaReading" in note else ""
+            reading = omnilanguage.first_reading(note["KanaReading"]) if "KanaReading" in note else ""
             candidates.append(Candidate(nid, word, lang, pos, reading))
         elif lang in TABLES and tables_for(TABLES[lang], pos):
             candidates.append(Candidate(nid, word, lang, pos, plural=pos == NOUN and plural_only(note["Gender"] if "Gender" in note else "")))

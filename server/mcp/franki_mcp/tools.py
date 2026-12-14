@@ -2087,7 +2087,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                         if not row["ipa"]:
                             raise ToolError(f"{ipa_field} is empty, so there's no IPA to read.")
                     if japanese and not ipa_field and source_fields == ["Entry"] and nid not in overrides and "KanaReading" in note:
-                        kana = col._backend.html_to_text_line(text=note["KanaReading"], preserve_media_filenames=False).strip()
+                        kana = omnilanguage.first_reading(note["KanaReading"])
                         if kana:
                             row["kana"] = kana
                     out.append(row)
