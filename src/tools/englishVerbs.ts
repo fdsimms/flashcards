@@ -12,6 +12,11 @@ const IRREGULAR: Readonly<Record<string, string>> = {
   stand: 'stood', swim: 'swum', take: 'taken', teach: 'taught', tell: 'told', think: 'thought', throw: 'thrown',
   understand: 'understood', wake: 'woken', wear: 'worn', win: 'won', write: 'written', break: 'broken', cut: 'cut', hit: 'hit',
   let: 'let', set: 'set', shut: 'shut', sing: 'sung', steal: 'stolen', rise: 'risen', show: 'shown', lend: 'lent', lie: 'lain',
+  bend: 'bent', bite: 'bitten', bleed: 'bled', blow: 'blown', burst: 'burst', cost: 'cost', deal: 'dealt', dig: 'dug', feed: 'fed',
+  fight: 'fought', fly: 'flown', forgive: 'forgiven', freeze: 'frozen', grow: 'grown', hang: 'hung', hide: 'hidden', hurt: 'hurt',
+  lay: 'laid', lead: 'led', light: 'lit', mean: 'meant', quit: 'quit', ring: 'rung', seek: 'sought', shake: 'shaken', shine: 'shone',
+  shoot: 'shot', sink: 'sunk', slide: 'slid', spit: 'spat', spread: 'spread', stick: 'stuck', sting: 'stung', strike: 'struck',
+  sweep: 'swept', swear: 'sworn', swing: 'swung', tear: 'torn', wind: 'wound',
 };
 
 function participleOf(verb: string): string {
@@ -34,6 +39,8 @@ const PAST_IRREGULAR: Readonly<Record<string, string>> = {
   fall: 'fell', forget: 'forgot', give: 'gave', go: 'went', know: 'knew', ride: 'rode', run: 'ran', see: 'saw', speak: 'spoke',
   swim: 'swam', take: 'took', throw: 'threw', wake: 'woke', wear: 'wore', write: 'wrote', break: 'broke', sing: 'sang',
   steal: 'stole', rise: 'rose', show: 'showed', lie: 'lay',
+  bite: 'bit', blow: 'blew', fly: 'flew', forgive: 'forgave', freeze: 'froze', grow: 'grew', hide: 'hid', ring: 'rang', shake: 'shook',
+  sink: 'sank', swear: 'swore', tear: 'tore',
 };
 
 /** Words that make "lie" the one for resting ("lie down": lay, lain). A bare "lie" is telling an untruth: lied. */

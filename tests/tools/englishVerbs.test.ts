@@ -7,6 +7,12 @@ describe('pastParticiple', () => {
       expect(pastParticiple(verb)).toBe(participle);
     }
   });
+  it('knows "spit" is "spat" and the other irregular verbs that are easy to get wrong', () => {
+    for (const [verb, past, participle] of [['spit', 'spat', 'spat'], ['hide', 'hid', 'hidden'], ['shake', 'shook', 'shaken'], ['bite', 'bit', 'bitten'], ['fly', 'flew', 'flown'], ['hurt', 'hurt', 'hurt'], ['dig', 'dug', 'dug']]) {
+      expect(simplePast(verb)).toBe(past);
+      expect(pastParticiple(verb)).toBe(participle);
+    }
+  });
   it('follows the regular rules', () => {
     for (const [verb, participle] of [['wait', 'waited'], ['open', 'opened'], ['order', 'ordered'], ['arrive', 'arrived'], ['study', 'studied'], ['stay', 'stayed'], ['stop', 'stopped'], ['plan', 'planned'], ['book', 'booked'], ['check', 'checked'], ['work', 'worked'], ['park', 'parked'], ['print', 'printed']]) {
       expect(pastParticiple(verb)).toBe(participle);
