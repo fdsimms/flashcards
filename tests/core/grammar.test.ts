@@ -141,4 +141,17 @@ describe('explanationBlocks', () => {
     expect(table.table.rows).toHaveLength(6);
     expect(new Set([table.table.head.length, ...table.table.rows.map((r) => r.length)])).toEqual(new Set([5]));
   });
+
+  it('keeps every table in the catalog as wide as its header', () => {
+    let tables = 0;
+    for (const p of GRAMMAR_POINTS) {
+      for (const block of explanationBlocks(p.explanation)) {
+        if (block.kind !== 'table') continue;
+        tables++;
+        expect(block.table.rows.length, p.id).toBeGreaterThan(1);
+        for (const row of block.table.rows) expect(row.length, `${p.id}: ${row.map((c) => c.map((r) => r.text).join('')).join(' | ')}`).toBe(block.table.head.length);
+      }
+    }
+    expect(tables).toBeGreaterThan(50);
+  });
 });
