@@ -502,3 +502,18 @@ def test_a_category_tag_is_one_of_the_frame_categories_and_a_wrong_case_is_fixed
 
 def gap_rules(tags):
     return [p.rule for p in o.problems(GERMAN_NOUN, tags) if p.rule.startswith("category")]
+
+
+def test_notes_that_give_another_meaning_are_flagged_for_review():
+    note = {**GERMAN_NOUN, "Entry": "Dampf", "Meaning": "steam; vapor", "Plural": "Dämpfe", "Gender": "m",
+            "Context": "Der <b>Dampf</b> steigt auf.", "ContextTranslation": "The steam rises."}  # fmt: skip
+    for notes in ['Also means "to cough" (same spelling, same tone).', "can also mean smoke", "Another meaning: fumes"]:
+        assert "notes-other-sense" in rules({**note, "Notes": notes}), notes
+    # Usage, a collocation or a contrast is what Notes is for.
+    for notes in ["Takes the dative.", "Common compounds: Wasserdampf steam, Abgas exhaust fumes.", "Also used in compounds.", ""]:
+        assert "notes-other-sense" not in rules({**note, "Notes": notes}), notes
+    # A review rule: lint reports it, and a write saves the note and says why.
+    flagged = {**note, "Notes": 'Also means "fumes".'}
+    assert [(p.rule, p.level) for p in problems(flagged) if p.rule == "notes-other-sense"] == [("notes-other-sense", "review")]
+    ready = o.prepare(flagged)
+    assert not ready.refused and any(r.startswith("Notes:") for r in ready.review)
