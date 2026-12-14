@@ -57,6 +57,13 @@ describe('drawing what has not come round', () => {
     expect(drawUnseen(() => pool[i++ % 3], String, ['1', '2', '3'])).toBe(1);
   });
 
+  it('counts a key listed twice by its last place', () => {
+    // A round's own questions follow the step's (drawRound), so '1' asked just now is not the oldest.
+    const pool = [1, 2, 3];
+    let i = 0;
+    expect(drawUnseen(() => pool[i++ % 3], String, ['1', '2', '3', '1'])).toBe(2);
+  });
+
   it('cycles through a small step before any question repeats', () => {
     const step = drillStep('numbers-10')!;
     let seen: DrillSeen = {};
