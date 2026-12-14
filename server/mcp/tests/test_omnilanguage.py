@@ -136,7 +136,11 @@ def test_japanese_notes_need_a_reading_and_a_kanji_breakdown_of_their_own_kanji(
     assert rules(note) == {"context-end-punctuation"}
     assert o.fix(note).fields["Context"].endswith("のはよくない。")
     assert "kana-missing" in rules({**note, "KanaReading": ""})
-    assert "kana-format" in rules({**note, "KanaReading": "わりこむ、ワリコム"})
+    assert "kana-format" in rules({**note, "KanaReading": "waricomu"})
+    two = {**note, "Entry": "辛い", "Hanzi": "辛(から)spicy", "Meaning": "1. painful<br>2. spicy", "PartOfSpeech": "adjective"}
+    assert "kana-format" not in rules({**two, "KanaReading": "つらい (1)<br>からい (2)"})
+    assert "kana-format" in rules({**two, "KanaReading": "つらい<br>からい"})  # several readings need numbers
+    assert "kana-format" in rules({**two, "KanaReading": "つらい (1)<br>からい (1)"})  # every meaning covered once
     assert "kanji-breakdown" in rules({**note, "Hanzi": "割(わ)divide; 掛(か)hang"})
     assert o.fix({**note, "Hanzi": "neutral"}).fields["Hanzi"] == ""
     # A kana-only word has nothing to read out.
@@ -517,3 +521,10 @@ def test_notes_that_give_another_meaning_are_flagged_for_review():
     assert [(p.rule, p.level) for p in problems(flagged) if p.rule == "notes-other-sense"] == [("notes-other-sense", "review")]
     ready = o.prepare(flagged)
     assert not ready.refused and any(r.startswith("Notes:") for r in ready.review)
+
+
+def test_kana_readings_parse_and_lint():
+    assert o.kana_readings("つらい (1)<br>からい (2, 3)") == [("つらい", [1]), ("からい", [2, 3])]
+    assert o.first_reading("つらい、からい (1)") == "つらい"
+    assert o.all_readings("つらい (1)<br>からい (2, 3)") == ["つらい", "からい"]
+    assert o.first_reading("") == ""
