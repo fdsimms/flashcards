@@ -800,7 +800,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     if (result === 'wrong' && canMarkCorrect(question)) wrongActions = { typed: typed.trim(), onCountRight: () => answer(true), onSave, onAskLater };
     // Floats over the card's foot, so it sits above the question band (not on it) and inside the card's margins, on its own surface so it reads on any card color.
     const noteBox = (text: string, color: string) => (
-      <View style={{ marginHorizontal: space.l, marginBottom: MIN_TAP + space.s, paddingHorizontal: space.m, paddingVertical: space.s, backgroundColor: c.raised, borderRadius: radius.m, ...smooth, borderWidth: hairline, borderColor: c.raisedEdge }}>
+      <View style={{ marginHorizontal: space.l + space.l, marginBottom: MIN_TAP + space.l, paddingHorizontal: space.m, paddingVertical: space.s, backgroundColor: c.raised, borderRadius: radius.m, ...smooth, borderWidth: hairline, borderColor: c.raisedEdge }}>
         <Text accessibilityLiveRegion="polite" style={{ ...type.subhead, color, textAlign: 'center' }}>{text}</Text>
       </View>
     );
