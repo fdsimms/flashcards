@@ -5,8 +5,8 @@
 title = "Leech review"
 about = """Whether a note whose card keeps being forgotten is a bad card rather than a hard word. \
 Read note_guide for the note's language first. A finding says what makes the card hard to answer \
-and suggests the change (a narrower Meaning, a Sense, a better Context, a Mnemonic, a split into two \
-notes). A note that's a fine card for a hard word passes."""
+and suggests the change (a narrower Meaning, a Sense, a better Context, a Mnemonic, fewer \
+senses). A note that's a fine card for a hard word passes."""
 
 scope = "note:Omnilanguage -tag:skill (tag:leech or prop:lapses>=4)"
 
@@ -28,8 +28,8 @@ id = "load"
 version = 1
 flag_reason = "other"
 ask = """The card asks for no more than can be recalled at once: no more than three numbered senses, \
-each worth being tested on, and no line of glosses that has to be recalled whole. A note that holds \
-two words or two unrelated senses is better as two notes."""
+each worth being tested on, and no line of glosses that has to be recalled whole. Two \
+unrelated senses of one spelling stay in one note as numbered senses."""
 
 [[checks]]
 id = "hook"

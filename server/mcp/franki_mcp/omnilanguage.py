@@ -620,7 +620,7 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
         else:
             if len(items) > MAX_SENSES:
                 add("meaning-many", "Meaning", "format",
-                    f"Keep the {MAX_SENSES} senses worth being tested on; a rarer one gets its own note, or is left out.")  # fmt: skip
+                    f"Keep the {MAX_SENSES} senses worth being tested on; a rarer one is left out.")  # fmt: skip
             elif any(len(gl) > MAX_GLOSSES for gl in gloss_lists):
                 add("meaning-many", "Meaning", "format",
                     f"At most {MAX_GLOSSES} glosses to a sense. If they are different senses, number them, one to a line.")  # fmt: skip
@@ -841,7 +841,7 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
         # Notes sits below the gloss, so a second meaning written there is not seen as one and cannot be marked as missed.
         add("notes-other-sense", "Notes", "review",
             'Notes says the word also means something else. A meaning worth knowing goes in Meaning as its own numbered line '
-            "with an example (a different part of speech or an unrelated word is a note of its own); Notes keeps usage.")  # fmt: skip
+            "with an example, even when the other meaning is a different part of speech or an unrelated word spelled alike; Notes keeps usage.")  # fmt: skip
     return out
 
 
@@ -951,8 +951,8 @@ Meaning: English glosses, lowercase. A verb starts with "to"; a noun has no "a" 
   could translate the word in the same example sentence. If one could not (ziehen: pull the door, move to
   Berlin), they are different senses, and each gets a number. A word with distinct senses numbers them, one to a line (<br>), the most common first, three at most:
   "1. train<br>2. move (in a game)<br>3. draft (of air)". Number only senses worth being tested on: every one
-  listed has to be recalled to pass the card. A rarer sense is left out, or gets a note of its own; two
-  different words spelled alike are two notes. A short bracket pins down a numbered sense. On a Meaning with
+  listed has to be recalled to pass the card. A rarer sense is left out. One spelling is one note: words
+  spelled alike (ผม "I" and "hair", pokój "peace" and "room") are numbered senses of that one note, each with an example. A short bracket pins down a numbered sense. On a Meaning with
   one sense, a bracket that only narrows which English sense is meant moves to Sense: "to know" with the
   Sense "a fact, not a person", not "to know (a fact)". A bracket that labels grammar ((prefix),
   (classifier)) or register ((formal)), or explains the gloss (baht (Thai currency)), stays. No slashes, sub-senses or markup; grammar and usage go in Notes.
@@ -1020,7 +1020,7 @@ Notes: at most two short lines of what helps use the word: what it takes ("Takes
   with its meaning, a contrast with a near word. A breakdown gives each part its meaning ("กลับ (return) +
   บ้าน (home)"). Never "already known". Never another meaning of the word ("Also means ..."): Notes sits below
   the answer, where a meaning is read as usage and can't be marked as missed. A meaning worth knowing is a numbered
-  line of Meaning with an example of its own; a word with a different part of speech is a note of its own.
+  line of Meaning with an example of its own, whatever its part of speech.
 Etymology: the real origin, or a cognate or false friend in a language the learner knows. Mnemonic: a sound
   or image hook only. Tags: topic, source and status. A word met in a game, a show, a book or a song gets
   that title's tag, "source::" then the title in lowercase words joined by hyphens (source::the-last-train),

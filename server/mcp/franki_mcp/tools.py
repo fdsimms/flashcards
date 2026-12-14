@@ -664,7 +664,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                         raise ToolError(f'The first field ("{nt["flds"][0]["name"]}") is empty.')
                     if (state == NoteFieldsCheckResult.DUPLICATE and not allow_duplicates
                             and _repeats_in_language(col, nt, note)):
-                        raise ToolError("Another note of this type has the same first field. Pass allow_duplicates to add it anyway.")
+                        raise ToolError("Another note of this type has the same first field. A word spelled alike is another numbered sense of that note: "
+                                    "add it to its Meaning with update_notes. Pass allow_duplicates to add it anyway.")
                     col.add_note(note, did)
                     results.append({"index": i, "note_id": note.id, "cards": len(note.cards()), **said})
                 except ToolError as e:
