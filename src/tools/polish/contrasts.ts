@@ -1,9 +1,9 @@
-import { aspectPair, plainSet } from '../contrastBuild';
+import { aspectPair, plainSet, verbSet } from '../contrastBuild';
 import type { ContrastSet } from '../contrasts';
 
 /** Polish's Which word fits sets (src/tools/contrasts.ts). Hand-written; a Polish speaker's check is worth more than the tests. */
 export const POLISH_CONTRASTS: readonly ContrastSet[] = [
-  plainSet('pl-know', [
+  verbSet(plainSet('pl-know', [
     { word: 'wiedzieć', rule: 'To know a fact: what, where, when or that. Often followed by że, co or gdzie.' },
     { word: 'znać', rule: 'To know a person, a place, a language or a film: to be familiar with it.' },
   ], [
@@ -17,8 +17,8 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['_ go od dziecka.', 1, "I've known him since I was a kid.", 'Znam'],
     ['Ona _, że jesteś zmęczony.', 0, "She knows you're tired.", 'wie'],
     ['Nie _ tego filmu.', 1, "I don't know this movie.", 'znam'],
-  ]),
-  plainSet('pl-hear', [
+  ])),
+  verbSet(plainSet('pl-hear', [
     { word: 'słuchać', rule: 'To listen, on purpose. Takes the genitive: słuchać muzyki.' },
     { word: 'słyszeć', rule: 'To hear: a sound reaches you, whether you meant to listen or not.' },
   ], [
@@ -34,7 +34,7 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['Przez ścianę wszystko _, co mówią sąsiedzi.', 1, 'I can hear everything the neighbors say through the wall.', 'słyszę'],
     ['_, że się przeprowadzasz.', 1, "I heard you're moving.", 'Słyszałam', 'feminine'],
     ['Telefon dzwonił, ale go nie _.', 1, "The phone rang, but I didn't hear it.", 'słyszałem', 'masculine'],
-  ]),
+  ])),
   plainSet('pl-because', [
     { word: 'bo', rule: 'Because: the reason comes after it.' },
     { word: 'więc', rule: 'So: the result comes after it.' },
@@ -54,7 +54,7 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['Było zimno, _ włożyłem kurtkę.', 1, 'It was cold, so I put on a jacket.', undefined, 'masculine'],
     ['Spóźniłam się, _ autobus nie przyjechał.', 0, "I was late because the bus didn't come.", undefined, 'feminine'],
   ]),
-  plainSet('pl-aspect-do', aspectPair('robić', 'zrobić'), [
+  verbSet(plainSet('pl-aspect-do', aspectPair('robić', 'zrobić'), [
     ['Co _ wczoraj przez cały wieczór?', 0, 'What were you doing all evening yesterday?', 'robiłeś'],
     ['Już _ zadanie domowe.', 1, "I've already done my homework.", 'zrobiłem', 'masculine'],
     ['Codziennie rano _ ćwiczenia.', 0, 'Every morning I do my exercises.', 'robię'],
@@ -67,8 +67,8 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['_ błąd i od razu go poprawił.', 1, 'He made a mistake and fixed it right away.', 'Zrobił'],
     ['Już _ zadanie domowe.', 1, "I've already done my homework.", 'zrobiłam', 'feminine'],
     ['Czy _ wszystko, o co prosiłam?', 1, 'Did you do everything I asked?', 'zrobiłeś', 'feminine'],
-  ]),
-  plainSet('pl-aspect-buy', aspectPair('kupować', 'kupić'), [
+  ])),
+  verbSet(plainSet('pl-aspect-buy', aspectPair('kupować', 'kupić'), [
     ['Zawsze _ chleb w tym sklepie.', 0, 'I always buy bread at this store.', 'kupuję'],
     ['Wczoraj _ nowy telefon.', 1, 'Yesterday I bought a new phone.', 'kupiłem', 'masculine'],
     ['_ mleko, proszę.', 1, 'Buy some milk, please.', 'Kup'],
@@ -82,8 +82,8 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['Wczoraj _ nowy telefon.', 1, 'Yesterday I bought a new phone.', 'kupiłam', 'feminine'],
     ['Cały dzień _ prezent dla mamy.', 0, 'I spent all day buying a present for Mom.', 'kupowałem', 'masculine'],
     ['W końcu _ samochód!', 1, 'I finally bought a car!', 'kupiłam', 'feminine'],
-  ]),
-  plainSet('pl-walk', [
+  ])),
+  verbSet(plainSet('pl-walk', [
     { word: 'iść', rule: 'To go on foot in one direction, now or at the moment told about: idę do domu, muszę już iść. Also how something is going: jak ci idzie?' },
     { word: 'chodzić', rule: 'To go on foot there and back, again and again, or in general: chodzę na siłownię, dziecko już chodzi. Also a watch working.' },
   ], [
@@ -100,8 +100,8 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['Ten zegarek nie _.', 1, "This watch doesn't work.", 'chodzi'],
     ['Jak ci _ nauka?', 0, 'How is your studying going?', 'idzie'],
     ['Kiedy _ do pracy, spotkałam kolegę.', 0, 'When I was walking to work, I met a friend.', 'szłam', 'feminine'],
-  ]),
-  plainSet('pl-ride', [
+  ])),
+  verbSet(plainSet('pl-ride', [
     { word: 'jechać', rule: 'To go by car, bus or train in one direction, now or at the moment told about: jadę do domu.' },
     { word: 'jeździć', rule: 'To go by car, bus or train there and back, again and again, or in general: co roku jeździmy nad morze.' },
   ], [
@@ -115,5 +115,5 @@ export const POLISH_CONTRASTS: readonly ContrastSet[] = [
     ['Często _ za granicę?', 1, 'Do you often travel abroad?', 'jeździsz'],
     ['Już godzinę _, a miasta wciąż nie widać.', 0, "We've been driving for an hour and there's still no town in sight.", 'jedziemy'],
     ['Lubię _ autem nocą.', 1, 'I like driving at night.', 'jeździć'],
-  ]),
+  ])),
 ];

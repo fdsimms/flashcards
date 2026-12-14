@@ -19,6 +19,9 @@ export function plainSet(id: string, words: ContrastWord[], sentences: [text: st
   };
 }
 
+/** A set whose words are verbs given in their dictionary form, while the sentences use them in whatever form fits (`ContrastSet.verbs`). */
+export const verbSet = (set: ContrastSet): ContrastSet => ({ ...set, verbs: true });
+
 /** What tells a Russian or Polish aspect pair apart, said the same way for every pair, its own sentences' and the learner's (aspectExamples.ts). */
 export const IMPERFECTIVE_RULE = 'Imperfective: the action itself, in progress, repeated or habitual, with nothing said about finishing it. Also a "don\'t" command.';
 export const PERFECTIVE_RULE = 'Perfective: one whole action, done, with its result. Its present forms mean the future.';

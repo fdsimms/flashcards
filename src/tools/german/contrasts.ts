@@ -1,4 +1,4 @@
-import { plainSet } from '../contrastBuild';
+import { plainSet, verbSet } from '../contrastBuild';
 import type { ContrastSet } from '../contrasts';
 
 /** German's Which word fits sets (src/tools/contrasts.ts). Hand-written; a German speaker's check is worth more than the tests. */
@@ -18,7 +18,7 @@ export const GERMAN_CONTRASTS: readonly ContrastSet[] = [
     ['Wie komme ich _ Bahnhof?', 1, 'How do I get to the station?', 'zum'],
     ['Im Sommer fahren wir _ Italien.', 0, "In the summer we're going to Italy."],
   ]),
-  plainSet('de-ask', [
+  verbSet(plainSet('de-ask', [
     { word: 'fragen', rule: 'To ask a question. fragen nach: to ask about.' },
     { word: 'bitten', rule: 'To ask for something, or ask someone to do something. bitten um: to ask for.' },
   ], [
@@ -32,7 +32,7 @@ export const GERMAN_CONTRASTS: readonly ContrastSet[] = [
     ['Ich _ dich, mir zu helfen.', 1, "I'm asking you to help me.", 'bitte'],
     ['Er _, wie spät es ist.', 0, "He's asking what time it is.", 'fragt'],
     ['Sie hat ihn _, das Fenster zu schließen.', 1, 'She asked him to close the window.', 'gebeten'],
-  ]),
+  ])),
   plainSet('de-since', [
     { word: 'seit', rule: 'Since, or for: something that started then and is still going on.' },
     { word: 'vor', rule: 'Ago: something that happened then and is over.' },
