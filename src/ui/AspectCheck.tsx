@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { ASPECT_MISS_RATING, aspectVerdict, type Aspect } from '../core/aspectCheck';
 import { haptic } from './haptics';
 import { answerLook, Tappable, Text } from './kit';
-import { MIN_TAP, aspectColor, hairline, radius, space, type, useTheme } from './theme';
+import { MIN_TAP, hairline, radius, space, type, useTheme } from './theme';
 
 /**
  * Review's aspect check (src/core/aspectCheck.ts): the question and its two buttons in their own band
@@ -75,7 +75,7 @@ export function AspectQuestion({ check, revealed, inline = false }: { check: Ret
               accessibilityState={{ selected: pick === o.value, disabled: !!pick }}
               style={{ flex: 1, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center', ...answerLook(c, mark), ...(mark === 'open' && !pick ? { borderColor: c.accent } : null) }}
             >
-              <Text style={{ ...type.body, color: mark === 'right' ? aspectColor(c, o.value) : c.text, fontWeight: mark === 'right' ? '600' : '400' }}>{o.label}</Text>
+              <Text style={{ ...type.body, color: c.text, fontWeight: mark === 'right' ? '600' : '400' }}>{o.label}</Text>
             </Tappable>
           );
         })}
