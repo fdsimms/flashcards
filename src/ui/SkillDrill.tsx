@@ -10,7 +10,7 @@ import type { Particle } from '../reader/lessons';
 import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
 import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
-import { explanationParagraphs, grammarPoint } from '../core/grammar';
+import { explanationBlocks, explanationParagraphs, grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk } from '../tools/drillRound';
 import { drillCarryOf, drillRoundFor, keepDrillCarry, keepDrillRound, loadDrillRounds } from '../tools/drillRoundStorage';
@@ -28,6 +28,7 @@ import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/
 import { contrastChip, contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundScore } from './RoundScore';
+import { ExplanationTable } from './ExplanationTable';
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
@@ -286,8 +287,22 @@ function Dots({ results, total, at }: { results: boolean[]; total: number; at?: 
   );
 }
 
+/**
+ * A grammar point's or a frame's lesson, as a page of its own rather than on the card: a textbook page reads
+ * top to bottom and scrolls, which the card's fixed face never gave a table room to do.
+ */
+export function SkillLessonPage({ skill, say, onAsk }: { skill: SkillDrillState; say: (text: string, speech: string) => void; /** Ask Claude about a grammar card's point, from its lesson. */ onAsk?: () => void }) {
+  const { drill } = skill;
+  if (!drill) return null;
+  return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+      {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : <GrammarLesson skill={skill} say={say} onAsk={onAsk} />}
+    </ScrollView>
+  );
+}
+
 /** The card's face: the step's chip, then the question and its answer, or once done, how it went. */
-export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void; /** Ask Claude about a grammar card's point, from its lesson. */ onAsk?: () => void }) {
+export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void }) {
   const c = useTheme();
   const { drill, question } = skill;
   if (!drill || !question) return null;
@@ -298,20 +313,18 @@ export function SkillDrillCard({ skill, revealed, say, onAsk }: { skill: SkillDr
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || !!skill.lesson || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.l, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
-      {skill.lesson ? null : (
-        <View style={{ alignSelf: 'center' }}>
-          {drill.step.group === 'grammar'
-            ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
-            : drill.step.group === 'verbs' || drill.step.group === 'nouns'
-            ? <Tag text={`${drill.step.group === 'verbs' ? 'Verb' : 'Noun'} · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
-            : isFormStep(drill.step) || drill.step.group === 'articles'
-            ? <Tag text={`${LANGUAGES[drill.language].name} · ${drill.step.title.toLowerCase()}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
-            : <Tag text={`Skill · ${drill.step.group === 'contrast' ? contrastChip((drill.step as ContrastStep).set) : GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
-        </View>
-      )}
-      {skill.lesson ? (drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : <GrammarLesson skill={skill} say={say} onAsk={onAsk} />) : revealed && skill.done && !skill.single ? (
+      <View style={{ alignSelf: 'center' }}>
+        {drill.step.group === 'grammar'
+          ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
+          : drill.step.group === 'verbs' || drill.step.group === 'nouns'
+          ? <Tag text={`${drill.step.group === 'verbs' ? 'Verb' : 'Noun'} · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
+          : isFormStep(drill.step) || drill.step.group === 'articles'
+          ? <Tag text={`${LANGUAGES[drill.language].name} · ${drill.step.title.toLowerCase()}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
+          : <Tag text={`Skill · ${drill.step.group === 'contrast' ? contrastChip((drill.step as ContrastStep).set) : GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />}
+      </View>
+      {revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
           <RoundScore heading={drill.step.title} right={right} asked={skill.total} what="right" />
           <Dots results={skill.results} total={skill.total} />
@@ -384,15 +397,19 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
         {skill.lesson === 'intro' ? <Tag text="New grammar" color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} /> : null}
         {point?.jlpt ? <Tag text={`N${point.jlpt}`} color={c.textSecondary} fill={c.fill} /> : null}
       </View>
-      <Text accessibilityRole="header" style={{ ...type.title, color: c.text }}>{drill.step.title}</Text>
+      <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{drill.step.title}</Text>
       {point ? (
         <>
           <SectionTitle>About it</SectionTitle>
-          {explanationParagraphs(point.explanation).map((runs, i) => (
-            <Text key={i} selectable style={{ ...type.callout, color: c.textBody }}>
-              {runs.map((run, j) => (run.language ? <Text key={j} accessibilityLanguage={speech} style={{ color: c.text, fontWeight: '600' }}>{run.text}</Text> : run.text))}
-            </Text>
-          ))}
+          {explanationBlocks(point.explanation).map((block, i) => block.kind === 'table'
+            ? <ExplanationTable key={i} table={block.table} speech={speech} />
+            : block.kind === 'heading'
+            ? <SectionTitle key={i}>{block.text}</SectionTitle>
+            : (
+              <Text key={i} selectable style={{ ...type.callout, color: c.textBody }}>
+                {block.runs.map((run, j) => (run.language ? <Text key={j} accessibilityLanguage={speech} style={{ color: c.text, fontWeight: '600' }}>{run.text}</Text> : run.text))}
+              </Text>
+            ))}
         </>
       ) : null}
       <LessonExamples skill={skill} say={say} />

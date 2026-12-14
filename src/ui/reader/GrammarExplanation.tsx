@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text } from '../kit';
-import { explanationParagraphs } from '../../core/grammar';
+import { SectionTitle, Text } from '../kit';
+import { ExplanationTable } from '../ExplanationTable';
+import { LANGUAGES } from '../../reader/languages';
+import { explanationBlocks, explanationParagraphs } from '../../core/grammar';
 import type { Api, Language, Word } from '../../reader/api';
 import type { Pronunciation } from '../../reader/mining';
 import { saidAs } from '../../reader/wordAudio';
@@ -29,6 +31,7 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
   const { api } = glossing;
   const [glosses, setGlosses] = useState<Map<string, Word[]>>(new Map());
   const [tapped, setTapped] = useState<Tapped | null>(null);
+  const blocks = useMemo(() => explanationBlocks(explanation), [explanation]);
   const paragraphs = useMemo(() => explanationParagraphs(explanation), [explanation]);
   const request = useMemo(() => explanationRequest(language, paragraphs), [language, paragraphs]);
 
@@ -46,9 +49,9 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
 
   return (
     <>
-      {paragraphs.map((para, i) => (
+      {blocks.map((block, i) => (block.kind === 'table' ? <ExplanationTable key={i} table={block.table} speech={LANGUAGES[language].speech} /> : block.kind === 'heading' ? <SectionTitle key={i}>{block.text}</SectionTitle> : (
         <Text key={i} style={{ ...type.body, color: c.text, lineHeight: 24 }}>
-          {para.map((run, j) => {
+          {block.runs.map((run, j) => {
             if (!run.language) return run.text;
             const words = glosses.get(run.text);
             return (
@@ -67,7 +70,7 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
             );
           })}
         </Text>
-      ))}
+      )))}
       <GlossPopover
         tapped={tapped}
         grammar={null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
+import { explanationBlocks, explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
 import type { Language } from '../../src/reader/api';
 
 // The catalog's languages are Read & Listen's: tsc fails here if one list gains a language the other hasn't.
@@ -112,5 +112,33 @@ describe('points Claude wrote', () => {
     expect(grammarPointsFor('th').at(-1)?.id).toBe('th.c1');
     setWrittenPoints([]);
     expect(grammarPoint('th.c1')).toBeUndefined();
+  });
+});
+
+describe('explanationBlocks', () => {
+  const text = 'Intro with **mot**.\n\n## How it\'s formed\n\n| | Ending | parler |\n|---|---|---|\n| je | **-ais** | parl**ais** |\n| il | **-ait** | parl**ait** |\n\nAfter.';
+
+  it('reads text, a heading and a table in order', () => {
+    expect(explanationBlocks(text).map((b) => b.kind)).toEqual(['text', 'heading', 'table', 'text']);
+    expect(explanationBlocks(text)[1]).toEqual({ kind: 'heading', text: "How it's formed" });
+  });
+
+  it('gives a table its header, its rows and the marked ending in each cell, and skips the rule line', () => {
+    const table = explanationBlocks(text).find((b) => b.kind === 'table');
+    if (table?.kind !== 'table') throw new Error('no table');
+    expect(table.table.head.map((cell) => cell.map((r) => r.text).join(''))).toEqual(['', 'Ending', 'parler']);
+    expect(table.table.rows).toHaveLength(2);
+    expect(table.table.rows[0][2]).toEqual([{ text: 'parl', language: false }, { text: 'ais', language: true }]);
+  });
+
+  it('leaves headings and tables out of the paragraphs the glosses read', () => {
+    expect(explanationParagraphs(text)).toEqual([[{ text: 'Intro with ', language: false }, { text: 'mot', language: true }, { text: '.', language: false }], [{ text: 'After.', language: false }]]);
+  });
+
+  it('gives the French imperfect a table with a row for each person', () => {
+    const table = explanationBlocks(grammarPoint('fr.imperfect')!.explanation).find((b) => b.kind === 'table');
+    if (table?.kind !== 'table') throw new Error('no table');
+    expect(table.table.rows).toHaveLength(6);
+    expect(new Set([table.table.head.length, ...table.table.rows.map((r) => r.length)])).toEqual(new Set([5]));
   });
 });
