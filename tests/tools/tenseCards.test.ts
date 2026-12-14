@@ -100,6 +100,16 @@ describe('answering', () => {
     expect(checkTense('tenía', q)).toBe('wrong');
     expect(checkTense('túve', q)).toBe('almost');
   });
+  it('accepts the preposition the entry ends with, typed after the form', () => {
+    const internarse = { ...q, entry: 'internarse en', answers: ['se internaron'], otherForms: [{ text: 'se internan', name: 'present · ellos' }] };
+    expect(checkTense('se internaron en', internarse)).toBe('right');
+    expect(checkTense('Se internaron  EN', internarse)).toBe('right');
+    expect(checkTense('se internaron', internarse)).toBe('right');
+    expect(checkTense('se internan en', internarse)).toBe('wrong');
+    expect(tenseGiven('se internan en', internarse)).toBe('present · ellos');
+    // Only a preposition the entry itself ends with is ignored.
+    expect(checkTense('se internaron en', { ...internarse, entry: 'internarse' })).toBe('wrong');
+  });
   it('outlines Good for all right, Hard for a slip or one miss, Again for more', () => {
     expect(tenseRating(['right', 'right', 'right', 'right'])).toBe(3);
     expect(tenseRating(['right', 'almost', 'right', 'right'])).toBe(2);

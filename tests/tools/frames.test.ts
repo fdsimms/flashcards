@@ -178,6 +178,14 @@ describe('English wording', () => {
     expect(english('he-did', 'to spend (money)')).toBe('He spent it (money).');
     expect(english('need-to', 'to spend (money)', false)).toBe('I need to spend (money).');
   });
+  it('puts the object of a phrasal verb before its particle', () => {
+    const verb = (meaning: string) => ({ id: 'v', text: 'x', meaning, categories: ['action' as const], transitive: true });
+    const english = (frame: string, meaning: string) => frameView('fr', { frame, filler: verb(meaning) })?.english;
+    expect(english('need-to', 'to cut out')).toBe('I need to cut it out.');
+    expect(english('he-used-to', 'to pick up')).toBe('He used to pick it up.');
+    expect(english('he-did', 'to cut out')).toBe('He cut it out.');
+    expect(english('need-to', 'to delete')).toBe('I need to delete it.');
+  });
   it('reads a phrase from a note tag', () => {
     expect(englishOverride(['cat::food', 'eng::some_water'])).toBe('some water');
     expect(englishOverride(['cat::food', 'eng::'])).toBeUndefined();
@@ -453,7 +461,9 @@ describe('a frame whose words agree with its word', () => {
   it("drops French de's vowel before a verb that starts with one", () => {
     const verb = (text: string): FrameFiller => ({ id: text, text, meaning: text, categories: ['action'] });
     expect(frameView('fr', { frame: 'just', filler: verb('arriver') })?.text).toBe("Je viens d'arriver");
-    expect(frameView('fr', { frame: 'might', filler: verb('être') })?.text).toBe("Je risque d'être");
+    expect(frameView('fr', { frame: 'might', filler: verb('être') })?.text).toBe('Je pourrais être');
+    expect(frameView('fr', { frame: 'risk', filler: verb('être') })?.text).toBe("Je risque d'être");
+    expect(frameView('fr', { frame: 'risk', filler: { ...verb('être'), meaning: 'to be late' } })?.english).toBe('I risk being late.');
     expect(frameView('fr', { frame: 'just', filler: verb('partir') })?.text).toBe('Je viens de partir');
   });
 
