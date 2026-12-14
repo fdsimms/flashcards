@@ -1,9 +1,9 @@
-import { aspectPair as pair, plainSet } from '../contrastBuild';
+import { aspectPair as pair, plainSet, verbSet } from '../contrastBuild';
 import type { ContrastSet } from '../contrasts';
 
 /** Russian's Which word fits sets (src/tools/contrasts.ts). Hand-written; a Russian speaker's check is worth more than the tests. */
 export const RUSSIAN_CONTRASTS: readonly ContrastSet[] = [
-  plainSet('ru-aspect-do', pair('делать', 'сделать'), [
+  verbSet(plainSet('ru-aspect-do', pair('делать', 'сделать'), [
     ['Что ты _ вчера весь вечер?', 0, 'What were you doing all evening yesterday?', 'делал'],
     ['Я уже _ домашнее задание.', 1, "I've already done my homework.", 'сделал', 'masculine'],
     ['Каждое утро он _ зарядку.', 0, 'Every morning he does his exercises.', 'делает'],
@@ -16,8 +16,8 @@ export const RUSSIAN_CONTRASTS: readonly ContrastSet[] = [
     ['Мы часто _ перерывы.', 0, 'We often take breaks.', 'делаем'],
     ['Я уже _ домашнее задание.', 1, "I've already done my homework.", 'сделала', 'feminine'],
     ['Ты _ всё, что я просила?', 1, 'Did you do everything I asked?', 'сделал', 'feminine'],
-  ]),
-  plainSet('ru-aspect-buy', pair('покупать', 'купить'), [
+  ])),
+  verbSet(plainSet('ru-aspect-buy', pair('покупать', 'купить'), [
     ['Я всегда _ хлеб в этом магазине.', 0, 'I always buy bread at this store.', 'покупаю'],
     ['Вчера я _ новый телефон.', 1, 'Yesterday I bought a new phone.', 'купил', 'masculine'],
     ['_, пожалуйста, молоко.', 1, 'Please buy some milk.', 'Купи'],
@@ -30,8 +30,8 @@ export const RUSSIAN_CONTRASTS: readonly ContrastSet[] = [
     ['Я наконец _ машину!', 1, 'I finally bought a car!', 'купил', 'masculine'],
     ['Вчера я _ новый телефон.', 1, 'Yesterday I bought a new phone.', 'купила', 'feminine'],
     ['Я наконец _ машину!', 1, 'I finally bought a car!', 'купила', 'feminine'],
-  ]),
-  plainSet('ru-walk', [
+  ])),
+  verbSet(plainSet('ru-walk', [
     { word: 'идти', rule: 'To go on foot in one direction, now or at the moment told about: я иду домой, мне пора идти. Also rain falling and a movie playing.' },
     { word: 'ходить', rule: 'To go on foot there and back, again and again, or in general: я хожу в спортзал, ребёнок уже ходит.' },
   ], [
@@ -47,8 +47,8 @@ export const RUSSIAN_CONTRASTS: readonly ContrastSet[] = [
     ['Он часто _ к врачу.', 1, 'He often goes to the doctor.', 'ходит'],
     ['Фильм _ два часа.', 0, 'The movie runs for two hours.', 'идёт'],
     ['Когда я _ на работу, я встретила друга.', 0, 'When I was walking to work, I met a friend.', 'шла', 'feminine'],
-  ]),
-  plainSet('ru-ride', [
+  ])),
+  verbSet(plainSet('ru-ride', [
     { word: 'ехать', rule: 'To go by car, bus or train in one direction, now or at the moment told about: я еду домой.' },
     { word: 'ездить', rule: 'To go by car, bus or train there and back, again and again, or in general: мы ездим на море каждое лето.' },
   ], [
@@ -62,5 +62,5 @@ export const RUSSIAN_CONTRASTS: readonly ContrastSet[] = [
     ['Осторожно, _ машина!', 0, 'Careful, a car is coming!', 'едет'],
     ['В прошлом году мы _ в Италию.', 1, 'Last year we went to Italy.', 'ездили'],
     ['Когда мы _ домой, начался дождь.', 0, 'When we were driving home, it started raining.', 'ехали'],
-  ]),
+  ])),
 ];

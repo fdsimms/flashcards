@@ -1,9 +1,9 @@
-import { plainSet } from '../contrastBuild';
+import { plainSet, verbSet } from '../contrastBuild';
 import type { ContrastSet } from '../contrasts';
 
 /** French's Which word fits sets (src/tools/contrasts.ts). Hand-written; a French speaker's check is worth more than the tests. */
 export const FRENCH_CONTRASTS: readonly ContrastSet[] = [
-  plainSet('fr-bring', [
+  verbSet(plainSet('fr-bring', [
     { word: 'amener', rule: 'To bring a person here, to where you are or are going.' },
     { word: 'apporter', rule: 'To bring a thing here.' },
     { word: 'emmener', rule: 'To take a person away, somewhere else.' },
@@ -21,7 +21,7 @@ export const FRENCH_CONTRASTS: readonly ContrastSet[] = [
     ['Le vent a _ mon chapeau.', 3, 'The wind blew my hat away.', 'emporté'],
     ['Pars sans moi, mais _ les enfants avec toi.', 2, 'Go without me, but take the kids with you.', 'Emmène'],
     ['Qui va _ grand-mère ici demain ?', 0, "Who's bringing Grandma here tomorrow?"],
-  ]),
+  ])),
   plainSet('fr-some', [
     { word: 'du', rule: 'Some of a masculine thing you can\'t count: du pain, du café. Also du sport.' },
     { word: 'de la', rule: 'Some of a feminine thing you can\'t count: de la soupe, de la chance.' },

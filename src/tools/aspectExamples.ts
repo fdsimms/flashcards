@@ -89,6 +89,7 @@ export function aspectSentences(language: Language, verbs: readonly TenseVerb[])
         words: aspectPair(imperfective, perfective),
         sentences: [{ tokens: l.tokens, answer: l.aspect === 'imperfective' ? 0 : 1, form: l.bold, english: l.english }],
         needs: [],
+        verbs: true,
       });
     }
   }

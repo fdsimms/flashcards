@@ -1,9 +1,9 @@
-import { plainSet } from '../contrastBuild';
+import { plainSet, verbSet } from '../contrastBuild';
 import type { ContrastSet } from '../contrasts';
 
 /** Spanish's Which word fits sets (src/tools/contrasts.ts). Hand-written; a Spanish speaker's check is worth more than the tests. */
 export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
-  plainSet('es-be', [
+  verbSet(plainSet('es-be', [
     { word: 'ser', rule: 'What something is (quiero ser médico): who or what it is, where it is from, what it is made of, the time, and where an event takes place.' },
     { word: 'estar', rule: 'How or where something is right now: a place, a state or mood, and with -ando or -iendo for what is happening.' },
   ], [
@@ -20,7 +20,7 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     ['Ella _ hablando por teléfono.', 1, "She's talking on the phone.", 'está'],
     ['La reunión _ el martes.', 0, 'The meeting is on Tuesday.', 'es'],
     ['Hoy _ muy cansada.', 1, "I'm very tired today.", 'estoy', 'feminine'],
-  ]),
+  ])),
   plainSet('es-for', [
     { word: 'por', rule: 'Through or along, because of, in exchange for, by whom, by what means, or for how long.' },
     { word: 'para', rule: 'For a purpose or a person who gets something, toward a place, or by a deadline. Also "in my opinion": para mí.' },

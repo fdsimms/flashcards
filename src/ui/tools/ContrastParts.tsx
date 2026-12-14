@@ -68,7 +68,9 @@ export function ContrastChoices({ set, language, answer, picked, onPick }: { set
   const c = useTheme();
   const speech = LANGUAGES[language].speech;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+    <View style={{ gap: space.s }}>
+      {set.verbs && picked === undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>Pick the verb. It changes form to fit the sentence.</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {set.words.map((w, i) => {
         const isRight = picked !== undefined && i === answer;
         const isWrong = picked === i && i !== answer;
@@ -96,6 +98,7 @@ export function ContrastChoices({ set, language, answer, picked, onPick }: { set
           </Tappable>
         );
       })}
+      </View>
     </View>
   );
 }
