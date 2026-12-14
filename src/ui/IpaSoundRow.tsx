@@ -22,7 +22,8 @@ export function IpaSoundRow({ written, sound, language, first, onSay }: {
 }) {
   const c = useTheme();
   const info = LANGUAGES[language];
-  const symbol = <Text style={{ ...type.title, fontWeight: '500', color: c.text, width: 56, textAlign: 'center' }} adjustsFontSizeToFit numberOfLines={1}>{written}</Text>;
+  // A symbol with a tail below the line (ʝ, ɲ, ʎ) or a mark above it is clipped by title's default line box, so the line is taller.
+  const symbol = <Text style={{ ...type.title, lineHeight: 34, paddingVertical: space.xs, fontWeight: '500', color: c.text, width: 56, textAlign: 'center' }} adjustsFontSizeToFit numberOfLines={1}>{written}</Text>;
   const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.m, paddingVertical: space.m, borderTopWidth: first ? 0 : 1, borderTopColor: c.border };
   if (!sound) {
     return (

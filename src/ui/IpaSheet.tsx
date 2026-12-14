@@ -31,7 +31,7 @@ export function IpaSheet({ ipa, language, allSounds, onSay }: {
   return (
     <Screen title="How it's said" largeTitle={false} toolbar={sheetClose(() => router.back())}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-        <Text style={{ ...type.title, fontWeight: '500', color: c.text, textAlign: 'center' }} accessibilityLabel={`Pronunciation ${ipa}`}>{ipa}</Text>
+        <Text style={{ ...type.title, lineHeight: 34, paddingVertical: space.xs, fontWeight: '500', color: c.text, textAlign: 'center' }} accessibilityLabel={`Pronunciation ${ipa}`}>{ipa}</Text>
         {parts.length ? (
           <>
             <Help>Tap a sound to hear a word with it.</Help>
