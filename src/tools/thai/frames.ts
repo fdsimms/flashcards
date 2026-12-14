@@ -59,7 +59,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'can': { text: '_ได้', lesson: '**ได้** after a verb means "can": **ไปได้**.', roman: '_ dâai' },
   'need-to': { text: 'ต้อง_', roman: 'dtâwng _', point: 'th.must' },
   'might': { text: 'อาจจะ_', lesson: '**อาจจะ** before a verb means "might": **อาจจะไป**.', roman: 'àat jà _' },
-  'risk': { text: 'เสี่ยงที่จะ_', lesson: '**เสี่ยงที่จะ** before a verb means "risk doing" or "be likely to, and it would be bad": **เสี่ยงที่จะช้า**.', roman: 'sìang tîi jà _' },
+  'risk': { text: 'เสี่ยงที่จะ_', lesson: '**เสี่ยงที่จะ** before a verb means "risk doing" or "be likely to, and it would be bad": **เสี่ยงที่จะสาย**.', roman: 'sìang tîi jà _' },
   'also': { text: '_เหมือนกัน', lesson: '**เหมือนกัน** at the end means "too" or "the same": **ไปเหมือนกัน**.', roman: '_ mǔean-gan' },
   'myself': { text: '_เอง', lesson: '**เอง** after a verb means "by oneself": **ทำเอง**.', roman: '_ eeng' },
   'right-now': { text: 'กำลัง_อยู่', roman: 'gam-lang _ yùu', point: 'th.ongoing' },
