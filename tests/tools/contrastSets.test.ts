@@ -7,6 +7,13 @@ import type { Language } from '../../src/reader/api';
 const all = Object.entries(CONTRAST_SETS) as [Language, readonly ContrastSet[]][];
 
 describe('every Which word fits set', () => {
+  it('marks the sets whose words are dictionary-form verbs, so the card can say the gap takes another form', () => {
+    const verbs = all.flatMap(([, sets]) => sets.filter((s) => s.verbs).map((s) => s.id));
+    expect(verbs).toEqual(expect.arrayContaining(['es-be', 'de-ask', 'fr-bring', 'el-see', 'pl-know', 'ru-ride']));
+    expect(verbs).not.toContain('es-for');
+    expect(verbs).not.toContain('es-past');
+  });
+
   it('has an id that starts with its language and is unique across languages', () => {
     const ids = all.flatMap(([, sets]) => sets.map((s) => s.id));
     expect(new Set(ids).size).toBe(ids.length);
