@@ -72,6 +72,11 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   }, [muteInSilent]);
   // Only the latest request plays: one that was waiting on the voice to stop must not speak over, or after, a newer one.
   const speakSeq = useRef(0);
+  // Whether this card's own sound has begun. Until it has, what is playing is the previous card's, left to finish
+  // under this one (`speak`'s `wait`), and showing the answer ends it (`stopCarried`).
+  const ownSound = useRef(false);
+  useEffect(() => { ownSound.current = false; }, [current?.id]);
+  const stopCarried = useCallback(() => { if (!ownSound.current) sounding.stop(); }, []);
   const speak = useCallback(
     async (what: Playback | undefined, opts?: { wait?: boolean }) => {
       const mine = ++speakSeq.current;
@@ -82,6 +87,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
         await whenQuiet(sounding, AUTOPLAY_WAIT_MS);
         if (mine !== speakSeq.current) return;
       }
+      ownSound.current = true;
       self.stopTake();
       await stopSpeechIfRunning();
       // A notification, call or alarm can end the app's audio session, and nothing starts it again: set the mode
@@ -170,5 +176,5 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   const readAloud = useCallback((tags: TtsTag[]) => {
     if (!quiet.active) phoneSpeech.readTags(tags);
   }, [phoneSpeech, quiet.active]);
-  return { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud };
+  return { player, recordingUri, self, speak, stopCarried, sayPhrase, speechLang, speakSentence, readAloud };
 }
