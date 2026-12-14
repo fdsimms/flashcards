@@ -529,6 +529,9 @@ function FrameAnswer({ question, language, heard }: { question: DrillQuestion; l
           {view.roman.before}<Text style={{ color: c.accentInk, fontWeight: '700' }}>{view.roman.slot}</Text>{view.roman.after}
         </Text>
       ) : null}
+      {view.infinitive ? (
+        <Text selectable accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Infinitive: ${view.infinitive}`}</Text>
+      ) : null}
       <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>The shaded word is the one that changes.</Text>
     </View>
   );

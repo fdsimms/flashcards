@@ -490,6 +490,13 @@ describe('a verb that takes an object', () => {
     expect(frameView('fr', { frame: 'just', filler: del })!.english).toBe("I've just deleted it.");
     expect(frameView('fr', { frame: 'going-to', filler: { ...del, english: 'delete the file' } })!.english).toBe("I'm going to delete the file.");
   });
+  it('names the infinitive when the slot shows a form of the verb, and not when it shows the verb itself', () => {
+    const comer: FrameFiller = { id: 'c', text: 'comer', meaning: 'to eat', categories: ['action'], forms: perfect('comido') };
+    const v = frameView('es', { frame: 'i-have', filler: comer })!;
+    expect(v.slot).toBe('comido');
+    expect(v.infinitive).toBe('comer');
+    expect(frameView('es', { frame: 'going-to', filler: comer })!.infinitive).toBeUndefined();
+  });
   it('leaves a verb with no object as it was', () => {
     const v = frameView('fr', { frame: 'going-to', filler: wait })!;
     expect(v.english).toBe("I'm going to wait.");
