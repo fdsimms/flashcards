@@ -15,16 +15,17 @@ const BASE_HEIGHT = 44 + space.s + FOOTER_BUTTON_HEIGHT;
  * bottom edge (and the gap to the buttons) moved at each answer and each new card. The footer reserves
  * room for the tallest state, and a taller one seen (larger text, the typing field) raises that for the
  * rest of the session. Content sits at the bottom, so the buttons stay where they are.
+ * `compact` (a field is being typed in with the keyboard up) drops the reserved height and doesn't count towards the tallest, so the card keeps the room.
  */
-export function ReviewFooter({ children }: { children: React.ReactNode }) {
+export function ReviewFooter({ children, compact = false }: { children: React.ReactNode; compact?: boolean }) {
   const [tallest, setTallest] = useState(0);
   return (
     <View
       onLayout={(e) => {
         const h = Math.ceil(e.nativeEvent.layout.height);
-        setTallest((t) => (h > t ? h : t));
+        if (!compact) setTallest((t) => (h > t ? h : t));
       }}
-      style={{ minHeight: Math.max(BASE_HEIGHT, tallest), justifyContent: 'flex-end', gap: space.s }}
+      style={{ minHeight: compact ? 0 : Math.max(BASE_HEIGHT, tallest), justifyContent: 'flex-end', gap: space.s }}
     >
       {children}
     </View>
