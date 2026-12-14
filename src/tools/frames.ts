@@ -684,6 +684,8 @@ export interface FrameView {
   roman?: { before: string; slot: string; after: string };
   /** The whole answer, for speaking and for comparing what was said. */
   text: string;
+  /** The slot's verb as the note's headword (its infinitive), when the slot shows a conjugated form of it (ramassera, ramasser). */
+  infinitive?: string;
 }
 
 const cut = (pattern: string): [string, string] => {
@@ -742,5 +744,6 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
     english: englishFor(saying.english, q.filler, saying),
     before, slot, after: full, roman,
     text: `${before}${slot}${full}`,
+    infinitive: saying.verb && form && form.text !== q.filler.text ? q.filler.text : undefined,
   };
 }
