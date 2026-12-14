@@ -197,11 +197,35 @@ export function tenseQuestions(
 
 // ==== Answering ====
 
-/** What a typed answer is: right, almost (only an accent or a mark differs), or wrong. */
-export const checkTense = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'>): Verdict => checkAnswer(typed, q.answers, q.otherForms.map((o) => o.text));
+/** Prepositions a verb's Entry can end with ("internarse en", "penser à", "denken an"), which the card shows and a learner may type. */
+const ENTRY_PREPOSITIONS = new Set(['a', 'en', 'de', 'con', 'por', 'para', 'sobre', 'contra', 'à', 'sur', 'avec', 'pour', 'an', 'auf', 'mit', 'von', 'zu', 'über', 'für', 'um', 'nach', 'vor', 'in', 'bei', 'aus']);
+
+/** `typed` without the preposition the card's Entry ends with ("se internaron en" for "internarse en"), or undefined when it doesn't end with it. */
+function withoutEntryPreposition(typed: string, entry: string | undefined): string | undefined {
+  const words = (entry ?? '').trim().toLocaleLowerCase().split(/\s+/);
+  const last = words[words.length - 1];
+  if (words.length < 2 || !ENTRY_PREPOSITIONS.has(last)) return undefined;
+  const t = typed.trim().replace(/\s+/g, ' ');
+  return t.toLocaleLowerCase().endsWith(` ${last}`) ? t.slice(0, -(last.length + 1)) : undefined;
+}
+
+/**
+ * What a typed answer is: right, almost (only an accent or a mark differs), or wrong. The preposition the card's Entry
+ * ends with may be typed after the form, since the card shows it ("internarse en · preterite · ellos": "se internaron en").
+ */
+export const checkTense = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'> & { entry?: string }): Verdict => {
+  const verdict = checkAnswer(typed, q.answers, q.otherForms.map((o) => o.text));
+  if (verdict === 'right') return verdict;
+  const bare = withoutEntryPreposition(typed, q.entry);
+  const retry = bare === undefined ? 'wrong' : checkAnswer(bare, q.answers, q.otherForms.map((o) => o.text));
+  return retry === 'right' || (retry === 'almost' && verdict === 'wrong') ? retry : verdict;
+};
 
 /** Which of the verb's other forms a wrong answer was ("imperfect · yo"), or undefined. */
-export const tenseGiven = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'>): string | undefined => formGiven(typed, q);
+export const tenseGiven = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'> & { entry?: string }): string | undefined => {
+  const bare = withoutEntryPreposition(typed, q.entry);
+  return (bare !== undefined ? formGiven(bare, q) : undefined) ?? formGiven(typed, q);
+};
 
 /**
  * The rating to outline once a tense card's questions are answered: all right is Good, an accent slip or one miss Hard,

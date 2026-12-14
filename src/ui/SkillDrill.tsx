@@ -577,6 +577,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
           ) : (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.danger }}>{`Not quite: ${q.answers[0]}`}</Text>
+              {q.takes || !skill.typedForm ? <Help>{`You typed ${typed.given}`}</Help> : null}
               {q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
               {q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
             </>

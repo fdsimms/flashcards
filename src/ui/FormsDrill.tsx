@@ -378,6 +378,7 @@ function Feedback({ answered, picked, onCount, onOpenGrammar }: { answered: Answ
   return (
     <Card style={{ gap: space.xs }}>
       <Text style={{ ...type.headline, color: c.danger }}>{`Not quite: ${answer}`}</Text>
+      {!picked && !given && answered.given.trim() ? <Help>{`You typed ${answered.given.trim()}`}</Help> : null}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
       {answered.prompt.answers.length > 1 ? <Help>{`Also right: ${answered.prompt.answers.slice(1).join(', ')}`}</Help> : null}
       <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />
