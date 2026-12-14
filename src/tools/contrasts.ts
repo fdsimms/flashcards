@@ -83,6 +83,8 @@ export interface ContrastSet {
    * deck rarely has a note for and every learner meets in their first sentences. Its words when left out.
    */
   needs?: readonly string[];
+  /** The words are verbs in their dictionary form (ser, fragen) and the gap takes the sentence's own form of one (es, fragt): the card says so above the choices. */
+  verbs?: true;
 }
 
 /** How a set's skill step id starts (`contrast-th-jon`), in src/tools/skills.ts. */

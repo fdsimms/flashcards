@@ -1,9 +1,9 @@
-import { plainSet } from '../contrastBuild';
+import { plainSet, verbSet } from '../contrastBuild';
 import type { ContrastSet } from '../contrasts';
 
 /** Greek's Which word fits sets (src/tools/contrasts.ts). Hand-written; a Greek speaker's check is worth more than the tests. */
 export const GREEK_CONTRASTS: readonly ContrastSet[] = [
-  plainSet('el-see', [
+  verbSet(plainSet('el-see', [
     { word: 'βλέπω', rule: 'To see. Also to watch TV or a movie.' },
     { word: 'κοιτάζω', rule: 'To look at: to turn your eyes to something on purpose. Κοίτα! is "Look!"' },
   ], [
@@ -17,7 +17,7 @@ export const GREEK_CONTRASTS: readonly ContrastSet[] = [
     ['_ τον χάρτη πριν φύγουμε.', 1, 'Look at the map before we leave.', 'Κοίτα'],
     ['Τα παιδιά _ τηλεόραση.', 0, 'The kids are watching TV.', 'βλέπουν'],
     ['Μην _ το κινητό σου στο τραπέζι.', 1, "Don't look at your phone at the table.", 'κοιτάς'],
-  ]),
+  ])),
   plainSet('el-aspect', [
     { word: 'imperfective', label: true, rule: 'After να or θα, the present stem: something ongoing, repeated or habitual. θα γράφω: I\'ll be writing, I\'ll write regularly.' },
     { word: 'perfective', label: true, rule: 'After να or θα, the perfective stem: one whole action, done. θα γράψω: I\'ll write it.' },
