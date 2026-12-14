@@ -659,5 +659,17 @@ describe('cards', () => {
       expect(renderCard({ ...verb, tags: [] }, 'forward').back.blocks.find((b) => b.role === 'chips')?.chips).toEqual(['verb']);
       expect(renderCard({ ...verb, fields: { ...verb.fields, Language: 'German' } }, 'forward').back.blocks.find((b) => b.role === 'chips')?.aspect).toBeUndefined();
     });
+
+    it("says a Russian or Polish verb's aspect on the reverse front, where its partner has the same meaning", () => {
+      const verb = { ...omniNote({ Language: 'Polish', Entry: 'czytać', Meaning: 'to read', PartOfSpeech: 'verb', AspectPartner: 'przeczytać' }), tags: ['imperfective'] };
+      const cue = renderCard(verb, 'reverse').front.blocks.find((b) => b.text === 'Imperfective');
+      expect(cue).toMatchObject({ role: 'wanted', aspect: 'imperfective' });
+      expect(renderCard({ ...verb, tags: ['perfective'] }, 'reverse').front.blocks.find((b) => b.text === 'Perfective')).toBeTruthy();
+      // Never on the forward front, a noun, an untagged verb or a language without aspect.
+      expect(renderCard(verb, 'forward').front.blocks.some((b) => b.text === 'Imperfective')).toBe(false);
+      expect(renderCard({ ...verb, tags: [] }, 'reverse').front.blocks.some((b) => b.aspect)).toBe(false);
+      expect(renderCard({ ...verb, fields: { ...verb.fields, PartOfSpeech: 'noun' } }, 'reverse').front.blocks.some((b) => b.aspect)).toBe(false);
+      expect(renderCard({ ...verb, fields: { ...verb.fields, Language: 'German' } }, 'reverse').front.blocks.some((b) => b.aspect)).toBe(false);
+    });
   });
 });
