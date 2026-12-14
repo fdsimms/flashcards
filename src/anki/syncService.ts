@@ -29,6 +29,26 @@ import { adoptDownloadedCollection, refreshFromKeptCollection } from './transfer
 const HOST_KEY = 'franki.ankiSync.hostKey';
 
 /**
+ * The key is readable once the phone has been unlocked since it started, not only while it is
+ * unlocked: a sync that starts in the background (back online, the app opened from a locked screen)
+ * otherwise fails with the Keychain's "User interaction is not allowed".
+ */
+const HOST_KEY_OPTIONS = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+
+/** Whether this launch has already re-saved a key an older version stored with the stricter setting. */
+let hostKeyMigrated = false;
+
+/** The saved key. One stored by an older version is written again with `HOST_KEY_OPTIONS`, once, on a read that worked. */
+async function readHostKey(): Promise<string | null> {
+  const key = await SecureStore.getItemAsync(HOST_KEY, HOST_KEY_OPTIONS);
+  if (key && !hostKeyMigrated) {
+    hostKeyMigrated = true;
+    await SecureStore.setItemAsync(HOST_KEY, key, HOST_KEY_OPTIONS).catch(() => { hostKeyMigrated = false; });
+  }
+  return key;
+}
+
+/**
  * A request gives up after this long with nothing arriving. A sync holds the kept collection, and
  * answers in Review wait for it, so a server that stops answering mustn't hold it forever. Counted
  * from the last data received, so a large download that keeps arriving is never cut off.
@@ -79,13 +99,14 @@ export const expoPost: HttpPost = async (url, headers, body) => {
 export async function signIn(repo: AnkiLink, server: string, user: string, password: string): Promise<void> {
   const endpoint = normalizeEndpoint(server);
   const key = await SyncClient.login(endpoint, user, password, expoPost);
-  await SecureStore.setItemAsync(HOST_KEY, key);
+  await SecureStore.setItemAsync(HOST_KEY, key, HOST_KEY_OPTIONS);
+  hostKeyMigrated = true;
   await repo.saveSyncSettings({ enabled: true, server: endpoint, user, lastError: null });
 }
 
 /** The sync key this phone signed in with (Anki's host key), or null when it isn't signed in: what Optimize sends its server (fsrsOptimize.ts). */
 export async function syncHostKey(): Promise<string | null> {
-  return SecureStore.getItemAsync(HOST_KEY);
+  return readHostKey();
 }
 
 export async function turnOffSync(repo: AnkiLink): Promise<void> {
@@ -187,7 +208,7 @@ async function syncOnce(
   // Answers Review is still writing go first, so the sync sends them and doesn't read around them.
   await reviewWrites.idle();
   const settings = await repo.syncSettings();
-  const key = await SecureStore.getItemAsync(HOST_KEY);
+  const key = await readHostKey();
   if (!settings.enabled || !key) throw new SyncError('signedOut', 'Sync is not set up.');
   const client = new SyncClient(settings.server, key, expoPost);
   const report = await runSync({
