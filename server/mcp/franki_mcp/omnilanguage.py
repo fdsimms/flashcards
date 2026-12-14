@@ -85,6 +85,8 @@ MAX_SENSES = 3  # distinct senses a Meaning numbers
 MAX_GLOSSES = 3  # glosses to one sense
 MAX_MEANING = 80
 MAX_CONTRAST_WORDS = 2  # words SenseContrast gives for one excluded sense
+# Notes saying the word has a meaning besides the one glossed ("Also means \"to cough\"", "can also mean").
+_OTHER_SENSE = re.compile(r"\b(?:also\s+means?|also\s+meaning|can\s+(?:also\s+)?mean|another\s+meaning|other\s+meanings?)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -214,6 +216,7 @@ RULES: dict[str, str] = {
     "pronunciation-castilian": "Spanish IPA with Castilian θ",
     "em-dash": "An em dash",
     "notes-already-known": 'Notes says "already known"',
+    "notes-other-sense": "Notes gives another meaning of the word, which belongs in a numbered Meaning",
 }
 
 
@@ -834,11 +837,16 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
             add("em-dash", name, "format", "No em dashes: use a period, colon, comma or parentheses.")
     if "already known" in txt("Notes").lower():
         add("notes-already-known", "Notes", "format", 'Never write "already known": say what the part means, or leave it out.')
+    if _OTHER_SENSE.search(txt("Notes")) and not (lang and lang.definition):
+        # Notes sits below the gloss, so a second meaning written there is not seen as one and cannot be marked as missed.
+        add("notes-other-sense", "Notes", "review",
+            'Notes says the word also means something else. A meaning worth knowing goes in Meaning as its own numbered line '
+            "with an example (a different part of speech or an unrelated word is a note of its own); Notes keeps usage.")  # fmt: skip
     return out
 
 
 # The review rules a write reports back (the note is saved either way); the rest are for lint_notes.
-WARN_ON_WRITE = frozenset({"sense-restates-meaning"})
+WARN_ON_WRITE = frozenset({"sense-restates-meaning", "notes-other-sense"})
 
 FIXABLE = frozenset(
     {"category-tag", "switch-value", "register-unknown", "pos-missing", "pos-unknown", "pos-in-tags", "source-tag", "entry-markup", "entry-article",
@@ -1010,7 +1018,9 @@ Icon: a picture of the word, only for a thing that can be pictured. One emoji wh
   action, a quality or an idea. Empty for most notes.
 Notes: at most two short lines of what helps use the word: what it takes ("Takes the dative."), a collocation
   with its meaning, a contrast with a near word. A breakdown gives each part its meaning ("กลับ (return) +
-  บ้าน (home)"). Never "already known".
+  บ้าน (home)"). Never "already known". Never another meaning of the word ("Also means ..."): Notes sits below
+  the answer, where a meaning is read as usage and can't be marked as missed. A meaning worth knowing is a numbered
+  line of Meaning with an example of its own; a word with a different part of speech is a note of its own.
 Etymology: the real origin, or a cognate or false friend in a language the learner knows. Mnemonic: a sound
   or image hook only. Tags: topic, source and status. A word met in a game, a show, a book or a song gets
   that title's tag, "source::" then the title in lowercase words joined by hyphens (source::the-last-train),
