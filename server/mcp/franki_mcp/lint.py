@@ -124,7 +124,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 twice = {key: ids for key, ids in words.items() if key[1] and len(ids) > 1}
                 if twice:
                     report.append({
-                        "rule": DUPLICATE, "what": "The same word twice in one language (a homograph is fine: check their meanings)",
+                        "rule": DUPLICATE, "what": "The same word twice in one language: one spelling is one note, so the meanings belong together as numbered senses of one",
                         "level": "review", "fixable": False, "notes": sum(len(ids) for ids in twice.values()),
                         "groups": [{"language": lang, "entry": word, "note_ids": ids} for (lang, word), ids in list(twice.items())[:MAX_LISTED]],
                     })  # fmt: skip
