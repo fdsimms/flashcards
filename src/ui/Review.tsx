@@ -789,7 +789,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   );
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
-  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud } = useReviewSound({ repo, rendered, current, quiet });
+  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud, stopCarried } = useReviewSound({ repo, rendered, current, quiet });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (!pageAudio) return;
@@ -1590,6 +1590,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     Keyboard.dismiss();
     // A take made from memory ends here, quietly, so the answer's own recording plays.
     self.stop(false);
+    // The previous card's sound, still finishing under this one, ends here instead of delaying the answer's.
+    stopCarried();
     // Typed and spoken answers take their own time, so they aren't measured.
     // Turning back to the front and showing the answer again isn't a slower answer: the first measurement stands.
     if (flippedFrom.current === showing) flippedFrom.current = undefined;

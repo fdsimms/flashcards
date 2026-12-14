@@ -13,7 +13,7 @@ import { THAI_COUNTING_WORDS } from './thaiCounting';
 import { thaiClassSpans } from './thaiClass';
 import { stressSegments } from './stress';
 import { falseFriendOf, falseFriendText } from './falseFriend';
-import { ASPECT_LANGUAGES, aspectOfTags } from './aspectTags';
+import { ASPECT_LANGUAGES, aspectOfTags, type Aspect } from './aspectTags';
 import { newSchedState } from './scheduler';
 import { fieldIsEmpty, templateOrdinals } from './template';
 import type { Card, CardKind, Note, NoteType, RenderedCard, RenderedSide } from './types';
@@ -285,6 +285,9 @@ export function autoplayFor(card: RenderedCard, revealed: boolean, presetAutopla
 /** The line under a counter's front, on both the forward and the reverse card: which kind of word the card asks for. */
 export const COUNTER_CUE = 'Counter word';
 
+/** The line under a Russian or Polish verb's reverse front: which aspect the answer is. */
+export const ASPECT_CUE: Record<Aspect, string> = { perfective: 'Perfective', imperfective: 'Imperfective' };
+
 export function countedExample(entry: string, counter: string): string {
   return `${entry === counter ? '' : entry}${THAI_COUNT_NUMBER}${counter}`;
 }
@@ -444,6 +447,9 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     if (noun) pushIf(front, noun.asks.map((a) => `${a.label}: ${a.blank}`).join('\n'), undefined, undefined, undefined, { role: 'asks', rows: noun.asks.map((a) => ({ label: a.label, value: a.blank })) });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.
     pushIf(front, wanted ?? '', undefined, undefined, undefined, { role: 'wanted' });
+    // A Russian or Polish verb's aspect (czytać or przeczytać, both "to read"): the pair share a meaning, and the
+    // synonym line above can't name one that contains the other, so the front says which of the two is wanted.
+    if (aspect && t(note, 'PartOfSpeech').toLowerCase() === 'verb') pushIf(front, ASPECT_CUE[aspect], undefined, undefined, undefined, { role: 'wanted', aspect });
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one, and a noun with what the
     // front asked of it on the same line: its article, plural, genitive or classifier (nounAnswer.ts).

@@ -448,6 +448,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
           const words = names ? b.text.slice(NOT_PREFIX.length) : b.text;
           return (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.s - 2, backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}>
+              {b.aspect ? <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: aspectColor(c, b.aspect) }} /> : null}
               {names ? <Text style={{ ...type.overline, fontSize: 11, color: c.textDim }}>Not</Text> : null}
               <Text style={{ ...(hasThai(words) ? { ...thai, fontSize: 16, lineHeight: 24 } : { ...type.footnote, lineHeight: 18 }), ...ja(words), color: c.textBody }}>{words}</Text>
             </View>
