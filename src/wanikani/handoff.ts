@@ -1,5 +1,6 @@
 import type { Card, Note } from '../core/types';
 import { htmlToText } from '../core/html';
+import { allReadings } from '../core/readings';
 import { productionTags, subjectOfNote } from './production';
 import type { Outcome } from './session';
 import type { Assignment } from './subjects';
@@ -69,7 +70,7 @@ const SOUNDS = /\[sound:([^\]]+)\]/g;
 
 /** The readings in a KanaReading, the first being the one the card is read as. */
 function readingsOf(field: string | undefined): string[] {
-  return htmlToText(field ?? '').split(/[、,，]/).map((r) => r.trim()).filter(Boolean);
+  return allReadings(field);
 }
 
 /** What adopting a note changes, for the queue's row to say before the owner saves it. */

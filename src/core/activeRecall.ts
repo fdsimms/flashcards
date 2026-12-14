@@ -3,6 +3,7 @@ import { headword } from './forms';
 import { spokenEntry, withArticle } from './gender';
 import { nounAnswer, type NounAnswer } from './nounAnswer';
 import { htmlToText } from './html';
+import { allReadings } from './readings';
 import type { TypedComparison } from './typedCompare';
 import type { Card, Note } from './types';
 
@@ -44,7 +45,7 @@ export function typeItAnswers(note: Note, card: Card): string[] {
     const asked = noun?.article ? withArticle(noun.article, noun.word) : undefined;
     return [...new Set([word, said, ...(asked ? [asked] : []), ...(romanization ? [romanization] : [])])];
   }
-  const readings = htmlToText(note.fields.KanaReading ?? '').split(/[,、/;]/).map((r) => r.trim()).filter(Boolean);
+  const readings = allReadings(note.fields.KanaReading);
   return [word, ...readings];
 }
 

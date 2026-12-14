@@ -9,6 +9,7 @@ import { htmlToText, soundFiles } from './html';
 import { hasThai } from './script';
 import { SENSE_CONTRAST_FIELD, contrastWords } from './senseContrast';
 import { numberedSenses } from './senseMarks';
+import { cardReading, readingPerSense } from './readings';
 import { THAI_COUNTING_WORDS } from './thaiCounting';
 import { thaiClassSpans } from './thaiClass';
 import { stressSegments } from './stress';
@@ -328,15 +329,17 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   // Its stressed vowel, which the screen colors as well as the mark shows it (stress.ts).
   const stress = stressed ? stressSegments(stressed) : undefined;
   // A Japanese word's kana, shown on the back after the word as Anki's template does ({{hint:KanaReading}}).
-  const kana = t(note, 'KanaReading');
-  // The IPA (the note type may not have the field yet: then it's empty). A card that already keeps a
-  // reading behind a tap (a transliteration, kana) keeps the IPA behind one too, so a word's sound
-  // isn't given away while its reading is still hidden; any other card shows it plainly.
-  const pronunciationTap = translit || kana ? 'Show pronunciation' : undefined;
+  // A word with several readings, one per meaning, shows them over its numbered senses instead (readings.ts), so no reading line or furigana.
   const meaning = t(note, 'Meaning');
   // A Meaning that numbers its senses: an answer that shows it lets each be marked as missed (senseMarks.ts).
   const senses = numberedSenses(meaning);
-  const sensed = senses.length ? { senses } : {};
+  const perSense = readingPerSense(note.fields.KanaReading, senses.length);
+  const kana = perSense ? '' : (cardReading(note.fields.KanaReading));
+  // The IPA (the note type may not have the field yet: then it's empty). A card that already keeps a
+  // reading behind a tap (a transliteration, kana) keeps the IPA behind one too, so a word's sound
+  // isn't given away while its reading is still hidden; any other card shows it plainly.
+  const pronunciationTap = translit || kana || perSense ? 'Show pronunciation' : undefined;
+  const sensed = senses.length ? { senses, ...(perSense ? { senseReadings: perSense } : {}) } : {};
   const front: Block[] = [];
   const back: Block[] = [];
 

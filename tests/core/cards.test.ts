@@ -172,6 +172,25 @@ describe('cards', () => {
       expect(at).toBeGreaterThan(back.findIndex((b) => b.text === '大人'));
     }
   });
+  it('heads each run of numbered senses with its reading when a word is read differently by meaning', () => {
+    const note = omniNote({
+      Entry: '辛い', Language: 'Japanese', PartOfSpeech: 'adjective',
+      Meaning: '1. painful; tough<br>2. spicy; hot<br>3. salty', KanaReading: 'つらい (1)<br>からい (2, 3)',
+    });
+    for (const kind of ['forward', 'audio'] as const) {
+      const back = renderCard(note, kind).back.blocks;
+      expect(back.find((b) => b.senses)?.senseReadings).toEqual(['つらい', 'からい', 'からい']);
+      // The readings are over the senses, so there is no reading line and no furigana source for the word.
+      expect(back.find((b) => b.role === 'reading')).toBeUndefined();
+      expect(back.find((b) => b.reading)).toBeUndefined();
+    }
+  });
+  it('shows a word with readings that do not cover its senses as one reading, the first', () => {
+    const note = omniNote({ Entry: '辛い', Language: 'Japanese', Meaning: '1. painful<br>2. spicy<br>3. salty', KanaReading: 'つらい (1)<br>からい (3)' });
+    const back = renderCard(note, 'forward').back.blocks;
+    expect(back.find((b) => b.senses)?.senseReadings).toBeUndefined();
+    expect(back.find((b) => b.role === 'reading')?.text).toBe('つらい');
+  });
   it('lays out the back as the answer, tags, the mnemonic and notes, then the example sentence', () => {
     const note = omniNote({
       Entry: 'ดม', Transliteration: 'dom', Meaning: 'to smell', PartOfSpeech: 'verb', Register: 'neutral',

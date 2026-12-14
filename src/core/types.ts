@@ -243,6 +243,8 @@ export interface RenderedSide {
     cells?: GrammarCell[];
     /** A `meaning` or `gloss` block's senses, each without its number, when the Meaning numbers two or more and this side is an answer (senseMarks.ts). */
     senses?: string[];
+    /** With `senses`: the reading each sense takes (index 0 is sense 1), for a word read differently by meaning; the screen heads each run of senses with its reading (readings.ts). */
+    senseReadings?: string[];
     /** A `counting` block's lines, an `asks` block's forms, or a `contrast` block's pairs. */
     rows?: { label: string; value: string; /** A `counting` row's note on what its counting word counts: "hèng" and "places and institutions". */ counts?: { roman: string; what: string } }[];
     /** Shown dimmed before an emphasized word: этот / эта / это before a Russian noun, as Anki's template does. */

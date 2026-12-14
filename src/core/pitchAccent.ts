@@ -5,6 +5,7 @@
 // it is a guide, never a score or a rating: nothing here reaches a card. It reads the lines pitch.ts
 // already drew. Pure, so it's tested.
 import { htmlToText } from './html';
+import { cardReading } from './readings';
 import { isKana } from './kana';
 import type { PitchLine } from './pitch';
 import { syllableStretches } from './toneCheck';
@@ -34,7 +35,7 @@ export function morae(kana: string): string[] {
 
 /** A Japanese note's reading to check: its KanaReading, or the Entry when it's written in kana; 2 to `MAX_MORAE` morae, else none. */
 export function accentReading(note: Pick<Note, 'fields'>): string[] {
-  const reading = htmlToText(note.fields.KanaReading ?? '').trim() || htmlToText(note.fields.Entry ?? '').trim();
+  const reading = cardReading(note.fields.KanaReading) || htmlToText(note.fields.Entry ?? '').trim();
   const split = morae(reading);
   return split.length >= 2 && split.length <= MAX_MORAE ? split : [];
 }

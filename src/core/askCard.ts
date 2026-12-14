@@ -1,5 +1,6 @@
 import { isOmnilanguage } from './cards';
 import { htmlToText, textToHtml } from './html';
+import { cardReading } from './readings';
 import { readerLanguageOf } from './leechHint';
 import { missedCardText } from './missedCard';
 import { drillOfTags, type GrammarStep } from '../tools/skills';
@@ -51,7 +52,7 @@ export function cardForClaude(note: Note, noteType: NoteType | undefined, kind: 
     const entry = LINE('', note.fields.Entry);
     const meaning = LINE('', note.fields.Meaning);
     if (!entry || !meaning) return undefined;
-    const translit = LINE('', note.fields.Transliteration || note.fields.KanaReading);
+    const translit = LINE('', note.fields.Transliteration) || cardReading(note.fields.KanaReading);
     return {
       language: readerLanguageOf(note),
       front: translit ? `${entry} (${translit})` : entry,

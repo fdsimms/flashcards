@@ -7,6 +7,7 @@ import { stripMarks } from '../core/letters';
 import { kanjiNeighbors, lookalikeForm, lookalikeIndex } from '../core/lookalikes';
 import { searchPlace, searchQuery, searchRank, type SearchPlace } from '../core/searchRank';
 import { meaningSet, sameMeaning } from '../core/synonyms';
+import { cardReading } from '../core/readings';
 import type { Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
@@ -143,7 +144,7 @@ export function mixupSet(notes: Iterable<Note>, studied: ReadonlySet<string>, li
     const word = headword(n);
     const meaning = text(n.fields.Meaning);
     if (!language || !word || !meaning) continue;
-    const roman = text(n.fields.KanaReading) || text(n.fields.Transliteration) || undefined;
+    const roman = cardReading(n.fields.KanaReading) || text(n.fields.Transliteration) || undefined;
     const partOfSpeech = text(n.fields.PartOfSpeech) || undefined;
     words.set(n.id, { noteId: n.id, language, word, meaning, ...(roman ? { roman } : {}), ...(partOfSpeech ? { partOfSpeech } : {}) });
     kept.push(n);

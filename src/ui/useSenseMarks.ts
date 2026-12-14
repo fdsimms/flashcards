@@ -34,8 +34,12 @@ export function useSenseMarks(turn: string | undefined, rendered: RenderedCard |
   }, [turn, carried]);
   const marking = useMemo<SenseMarking | undefined>(() => (senses.length ? { verdicts, last, onMark } : undefined), [senses.length, verdicts, last, onMark]);
   const parts = senseReminderParts(senses.length, last);
+  // How many different readings the answer heads its senses with (a word read differently by meaning; readings.ts).
+  const readingCount = useMemo(() => new Set(rendered?.back.blocks.find((b) => b.senseReadings)?.senseReadings ?? []).size, [rendered]);
   return {
     marking,
+    /** How many readings the senses are grouped under (0 for a word with one). */
+    readingCount,
     /** How many senses the answer has (0 with no numbered Meaning). */
     count: senses.length,
     /** The reason an answer given now keeps, or undefined with no sense tapped. */
