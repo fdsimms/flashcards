@@ -24,7 +24,8 @@ export default function TabsLayout() {
   useInboxDriver();
   const waiting = useInboxItems().length;
   // Up Next has something playing or waiting to (useAudioQueue).
-  const playing = useAudioQueue().queue.now !== null;
+  const audio = useAudioQueue();
+  const playing = audio.queue.now !== null && !audio.hidden;
   return (
     // On iOS 26 the bar shrinks as a list scrolls down and comes back on scrolling up; on iPad it can become a sidebar.
     <NativeTabs minimizeBehavior="onScrollDown" sidebarAdaptable>

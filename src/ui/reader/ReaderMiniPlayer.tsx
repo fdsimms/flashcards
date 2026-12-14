@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
-import { itemDetail, keyOf, moreAfter, titleOf } from '../../reader/audioQueue';
+import { itemDetail, moreAfter, titleOf } from '../../reader/audioQueue';
 import { clock } from '../../reader/lessons';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
@@ -16,7 +16,7 @@ import { useReaderPlayerHost } from '../useReaderPlayer';
  * title, where it is ("Line 6 of 18", or an audio lesson's or a podcast episode's seek line along
  * the bottom edge, LessonScrubber, with the episode's show under its title, and its artwork before them) and how many come after it, with Play or Pause and the next item. Something paused
  * where it stopped, or waiting for Play, shows here too, so the queue is always one tap away. A tap
- * on the title opens Now Playing. The X stops what is playing and takes it out of Up Next (the next one waits, paused). A lesson stopped at a pause for the learner's answer says "Your
+ * on the title opens Now Playing. The X stops what is playing, keeps its place and Up Next, and hides this until something is played or queued again. A lesson stopped at a pause for the learner's answer says "Your
  * turn", and its Play goes on. Drawn on the system's glass, so it has no background of its own; the
  * compact form (`inline`, once the tab bar shrinks as a list scrolls) keeps only the title.
  */
@@ -77,7 +77,7 @@ export function ReaderMiniPlayer() {
       </Tappable>
       {button(queue.playing && !yourTurn ? 'pause.fill' : 'play.fill', yourTurn ? 'Continue' : queue.playing ? 'Pause' : 'Play', queue.toggle)}
       {queue.queue.next.length > 0 || queue.queue.repeat === 'all' ? button('forward.fill', 'Next item', queue.next) : null}
-      {compact ? null : button('xmark', 'Close player', () => queue.remove(keyOf(now)))}
+      {compact ? null : button('xmark', 'Close player', queue.dismiss)}
       {queue.live && seconds !== null ? <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={setScrubAt} onSeek={host.waits.moved} /> : null}
     </View>
   );

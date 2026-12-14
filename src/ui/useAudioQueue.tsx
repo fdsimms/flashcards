@@ -83,6 +83,10 @@ export interface AudioQueueHost {
   /** Empties Up Next; returns Undo. */
   clear: () => () => void;
   toggle: () => void;
+  /** Whether the mini player was closed with its X: it stays hidden until something is played or queued again. */
+  hidden: boolean;
+  /** Stops what is playing, keeping its place and Up Next, and hides the mini player. */
+  dismiss: () => void;
   /** The next or previous item (previous starts the one playing again past its start). */
   next: () => void;
   previous: () => void;
@@ -106,6 +110,7 @@ function useAudioQueueHost(): AudioQueueHost {
   const [queue, setQueue] = useState<AudioQueue>(stored);
   const queueRef = useRef(queue);
   const [problem, setProblem] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
   const [sleep, setSleepState] = useState<SleepTimer | null>(null);
   const sleepRef = useRef(sleep);
   sleepRef.current = sleep;
@@ -366,6 +371,7 @@ function useAudioQueueHost(): AudioQueueHost {
   }, []);
 
   const playNow = useCallback((item: QueueItem) => {
+    setHidden(false);
     const current = queueRef.current.now;
     if (current && keyOf(current) === keyOf(item) && carryingNow(current)) {
       if (!host.player.playing) host.toggle();
@@ -379,8 +385,8 @@ function useAudioQueueHost(): AudioQueueHost {
     if (now) void start(now);
   }, [carryingNow, host, keep, start, update]);
 
-  const playNext = useCallback((item: QueueItem) => { update((q) => queueNext(q, item)); keep(item); }, [keep, update]);
-  const playLater = useCallback((item: QueueItem) => { update((q) => queueLater(q, item)); keep(item); }, [keep, update]);
+  const playNext = useCallback((item: QueueItem) => { setHidden(false); update((q) => queueNext(q, item)); keep(item); }, [keep, update]);
+  const playLater = useCallback((item: QueueItem) => { setHidden(false); update((q) => queueLater(q, item)); keep(item); }, [keep, update]);
 
   // Stops the one playing and takes it out; the next waits, paused.
   const stopNow = useCallback(() => {
@@ -408,9 +414,17 @@ function useAudioQueueHost(): AudioQueueHost {
   const toggle = useCallback(() => {
     const now = queueRef.current.now;
     if (!now) return;
+    setHidden(false);
     if (carryingNow(now)) host.toggle();
     else void start(now);
   }, [carryingNow, host, start]);
+
+  // Closing the mini player stops the sound (the place is kept) and hides the pill; Up Next is untouched.
+  const dismiss = useCallback(() => {
+    const now = queueRef.current.now;
+    if (now && carryingNow(now)) host.stop();
+    setHidden(true);
+  }, [carryingNow, host]);
 
   const next = useCallback(() => {
     const q = queueRef.current;
@@ -489,9 +503,10 @@ function useAudioQueueHost(): AudioQueueHost {
     shown: live && host.mini?.kind === 'text' ? host.mini.shown : null,
     speed,
     problem,
+    hidden, dismiss,
     playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
     podcastRate, nextPodcastRate: stepPodcastRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);
