@@ -1658,6 +1658,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
   // A skill drill steps back through its own questions instead (`SkillBackButton`), and re-shows its answer on its own.
   const canFlipBack = revealed && !drill && (!!rendered || !!page);
+  // The typed-answer box is up with the keyboard: its return key checks the answer, so the Check button goes (`typingUp`).
+  const fieldUp = keyboard > 0 && !revealed && !!(page?.typeAnswer || (typing && typeItWord));
   const footer = revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -1740,12 +1742,12 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       ) : typeItWord ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           {footerMic}
-          <Button label="Check" onPress={() => { spoken.cancel(); reveal(); }} style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT }} />
+          {fieldUp ? null : <Button label="Check" onPress={() => { spoken.cancel(); reveal(); }} style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT }} />}
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           {footerMic}
-          <Button label={typing ? 'Check' : 'Show answer'} onPress={reveal} style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT }} />
+          {fieldUp ? null : <Button label={typing ? 'Check' : 'Show answer'} onPress={reveal} style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT }} />}
         </View>
       )}
     </>
@@ -2004,6 +2006,9 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     if (card) sheets.request({ key: 'ask', kind: 'ask', card });
     else Alert.alert("Can't ask about this card", 'This card has no text to ask about. Open its note to see the fields.');
   };
+  // A question being typed with the keyboard up: the counts, progress bar and Last answer line step aside and the footer is just the field,
+  // so the card keeps the room (the keyboard's own key checks the answer). They come back with the answer.
+  const typingUp = keyboard > 0 && !revealed && !fieldEdit.editing && !hookFocused;
   return (
     <>
     {sheetHost}
@@ -2069,11 +2074,11 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter>{lastAnswer.last || lastAnswer.notice || canFlipBack ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
+      footer={<ReviewFooter compact={typingUp}>{!typingUp && (lastAnswer.last || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
-      {queue && (showRemaining || cardParams?.showTimer) ? (
+      {queue && !typingUp && (showRemaining || cardParams?.showTimer) ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
           {/* Hidden with Anki's "Show remaining card count" off; the progress bar below stays. */}
           {showRemaining ? <Count value={dueCounts(headerCounts!).reviews} label="due" color={c.countDue} current={shownCount === 'due'} /> : null}
@@ -2082,8 +2087,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           {cardParams?.showTimer ? <AnswerTimer key={showing} revealed={revealed} params={cardParams} /> : null}
         </View>
       ) : null}
-      {queue ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
-      {timing.line ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
+      {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
+      {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} onAsk={askClaude} />

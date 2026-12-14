@@ -18,6 +18,7 @@ import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
+import { useKeyboardInset } from './useKeyboardInset';
 import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
@@ -721,6 +722,8 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
 /** A tense card's footer: the answer typed and checked, then Next (See how it went on the last question). */
 function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished: () => void }) {
   const [text, setText] = useState('');
+  // With the keyboard up the field is all the footer holds: the keyboard's return key checks, and the card keeps the room (Review's `typingUp`).
+  const keyboardUp = useKeyboardInset(undefined, false) > 0;
   const { drill, question } = skill;
   // A new question starts with an empty field.
   useEffect(() => { setText(''); }, [question]);
@@ -737,6 +740,8 @@ function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished
         <Field
           key={questionKey(question)}
           label="Your answer"
+          compact={keyboardUp}
+          placeholder="Type the answer"
           value={text}
           onChangeText={setText}
           onSubmitEditing={check}
@@ -748,10 +753,12 @@ function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished
           returnKeyType="done"
           submitBehavior="submit"
         />
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          <SkillBackButton skill={skill} />
-          <Button label="Check" style={{ flex: 1 }} disabled={!text.trim()} onPress={check} />
-        </View>
+        {keyboardUp ? null : (
+          <View style={{ flexDirection: 'row', gap: space.s }}>
+            <SkillBackButton skill={skill} />
+            <Button label="Check" style={{ flex: 1 }} disabled={!text.trim()} onPress={check} />
+          </View>
+        )}
       </View>
     );
   }

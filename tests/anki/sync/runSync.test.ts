@@ -113,6 +113,11 @@ describe('one sync, start to finish', () => {
     expect(syncErrorText(new SyncError('signedOut', 'x'))).toBe("This iPhone isn't signed in to your sync server. Sign in again in Settings, Anki.");
     expect(syncErrorText(new SyncError('network', 'timed out'))).toMatch(/Couldn't reach the server.*timed out/);
   });
+
+  it("cuts a native error down to its cause and says what to do", () => {
+    const native = new Error("Calling the 'getValueWithKeyAsync' function has failed\n→ Caused by: User interaction is not allowed.");
+    expect(syncErrorText(native)).toBe('Try again in a moment. (User interaction is not allowed)');
+  });
 });
 
 describe('a one-way sync asked for on purpose', () => {

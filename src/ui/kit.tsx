@@ -1071,14 +1071,14 @@ export function MessageList({ lines }: { lines: string[] }) {
  * from the start (kit's `TextInput`).
  * `code` sets it in the system's monospaced face, for a card template or styling.
  */
-export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; ref?: React.Ref<TextInputInstance> }) {
+export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
   const noKeyboard = useMissingKeyboard(keyboardLanguage);
   const dark = useColorScheme() === 'dark';
   const [focused, setFocused] = React.useState(false);
   return (
     <View style={{ gap: space.xs }}>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
+      {compact ? null : <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>}
       <TextInput
         ref={ref}
         accessibilityLabel={label}
