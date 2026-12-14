@@ -36,7 +36,10 @@ export function forgetSeen(seen: DrillSeen, list: string, key: string): DrillSee
 export const missedList = (language: string, stepId: string): string => `${seenList(language, stepId)}:missed`;
 
 /**
- * A question from `draw` that isn't in `recent` (least recently asked first). When every one of
+ * A question from `draw` that isn't in `recent` (least recently asked first). A key listed twice counts
+ * by its last place, as a round's own questions are added after the step's (`drawRound`): the first place
+ * would make a question just asked in the round look like the one asked longest ago, and a small step
+ * would ask it again. When every one of
  * `SEEN_TRIES` draws was asked lately (a small step, all of whose questions have been), the draw
  * asked longest ago wins, so a small step cycles through all its questions.
  */
@@ -44,11 +47,11 @@ export function drawUnseen<T>(draw: () => T, keyOf: (q: T) => string, recent: re
   const first = draw();
   if (!recent?.length) return first;
   let best = first;
-  let bestAge = recent.indexOf(keyOf(first));
+  let bestAge = recent.lastIndexOf(keyOf(first));
   if (bestAge < 0) return first;
   for (let i = 1; i < SEEN_TRIES; i++) {
     const q = draw();
-    const age = recent.indexOf(keyOf(q));
+    const age = recent.lastIndexOf(keyOf(q));
     if (age < 0) return q;
     if (age < bestAge) { best = q; bestAge = age; }
   }

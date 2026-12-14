@@ -1,3 +1,4 @@
+import { CONTRAST_STEP_PREFIX, contrastSet } from '../../src/tools/contrasts';
 import type { Card, Note } from '../../src/core/types';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
@@ -978,6 +979,16 @@ describe('Sentence frames skill cards', () => {
     expect(run(four, false).size).toBe(0);
     // Two words is under a round: it is held back, and told how many more bring it to release.
     expect(run(two, false)).toEqual(new Map([['c', ['3 more place words']]]));
+  });
+
+  it('a contrast round never repeats a sentence, even when the set has all been asked lately', () => {
+    const step = drillStep(`${CONTRAST_STEP_PREFIX}th-gaw`)!;
+    const set = contrastSet('th-gaw')!.set;
+    const recent = set.sentences.map((_, i) => `th-gaw:${i}`);
+    for (let t = 0; t < 50; t++) {
+      const keys = drawRound(step, Math.random, 'th', undefined, recent).map(questionKey);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
   });
 
   it('asks for each word in turn, shows the English, and answers in the language with the learner\'s ending', () => {
