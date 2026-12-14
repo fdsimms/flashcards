@@ -2076,7 +2076,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter compact={typingUp}>{!typingUp && (lastAnswer.last || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
+      footer={<ReviewFooter compact={typingUp} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{!typingUp && (lastAnswer.last || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
