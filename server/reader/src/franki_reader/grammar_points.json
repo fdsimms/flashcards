@@ -1,5 +1,5 @@
 {
-  "about": "Franki's grammar points, read by Read & Listen's server (grammar.py, which gives each its finder) and bundled into the app (src/core/grammar.ts). docs/grammar.md has the fields and the rules. An explanation's paragraphs are separated by a blank line, and **double asterisks** mark words in the language.",
+  "about": "Franki's grammar points, read by Read & Listen's server (grammar.py, which gives each its finder) and bundled into the app (src/core/grammar.ts). docs/grammar.md has the fields and the rules. An explanation's paragraphs are separated by a blank line, and **double asterisks** mark words in the language. A block of lines starting with | is a table (its first line is the header, and parl**ais** marks an ending), and a line starting with ## is a section heading; the app draws both, and a point's page on the server shows them as text.",
   "points": [
     {
       "id": "es.preterite",
@@ -934,7 +934,7 @@
       "forms": [
         "imperfect"
       ],
-      "explanation": "The imparfait describes the past as it was going on: background, states and habits: **il faisait beau**, \"the weather was nice\"; **quand j'étais petit, je jouais au foot**, \"when I was little, I used to play soccer\".\n\nTake the nous form of the present, drop **-ons**, and add **-ais, -ais, -ait, -ions, -iez, -aient**: **nous parlons** gives **je parlais**, **nous finissons** gives **je finissais**. Only **être** is irregular: **j'étais**.\n\nThe je, tu, il and ils forms all sound the same.\n\nThe passé composé says what happened; the imparfait sets the scene: **je lisais quand il est arrivé**, \"I was reading when he arrived\".",
+      "explanation": "The imparfait describes the past as it was going on: background, states and habits: **il faisait beau**, \"the weather was nice\"; **quand j'étais petit, je jouais au foot**, \"when I was little, I used to play soccer\".\n\n## How it's formed\n\nTake the nous form of the present, drop **-ons**, and add the ending: **nous parlons** gives **je parlais**, **nous finissons** gives **je finissais**.\n\n| | Ending | parler | finir | être |\n| je | **-ais** | parl**ais** | finiss**ais** | ét**ais** |\n| tu | **-ais** | parl**ais** | finiss**ais** | ét**ais** |\n| il / elle | **-ait** | parl**ait** | finiss**ait** | ét**ait** |\n| nous | **-ions** | parl**ions** | finiss**ions** | ét**ions** |\n| vous | **-iez** | parl**iez** | finiss**iez** | ét**iez** |\n| ils / elles | **-aient** | parl**aient** | finiss**aient** | ét**aient** |\n\nOnly **être** is irregular: its stem is **ét-**, so **j'étais**.\n\nThe je, tu, il and ils forms all sound the same.\n\n## Imparfait or passé composé\n\nThe passé composé says what happened; the imparfait sets the scene: **je lisais quand il est arrivé**, \"I was reading when he arrived\".",
       "related": [
         "fr.passe_compose"
       ]

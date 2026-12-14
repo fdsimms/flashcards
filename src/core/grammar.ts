@@ -104,9 +104,44 @@ export function grammarPoint(id: string): GrammarPointInfo | undefined {
 /** One run of an explanation's text; `language` marks words in the language being learned, shown apart. */
 export interface ExplanationRun { text: string; language: boolean }
 
-/** An explanation as paragraphs of runs: blank lines split paragraphs, `**...**` marks the language's words. */
+/** A table in an explanation: a header row, then body rows, every cell as runs (`parl**ais**` marks the ending). */
+export interface ExplanationTable { head: ExplanationRun[][]; rows: ExplanationRun[][][] }
+
+/** One block of an explanation, in order: text, a section heading (`## How it's formed`) or a table (lines starting with `|`). */
+export type ExplanationBlock =
+  | { kind: 'text'; runs: ExplanationRun[] }
+  | { kind: 'heading'; text: string }
+  | { kind: 'table'; table: ExplanationTable };
+
+function explanationRuns(text: string): ExplanationRun[] {
+  return text.split('**').map((t, i) => ({ text: t, language: i % 2 === 1 })).filter((run) => run.text);
+}
+
+/** `| je | parl**ais** |` as its cells; a `|---|` rule line gives none. */
+function tableCells(line: string): ExplanationRun[][] | null {
+  const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
+  return cells.every((cell) => /^:?-{2,}:?$/.test(cell)) ? null : cells.map(explanationRuns);
+}
+
+/**
+ * An explanation in order, as the page shows it: blank lines split blocks, `**...**` marks the language's words, a
+ * block of lines that all start with `|` is a table (the first line is its header), and a line starting with `## `
+ * is a section heading. A table or heading is only for the points the catalog writes: Read & Listen's server
+ * writes plain paragraphs.
+ */
+export function explanationBlocks(explanation: string): ExplanationBlock[] {
+  return explanation.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean).map((block): ExplanationBlock => {
+    const lines = block.split('\n').map((line) => line.trim());
+    if (lines.every((line) => line.startsWith('|'))) {
+      const [head = [], ...rows] = lines.map(tableCells).filter((cells): cells is ExplanationRun[][] => cells !== null);
+      return { kind: 'table', table: { head, rows } };
+    }
+    if (block.startsWith('## ')) return { kind: 'heading', text: block.slice(3).trim() };
+    return { kind: 'text', runs: explanationRuns(block) };
+  });
+}
+
+/** An explanation's text as paragraphs of runs, leaving out its headings and tables (what Read & Listen's glosses read). */
 export function explanationParagraphs(explanation: string): ExplanationRun[][] {
-  return explanation.split(/\n\s*\n/).map((para) => para.trim()).filter(Boolean).map((para) =>
-    para.split('**').map((text, i) => ({ text, language: i % 2 === 1 })).filter((run) => run.text),
-  );
+  return explanationBlocks(explanation).flatMap((block) => (block.kind === 'text' ? [block.runs] : []));
 }

@@ -88,7 +88,7 @@ import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { practiceWords } from '../reader/practice';
 import { headword } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
-import { SkillBackButton, SkillDrillCard, SkillDrillFooter, useSkillDrill, type Drill } from './SkillDrill';
+import { SkillBackButton, SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill } from './SkillDrill';
 import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
@@ -2000,7 +2000,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       'plain-text', '', 'numbers-and-punctuation',
     );
   };
-  // Ask Claude, from the ⋯ menu or a grammar card's lesson (SkillDrillCard).
+  // Ask Claude, from the ⋯ menu or a grammar card's lesson (SkillLessonPage).
   const askClaude = () => {
     const card = cardForClaude(note, noteTypes.get(note.model), current.kind);
     if (card) sheets.request({ key: 'ask', kind: 'ask', card });
@@ -2089,9 +2089,10 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       ) : null}
       {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
-      {drill && skill.question ? (
+      {drill && skill.question && skill.lesson ? <SkillLessonPage skill={skill} say={sayPhrase} onAsk={askClaude} /> : null}
+      {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} onAsk={askClaude} />
+          <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} />
           {boardLayer}
         </SwipeCard>
       ) : null}

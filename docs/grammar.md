@@ -35,7 +35,7 @@ Each point has:
   with, with examples and their English. Paragraphs are split by a blank line, and `**...**` marks
   words in the language (`explanationParagraphs`). User-facing, so the same copy rules; the test
   checks every point has one, with marked words, closed `**` and no em dashes. Written for the
-  owner to check, each a few short paragraphs; keep a new one in the same style.
+  owner to check, each a few short paragraphs; keep a new one in the same style. A point whose forms are a table (a verb's endings by person) writes it as `|` lines with a `## ` heading over it, as `fr.imperfect` does; `explanationBlocks` (`src/core/grammar.ts`) reads them.
 - **`related`**: points worth comparing it with, by id, in the same language (the test checks).
 - **`level`**: the point's place in its language's order of difficulty, 1 the easiest and each
   number used once per language (the server refuses to start without one, and a test checks the
