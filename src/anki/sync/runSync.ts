@@ -3,6 +3,7 @@ import { serverMeta, syncCollection, type SyncDb, type SyncOutcome } from './col
 import type { MediaSyncResult } from './mediaSync';
 import type { SyncProgress } from './progress';
 import { SyncError } from './protocol';
+import { failureText } from '../../core/failure';
 
 /**
  * One sync, start to finish: the collection, then media. Decides what happens when the two sides
@@ -158,7 +159,8 @@ export function syncErrorText(e: unknown): string {
       case 'sanity': return e.message;
     }
   }
-  return e instanceof Error ? e.message : String(e);
+  // Anything else (the Keychain, SQLite, the file system) was never written for a person: its wrapper is cut down to the cause.
+  return failureText(e, { next: 'Try again in a moment.' });
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
