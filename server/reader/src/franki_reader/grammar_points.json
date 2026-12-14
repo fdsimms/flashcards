@@ -11,7 +11,7 @@
       "forms": [
         "preterite"
       ],
-      "explanation": "The preterite is for things that happened and finished at a definite point in the past: **ayer comí paella**, \"I ate paella yesterday\". It tells a story's events, one after another.\n\nRegular endings: -ar verbs take **-é, -aste, -ó, -amos, -asteis, -aron** (hablé, habló); -er and -ir verbs take **-í, -iste, -ió, -imos, -isteis, -ieron** (comí, vivió). For -ar and -ir verbs the nosotros form is the same as the present (**hablamos**), so only the context tells them apart.\n\nMany common verbs have their own stem: **tuve** (tener), **hice** (hacer), **dije** (decir). Ser and ir share one set: **fui, fue, fueron**.\n\nThe imperfect sets the scene or says what used to happen; the preterite says what happened: **llovía cuando salí**, \"it was raining when I left\".",
+      "explanation": "The preterite is for things that happened and finished at a definite point in the past: **ayer comí paella**, \"I ate paella yesterday\". It tells a story's events, one after another.\n\nRegular endings: -ar verbs take **-é, -aste, -ó, -amos, -asteis, -aron** (hablé, habló); -er and -ir verbs take **-í, -iste, -ió, -imos, -isteis, -ieron** (comí, vivió). For -ar and -ir verbs the nosotros form is the same as the present (**hablamos**), so only the context tells them apart.\n\n| | -ar (hablar) | -er, -ir (comer) |\n| yo | habl**é** | com**í** |\n| tú | habl**aste** | com**iste** |\n| él / ella | habl**ó** | com**ió** |\n| nosotros | habl**amos** | com**imos** |\n| vosotros | habl**asteis** | com**isteis** |\n| ellos | habl**aron** | com**ieron** |\n\nMany common verbs have their own stem: **tuve** (tener), **hice** (hacer), **dije** (decir). Ser and ir share one set: **fui, fue, fueron**.\n\nThe imperfect sets the scene or says what used to happen; the preterite says what happened: **llovía cuando salí**, \"it was raining when I left\".",
       "related": [
         "es.imperfect",
         "es.present_perfect"
@@ -27,7 +27,7 @@
       "forms": [
         "imperfect"
       ],
-      "explanation": "The imperfect describes the past as it was going on: what was happening, what things were like, and what used to happen: **de niño vivía en Madrid**, \"as a child I lived in Madrid\"; **hacía frío**, \"it was cold\".\n\nRegular endings: -ar verbs take **-aba, -abas, -aba, -ábamos, -abais, -aban** (hablaba); -er and -ir verbs take **-ía, -ías, -ía, -íamos, -íais, -ían** (comía, vivía). Only three verbs are irregular: **era** (ser), **iba** (ir) and **veía** (ver).\n\nThe yo and él forms are the same (**yo hablaba, él hablaba**), so the subject often comes from the context.\n\nThe preterite says what happened; the imperfect sets the scene around it: **leía cuando sonó el teléfono**, \"I was reading when the phone rang\".",
+      "explanation": "The imperfect describes the past as it was going on: what was happening, what things were like, and what used to happen: **de niño vivía en Madrid**, \"as a child I lived in Madrid\"; **hacía frío**, \"it was cold\".\n\nRegular endings: -ar verbs take **-aba, -abas, -aba, -ábamos, -abais, -aban** (hablaba); -er and -ir verbs take **-ía, -ías, -ía, -íamos, -íais, -ían** (comía, vivía). Only three verbs are irregular: **era** (ser), **iba** (ir) and **veía** (ver).\n\n| | hablar | comer | ser | ir |\n| yo | habl**aba** | com**ía** | **era** | **iba** |\n| tú | habl**abas** | com**ías** | **eras** | **ibas** |\n| él / ella | habl**aba** | com**ía** | **era** | **iba** |\n| nosotros | habl**ábamos** | com**íamos** | **éramos** | **íbamos** |\n| vosotros | habl**abais** | com**íais** | **erais** | **ibais** |\n| ellos | habl**aban** | com**ían** | **eran** | **iban** |\n\nThe yo and él forms are the same (**yo hablaba, él hablaba**), so the subject often comes from the context.\n\nThe preterite says what happened; the imperfect sets the scene around it: **leía cuando sonó el teléfono**, \"I was reading when the phone rang\".",
       "related": [
         "es.preterite",
         "es.progressive"
@@ -43,7 +43,7 @@
       "forms": [
         "perfect"
       ],
-      "explanation": "The present perfect is **haber** in the present plus a past participle: **he hablado**, \"I have spoken\"; **ha comido**, \"she has eaten\". The forms of haber are **he, has, ha, hemos, habéis, han**.\n\nIt's for the past seen from now: something in a period that isn't over (**esta semana he trabajado mucho**, \"I've worked a lot this week\") or an experience up to now (**¿has estado en México?**, \"have you been to Mexico?\").\n\nIn most of Spain it's also used for things that happened earlier today, where Latin America mostly uses the preterite: **hoy he visto a Ana** or **hoy vi a Ana**, \"I saw Ana today\".\n\nParticiples end in **-ado** or **-ido**, with some irregulars: **hecho, dicho, visto, escrito, puesto, vuelto, abierto, roto**. Nothing comes between haber and the participle: **lo he visto**, \"I've seen it\".",
+      "explanation": "The present perfect is **haber** in the present plus a past participle: **he hablado**, \"I have spoken\"; **ha comido**, \"she has eaten\". The forms of haber are **he, has, ha, hemos, habéis, han**.\n\n| | haber | hablar | comer |\n| yo | **he** | he habl**ado** | he com**ido** |\n| tú | **has** | has habl**ado** | has com**ido** |\n| él / ella | **ha** | ha habl**ado** | ha com**ido** |\n| nosotros | **hemos** | hemos habl**ado** | hemos com**ido** |\n| vosotros | **habéis** | habéis habl**ado** | habéis com**ido** |\n| ellos | **han** | han habl**ado** | han com**ido** |\n\nIt's for the past seen from now: something in a period that isn't over (**esta semana he trabajado mucho**, \"I've worked a lot this week\") or an experience up to now (**¿has estado en México?**, \"have you been to Mexico?\").\n\nIn most of Spain it's also used for things that happened earlier today, where Latin America mostly uses the preterite: **hoy he visto a Ana** or **hoy vi a Ana**, \"I saw Ana today\".\n\nParticiples end in **-ado** or **-ido**, with some irregulars: **hecho, dicho, visto, escrito, puesto, vuelto, abierto, roto**. Nothing comes between haber and the participle: **lo he visto**, \"I've seen it\".",
       "related": [
         "es.preterite",
         "es.pluperfect"
@@ -56,7 +56,7 @@
       "level": 8,
       "note": "Had done",
       "example": "había hablado, habían comido",
-      "explanation": "The pluperfect is **haber** in the imperfect plus a past participle: **había hablado**, \"I had spoken\". The forms are **había, habías, había, habíamos, habíais, habían**.\n\nIt puts one past event before another: **cuando llegué, ya se habían ido**, \"when I arrived, they had already left\".\n\nIt's common for reporting what someone said had happened: **me dijo que había perdido las llaves**, \"she told me she had lost her keys\".\n\nThe participle is the same as in the present perfect, irregulars included: **había hecho, había visto**.",
+      "explanation": "The pluperfect is **haber** in the imperfect plus a past participle: **había hablado**, \"I had spoken\". The forms are **había, habías, había, habíamos, habíais, habían**.\n\n| | haber | hablar | comer |\n| yo | **había** | había habl**ado** | había com**ido** |\n| tú | **habías** | habías habl**ado** | habías com**ido** |\n| él / ella | **había** | había habl**ado** | había com**ido** |\n| nosotros | **habíamos** | habíamos habl**ado** | habíamos com**ido** |\n| vosotros | **habíais** | habíais habl**ado** | habíais com**ido** |\n| ellos | **habían** | habían habl**ado** | habían com**ido** |\n\nIt puts one past event before another: **cuando llegué, ya se habían ido**, \"when I arrived, they had already left\".\n\nIt's common for reporting what someone said had happened: **me dijo que había perdido las llaves**, \"she told me she had lost her keys\".\n\nThe participle is the same as in the present perfect, irregulars included: **había hecho, había visto**.",
       "related": [
         "es.present_perfect",
         "es.preterite"
@@ -72,7 +72,7 @@
       "forms": [
         "future"
       ],
-      "explanation": "The future adds endings to the whole infinitive: **-é, -ás, -á, -emos, -éis, -án**. **hablaré**, \"I'll speak\"; **comerás**, \"you'll eat\"; **vivirán**, \"they'll live\".\n\nA few common verbs use a short stem with the same endings: **tendré** (tener), **haré** (hacer), **diré** (decir), **podré** (poder), **saldré** (salir), **vendré** (venir), **querré** (querer), **sabré** (saber), **pondré** (poner), **habrá** (haber).\n\nIn conversation, **ir a** plus an infinitive is more common for plans: **voy a llamar**, \"I'm going to call\".\n\nThe future also makes a guess about now: **¿dónde estará?**, \"where can he be?\"; **serán las tres**, \"it must be about three\".",
+      "explanation": "The future adds endings to the whole infinitive: **-é, -ás, -á, -emos, -éis, -án**. **hablaré**, \"I'll speak\"; **comerás**, \"you'll eat\"; **vivirán**, \"they'll live\".\n\n| | Ending | hablar | comer | tener |\n| yo | **-é** | hablar**é** | comer**é** | tendr**é** |\n| tú | **-ás** | hablar**ás** | comer**ás** | tendr**ás** |\n| él / ella | **-á** | hablar**á** | comer**á** | tendr**á** |\n| nosotros | **-emos** | hablar**emos** | comer**emos** | tendr**emos** |\n| vosotros | **-éis** | hablar**éis** | comer**éis** | tendr**éis** |\n| ellos | **-án** | hablar**án** | comer**án** | tendr**án** |\n\nA few common verbs use a short stem with the same endings: **tendré** (tener), **haré** (hacer), **diré** (decir), **podré** (poder), **saldré** (salir), **vendré** (venir), **querré** (querer), **sabré** (saber), **pondré** (poner), **habrá** (haber).\n\nIn conversation, **ir a** plus an infinitive is more common for plans: **voy a llamar**, \"I'm going to call\".\n\nThe future also makes a guess about now: **¿dónde estará?**, \"where can he be?\"; **serán las tres**, \"it must be about three\".",
       "related": [
         "es.conditional"
       ]
@@ -87,7 +87,7 @@
       "forms": [
         "conditional"
       ],
-      "explanation": "The conditional says what would happen: **me gustaría ir**, \"I'd like to go\"; **yo no lo haría**, \"I wouldn't do it\".\n\nIt adds **-ía, -ías, -ía, -íamos, -íais, -ían** to the whole infinitive (hablaría, comería). Verbs with a short future stem use it here too: **tendría, haría, diría, podría, saldría**.\n\nWith si (if), the si part takes the imperfect subjunctive: **si tuviera tiempo, iría**, \"if I had time, I'd go\". It's also the polite way to ask: **¿podría ayudarme?**, \"could you help me?\"\n\nThe endings are the imperfect's for -er verbs, but the conditional keeps the whole infinitive: **comería** is \"would eat\", **comía** \"was eating\".",
+      "explanation": "The conditional says what would happen: **me gustaría ir**, \"I'd like to go\"; **yo no lo haría**, \"I wouldn't do it\".\n\nIt adds **-ía, -ías, -ía, -íamos, -íais, -ían** to the whole infinitive (hablaría, comería). Verbs with a short future stem use it here too: **tendría, haría, diría, podría, saldría**.\n\n| | Ending | hablar | comer | tener |\n| yo | **-ía** | hablar**ía** | comer**ía** | tendr**ía** |\n| tú | **-ías** | hablar**ías** | comer**ías** | tendr**ías** |\n| él / ella | **-ía** | hablar**ía** | comer**ía** | tendr**ía** |\n| nosotros | **-íamos** | hablar**íamos** | comer**íamos** | tendr**íamos** |\n| vosotros | **-íais** | hablar**íais** | comer**íais** | tendr**íais** |\n| ellos | **-ían** | hablar**ían** | comer**ían** | tendr**ían** |\n\nWith si (if), the si part takes the imperfect subjunctive: **si tuviera tiempo, iría**, \"if I had time, I'd go\". It's also the polite way to ask: **¿podría ayudarme?**, \"could you help me?\"\n\nThe endings are the imperfect's for -er verbs, but the conditional keeps the whole infinitive: **comería** is \"would eat\", **comía** \"was eating\".",
       "related": [
         "es.future",
         "es.imperfect_subjunctive"
@@ -103,7 +103,7 @@
       "forms": [
         "progressive"
       ],
-      "explanation": "**Estar** plus a gerund says something is in progress: **estoy hablando**, \"I'm speaking\"; **estaba comiendo**, \"I was eating\".\n\nThe gerund ends in **-ando** for -ar verbs and **-iendo** for -er and -ir verbs (hablando, comiendo, viviendo). After a vowel -iendo becomes **-yendo** (leyendo, oyendo), and some -ir verbs change their stem (**durmiendo, pidiendo, diciendo**).\n\nSpanish uses it less than English: the simple present often does the job (**¿qué haces?** can mean \"what are you doing?\"). It isn't used for plans: **mañana salgo**, not estoy saliendo, for \"I'm leaving tomorrow\".\n\nObject pronouns go before estar or join the end of the gerund: **lo estoy leyendo** or **estoy leyéndolo**.",
+      "explanation": "**Estar** plus a gerund says something is in progress: **estoy hablando**, \"I'm speaking\"; **estaba comiendo**, \"I was eating\".\n\n| | Present | Imperfect |\n| yo | **estoy** habl**ando** | **estaba** habl**ando** |\n| tú | **estás** habl**ando** | **estabas** habl**ando** |\n| él / ella | **está** habl**ando** | **estaba** habl**ando** |\n| nosotros | **estamos** habl**ando** | **estábamos** habl**ando** |\n| vosotros | **estáis** habl**ando** | **estabais** habl**ando** |\n| ellos | **están** habl**ando** | **estaban** habl**ando** |\n\nThe gerund ends in **-ando** for -ar verbs and **-iendo** for -er and -ir verbs (hablando, comiendo, viviendo). After a vowel -iendo becomes **-yendo** (leyendo, oyendo), and some -ir verbs change their stem (**durmiendo, pidiendo, diciendo**).\n\nSpanish uses it less than English: the simple present often does the job (**¿qué haces?** can mean \"what are you doing?\"). It isn't used for plans: **mañana salgo**, not estoy saliendo, for \"I'm leaving tomorrow\".\n\nObject pronouns go before estar or join the end of the gerund: **lo estoy leyendo** or **estoy leyéndolo**.",
       "related": [
         "es.imperfect"
       ]
@@ -118,7 +118,7 @@
       "forms": [
         "present subjunctive"
       ],
-      "explanation": "The subjunctive follows que after a wish, a feeling, a doubt or a request: **quiero que vengas**, \"I want you to come\"; **me alegra que estés aquí**, \"I'm glad you're here\". It also follows **ojalá** (I hope), **para que** (so that), and **cuando** about the future (**cuando llegues, llámame**, \"when you get here, call me\").\n\nIt's made from the yo form of the present without its -o, with the vowel swapped: -ar verbs take **-e, -es, -e, -emos, -éis, -en** (hable); -er and -ir verbs take **-a, -as, -a, -amos, -áis, -an** (coma, viva). So **tengo** gives **tenga**, and **hago** gives **haga**.\n\nIrregular: **sea** (ser), **vaya** (ir), **esté** (estar), **dé** (dar), **sepa** (saber), **haya** (haber).\n\nAfter saying or believing, the indicative is used, and the subjunctive only in the negative: **creo que viene**, but **no creo que venga**.",
+      "explanation": "The subjunctive follows que after a wish, a feeling, a doubt or a request: **quiero que vengas**, \"I want you to come\"; **me alegra que estés aquí**, \"I'm glad you're here\". It also follows **ojalá** (I hope), **para que** (so that), and **cuando** about the future (**cuando llegues, llámame**, \"when you get here, call me\").\n\nIt's made from the yo form of the present without its -o, with the vowel swapped: -ar verbs take **-e, -es, -e, -emos, -éis, -en** (hable); -er and -ir verbs take **-a, -as, -a, -amos, -áis, -an** (coma, viva). So **tengo** gives **tenga**, and **hago** gives **haga**.\n\n| | hablar | comer | tener |\n| yo | habl**e** | com**a** | teng**a** |\n| tú | habl**es** | com**as** | teng**as** |\n| él / ella | habl**e** | com**a** | teng**a** |\n| nosotros | habl**emos** | com**amos** | teng**amos** |\n| vosotros | habl**éis** | com**áis** | teng**áis** |\n| ellos | habl**en** | com**an** | teng**an** |\n\nIrregular: **sea** (ser), **vaya** (ir), **esté** (estar), **dé** (dar), **sepa** (saber), **haya** (haber).\n\nAfter saying or believing, the indicative is used, and the subjunctive only in the negative: **creo que viene**, but **no creo que venga**.",
       "related": [
         "es.imperfect_subjunctive"
       ]
@@ -130,7 +130,7 @@
       "level": 9,
       "note": "Past wishes and unreal conditions",
       "example": "si tuviera tiempo, quería que vinieras",
-      "explanation": "The imperfect subjunctive is the subjunctive in the past and in unreal conditions: **quería que vinieras**, \"I wanted you to come\"; **si tuviera tiempo, iría**, \"if I had time, I'd go\".\n\nTake the ellos form of the preterite, drop **-ron**, and add **-ra, -ras, -ra, -ramos, -rais, -ran**: **hablaron** gives **hablara**, **tuvieron** gives **tuviera**, **fueron** gives **fuera**. The nosotros form has an accent: **habláramos**.\n\nThere's a second set of endings in **-se** (**hablase, tuviese**), more common in Spain and in writing. Both mean the same.\n\n**Quisiera** is a polite \"I would like\": **quisiera un café**.",
+      "explanation": "The imperfect subjunctive is the subjunctive in the past and in unreal conditions: **quería que vinieras**, \"I wanted you to come\"; **si tuviera tiempo, iría**, \"if I had time, I'd go\".\n\nTake the ellos form of the preterite, drop **-ron**, and add **-ra, -ras, -ra, -ramos, -rais, -ran**: **hablaron** gives **hablara**, **tuvieron** gives **tuviera**, **fueron** gives **fuera**. The nosotros form has an accent: **habláramos**.\n\n| | hablar | comer | tener |\n| yo | habl**ara** | com**iera** | tuv**iera** |\n| tú | habl**aras** | com**ieras** | tuv**ieras** |\n| él / ella | habl**ara** | com**iera** | tuv**iera** |\n| nosotros | habl**áramos** | com**iéramos** | tuv**iéramos** |\n| vosotros | habl**arais** | com**ierais** | tuv**ierais** |\n| ellos | habl**aran** | com**ieran** | tuv**ieran** |\n\nThere's a second set of endings in **-se** (**hablase, tuviese**), more common in Spain and in writing. Both mean the same.\n\n**Quisiera** is a polite \"I would like\": **quisiera un café**.",
       "related": [
         "es.present_subjunctive",
         "es.conditional"
@@ -144,7 +144,7 @@
       "level": 1,
       "note": "Ending a sentence politely",
       "example": "ไปนะ, I'm off, okay?",
-      "explanation": "**ครับ** (said by men) and **ค่ะ** (said by women) end a sentence politely: **ขอบคุณครับ**, \"thank you\". A woman asks a question with **คะ** instead: **เท่าไหร่คะ**, \"how much is it?\"\n\nThey're also how you say \"yes\" politely, and how you answer when someone calls your name.\n\n**นะ** softens what it ends, like \"okay?\" or \"you know\": **ไปก่อนนะ**, \"I'll head off now, okay?\"; **อร่อยนะ**, \"it's delicious, you know\". It comes before the polite ending: **ขอบคุณนะครับ**.\n\nLeaving every ending off sounds blunt with strangers, but friends often drop them.",
+      "explanation": "**ครับ** (said by men) and **ค่ะ** (said by women) end a sentence politely: **ขอบคุณครับ**, \"thank you\". A woman asks a question with **คะ** instead: **เท่าไหร่คะ**, \"how much is it?\"\n\nThey're also how you say \"yes\" politely, and how you answer when someone calls your name.\n\n**นะ** softens what it ends, like \"okay?\" or \"you know\": **ไปก่อนนะ**, \"I'll head off now, okay?\"; **อร่อยนะ**, \"it's delicious, you know\". It comes before the polite ending: **ขอบคุณนะครับ**.\n\n| | Man | Woman |\n| end of a statement, or \"yes\" | **ครับ** | **ค่ะ** |\n| end of a question | **ครับ** | **คะ** |\n| softened with นะ | นะ**ครับ** | นะ**คะ** |\n\nLeaving every ending off sounds blunt with strangers, but friends often drop them.",
       "related": [
         "th.yes_no"
       ],
@@ -270,7 +270,7 @@
       "level": 10,
       "note": "Counting things",
       "example": "กาแฟสองแก้ว, two coffees",
-      "explanation": "To count something, Thai says the noun, the number, then a classifier: a word for the kind of thing it is. **กาแฟสองแก้ว**, \"two coffees\" (two glasses); **แมวสามตัว**, \"three cats\".\n\nEach noun has its own classifier: **คน** for people, **ตัว** for animals and clothes, **อัน** for small things, **ใบ** for bags and cards, **ลูก** for fruit, **แก้ว** and **ขวด** for drinks by the glass or bottle.\n\nOnce it's clear what's meant, the noun can go: **ขอสองแก้ว**, \"two, please\".\n\nThe classifier also comes before **นี้** and **นั้น**: **เสื้อตัวนี้**, \"this shirt\". **อัน** works for almost anything when you don't know the right one.",
+      "explanation": "To count something, Thai says the noun, the number, then a classifier: a word for the kind of thing it is. **กาแฟสองแก้ว**, \"two coffees\" (two glasses); **แมวสามตัว**, \"three cats\".\n\nEach noun has its own classifier: **คน** for people, **ตัว** for animals and clothes, **อัน** for small things, **ใบ** for bags and cards, **ลูก** for fruit, **แก้ว** and **ขวด** for drinks by the glass or bottle.\n\n| Classifier | Used for | Example |\n| **คน** | people | เพื่อนสอง**คน** |\n| **ตัว** | animals, clothes | แมวสาม**ตัว** |\n| **ใบ** | bags, cards | กระเป๋าสอง**ใบ** |\n| **ลูก** | fruit | ส้มสาม**ลูก** |\n| **แก้ว** | glasses of a drink | กาแฟสอง**แก้ว** |\n| **ขวด** | bottles | น้ำหนึ่ง**ขวด** |\n| **อัน** | small things, or anything | ของสอง**อัน** |\n\nOnce it's clear what's meant, the noun can go: **ขอสองแก้ว**, \"two, please\".\n\nThe classifier also comes before **นี้** and **นั้น**: **เสื้อตัวนี้**, \"this shirt\". **อัน** works for almost anything when you don't know the right one.",
       "related": [
         "th.this_that"
       ]
@@ -322,7 +322,7 @@
       "level": 14,
       "note": "Asking what, where and when",
       "example": "ไปไหน, where are you going?",
-      "explanation": "Thai question words go where the answer would go, usually at the end: **กินอะไร**, \"what are you eating?\"; **ไปไหน**, \"where are you going?\"; **จะไปเมื่อไหร่**, \"when are you going?\"\n\nThe common ones are **อะไร** (what), **ที่ไหน** or **ไหน** (where), **เมื่อไหร่** (when), **ใคร** (who), **ยังไง** (how) and **กี่** (how many, before a classifier: **กี่คน**).\n\n**ทำไม** (why) usually comes first: **ทำไมไม่ไป**, \"why aren't you going?\"\n\nThe question needs no ไหม: the question word does the asking.",
+      "explanation": "Thai question words go where the answer would go, usually at the end: **กินอะไร**, \"what are you eating?\"; **ไปไหน**, \"where are you going?\"; **จะไปเมื่อไหร่**, \"when are you going?\"\n\nThe common ones are **อะไร** (what), **ที่ไหน** or **ไหน** (where), **เมื่อไหร่** (when), **ใคร** (who), **ยังไง** (how) and **กี่** (how many, before a classifier: **กี่คน**).\n\n| Word | Meaning | Example |\n| **อะไร** | what | กิน**อะไร** |\n| **ที่ไหน**, **ไหน** | where | ไป**ไหน** |\n| **เมื่อไหร่** | when | จะไป**เมื่อไหร่** |\n| **ใคร** | who | **ใคร**มา |\n| **ยังไง** | how | ไป**ยังไง** |\n| **กี่** | how many | **กี่**คน |\n| **ทำไม** | why | **ทำไม**ไม่ไป |\n\n**ทำไม** (why) usually comes first: **ทำไมไม่ไป**, \"why aren't you going?\"\n\nThe question needs no ไหม: the question word does the asking.",
       "related": [
         "th.yes_no"
       ]
@@ -441,7 +441,7 @@
       "level": 23,
       "note": "Pointing out which one",
       "example": "ตัวนี้, this one",
-      "explanation": "**นี้** (this), **นั้น** (that) and **โน้น** (that over there) go after the noun: **บ้านนี้**, \"this house\". Usually the classifier comes between: **เสื้อตัวนี้**, \"this shirt\".\n\nThe classifier with นี้ is \"this one\": **เอาตัวนี้**, \"I'll take this one\"; **อันนั้น**, \"that one\".\n\nOn their own, with a falling tone, **นี่**, **นั่น** and **โน่น** mean \"this\", \"that\" and \"over there\": **นี่อะไร**, \"what's this?\"\n\nWith **ที่** they're places: **ที่นี่** (here), **ที่นั่น** (there).",
+      "explanation": "**นี้** (this), **นั้น** (that) and **โน้น** (that over there) go after the noun: **บ้านนี้**, \"this house\". Usually the classifier comes between: **เสื้อตัวนี้**, \"this shirt\".\n\nThe classifier with นี้ is \"this one\": **เอาตัวนี้**, \"I'll take this one\"; **อันนั้น**, \"that one\".\n\nOn their own, with a falling tone, **นี่**, **นั่น** and **โน่น** mean \"this\", \"that\" and \"over there\": **นี่อะไร**, \"what's this?\"\n\nWith **ที่** they're places: **ที่นี่** (here), **ที่นั่น** (there).\n\n| | this | that | that over there |\n| after a noun | บ้าน**นี้** | บ้าน**นั้น** | บ้าน**โน้น** |\n| with a classifier | เสื้อตัว**นี้** | เสื้อตัว**นั้น** | เสื้อตัว**โน้น** |\n| on its own | **นี่** | **นั่น** | **โน่น** |\n| a place | ที่**นี่** | ที่**นั่น** | ที่**โน่น** |",
       "related": [
         "th.classifiers"
       ]
@@ -758,7 +758,7 @@
       "forms": [
         "perfect"
       ],
-      "explanation": "The perfect is the usual past in speech: **haben** or **sein** in the present, plus a past participle at the end of the clause: **ich habe Kaffee getrunken**, \"I drank coffee\" or \"I've drunk coffee\". It covers both.\n\nMost verbs take haben. Verbs of movement or of a change of state take sein (**ich bin nach Hause gegangen**, **sie ist eingeschlafen**), and so do **sein** and **bleiben** (**ich bin dort gewesen**, **wir sind geblieben**).\n\nRegular participles are **ge-...-t** (**gemacht, gekauft**); many common verbs end in **-en** and change their vowel (**getrunken, gegangen, geschrieben**).\n\nSeparable verbs put ge- in the middle (**eingekauft**), and verbs in -ieren or with be-, ver- or er- have no ge- at all (**studiert, verstanden**).",
+      "explanation": "The perfect is the usual past in speech: **haben** or **sein** in the present, plus a past participle at the end of the clause: **ich habe Kaffee getrunken**, \"I drank coffee\" or \"I've drunk coffee\". It covers both.\n\n| | haben | sein |\n| ich | **habe** gemacht | **bin** gegangen |\n| du | **hast** gemacht | **bist** gegangen |\n| er / sie / es | **hat** gemacht | **ist** gegangen |\n| wir | **haben** gemacht | **sind** gegangen |\n| ihr | **habt** gemacht | **seid** gegangen |\n| sie / Sie | **haben** gemacht | **sind** gegangen |\n\nMost verbs take haben. Verbs of movement or of a change of state take sein (**ich bin nach Hause gegangen**, **sie ist eingeschlafen**), and so do **sein** and **bleiben** (**ich bin dort gewesen**, **wir sind geblieben**).\n\nRegular participles are **ge-...-t** (**gemacht, gekauft**); many common verbs end in **-en** and change their vowel (**getrunken, gegangen, geschrieben**).\n\nSeparable verbs put ge- in the middle (**eingekauft**), and verbs in -ieren or with be-, ver- or er- have no ge- at all (**studiert, verstanden**).",
       "related": [
         "de.past",
         "de.pluperfect"
@@ -774,7 +774,7 @@
       "forms": [
         "past"
       ],
-      "explanation": "The simple past is the past of written stories and the news: **es war einmal**, \"once upon a time there was\"; **er ging nach Hause**, \"he went home\".\n\nIn speech it's used mostly for **sein**, **haben** and the modal verbs: **ich war müde**, **wir hatten Zeit**, **ich musste arbeiten**. Most other verbs use the perfect in conversation.\n\nRegular verbs add **-te**: **machte, kaufte, wir machten**. Strong verbs change their vowel instead: **ging, kam, sah, trank, schrieb**.\n\nThe ich and er forms are the same: **ich war, er war**.",
+      "explanation": "The simple past is the past of written stories and the news: **es war einmal**, \"once upon a time there was\"; **er ging nach Hause**, \"he went home\".\n\nIn speech it's used mostly for **sein**, **haben** and the modal verbs: **ich war müde**, **wir hatten Zeit**, **ich musste arbeiten**. Most other verbs use the perfect in conversation.\n\nRegular verbs add **-te**: **machte, kaufte, wir machten**. Strong verbs change their vowel instead: **ging, kam, sah, trank, schrieb**.\n\n| | machen | sein | haben |\n| ich | mach**te** | **war** | **hatte** |\n| du | mach**test** | **warst** | **hattest** |\n| er / sie / es | mach**te** | **war** | **hatte** |\n| wir | mach**ten** | **waren** | **hatten** |\n| ihr | mach**tet** | **wart** | **hattet** |\n| sie / Sie | mach**ten** | **waren** | **hatten** |\n\nThe ich and er forms are the same: **ich war, er war**.",
       "related": [
         "de.perfect"
       ]
@@ -786,7 +786,7 @@
       "level": 7,
       "note": "Had done",
       "example": "ich hatte gesagt, sie war gegangen",
-      "explanation": "The pluperfect is **hatte** or **war** plus a past participle: **ich hatte gegessen**, \"I had eaten\"; **sie war gegangen**, \"she had gone\". Verbs that take sein in the perfect take war here.\n\nIt puts one past event before another: **als ich ankam, war der Zug schon abgefahren**, \"when I arrived, the train had already left\".\n\nIt often follows **nachdem** (after): **nachdem wir gegessen hatten, gingen wir spazieren**, \"after we had eaten, we went for a walk\".",
+      "explanation": "The pluperfect is **hatte** or **war** plus a past participle: **ich hatte gegessen**, \"I had eaten\"; **sie war gegangen**, \"she had gone\". Verbs that take sein in the perfect take war here.\n\n| | haben | sein |\n| ich | **hatte** gegessen | **war** gegangen |\n| du | **hattest** gegessen | **warst** gegangen |\n| er / sie / es | **hatte** gegessen | **war** gegangen |\n| wir | **hatten** gegessen | **waren** gegangen |\n| ihr | **hattet** gegessen | **wart** gegangen |\n| sie / Sie | **hatten** gegessen | **waren** gegangen |\n\nIt puts one past event before another: **als ich ankam, war der Zug schon abgefahren**, \"when I arrived, the train had already left\".\n\nIt often follows **nachdem** (after): **nachdem wir gegessen hatten, gingen wir spazieren**, \"after we had eaten, we went for a walk\".",
       "related": [
         "de.perfect",
         "de.past"
@@ -799,7 +799,7 @@
       "level": 5,
       "note": "Will do",
       "example": "ich werde gehen, es wird regnen",
-      "explanation": "The future is **werden** plus an infinitive at the end: **ich werde morgen arbeiten**, \"I'll work tomorrow\". The forms are **werde, wirst, wird, werden, werdet, werden**.\n\nIn everyday German the present often does the job when a time is given: **morgen fahre ich nach Berlin**, \"I'm going to Berlin tomorrow\".\n\nwerden with an infinitive also makes a guess about now: **er wird schon zu Hause sein**, \"he'll be home by now\".\n\nOn its own, werden means \"to become\": **es wird kalt**, \"it's getting cold\". With a participle instead of an infinitive it's the passive: **das wird gemacht**, \"that's being done\".",
+      "explanation": "The future is **werden** plus an infinitive at the end: **ich werde morgen arbeiten**, \"I'll work tomorrow\". The forms are **werde, wirst, wird, werden, werdet, werden**.\n\n| | werden + infinitive |\n| ich | **werde** arbeiten |\n| du | **wirst** arbeiten |\n| er / sie / es | **wird** arbeiten |\n| wir | **werden** arbeiten |\n| ihr | **werdet** arbeiten |\n| sie / Sie | **werden** arbeiten |\n\nIn everyday German the present often does the job when a time is given: **morgen fahre ich nach Berlin**, \"I'm going to Berlin tomorrow\".\n\nwerden with an infinitive also makes a guess about now: **er wird schon zu Hause sein**, \"he'll be home by now\".\n\nOn its own, werden means \"to become\": **es wird kalt**, \"it's getting cold\". With a participle instead of an infinitive it's the passive: **das wird gemacht**, \"that's being done\".",
       "related": [
         "de.passive",
         "de.subjunctive"
@@ -815,7 +815,7 @@
       "forms": [
         "subjunctive II"
       ],
-      "explanation": "Subjunctive II says what would be or could be: unreal conditions, wishes and polite requests. **Wenn ich Zeit hätte, würde ich kommen**, \"if I had time, I'd come\".\n\nMost verbs use **würde** plus an infinitive: **ich würde gehen**, \"I'd go\". A few common verbs have their own forms, used more than würde: **wäre** (sein), **hätte** (haben), **könnte, müsste, dürfte, möchte** and **wüsste**.\n\nFor polite requests: **könnten Sie mir helfen?**, \"could you help me?\"; **ich hätte gern einen Kaffee**, \"I'd like a coffee\".\n\nThe umlaut matters: **ich hatte** is \"I had\", **ich hätte** \"I would have\".",
+      "explanation": "Subjunctive II says what would be or could be: unreal conditions, wishes and polite requests. **Wenn ich Zeit hätte, würde ich kommen**, \"if I had time, I'd come\".\n\nMost verbs use **würde** plus an infinitive: **ich würde gehen**, \"I'd go\". A few common verbs have their own forms, used more than würde: **wäre** (sein), **hätte** (haben), **könnte, müsste, dürfte, möchte** and **wüsste**.\n\n| | sein | haben | werden | können |\n| ich | **wäre** | **hätte** | **würde** | **könnte** |\n| du | **wärst** | **hättest** | **würdest** | **könntest** |\n| er / sie / es | **wäre** | **hätte** | **würde** | **könnte** |\n| wir | **wären** | **hätten** | **würden** | **könnten** |\n| ihr | **wärt** | **hättet** | **würdet** | **könntet** |\n| sie / Sie | **wären** | **hätten** | **würden** | **könnten** |\n\nFor polite requests: **könnten Sie mir helfen?**, \"could you help me?\"; **ich hätte gern einen Kaffee**, \"I'd like a coffee\".\n\nThe umlaut matters: **ich hatte** is \"I had\", **ich hätte** \"I would have\".",
       "related": [
         "de.future",
         "de.modals"
@@ -828,7 +828,7 @@
       "level": 6,
       "note": "Is done",
       "example": "das Haus wird gebaut, er wurde gefragt",
-      "explanation": "The passive is **werden** plus a past participle at the end: **das Haus wird gebaut**, \"the house is being built\"; **er wurde gefragt**, \"he was asked\".\n\nThe past uses **wurde**; the perfect is **ist ... worden**, not geworden: **das Haus ist gebaut worden**.\n\nThe doer, when named, comes with **von**: **das Buch wurde von ihr geschrieben**, \"the book was written by her\".\n\n**Sein** plus a participle describes the result rather than the action: **die Tür ist geschlossen**, \"the door is closed\", against **die Tür wird geschlossen**, \"the door is being closed\". Spoken German often uses **man** instead: **man sagt**, \"people say\".",
+      "explanation": "The passive is **werden** plus a past participle at the end: **das Haus wird gebaut**, \"the house is being built\"; **er wurde gefragt**, \"he was asked\".\n\n| | Passive |\n| Present | das Haus **wird** gebaut |\n| Past | das Haus **wurde** gebaut |\n| Perfect | das Haus **ist** gebaut **worden** |\n| Future | das Haus **wird** gebaut **werden** |\n\nThe past uses **wurde**; the perfect is **ist ... worden**, not geworden: **das Haus ist gebaut worden**.\n\nThe doer, when named, comes with **von**: **das Buch wurde von ihr geschrieben**, \"the book was written by her\".\n\n**Sein** plus a participle describes the result rather than the action: **die Tür ist geschlossen**, \"the door is closed\", against **die Tür wird geschlossen**, \"the door is being closed\". Spoken German often uses **man** instead: **man sagt**, \"people say\".",
       "related": [
         "de.future"
       ]
@@ -840,7 +840,7 @@
       "level": 1,
       "note": "Can, must, may, should, want to, would like to",
       "example": "kann, muss, darf, soll, will, möchte + infinitive",
-      "explanation": "Modal verbs go with an infinitive at the end of the clause: **ich kann schwimmen**, \"I can swim\"; **wir müssen gehen**, \"we have to go\".\n\nThey are **können** (can), **müssen** (must, have to), **dürfen** (may, be allowed to), **sollen** (should, be supposed to), **wollen** (want to), **mögen** (like) and **möchte** (would like).\n\nIn the singular most change their vowel, and the ich and er forms are the same: **ich kann, er kann**; **ich will, er will**; **ich muss, er muss**.\n\n**Nicht müssen** means \"not have to\", not \"mustn't\": **du musst nicht kommen**, \"you don't have to come\". For \"mustn't\", use **nicht dürfen**: **du darfst nicht rauchen**, \"you mustn't smoke\".",
+      "explanation": "Modal verbs go with an infinitive at the end of the clause: **ich kann schwimmen**, \"I can swim\"; **wir müssen gehen**, \"we have to go\".\n\nThey are **können** (can), **müssen** (must, have to), **dürfen** (may, be allowed to), **sollen** (should, be supposed to), **wollen** (want to), **mögen** (like) and **möchte** (would like).\n\n| | können | müssen | dürfen | sollen | wollen | mögen |\n| ich | kann | muss | darf | soll | will | mag |\n| du | kannst | musst | darfst | sollst | willst | magst |\n| er / sie / es | kann | muss | darf | soll | will | mag |\n| wir | können | müssen | dürfen | sollen | wollen | mögen |\n| ihr | könnt | müsst | dürft | sollt | wollt | mögt |\n| sie / Sie | können | müssen | dürfen | sollen | wollen | mögen |\n\nIn the singular most change their vowel, and the ich and er forms are the same: **ich kann, er kann**; **ich will, er will**; **ich muss, er muss**.\n\n**Nicht müssen** means \"not have to\", not \"mustn't\": **du musst nicht kommen**, \"you don't have to come\". For \"mustn't\", use **nicht dürfen**: **du darfst nicht rauchen**, \"you mustn't smoke\".",
       "related": [
         "de.subordinate",
         "de.subjunctive"
@@ -868,7 +868,7 @@
       "forms": [
         "accusative"
       ],
-      "explanation": "The accusative marks the direct object: **ich sehe den Mann**, \"I see the man\"; **ich habe einen Hund**, \"I have a dog\". Only masculine words change: **der** becomes **den**, **ein** becomes **einen**, **er** becomes **ihn**. Feminine, neuter and plural words look the same as the subject.\n\nSome prepositions always take it: **für**, **durch**, **ohne**, **gegen**, **um**: **für meinen Vater**. Others take it for where to: **ich gehe in den Garten**, \"I'm going into the garden\".\n\n**Den** is also the dative plural (**mit den Kindern**), so it's only counted before a singular noun that can't be a plural.",
+      "explanation": "The accusative marks the direct object: **ich sehe den Mann**, \"I see the man\"; **ich habe einen Hund**, \"I have a dog\". Only masculine words change: **der** becomes **den**, **ein** becomes **einen**, **er** becomes **ihn**. Feminine, neuter and plural words look the same as the subject.\n\n| | masculine | feminine | neuter | plural |\n| the | **den** | die | das | die |\n| a | **einen** | eine | ein | none |\n| him, her, it, them | **ihn** | sie | es | sie |\n\nSome prepositions always take it: **für**, **durch**, **ohne**, **gegen**, **um**: **für meinen Vater**. Others take it for where to: **ich gehe in den Garten**, \"I'm going into the garden\".\n\n**Den** is also the dative plural (**mit den Kindern**), so it's only counted before a singular noun that can't be a plural.",
       "related": [
         "de.dative",
         "de.genitive"
@@ -885,7 +885,7 @@
       "forms": [
         "dative"
       ],
-      "explanation": "The dative marks who something is given, said or shown to: **ich gebe dem Kind ein Buch**, \"I'm giving the child a book\"; **sie hilft mir**, \"she's helping me\". Some verbs always take it: **helfen**, **danken**, **gefallen**, **gehören**.\n\nThe articles: **dem** (masculine and neuter), **der** (feminine), **den** plus **-n** on the noun (plural). The pronouns: **mir**, **dir**, **ihm**, **ihr**, **uns**, **euch**, **ihnen**.\n\nSome prepositions always take it: **mit**, **von**, **zu**, **bei**, **aus**, **nach**, **seit**. Others take it for where something is: **im Garten**, \"in the garden\". **Zum**, **zur**, **im**, **am**, **vom** and **beim** have the dative article built in.",
+      "explanation": "The dative marks who something is given, said or shown to: **ich gebe dem Kind ein Buch**, \"I'm giving the child a book\"; **sie hilft mir**, \"she's helping me\". Some verbs always take it: **helfen**, **danken**, **gefallen**, **gehören**.\n\nThe articles: **dem** (masculine and neuter), **der** (feminine), **den** plus **-n** on the noun (plural). The pronouns: **mir**, **dir**, **ihm**, **ihr**, **uns**, **euch**, **ihnen**.\n\n| | masculine | feminine | neuter | plural |\n| the | **dem** | **der** | **dem** | **den** (and -n on the noun) |\n| a | **einem** | **einer** | **einem** | none |\n| him, her, it, them | **ihm** | **ihr** | **ihm** | **ihnen** |\n\nSome prepositions always take it: **mit**, **von**, **zu**, **bei**, **aus**, **nach**, **seit**. Others take it for where something is: **im Garten**, \"in the garden\". **Zum**, **zur**, **im**, **am**, **vom** and **beim** have the dative article built in.",
       "related": [
         "de.accusative",
         "de.genitive"
@@ -902,7 +902,7 @@
       "forms": [
         "genitive"
       ],
-      "explanation": "The genitive says \"of\": **das Auto des Vaters**, \"my father's car\"; **am Ende des Tages**, \"at the end of the day\". Masculine and neuter nouns add **-s** or **-es**, and the article is **des** or **eines**; feminine and plural ones take **der**.\n\nSome prepositions take it, mostly in writing: **wegen**, **trotz**, **während**, **statt**: **wegen des Wetters**, \"because of the weather\". In speech many people use the dative after them instead.\n\nSpoken German often says **von** plus the dative instead of the genitive: **das Auto von meinem Vater**. With names, it's just **-s**: **Peters Auto**.",
+      "explanation": "The genitive says \"of\": **das Auto des Vaters**, \"my father's car\"; **am Ende des Tages**, \"at the end of the day\". Masculine and neuter nouns add **-s** or **-es**, and the article is **des** or **eines**; feminine and plural ones take **der**.\n\n| | masculine | feminine | neuter | plural |\n| the | **des** (and -s or -es on the noun) | **der** | **des** (and -s or -es on the noun) | **der** |\n| a | **eines** (and -s or -es on the noun) | **einer** | **eines** (and -s or -es on the noun) | none |\n\nSome prepositions take it, mostly in writing: **wegen**, **trotz**, **während**, **statt**: **wegen des Wetters**, \"because of the weather\". In speech many people use the dative after them instead.\n\nSpoken German often says **von** plus the dative instead of the genitive: **das Auto von meinem Vater**. With names, it's just **-s**: **Peters Auto**.",
       "related": [
         "de.dative",
         "de.accusative"
@@ -919,7 +919,7 @@
       "forms": [
         "perfect"
       ],
-      "explanation": "The passé composé is the usual past in speech: **avoir** or **être** in the present plus a past participle: **j'ai mangé**, \"I ate\" or \"I've eaten\"; **elle est partie**, \"she left\".\n\nMost verbs take avoir. Être goes with about fifteen verbs of movement and change (**aller, venir, partir, arriver, rester, naître, mourir** and their relatives) and with every reflexive verb: **je me suis levé**, \"I got up\".\n\nWith être, the participle agrees with the subject: **elle est allée**, **ils sont partis**.\n\nRegular participles end in **-é** (parlé), **-i** (fini) or **-u** (vendu); common irregulars are **fait, dit, pris, mis, vu, eu, été, pu, voulu**.",
+      "explanation": "The passé composé is the usual past in speech: **avoir** or **être** in the present plus a past participle: **j'ai mangé**, \"I ate\" or \"I've eaten\"; **elle est partie**, \"she left\".\n\n| | avoir | être |\n| je | **ai** mangé | **suis** allé(e) |\n| tu | **as** mangé | **es** allé(e) |\n| il / elle | **a** mangé | **est** allé(e) |\n| nous | **avons** mangé | **sommes** allé(e)s |\n| vous | **avez** mangé | **êtes** allé(e)(s) |\n| ils / elles | **ont** mangé | **sont** allé(e)s |\n\nMost verbs take avoir. Être goes with about fifteen verbs of movement and change (**aller, venir, partir, arriver, rester, naître, mourir** and their relatives) and with every reflexive verb: **je me suis levé**, \"I got up\".\n\nWith être, the participle agrees with the subject: **elle est allée**, **ils sont partis**.\n\nRegular participles end in **-é** (parlé), **-i** (fini) or **-u** (vendu); common irregulars are **fait, dit, pris, mis, vu, eu, été, pu, voulu**.",
       "related": [
         "fr.imperfect"
       ]
@@ -949,7 +949,7 @@
       "forms": [
         "future"
       ],
-      "explanation": "The future adds **-ai, -as, -a, -ons, -ez, -ont** to the infinitive: **je parlerai**, \"I'll speak\"; **nous finirons**, \"we'll finish\". Verbs in -re drop their final e: **je prendrai**.\n\nCommon irregular stems: **ser-** (être), **aur-** (avoir), **ir-** (aller), **fer-** (faire), **pourr-** (pouvoir), **viendr-** (venir), **verr-** (voir), **voudr-** (vouloir), **devr-** (devoir).\n\nIn speech, **aller** plus an infinitive is more common for plans: **je vais partir**.\n\nAfter **quand** about the future, French uses the future where English uses the present: **quand j'arriverai, je t'appellerai**, \"when I arrive, I'll call you\".",
+      "explanation": "The future adds **-ai, -as, -a, -ons, -ez, -ont** to the infinitive: **je parlerai**, \"I'll speak\"; **nous finirons**, \"we'll finish\". Verbs in -re drop their final e: **je prendrai**.\n\n| | Ending | parler | finir | aller |\n| je | **-ai** | parler**ai** | finir**ai** | ir**ai** |\n| tu | **-as** | parler**as** | finir**as** | ir**as** |\n| il / elle | **-a** | parler**a** | finir**a** | ir**a** |\n| nous | **-ons** | parler**ons** | finir**ons** | ir**ons** |\n| vous | **-ez** | parler**ez** | finir**ez** | ir**ez** |\n| ils / elles | **-ont** | parler**ont** | finir**ont** | ir**ont** |\n\nCommon irregular stems: **ser-** (être), **aur-** (avoir), **ir-** (aller), **fer-** (faire), **pourr-** (pouvoir), **viendr-** (venir), **verr-** (voir), **voudr-** (vouloir), **devr-** (devoir).\n\nIn speech, **aller** plus an infinitive is more common for plans: **je vais partir**.\n\nAfter **quand** about the future, French uses the future where English uses the present: **quand j'arriverai, je t'appellerai**, \"when I arrive, I'll call you\".",
       "related": [
         "fr.near_future",
         "fr.conditional"
@@ -962,7 +962,7 @@
       "level": 1,
       "note": "Going to",
       "example": "je vais partir, on va manger",
-      "explanation": "**Aller** in the present plus an infinitive says what's going to happen: **je vais partir**, \"I'm going to leave\"; **on va manger**, \"we're going to eat\". The forms are **vais, vas, va, allons, allez, vont**.\n\nIt's the everyday way to talk about plans and what's about to happen, more common in speech than the future tense.\n\nObject pronouns go before the infinitive: **je vais le faire**, \"I'm going to do it\". The negative wraps aller: **je ne vais pas venir**.\n\nIn the imparfait it means \"was about to\": **j'allais partir**, \"I was about to leave\".",
+      "explanation": "**Aller** in the present plus an infinitive says what's going to happen: **je vais partir**, \"I'm going to leave\"; **on va manger**, \"we're going to eat\". The forms are **vais, vas, va, allons, allez, vont**.\n\n| | aller + infinitive |\n| je | **vais** partir |\n| tu | **vas** partir |\n| il / elle | **va** partir |\n| nous | **allons** partir |\n| vous | **allez** partir |\n| ils / elles | **vont** partir |\n\nIt's the everyday way to talk about plans and what's about to happen, more common in speech than the future tense.\n\nObject pronouns go before the infinitive: **je vais le faire**, \"I'm going to do it\". The negative wraps aller: **je ne vais pas venir**.\n\nIn the imparfait it means \"was about to\": **j'allais partir**, \"I was about to leave\".",
       "related": [
         "fr.future"
       ]
@@ -977,7 +977,7 @@
       "forms": [
         "conditional"
       ],
-      "explanation": "The conditional says what would happen: **j'aimerais venir**, \"I'd like to come\"; **ce serait bien**, \"that would be nice\".\n\nIt uses the future's stem with the imparfait's endings, **-ais, -ais, -ait, -ions, -iez, -aient**: **je parlerais**, **il serait**, **nous pourrions**.\n\nWith **si** (if), the si part takes the imparfait: **si j'avais le temps, je viendrais**, \"if I had time, I'd come\". It's also the polite way to ask: **je voudrais un café**, \"I'd like a coffee\".\n\n**Je parlerai** (\"I'll speak\") and **je parlerais** (\"I'd speak\") sound almost the same, so the context usually tells them apart.",
+      "explanation": "The conditional says what would happen: **j'aimerais venir**, \"I'd like to come\"; **ce serait bien**, \"that would be nice\".\n\nIt uses the future's stem with the imparfait's endings, **-ais, -ais, -ait, -ions, -iez, -aient**: **je parlerais**, **il serait**, **nous pourrions**.\n\n| | Ending | parler | finir | être |\n| je | **-ais** | parler**ais** | finir**ais** | ser**ais** |\n| tu | **-ais** | parler**ais** | finir**ais** | ser**ais** |\n| il / elle | **-ait** | parler**ait** | finir**ait** | ser**ait** |\n| nous | **-ions** | parler**ions** | finir**ions** | ser**ions** |\n| vous | **-iez** | parler**iez** | finir**iez** | ser**iez** |\n| ils / elles | **-aient** | parler**aient** | finir**aient** | ser**aient** |\n\nWith **si** (if), the si part takes the imparfait: **si j'avais le temps, je viendrais**, \"if I had time, I'd come\". It's also the polite way to ask: **je voudrais un café**, \"I'd like a coffee\".\n\n**Je parlerai** (\"I'll speak\") and **je parlerais** (\"I'd speak\") sound almost the same, so the context usually tells them apart.",
       "related": [
         "fr.future",
         "fr.subjunctive"
@@ -993,7 +993,7 @@
       "forms": [
         "subjunctive"
       ],
-      "explanation": "The subjunctive follows **que** after a need, a wish, a feeling or a doubt: **il faut que je parte**, \"I have to leave\"; **je veux que tu viennes**, \"I want you to come\". It also follows **pour que** (so that), **bien que** (although) and **avant que** (before).\n\nFor most verbs, take the ils form of the present, drop **-ent**, and add **-e, -es, -e, -ions, -iez, -ent**: **ils finissent** gives **que je finisse**. For regular -er verbs the singular looks like the present (**que je parle**), so only forms you can see are subjunctive are counted in your texts.\n\nIrregular: **sois** (être), **aie** (avoir), **aille** (aller), **fasse** (faire), **puisse** (pouvoir), **sache** (savoir), **veuille** (vouloir).\n\nAfter **penser** and **croire**, the indicative is used, and the subjunctive only in the negative: **je pense qu'il vient**, but **je ne pense pas qu'il vienne**.",
+      "explanation": "The subjunctive follows **que** after a need, a wish, a feeling or a doubt: **il faut que je parte**, \"I have to leave\"; **je veux que tu viennes**, \"I want you to come\". It also follows **pour que** (so that), **bien que** (although) and **avant que** (before).\n\nFor most verbs, take the ils form of the present, drop **-ent**, and add **-e, -es, -e, -ions, -iez, -ent**: **ils finissent** gives **que je finisse**. For regular -er verbs the singular looks like the present (**que je parle**), so only forms you can see are subjunctive are counted in your texts.\n\n| | parler | finir | être | avoir |\n| que je | parl**e** | finiss**e** | **sois** | **aie** |\n| que tu | parl**es** | finiss**es** | **sois** | **aies** |\n| qu'il / elle | parl**e** | finiss**e** | **soit** | **ait** |\n| que nous | parl**ions** | finiss**ions** | **soyons** | **ayons** |\n| que vous | parl**iez** | finiss**iez** | **soyez** | **ayez** |\n| qu'ils / elles | parl**ent** | finiss**ent** | **soient** | **aient** |\n\nIrregular: **sois** (être), **aie** (avoir), **aille** (aller), **fasse** (faire), **puisse** (pouvoir), **sache** (savoir), **veuille** (vouloir).\n\nAfter **penser** and **croire**, the indicative is used, and the subjunctive only in the negative: **je pense qu'il vient**, but **je ne pense pas qu'il vienne**.",
       "related": [
         "fr.conditional"
       ]
@@ -1008,7 +1008,7 @@
       "forms": [
         "past"
       ],
-      "explanation": "The past tense is made from the infinitive: drop **-ть** and add **-л**, then an ending for gender and number: **он читал**, **она читала**, **оно читало**, **они читали**.\n\nIt agrees with the subject's gender, not its person: a woman says **я читала**, a man **я читал**. The plural is always **-ли**.\n\nImperfective verbs say what was going on or used to happen (**я читал книгу**, \"I was reading a book\"); perfective verbs say it was done (**я прочитал книгу**, \"I read the book (to the end)\").\n\nSome are irregular: **шёл, шла** (идти), **мог** (мочь).",
+      "explanation": "The past tense is made from the infinitive: drop **-ть** and add **-л**, then an ending for gender and number: **он читал**, **она читала**, **оно читало**, **они читали**.\n\nIt agrees with the subject's gender, not its person: a woman says **я читала**, a man **я читал**. The plural is always **-ли**.\n\n| | Ending | читать | быть |\n| он | **-л** | чита**л** | **был** |\n| она | **-ла** | чита**ла** | **была** |\n| оно | **-ло** | чита**ло** | **было** |\n| они | **-ли** | чита**ли** | **были** |\n\nImperfective verbs say what was going on or used to happen (**я читал книгу**, \"I was reading a book\"); perfective verbs say it was done (**я прочитал книгу**, \"I read the book (to the end)\").\n\nSome are irregular: **шёл, шла** (идти), **мог** (мочь).",
       "related": [
         "ru.future"
       ]
@@ -1021,7 +1021,7 @@
       "level": 2,
       "note": "Will be doing",
       "example": "я буду читать, он будет работать",
-      "explanation": "**Буду** plus an imperfective infinitive makes the future of an action in progress or repeated: **я буду читать**, \"I'll be reading\" or \"I'll read\". The forms are **буду, будешь, будет, будем, будете, будут**.\n\nPerfective verbs have no буду future: their present forms already mean the future, **я прочитаю**, \"I'll read (it through)\". So буду never goes with a perfective verb.\n\nOn its own, буду is the future of быть, \"to be\": **я буду дома**, \"I'll be at home\".",
+      "explanation": "**Буду** plus an imperfective infinitive makes the future of an action in progress or repeated: **я буду читать**, \"I'll be reading\" or \"I'll read\". The forms are **буду, будешь, будет, будем, будете, будут**.\n\n| | буду + infinitive |\n| я | **буду** читать |\n| ты | **будешь** читать |\n| он / она | **будет** читать |\n| мы | **будем** читать |\n| вы | **будете** читать |\n| они | **будут** читать |\n\nPerfective verbs have no буду future: their present forms already mean the future, **я прочитаю**, \"I'll read (it through)\". So буду never goes with a perfective verb.\n\nOn its own, буду is the future of быть, \"to be\": **я буду дома**, \"I'll be at home\".",
       "related": [
         "ru.past"
       ]
@@ -1034,7 +1034,7 @@
       "level": 5,
       "note": "Would",
       "example": "я бы пошёл, если бы знал",
-      "explanation": "**Бы** with a past tense verb says what would happen or would have happened: **я бы пошёл**, \"I'd go\" or \"I'd have gone\". There's no separate tense; the past form with бы covers both.\n\nIn a condition, both halves usually have бы, and **если бы** starts the if part: **если бы я знал, я бы сказал**, \"if I'd known, I'd have said\".\n\nIt's also used for wishes and gentle suggestions: **я бы хотел кофе**, \"I'd like a coffee\"; **ты бы отдохнул**, \"you should rest\".\n\nБы usually comes after the first word or the verb, and shortens to **б** after a vowel in speech.",
+      "explanation": "**Бы** with a past tense verb says what would happen or would have happened: **я бы пошёл**, \"I'd go\" or \"I'd have gone\". There's no separate tense; the past form with бы covers both.\n\n| | идти + бы |\n| я, ты, он (a man) | пошёл **бы** |\n| я, ты, она (a woman) | пошла **бы** |\n| оно | пошло **бы** |\n| мы, вы, они | пошли **бы** |\n\nIn a condition, both halves usually have бы, and **если бы** starts the if part: **если бы я знал, я бы сказал**, \"if I'd known, I'd have said\".\n\nIt's also used for wishes and gentle suggestions: **я бы хотел кофе**, \"I'd like a coffee\"; **ты бы отдохнул**, \"you should rest\".\n\nБы usually comes after the first word or the verb, and shortens to **б** after a vowel in speech.",
       "related": [
         "ru.past"
       ]
@@ -1046,7 +1046,7 @@
       "level": 4,
       "note": "Commands",
       "example": "читай, скажите, идите",
-      "explanation": "The imperative gives commands and requests: **читай**, \"read\"; **скажите**, \"tell (me)\"; **идите**, \"go\".\n\nIt's made from the present stem: after a vowel add **-й** (**читать → читай**); after a consonant add **-и** (**говорить → говори**), or **-ь** when the stress stays on the stem (**встать → встань**).\n\nAdd **-те** for вы, to one person politely or to several: **читайте, говорите**.\n\nImperfective imperatives are for invitations and ongoing actions (**садитесь**, \"do sit down\"); perfective ones for a single action (**закройте дверь**, \"close the door\"). With **не**, use the imperfective: **не говори**, \"don't say it\".",
+      "explanation": "The imperative gives commands and requests: **читай**, \"read\"; **скажите**, \"tell (me)\"; **идите**, \"go\".\n\nIt's made from the present stem: after a vowel add **-й** (**читать → читай**); after a consonant add **-и** (**говорить → говори**), or **-ь** when the stress stays on the stem (**встать → встань**).\n\n| | ты | вы |\n| читать | чит**ай** | чит**айте** |\n| говорить | говор**и** | говор**ите** |\n| встать | встан**ь** | встан**ьте** |\n\nAdd **-те** for вы, to one person politely or to several: **читайте, говорите**.\n\nImperfective imperatives are for invitations and ongoing actions (**садитесь**, \"do sit down\"); perfective ones for a single action (**закройте дверь**, \"close the door\"). With **не**, use the imperfective: **не говори**, \"don't say it\".",
       "related": []
     },
     {
@@ -1056,7 +1056,7 @@
       "level": 6,
       "note": "While or after doing",
       "example": "читая, прочитав, улыбаясь",
-      "explanation": "Verbal adverbs say what else the subject was doing: **читая, он улыбался**, \"reading, he smiled\"; **прочитав письмо, она ушла**, \"having read the letter, she left\".\n\nImperfective verbs give an action at the same time, with **-я** or **-а** on the present stem: **читая, говоря, улыбаясь**.\n\nPerfective verbs give an action finished first, with **-в** or **-вшись** on the past stem: **прочитав, вернувшись**.\n\nThey never change for person or gender, and their subject must be the main verb's. They're more common in writing than in speech.",
+      "explanation": "Verbal adverbs say what else the subject was doing: **читая, он улыбался**, \"reading, he smiled\"; **прочитав письмо, она ушла**, \"having read the letter, she left\".\n\nImperfective verbs give an action at the same time, with **-я** or **-а** on the present stem: **читая, говоря, улыбаясь**.\n\nPerfective verbs give an action finished first, with **-в** or **-вшись** on the past stem: **прочитав, вернувшись**.\n\n| | Imperfective | Perfective |\n| infinitive | читать | прочитать |\n| verbal adverb | чит**ая** | прочита**в** |\n| verb in -ся | улыб**аясь** | верну**вшись** |\n\nThey never change for person or gender, and their subject must be the main verb's. They're more common in writing than in speech.",
       "related": [
         "ru.past"
       ]
@@ -1068,7 +1068,7 @@
       "level": 3,
       "note": "Comparing two things",
       "example": "быстрее, лучше, более интересный",
-      "explanation": "The short comparative ends in **-ее** (often **-ей** in speech): **быстрее**, \"faster\"; **интереснее**, \"more interesting\". It doesn't change for gender or number.\n\nSome are irregular: **лучше** (better), **хуже** (worse), **больше** (bigger, more), **меньше** (smaller, less), **дороже** (more expensive), **дешевле** (cheaper), **проще** (simpler).\n\n\"Than\" is **чем**, or the thing compared goes in the genitive: **он старше, чем я** or **он старше меня**, \"he's older than me\".\n\nThe long form puts **более** before the adjective, which then agrees: **более интересная книга**, \"a more interesting book\".",
+      "explanation": "The short comparative ends in **-ее** (often **-ей** in speech): **быстрее**, \"faster\"; **интереснее**, \"more interesting\". It doesn't change for gender or number.\n\nSome are irregular: **лучше** (better), **хуже** (worse), **больше** (bigger, more), **меньше** (smaller, less), **дороже** (more expensive), **дешевле** (cheaper), **проще** (simpler).\n\n| Adjective | Comparative | Meaning |\n| быстрый | быстр**ее** | faster |\n| интересный | интересн**ее** | more interesting |\n| хороший | **лучше** | better |\n| плохой | **хуже** | worse |\n| большой | **больше** | bigger, more |\n| маленький | **меньше** | smaller, less |\n| дорогой | **дороже** | more expensive |\n| дешёвый | **дешевле** | cheaper |\n| простой | **проще** | simpler |\n\n\"Than\" is **чем**, or the thing compared goes in the genitive: **он старше, чем я** or **он старше меня**, \"he's older than me\".\n\nThe long form puts **более** before the adjective, which then agrees: **более интересная книга**, \"a more interesting book\".",
       "related": []
     },
     {
@@ -1081,7 +1081,7 @@
       "forms": [
         "accusative"
       ],
-      "explanation": "The accusative marks the direct object, the thing a verb acts on: **я читаю книгу**, \"I'm reading a book\". After **в** and **на** it says where to: **иду в школу**, \"I'm going to school\".\n\nFeminine nouns in **-а** and **-я** change to **-у** and **-ю**: **книга, книгу**; **неделя, неделю**. Inanimate masculine and neuter nouns look like the nominative: **я вижу дом**. Animate masculine ones look like the genitive: **я вижу брата**.\n\nOnly a form that can't be another case is counted: **книгу** is, **дом** isn't.",
+      "explanation": "The accusative marks the direct object, the thing a verb acts on: **я читаю книгу**, \"I'm reading a book\". After **в** and **на** it says where to: **иду в школу**, \"I'm going to school\".\n\nFeminine nouns in **-а** and **-я** change to **-у** and **-ю**: **книга, книгу**; **неделя, неделю**. Inanimate masculine and neuter nouns look like the nominative: **я вижу дом**. Animate masculine ones look like the genitive: **я вижу брата**.\n\n| | Nominative | Accusative |\n| feminine in -а | книга | кни**гу** |\n| feminine in -я | неделя | неде**лю** |\n| masculine, a thing | дом | дом |\n| masculine, a person | брат | брат**а** |\n| neuter | окно | окно |\n\nOnly a form that can't be another case is counted: **книгу** is, **дом** isn't.",
       "related": [
         "ru.genitive",
         "ru.prepositional"
@@ -1098,7 +1098,7 @@
       "forms": [
         "prepositional"
       ],
-      "explanation": "The prepositional only comes after a preposition. After **в** and **на** it says where something is: **в школе**, \"at school\"; **на столе**, \"on the table\". After **о** it says what something is about: **мы говорим о брате**, \"we're talking about my brother\".\n\nMost nouns end in **-е**: **школа, в школе**; **стол, на столе**. Feminine nouns in **-ь** and nouns in **-ия** take **-и**: **в тетради**, **в России**. A few masculine nouns take a stressed **-у** after в and на: **в лесу**, **на полу**.\n\nCompare the accusative, for where to: **я иду в школу** (accusative), **я в школе** (prepositional).",
+      "explanation": "The prepositional only comes after a preposition. After **в** and **на** it says where something is: **в школе**, \"at school\"; **на столе**, \"on the table\". After **о** it says what something is about: **мы говорим о брате**, \"we're talking about my brother\".\n\nMost nouns end in **-е**: **школа, в школе**; **стол, на столе**. Feminine nouns in **-ь** and nouns in **-ия** take **-и**: **в тетради**, **в России**. A few masculine nouns take a stressed **-у** after в and на: **в лесу**, **на полу**.\n\n| | Nominative | Prepositional |\n| masculine | стол | на стол**е** |\n| masculine, after в or на | лес | в лес**у** |\n| feminine in -а | школа | в школ**е** |\n| feminine in -ь | тетрадь | в тетрад**и** |\n| feminine in -ия | Россия | в Росс**ии** |\n| neuter | окно | на окн**е** |\n\nCompare the accusative, for where to: **я иду в школу** (accusative), **я в школе** (prepositional).",
       "related": [
         "ru.accusative",
         "ru.dative"
@@ -1115,7 +1115,7 @@
       "forms": [
         "genitive"
       ],
-      "explanation": "The genitive says \"of\": **книга брата**, \"my brother's book\". It's used for what there isn't, after **нет**: **у меня нет времени**, \"I don't have time\". After numbers from five up and words for amounts: **пять рублей**, **много людей**.\n\nMany prepositions take it: **у**, **из**, **от**, **без**, **для**, **до**, **после**: **у брата**, \"at my brother's\"; **без сахара**, \"without sugar\".\n\nMasculine and neuter nouns take **-а** or **-я** (**брата**, **моря**); feminine ones **-ы** or **-и** (**мамы**, **недели**). In the plural there are several endings: **-ов** (**домов**), **-ей** (**рублей**), or none (**книг**).",
+      "explanation": "The genitive says \"of\": **книга брата**, \"my brother's book\". It's used for what there isn't, after **нет**: **у меня нет времени**, \"I don't have time\". After numbers from five up and words for amounts: **пять рублей**, **много людей**.\n\nMany prepositions take it: **у**, **из**, **от**, **без**, **для**, **до**, **после**: **у брата**, \"at my brother's\"; **без сахара**, \"without sugar\".\n\nMasculine and neuter nouns take **-а** or **-я** (**брата**, **моря**); feminine ones **-ы** or **-и** (**мамы**, **недели**). In the plural there are several endings: **-ов** (**домов**), **-ей** (**рублей**), or none (**книг**).\n\n| | Nominative | Genitive | Genitive plural |\n| masculine | дом | дом**а** | дом**ов** |\n| neuter | море | мор**я** | мор**ей** |\n| feminine in -а | мама | мам**ы** | мам |\n| feminine in -я | неделя | недел**и** | недел**ь** |",
       "related": [
         "ru.accusative",
         "ru.dative"
@@ -1129,7 +1129,7 @@
       "level": 10,
       "note": "A whole action, done or to be done",
       "example": "я прочитал книгу, я позвоню завтра",
-      "explanation": "Most Russian verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Я прочитал книгу**, \"I read the book (all of it)\"; **я позвоню завтра**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**прочитаю**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**читать, прочитать**; **писать, написать**); others change the stem (**давать, дать**; **покупать, купить**). The deck lists each verb's partner.",
+      "explanation": "Most Russian verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Я прочитал книгу**, \"I read the book (all of it)\"; **я позвоню завтра**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**прочитаю**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**читать, прочитать**; **писать, написать**); others change the stem (**давать, дать**; **покупать, купить**). The deck lists each verb's partner.\n\n| Imperfective | Perfective | Meaning |\n| читать | **про**читать | read |\n| писать | **на**писать | write |\n| делать | **с**делать | do, make |\n| смотреть | **по**смотреть | watch |\n| давать | **дать** | give |\n| покупать | **купить** | buy |\n| брать | **взять** | take |\n| говорить | **сказать** | say, tell |",
       "related": [
         "ru.imperfective",
         "ru.past"
@@ -1143,7 +1143,7 @@
       "level": 11,
       "note": "An action in progress, repeated, or in general",
       "example": "я читал весь вечер, я буду звонить каждый день",
-      "explanation": "An imperfective verb is about the action itself rather than its result: going on (**я читал весь вечер**, \"I was reading all evening\"), repeated (**я буду звонить каждый день**, \"I'll call every day\"), or just whether it happened (**ты читал эту книгу?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\nAfter verbs of starting and stopping, only the imperfective is used: **я начал читать**, \"I started reading\". A negative command usually takes it too: **не звони**, \"don't call\".",
+      "explanation": "An imperfective verb is about the action itself rather than its result: going on (**я читал весь вечер**, \"I was reading all evening\"), repeated (**я буду звонить каждый день**, \"I'll call every day\"), or just whether it happened (**ты читал эту книгу?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\n| | Imperfective | Perfective |\n| Past | я читал | я прочитал |\n| Present | я читаю | none |\n| Future | я буду читать | я прочитаю |\n\nAfter verbs of starting and stopping, only the imperfective is used: **я начал читать**, \"I started reading\". A negative command usually takes it too: **не звони**, \"don't call\".",
       "related": [
         "ru.perfective",
         "ru.future"
@@ -1160,7 +1160,7 @@
       "forms": [
         "dative"
       ],
-      "explanation": "The dative marks who something is given, said or shown to: **я дал брату книгу**, \"I gave my brother the book\"; **позвони маме**, \"call Mom\".\n\nIt's the person who feels or needs something: **мне холодно**, \"I'm cold\"; **мне нравится**, \"I like it\"; **ему надо идти**, \"he has to go\". It also gives an age: **ей двадцать лет**, \"she's twenty\".\n\nAfter **к** (toward, to someone's) and **по** (along, by): **к врачу**, \"to the doctor's\"; **по телефону**, \"by phone\".\n\nMasculine and neuter nouns take **-у** or **-ю** (**брату**); feminine ones **-е** (**маме**); the plural **-ам** or **-ям**.",
+      "explanation": "The dative marks who something is given, said or shown to: **я дал брату книгу**, \"I gave my brother the book\"; **позвони маме**, \"call Mom\".\n\nIt's the person who feels or needs something: **мне холодно**, \"I'm cold\"; **мне нравится**, \"I like it\"; **ему надо идти**, \"he has to go\". It also gives an age: **ей двадцать лет**, \"she's twenty\".\n\nAfter **к** (toward, to someone's) and **по** (along, by): **к врачу**, \"to the doctor's\"; **по телефону**, \"by phone\".\n\n| | Nominative | Dative | Dative plural |\n| masculine | брат | брат**у** | брат**ьям** |\n| neuter | море | мор**ю** | мор**ям** |\n| feminine in -а | мама | мам**е** | мам**ам** |\n| feminine in -я | неделя | недел**е** | недел**ям** |\n\nMasculine and neuter nouns take **-у** or **-ю** (**брату**); feminine ones **-е** (**маме**); the plural **-ам** or **-ям**.",
       "related": [
         "ru.genitive",
         "ru.instrumental"
@@ -1177,7 +1177,7 @@
       "forms": [
         "instrumental"
       ],
-      "explanation": "The instrumental says what something is done with: **пишу ручкой**, \"I write with a pen\". After **с** it means together with: **с другом**, \"with a friend\"; **кофе с молоком**.\n\nIt's used for what someone is or becomes after **стать**, **быть** in the past and future, and **работать**: **он стал врачом**, \"he became a doctor\"; **она работает учителем**.\n\nAfter **за**, **под**, **над**, **перед** and **между** for where something is: **под столом**, \"under the table\".\n\nMasculine and neuter nouns take **-ом** or **-ем** (**другом**); feminine ones **-ой** or **-ей** (**ручкой**); the plural **-ами** or **-ями**.",
+      "explanation": "The instrumental says what something is done with: **пишу ручкой**, \"I write with a pen\". After **с** it means together with: **с другом**, \"with a friend\"; **кофе с молоком**.\n\nIt's used for what someone is or becomes after **стать**, **быть** in the past and future, and **работать**: **он стал врачом**, \"he became a doctor\"; **она работает учителем**.\n\nAfter **за**, **под**, **над**, **перед** and **между** for where something is: **под столом**, \"under the table\".\n\n| | Nominative | Instrumental | Instrumental plural |\n| masculine | стол | стол**ом** | стол**ами** |\n| masculine in -ь | учитель | учител**ем** | учител**ями** |\n| neuter | окно | окн**ом** | окн**ами** |\n| feminine in -а | мама | мам**ой** | мам**ами** |\n| feminine in -я | неделя | недел**ей** | недел**ями** |\n\nMasculine and neuter nouns take **-ом** or **-ем** (**другом**); feminine ones **-ой** or **-ей** (**ручкой**); the plural **-ами** or **-ями**.",
       "related": [
         "ru.dative",
         "ru.prepositional"
@@ -1220,7 +1220,7 @@
       "forms": [
         "past"
       ],
-      "explanation": "Greek has two past tenses. The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\". The imperfect says it was going on or used to happen: **έγραφα**, \"I was writing\".\n\nBoth take the endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\nThe stress goes three syllables from the end, so a short past form adds a stressed **ε-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **διαβάζω → διάβασα**.\n\nCommon irregulars: **ήμουν** (I was), **είχα** (I had), **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said).",
+      "explanation": "Greek has two past tenses. The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\". The imperfect says it was going on or used to happen: **έγραφα**, \"I was writing\".\n\nBoth take the endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | Simple past | Imperfect |\n| εγώ | **-α** | έγραψ**α** | έγραφ**α** |\n| εσύ | **-ες** | έγραψ**ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραψ**ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράψ**αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράψ**ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραψ**αν** | έγραφ**αν** |\n\nThe stress goes three syllables from the end, so a short past form adds a stressed **ε-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **διαβάζω → διάβασα**.\n\nCommon irregulars: **ήμουν** (I was), **είχα** (I had), **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said).",
       "related": [
         "el.perfect"
       ]
@@ -1235,7 +1235,7 @@
       "forms": [
         "perfect"
       ],
-      "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the same as the perfective future's third person without θα (θα γράψει): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
+      "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the same as the perfective future's third person without θα (θα γράψει): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\n| | έχω + γράψει |\n| εγώ | **έχω** γράψει |\n| εσύ | **έχεις** γράψει |\n| αυτός | **έχει** γράψει |\n| εμείς | **έχουμε** γράψει |\n| εσείς | **έχετε** γράψει |\n| αυτοί | **έχουν** γράψει |\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
       "related": [
         "el.past",
         "el.pluperfect"
@@ -1251,7 +1251,7 @@
       "forms": [
         "pluperfect"
       ],
-      "explanation": "The pluperfect is **είχα** plus the same fixed form as the perfect: **είχα γράψει**, \"I had written\"; **είχαν φύγει**, \"they had left\". The forms are **είχα, είχες, είχε, είχαμε, είχατε, είχαν**.\n\nIt puts one past event before another: **όταν έφτασα, είχαν φύγει**, \"when I arrived, they had left\".\n\nWith θα it means \"would have\": **θα είχα έρθει**, \"I would have come\".",
+      "explanation": "The pluperfect is **είχα** plus the same fixed form as the perfect: **είχα γράψει**, \"I had written\"; **είχαν φύγει**, \"they had left\". The forms are **είχα, είχες, είχε, είχαμε, είχατε, είχαν**.\n\n| | είχα + γράψει |\n| εγώ | **είχα** γράψει |\n| εσύ | **είχες** γράψει |\n| αυτός | **είχε** γράψει |\n| εμείς | **είχαμε** γράψει |\n| εσείς | **είχατε** γράψει |\n| αυτοί | **είχαν** γράψει |\n\nIt puts one past event before another: **όταν έφτασα, είχαν φύγει**, \"when I arrived, they had left\".\n\nWith θα it means \"would have\": **θα είχα έρθει**, \"I would have come\".",
       "related": [
         "el.perfect"
       ]
@@ -1266,7 +1266,7 @@
       "forms": [
         "accusative"
       ],
-      "explanation": "The accusative marks the direct object: **βλέπω τον φίλο μου**, \"I see my friend\". Almost every preposition takes it: **σε**, **για**, **με**, **από**, **χωρίς**: **για την Άννα**, \"for Anna\"; **με τον Νίκο**, \"with Nikos\".\n\n**Σε** joins the article: **στο σπίτι**, \"at home\"; **στην Αθήνα**, \"to Athens\" or \"in Athens\"; **στον κήπο**.\n\nThe articles: **τον** (masculine), **την** (feminine), **το** (neuter); plural **τους**, **τις**, **τα**. Masculine nouns drop their **-ς**: **ο φίλος, τον φίλο**. The object pronouns are the same words: **τον ξέρω**, \"I know him\".",
+      "explanation": "The accusative marks the direct object: **βλέπω τον φίλο μου**, \"I see my friend\". Almost every preposition takes it: **σε**, **για**, **με**, **από**, **χωρίς**: **για την Άννα**, \"for Anna\"; **με τον Νίκο**, \"with Nikos\".\n\n**Σε** joins the article: **στο σπίτι**, \"at home\"; **στην Αθήνα**, \"to Athens\" or \"in Athens\"; **στον κήπο**.\n\nThe articles: **τον** (masculine), **την** (feminine), **το** (neuter); plural **τους**, **τις**, **τα**. Masculine nouns drop their **-ς**: **ο φίλος, τον φίλο**. The object pronouns are the same words: **τον ξέρω**, \"I know him\".\n\n| | masculine | feminine | neuter |\n| Nominative | ο φίλος | η φίλη | το παιδί |\n| Accusative | **τον** φίλο | **την** φίλη | **το** παιδί |\n| Plural nominative | οι φίλοι | οι φίλες | τα παιδιά |\n| Plural accusative | **τους** φίλους | **τις** φίλες | **τα** παιδιά |",
       "related": [
         "el.genitive"
       ],
@@ -1282,7 +1282,7 @@
       "forms": [
         "genitive"
       ],
-      "explanation": "The genitive says \"of\" or whose: **το σπίτι του φίλου μου**, \"my friend's house\"; **η μητέρα της Άννας**, \"Anna's mother\". The articles are **του** (masculine and neuter), **της** (feminine) and **των** (plural).\n\nThe short pronouns **μου**, **σου**, **του**, **της** are genitives too. After a noun they mean whose: **το σπίτι της**, \"her house\". Before a verb they say to whom: **του είπα**, \"I told him\"; **της έδωσα το βιβλίο**, \"I gave her the book\".\n\nMasculine nouns in **-ος** take **-ου** (**φίλου**); in **-ας** and **-ης** they drop the **-ς** (**του πατέρα**). Feminine nouns add **-ς** (**της μητέρας**).",
+      "explanation": "The genitive says \"of\" or whose: **το σπίτι του φίλου μου**, \"my friend's house\"; **η μητέρα της Άννας**, \"Anna's mother\". The articles are **του** (masculine and neuter), **της** (feminine) and **των** (plural).\n\nThe short pronouns **μου**, **σου**, **του**, **της** are genitives too. After a noun they mean whose: **το σπίτι της**, \"her house\". Before a verb they say to whom: **του είπα**, \"I told him\"; **της έδωσα το βιβλίο**, \"I gave her the book\".\n\nMasculine nouns in **-ος** take **-ου** (**φίλου**); in **-ας** and **-ης** they drop the **-ς** (**του πατέρα**). Feminine nouns add **-ς** (**της μητέρας**).\n\n| | masculine | feminine | neuter |\n| Nominative | ο φίλος | η μητέρα | το παιδί |\n| Genitive | **του** φίλου | **της** μητέρας | **του** παιδιού |\n| Plural genitive | **των** φίλων | **των** μητέρων | **των** παιδιών |",
       "related": [
         "el.accusative"
       ],
@@ -1298,7 +1298,7 @@
       "forms": [
         "past"
       ],
-      "explanation": "The past tense adds **-ł-** to the infinitive's stem, then an ending for person and gender: **byłem** (I was, said by a man), **byłam** (by a woman), **był** (he was), **była** (she was), **było** (it was).\n\nThe plural has two forms: **-li** for a group with at least one man (**byli, czytaliśmy**), and **-ły** for the rest (**były, czytałyśmy**).\n\nThe person is in the ending, so the pronoun is usually left out: **czytałem książkę**, \"I was reading a book\".\n\nImperfective verbs say what was going on (**czytałem**), perfective ones that it was done (**przeczytałem**, \"I read it through\"). Some are irregular: **poszedł, poszła** (pójść), **jadł** (jeść), **mógł** (móc).",
+      "explanation": "The past tense adds **-ł-** to the infinitive's stem, then an ending for person and gender: **byłem** (I was, said by a man), **byłam** (by a woman), **był** (he was), **była** (she was), **było** (it was).\n\nThe plural has two forms: **-li** for a group with at least one man (**byli, czytaliśmy**), and **-ły** for the rest (**były, czytałyśmy**).\n\n| | Man, or a group with a man | Woman, or a group of women |\n| ja | by**łem** | by**łam** |\n| ty | by**łeś** | by**łaś** |\n| on / ona | by**ł** | by**ła** |\n| my | by**liśmy** | by**łyśmy** |\n| wy | by**liście** | by**łyście** |\n| oni / one | by**li** | by**ły** |\n\nThe person is in the ending, so the pronoun is usually left out: **czytałem książkę**, \"I was reading a book\".\n\nImperfective verbs say what was going on (**czytałem**), perfective ones that it was done (**przeczytałem**, \"I read it through\"). Some are irregular: **poszedł, poszła** (pójść), **jadł** (jeść), **mógł** (móc).",
       "related": [
         "pl.future"
       ]
@@ -1311,7 +1311,7 @@
       "level": 19,
       "note": "Will be doing",
       "example": "będę czytać, będzie padać",
-      "explanation": "**Będę** with an imperfective verb makes the future of an action in progress or repeated: **będę czytać**, \"I'll be reading\". The forms are **będę, będziesz, będzie, będziemy, będziecie, będą**.\n\nAfter będę you can use the infinitive or the past form that agrees with the subject: **będę pracować** or **będę pracowała**. Both are correct.\n\nPerfective verbs make their future without będę: their present forms already mean the future, **przeczytam**, \"I'll read (it through)\".\n\nOn its own, będę is the future of być, \"to be\": **będę w domu**, \"I'll be at home\".",
+      "explanation": "**Będę** with an imperfective verb makes the future of an action in progress or repeated: **będę czytać**, \"I'll be reading\". The forms are **będę, będziesz, będzie, będziemy, będziecie, będą**.\n\n| | będę + infinitive |\n| ja | **będę** czytać |\n| ty | **będziesz** czytać |\n| on / ona | **będzie** czytać |\n| my | **będziemy** czytać |\n| wy | **będziecie** czytać |\n| oni / one | **będą** czytać |\n\nAfter będę you can use the infinitive or the past form that agrees with the subject: **będę pracować** or **będę pracowała**. Both are correct.\n\nPerfective verbs make their future without będę: their present forms already mean the future, **przeczytam**, \"I'll read (it through)\".\n\nOn its own, będę is the future of być, \"to be\": **będę w domu**, \"I'll be at home\".",
       "related": [
         "pl.past"
       ]
@@ -1324,7 +1324,7 @@
       "level": 27,
       "note": "Would",
       "example": "chciałbym, gdyby",
-      "explanation": "The conditional adds **-by-** and a person ending to the past form: **chciałbym**, \"I'd like\" (said by a man); **chciałabym** (by a woman); **zrobiłby**, \"he would do\".\n\nIn a condition, **gdyby** starts the if part, also with the past form: **gdybym miał czas, poszedłbym**, \"if I had time, I'd go\".\n\nThe by can move forward in the sentence: **ja bym chciał** means the same as **chciałbym**.\n\nIt's the polite way to ask: **czy mógłby pan mi pomóc?**, \"could you help me, sir?\"",
+      "explanation": "The conditional adds **-by-** and a person ending to the past form: **chciałbym**, \"I'd like\" (said by a man); **chciałabym** (by a woman); **zrobiłby**, \"he would do\".\n\n| | Man, or a group with a man | Woman, or a group of women |\n| ja | chcia**łbym** | chcia**łabym** |\n| ty | chcia**łbyś** | chcia**łabyś** |\n| on / ona | chcia**łby** | chcia**łaby** |\n| my | chcie**libyśmy** | chcia**łybyśmy** |\n| wy | chcie**libyście** | chcia**łybyście** |\n| oni / one | chcie**liby** | chcia**łyby** |\n\nIn a condition, **gdyby** starts the if part, also with the past form: **gdybym miał czas, poszedłbym**, \"if I had time, I'd go\".\n\nThe by can move forward in the sentence: **ja bym chciał** means the same as **chciałbym**.\n\nIt's the polite way to ask: **czy mógłby pan mi pomóc?**, \"could you help me, sir?\"",
       "related": [
         "pl.modals"
       ]
@@ -1347,7 +1347,7 @@
       "level": 8,
       "note": "Saying you don't have, want or do something",
       "example": "nie mam kawy, nie piję herbaty, nie ma chleba",
-      "explanation": "Put **nie** before a verb, and a word it puts in the accusative changes to the genitive: **Mam kawę.** \"I have coffee.\" **Nie mam kawy.** \"I don't have coffee.\" That's every verb that takes the accusative: **mieć**, **jeść**, **pić**, **lubić**, **kupować**, **widzieć** and the rest.\n\n**Nie ma** says something isn't there, and takes the genitive too: **Nie ma chleba.** \"There's no bread.\"\n\nA word in any other case stays as it is: **Nie pomagam bratu.** \"I'm not helping my brother.\"\n\nMost words end in **-y**, **-i**, **-a** or **-u**: **kawa** becomes **kawy**, **wino** becomes **wina**, **sok** becomes **soku**.",
+      "explanation": "Put **nie** before a verb, and a word it puts in the accusative changes to the genitive: **Mam kawę.** \"I have coffee.\" **Nie mam kawy.** \"I don't have coffee.\" That's every verb that takes the accusative: **mieć**, **jeść**, **pić**, **lubić**, **kupować**, **widzieć** and the rest.\n\n**Nie ma** says something isn't there, and takes the genitive too: **Nie ma chleba.** \"There's no bread.\"\n\nA word in any other case stays as it is: **Nie pomagam bratu.** \"I'm not helping my brother.\"\n\nMost words end in **-y**, **-i**, **-a** or **-u**: **kawa** becomes **kawy**, **wino** becomes **wina**, **sok** becomes **soku**.\n\n| | Affirmative | Negative |\n| kawa | Mam kaw**ę**. | Nie mam kaw**y**. |\n| wino | Mam wino. | Nie mam win**a**. |\n| sok | Mam sok. | Nie mam sok**u**. |",
       "related": [
         "pl.genitive",
         "pl.accusative"
@@ -1361,7 +1361,7 @@
       "level": 7,
       "note": "Wanting, needing and being able to do something",
       "example": "chcę iść, muszę pracować, mogę pomóc",
-      "explanation": "**Chcieć** (want), **musieć** (must, have to) and **móc** (can) go with an infinitive: **chcę iść**, \"I want to go\"; **muszę pracować**, \"I have to work\"; **mogę pomóc**, \"I can help\".\n\nTheir present forms: **chcę, chcesz, chce**; **muszę, musisz, musi**; **mogę, możesz, może**.\n\n**Nie musieć** means \"not have to\": **nie musisz przychodzić**, \"you don't have to come\". For \"mustn't\", Polish uses **nie wolno**: **tu nie wolno palić**, \"you can't smoke here\".\n\n**Umieć** is \"can\" for a skill: **umiem pływać**, \"I can swim\".",
+      "explanation": "**Chcieć** (want), **musieć** (must, have to) and **móc** (can) go with an infinitive: **chcę iść**, \"I want to go\"; **muszę pracować**, \"I have to work\"; **mogę pomóc**, \"I can help\".\n\nTheir present forms: **chcę, chcesz, chce**; **muszę, musisz, musi**; **mogę, możesz, może**.\n\n| | chcieć | musieć | móc |\n| ja | chcę | muszę | mogę |\n| ty | chcesz | musisz | możesz |\n| on / ona | chce | musi | może |\n| my | chcemy | musimy | możemy |\n| wy | chcecie | musicie | możecie |\n| oni / one | chcą | muszą | mogą |\n\n**Nie musieć** means \"not have to\": **nie musisz przychodzić**, \"you don't have to come\". For \"mustn't\", Polish uses **nie wolno**: **tu nie wolno palić**, \"you can't smoke here\".\n\n**Umieć** is \"can\" for a skill: **umiem pływać**, \"I can swim\".",
       "related": [
         "pl.conditional"
       ]
@@ -1376,7 +1376,7 @@
       "forms": [
         "accusative"
       ],
-      "explanation": "The accusative marks the direct object: **czytam książkę**, \"I'm reading a book\". After **w** and **na** it says where to: **idę na pocztę**, \"I'm going to the post office\". Also after **przez** and **za** (for): **dziękuję za kawę**.\n\nFeminine nouns in **-a** change to **-ę**: **książka, książkę**. Masculine nouns for people and animals look like the genitive: **widzę brata**, **mam psa**. Other masculine nouns and neuter ones look like the nominative: **mam dom**.\n\nAfter a negative, the direct object is in the genitive instead: **nie mam czasu**.",
+      "explanation": "The accusative marks the direct object: **czytam książkę**, \"I'm reading a book\". After **w** and **na** it says where to: **idę na pocztę**, \"I'm going to the post office\". Also after **przez** and **za** (for): **dziękuję za kawę**.\n\nFeminine nouns in **-a** change to **-ę**: **książka, książkę**. Masculine nouns for people and animals look like the genitive: **widzę brata**, **mam psa**. Other masculine nouns and neuter ones look like the nominative: **mam dom**.\n\n| | Nominative | Accusative |\n| feminine in -a | książka | książk**ę** |\n| masculine, a person | brat | brat**a** |\n| masculine, an animal | pies | ps**a** |\n| masculine, a thing | dom | dom |\n| neuter | okno | okno |\n\nAfter a negative, the direct object is in the genitive instead: **nie mam czasu**.",
       "related": [
         "pl.genitive",
         "pl.locative"
@@ -1393,7 +1393,7 @@
       "forms": [
         "locative"
       ],
-      "explanation": "The locative only comes after a preposition. After **w** and **na** it says where something is: **w szkole**, \"at school\"; **na stole**, \"on the table\". After **o** it says what something is about: **mówimy o bracie**, \"we're talking about my brother\". Also after **przy** and **po** (after, around).\n\nMany nouns take **-e** and soften the consonant before it: **stół, na stole**; **brat, o bracie**; **szkoła, w szkole**. Others take **-u**: **w domu**, **w parku**. The plural is **-ach**: **w sklepach**.\n\nOnly a form that can't be another case is counted: **parku** is also the genitive, so it isn't.",
+      "explanation": "The locative only comes after a preposition. After **w** and **na** it says where something is: **w szkole**, \"at school\"; **na stole**, \"on the table\". After **o** it says what something is about: **mówimy o bracie**, \"we're talking about my brother\". Also after **przy** and **po** (after, around).\n\nMany nouns take **-e** and soften the consonant before it: **stół, na stole**; **brat, o bracie**; **szkoła, w szkole**. Others take **-u**: **w domu**, **w parku**. The plural is **-ach**: **w sklepach**.\n\nOnly a form that can't be another case is counted: **parku** is also the genitive, so it isn't.\n\n| | Nominative | Locative |\n| masculine | stół | na stol**e** |\n| masculine | brat | o brac**ie** |\n| masculine | dom | w dom**u** |\n| feminine | szkoła | w szkol**e** |\n| plural | sklepy | w sklep**ach** |",
       "related": [
         "pl.accusative",
         "pl.genitive"
@@ -1410,7 +1410,7 @@
       "forms": [
         "genitive"
       ],
-      "explanation": "The genitive says \"of\": **dom brata**, \"my brother's house\"; **filiżanka kawy**, \"a cup of coffee\".\n\nAfter a negative verb, the object is in the genitive: **mam czas**, but **nie mam czasu**, \"I don't have time\". After numbers from five up and words for amounts: **pięć minut**, **dużo ludzi**.\n\nMany prepositions take it: **do**, **z** (out of, from), **od**, **bez**, **dla**, **u**: **idę do sklepu**, \"I'm going to the store\"; **kawa bez cukru**.\n\nMasculine nouns take **-a** or **-u** (**brata**, **czasu**); feminine ones **-y** or **-i** (**kawy**); neuter ones **-a**.",
+      "explanation": "The genitive says \"of\": **dom brata**, \"my brother's house\"; **filiżanka kawy**, \"a cup of coffee\".\n\nAfter a negative verb, the object is in the genitive: **mam czas**, but **nie mam czasu**, \"I don't have time\". After numbers from five up and words for amounts: **pięć minut**, **dużo ludzi**.\n\nMany prepositions take it: **do**, **z** (out of, from), **od**, **bez**, **dla**, **u**: **idę do sklepu**, \"I'm going to the store\"; **kawa bez cukru**.\n\n| | Nominative | Genitive |\n| masculine | brat | brat**a** |\n| masculine | czas | czas**u** |\n| feminine | kawa | kaw**y** |\n| feminine | kolacja | kolacj**i** |\n| neuter | okno | okn**a** |\n\nMasculine nouns take **-a** or **-u** (**brata**, **czasu**); feminine ones **-y** or **-i** (**kawy**); neuter ones **-a**.",
       "related": [
         "pl.accusative",
         "pl.dative"
@@ -1424,7 +1424,7 @@
       "level": 30,
       "note": "A whole action, done or to be done",
       "example": "przeczytałem książkę, zadzwonię jutro",
-      "explanation": "Most Polish verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Przeczytałem książkę**, \"I read the book (all of it)\"; **zadzwonię jutro**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**przeczytam**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**czytać, przeczytać**; **pisać, napisać**); others change the stem (**kupować, kupić**; **dawać, dać**). The deck lists each verb's partner.",
+      "explanation": "Most Polish verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Przeczytałem książkę**, \"I read the book (all of it)\"; **zadzwonię jutro**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**przeczytam**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**czytać, przeczytać**; **pisać, napisać**); others change the stem (**kupować, kupić**; **dawać, dać**). The deck lists each verb's partner.\n\n| Imperfective | Perfective | Meaning |\n| czytać | **prze**czytać | read |\n| pisać | **na**pisać | write |\n| robić | **z**robić | do, make |\n| kupować | **kupić** | buy |\n| dawać | **dać** | give |\n| brać | **wziąć** | take |",
       "related": [
         "pl.imperfective",
         "pl.past"
@@ -1438,7 +1438,7 @@
       "level": 20,
       "note": "An action in progress, repeated, or in general",
       "example": "czytałem cały wieczór, będę dzwonić codziennie",
-      "explanation": "An imperfective verb is about the action itself rather than its result: going on (**czytałem cały wieczór**, \"I was reading all evening\"), repeated (**będę dzwonić codziennie**, \"I'll call every day\"), or just whether it happened (**czytałeś tę książkę?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\nThe compound future (**będę** plus a verb) is only for imperfective verbs: **będę czytać**, but **przeczytam**. A negative command usually takes the imperfective: **nie dzwoń**, \"don't call\".",
+      "explanation": "An imperfective verb is about the action itself rather than its result: going on (**czytałem cały wieczór**, \"I was reading all evening\"), repeated (**będę dzwonić codziennie**, \"I'll call every day\"), or just whether it happened (**czytałeś tę książkę?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\n| | Imperfective | Perfective |\n| Past | czytałem | przeczytałem |\n| Present | czytam | none |\n| Future | będę czytać | przeczytam |\n\nThe compound future (**będę** plus a verb) is only for imperfective verbs: **będę czytać**, but **przeczytam**. A negative command usually takes the imperfective: **nie dzwoń**, \"don't call\".",
       "related": [
         "pl.perfective",
         "pl.future"
@@ -1455,7 +1455,7 @@
       "forms": [
         "dative"
       ],
-      "explanation": "The dative marks who something is given, said or shown to: **daję bratu książkę**, \"I'm giving my brother the book\"; **powiedz mamie**, \"tell Mom\".\n\nIt's the person who feels something: **jest mi zimno**, \"I'm cold\"; **podoba mi się**, \"I like it\". Some verbs take it: **pomagać**, **dziękować**: **dziękuję ci**, \"thank you\".\n\nAfter **dzięki** (thanks to), **ku** (toward) and **przeciw** (against).\n\nMasculine nouns take **-owi** (**bratu** is irregular); feminine ones **-e** or **-i** (**mamie**); neuter ones **-u**; the plural **-om**.",
+      "explanation": "The dative marks who something is given, said or shown to: **daję bratu książkę**, \"I'm giving my brother the book\"; **powiedz mamie**, \"tell Mom\".\n\nIt's the person who feels something: **jest mi zimno**, \"I'm cold\"; **podoba mi się**, \"I like it\". Some verbs take it: **pomagać**, **dziękować**: **dziękuję ci**, \"thank you\".\n\nAfter **dzięki** (thanks to), **ku** (toward) and **przeciw** (against).\n\n| | Nominative | Dative |\n| masculine | student | student**owi** |\n| masculine | brat | brat**u** |\n| feminine | mama | mam**ie** |\n| neuter | okno | okn**u** |\n| plural | koty | kot**om** |\n\nMasculine nouns take **-owi** (**bratu** is irregular); feminine ones **-e** or **-i** (**mamie**); neuter ones **-u**; the plural **-om**.",
       "related": [
         "pl.genitive",
         "pl.instrumental"
@@ -1472,7 +1472,7 @@
       "forms": [
         "instrumental"
       ],
-      "explanation": "The instrumental says what something is done with: **piszę długopisem**, \"I write with a pen\"; **jadę autobusem**, \"I'm going by bus\". After **z** it means together with: **z bratem**, \"with my brother\"; **kawa z mlekiem**.\n\nIt's used for what someone is after **być** and **zostać**: **jestem lekarzem**, \"I'm a doctor\"; **została nauczycielką**, \"she became a teacher\".\n\nAfter **za**, **pod**, **nad**, **przed** and **między** for where something is: **pod stołem**, \"under the table\".\n\nMasculine and neuter nouns take **-em** (**bratem**); feminine ones **-ą** (**mamą**); the plural **-ami**.",
+      "explanation": "The instrumental says what something is done with: **piszę długopisem**, \"I write with a pen\"; **jadę autobusem**, \"I'm going by bus\". After **z** it means together with: **z bratem**, \"with my brother\"; **kawa z mlekiem**.\n\nIt's used for what someone is after **być** and **zostać**: **jestem lekarzem**, \"I'm a doctor\"; **została nauczycielką**, \"she became a teacher\".\n\nAfter **za**, **pod**, **nad**, **przed** and **między** for where something is: **pod stołem**, \"under the table\".\n\n| | Nominative | Instrumental |\n| masculine | brat | brat**em** |\n| neuter | okno | okn**em** |\n| feminine | mama | mam**ą** |\n| plural | koty | kot**ami** |\n\nMasculine and neuter nouns take **-em** (**bratem**); feminine ones **-ą** (**mamą**); the plural **-ami**.",
       "related": [
         "pl.dative",
         "pl.locative"
@@ -1489,7 +1489,7 @@
       "forms": [
         "present"
       ],
-      "explanation": "A verb's ending says who does it, so the pronoun is usually left out: **mieszkam w Krakowie**, \"I live in Kraków\"; **mieszkasz**, \"you live\".\n\nMost verbs follow one of two patterns. **-m, -sz**: **mam, masz, ma, mamy, macie, mają** (to have). **-ę, -esz**: **robię, robisz, robi, robimy, robicie, robią** (to do).\n\nThere is no separate \"-ing\" form: **czytam** is both \"I read\" and \"I'm reading\".\n\nOnly imperfective verbs have a present. The same endings on a perfective verb make its future: **zrobię**, \"I'll do it\".",
+      "explanation": "A verb's ending says who does it, so the pronoun is usually left out: **mieszkam w Krakowie**, \"I live in Kraków\"; **mieszkasz**, \"you live\".\n\nMost verbs follow one of two patterns. **-m, -sz**: **mam, masz, ma, mamy, macie, mają** (to have). **-ę, -esz**: **robię, robisz, robi, robimy, robicie, robią** (to do).\n\n| | mieć | robić |\n| ja | ma**m** | rob**ię** |\n| ty | ma**sz** | rob**isz** |\n| on / ona | ma | rob**i** |\n| my | ma**my** | rob**imy** |\n| wy | ma**cie** | rob**icie** |\n| oni / one | ma**ją** | rob**ią** |\n\nThere is no separate \"-ing\" form: **czytam** is both \"I read\" and \"I'm reading\".\n\nOnly imperfective verbs have a present. The same endings on a perfective verb make its future: **zrobię**, \"I'll do it\".",
       "related": [
         "pl.past",
         "pl.imperfective"
@@ -1504,7 +1504,7 @@
       "level": 3,
       "note": "Speaking to someone politely",
       "example": "Skąd pani jest?, where are you from?",
-      "explanation": "To someone you don't know, or an older person, \"you\" is **pan** (to a man), **pani** (to a woman) or **państwo** (to a group or a couple), and the verb takes its he, she or they form: **Skąd pani jest?**, \"Where are you from?\"; **Czy pan mówi po angielsku?**, \"Do you speak English?\"\n\nThey decline like nouns: **Dziękuję panu**, \"Thank you\" (to a man); **Czy mogę pani pomóc?**, \"Can I help you?\" (to a woman).\n\nWith a first name it is still polite: **pani Anna**, **pan Tomek**. Friends and family use **ty** and the you form of the verb: **Skąd jesteś?**",
+      "explanation": "To someone you don't know, or an older person, \"you\" is **pan** (to a man), **pani** (to a woman) or **państwo** (to a group or a couple), and the verb takes its he, she or they form: **Skąd pani jest?**, \"Where are you from?\"; **Czy pan mówi po angielsku?**, \"Do you speak English?\"\n\nThey decline like nouns: **Dziękuję panu**, \"Thank you\" (to a man); **Czy mogę pani pomóc?**, \"Can I help you?\" (to a woman).\n\n| | ty | pan | pani |\n| Where are you from? | Skąd **jesteś**? | Skąd **pan jest**? | Skąd **pani jest**? |\n| Can I help you? | Czy mogę **ci** pomóc? | Czy mogę **panu** pomóc? | Czy mogę **pani** pomóc? |\n\nWith a first name it is still polite: **pani Anna**, **pan Tomek**. Friends and family use **ty** and the you form of the verb: **Skąd jesteś?**",
       "related": [
         "pl.vocative"
       ]
@@ -1517,7 +1517,7 @@
       "level": 4,
       "note": "Whose something is",
       "example": "mój brat, moja siostra, nasze dziecko",
-      "explanation": "**Mój** (my), **twój** (your), **nasz** (our) and **wasz** (your, to more than one) agree with the thing owned, like an adjective: **mój brat**, **moja siostra**, **moje dziecko**.\n\nThey change with its case too: **Nie mam mojego klucza**, \"I don't have my key\"; **Mieszkam z moją mamą**, \"I live with my mom\".\n\n**Jego** (his), **jej** (her) and **ich** (their) never change: **jego siostra**, **jej brat**.\n\nWhere the owner is the subject, Polish uses **swój** instead: **Ona kocha swojego psa**, \"She loves her (own) dog\". **Jej psa** would be someone else's.",
+      "explanation": "**Mój** (my), **twój** (your), **nasz** (our) and **wasz** (your, to more than one) agree with the thing owned, like an adjective: **mój brat**, **moja siostra**, **moje dziecko**.\n\n| | masculine | feminine | neuter | plural |\n| my | **mój** | **moja** | **moje** | **moi** (men), **moje** |\n| your | **twój** | **twoja** | **twoje** | **twoi** (men), **twoje** |\n| our | **nasz** | **nasza** | **nasze** | **nasi** (men), **nasze** |\n| your (more than one person) | **wasz** | **wasza** | **wasze** | **wasi** (men), **wasze** |\n\nThey change with its case too: **Nie mam mojego klucza**, \"I don't have my key\"; **Mieszkam z moją mamą**, \"I live with my mom\".\n\n**Jego** (his), **jej** (her) and **ich** (their) never change: **jego siostra**, **jej brat**.\n\nWhere the owner is the subject, Polish uses **swój** instead: **Ona kocha swojego psa**, \"She loves her (own) dog\". **Jej psa** would be someone else's.",
       "related": [
         "pl.demonstratives"
       ],
@@ -1533,7 +1533,7 @@
       "forms": [
         "vocative"
       ],
-      "explanation": "Speaking to someone, a name or a word for a person takes its own ending: **mama, mamo**; **tata, tato**; **babcia, babciu**; **Anna, Anno**.\n\nMost feminine words in **-a** take **-o**, and ones in **-ia** or a short name take **-u**: **Ania, Aniu**; **Kasia, Kasiu**. Masculine words often take **-e** or **-u**: **pan, panie**; **Tomek, Tomku**; **syn, synu**.\n\nYou hear it in greetings and requests: **Dzień dobry, panie doktorze!**; **Kochanie, chodź tu!**\n\nIn casual speech the plain form of a first name is common too: **Cześć, Ania!**",
+      "explanation": "Speaking to someone, a name or a word for a person takes its own ending: **mama, mamo**; **tata, tato**; **babcia, babciu**; **Anna, Anno**.\n\nMost feminine words in **-a** take **-o**, and ones in **-ia** or a short name take **-u**: **Ania, Aniu**; **Kasia, Kasiu**. Masculine words often take **-e** or **-u**: **pan, panie**; **Tomek, Tomku**; **syn, synu**.\n\n| Nominative | Vocative |\n| mama | **mamo** |\n| tata | **tato** |\n| Anna | **Anno** |\n| Ania | **Aniu** |\n| pan | **panie** |\n| Tomek | **Tomku** |\n| syn | **synu** |\n\nYou hear it in greetings and requests: **Dzień dobry, panie doktorze!**; **Kochanie, chodź tu!**\n\nIn casual speech the plain form of a first name is common too: **Cześć, Ania!**",
       "related": [
         "pl.formal"
       ]
@@ -1545,7 +1545,7 @@
       "level": 10,
       "note": "Counting things",
       "example": "dwa jabłka, pięć jajek",
-      "explanation": "A noun after a number changes with it. After **2, 3 and 4** it is in the plural: **dwa jabłka**, **trzy koty**, **cztery dni**.\n\nFrom **5** up it is in the genitive plural: **pięć jabłek**, **dziesięć kotów**, **sto złotych**. So are amounts: **dużo ludzi**, \"a lot of people\"; **kilo jabłek**.\n\nNumbers ending in 2, 3 or 4 work like them, except 12 to 14: **dwadzieścia dwa jabłka**, but **dwanaście jabłek**.\n\n**Dwa** becomes **dwie** before a feminine noun: **dwie kawy**. With five or more, the verb is singular: **pięć osób przyszło**, \"five people came\".",
+      "explanation": "A noun after a number changes with it. After **2, 3 and 4** it is in the plural: **dwa jabłka**, **trzy koty**, **cztery dni**.\n\nFrom **5** up it is in the genitive plural: **pięć jabłek**, **dziesięć kotów**, **sto złotych**. So are amounts: **dużo ludzi**, \"a lot of people\"; **kilo jabłek**.\n\nNumbers ending in 2, 3 or 4 work like them, except 12 to 14: **dwadzieścia dwa jabłka**, but **dwanaście jabłek**.\n\n| | Number | Noun |\n| 1 | jeden | kot |\n| 2, 3, 4 | dwa, trzy, cztery | kot**y** |\n| 5 and up | pięć, dziesięć | kot**ów** |\n| 12 to 14 | dwanaście | kot**ów** |\n| 22, 23, 24 | dwadzieścia dwa | kot**y** |\n\n**Dwa** becomes **dwie** before a feminine noun: **dwie kawy**. With five or more, the verb is singular: **pięć osób przyszło**, \"five people came\".",
       "related": [
         "pl.genitive",
         "pl.plural"
@@ -1558,7 +1558,7 @@
       "level": 12,
       "note": "More than one",
       "example": "koty, książki, okna, dzieci",
-      "explanation": "Most masculine and feminine nouns make their plural with **-y** or **-i**: **kot, koty**; **książka, książki**; **kobieta, kobiety**. After a soft consonant it is **-e**: **pokój, pokoje**; **ulica, ulice**.\n\nNeuter nouns take **-a**: **okno, okna**; **jabłko, jabłka**.\n\nMen as a group have their own forms: **student, studenci**; **Polak, Polacy**; and a group with at least one man takes **-i** or **-y** verbs in the past (**byli**).\n\nSome are irregular: **dziecko, dzieci**; **człowiek, ludzie**; **rok, lata**. A few are always plural: **drzwi**, **spodnie**, **okulary**.",
+      "explanation": "Most masculine and feminine nouns make their plural with **-y** or **-i**: **kot, koty**; **książka, książki**; **kobieta, kobiety**. After a soft consonant it is **-e**: **pokój, pokoje**; **ulica, ulice**.\n\nNeuter nouns take **-a**: **okno, okna**; **jabłko, jabłka**.\n\n| | Singular | Plural |\n| masculine | kot | kot**y** |\n| feminine | książka | książk**i** |\n| feminine | kobieta | kobiet**y** |\n| after a soft consonant | pokój | pokoj**e** |\n| neuter | okno | okn**a** |\n| irregular | dziecko | dzieci |\n\nMen as a group have their own forms: **student, studenci**; **Polak, Polacy**; and a group with at least one man takes **-i** or **-y** verbs in the past (**byli**).\n\nSome are irregular: **dziecko, dzieci**; **człowiek, ludzie**; **rok, lata**. A few are always plural: **drzwi**, **spodnie**, **okulary**.",
       "related": [
         "pl.numbers"
       ],
@@ -1571,7 +1571,7 @@
       "level": 14,
       "note": "Going somewhere",
       "example": "Idę do sklepu., Jadę do Warszawy.",
-      "explanation": "Polish says how you go. **Iść** is on foot: **idę do sklepu**, \"I'm going to the store\". **Jechać** is by car, bus, train or bike: **jadę do Warszawy**, \"I'm going to Warsaw\".\n\nFor going regularly, or about in general, use **chodzić** and **jeździć**: **chodzę na basen w środy**, \"I go to the pool on Wednesdays\"; **jeżdżę rowerem**, \"I ride a bike\".\n\n**Do** with the genitive says where to for a place or a town: **do domu**, **do Krakowa**. **Na** with the accusative goes with events and open places: **na koncert**, **na pocztę**.\n\nOnce, in the past or future, take **pójść** and **pojechać**: **pojedziemy jutro**, \"we'll go tomorrow\".",
+      "explanation": "Polish says how you go. **Iść** is on foot: **idę do sklepu**, \"I'm going to the store\". **Jechać** is by car, bus, train or bike: **jadę do Warszawy**, \"I'm going to Warsaw\".\n\nFor going regularly, or about in general, use **chodzić** and **jeździć**: **chodzę na basen w środy**, \"I go to the pool on Wednesdays\"; **jeżdżę rowerem**, \"I ride a bike\".\n\n**Do** with the genitive says where to for a place or a town: **do domu**, **do Krakowa**. **Na** with the accusative goes with events and open places: **na koncert**, **na pocztę**.\n\nOnce, in the past or future, take **pójść** and **pojechać**: **pojedziemy jutro**, \"we'll go tomorrow\".\n\n| | On foot | By vehicle |\n| going now | **iść**: idę do sklepu | **jechać**: jadę do Warszawy |\n| regularly | **chodzić**: chodzę na basen | **jeździć**: jeżdżę rowerem |\n| once, finished | **pójść**: pójdziemy | **pojechać**: pojedziemy |",
       "related": [
         "pl.genitive",
         "pl.perfective"
@@ -1600,7 +1600,7 @@
       "level": 18,
       "note": "Pointing something out",
       "example": "ten płaszcz, ta kurtka, to ubranie",
-      "explanation": "\"This\" agrees with the noun: **ten płaszcz**, **ta kurtka**, **to ubranie**, and **te buty** in the plural.\n\nIt changes with the case too: **Wezmę tę kurtkę**, \"I'll take this jacket\" (accusative); **w tym sklepie**, \"in this store\".\n\n**Tamten** is \"that one over there\", for telling two apart: **Ten czy tamten?**, \"This one or that one?\"\n\n**To** on its own also means \"it\" or \"this is\": **To jest mój brat**.",
+      "explanation": "\"This\" agrees with the noun: **ten płaszcz**, **ta kurtka**, **to ubranie**, and **te buty** in the plural.\n\n| | masculine | feminine | neuter | plural |\n| this | **ten** | **ta** | **to** | **ci** (men), **te** |\n| that over there | **tamten** | **tamta** | **tamto** | **tamci** (men), **tamte** |\n\nIt changes with the case too: **Wezmę tę kurtkę**, \"I'll take this jacket\" (accusative); **w tym sklepie**, \"in this store\".\n\n**Tamten** is \"that one over there\", for telling two apart: **Ten czy tamten?**, \"This one or that one?\"\n\n**To** on its own also means \"it\" or \"this is\": **To jest mój brat**.",
       "related": [
         "pl.possessive",
         "pl.relative"
@@ -1617,7 +1617,7 @@
       "forms": [
         "imperative"
       ],
-      "explanation": "The command form usually comes from the verb's present stem: **robisz, rób**; **czytasz, czytaj**; **piszesz, pisz**. Add **-cie** for more than one person (**czytajcie**) and **-my** for \"let's\" (**chodźmy**).\n\nTo tell someone to do one thing, once, take the perfective: **Pokrój cebulę**, \"Cut the onion\"; **Zamknij drzwi**, \"Close the door\".\n\nWith **nie**, use the imperfective: **Nie mów nikomu**, \"Don't tell anyone\"; **Nie rób tego!**, \"Don't do that!\"\n\nTo a stranger it is politer to say **Proszę** with the infinitive: **Proszę usiąść**, \"Please sit down\".",
+      "explanation": "The command form usually comes from the verb's present stem: **robisz, rób**; **czytasz, czytaj**; **piszesz, pisz**. Add **-cie** for more than one person (**czytajcie**) and **-my** for \"let's\" (**chodźmy**).\n\n| | ty | wy | my |\n| robić | rób | rób**cie** | rób**my** |\n| czytać | czytaj | czytaj**cie** | czytaj**my** |\n| pisać | pisz | pisz**cie** | pisz**my** |\n\nTo tell someone to do one thing, once, take the perfective: **Pokrój cebulę**, \"Cut the onion\"; **Zamknij drzwi**, \"Close the door\".\n\nWith **nie**, use the imperfective: **Nie mów nikomu**, \"Don't tell anyone\"; **Nie rób tego!**, \"Don't do that!\"\n\nTo a stranger it is politer to say **Proszę** with the infinitive: **Proszę usiąść**, \"Please sit down\".",
       "related": [
         "pl.perfective",
         "pl.imperfective"
@@ -1643,7 +1643,7 @@
       "level": 23,
       "note": "The most of all",
       "example": "najlepszy, najpiękniejsza, najbardziej",
-      "explanation": "Put **naj-** before the comparative: **lepszy, najlepszy** (\"the best\"); **piękniejszy, najpiękniejszy** (\"the most beautiful\"); **szybciej, najszybciej** (\"fastest\").\n\nIt agrees like any adjective: **To była najpiękniejsza plaża**, \"It was the most beautiful beach\".\n\nWhere the comparative uses **bardziej**, the superlative uses **najbardziej**: **najbardziej lubię lato**, \"I like summer best\".\n\n\"Of all\" is **ze wszystkich** or **z** with the genitive: **najwyższy z nas**, \"the tallest of us\".",
+      "explanation": "Put **naj-** before the comparative: **lepszy, najlepszy** (\"the best\"); **piękniejszy, najpiękniejszy** (\"the most beautiful\"); **szybciej, najszybciej** (\"fastest\").\n\n| Positive | Comparative | Superlative |\n| dobry | lepszy | **naj**lepszy |\n| piękny | piękniejszy | **naj**piękniejszy |\n| szybko | szybciej | **naj**szybciej |\n\nIt agrees like any adjective: **To była najpiękniejsza plaża**, \"It was the most beautiful beach\".\n\nWhere the comparative uses **bardziej**, the superlative uses **najbardziej**: **najbardziej lubię lato**, \"I like summer best\".\n\n\"Of all\" is **ze wszystkich** or **z** with the genitive: **najwyższy z nas**, \"the tallest of us\".",
       "related": [
         "pl.comparative"
       ]
@@ -1656,7 +1656,7 @@
       "level": 24,
       "note": "Saying which one you mean",
       "example": "pies, który szczeka; książka, którą czytam",
-      "explanation": "**Który** joins a noun to what you say about it, after a comma. It agrees with the noun in gender and number: **pies, który**; **książka, która**; **drzewo, które**; **ludzie, którzy**.\n\nIts case comes from its own part of the sentence: **książka, którą czytam**, \"the book I'm reading\" (accusative); **dom, w którym mieszkam**, \"the house I live in\".\n\nUnlike English, it is never left out: \"the forest we saw\" is **las, który widzieliśmy**.\n\nIt also asks \"which?\": **Który autobus?**",
+      "explanation": "**Który** joins a noun to what you say about it, after a comma. It agrees with the noun in gender and number: **pies, który**; **książka, która**; **drzewo, które**; **ludzie, którzy**.\n\n| | masculine | feminine | neuter | plural |\n| nominative | **który** | **która** | **które** | **którzy** (men), **które** |\n| accusative | **którego** (person, animal), **który** | **którą** | **które** | **których** (men), **które** |\n| genitive | **którego** | **której** | **którego** | **których** |\n\nIts case comes from its own part of the sentence: **książka, którą czytam**, \"the book I'm reading\" (accusative); **dom, w którym mieszkam**, \"the house I live in\".\n\nUnlike English, it is never left out: \"the forest we saw\" is **las, który widzieliśmy**.\n\nIt also asks \"which?\": **Który autobus?**",
       "related": [
         "pl.demonstratives"
       ]
@@ -1682,7 +1682,7 @@
       "level": 26,
       "note": "Comparing two things",
       "example": "wyższy niż ja, lepiej, bardziej zmęczony",
-      "explanation": "Most short adjectives add **-szy** or **-ejszy**: **młody, młodszy**; **ładny, ładniejszy**. Adverbs add **-ej**: **szybko, szybciej**.\n\nLonger adjectives and participles take **bardziej** instead: **bardziej zmęczony**, \"more tired\". **Mniej** is \"less\": **mniej ciekawy**.\n\n\"Than\" is **niż**: **Tomek jest wyższy niż ja**, \"Tomek is taller than me\". Some are irregular: **dobry, lepszy**; **zły, gorszy**; **duży, większy**; **mały, mniejszy**.\n\nThe comparative agrees like any adjective: **starsza siostra**, \"an older sister\".",
+      "explanation": "Most short adjectives add **-szy** or **-ejszy**: **młody, młodszy**; **ładny, ładniejszy**. Adverbs add **-ej**: **szybko, szybciej**.\n\nLonger adjectives and participles take **bardziej** instead: **bardziej zmęczony**, \"more tired\". **Mniej** is \"less\": **mniej ciekawy**.\n\n\"Than\" is **niż**: **Tomek jest wyższy niż ja**, \"Tomek is taller than me\". Some are irregular: **dobry, lepszy**; **zły, gorszy**; **duży, większy**; **mały, mniejszy**.\n\n| | Positive | Comparative |\n| regular | młody | młod**szy** |\n| regular | ładny | ładni**ejszy** |\n| adverb | szybko | szybci**ej** |\n| irregular | dobry | **lepszy** |\n| irregular | zły | **gorszy** |\n| irregular | duży | **większy** |\n| irregular | mały | **mniejszy** |\n\nThe comparative agrees like any adjective: **starsza siostra**, \"an older sister\".",
       "related": [
         "pl.superlative"
       ]
@@ -1725,7 +1725,7 @@
       "forms": [
         "past"
       ],
-      "explanation": "The past tense says something happened at a time that's over: **i går spiste vi fisk**, \"yesterday we ate fish\".\n\nRegular verbs add **-et**, **-te**, **-de** or **-dde**: **snakket, spiste, prøvde, bodde**. Many can take more than one (**kastet** or **kasta**).\n\nStrong verbs change their vowel: **var** (være), **gikk** (gå), **kom** (komme), **fikk** (få), **sa** (si), **tok** (ta).\n\nThe verb is the same for every person: **jeg var, du var, de var**.",
+      "explanation": "The past tense says something happened at a time that's over: **i går spiste vi fisk**, \"yesterday we ate fish\".\n\nRegular verbs add **-et**, **-te**, **-de** or **-dde**: **snakket, spiste, prøvde, bodde**. Many can take more than one (**kastet** or **kasta**).\n\nStrong verbs change their vowel: **var** (være), **gikk** (gå), **kom** (komme), **fikk** (få), **sa** (si), **tok** (ta).\n\n| | Infinitive | Past | Participle |\n| ends in -et | snakke | snakk**et** | snakk**et** |\n| ends in -te | spise | spis**te** | spis**t** |\n| ends in -de | prøve | prøv**de** | prøv**d** |\n| ends in -dde | bo | bo**dde** | bo**dd** |\n| strong | gå | **gikk** | **gått** |\n| strong | komme | **kom** | **kommet** |\n| strong | være | **var** | **vært** |\n\nThe verb is the same for every person: **jeg var, du var, de var**.",
       "related": [
         "nb.perfect"
       ]
@@ -1790,7 +1790,7 @@
         "polite"
       ],
       "known": true,
-      "explanation": "Adding **ます** to a verb's stem makes it polite, the way you talk to strangers, colleagues and store staff: **行きます**, \"I go\" or \"I'll go\". Friends and family use the plain form instead (**行く**).\n\nIt has its own past and negative: **行きました** (went), **行きません** (don't go), **行きませんでした** (didn't go). **行きましょう** is \"let's go\".\n\nThe stem is the form before ます: **食べる** gives **食べます**, **飲む** gives **飲みます**, and the two irregular verbs give **します** (する) and **来ます** (来る).",
+      "explanation": "Adding **ます** to a verb's stem makes it polite, the way you talk to strangers, colleagues and store staff: **行きます**, \"I go\" or \"I'll go\". Friends and family use the plain form instead (**行く**).\n\nIt has its own past and negative: **行きました** (went), **行きません** (don't go), **行きませんでした** (didn't go). **行きましょう** is \"let's go\".\n\nThe stem is the form before ます: **食べる** gives **食べます**, **飲む** gives **飲みます**, and the two irregular verbs give **します** (する) and **来ます** (来る).\n\n| | Polite | Polite negative | Polite past |\n| 食べる | 食べ**ます** | 食べ**ません** | 食べ**ました** |\n| 飲む | 飲み**ます** | 飲み**ません** | 飲み**ました** |\n| する | し**ます** | し**ません** | し**ました** |\n| 来る | 来**ます** | 来**ません** | 来**ました** |",
       "related": [
         "ja.past",
         "ja.keigo"
@@ -1808,7 +1808,7 @@
         "past"
       ],
       "known": true,
-      "explanation": "The past ends in **た** (or **だ** after some verbs): **食べた**, \"ate\"; **読んだ**, \"read\". The polite past is **ました**: **食べました**.\n\nIt's formed like the て form, with た in place of て: **行って** becomes **行った**, **書いて** becomes **書いた**, **飲んで** becomes **飲んだ**.\n\nAdjectives take it too: **高い** becomes **高かった**, \"was expensive\". After a noun or a な adjective it's **だった** (plain) or **でした** (polite): **静かだった**, \"it was quiet\".",
+      "explanation": "The past ends in **た** (or **だ** after some verbs): **食べた**, \"ate\"; **読んだ**, \"read\". The polite past is **ました**: **食べました**.\n\nIt's formed like the て form, with た in place of て: **行って** becomes **行った**, **書いて** becomes **書いた**, **飲んで** becomes **飲んだ**.\n\n| Verb ends in | Example | て form | た form |\n| う, つ, る | 買う | 買**って** | 買**った** |\n| む, ぶ, ぬ | 飲む | 飲**んで** | 飲**んだ** |\n| く | 書く | 書**いて** | 書**いた** |\n| ぐ | 泳ぐ | 泳**いで** | 泳**いだ** |\n| す | 話す | 話**して** | 話**した** |\n| る (group 2) | 食べる | 食べ**て** | 食べ**た** |\n| an exception | 行く | 行**って** | 行**った** |\n| する | する | **して** | **した** |\n| 来る | 来る | 来**て** | 来**た** |\n\nAdjectives take it too: **高い** becomes **高かった**, \"was expensive\". After a noun or a な adjective it's **だった** (plain) or **でした** (polite): **静かだった**, \"it was quiet\".",
       "related": [
         "ja.masu",
         "ja.te_iru"
@@ -1823,7 +1823,7 @@
       "jlpt": 5,
       "note": "Going on, or a state",
       "example": "食べている, 住んでいる",
-      "explanation": "A verb's て form plus **いる** says something is going on right now: **ご飯を食べている**, \"I'm eating\". In speech it's often shortened to **てる**: **食べてる**.\n\nWith a verb of change it describes the state that the change left: **結婚している**, \"is married\"; **窓が開いている**, \"the window is open\". With **住む** it's where someone lives: **東京に住んでいる**.\n\nThe polite form is **ています**: **待っています**, \"I'm waiting\".",
+      "explanation": "A verb's て form plus **いる** says something is going on right now: **ご飯を食べている**, \"I'm eating\". In speech it's often shortened to **てる**: **食べてる**.\n\nWith a verb of change it describes the state that the change left: **結婚している**, \"is married\"; **窓が開いている**, \"the window is open\". With **住む** it's where someone lives: **東京に住んでいる**.\n\n| | Plain | Polite | Meaning |\n| 食べる | 食べ**ている** | 食べ**ています** | is eating |\n| 結婚する | 結婚**している** | 結婚**しています** | is married |\n| 住む | 住**んでいる** | 住**んでいます** | lives |\n| 開く | 開**いている** | 開**いています** | is open |\n\nThe polite form is **ています**: **待っています**, \"I'm waiting\".",
       "related": [
         "ja.past",
         "ja.te_shimau"
@@ -1841,7 +1841,7 @@
       "forms": [
         "desire"
       ],
-      "explanation": "**たい** on a verb's stem says what you want to do: **日本に行きたい**, \"I want to go to Japan\"; **何か飲みたい**, \"I want something to drink\".\n\nIt changes like an い adjective: **食べたくない** (don't want to eat), **見たかった** (wanted to see). Add **です** to be polite: **行きたいです**.\n\nIt's for your own wishes, or a question to the person you're talking to. For someone else, Japanese says **行きたがっている** or **行きたいそうです** instead.",
+      "explanation": "**たい** on a verb's stem says what you want to do: **日本に行きたい**, \"I want to go to Japan\"; **何か飲みたい**, \"I want something to drink\".\n\nIt changes like an い adjective: **食べたくない** (don't want to eat), **見たかった** (wanted to see). Add **です** to be polite: **行きたいです**.\n\n| | Plain | Polite |\n| want to go | 行き**たい** | 行き**たいです** |\n| don't want to go | 行き**たくない** | 行き**たくないです** |\n| wanted to go | 行き**たかった** | 行き**たかったです** |\n| didn't want to go | 行き**たくなかった** | 行き**たくなかったです** |\n\nIt's for your own wishes, or a question to the person you're talking to. For someone else, Japanese says **行きたがっている** or **行きたいそうです** instead.",
       "related": [
         "ja.masu",
         "ja.volitional"
@@ -1856,7 +1856,7 @@
       "jlpt": 5,
       "note": "Polite requests",
       "example": "待ってください, 見てください",
-      "explanation": "A verb's て form plus **ください** asks someone politely to do something: **ちょっと待ってください**, \"please wait a moment\"; **ここに名前を書いてください**, \"please write your name here\".\n\nThe negative asks someone not to: **ないでください**: **触らないでください**, \"please don't touch\".\n\nAmong friends it's just the て form: **待って**, \"wait\". **てくださいませんか** is more polite still.",
+      "explanation": "A verb's て form plus **ください** asks someone politely to do something: **ちょっと待ってください**, \"please wait a moment\"; **ここに名前を書いてください**, \"please write your name here\".\n\nThe negative asks someone not to: **ないでください**: **触らないでください**, \"please don't touch\".\n\nAmong friends it's just the て form: **待って**, \"wait\". **てくださいませんか** is more polite still.\n\n| | 待つ |\n| Please wait | 待**ってください** |\n| Please don't wait | 待**たないでください** |\n| Wait (to a friend) | 待**って** |\n| Could you wait? (more polite) | 待**ってくださいませんか** |",
       "related": [
         "ja.keigo",
         "ja.te_iru"
@@ -1873,7 +1873,7 @@
       "forms": [
         "volitional"
       ],
-      "explanation": "The volitional is \"let's\" or \"I'll\": **行こう**, \"let's go\"; **食べよう**, \"let's eat\". The polite form is **ましょう**: **行きましょう**.\n\nGroup 1 verbs change their last sound to **o** and add **う** (**会う** to **会おう**, **書く** to **書こう**); group 2 verbs take **よう** (**見る** to **見よう**). する and 来る give **しよう** and **来よう**.\n\nWith **と思う** it's a plan: **明日行こうと思う**, \"I think I'll go tomorrow\". **ましょうか** offers help: **持ちましょうか**, \"shall I carry it?\"",
+      "explanation": "The volitional is \"let's\" or \"I'll\": **行こう**, \"let's go\"; **食べよう**, \"let's eat\". The polite form is **ましょう**: **行きましょう**.\n\nGroup 1 verbs change their last sound to **o** and add **う** (**会う** to **会おう**, **書く** to **書こう**); group 2 verbs take **よう** (**見る** to **見よう**). する and 来る give **しよう** and **来よう**.\n\n| | Plain | Volitional | Polite |\n| group 1 | 書く | 書**こう** | 書き**ましょう** |\n| group 1 | 会う | 会**おう** | 会い**ましょう** |\n| group 2 | 見る | 見**よう** | 見**ましょう** |\n| する | する | **しよう** | **しましょう** |\n| 来る | 来る | **来よう** | **来ましょう** |\n\nWith **と思う** it's a plan: **明日行こうと思う**, \"I think I'll go tomorrow\". **ましょうか** offers help: **持ちましょうか**, \"shall I carry it?\"",
       "related": [
         "ja.tai",
         "ja.masu"
@@ -1891,7 +1891,7 @@
       "forms": [
         "conditional"
       ],
-      "explanation": "**たら** is the everyday \"if\" or \"when\", made like the past with ら: **雨が降ったら**, \"if it rains\"; **家に着いたら電話して**, \"call me when you get home\". After a noun it's **だったら**.\n\n**ば** is a little more about the condition itself, often with advice or what follows naturally: **早く行けば間に合う**, \"if you go early you'll make it\". Verbs change their last sound to **e** and add ば: **行く** to **行けば**; い adjectives take **ければ**: **安ければ**.\n\nWhen both work, たら is the safer choice in conversation.",
+      "explanation": "**たら** is the everyday \"if\" or \"when\", made like the past with ら: **雨が降ったら**, \"if it rains\"; **家に着いたら電話して**, \"call me when you get home\". After a noun it's **だったら**.\n\n**ば** is a little more about the condition itself, often with advice or what follows naturally: **早く行けば間に合う**, \"if you go early you'll make it\". Verbs change their last sound to **e** and add ば: **行く** to **行けば**; い adjectives take **ければ**: **安ければ**.\n\n| | たら | ば |\n| 行く | 行**ったら** | 行**けば** |\n| 食べる | 食べ**たら** | 食べ**れば** |\n| する | **したら** | **すれば** |\n| 安い | 安**かったら** | 安**ければ** |\n\nWhen both work, たら is the safer choice in conversation.",
       "related": [
         "ja.past"
       ]
@@ -1907,7 +1907,7 @@
       "forms": [
         "causative"
       ],
-      "explanation": "The causative says someone makes or lets another person do something: **子供に野菜を食べさせる**, \"make the children eat vegetables\". The person made to act takes **に** (or **を** with a verb of motion).\n\nGroup 1 verbs change their last sound to **a** and add **せる** (**行く** to **行かせる**); group 2 verbs add **させる** (**食べる** to **食べさせる**); する becomes **させる** and 来る **来させる**.\n\nWith **てください** it asks permission: **私に払わせてください**, \"please let me pay\".",
+      "explanation": "The causative says someone makes or lets another person do something: **子供に野菜を食べさせる**, \"make the children eat vegetables\". The person made to act takes **に** (or **を** with a verb of motion).\n\nGroup 1 verbs change their last sound to **a** and add **せる** (**行く** to **行かせる**); group 2 verbs add **させる** (**食べる** to **食べさせる**); する becomes **させる** and 来る **来させる**.\n\n| | Plain | Causative |\n| group 1 | 行く | 行**かせる** |\n| group 1 | 飲む | 飲**ませる** |\n| group 2 | 食べる | 食べ**させる** |\n| する | する | **させる** |\n| 来る | 来る | 来**させる** |\n\nWith **てください** it asks permission: **私に払わせてください**, \"please let me pay\".",
       "related": [
         "ja.te_kudasai"
       ]
@@ -1921,7 +1921,7 @@
       "jlpt": 4,
       "note": "Done completely, or by mistake",
       "example": "忘れてしまった, 食べちゃった",
-      "explanation": "A verb's て form plus **しまう** says something is done completely, or happened when it shouldn't have: **宿題を全部やってしまった**, \"I finished all the homework\"; **財布を忘れてしまった**, \"I (stupidly) forgot my wallet\".\n\nIn speech it shrinks to **ちゃう** (or **じゃう** after で): **忘れちゃった**, **読んじゃった**.\n\nWhich meaning it has comes from the situation: finishing a task, or regret about what happened.",
+      "explanation": "A verb's て form plus **しまう** says something is done completely, or happened when it shouldn't have: **宿題を全部やってしまった**, \"I finished all the homework\"; **財布を忘れてしまった**, \"I (stupidly) forgot my wallet\".\n\nIn speech it shrinks to **ちゃう** (or **じゃう** after で): **忘れちゃった**, **読んじゃった**.\n\n| | Full | Casual |\n| 食べる | 食べ**てしまった** | 食べ**ちゃった** |\n| 読む | 読**んでしまった** | 読**んじゃった** |\n| 忘れる | 忘れ**てしまった** | 忘れ**ちゃった** |\n\nWhich meaning it has comes from the situation: finishing a task, or regret about what happened.",
       "related": [
         "ja.te_iru",
         "ja.past"
@@ -1935,7 +1935,7 @@
       "jlpt": 3,
       "note": "Respectful and humble speech",
       "example": "いらっしゃる, おっしゃる, 申す, いただく",
-      "explanation": "Keigo replaces everyday verbs with special ones. Respectful verbs raise the other person: **いらっしゃる** (to be, come or go), **おっしゃる** (to say), **召し上がる** (to eat or drink), **なさる** (to do).\n\nHumble verbs lower yourself: **申す** (to say; **田中と申します**, \"my name is Tanaka\"), **参る** (to go or come), **いただく** (to receive or eat), **おる** (to be), **致す** (to do).\n\n**ございます** is a very polite **あります**. You hear keigo from store staff, at work and in formal speech, and it's usually in the ます form.",
+      "explanation": "Keigo replaces everyday verbs with special ones. Respectful verbs raise the other person: **いらっしゃる** (to be, come or go), **おっしゃる** (to say), **召し上がる** (to eat or drink), **なさる** (to do).\n\nHumble verbs lower yourself: **申す** (to say; **田中と申します**, \"my name is Tanaka\"), **参る** (to go or come), **いただく** (to receive or eat), **おる** (to be), **致す** (to do).\n\n| Plain | Respectful (the other person) | Humble (yourself) |\n| いる | **いらっしゃる** | **おる** |\n| 行く, 来る | **いらっしゃる** | **参る** |\n| 言う | **おっしゃる** | **申す** |\n| 食べる, 飲む | **召し上がる** | **いただく** |\n| する | **なさる** | **致す** |\n| 見る | **ご覧になる** | **拝見する** |\n\n**ございます** is a very polite **あります**. You hear keigo from store staff, at work and in formal speech, and it's usually in the ます form.",
       "related": [
         "ja.masu",
         "ja.te_kudasai"
