@@ -461,7 +461,9 @@ describe('a frame whose words agree with its word', () => {
   it("drops French de's vowel before a verb that starts with one", () => {
     const verb = (text: string): FrameFiller => ({ id: text, text, meaning: text, categories: ['action'] });
     expect(frameView('fr', { frame: 'just', filler: verb('arriver') })?.text).toBe("Je viens d'arriver");
-    expect(frameView('fr', { frame: 'might', filler: verb('être') })?.text).toBe("Je risque d'être");
+    expect(frameView('fr', { frame: 'might', filler: verb('être') })?.text).toBe('Je pourrais être');
+    expect(frameView('fr', { frame: 'risk', filler: verb('être') })?.text).toBe("Je risque d'être");
+    expect(frameView('fr', { frame: 'risk', filler: { ...verb('être'), meaning: 'to be late' } })?.english).toBe('I risk being late.');
     expect(frameView('fr', { frame: 'just', filler: verb('partir') })?.text).toBe('Je viens de partir');
   });
 

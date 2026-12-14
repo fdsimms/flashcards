@@ -1199,6 +1199,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Sentence frames: I risk ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>เสี่ยงที่จะ___</b> (sìang tîi jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-risk",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Sentence frames: I ___ too.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>___เหมือนกัน</b> (___ mǔean-gan)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -1576,10 +1586,20 @@
        },
        {
         "front": "<div><b>French · Sentence frames: I might ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>Je risque de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Je pourrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-fr-might",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I risk ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Je risque de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-risk",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -4651,6 +4671,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Sentence frames: I risk ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>เสี่ยงที่จะ___</b> (sìang tîi jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-risk",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Sentence frames: I ___ too.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>___เหมือนกัน</b> (___ mǔean-gan)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -5028,10 +5058,20 @@
        },
        {
         "front": "<div><b>French · Sentence frames: I might ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>Je risque de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Je pourrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::frames-fr-might",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I risk ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Je risque de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-risk",
          "skill::lang::fr"
         ],
         "suspended": true

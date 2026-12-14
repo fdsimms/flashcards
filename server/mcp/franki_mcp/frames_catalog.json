@@ -1525,6 +1525,18 @@
    "verb": true
   },
   {
+   "id": "risk",
+   "theme": "grammar",
+   "english": "I risk {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "gerund"
+  },
+  {
    "id": "also",
    "theme": "grammar",
    "english": "I {} too.",
@@ -3086,6 +3098,11 @@
     "lesson": "**อาจจะ** before a verb means \"might\": **อาจจะไป**.",
     "roman": "àat jà _"
    },
+   "risk": {
+    "text": "เสี่ยงที่จะ_",
+    "lesson": "**เสี่ยงที่จะ** before a verb means \"risk doing\" or \"be likely to, and it would be bad\": **เสี่ยงที่จะช้า**.",
+    "roman": "sìang tîi jà _"
+   },
    "also": {
     "text": "_เหมือนกัน",
     "lesson": "**เหมือนกัน** at the end means \"too\" or \"the same\": **ไปเหมือนกัน**.",
@@ -4163,6 +4180,13 @@
     }
    },
    "might": {
+    "text": "Je pourrais _",
+    "lesson": "**Je pourrais** means \"I could\" or \"I might\". The next verb stays in its infinitive (**Je pourrais partir**).\n\n**Pouvoir** changes with who is speaking: **tu pourrais**, **nous pourrions**.",
+    "withObject": {
+     "text": "Je pourrais le _"
+    }
+   },
+   "risk": {
     "text": "Je risque de _",
     "lesson": "After **je risque de**, the next verb stays in its infinitive. It says something could happen, usually something unwanted (**Je risque d'être en retard**).\n\n**De** becomes **d'** before a vowel.",
     "withObject": {

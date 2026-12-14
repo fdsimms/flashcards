@@ -130,6 +130,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'can', theme: 'grammar', english: 'I can {}.', slot: ['action'], kind: 'statement', verb: true },
   { id: 'need-to', theme: 'grammar', english: 'I need to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'might', theme: 'grammar', english: 'I might {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'risk', theme: 'grammar', english: 'I risk {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
   { id: 'also', theme: 'grammar', english: 'I {} too.', slot: ['action'], kind: 'statement', verb: true },
   { id: 'myself', theme: 'grammar', english: "I'll {} it myself.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'right-now', theme: 'grammar', english: "I'm {} right now.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
