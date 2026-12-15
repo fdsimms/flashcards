@@ -497,9 +497,9 @@ describe('todayDeckRows', () => {
     expect(shown(r)).toEqual(['Trivia']);
   });
 
-  it('still shows the Skills subdeck under a deck listed for its own cards', () => {
+  it("doesn't show the Skills subdeck under a deck listed for its own cards", () => {
     const r = rows({ Languages: [3, 20], 'Languages::Thai': [3, 0], 'Languages::Thai::Skills': [0, 20] });
-    expect(shown(r)).toEqual(['Languages-', 'Languages::Thai-', 'Languages::Thai::Skills']);
+    expect(shown(r)).toEqual(['Languages-', 'Languages::Thai']);
   });
 });
 
