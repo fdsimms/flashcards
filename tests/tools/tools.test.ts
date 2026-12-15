@@ -72,6 +72,12 @@ describe('the Practice tools', () => {
     expect(toolById('cases')!.languages).toEqual(TOOL_LANGUAGES.filter((l) => ['pl', 'ru', 'de', 'el'].includes(l)));
   });
 
+  it('lists Production ear in every language, with no language menu of its own', () => {
+    expect(toolById('ear')!.languages).toEqual(TOOL_LANGUAGES);
+    expect(toolById('ear')!.anyLanguage).toBe(true);
+    expect(TOOLS.filter((t) => t.anyLanguage).map((t) => t.id)).toEqual(['ear']);
+  });
+
   it('leaves English out, which the app is already in', () => {
     expect(TOOL_LANGUAGES).not.toContain('en');
     expect(TOOL_LANGUAGES.length).toBe(LANGUAGE_ORDER.length - 1);

@@ -76,7 +76,7 @@ import { THAI_WRITING } from './thai/writing';
 /** The languages the tools come in: every app language but English, which the app is already in. */
 export const TOOL_LANGUAGES: Language[] = LANGUAGE_ORDER.filter((l) => l !== 'en');
 
-export type ToolId = 'mixups' | 'sounds' | 'hearing' | 'journal' | 'sentences' | 'situations' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'writing' | 'grammar' | 'cases';
+export type ToolId = 'mixups' | 'sounds' | 'hearing' | 'journal' | 'sentences' | 'situations' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'writing' | 'grammar' | 'cases' | 'ear';
 
 export interface ToolInfo {
   id: ToolId;
@@ -85,6 +85,8 @@ export interface ToolInfo {
   summary: string;
   /** The languages it can be practiced in, in the app's order. */
   languages: Language[];
+  /** The tool is about no language's words, so it's listed in all of them and its screen has no language menu. */
+  anyLanguage?: true;
 }
 
 /** Each language Telling the time can say a time in. */
@@ -293,6 +295,14 @@ export const TOOLS: ToolInfo[] = [
     title: 'Which case',
     summary: 'Name the case after a preposition or verb, then put a noun in it.',
     languages: withSayer(CASE_LANGUAGES),
+  },
+  {
+    // Music production by ear (ear/eq.ts): which band of noise was turned up. No words, so it's in every language's list.
+    id: 'ear',
+    title: 'Production ear',
+    summary: 'Hear a sound and name what was done to it: an EQ boost.',
+    languages: TOOL_LANGUAGES,
+    anyLanguage: true,
   },
 ];
 

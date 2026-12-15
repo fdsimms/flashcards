@@ -149,7 +149,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
       largeTitle={false}
       toolbar={(
         <Stack.Toolbar placement="right">
-          {tool.languages.length > 1 ? <Stack.Toolbar.Menu title="Language" icon={FLAG_IMAGES[language]} iconRenderingMode="original" accessibilityLabel={`Language: ${name}. Change the language`}>
+          {tool.languages.length > 1 && !tool.anyLanguage ? <Stack.Toolbar.Menu title="Language" icon={FLAG_IMAGES[language]} iconRenderingMode="original" accessibilityLabel={`Language: ${name}. Change the language`}>
             {tool.languages.map((l) => (
               <Stack.Toolbar.MenuAction key={l} isOn={l === language} onPress={() => onLanguage(l)}>{flaggedName(l)}</Stack.Toolbar.MenuAction>
             ))}
