@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { saveDeckNewLimit } from '../anki/presetService';
-import { goalTarget, goalTurnedOff, type GoalFit, type GoalResult } from '../core/dailyGoal';
+import { answeredToday, deckSlice, goalTarget, goalTurnedOff, type GoalFit, type GoalResult } from '../core/dailyGoal';
 import { addCalendarDays, studyDayStart } from '../core/day';
 import { PASS_RATE_DAYS } from '../core/forecast';
 import { answersFrom } from '../core/stats';
@@ -38,12 +38,13 @@ async function tuneBudgetOnce(repo: Repo & AnkiLink): Promise<GoalResult[]> {
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
-  const steps = tuneBudgetSteps({ ...base, budget, answers: answersFrom({ revlog, reviews, cards }) });
+  const answers = answersFrom({ revlog, reviews, cards });
+  const steps = tuneBudgetSteps({ ...base, budget, answers });
   let step = steps.next();
   while (!step.done) { await breathe(); step = steps.next(); }
   const applied: GoalResult[] = [];
   for (const [deck, r] of step.value) {
-    const done = await applyTuning(repo, deck, r);
+    const done = await applyTuning(repo, deck, r, answeredToday(answers, deckSlice(base, deck).own, now, collection.dayStartsAtHour));
     if (done) applied.push(done);
   }
   return applied;
