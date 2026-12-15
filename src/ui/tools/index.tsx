@@ -7,6 +7,7 @@ import type { Colors } from '../theme';
 import { CasesTool } from './CasesTool';
 import { CountingTool } from './CountingTool';
 import { DateTool } from './DateTool';
+import { EarTool } from './EarTool';
 import { HearingTool } from './HearingTool';
 import { JournalTool } from './JournalTool';
 import { MixupsTool } from './MixupsTool';
@@ -57,4 +58,5 @@ export const TOOL_SCREENS: Record<ToolId, {
   writing: { Screen: WritingTool, icon: 'pencil.and.scribble', color: (c) => c.orange },
   grammar: { Screen: GrammarTool, icon: 'text.book.closed.fill', color: (c) => c.violet },
   cases: { Screen: CasesTool, icon: 'arrow.right.square.fill', color: (c) => c.indigo },
+  ear: { Screen: EarTool, icon: 'waveform', color: (c) => c.violet },
 };
