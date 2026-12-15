@@ -38,7 +38,8 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="(decks)">
         <NativeTabs.Trigger.Label>Decks</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'rectangle.stack', selected: 'rectangle.stack.fill' }} md="style" />
-        <NativeTabs.Trigger.Badge hidden={waiting === 0}>{String(waiting)}</NativeTabs.Trigger.Badge>
+        {/* Not `hidden`: expo-router ignores it when the text is set, and "0" is text, so a zero showed as a badge. */}
+        {waiting > 0 ? <NativeTabs.Trigger.Badge>{String(waiting)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(read)" hidden={!reader.api && !reader.notice}>
         <NativeTabs.Trigger.Label>Read</NativeTabs.Trigger.Label>
