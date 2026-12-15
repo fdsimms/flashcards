@@ -577,15 +577,12 @@ export function sameShownRow<R extends object>(a: R, b: R): boolean {
  * today. A deck stays when it or a deck inside it has cards today, so a subdeck is never shown
  * without the decks above it, and a deck whose subdecks all have nothing loses its show/hide
  * button. Collapsed decks hide their subdecks here as on the deck list. A skills subdeck
- * (`isSkillsDeck`) never keeps a deck on the list: its cards are practice offered inside the language
- * deck, so a deck with only skill cards left is done for the day. It still shows under a deck that is
- * listed for its own cards.
+ * (`isSkillsDeck`) is never listed: its cards are practice offered inside the language deck, so it
+ * neither keeps a deck on the list nor shows under one.
  */
 export function todayDeckRows<R extends DeckNode & { due: number; fresh: number }>(rows: R[], collapsed: Set<string>) {
   const busy = rows.filter((r) => r.due + r.fresh > 0 && !isSkillsDeck(r.deck));
-  const listed = rows.filter((r) => busy.some((b) => isInDeck(b.deck, r.deck)));
-  const skillsUnderListed = rows.filter((r) => isSkillsDeck(r.deck) && r.due + r.fresh > 0 && listed.some((l) => l.deck !== r.deck && isInDeck(r.deck, l.deck)));
-  return shownDeckRows(rows.filter((r) => listed.includes(r) || skillsUnderListed.includes(r)), collapsed);
+  return shownDeckRows(rows.filter((r) => !isSkillsDeck(r.deck) && busy.some((b) => isInDeck(b.deck, r.deck))), collapsed);
 }
 
 /**
