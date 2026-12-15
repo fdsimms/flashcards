@@ -325,13 +325,33 @@ export function withoutGateUnderGoal(settings: DeckSettings): DeckSettings {
 }
 
 /**
- * A tuning that never raises the day's new cards above what an earlier tuning set the same study day.
+ * What a deck's answers today say: whether any were given, and how many new cards were started.
+ * Answers already given are not in the forecast's load, which is why a tuning that runs after them
+ * reads a lighter day than the morning's did.
+ */
+export function answeredToday(answers: Answer[], own: Set<string>, now: Date, dayStartsAtHour: number): { any: boolean; introduced: number } {
+  const start = studyDayStart(now, dayStartsAtHour).getTime();
+  let any = false;
+  let introduced = 0;
+  for (const a of answers) {
+    if (a.preview || a.at.getTime() < start || !own.has(a.cardId)) continue;
+    any = true;
+    if (a.wasNew) introduced++;
+  }
+  return { any, introduced };
+}
+
+/**
+ * A tuning that never raises the day's new cards above what was set the same study day.
  * Answers already given are not counted in the load, so a retune after finishing the reviews would
  * read a lighter day and offer another new card. A lower value (a smaller goal) applies at once; a
- * higher one waits for the next study day.
+ * higher one waits for the next study day. With no earlier tuning today to compare with (the day's
+ * first one ran after the answers, or its result was lost), answers given today hold the value to the
+ * new cards already started, so none more are offered.
  */
-export function neverRaisedToday(prior: GoalResult | undefined, r: GoalResult): GoalResult {
-  return prior && prior.day === r.day && r.value > prior.value ? { ...r, value: prior.value } : r;
+export function neverRaisedToday(prior: GoalResult | undefined, r: GoalResult, today?: { any: boolean; introduced: number }): GoalResult {
+  if (prior && prior.day === r.day) return r.value > prior.value ? { ...r, value: prior.value } : r;
+  return today?.any && r.value > today.introduced ? { ...r, value: today.introduced } : r;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -350,5 +350,27 @@ describe('neverRaisedToday', () => {
   it('lets a new study day start from its own value', () => {
     expect(neverRaisedToday(r('2026-12-07', 5), r('2026-12-08', 8)).value).toBe(8);
     expect(neverRaisedToday(undefined, r('2026-12-08', 8)).value).toBe(8);
+  });
+  it('holds a first tuning after answers today to the new cards already started', () => {
+    expect(neverRaisedToday(undefined, r('2026-12-08', 8), { any: true, introduced: 5 }).value).toBe(5);
+    expect(neverRaisedToday(r('2026-12-07', 4), r('2026-12-08', 8), { any: true, introduced: 0 }).value).toBe(0);
+  });
+  it('leaves a first tuning before any answers, and a lower value, alone', () => {
+    expect(neverRaisedToday(undefined, r('2026-12-08', 8), { any: false, introduced: 0 }).value).toBe(8);
+    expect(neverRaisedToday(undefined, r('2026-12-08', 3), { any: true, introduced: 5 }).value).toBe(3);
+  });
+});
+
+describe('answeredToday', () => {
+  const at = (d: Date, cardId: string, wasNew: boolean, extra: object = {}) => ({ cardId, at: d, rating: 3 as const, kind: 'review' as const, wasNew, takenMs: 1000, ...extra });
+  const now = new Date(2026, 11, 8, 15);
+  const own = new Set(['a', 'b']);
+  it('counts this study day\'s answers on the deck\'s own cards', () => {
+    const answers = [at(new Date(2026, 11, 8, 9), 'a', true), at(new Date(2026, 11, 8, 9), 'b', false), at(new Date(2026, 11, 8, 9), 'x', true), at(new Date(2026, 11, 7, 12), 'b', true)];
+    expect(answeredToday(answers, own, now, 4)).toEqual({ any: true, introduced: 1 });
+  });
+  it('treats 2 AM as the previous study day and ignores previews', () => {
+    expect(answeredToday([at(new Date(2026, 11, 8, 2), 'a', true)], own, now, 4)).toEqual({ any: false, introduced: 0 });
+    expect(answeredToday([at(new Date(2026, 11, 8, 9), 'a', true, { preview: true })], own, now, 4)).toEqual({ any: false, introduced: 0 });
   });
 });

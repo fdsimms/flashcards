@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { deckNewLimitOf, saveDeckNewLimit } from '../anki/presetService';
 import { addCalendarDays, studyDayStart } from '../core/day';
-import { goalFitOf, goalTarget, goalTurnedOff, goalUnitOf, neverRaisedToday, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
+import { answeredToday, deckSlice, goalFitOf, goalTarget, goalTurnedOff, goalUnitOf, neverRaisedToday, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
 import { budgetKey } from '../core/timeBudget';
 import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
@@ -54,10 +54,11 @@ async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult
   const base = await loadForecastBase(repo, { notes, cards, params, now });
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
-  const steps = tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), fit: goalFitOf(settings.get(deck)), answers: answersFrom({ revlog, reviews, cards }) });
+  const answers = answersFrom({ revlog, reviews, cards });
+  const steps = tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), fit: goalFitOf(settings.get(deck)), answers });
   let step = steps.next();
   while (!step.done) { await breathe(); step = steps.next(); }
-  return applyTuning(repo, deck, step.value);
+  return applyTuning(repo, deck, step.value, answeredToday(answers, deckSlice(base, deck).own, now, collection.dayStartsAtHour));
 }
 
 /** A deck with a goal and a gate both on (set before they excluded each other) keeps the goal: the gate's cap is dropped. */
@@ -72,7 +73,7 @@ export async function dropGateUnderGoal(repo: Repo & AnkiLink, deck: string, set
  * turned off while it ran (on Deck options, or by a sync) is left for the next run, rather than
  * set to a value worked out for another goal.
  */
-export async function applyTuning(repo: Repo & AnkiLink, deck: string, tuned: GoalResult): Promise<GoalResult | undefined> {
+export async function applyTuning(repo: Repo & AnkiLink, deck: string, tuned: GoalResult, today: ReturnType<typeof answeredToday>): Promise<GoalResult | undefined> {
   const [all, params] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams()]);
   let r = tuned;
   const settings = all.get(deck) ?? {};
@@ -83,7 +84,7 @@ export async function applyTuning(repo: Repo & AnkiLink, deck: string, tuned: Go
     ? settings.budgetWeight !== undefined && budget !== undefined && budgetKey(budget) === r.budget
     : settings.dailyGoal === r.goal && goalUnitOf(settings) === (r.unit ?? 'cards') && goalFitOf(settings) === (r.fit ?? 'ceiling');
   if (!current || !target) return undefined;
-  r = neverRaisedToday(settings.goalTuned, r);
+  r = neverRaisedToday(settings.goalTuned, r, today);
   // What's there before the first tuning is kept, to put back when the goal is turned off (`goalTurnedOff`).
   // Already kept (an earlier tuning here, or on another device): `withTuning` keeps it, so the collection isn't read again.
   const replaced = settings.goalReplaced !== undefined ? settings.goalReplaced : target === 'anki' ? await deckNewLimitOf(repo, deck) : settings.newPerDay ?? null;
