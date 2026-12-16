@@ -385,18 +385,15 @@ export function canUndo(study: Study): boolean {
 /**
  * Takes back the latest answer, and drops the held outcome it made. Null when there's nothing to undo.
  * When the question undone was typed, every item keeps the misses it has now, so it comes back with
- * its miss still counted. `missShown` says the current question was just judged wrong and its right
- * answer shown, but not counted yet (typing, before Next): that miss is counted too, so undoing the
- * answer before it can't clear it.
+ * its miss still counted. A question judged wrong but not answered yet (typing, before Next) isn't
+ * a miss: undoing past it asks it fresh, since the learner may have been about to mark it right.
  */
-export function studyUndo(study: Study, missShown = false): Study | null {
+export function studyUndo(study: Study): Study | null {
   if (!study.history.length) return null;
   const back = study.history[study.history.length - 1];
   const undone = back.queue[0];
   const kept = undone && isTyped(study.typed, undone.kind) ? withMisses(back.progress, study.session.progress) : back.progress;
-  const q = study.session.queue[0];
-  const progress = missShown && q && q.kind !== 'lesson' ? { ...kept, [q.assignmentId]: missed(kept[q.assignmentId], q.kind) } : kept;
-  const session = progress === back.progress ? back : { ...back, progress };
+  const session = kept === back.progress ? back : { ...back, progress: kept };
   return { ...study, session, held: null, history: study.history.slice(0, -1) };
 }
 

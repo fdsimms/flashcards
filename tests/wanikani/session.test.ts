@@ -246,12 +246,12 @@ describe('undo', () => {
     expect(study.session.queue).toEqual(typedStudy().session.queue);
   });
 
-  it('counts a typed miss that was shown but not yet counted when undo goes back past it', () => {
+  it('does not count a typed miss that was shown but not yet answered when undo goes back past it', () => {
     let study = studyAnswer(typedStudy(), true, at, first).study; // vocab's meaning, right
     // The reading is typed wrong and its answer shown; undo is tapped before Next.
-    study = studyUndo(study, true)!;
+    study = studyUndo(study)!;
     expect(currentQuestion(study.session)).toEqual({ assignmentId: 1, kind: 'meaning' });
-    expect(study.session.progress[1]).toMatchObject({ meaning: false, wrongMeaning: 0, wrongReading: 1 });
+    expect(study.session.progress[1]).toMatchObject({ meaning: false, wrongMeaning: 0, wrongReading: 0 });
   });
 
   it('keeps a miss only for the kind that was typed when meanings are rated and readings typed', () => {
