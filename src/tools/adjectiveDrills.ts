@@ -301,8 +301,32 @@ function japaneseQuestions(rung: string, adjectives: readonly Adjective[], rando
 
 // ==== A card's round, and what it waits for ====
 
-/** A round of `count` questions for a card, from the learner's words (`tenseVerbs`, adjectives included) and frame fillers (German's adjectives). */
-export function adjectiveQuestions(language: Language, rung: string, words: readonly Word[], fillers: readonly Pick<FrameFiller, 'text' | 'categories'>[], random: () => number = Math.random, count = 4): TenseQuestion[] {
+/** How many questions are drawn to choose a round's from, so words not asked lately can come first. */
+const CANDIDATES = 6;
+
+/**
+ * A round of `count` questions for a card, from the learner's words (`tenseVerbs`, adjectives included) and frame fillers (German's adjectives).
+ * `recent` is what the step asked lately (`drillSeenFor`, keys as `questionKey` writes them, least recent first): a word not asked lately
+ * is chosen before one that was, as the tense cards do, so the same few words don't fill every card.
+ */
+export function adjectiveQuestions(language: Language, rung: string, words: readonly Word[], fillers: readonly Pick<FrameFiller, 'text' | 'categories'>[], random: () => number = Math.random, count = 4, recent: readonly string[] = []): TenseQuestion[] {
+  if (!recent.length) return drawQuestions(language, rung, words, fillers, random, count);
+  const drawn = drawQuestions(language, rung, words, fillers, random, count * CANDIDATES);
+  const age = new Map<string, number>();
+  recent.forEach((k, i) => age.set(k.split('|')[0], i));
+  // Stable: words of the same age stay in their random order. A word once per round where there are enough.
+  const byAge = [...drawn].sort((a, b) => (age.get(a.noteId) ?? -1) - (age.get(b.noteId) ?? -1));
+  const out: TenseQuestion[] = [];
+  for (const distinct of [true, false]) {
+    for (const q of byAge) {
+      if (out.length >= count) break;
+      if (!out.includes(q) && !(distinct && out.some((o) => o.noteId === q.noteId))) out.push(q);
+    }
+  }
+  return shuffled(out, random);
+}
+
+function drawQuestions(language: Language, rung: string, words: readonly Word[], fillers: readonly Pick<FrameFiller, 'text' | 'categories'>[], random: () => number, count: number): TenseQuestion[] {
   if (language === 'de') return articleQuestions(rung as ArticleRung, germanNouns(words), qualityWords(fillers), random, count);
   const adjectives = adjectivesOf(language, words);
   if (language === 'ja') return japaneseQuestions(rung, adjectives, random, count);

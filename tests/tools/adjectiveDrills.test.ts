@@ -49,6 +49,14 @@ describe('an adjective is no tense or case card\'s word', () => {
 });
 
 describe('Polish adjectives with nouns', () => {
+  it('asks the nouns not asked lately first', () => {
+    const recent = ['dom|x', 'pan|x'];
+    for (let i = 0; i < 20; i++) {
+      const ids = adjectiveQuestions('pl', 'singular', [dom, pan, ksiazka, nowy], [], Math.random, 2, recent).map((q) => q.noteId);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(ids).toContain('książka');
+    }
+  });
   it('asks a phrase after a preposition, typed in its case', () => {
     const qs = all('pl', 'singular', [dom, pan, ksiazka, nowy]);
     const z = [...qs.values()].find((q) => q.prompt === 'z + nowy dom');

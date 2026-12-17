@@ -160,7 +160,9 @@ export function verbQuestions(language: Language, verb: TenseVerb, tense: string
  * The questions a tense card asks: `count` of them, each from a different verb where there are enough, and the forms
  * missed lately (`weakForms` over each verb's own practice) before the rest. At least one is a regular form where any
  * verb has one in the tense, so the card asks the pattern as well as the exceptions. Fewer when the learner knows fewer
- * verbs with the tense filled in.
+ * verbs with the tense filled in. `recent` is what the step asked lately (`drillSeenFor`, keys as `questionKey` writes
+ * them, least recent first): among forms owed the same, a verb not asked lately comes before one that was, so the same
+ * few verbs don't fill every card, as the other drills' questions come round like a shuffled bag.
  */
 export function tenseQuestions(
   language: Language,
@@ -170,13 +172,18 @@ export function tenseQuestions(
   dayStartsAtHour: number,
   random: () => number = Math.random,
   count = TENSE_QUESTIONS,
+  recent: readonly string[] = [],
 ): TenseQuestion[] {
+  // How recently each verb, and each form of it, was asked: its place in `recent` (-1 never, so first).
+  const verbAge = new Map<string, number>();
+  recent.forEach((k, i) => verbAge.set(k.split('|')[0], i));
+  const formAge = (q: TenseQuestion): number => recent.lastIndexOf(`${q.noteId}|${q.key}`);
   const byNote = new Map<string, PracticeRecord[]>();
   for (const r of history) byNote.set(r.noteId, [...(byNote.get(r.noteId) ?? []), r]);
   const pool = shuffled(verbs.flatMap((v) => {
     const owed = weakForms(byNote.get(v.noteId) ?? [], dayStartsAtHour);
     return shuffled(verbQuestions(language, v, tense), random).map((q) => ({ q, owed: owed.get(q.key) ?? 0 }));
-  }), random).sort((a, b) => b.owed - a.owed);
+  }), random).sort((a, b) => b.owed - a.owed || (verbAge.get(a.q.noteId) ?? -1) - (verbAge.get(b.q.noteId) ?? -1) || formAge(a.q) - formAge(b.q));
 
   const chosen: TenseQuestion[] = [];
   const take = (pick: (q: TenseQuestion) => boolean) => {
