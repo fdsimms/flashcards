@@ -123,7 +123,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     // A verb card's is its verb's irregular forms, missed ones first (`verbCardQuestions`).
     // A case card's and a noun card's are the same, of nouns by case.
     const questions = isFormStep(drill.step)
-      ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour, Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       // Articles and adjectives: phrases of the learner's nouns and adjectives (after a preposition), or a Japanese adjective's forms.
       : drill.step.group === 'articles'
       ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))

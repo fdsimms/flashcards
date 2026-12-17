@@ -85,6 +85,18 @@ describe('tenseQuestions', () => {
       expect(qs.some((q) => q.noteId === 'poder' && q.key === 'preterite · ellos'), `seed ${seed}`).toBe(true);
     }
   });
+  it('leaves out the verbs the step asked lately while others are known', () => {
+    const recent = ['tener|preterite · yo', 'ir|preterite · yo', 'ser|preterite · él'];
+    for (let seed = 1; seed < 30; seed++) {
+      const qs = tenseQuestions('es', 'preterite', [tener, hablar, ir, ser, poder], [], 4, seeded(seed), 2, recent);
+      expect(qs.map((q) => q.noteId).sort(), `seed ${seed}`).toEqual(['hablar', 'poder']);
+    }
+  });
+  it('asks a form missed lately even when its verb was asked lately', () => {
+    const history = [rec('poder', 'preterite · ellos', false, 10)];
+    const qs = tenseQuestions('es', 'preterite', [tener, hablar, ir, ser, poder], history, 4, seeded(), 4, ['poder|preterite · yo']);
+    expect(qs.some((q) => q.noteId === 'poder' && q.key === 'preterite · ellos')).toBe(true);
+  });
   it('asks a second form of a verb when fewer verbs are known, and fewer questions when there are fewer forms', () => {
     const qs = tenseQuestions('es', 'preterite', [hablar], [], 4, seeded());
     expect(qs.map((q) => q.key).sort()).toEqual(['preterite · yo', 'preterite · él']);
