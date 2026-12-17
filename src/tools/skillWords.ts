@@ -4,6 +4,7 @@ import { SKILL_WORDS_TAG } from '../core/priority';
 import { CONTRAST_STEP_PREFIX, contrastSet, waitsFor } from './contrasts';
 import { CATEGORY_LABELS, FRAMES_STEP_PREFIX, frameSaying } from './frames';
 import { knownAmong } from './knownWords';
+import { SKILL_WORD_FIELDS } from './skillWordFields';
 
 /**
  * The words a skill's drills are said in, which a learner can't answer without: the months and the days
@@ -201,9 +202,9 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'tens', min: 'all', steps: TENS_STEPS, words: { de: numerals(TENS_WORDS.de, TENS_MEANINGS) } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { de: one('zwanzig', 'twenty', 'numeral') } },
   { label: 'and', min: 'all', steps: ['numbers-99', 'money-100', 'dates-year'], words: { de: one('und', 'and', 'conjunction') } },
-  { label: 'past', min: 'all', steps: ['time-quarters'], words: { de: one('nach', 'past, after', 'preposition') } },
-  { label: 'to', min: 'all', steps: ['time-quarters'], words: { de: one('vor', 'to, before', 'preposition') } },
-  { label: 'a, one', min: 'all', steps: ['time-hours', 'money-100'], words: { de: one('ein', 'a, one', 'determiner') } },
+  { label: 'past', min: 'all', steps: ['time-quarters'], words: { de: one('nach', 'past; after', 'preposition') } },
+  { label: 'to', min: 'all', steps: ['time-quarters'], words: { de: one('vor', 'to; before', 'preposition') } },
+  { label: 'a, one', min: 'all', steps: ['time-hours', 'money-100'], words: { de: one('ein', 'a; one', 'determiner') } },
   { label: 'the', min: 'all', steps: ['dates-day'], words: { de: one('der', 'the', 'determiner') } },
 
   // ---- Spanish ----
@@ -215,11 +216,11 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'nine hundred', min: 'all', steps: ['dates-year'], words: { es: one('novecientos', 'nine hundred', 'numeral') } },
   { label: 'the', min: 'all', steps: ['time-hours'], words: { es: one('la', 'the (la una, las dos)', 'determiner') } },
   { label: 'and', min: 'all', steps: ['time-hours', 'numbers-99', 'money-100', 'dates-year'], words: { es: one('y', 'and', 'conjunction') } },
-  { label: 'to', min: 'all', steps: ['time-quarters'], words: { es: one('para', 'to, for (cuarto para las tres)', 'preposition') } },
+  { label: 'to', min: 'all', steps: ['time-quarters'], words: { es: one('para', 'to; for (cuarto para las tres)', 'preposition') } },
   { label: 'minute', min: 'all', steps: ['time-any'], words: { es: one('minuto', 'minute') } },
-  { label: 'of', min: 'all', steps: ['dates-day'], words: { es: one('de', 'of, from', 'preposition') } },
+  { label: 'of', min: 'all', steps: ['dates-day'], words: { es: one('de', 'of; from', 'preposition') } },
   { label: 'first', min: 'all', steps: ['dates-day'], words: { es: one('primero', 'first (the first of the month)', 'numeral') } },
-  { label: 'centavo', min: 'all', steps: ['money-100'], words: { es: one('centavo', 'cent, one hundredth of a peso') } },
+  { label: 'centavo', min: 'all', steps: ['money-100'], words: { es: one('centavo', 'cent (one hundredth of a peso)') } },
   { label: 'with', min: 'all', steps: ['money-100'], words: { es: one('con', 'with', 'preposition') } },
 
   // ---- French ----
@@ -227,10 +228,10 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'tens', min: 'all', steps: TENS_STEPS, words: { fr: numerals(TENS_WORDS.fr, TENS_MEANINGS) } },
   { label: 'eighty', min: 'all', steps: TENS_STEPS, words: { fr: one('quatre-vingts', 'eighty', 'numeral') } },
   { label: 'twenty and thirty', min: 'all', steps: ['time-five'], words: { fr: numerals(['vingt', 'trente'], ['twenty', 'thirty']) } },
-  { label: 'time words', min: 'all', steps: ['time-hours'], words: { fr: [{ entry: 'heure', meaning: "hour, o'clock", pos: 'noun' }, { entry: 'midi', meaning: 'noon', pos: 'noun' }, { entry: 'minuit', meaning: 'midnight', pos: 'noun' }, { entry: 'une', meaning: 'one (feminine)', pos: 'numeral' }] } },
+  { label: 'time words', min: 'all', steps: ['time-hours'], words: { fr: [{ entry: 'heure', meaning: "hour; o'clock", pos: 'noun' }, { entry: 'midi', meaning: 'noon', pos: 'noun' }, { entry: 'minuit', meaning: 'midnight', pos: 'noun' }, { entry: 'une', meaning: 'one (feminine)', pos: 'numeral' }] } },
   { label: 'and', min: 'all', steps: ['time-hours', 'numbers-99', 'money-100', 'dates-year'], words: { fr: one('et', 'and', 'conjunction') } },
-  { label: 'to', min: 'all', steps: ['time-quarters'], words: { fr: [{ entry: 'moins', meaning: 'minus, to (the hour)', pos: 'preposition' }, { entry: 'le', meaning: 'the', pos: 'determiner' }] } },
-  { label: 'centime', min: 'all', steps: ['money-100'], words: { fr: one('centime', 'cent, one hundredth of a euro') } },
+  { label: 'to', min: 'all', steps: ['time-quarters'], words: { fr: [{ entry: 'moins', meaning: 'minus; to (the hour)', pos: 'preposition' }, { entry: 'le', meaning: 'the', pos: 'determiner' }] } },
+  { label: 'centime', min: 'all', steps: ['money-100'], words: { fr: one('centime', 'cent (one hundredth of a euro)') } },
   { label: 'first', min: 'all', steps: ['dates-day'], words: { fr: one('premier', 'first', 'adjective') } },
 
   // ---- Greek ----
@@ -241,23 +242,23 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'hundreds', min: 'all', steps: ['numbers-999', 'money-1000'], words: { el: numerals(['διακόσια', 'τριακόσια', 'τετρακόσια', 'πεντακόσια', 'εξακόσια', 'εφτακόσια', 'οχτακόσια', 'εννιακόσια'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
   { label: 'nine hundred', min: 'all', steps: ['dates-year'], words: { el: one('εννιακόσια', 'nine hundred', 'numeral') } },
   { label: 'one, three and four', min: 'all', steps: ['time-hours', 'numbers-big'], words: { el: numerals(['μία', 'τρεις', 'τέσσερις'], ['one (feminine)', 'three (masculine, feminine)', 'four (masculine, feminine)']) } },
-  { label: 'thousands', min: 'all', steps: ['numbers-big', 'dates-year'], words: { el: one('χιλιάδα', 'thousand (the noun: δύο χιλιάδες)', 'noun') } },
+  { label: 'thousands', min: 'all', steps: ['numbers-big', 'dates-year'], words: { el: one('χιλιάδα', 'thousand', 'noun') } },
   { label: 'first', min: 'all', steps: ['dates-day'], words: { el: one('πρώτος', 'first', 'adjective') } },
   { label: 'and', min: 'all', steps: ['time-hours', 'money-100'], words: { el: one('και', 'and', 'conjunction') } },
-  { label: 'to', min: 'all', steps: ['time-quarters'], words: { el: one('παρά', 'to, before (of the hour)', 'preposition') } },
-  { label: 'cent', min: 'all', steps: ['money-100'], words: { el: one('λεπτό', 'cent, minute (plural λεπτά)', 'noun') } },
+  { label: 'to', min: 'all', steps: ['time-quarters'], words: { el: one('παρά', 'to; before', 'preposition') } },
+  { label: 'cent', min: 'all', steps: ['money-100'], words: { el: one('λεπτό', '1. minute<br>2. cent', 'noun') } },
 
   // ---- Japanese ----
   { label: 'special day readings', min: MIN_ORDINALS, steps: ['dates-day'], words: { ja: zip(JA_SPECIAL_DAYS, JA_SPECIAL_DAY_MEANINGS, 'noun', JA_SPECIAL_DAY_READINGS) } },
   { label: 'day', min: 'all', steps: ['dates-day'], words: { ja: one('日', 'day (counter for days of the month)', 'classifier') } },
-  { label: 'hour', min: 'all', steps: ['time-hours'], words: { ja: one('時', "o'clock, hour", 'classifier') } },
+  { label: 'hour', min: 'all', steps: ['time-hours'], words: { ja: one('時', "o'clock", 'classifier') } },
   { label: 'minute', min: 'all', steps: ['time-quarters'], words: { ja: one('分', 'minute', 'classifier') } },
   { label: 'ten thousand', min: 'all', steps: ['numbers-big', 'money-10000'], words: { ja: one('万', 'ten thousand', 'numeral') } },
   { label: 'year', min: 'all', steps: ['dates-year'], words: { ja: one('年', 'year', 'classifier') } },
 
   // ---- Thai ----
-  { label: 'twenty (ยี่)', min: 'all', steps: ['time-five', 'numbers-99'], words: { th: [{ entry: 'ยี่', meaning: 'two, in twenty (ยี่สิบ)', pos: 'numeral' }] } },
-  { label: 'one after a ten', min: 'all', steps: ['time-hours', 'numbers-99'], words: { th: [{ entry: 'เอ็ด', meaning: 'one, in eleven and twenty-one', pos: 'numeral' }] } },
+  { label: 'twenty (ยี่)', min: 'all', steps: ['time-five', 'numbers-99'], words: { th: [{ entry: 'ยี่', meaning: 'two', pos: 'numeral' }] } },
+  { label: 'one after a ten', min: 'all', steps: ['time-hours', 'numbers-99'], words: { th: [{ entry: 'เอ็ด', meaning: 'one', pos: 'numeral' }] } },
   { label: 'ten thousand', min: 'all', steps: ['numbers-big', 'money-10000'], words: { th: one('หมื่น', 'ten thousand', 'numeral') } },
   { label: 'hundred thousand', min: 'all', steps: ['numbers-big'], words: { th: one('แสน', 'hundred thousand', 'numeral') } },
   { label: 'times of day', min: 'all', steps: ['time-hours'], words: { th: [
@@ -266,20 +267,20 @@ export const WORD_SETS: readonly WordSet[] = [
   ] } },
   { label: 'minute', min: 'all', steps: ['time-quarters'], words: { th: one('นาที', 'minute', 'classifier') } },
   { label: 'date words', min: 'all', steps: ['dates-day'], words: { th: [{ entry: 'วัน', meaning: 'day', pos: 'noun' }, { entry: 'ที่', meaning: 'the (date marker: วันที่)', pos: 'particle' }] } },
-  { label: 'Buddhist Era', min: 'all', steps: ['dates-year'], words: { th: one('พ.ศ.', 'Buddhist Era, the year count', 'noun') } },
+  { label: 'Buddhist Era', min: 'all', steps: ['dates-year'], words: { th: one('พ.ศ.', 'Buddhist Era; year count', 'noun') } },
 
   // ---- Polish ----
   { label: 'hour ordinals', min: 'all', steps: ['time-hours'], words: { pl: numerals(ORDINAL_DAY_WORDS.pl?.slice(0, 12), ORDINAL_MEANINGS) } },
-  { label: 'to', min: 'all', steps: ['time-hours'], words: { pl: one('do', 'to, until', 'preposition') } },
-  { label: 'past', min: 'all', steps: ['time-quarters'], words: { pl: one('po', 'after, past', 'preposition') } },
-  { label: 'before', min: 'all', steps: ['time-quarters'], words: { pl: one('za', 'in, before (minutes to)', 'preposition') } },
+  { label: 'to', min: 'all', steps: ['time-hours'], words: { pl: one('do', 'to; until', 'preposition') } },
+  { label: 'past', min: 'all', steps: ['time-quarters'], words: { pl: one('po', 'after; past', 'preposition') } },
+  { label: 'before', min: 'all', steps: ['time-quarters'], words: { pl: one('za', 'in; before (minutes to)', 'preposition') } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { pl: one('dwadzieścia', 'twenty', 'numeral') } },
   { label: 'thirty', min: 'all', steps: ['time-any'], words: { pl: one('trzydzieści', 'thirty', 'numeral') } },
   { label: 'minute', min: 'all', steps: ['time-any'], words: { pl: one('minuta', 'minute') } },
   { label: 'numbers 11 to 19', min: 'all', steps: ['numbers-99', 'time-any', 'money-100', 'counting-many'], words: { pl: numerals(TEEN_WORDS.pl, TEEN_MEANINGS) } },
   { label: 'tens', min: 'all', steps: ['numbers-99', 'money-100', 'counting-few'], words: { pl: numerals(TENS_WORDS.pl, TENS_MEANINGS) } },
   { label: 'hundreds', min: 'all', steps: ['numbers-999', 'money-1000'], words: { pl: numerals(['dwieście', 'trzysta', 'czterysta', 'pięćset', 'sześćset', 'siedemset', 'osiemset', 'dziewięćset'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
-  { label: 'grosz', min: 'all', steps: ['money-100'], words: { pl: one('grosz', 'grosz, one hundredth of a zloty') } },
+  { label: 'grosz', min: 'all', steps: ['money-100'], words: { pl: one('grosz', 'grosz (one hundredth of a zloty)') } },
   { label: 'tens of the year', min: 'all', steps: ['dates-year'], words: { pl: numerals(['czterdziesty', 'pięćdziesiąty', 'sześćdziesiąty', 'siedemdziesiąty', 'osiemdziesiąty', 'dziewięćdziesiąty'], ['fortieth', 'fiftieth', 'sixtieth', 'seventieth', 'eightieth', 'ninetieth']) } },
   { label: 'nine hundred', min: 'all', steps: ['dates-year'], words: { pl: one('dziewięćset', 'nine hundred', 'numeral') } },
   { label: 'year', min: 'all', steps: ['dates-year'], words: { pl: one('rok', 'year') } },
@@ -287,7 +288,7 @@ export const WORD_SETS: readonly WordSet[] = [
   // ---- Russian ----
   { label: 'hour ordinals', min: 'all', steps: ['time-hours'], words: { ru: numerals(ORDINAL_DAY_WORDS.ru?.slice(0, 12), ORDINAL_MEANINGS) } },
   { label: 'hour', min: 'all', steps: ['time-hours'], words: { ru: one('час', 'hour') } },
-  { label: 'without', min: 'all', steps: ['time-quarters'], words: { ru: one('без', 'without, to (before the hour)', 'preposition') } },
+  { label: 'without', min: 'all', steps: ['time-quarters'], words: { ru: one('без', 'without; to (before the hour)', 'preposition') } },
   { label: 'minute', min: 'all', steps: ['time-five'], words: { ru: one('минута', 'minute') } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { ru: one('двадцать', 'twenty', 'numeral') } },
   { label: 'thirty', min: 'all', steps: ['time-any'], words: { ru: one('тридцать', 'thirty', 'numeral') } },
@@ -451,10 +452,13 @@ export interface SkillWordDraft {
   tags: string[];
 }
 
-/** The note for one word: the fields Read & Listen's mined words start with, and the language the deck's notes name. */
+/**
+ * The note for one word: the fields Read & Listen's mined words start with, and the language the deck's notes name,
+ * then the word's example sentence and grammar (`SKILL_WORD_FIELDS`), which the house style requires on every note.
+ */
 function wordDraft(language: Language, word: SkillWord): SkillWordDraft {
   return {
-    fields: { Entry: word.entry, Meaning: word.meaning, Language: LANGUAGES[language].name.toLowerCase(), PartOfSpeech: word.pos ?? 'noun', GenerateReverse: 'y', ...(word.reading ? { KanaReading: word.reading } : {}) },
+    fields: { Entry: word.entry, Meaning: word.meaning, Language: LANGUAGES[language].name.toLowerCase(), PartOfSpeech: word.pos ?? 'noun', GenerateReverse: 'y', ...(word.reading ? { KanaReading: word.reading } : {}), ...SKILL_WORD_FIELDS[language]?.[word.entry] },
     tags: [SKILL_WORDS_TAG],
   };
 }
