@@ -3,23 +3,23 @@ import type { WaniKaniStats } from '../wanikani/stats';
 import type { ReaderState } from './useReader';
 
 /**
- * Tells Read & Listen's server which WaniKani items Franki studies itself (handed off at Guru, radicals past
- * Guru, skipped), whenever the stats are read and the list changed, while Read & Listen is on and its "Share
- * today's counts and crams" setting is. dundundun's WaniKani task subtracts them from WaniKani's own
- * review count, which still lists them (`GET /api/status`, `franki_wanikani`).
+ * Sends WaniKani as dundundun's WaniKani tasks count it (reviews up and coming, lessons, Apprentice; handed-off
+ * and skipped words left out) to Read & Listen's server whenever the stats are read, while Read & Listen is on
+ * and its "Share today's counts and crams" setting is. dundundun reads it from `GET /api/status`
+ * (`franki_wanikani`) and has no connection to WaniKani of its own.
  */
 export function useWaniKaniReport(reader: ReaderState, stats: WaniKaniStats | null): void {
   const sent = useRef<string | null>(null);
   const { api, shareCounts } = reader;
-  const leftOut = stats?.leftOut;
+  const report = stats?.report;
   useEffect(() => {
-    if (!api || !shareCounts || !leftOut) return;
-    const key = leftOut.join(',');
+    if (!api || !shareCounts || !report) return;
+    const key = `${stats?.savedAt}`;
     if (sent.current === key) return;
     // Recorded before the await so a second read while this is in flight doesn't send twice; a failed send is forgotten.
     sent.current = key;
-    api.reportWaniKani(leftOut).catch(() => {
+    api.reportWaniKani(report).catch(() => {
       if (sent.current === key) sent.current = null;
     });
-  }, [api, shareCounts, leftOut]);
+  }, [api, shareCounts, report, stats?.savedAt]);
 }

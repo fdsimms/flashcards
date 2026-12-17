@@ -20,10 +20,19 @@ class FrankiCountsIn(BaseModel):
     new: int = Field(ge=0, le=1_000_000)
 
 
+class FrankiWaniKaniBatchIn(BaseModel):
+    at: AwareDatetime
+    count: int = Field(ge=1, le=100_000)
+
+
 class FrankiWaniKaniIn(BaseModel):
-    # WaniKani subject ids the app studies itself, so WaniKani's own review count over-counts them:
-    # words handed off at Guru, radicals past Guru, skipped words (src/wanikani/handoff.ts).
-    left_out: list[int] = Field(max_length=20_000)
+    # WaniKani as the app counts it for dundundun's WaniKani tasks: handed-off words, radicals past
+    # Guru and skipped words are already left out (src/wanikani/handoff.ts).
+    reviews_now: int = Field(ge=0, le=100_000)
+    upcoming: list[FrankiWaniKaniBatchIn] = Field(max_length=200)  # reviews coming up, by instant
+    lessons_now: int = Field(ge=0, le=100_000)
+    lessons_done: int = Field(ge=0, le=100_000)  # started since the study day began
+    apprentice: int | None = Field(default=None, ge=0, le=100_000)
 
 
 StepKind = Literal["plan", "start", "practice", "listen", "rehearse", "lesson", "finish", "done"]
@@ -91,7 +100,7 @@ def router(ctx: AppContext) -> APIRouter:
         # Unlike the counts, crams are kept whatever day they were sent: they change only when
         # Franki is open, and one practiced today is still running tomorrow.
         crams = store.load_franki_crams(engine.conn)
-        # Kept whatever day it was sent, like crams: a word handed off stays handed off.
+        # Kept whatever day it was sent, like crams: dundundun judges its age by `reported_at`.
         wanikani = store.load_franki_wanikani(engine.conn)
 
         def naive_utc(at: datetime) -> datetime:
@@ -173,9 +182,18 @@ def router(ctx: AppContext) -> APIRouter:
                 if reported
                 else None
             ),
-            # null until Franki first reports, which is not the same as nothing left out.
+            # null until Franki first reports (its sharing setting is off, or its WaniKani isn't on).
             "franki_wanikani": (
-                {"left_out": wanikani.left_out, "reported_at": instant(wanikani.reported_at)}
+                {
+                    "reviews_now": wanikani.reviews_now,
+                    "upcoming": [
+                        {"at": instant(b.at), "count": b.count} for b in wanikani.upcoming
+                    ],
+                    "lessons_now": wanikani.lessons_now,
+                    "lessons_done": wanikani.lessons_done,
+                    "apprentice": wanikani.apprentice,
+                    "reported_at": instant(wanikani.reported_at),
+                }
                 if wanikani
                 else None
             ),
@@ -211,7 +229,21 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.put("/api/franki-wanikani", status_code=204, dependencies=authed)
     async def franki_wanikani(body: FrankiWaniKaniIn) -> Response:
         store.save_franki_wanikani(
-            engine.conn, store.FrankiWaniKani(sorted(set(body.left_out)), engine.clock())
+            engine.conn,
+            store.FrankiWaniKani(
+                body.reviews_now,
+                sorted(
+                    (
+                        store.FrankiWaniKaniBatch(b.at.astimezone(UTC), b.count)
+                        for b in body.upcoming
+                    ),
+                    key=lambda b: b.at,
+                ),
+                body.lessons_now,
+                body.lessons_done,
+                body.apprentice,
+                engine.clock(),
+            ),
         )
         return Response(status_code=204)
 

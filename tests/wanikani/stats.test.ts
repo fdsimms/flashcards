@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../../src/wanikani/log';
-import { answerSummary, comingUp, FORECAST_HOURS, hourlyForecast, levelLine, levelProgress, parseStats, stagesLabel, startedTotal } from '../../src/wanikani/stats';
+import { waniKaniReport, answerSummary, comingUp, FORECAST_HOURS, hourlyForecast, levelLine, levelProgress, parseStats, stagesLabel, startedTotal } from '../../src/wanikani/stats';
 
 const now = new Date(2026, 10, 12, 12);
 const stages = { apprentice: 41, guru: 187, master: 76, enlightened: 22, burned: 9 };
@@ -88,5 +88,23 @@ describe('answers given in Franki', () => {
 
   it('has no percentage with no reviews', () => {
     expect(answerSummary([], now, 4).rightFirstTimeWeek).toBeNull();
+  });
+});
+
+describe('the report for dundundun', () => {
+  const now = new Date(2026, 11, 17, 10, 20);
+  const at = (h: number, m = 0) => new Date(2026, 11, 17, h, m).toISOString();
+  it('counts what is up now apart from what comes up, grouped by instant and soonest first', () => {
+    const reviews = [{ availableAt: at(9) }, { availableAt: at(10) }, { availableAt: at(12) }, { availableAt: at(11) }, { availableAt: at(12) }];
+    expect(waniKaniReport(reviews, now, 7, 4, 30)).toEqual({
+      reviewsNow: 2,
+      upcoming: [{ availableAt: at(11), count: 1 }, { availableAt: at(12), count: 2 }],
+      lessonsNow: 7,
+      lessonsDone: 4,
+      apprentice: 30,
+    });
+  });
+  it('skips an item with no usable time', () => {
+    expect(waniKaniReport([{ availableAt: null }, { availableAt: 'soon' }], now, 0, 0, 0).reviewsNow).toBe(0);
   });
 });

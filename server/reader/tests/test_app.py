@@ -1765,17 +1765,39 @@ def test_only_the_passphrase_reports_counts() -> None:
     assert c.put("/api/franki-counts", json={"due": -1, "new": 0}, headers=AUTH).status_code == 422
 
 
-def test_franki_reports_the_wanikani_items_it_studies_and_status_keeps_them() -> None:
+def test_franki_reports_wanikani_and_status_keeps_it() -> None:
     c = status_client()
     assert c.get("/api/status", headers=STATUS_KEY).json()["franki_wanikani"] is None
-    body = {"left_out": [30, 10, 10, 20]}
+    body = {
+        "reviews_now": 12,
+        "upcoming": [
+            {"at": "2026-10-19T12:00:00Z", "count": 3},
+            {"at": "2026-10-19T10:00:00Z", "count": 2},
+        ],
+        "lessons_now": 7,
+        "lessons_done": 4,
+        "apprentice": 30,
+    }
     assert c.put("/api/franki-wanikani", json=body, headers=AUTH).status_code == 204
 
     reported = c.get("/api/status", headers=STATUS_KEY).json()["franki_wanikani"]
 
-    assert reported == {"left_out": [10, 20, 30], "reported_at": "2026-10-19T09:00:00+00:00"}
+    assert reported == {
+        "reviews_now": 12,
+        "upcoming": [
+            {"at": "2026-10-19T10:00:00+00:00", "count": 2},
+            {"at": "2026-10-19T12:00:00+00:00", "count": 3},
+        ],
+        "lessons_now": 7,
+        "lessons_done": 4,
+        "apprentice": 30,
+        "reported_at": "2026-10-19T09:00:00+00:00",
+    }
     assert c.put("/api/franki-wanikani", json=body, headers=STATUS_KEY).status_code == 401
-    assert c.put("/api/franki-wanikani", json={"left_out": ["x"]}, headers=AUTH).status_code == 422
+    assert (
+        c.put("/api/franki-wanikani", json={**body, "reviews_now": -1}, headers=AUTH).status_code
+        == 422
+    )
 
 
 THAI_LESSON = {

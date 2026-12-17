@@ -3379,10 +3379,28 @@ export interface components {
             /** Tomorrow */
             tomorrow?: ("plan" | "start" | "practice" | "listen" | "rehearse" | "lesson" | "finish" | "done") | null;
         };
+        /** FrankiWaniKaniBatchIn */
+        FrankiWaniKaniBatchIn: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+        };
         /** FrankiWaniKaniIn */
         FrankiWaniKaniIn: {
-            /** Left Out */
-            left_out: number[];
+            /** Reviews Now */
+            reviews_now: number;
+            /** Upcoming */
+            upcoming: components["schemas"]["FrankiWaniKaniBatchIn"][];
+            /** Lessons Now */
+            lessons_now: number;
+            /** Lessons Done */
+            lessons_done: number;
+            /** Apprentice */
+            apprentice?: number | null;
         };
         /** GivenIn */
         GivenIn: {
