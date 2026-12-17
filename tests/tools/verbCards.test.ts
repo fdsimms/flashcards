@@ -6,7 +6,7 @@ import type { Card, Note } from '../../src/core/types';
 import { drillTags } from '../../src/tools/skills';
 import type { TenseVerb } from '../../src/tools/tenseCards';
 import {
-  VERB_CARDS_A_DAY, isFirstTier, planVerbCards, runningTenses, startedToday, verbCardDraft, verbCardOf, verbCardQuestions, verbCardTenses, verbCardsWanted, verbLearned, verbReleases,
+  VERB_CARDS_A_DAY, isFirstTier, planVerbCards, runningTenses, startedToday, verbCardDraft, refreshedFront, verbCardOf, verbCardQuestions, verbCardTenses, verbCardsWanted, verbLearned, verbReleases,
   type VerbCardInput, type VerbCardState,
 } from '../../src/tools/verbCards';
 import { NOW } from '../support/fixtures';
@@ -59,6 +59,15 @@ describe('a verb card', () => {
     expect(named).toContain('Say these irregular forms aloud: present yo, present tú.');
     expect(named).not.toContain('lately');
     expect(verbCardOf(['skill::verb::x', 'skill::lang::es'])).toBeUndefined();
+  });
+
+  it('rewrites an old self-check line, naming the forms when the word is known, and leaves an edited card alone', () => {
+    const front = (check: string) => `<div><b>Spanish · Verbs: tener</b></div><div>${check}</div>`;
+    const old = front('Say the forms of it you missed lately, or three you rarely use, then check them.');
+    expect(refreshedFront(old, 'es', tener, 'verb')).toBe(front('Say these irregular forms aloud: present yo, present tú. Then check each against its word card.'));
+    expect(refreshedFront(old, 'es', undefined, 'verb')).toBe(front('Say 3 irregular forms of this verb aloud, then check each against its word card.'));
+    expect(refreshedFront(front('Say tener in a sentence.'), 'es', tener, 'verb')).toBeUndefined();
+    expect(refreshedFront(refreshedFront(old, 'es', tener, 'verb')!, 'es', tener, 'verb')).toBeUndefined();
   });
 
   it('asks irregular forms of the tenses reached, the ones owed after a miss first, then the ones never asked', () => {

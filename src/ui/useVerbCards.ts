@@ -55,7 +55,7 @@ export function useVerbCards(
         languageOf: (deck) => languageOfDeck(deck)?.language,
       });
       endPass();
-      if (!plan.add.length && !plan.release.length && !plan.learned.length) return;
+      if (!plan.add.length && !plan.release.length && !plan.learned.length && !plan.refresh.length) return;
       reviewWrites.add(async () => {
         const written = new Map<string, Card>();
         const savedNotes: Note[] = [];
@@ -78,8 +78,12 @@ export function useVerbCards(
           const all = added.size ? await repo.listCards() : cards;
           const fresh = all.filter((c) => added.has(c.noteId));
           if (fresh.length) for (const c of (await setCardStates(repo, fresh, (s) => ({ ...s, suspended: true }), now, dayStartsAtHour)).cards) written.set(c.id, c);
+          for (const r of plan.refresh) {
+            const n = notes.get(r.noteId);
+            if (n) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: { ...n.fields, Front: r.front }, tags: n.tags }, now));
+          }
           for (const l of plan.learned) {
-            const n = notes.get(l.noteId);
+            const n = savedNotes.find((x) => x.id === l.noteId) ?? notes.get(l.noteId); // the refreshed copy, so its new Front stays
             if (n && !n.tags.includes(SKILL_LEARNED_TAG)) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: n.fields, tags: [...n.tags, SKILL_LEARNED_TAG] }, now));
           }
           const learnedCards = cards.filter((c) => plan.learned.some((l) => l.cardIds.includes(c.id)) && !c.suspended);

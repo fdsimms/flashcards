@@ -4,7 +4,7 @@ import { studyDayKey } from '../core/day';
 import { weakForms, type PracticeRecord } from '../core/forms';
 import { SKILL_LEARNED_TAG, SKILL_TAG, setAsideOf } from '../core/skillTag';
 import type { Card, Note, ReviewLogEntry } from '../core/types';
-import { drillFront, drillBack, drillOfTags, GROUP_TITLES, isFormStep, type DrillStep, type SkillGroup } from './skills';
+import { drillFront, drillBack, drillOfTags, esc, GROUP_TITLES, isFormStep, type DrillStep, type SkillGroup } from './skills';
 import { CASE_LADDERS } from './caseCards';
 import { TENSE_LADDERS, VERB_QUESTIONS, verbQuestions, type TenseQuestion, type TenseVerb } from './tenseCards';
 
@@ -73,10 +73,30 @@ export function verbCardOf(tags: readonly string[]): { wordNoteId: string; langu
 /** The drill step a verb or noun card runs as: one of its own, named for the word, which Review builds when the card comes up. */
 export const verbStep = (wordNoteId: string, entry: string, kind: WordCardKind = 'verb'): DrillStep => ({ id: `${kind}-${wordNoteId}`, group: WORD_CARDS[kind].drill, title: entry, selfCheck: wordSelfCheck(kind) });
 
+/** The first of a word's irregular forms the drill's first round asks, named; a bare note id has none to name. */
+const firstForms = (language: Language, verb: Pick<TenseVerb, 'noteId' | 'entry'> | TenseVerb, kind: WordCardKind): string[] =>
+  'forms' in verb ? irregularQuestions(language, verb, verbCardTenses(language, new Set(), kind)).slice(0, VERB_QUESTIONS).map((q) => `${q.tense} ${q.person}`) : [];
+
+/** The self-check lines verb and noun cards were written with before they named their forms. */
+const OLD_SELF_CHECKS = [
+  'Say the forms of it you missed lately, or three you rarely use, then check them.',
+  `Say ${VERB_QUESTIONS} irregular forms of this verb aloud, the ones you got wrong first, then check each against its word card.`,
+  `Say ${VERB_QUESTIONS} irregular case forms of this noun aloud, the ones you got wrong first, then check each against its word card.`,
+].map((t) => `<div>${esc(t)}</div>`);
+
+/**
+ * `front` with the old self-check line replaced by the current one (naming `verb`'s forms when it's among the learner's
+ * settled words), or undefined when the card doesn't end in an old line, so a card the learner edited is left alone.
+ */
+export function refreshedFront(front: string, language: Language, verb: TenseVerb | undefined, kind: WordCardKind): string | undefined {
+  const old = OLD_SELF_CHECKS.find((o) => front.endsWith(o));
+  if (!old) return undefined;
+  return `${front.slice(0, -old.length)}<div>${esc(namedSelfCheck(kind, verb ? firstForms(language, verb, kind) : []))}</div>`;
+}
+
 /** A verb or noun card's note, as it's added to the deck's Skills subdeck: suspended, and released a couple a day (`verbReleases`). */
 export function verbCardDraft(language: Language, languageName: string, verb: Pick<TenseVerb, 'noteId' | 'entry'> | TenseVerb, kind: WordCardKind = 'verb'): { fields: { Front: string; Back: string }; tags: string[]; suspended: true } {
-  // The first of the word's irregular forms the drill's first round asks, named; a bare note id has none to name.
-  const labels = 'forms' in verb ? irregularQuestions(language, verb, verbCardTenses(language, new Set(), kind)).slice(0, VERB_QUESTIONS).map((q) => `${q.tense} ${q.person}`) : [];
+  const labels = firstForms(language, verb, kind);
   return {
     fields: { Front: drillFront(languageName, GROUP_TITLES[WORD_CARDS[kind].drill], verb.entry, namedSelfCheck(kind, labels)), Back: drillBack('') },
     tags: [SKILL_TAG, `${WORD_CARDS[kind].tag}${verb.noteId}`, `${SKILL_TAG}::lang::${language}`],
@@ -242,6 +262,8 @@ export interface VerbCardPlan {
   release: string[];
   /** Verb card notes to set aside as learned, with their cards. */
   learned: { noteId: string; cardIds: string[] }[];
+  /** Verb and noun cards whose Front still has an old self-check line, with the new Front (`refreshedFront`). */
+  refresh: { noteId: string; front: string }[];
 }
 
 export interface VerbCardInput {
@@ -291,12 +313,14 @@ export function planVerbCards(input: VerbCardInput): VerbCardPlan {
     const word = verbCardOf(n.tags);
     if (word) wordNotes.push({ note: n, ...word });
   }
-  const plan: VerbCardPlan = { add: [], release: [], learned: [] };
+  const plan: VerbCardPlan = { add: [], release: [], learned: [], refresh: [] };
 
   const states: VerbCardState[] = [];
   for (const { note, wordNoteId, language, kind } of wordNotes) {
     const settings = input.settingsOf(languageDeckOf(note.deck));
     const aside = !!setAsideOf(note.tags);
+    const front = refreshedFront(note.fields.Front ?? '', language, input.verbsIn(languageDeckOf(note.deck)).find((v) => v.noteId === wordNoteId), kind);
+    if (front) plan.refresh.push({ noteId: note.id, front });
     for (const c of cardsOf.get(note.id) ?? []) {
       states.push({ id: c.id, language, kind, suspended: c.suspended, fresh: c.sched.state === 0, startedToday: startedToday(c, now, H), setAside: aside, paused: !settings.on, order: Number(note.id) || 0 });
     }
