@@ -1,6 +1,7 @@
 """Videos (video.py): a YouTube video's subtitles added as a text to read along with it."""
 
 import asyncio
+import itertools
 import random
 from typing import Any
 
@@ -41,6 +42,29 @@ def test_cues_lose_sound_marks_and_end_when_the_next_begins() -> None:
         ]
     )
     assert cues == [Cue(2000, 4000, "Dzień dobry, co podać?"), Cue(4000, 6500, "Poproszę kawę")]
+
+
+def test_a_long_cue_is_cut_into_lines_with_its_time_shared_by_length() -> None:
+    first = "Pierwsze zdanie jest całkiem długie i ma sporo słów w sobie."
+    second = "Drugie zdanie jest równie długie, ale kończy się tutaj już teraz."
+    third = "Trzecie jest krótkie."
+    cues = video.lines_of([Cue(0, 10_000, f"{first} {second} {third}", True)], "pl")
+    # Whole sentences are packed up to the limit, never cut mid-sentence.
+    assert [c.text for c in cues] == [f"{first} {second}", third]
+    assert all(len(c.text) <= video.MAX_LINE_CHARS for c in cues)
+    assert cues[0].start_ms == 0 and cues[-1].end_ms == 10_000
+    assert [c.turn for c in cues] == [True] + [False] * (len(cues) - 1)
+    assert all(a.end_ms == b.start_ms for a, b in itertools.pairwise(cues))
+
+
+def test_a_long_thai_cue_is_cut_at_spaces_and_a_run_with_none_at_the_limit() -> None:
+    words = " ".join(["ช่วงนี้ฝนตก"] * 20)
+    lines = video.lines_of([Cue(0, 8000, words)], "th")
+    assert len(lines) > 1
+    assert all(len(c.text) <= 70 for c in lines)
+    assert " ".join(c.text for c in lines) == words
+    unbroken = video.lines_of([Cue(0, 1000, "あ" * 130)], "ja")
+    assert [len(c.text) for c in unbroken] == [60, 60, 10]
 
 
 def test_fragments_join_into_lines_until_a_sentence_ends() -> None:

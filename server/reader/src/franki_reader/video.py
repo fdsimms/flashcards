@@ -128,9 +128,62 @@ def timed(starts: Iterable[tuple[float, float, str]]) -> list[Cue]:
     return cues
 
 
+# Where a long line is cut first: after a sentence's end, then after a comma, then at a space.
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?…。！？])['\"”’»)\]」』]*\s*")
+_CLAUSE_BREAK = re.compile(r"(?<=[,;:、，；：])\s*")
+
+
+def _pack(units: list[str], longest: int, gap: str) -> list[str]:
+    """`units` joined into pieces of at most `longest` characters, in order."""
+    pieces: list[str] = []
+    for unit in units:
+        if pieces and len(pieces[-1]) + len(gap) + len(unit) <= longest:
+            pieces[-1] = f"{pieces[-1]}{gap}{unit}"
+        else:
+            pieces.append(unit)
+    return pieces
+
+
+def split_long(text: str, longest: int, gap: str) -> list[str]:
+    """`text` as pieces of at most `longest` characters, cut after a sentence's end where there is
+    one, else after a comma, else at a space, and a run with none of those at `longest`. A quote on
+    a card and its clip are one line, so a transcript's paragraph-long segment is cut here."""
+    if len(text) <= longest:
+        return [text]
+    for pattern in (_SENTENCE_BREAK, _CLAUSE_BREAK, re.compile(r"\s+")):
+        units = [u for u in pattern.split(text) if u and u.strip()]
+        if len(units) > 1:
+            pieces: list[str] = []
+            for piece in _pack(
+                [u.strip() for u in units], longest, gap if pattern.pattern != r"\s+" else " "
+            ):
+                pieces.extend(split_long(piece, longest, gap) if len(piece) > longest else [piece])
+            return pieces
+    return [text[i : i + longest] for i in range(0, len(text), longest)]
+
+
+def _cut(cue: Cue, longest: int, gap: str) -> list[Cue]:
+    """`cue` as cues of at most `longest` characters, its time shared out by length and the new
+    speaker's mark kept on the first."""
+    pieces = split_long(cue.text, longest, gap)
+    if len(pieces) == 1:
+        return [cue]
+    total = sum(len(p) for p in pieces)
+    span = cue.end_ms - cue.start_ms
+    cuts: list[Cue] = []
+    at = 0
+    for i, piece in enumerate(pieces):
+        start = cue.start_ms + round(span * at / total)
+        at += len(piece)
+        end = cue.end_ms if i == len(pieces) - 1 else cue.start_ms + round(span * at / total)
+        cuts.append(Cue(start, end, piece, cue.turn and i == 0))
+    return cuts
+
+
 def lines_of(cues: Iterable[Cue], language: Code) -> list[Cue]:
     """The cues as lines to read: a cue too short to read alone, and not ending a sentence, is
-    joined with the next, up to a longest line, unless the next is a new speaker's. Japanese and
+    joined with the next, up to a longest line, unless the next is a new speaker's. A cue longer
+    than that is cut into lines of at most that length (`split_long`). Japanese and
     Thai are joined with no space."""
     shortest = _MIN_LINE_CHARS.get(language, MIN_LINE_CHARS)
     longest = _MAX_LINE_CHARS.get(language, MAX_LINE_CHARS)
@@ -152,7 +205,7 @@ def lines_of(cues: Iterable[Cue], language: Code) -> list[Cue]:
                 last.turn,
             )
         else:
-            lines.append(cue)
+            lines.extend(_cut(cue, longest, gap))
     return lines
 
 
