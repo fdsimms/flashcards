@@ -941,6 +941,8 @@ export function createApi(
     settings: async () => settingsFromServer(await call<ServerSettings>('GET', '/api/settings')),
     // The deck list's totals, for dundundun's Franki task to read from /api/status (countsReport.ts).
     reportCounts: (counts: { due: number; new: number }) => call<void>('PUT', '/api/franki-counts', counts),
+    // The WaniKani items Franki studies itself, for dundundun's WaniKani task to leave out (src/wanikani/handoff.ts, `leftOutIds`).
+    reportWaniKani: (leftOut: number[]) => call<void>('PUT', '/api/franki-wanikani', { left_out: leftOut }),
     // The open crams for dundundun (src/core/cramsReport.ts); an empty list takes them all away.
     reportCrams: (crams: CramReport[]) => call<void>('PUT', '/api/franki-crams', { crams }),
     updateSettings: async (settings: SettingsChange) => settingsFromServer(await call<ServerSettings>('PATCH', '/api/settings', settings)),

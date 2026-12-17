@@ -227,6 +227,14 @@ test('the deck list totals are put to the counts route', async () => {
   expect(JSON.parse(calls[0].init.body as string)).toEqual({ due: 12, new: 8 });
 });
 
+test('the WaniKani items Franki studies are put to the wanikani route, as `left_out`', async () => {
+  const { impl, calls } = fakeFetch(new Response(null, { status: 204 }));
+  await createApi('https://x', 'p', impl).reportWaniKani([10, 20]);
+  expect(calls[0].url).toBe('https://x/api/franki-wanikani');
+  expect(calls[0].init.method).toBe('PUT');
+  expect(JSON.parse(calls[0].init.body as string)).toEqual({ left_out: [10, 20] });
+});
+
 test('the open crams are put to the crams route, as a list under `crams`', async () => {
   const { impl, calls } = fakeFetch(new Response(null, { status: 204 }));
   const cram = { id: 'thai-lesson-2026-11-20', name: 'Thai lesson', date: '2026-11-20', ends_at: '2026-11-21T09:00:00.000Z', practiced_at: null, finished_at: null, next_step: { kind: 'rehearse' as const, text: 'Rehearse with Claude', on: '2026-11-19', tomorrow: null } };

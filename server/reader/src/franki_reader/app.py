@@ -22,6 +22,8 @@ Each route's code is in routes/, one module per area; create_app builds them her
                                       list counts, progress gates included, when it reported
                                       them since today's study day began)}
     PUT   /api/franki-counts          {due, new} the app's deck list totals, sent after each sync
+    PUT   /api/franki-wanikani        {left_out: [subject id]} the WaniKani items the app studies
+                                      itself, for dundundun's WaniKani task to leave out
                                       while the app's "Share today's counts" setting is on
     GET   /api/topics                 topics with their state and ready count; tops up in the background
     POST  /api/topics                 {name} adds a topic (or returns the existing one)

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WaniKaniApi, WaniKaniUser } from '../wanikani/api';
-import { hourlyForecast, levelProgress, type WaniKaniStats } from '../wanikani/stats';
+import { leftOutIds } from '../wanikani/handoff';
+import type { Assignment } from '../wanikani/subjects';
+import { FORECAST_HOURS, hourlyForecast, levelProgress, type WaniKaniStats } from '../wanikani/stats';
 import { loadStats, saveStats } from '../wanikani/storage';
 
 /** The stats are read again at most this often, unless a screen asks for them. */
@@ -33,14 +35,22 @@ export function useWaniKaniStats(api: WaniKaniApi | null) {
     loadStats().then((s) => { if (current.current === api) setStats((now) => now ?? s); });
   }, [api]);
 
-  const read = useCallback(async (user: WaniKaniUser, apprentice: number, force = false) => {
+  // `leaveOut` drops what the study screen drops (handed-off and skipped words), so the forecast agrees with the counts.
+  const read = useCallback(async (user: WaniKaniUser, apprentice: number, leaveOut: <T extends Assignment>(list: T[]) => T[], handedOff: ReadonlySet<number>, force = false) => {
     if (!api || reading.current) return;
     if (Date.now() - last.current < (force ? FORCED_AGAIN_MS : STATS_EVERY_MS)) return;
     reading.current = true;
     last.current = Date.now();
     try {
-      const [stages, kanji, batches] = await Promise.all([api.stageCounts(user.maxLevel), api.levelKanji(user.level), api.upcomingReviews()]);
+      const asked = new Date();
+      const [stages, kanji, upcoming] = await Promise.all([
+        api.stageCounts(user.maxLevel),
+        api.levelKanji(user.level),
+        api.reviewsBefore(user.maxLevel, new Date(asked.getTime() + FORECAST_HOURS * 3_600_000)),
+      ]);
       if (current.current !== api) return;
+      const kept = leaveOut(upcoming);
+      const batches = kept.flatMap((a) => (a.availableAt ? [{ availableAt: a.availableAt, count: 1 }] : []));
       const now = new Date();
       const next: WaniKaniStats = {
         savedAt: now.toISOString(),
@@ -48,6 +58,7 @@ export function useWaniKaniStats(api: WaniKaniApi | null) {
         stages: { apprentice, ...stages },
         progress: levelProgress(user.level, kanji.total, kanji.passed),
         forecast: hourlyForecast(batches, now),
+        leftOut: leftOutIds(handedOff, upcoming, kept),
       };
       setStats(next);
       saveStats(next);
