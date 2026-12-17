@@ -2012,16 +2012,34 @@ FRANKI_WANIKANI_KEY = "franki_wanikani"
 
 
 @dataclass(frozen=True)
-class FrankiWaniKani:
-    """The WaniKani subject ids Franki studies itself, as Franki last reported them for dundundun's
-    WaniKani task: WaniKani's own review count still includes them."""
+class FrankiWaniKaniBatch:
+    at: datetime  # aware
+    count: int
 
-    left_out: list[int]
+
+@dataclass(frozen=True)
+class FrankiWaniKani:
+    """WaniKani as Franki last reported it for dundundun's WaniKani tasks: the reviews up now and
+    coming, the lessons available and started today, and the items at Apprentice, with the words
+    Franki studies itself already left out."""
+
+    reviews_now: int
+    upcoming: list[FrankiWaniKaniBatch]
+    lessons_now: int
+    lessons_done: int
+    apprentice: int | None
     reported_at: datetime  # naive UTC, the engine's clock
 
 
 def save_franki_wanikani(conn: sqlite3.Connection, value: FrankiWaniKani) -> None:
-    raw = {"left_out": value.left_out, "reported_at": value.reported_at.isoformat()}
+    raw = {
+        "reviews_now": value.reviews_now,
+        "upcoming": [{"at": b.at.isoformat(), "count": b.count} for b in value.upcoming],
+        "lessons_now": value.lessons_now,
+        "lessons_done": value.lessons_done,
+        "apprentice": value.apprentice,
+        "reported_at": value.reported_at.isoformat(),
+    }
     with conn:
         _set_meta(conn, FRANKI_WANIKANI_KEY, json.dumps(raw))
 
@@ -2032,8 +2050,17 @@ def load_franki_wanikani(conn: sqlite3.Connection) -> FrankiWaniKani | None:
         return None
     try:
         v = json.loads(raw)
+        apprentice = v["apprentice"]
         return FrankiWaniKani(
-            [int(i) for i in v["left_out"]], datetime.fromisoformat(v["reported_at"])
+            int(v["reviews_now"]),
+            [
+                FrankiWaniKaniBatch(datetime.fromisoformat(b["at"]), int(b["count"]))
+                for b in v["upcoming"]
+            ],
+            int(v["lessons_now"]),
+            int(v["lessons_done"]),
+            None if apprentice is None else int(apprentice),
+            datetime.fromisoformat(v["reported_at"]),
         )
     except (ValueError, KeyError, TypeError):
         return None

@@ -2858,10 +2858,11 @@ in the current language, with when one was last read to the end. Nothing else le
   its "Share today's counts and crams" setting is on (`useCountsReport`, off by default), to
   `PUT /api/franki-counts` with the passphrase. Status shows the last report only when it was
   made since today's study day began; an older one says nothing about today.
-- **WaniKani items Franki studies** (`franki_wanikani`, 17 December 2026): WaniKani still lists a word handed off at Guru as due until Franki's answer credits it, so
-  dundundun's WaniKani task, which reads WaniKani's own summary, counted reviews the Japanese deck already had. Under the same setting the
-  app sends the ids it leaves out of its own WaniKani counts (handed-off words, radicals past Guru, skipped words; `leftOutIds`, `useWaniKaniReport`)
-  to `PUT /api/franki-wanikani`, and status gives them back whatever day they were sent, since a handed-off word stays handed off. dundundun subtracts them.
+- **WaniKani for dundundun** (`franki_wanikani`, 17 December 2026): dundundun has no connection to WaniKani of its own. Under the same setting
+  the app sends WaniKani as its row counts it (`waniKaniReport`, `useWaniKaniReport`): reviews up now and coming, lessons available and started today,
+  and the items at Apprentice, with words handed off at Guru, radicals past Guru and skipped words already left out (WaniKani's own summary
+  still lists a handed-off word until Franki's answer credits it). It goes to `PUT /api/franki-wanikani` each time the stats are read, and status
+  returns it whatever day it was sent, with `reported_at`, for dundundun to judge how old it is.
 - **Franki's crams** (`franki_crams`): crams are in the Anki collection, which this server doesn't read, so under the same setting the
   app sends every cram not yet finished, and one finished today (`cramsReport`, `useCramsReport`),
   to `PUT /api/franki-crams`, each with its name, day, when its day ends, when it was last

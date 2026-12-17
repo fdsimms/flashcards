@@ -227,12 +227,12 @@ test('the deck list totals are put to the counts route', async () => {
   expect(JSON.parse(calls[0].init.body as string)).toEqual({ due: 12, new: 8 });
 });
 
-test('the WaniKani items Franki studies are put to the wanikani route, as `left_out`', async () => {
+test('WaniKani as dundundun counts it is put to the wanikani route, in the server\'s field names', async () => {
   const { impl, calls } = fakeFetch(new Response(null, { status: 204 }));
-  await createApi('https://x', 'p', impl).reportWaniKani([10, 20]);
+  await createApi('https://x', 'p', impl).reportWaniKani({ reviewsNow: 12, upcoming: [{ availableAt: '2026-12-17T14:00:00.000Z', count: 3 }], lessonsNow: 7, lessonsDone: 4, apprentice: 30 });
   expect(calls[0].url).toBe('https://x/api/franki-wanikani');
   expect(calls[0].init.method).toBe('PUT');
-  expect(JSON.parse(calls[0].init.body as string)).toEqual({ left_out: [10, 20] });
+  expect(JSON.parse(calls[0].init.body as string)).toEqual({ reviews_now: 12, upcoming: [{ at: '2026-12-17T14:00:00.000Z', count: 3 }], lessons_now: 7, lessons_done: 4, apprentice: 30 });
 });
 
 test('the open crams are put to the crams route, as a list under `crams`', async () => {

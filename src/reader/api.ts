@@ -12,6 +12,7 @@ import type { Speaker } from '../core/speaker';
 import { Refusal } from '../core/failure';
 import type { DrillQuestionIn, GrammarAnswer } from '../core/grammarDrills';
 import type { LessonWordCandidate } from '../core/lessonWords';
+import type { WaniKaniReport } from '../wanikani/stats';
 import type { components } from './apiTypes.gen';
 import { genreChoice, type Genre } from './genre';
 import { isKnownLanguage, knownLanguagesOf, splitDecks } from './languages';
@@ -941,8 +942,14 @@ export function createApi(
     settings: async () => settingsFromServer(await call<ServerSettings>('GET', '/api/settings')),
     // The deck list's totals, for dundundun's Franki task to read from /api/status (countsReport.ts).
     reportCounts: (counts: { due: number; new: number }) => call<void>('PUT', '/api/franki-counts', counts),
-    // The WaniKani items Franki studies itself, for dundundun's WaniKani task to leave out (src/wanikani/handoff.ts, `leftOutIds`).
-    reportWaniKani: (leftOut: number[]) => call<void>('PUT', '/api/franki-wanikani', { left_out: leftOut }),
+    // WaniKani as dundundun's WaniKani tasks count it (src/wanikani/stats.ts, `waniKaniReport`).
+    reportWaniKani: (r: WaniKaniReport) => call<void>('PUT', '/api/franki-wanikani', {
+      reviews_now: r.reviewsNow,
+      upcoming: r.upcoming.map((b) => ({ at: b.availableAt, count: b.count })),
+      lessons_now: r.lessonsNow,
+      lessons_done: r.lessonsDone,
+      apprentice: r.apprentice,
+    }),
     // The open crams for dundundun (src/core/cramsReport.ts); an empty list takes them all away.
     reportCrams: (crams: CramReport[]) => call<void>('PUT', '/api/franki-crams', { crams }),
     updateSettings: async (settings: SettingsChange) => settingsFromServer(await call<ServerSettings>('PATCH', '/api/settings', settings)),

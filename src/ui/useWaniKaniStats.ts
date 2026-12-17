@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WaniKaniApi, WaniKaniUser } from '../wanikani/api';
-import { leftOutIds } from '../wanikani/handoff';
 import type { Assignment } from '../wanikani/subjects';
-import { FORECAST_HOURS, hourlyForecast, levelProgress, type WaniKaniStats } from '../wanikani/stats';
+import { FORECAST_HOURS, hourlyForecast, levelProgress, waniKaniReport, type WaniKaniStats } from '../wanikani/stats';
 import { loadStats, saveStats } from '../wanikani/storage';
 
 /** The stats are read again at most this often, unless a screen asks for them. */
@@ -36,7 +35,7 @@ export function useWaniKaniStats(api: WaniKaniApi | null) {
   }, [api]);
 
   // `leaveOut` drops what the study screen drops (handed-off and skipped words), so the forecast agrees with the counts.
-  const read = useCallback(async (user: WaniKaniUser, apprentice: number, leaveOut: <T extends Assignment>(list: T[]) => T[], handedOff: ReadonlySet<number>, force = false) => {
+  const read = useCallback(async (user: WaniKaniUser, apprentice: number, leaveOut: <T extends Assignment>(list: T[]) => T[], lessons: { available: number; started: number }, force = false) => {
     if (!api || reading.current) return;
     if (Date.now() - last.current < (force ? FORCED_AGAIN_MS : STATS_EVERY_MS)) return;
     reading.current = true;
@@ -58,7 +57,7 @@ export function useWaniKaniStats(api: WaniKaniApi | null) {
         stages: { apprentice, ...stages },
         progress: levelProgress(user.level, kanji.total, kanji.passed),
         forecast: hourlyForecast(batches, now),
-        leftOut: leftOutIds(handedOff, upcoming, kept),
+        report: waniKaniReport(kept, now, lessons.available, lessons.started, apprentice),
       };
       setStats(next);
       saveStats(next);

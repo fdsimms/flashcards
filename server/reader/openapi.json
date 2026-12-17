@@ -11103,20 +11103,75 @@
         ],
         "title": "FrankiStepIn"
       },
-      "FrankiWaniKaniIn": {
+      "FrankiWaniKaniBatchIn": {
         "properties": {
-          "left_out": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "maxItems": 20000,
-            "title": "Left Out"
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Count"
           }
         },
         "type": "object",
         "required": [
-          "left_out"
+          "at",
+          "count"
+        ],
+        "title": "FrankiWaniKaniBatchIn"
+      },
+      "FrankiWaniKaniIn": {
+        "properties": {
+          "reviews_now": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Reviews Now"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/FrankiWaniKaniBatchIn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Upcoming"
+          },
+          "lessons_now": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Lessons Now"
+          },
+          "lessons_done": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Lessons Done"
+          },
+          "apprentice": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apprentice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reviews_now",
+          "upcoming",
+          "lessons_now",
+          "lessons_done"
         ],
         "title": "FrankiWaniKaniIn"
       },

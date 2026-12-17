@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, SchedState } from '../../src/core/types';
-import { adoption, adoptionLine, creditFor, handedOffSubjects, isHandedOff, leftOutIds, withoutHandedOff } from '../../src/wanikani/handoff';
+import { adoption, adoptionLine, creditFor, handedOffSubjects, isHandedOff, withoutHandedOff } from '../../src/wanikani/handoff';
 
 const NOW = new Date(2026, 11, 1, 12);
 
@@ -87,16 +87,5 @@ describe('adopting a note the owner already has', () => {
   it("doesn't add a field the note doesn't have", () => {
     const bare = { fields: { Entry: '四日', Meaning: 'fourth' }, tags: [] };
     expect(adoption(bare, given, 1).fields).toEqual(bare.fields);
-  });
-});
-
-describe('the items left out of dundundun\'s count', () => {
-  it('is every handed-off word and whatever the reviews list drops, once each, in order', () => {
-    const reviews = [{ subjectId: 5 }, { subjectId: 3 }, { subjectId: 9 }, { subjectId: 7 }];
-    const kept = [{ subjectId: 5 }, { subjectId: 7 }];
-    expect(leftOutIds(new Set([9, 1]), reviews, kept)).toEqual([1, 3, 9]);
-  });
-  it('is empty when nothing is handed off or dropped', () => {
-    expect(leftOutIds(new Set(), [{ subjectId: 1 }], [{ subjectId: 1 }])).toEqual([]);
   });
 });

@@ -78,8 +78,45 @@ export interface WaniKaniStats {
   stages: StageCounts;
   progress: LevelProgress | null;
   forecast: number[];
-  /** WaniKani subject ids Franki studies or skips, which WaniKani's own review count still includes (handoff.ts `leftOutIds`). Absent in stats kept before this was read. */
-  leftOut?: number[];
+  /** What dundundun's WaniKani tasks read (`waniKaniReport`). Absent in stats kept before this was read. */
+  report?: WaniKaniReport;
+}
+
+/**
+ * WaniKani as dundundun's WaniKani tasks count it, sent to the server (`PUT /api/franki-wanikani`): the
+ * reviews up now and coming, the lessons available and started today, and the items at Apprentice. Handed-off
+ * and skipped words are already left out, as on the row.
+ */
+export interface WaniKaniReport {
+  reviewsNow: number;
+  /** Reviews by the instant they come up, soonest first, over the next `FORECAST_HOURS`. */
+  upcoming: ReviewBatch[];
+  lessonsNow: number;
+  lessonsDone: number;
+  apprentice: number;
+}
+
+/** The report from the reviews that are up now or due within the next day (already filtered), as of `now`. */
+export function waniKaniReport(
+  reviews: readonly { availableAt: string | null }[],
+  now: Date,
+  lessonsNow: number,
+  lessonsDone: number,
+  apprentice: number,
+): WaniKaniReport {
+  let reviewsNow = 0;
+  const later = new Map<string, number>();
+  for (const r of reviews) {
+    const at = r.availableAt === null ? NaN : Date.parse(r.availableAt);
+    if (Number.isNaN(at)) continue;
+    if (at <= now.getTime()) reviewsNow++;
+    else {
+      const key = new Date(at).toISOString();
+      later.set(key, (later.get(key) ?? 0) + 1);
+    }
+  }
+  const upcoming = [...later.entries()].map(([availableAt, count]) => ({ availableAt, count })).sort((a, b) => Date.parse(a.availableAt) - Date.parse(b.availableAt));
+  return { reviewsNow, upcoming, lessonsNow, lessonsDone, apprentice };
 }
 
 export function parseStats(raw: string | null | undefined): WaniKaniStats | null {
