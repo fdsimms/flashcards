@@ -41,7 +41,11 @@ export const NOUN_CARD_TAG = `${SKILL_TAG}::noun::`;
 
 /** What Anki on the computer shows, where there's no drill. */
 export const wordSelfCheck = (kind: WordCardKind): string =>
-  `Say ${VERB_QUESTIONS} irregular ${kind === 'verb' ? 'forms' : 'case forms'} of this ${kind} aloud, the ones you got wrong first, then check each against its word card.`;
+  `Say ${VERB_QUESTIONS} irregular ${kind === 'verb' ? 'forms' : 'case forms'} of this ${kind} aloud, then check each against its word card.`;
+
+/** The same, naming the forms (`labels`: "present yo"), so a card read without the drill says which to say. */
+const namedSelfCheck = (kind: WordCardKind, labels: readonly string[]): string =>
+  labels.length ? `Say these irregular forms aloud: ${labels.join(', ')}. Then check each against its word card.` : wordSelfCheck(kind);
 
 /**
  * What tells a verb card from a noun card: its tag, the ladder whose groups it asks (a verb's tenses, a noun's cases), the
@@ -70,9 +74,11 @@ export function verbCardOf(tags: readonly string[]): { wordNoteId: string; langu
 export const verbStep = (wordNoteId: string, entry: string, kind: WordCardKind = 'verb'): DrillStep => ({ id: `${kind}-${wordNoteId}`, group: WORD_CARDS[kind].drill, title: entry, selfCheck: wordSelfCheck(kind) });
 
 /** A verb or noun card's note, as it's added to the deck's Skills subdeck: suspended, and released a couple a day (`verbReleases`). */
-export function verbCardDraft(language: Language, languageName: string, verb: Pick<TenseVerb, 'noteId' | 'entry'>, kind: WordCardKind = 'verb'): { fields: { Front: string; Back: string }; tags: string[]; suspended: true } {
+export function verbCardDraft(language: Language, languageName: string, verb: Pick<TenseVerb, 'noteId' | 'entry'> | TenseVerb, kind: WordCardKind = 'verb'): { fields: { Front: string; Back: string }; tags: string[]; suspended: true } {
+  // The first of the word's irregular forms the drill's first round asks, named; a bare note id has none to name.
+  const labels = 'forms' in verb ? irregularQuestions(language, verb, verbCardTenses(language, new Set(), kind)).slice(0, VERB_QUESTIONS).map((q) => `${q.tense} ${q.person}`) : [];
   return {
-    fields: { Front: drillFront(languageName, GROUP_TITLES[WORD_CARDS[kind].drill], verb.entry, wordSelfCheck(kind)), Back: drillBack('') },
+    fields: { Front: drillFront(languageName, GROUP_TITLES[WORD_CARDS[kind].drill], verb.entry, namedSelfCheck(kind, labels)), Back: drillBack('') },
     tags: [SKILL_TAG, `${WORD_CARDS[kind].tag}${verb.noteId}`, `${SKILL_TAG}::lang::${language}`],
     suspended: true,
   };

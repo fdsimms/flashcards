@@ -51,6 +51,13 @@ describe('a verb card', () => {
     expect(d.fields.Front).toContain('Spanish · Verbs: tener');
     expect(verbCardOf(d.tags)).toEqual({ wordNoteId: 'tener', language: 'es', kind: 'verb' });
     expect(verbCardOf(['skill', 'skill::lang::es'])).toBeUndefined();
+  });
+
+  it('names the forms to say when it has the verb, and says how many when it only has a note id', () => {
+    expect(verbCardDraft('es', 'Spanish', { noteId: 'tener', entry: 'tener' }).fields.Front).toContain('Say 3 irregular forms of this verb aloud');
+    const named = verbCardDraft('es', 'Spanish', tener).fields.Front;
+    expect(named).toContain('Say these irregular forms aloud: present yo, present tú.');
+    expect(named).not.toContain('lately');
     expect(verbCardOf(['skill::verb::x', 'skill::lang::es'])).toBeUndefined();
   });
 
