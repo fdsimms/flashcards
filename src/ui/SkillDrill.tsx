@@ -126,7 +126,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour, Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       // Articles and adjectives: phrases of the learner's nouns and adjectives (after a preposition), or a Japanese adjective's forms.
       : drill.step.group === 'articles'
-      ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? []).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
+      ? adjectiveQuestions(drill.language, (drill.step as ArticleStep).rung, drill.verbs ?? [], drill.fillers ?? [], Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       // Aspect in the learner's own examples: sentences of their verbs, each carrying its pair.
       : (drill.step as ContrastStep).own
       ? aspectRound(drill.language, drill.verbs ?? []).map((set): DrillQuestion => ({ kind: 'contrast', setId: set.id, index: 0, set }))
