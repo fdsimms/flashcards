@@ -83,15 +83,11 @@ describe('requests', () => {
     expect(calls.find((c) => c.url.includes('/assignments'))!.url).toContain('subject_types=kanji');
   });
 
-  it('reads the summary into batches of reviews', async () => {
-    const { fn } = fakeFetch(() => ({ body: { data: { reviews: [
-      { available_at: '2026-11-12T10:00:00.000000Z', subject_ids: [1, 2, 3] },
-      { available_at: 7, subject_ids: [1] },
-      { available_at: '2026-11-12T11:00:00.000000Z', subject_ids: [] },
-    ] } } }));
-    expect(await createWaniKaniApi('t', fn).upcomingReviews()).toEqual([
-      { availableAt: '2026-11-12T10:00:00.000000Z', count: 3 }, { availableAt: '2026-11-12T11:00:00.000000Z', count: 0 },
-    ]);
+  it('reads the reviews up now or before a time as assignments, so the forecast can leave words out', async () => {
+    const { fn, calls } = fakeFetch(() => ({ body: { data: [assignmentResource(1, 10), assignmentResource(2, 20, { hidden: true })], pages: { next_url: null } } }));
+    const got = await createWaniKaniApi('t', fn).reviewsBefore(60, new Date('2026-11-12T10:00:00.000Z'));
+    expect(got.map((a) => a.subjectId)).toEqual([10]);
+    expect(calls[0].url).toContain('available_before=2026-11-12T10%3A00%3A00.000Z');
   });
 
   it('keeps only vocabulary for production cards', async () => {

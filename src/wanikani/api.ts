@@ -1,4 +1,4 @@
-import type { ReviewBatch, StageCounts } from './stats';
+import type { StageCounts } from './stats';
 import { parseAssignment, parseSubject, type Assignment, type Subject } from './subjects';
 import { parseSrsSystem, type SrsSystem } from './srs';
 import { createPacer, retryDelay, type Pacer } from './pace';
@@ -134,8 +134,11 @@ export interface WaniKaniApi {
   stageCounts(maxLevel: number): Promise<Omit<StageCounts, 'apprentice'>>;
   /** The kanji in `level`, and how many of them are at Guru or above: what reaching the next level needs. */
   levelKanji(level: number): Promise<{ total: number; passed: number }>;
-  /** What's coming up: batches of reviews by the time they become available, from now over the next day. */
-  upcomingReviews(): Promise<ReviewBatch[]>;
+  /**
+   * The reviews that are up now or become available before `before`, as assignments, so the forecast can leave out
+   * what the study screen leaves out (handed-off and skipped words), which WaniKani's own summary can't.
+   */
+  reviewsBefore(maxLevel: number, before: Date): Promise<Assignment[]>;
   /** Lessons done since `since` (the study day's start), here or anywhere else. */
   lessonsStartedSince(since: Date): Promise<number>;
   reviewsAvailable(maxLevel: number): Promise<Assignment[]>;
@@ -291,13 +294,8 @@ export function createWaniKaniApi(token: string, fetchFn: Fetch, pacer: Pacer = 
       ]);
       return { total: all, passed };
     },
-    async upcomingReviews() {
-      const body = await request(`${API_BASE}/summary`) as { data?: { reviews?: unknown } };
-      if (!Array.isArray(body?.data?.reviews)) throw new WaniKaniError('unavailable');
-      return (body.data.reviews as { available_at?: unknown; subject_ids?: unknown }[])
-        .filter((r) => typeof r?.available_at === 'string' && Array.isArray(r.subject_ids))
-        .map((r) => ({ availableAt: r.available_at as string, count: (r.subject_ids as unknown[]).length }));
-    },
+    // A lesson not yet done has no `available_at`, so only started items come back.
+    reviewsBefore: (maxLevel, before) => assignments({ available_before: before.toISOString(), hidden: false, levels: levels(maxLevel) }),
     async lessonsStartedSince(since) {
       // Assignments changed since the day began (reviews change them too), counted by when each was started.
       return startedSince(await assignments({ started: true, updated_after: since.toISOString() }), since.getTime());
