@@ -40,7 +40,8 @@ export const VERB_CARD_TAG = `${SKILL_TAG}::verb::`;
 export const NOUN_CARD_TAG = `${SKILL_TAG}::noun::`;
 
 /** What Anki on the computer shows, where there's no drill. */
-export const VERB_SELF_CHECK = 'Say the forms of it you missed lately, or three you rarely use, then check them.';
+export const wordSelfCheck = (kind: WordCardKind): string =>
+  `Say ${VERB_QUESTIONS} irregular ${kind === 'verb' ? 'forms' : 'case forms'} of this ${kind} aloud, the ones you got wrong first, then check each against its word card.`;
 
 /**
  * What tells a verb card from a noun card: its tag, the ladder whose groups it asks (a verb's tenses, a noun's cases), the
@@ -66,12 +67,12 @@ export function verbCardOf(tags: readonly string[]): { wordNoteId: string; langu
 }
 
 /** The drill step a verb or noun card runs as: one of its own, named for the word, which Review builds when the card comes up. */
-export const verbStep = (wordNoteId: string, entry: string, kind: WordCardKind = 'verb'): DrillStep => ({ id: `${kind}-${wordNoteId}`, group: WORD_CARDS[kind].drill, title: entry, selfCheck: VERB_SELF_CHECK });
+export const verbStep = (wordNoteId: string, entry: string, kind: WordCardKind = 'verb'): DrillStep => ({ id: `${kind}-${wordNoteId}`, group: WORD_CARDS[kind].drill, title: entry, selfCheck: wordSelfCheck(kind) });
 
 /** A verb or noun card's note, as it's added to the deck's Skills subdeck: suspended, and released a couple a day (`verbReleases`). */
 export function verbCardDraft(language: Language, languageName: string, verb: Pick<TenseVerb, 'noteId' | 'entry'>, kind: WordCardKind = 'verb'): { fields: { Front: string; Back: string }; tags: string[]; suspended: true } {
   return {
-    fields: { Front: drillFront(languageName, GROUP_TITLES[WORD_CARDS[kind].drill], verb.entry, VERB_SELF_CHECK), Back: drillBack('') },
+    fields: { Front: drillFront(languageName, GROUP_TITLES[WORD_CARDS[kind].drill], verb.entry, wordSelfCheck(kind)), Back: drillBack('') },
     tags: [SKILL_TAG, `${WORD_CARDS[kind].tag}${verb.noteId}`, `${SKILL_TAG}::lang::${language}`],
     suspended: true,
   };
