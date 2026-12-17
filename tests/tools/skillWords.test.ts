@@ -7,6 +7,7 @@ import {
 import { weekdayOf } from '../../src/tools/date';
 import { nichiWord } from '../../src/tools/japanese/numbers';
 import { DATE_SAYERS } from '../../src/tools/tools';
+import { SKILL_WORD_FIELDS } from '../../src/tools/skillWordFields';
 
 const LANGUAGES = Object.keys(DATE_SAYERS) as Language[];
 
@@ -165,7 +166,9 @@ describe('writing the words as notes', () => {
   it('writes each as a note of the deck\'s own type, tagged so Review brings some up', () => {
     const drafts = wordDrafts('nb', ['dates']);
     expect(drafts).toHaveLength(70);
-    expect(drafts[1]).toEqual({ fields: { Entry: 'februar', Meaning: 'February', Language: 'norwegian', PartOfSpeech: 'noun', GenerateReverse: 'y' }, tags: ['skill::words'] });
+    expect(drafts[1].fields).toMatchObject({ Entry: 'februar', Meaning: 'February', Language: 'norwegian', PartOfSpeech: 'noun', GenerateReverse: 'y', Register: 'neutral' });
+    expect(drafts[1].fields.Context).toContain('<b>');
+    expect(drafts[1].tags).toEqual(['skill::words']);
     expect(drafts[12].fields).toMatchObject({ Entry: 'søndag', Meaning: 'Sunday' });
     expect(SKILL_WORD_NOTE_TYPE).toBe('Omnilanguage');
     expect(wordDrafts('en', ['dates'])).toEqual([]);
@@ -191,6 +194,25 @@ describe('writing the words as notes', () => {
     expect(time).toEqual(expect.arrayContaining([['halv', 'adjective'], ['kvart', 'noun'], ['tjue', 'numeral'], ['over', 'preposition'], ['på', 'preposition'], ['minutt', 'noun'], ['elleve', 'numeral']]));
     // Each word once however many steps say it: months, weekdays, one to ten, 21 ordinals, 9 teens, 8 tens, hundre, tusen and og.
     expect(new Set(wordDrafts('nb', ['dates']).map((d) => d.fields.Entry)).size).toBe(70);
+  });
+
+  it('writes every word with its example sentence, translation and register, which the house style requires', () => {
+    for (const set of WORD_SETS) {
+      for (const [language, words] of Object.entries(set.words) as [Language, readonly { entry: string }[]][]) {
+        for (const { entry } of words) {
+          const fields = SKILL_WORD_FIELDS[language]?.[entry];
+          expect(fields, `${language} ${entry}`).toBeDefined();
+          for (const name of ['Context', 'ContextTranslation', 'Register']) expect(fields![name], `${language} ${entry} ${name}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it('has no fields for a word no skill says', () => {
+    for (const [language, byEntry] of Object.entries(SKILL_WORD_FIELDS) as [Language, Record<string, unknown>][]) {
+      const said = new Set(WORD_SETS.flatMap((set) => (set.words[language] ?? []).map((w) => w.entry)));
+      for (const entry of Object.keys(byEntry)) expect(said.has(entry), `${language} ${entry}`).toBe(true);
+    }
   });
 
   it('writes nothing for a group with no words in the language', () => {

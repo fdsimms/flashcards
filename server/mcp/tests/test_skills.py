@@ -9,7 +9,7 @@ import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
-from franki_mcp import frames, skills
+from franki_mcp import frames, omnilanguage, skills
 
 pytestmark = pytest.mark.anyio
 
@@ -33,6 +33,18 @@ def test_a_deck_name_means_the_language_the_app_reads_from_it():
     examples = skills.CATALOG["deckExamples"]
     assert examples
     assert [(n, skills.language_of_deck(n)) for n, _ in examples] == [(n, lang) for n, lang in examples]
+
+
+def test_every_skill_word_is_written_in_the_house_style():
+    # The words the hourly job adds are checked by nobody else: add_missing writes them straight into the collection, so a word the catalog
+    # gives without its example sentence, or with a Meaning the house style refuses, would be a note lint_notes flags the moment it's added.
+    bad = []
+    for code, language in skills.CATALOG["languages"].items():
+        for group in language["groups"]:
+            for word in group["words"]:
+                found = omnilanguage.problems(word["fields"], word["tags"])
+                bad += [f"{code} {word['fields']['Entry']}: {p.rule}" for p in found if p.level != "review"]
+    assert not bad, bad
 
 
 def test_words_are_compared_as_the_app_compares_them():
