@@ -22,7 +22,7 @@ FIELDS = "Entry,Meaning,Language,KanaReading,Pronunciation"
 
 def notes(desktop, fields: str = FIELDS) -> list[int]:
     """Five notes on the server: Russian (has IPA), Russian (none in the table), a Russian phrase,
-    Japanese (with a reading), and one in English (no table)."""
+    Japanese (with a reading), and one in Italian (no table)."""
     note = lambda **f: json.dumps(f)  # noqa: E731
     return desktop.run(
         "add-notetype", "Omnilanguage", fields,
@@ -30,7 +30,7 @@ def notes(desktop, fields: str = FIELDS) -> list[int]:
         "+", "add-fields-note", "Omnilanguage", "Русский", note(Entry="редкость", Meaning="rarity", Language="russian"),
         "+", "add-fields-note", "Omnilanguage", "Русский", note(Entry="дом и сад", Meaning="house and garden", Language="russian"),
         "+", "add-fields-note", "Omnilanguage", "日本語", note(Entry="大人", Meaning="adult", Language="japanese", KanaReading="おとな"),
-        "+", "add-fields-note", "Omnilanguage", "English", note(Entry="house", Meaning="house", Language="english"),
+        "+", "add-fields-note", "Omnilanguage", "Italiano", note(Entry="casa", Meaning="house", Language="italian"),
         "+", "sync",
     )["notes"]
 
@@ -65,13 +65,13 @@ async def test_previews_then_fills_and_the_ipa_reaches_another_device(cm, deskto
         assert [w["word"] for w in preview["would_fill"]] == ["дом", "редкость", "大人"]
         assert preview["written"] == 0
         assert preview["not_found"] == ["дом и сад"] and preview["not_found_count"] == 1
-        # English has no table, so it's reported, not asked about or skipped silently.
-        assert preview["other_languages"] == {"english": 1}
+        # Italian has no table, so it's reported, not asked about or skipped silently.
+        assert preview["other_languages"] == {"italian": 1}
         # Nothing was written by the preview.
         assert desktop.run("sync", "+", "fields", f"nid:{dom}")["fields"][str(dom)]["Pronunciation"] == ""
 
         done = await call(c, "fill_pronunciation", dry_run=False)
-    # The Japanese entry went with its reading, the others with none; English wasn't asked.
+    # The Japanese entry went with its reading, the others with none; Italian wasn't asked.
     assert {(e["language"], e["entry"], e["reading"]) for e in asked[-1]["entries"]} == {
         ("ru", "дом", ""), ("ru", "редкость", ""), ("ru", "дом и сад", ""), ("ja", "大人", "おとな"),
     }
@@ -184,3 +184,19 @@ async def test_the_daily_fill_survives_a_missing_field_and_read_and_listen_being
             await anyio.sleep(1)
             assert not tg.cancel_scope.cancel_called  # the loop is still running: nothing raised out of it
             tg.cancel_scope.cancel()
+
+
+async def test_an_english_entry_is_asked_for_as_en(cm, desktop):
+    # English cards play no sound, so their IPA is filled from Wiktionary like any other language's.
+    note = lambda **f: json.dumps(f)  # noqa: E731
+    nid = desktop.run(
+        "add-notetype", "Omnilanguage", "Entry,Meaning,Language,Pronunciation",
+        "+", "add-fields-note", "Omnilanguage", "English", note(Entry="cachinnation", Meaning="loud laughter", Language="english"),
+        "+", "sync",
+    )["notes"][0]
+    reader, asked = reader_answering({"cachinnation": {"ipa": "/kækɪˈneɪʃ(ə)n/", "source": "wiktionary"}})
+    async with Client(build_server(cm, reader=reader)) as c:
+        done = await call(c, "fill_pronunciation", dry_run=False)
+    assert asked[-1]["entries"] == [{"language": "en", "entry": "cachinnation", "reading": ""}]
+    assert done["other_languages"] == {} and done["written"] == 1
+    assert desktop.run("sync", "+", "fields", f"nid:{nid}")["fields"][str(nid)]["Pronunciation"] == "/kækɪˈneɪʃ(ə)n/"
