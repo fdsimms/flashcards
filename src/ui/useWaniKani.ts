@@ -404,7 +404,7 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
       setProblem(null);
       setOffline(false);
       makeCopyRef.current(u, c.apprentice, started, force);
-      readStatsRef.current(u, c.apprentice, leaveOut, force);
+      readStatsRef.current(u, c.apprentice, leaveOut, handed, force);
       if (!srsRead.current) {
         srsRead.current = true;
         api.srsSystems().then((list) => { if (list.length) setSrs(new Map(list.map((s) => [s.id, s]))); }, () => { srsRead.current = false; });
@@ -435,7 +435,7 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
   useBackOnline(() => { if (api) void refresh(true); });
 
   const refreshStats = useCallback(() => {
-    if (user && counts) readStatsRef.current(user, counts.apprentice, <T extends Assignment>(list: T[]) => withoutHandedOff(withoutSkipped(list, stored.current?.skipped ?? []), handedOffRef.current), true);
+    if (user && counts) readStatsRef.current(user, counts.apprentice, <T extends Assignment>(list: T[]) => withoutHandedOff(withoutSkipped(list, stored.current?.skipped ?? []), handedOffRef.current), handedOffRef.current, true);
   }, [user, counts]);
 
   const signIn = useCallback(async (value: string) => {

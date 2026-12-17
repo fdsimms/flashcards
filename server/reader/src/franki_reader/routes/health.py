@@ -20,6 +20,12 @@ class FrankiCountsIn(BaseModel):
     new: int = Field(ge=0, le=1_000_000)
 
 
+class FrankiWaniKaniIn(BaseModel):
+    # WaniKani subject ids the app studies itself, so WaniKani's own review count over-counts them:
+    # words handed off at Guru, radicals past Guru, skipped words (src/wanikani/handoff.ts).
+    left_out: list[int] = Field(max_length=20_000)
+
+
 StepKind = Literal["plan", "start", "practice", "listen", "rehearse", "lesson", "finish", "done"]
 
 
@@ -85,6 +91,8 @@ def router(ctx: AppContext) -> APIRouter:
         # Unlike the counts, crams are kept whatever day they were sent: they change only when
         # Franki is open, and one practiced today is still running tomorrow.
         crams = store.load_franki_crams(engine.conn)
+        # Kept whatever day it was sent, like crams: a word handed off stays handed off.
+        wanikani = store.load_franki_wanikani(engine.conn)
 
         def naive_utc(at: datetime) -> datetime:
             return at.astimezone(UTC).replace(tzinfo=None)
@@ -165,6 +173,12 @@ def router(ctx: AppContext) -> APIRouter:
                 if reported
                 else None
             ),
+            # null until Franki first reports, which is not the same as nothing left out.
+            "franki_wanikani": (
+                {"left_out": wanikani.left_out, "reported_at": instant(wanikani.reported_at)}
+                if wanikani
+                else None
+            ),
             # null until Franki first reports, which is not the same as no crams.
             "franki_crams": (
                 {
@@ -191,6 +205,13 @@ def router(ctx: AppContext) -> APIRouter:
     async def franki_counts(body: FrankiCountsIn) -> Response:
         store.save_franki_counts(
             engine.conn, store.FrankiCounts(body.due, body.new, engine.clock())
+        )
+        return Response(status_code=204)
+
+    @routes.put("/api/franki-wanikani", status_code=204, dependencies=authed)
+    async def franki_wanikani(body: FrankiWaniKaniIn) -> Response:
+        store.save_franki_wanikani(
+            engine.conn, store.FrankiWaniKani(sorted(set(body.left_out)), engine.clock())
         )
         return Response(status_code=204)
 

@@ -78,6 +78,8 @@ export interface WaniKaniStats {
   stages: StageCounts;
   progress: LevelProgress | null;
   forecast: number[];
+  /** WaniKani subject ids Franki studies or skips, which WaniKani's own review count still includes (handoff.ts `leftOutIds`). Absent in stats kept before this was read. */
+  leftOut?: number[];
 }
 
 export function parseStats(raw: string | null | undefined): WaniKaniStats | null {

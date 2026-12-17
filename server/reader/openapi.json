@@ -163,6 +163,55 @@
         }
       }
     },
+    "/api/franki-wanikani": {
+      "put": {
+        "summary": "Franki Wanikani",
+        "operationId": "franki_wanikani_api_franki_wanikani_put",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FrankiWaniKaniIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/franki-crams": {
       "put": {
         "summary": "Franki Crams",
@@ -11053,6 +11102,23 @@
           "on"
         ],
         "title": "FrankiStepIn"
+      },
+      "FrankiWaniKaniIn": {
+        "properties": {
+          "left_out": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "title": "Left Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "left_out"
+        ],
+        "title": "FrankiWaniKaniIn"
       },
       "GivenIn": {
         "properties": {

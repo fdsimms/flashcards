@@ -1600,6 +1600,7 @@ def test_status_says_whats_due_and_whether_a_text_is_waiting() -> None:
         "read_and_listen_today": [],
         "franki": None,
         "franki_crams": None,
+        "franki_wanikani": None,
     }
 
 
@@ -1762,6 +1763,19 @@ def test_only_the_passphrase_reports_counts() -> None:
     body = {"due": 1, "new": 1}
     assert c.put("/api/franki-counts", json=body, headers=STATUS_KEY).status_code == 401
     assert c.put("/api/franki-counts", json={"due": -1, "new": 0}, headers=AUTH).status_code == 422
+
+
+def test_franki_reports_the_wanikani_items_it_studies_and_status_keeps_them() -> None:
+    c = status_client()
+    assert c.get("/api/status", headers=STATUS_KEY).json()["franki_wanikani"] is None
+    body = {"left_out": [30, 10, 10, 20]}
+    assert c.put("/api/franki-wanikani", json=body, headers=AUTH).status_code == 204
+
+    reported = c.get("/api/status", headers=STATUS_KEY).json()["franki_wanikani"]
+
+    assert reported == {"left_out": [10, 20, 30], "reported_at": "2026-10-19T09:00:00+00:00"}
+    assert c.put("/api/franki-wanikani", json=body, headers=STATUS_KEY).status_code == 401
+    assert c.put("/api/franki-wanikani", json={"left_out": ["x"]}, headers=AUTH).status_code == 422
 
 
 THAI_LESSON = {

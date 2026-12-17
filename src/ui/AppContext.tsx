@@ -16,6 +16,7 @@ import { useConnection } from './connection';
 import { useAppLanguageSync } from './useAppLanguage';
 import { useReader, type ReaderState } from './useReader';
 import { useCountsReport } from './useCountsReport';
+import { useWaniKaniReport } from './useWaniKaniReport';
 import { useCramsReport } from './useCramsReport';
 import { useAutoBackup } from './autoBackup';
 import { useBackupReminder } from './backupReminder';
@@ -117,6 +118,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const waiting = useWaitingRows(decks, wanikani);
   // The decks alone: dundundun's "Franki: N cards left" must not count WaniKani's lessons as new cards (it has its own WaniKani task).
   useCountsReport(reader, decks, dayStartsAtHour);
+  useWaniKaniReport(reader, wanikani.stats);
   useStudyReminder(waiting, dayStartsAtHour);
   const undo = useUndo(repo, syncing, refresh);
   const { openNoteEditor, finishNoteEditor } = useNoteEditor();

@@ -65,6 +65,22 @@ export function creditFor(
   return { kind: 'review', assignmentId: review.id, subjectId, srsStage: review.srsStage, wrongMeaning: 0, wrongReading: 0, at: at.toISOString() };
 }
 
+/**
+ * The subjects WaniKani still lists as due but Franki studies or skips: every handed-off word, and whatever
+ * `leaveOut` drops from the reviews up or coming (radicals past Guru, skipped words). Sent to the server so
+ * dundundun's WaniKani task counts the reviews the way Franki's row does.
+ */
+export function leftOutIds(
+  handedOff: ReadonlySet<number>,
+  reviews: readonly Pick<Assignment, 'subjectId'>[],
+  kept: readonly Pick<Assignment, 'subjectId'>[],
+): number[] {
+  const keptIds = new Set(kept.map((a) => a.subjectId));
+  const out = new Set(handedOff);
+  for (const a of reviews) if (!keptIds.has(a.subjectId)) out.add(a.subjectId);
+  return [...out].sort((a, b) => a - b);
+}
+
 const TTS_SOUND = /^franki-tts-/;
 const SOUNDS = /\[sound:([^\]]+)\]/g;
 

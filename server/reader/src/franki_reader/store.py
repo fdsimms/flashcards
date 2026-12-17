@@ -2008,6 +2008,37 @@ def load_franki_counts(conn: sqlite3.Connection) -> FrankiCounts | None:
         return None
 
 
+FRANKI_WANIKANI_KEY = "franki_wanikani"
+
+
+@dataclass(frozen=True)
+class FrankiWaniKani:
+    """The WaniKani subject ids Franki studies itself, as Franki last reported them for dundundun's
+    WaniKani task: WaniKani's own review count still includes them."""
+
+    left_out: list[int]
+    reported_at: datetime  # naive UTC, the engine's clock
+
+
+def save_franki_wanikani(conn: sqlite3.Connection, value: FrankiWaniKani) -> None:
+    raw = {"left_out": value.left_out, "reported_at": value.reported_at.isoformat()}
+    with conn:
+        _set_meta(conn, FRANKI_WANIKANI_KEY, json.dumps(raw))
+
+
+def load_franki_wanikani(conn: sqlite3.Connection) -> FrankiWaniKani | None:
+    raw = _get_meta(conn, FRANKI_WANIKANI_KEY)
+    if not raw:
+        return None
+    try:
+        v = json.loads(raw)
+        return FrankiWaniKani(
+            [int(i) for i in v["left_out"]], datetime.fromisoformat(v["reported_at"])
+        )
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 FRANKI_CRAMS_KEY = "franki_crams"
 
 
