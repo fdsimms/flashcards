@@ -221,11 +221,21 @@ function pushIf(blocks: Block[], text: string, label?: string, emphasis?: boolea
 export function renderCard(note: Note, kind: CardKind, wanted?: string): RenderedCard {
   if (!isOmnilanguage(note)) return renderGeneric(note);
   const card = renderOmnilanguage(note, kind, wanted);
+  // English plays nothing, recording or phone voice: the voice mispronounces rare words (the owner's choice, 17 December 2026). Its IPA shows instead.
+  if (isSilentLanguage(card.speechLang)) {
+    return { ...card, front: { ...card.front, speak: undefined }, back: { ...card.back, speak: undefined } };
+  }
   const audioFile = soundFiles(note.fields.Audio)[0];
   const sourceAudioFile = soundFiles(note.fields.SourceAudio)[0];
   const heard = sourceAudioFile ? { ...card, sourceAudioFile } : card;
   return audioFile ? { ...heard, audioFile, audioSide: kind === 'audio' ? 'front' : 'back' } : heard;
 }
+
+/** Whether a language's cards play no sound at all (`lang` is a speech tag such as en-US). */
+export function isSilentLanguage(lang: string | undefined): boolean {
+  return !!lang && SILENT_LANGUAGES.includes(lang.slice(0, 2).toLowerCase());
+}
+const SILENT_LANGUAGES = ['en'];
 
 /** What to play for a card: its recording when allowed, and the text to speak when there isn't one. */
 export interface Playback {

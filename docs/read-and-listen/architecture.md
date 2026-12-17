@@ -1088,7 +1088,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
     weak form where there's a full one). A word given only in some other accent has none in the table
     (to, said in India) and goes to `ai`. The table has 92,772 words, most forms among them; a
     paragraph of ordinary prose had IPA for 95 of its 96 words. English has no sound guide, so its
-    popover has no How it's said. The MCP's fill_pronunciation still leaves English notes alone.
+    popover has no How it's said. The MCP's fill_pronunciation fills English notes too (17 December 2026), since English cards play no sound.
   - **`rules`** (Japanese): the kana reading (the deck's KanaReading, else Sudachi's) turned into IPA by
     rule (`kana_ipa.py`), in Wiktionary's phonemic style. Approximate: no pitch accent, no devoicing.
   - **`parts`** (Thai, 30 November 2026, by the owner's decision): Thai's table has single words but few
