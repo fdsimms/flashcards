@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoplayFor, canRecordYourself, cardKindsFor, playbackFor, renderCard, speechLangFor } from '../../src/core/cards';
+import { autoplayFor, canRecordYourself, cardKindsFor, isSilentLanguage, playbackFor, renderCard, speechLangFor } from '../../src/core/cards';
 import type { Note } from '../../src/core/types';
 import { omniNote } from '../support/fixtures';
 
@@ -517,6 +517,23 @@ describe('cards', () => {
       expect(renderCard(withAudio, kind).audioFile).toBe('hypertts-cbb27612.mp3');
     }
     expect(renderCard(omniNote(), 'forward').audioFile).toBeUndefined();
+  });
+
+  it('plays nothing for an English card, its recording and the phone voice both, and still shows its IPA', () => {
+    const english = omniNote({ Entry: 'cachinnation', Language: 'english', Meaning: 'loud laughter', Audio: '[sound:hypertts-1.mp3]', Pronunciation: '/ˌkækɪˈneɪʃən/' });
+    for (const kind of ['forward', 'reverse', 'audio'] as const) {
+      const r = renderCard(english, kind);
+      expect(r.audioFile).toBeUndefined();
+      expect(r.front.speak).toBeUndefined();
+      expect(r.back.speak).toBeUndefined();
+      expect(playbackFor(r, true)).toBeUndefined();
+      expect(autoplayFor(r, true, true)).toBeUndefined();
+      expect(canRecordYourself(r)).toBe(false);
+    }
+    expect(renderCard(english, 'forward').back.blocks.some((b) => b.role === 'pronunciation' && b.text === '/ˌkækɪˈneɪʃən/')).toBe(true);
+    expect(isSilentLanguage('en-US')).toBe(true);
+    expect(isSilentLanguage('pl-PL')).toBe(false);
+    expect(isSilentLanguage(undefined)).toBe(false);
   });
 
   it("names the clip of the line in Source, which isn't the word's recording", () => {

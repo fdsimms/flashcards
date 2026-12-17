@@ -42,9 +42,10 @@ EVERY = 24 * 60 * 60
 log = logging.getLogger(__name__)
 
 # Read & Listen's language codes, by the names the Language field uses (`LANG_TAGS` in src/core/cards.ts).
-# A language left out here is counted under `other_languages`: English has a table there, for the
-# reader's word popup, but its notes' fields aren't filled.
+# A language left out here is counted under `other_languages`. English is here since 17 December 2026:
+# its cards play no sound (`isSilentLanguage`, src/core/cards.ts), so the IPA is how a rare word is learned.
 LANGUAGE_CODES = {
+    "english": "en",
     "thai": "th", "ภาษาไทย": "th",
     "spanish": "es", "español": "es", "espanol": "es",
     "german": "de", "deutsch": "de",
@@ -219,7 +220,7 @@ def register(server: MCPServer, cm: CollectionManager, reader: ReaderClient) -> 
     async def fill_pronunciation(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
         """Fills the Pronunciation field (IPA) of Omnilanguage notes that have it empty, for Franki to
         show on a card, from Read & Listen's server: Wiktionary's pronunciations (Thai, Spanish,
-        German, French, Russian, Greek, Polish, Norwegian), a Thai compound or phrase put together
+        German, French, Russian, Greek, Polish, Norwegian, English), a Thai compound or phrase put together
         from its words' entries when it agrees with the note's Transliteration syllable for syllable
         and tone for tone (source "parts"), Japanese written by rule from the note's KanaReading
         (approximate: no pitch accent), and IPA Claude wrote for a text where Wiktionary has none,
@@ -228,7 +229,7 @@ def register(server: MCPServer, cm: CollectionManager, reader: ReaderClient) -> 
         syntax, e.g. "deck:Polski"); `limit` is how many notes, up to 100, counting only notes that
         have IPA to write. With dry_run (the default) nothing is written: show the user the first
         lines and the not_found count, and write only once they agree. A field that has anything in
-        it is never changed. Languages with no table (English) come back in other_languages."""
+        it is never changed. Languages with no table come back in other_languages."""
         if not 1 <= limit <= MAX_PER_CALL:
             raise ToolError(f"limit must be between 1 and {MAX_PER_CALL}.")
         try:
