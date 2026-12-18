@@ -1202,3 +1202,15 @@ def test_a_period_goes_after_a_closing_quotation_mark_in_russian_and_spanish() -
     # Other languages are left as written.
     assert period_after_quote("Sie|sagte: »Ich|gehe.«", "de") == "Sie|sagte: »Ich|gehe.«"
     assert period_after_quote("Elle|dit: «Je|pars.»", "fr") == "Elle|dit: «Je|pars.»"
+
+
+def test_japanese_exclamation_and_question_marks_are_written_full_width() -> None:
+    from franki_reader.generator import full_width_marks
+
+    assert full_width_marks("「もう|何|も|する|な!大きい|音|が|出る|よ」", "ja") == (
+        "「もう|何|も|する|な！大きい|音|が|出る|よ」"
+    )
+    assert full_width_marks("だれ|です|か?", "ja") == "だれ|です|か？"
+    # Other languages keep their own marks.
+    assert full_width_marks("Wer|bist|du?", "de") == "Wer|bist|du?"
+    assert full_width_marks("Иди!", "ru") == "Иди!"
