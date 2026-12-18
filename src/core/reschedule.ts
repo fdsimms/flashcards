@@ -26,9 +26,26 @@ export function dueDateLabel(spec: DueDateSpec): string {
   return `Set this card due in ${spec.min}-${spec.max} days`;
 }
 
-/** Set Due Date's prompt, in Review (one card) and Browse (each selected card). */
-export function dueDatePrompt(several: boolean): string {
-  return `Days from today: 0 for today, 1 for tomorrow. A range (e.g. 3-7) picks a day in it at random${several ? ' for each card' : ''}.`;
+/** The line under Set Due Date's days, in Review (one card) and Browse (each selected card). */
+export function dueDateHint(several: boolean): string {
+  return `0 for today, 1 for tomorrow. A range (e.g. 3-7) picks a day in it at random${several ? ' for each card' : ''}.`;
+}
+
+/** Set Due Date's buttons for the usual choices, each a number of days from today. */
+export const DUE_DATE_CHOICES: readonly { days: number; label: string }[] = [
+  { days: 0, label: 'Today' },
+  { days: 1, label: 'Tomorrow' },
+  { days: 3, label: 'In 3 days' },
+  { days: 7, label: 'In a week' },
+  { days: 30, label: 'In a month' },
+];
+
+/**
+ * The first and last study days a spec can land a card on, as the start of each (`studyDayAfter`),
+ * so Set Due Date can say which day that is before it's set. The same day twice for a plain number.
+ */
+export function dueDateDays(spec: DueDateSpec, now: Date, dayStartsAtHour: number): { from: Date; to: Date } {
+  return { from: studyDayAfter(now, spec.min, dayStartsAtHour), to: studyDayAfter(now, spec.max, dayStartsAtHour) };
 }
 
 /** What Set Due Date says when `parseDueDate` refuses what was typed. */

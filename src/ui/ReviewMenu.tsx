@@ -5,7 +5,8 @@ import { textRows, type TextFont } from './textMenu';
 
 /**
  * The "…" menu of Review's header: what can be done to the card on screen besides answering it,
- * in groups (hold back, ask Claude and cram, mnemonic and a confusing word to link, flag, reschedule, info). Flag is a submenu with the card's current
+ * in groups: the card (bury, suspend, Flag and Schedule as submenus), what to do with it now (ask Claude, cram, replay), This note
+ * and This session as submenus, and info. It fits on the screen without scrolling. Flag is a submenu with the card's current
  * color checked, so choosing one doesn't open a second sheet. Forget is the destructive one: it
  * clears the card's memory (and asks first). Each of them, and a flag, can be taken back with Undo
  * (Review's `actions`), as an answer can.
@@ -73,54 +74,51 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
   onSettings: () => void;
 }) {
   return (
-    <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More for this card: bury, suspend, ask Claude, cram, replay audio, quiet mode, whiteboard, auto advance, mnemonic, a confusing word to link, flag, mark note, reschedule, reposition, grade now, card info, previous card info, browse the deck or card settings">
-      {/* Bury holds a card back until the next study day; Bury note does it to every card of the note; Suspend until it's unsuspended, and Suspend note every card of the note. First, since they're the most used. A note's action takes the card's icon filled, so the two don't look like one item twice. */}
+    <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More for this card: bury, suspend, flag, schedule, ask Claude, cram, replay audio, this note, this session, card info, browse the deck or card settings">
       <Stack.Toolbar.Menu inline>
         <Stack.Toolbar.MenuAction icon="eye.slash" onPress={onBuryCard}>Bury card</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="eye.slash.fill" onPress={onBuryNote}>Bury note</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="pause.circle" onPress={onSuspend}>Suspend card</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="pause.circle.fill" onPress={onSuspendNote}>Suspend note</Stack.Toolbar.MenuAction>
-      </Stack.Toolbar.Menu>
-      <Stack.Toolbar.Menu inline>
-        {onLesson ? <Stack.Toolbar.MenuAction icon="book" onPress={onLesson}>Lesson</Stack.Toolbar.MenuAction> : null}
-        <Stack.Toolbar.MenuAction icon="sparkles" onPress={onAskClaude}>Ask Claude</Stack.Toolbar.MenuAction>
-        {onCram ? <Stack.Toolbar.MenuAction icon="repeat" isOn={cramOn} onPress={onCram}>Cram this card</Stack.Toolbar.MenuAction> : null}
-        {/* Quiet mode is also started from a listening card's own chip; here it can be started before one comes up. */}
-        {onReplay ? <Stack.Toolbar.MenuAction icon="speaker.wave.2" onPress={onReplay}>Replay audio</Stack.Toolbar.MenuAction> : null}
-        <Stack.Toolbar.MenuAction icon="speaker.slash" isOn={quietOn} onPress={onQuiet}>Quiet mode</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="pencil.tip" isOn={whiteboardOn} onPress={onWhiteboard}>Whiteboard</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="forward.end.alt" isOn={autoAdvanceOn} onPress={onAutoAdvance}>Auto advance</Stack.Toolbar.MenuAction>
-      </Stack.Toolbar.Menu>
-      {/* Offered for the hard words, not every card, so it lives here and not in the header, which stays at four buttons. */}
-      {onMnemonic || onLinkConfused ? (
-        <Stack.Toolbar.Menu inline>
-          {onMnemonic ? <Stack.Toolbar.MenuAction icon="lightbulb" onPress={onMnemonic}>Write a mnemonic</Stack.Toolbar.MenuAction> : null}
-          {onLinkConfused ? <Stack.Toolbar.MenuAction icon="arrow.left.arrow.right" onPress={onLinkConfused}>Link a confusing word</Stack.Toolbar.MenuAction> : null}
-        </Stack.Toolbar.Menu>
-      ) : null}
-      <Stack.Toolbar.Menu inline>
         <Stack.Toolbar.Menu title="Flag" icon="flag">
           {flagNames.map((name, i) => (
             <Stack.Toolbar.MenuAction key={i} isOn={flag === i + 1} onPress={() => onFlag(i + 1)}>{name}</Stack.Toolbar.MenuAction>
           ))}
           {flag ? <Stack.Toolbar.MenuAction icon="flag.slash" onPress={() => onFlag(0)}>Remove flag</Stack.Toolbar.MenuAction> : null}
+          {onAgentFlag ? <Stack.Toolbar.MenuAction icon="sparkles" onPress={onAgentFlag}>Flag for Claude to check</Stack.Toolbar.MenuAction> : null}
         </Stack.Toolbar.Menu>
-        {onAgentFlag ? <Stack.Toolbar.MenuAction icon="sparkles" onPress={onAgentFlag}>Flag for Claude to check</Stack.Toolbar.MenuAction> : null}
-        <Stack.Toolbar.MenuAction icon="star" isOn={marked} onPress={onMark}>Mark note</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.Menu title="Schedule" icon="calendar">
+          <Stack.Toolbar.MenuAction icon="calendar" onPress={onDueDate}>Set due date</Stack.Toolbar.MenuAction>
+          {onReposition ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={onReposition}>Reposition</Stack.Toolbar.MenuAction> : null}
+          <Stack.Toolbar.Menu title="Grade now" icon="checkmark.circle">
+            <Stack.Toolbar.MenuAction onPress={() => onGradeNow(1)}>Again</Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction onPress={() => onGradeNow(2)}>Hard</Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction onPress={() => onGradeNow(3)}>Good</Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction onPress={() => onGradeNow(4)}>Easy</Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.MenuAction icon="arrow.counterclockwise" destructive onPress={onForget}>Forget card</Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
       </Stack.Toolbar.Menu>
       <Stack.Toolbar.Menu inline>
-        <Stack.Toolbar.MenuAction icon="calendar" onPress={onDueDate}>Set due date</Stack.Toolbar.MenuAction>
-        {onReposition ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={onReposition}>Reposition</Stack.Toolbar.MenuAction> : null}
-        <Stack.Toolbar.Menu title="Grade now" icon="checkmark.circle">
-          <Stack.Toolbar.MenuAction onPress={() => onGradeNow(1)}>Again</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction onPress={() => onGradeNow(2)}>Hard</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction onPress={() => onGradeNow(3)}>Good</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction onPress={() => onGradeNow(4)}>Easy</Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
-        <Stack.Toolbar.MenuAction icon="arrow.counterclockwise" destructive onPress={onForget}>Forget card</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="sparkles" onPress={onAskClaude}>Ask Claude</Stack.Toolbar.MenuAction>
+        {onLesson ? <Stack.Toolbar.MenuAction icon="book" onPress={onLesson}>Lesson</Stack.Toolbar.MenuAction> : null}
+        {onCram ? <Stack.Toolbar.MenuAction icon="repeat" isOn={cramOn} onPress={onCram}>Cram this card</Stack.Toolbar.MenuAction> : null}
+        {onReplay ? <Stack.Toolbar.MenuAction icon="speaker.wave.2" onPress={onReplay}>Replay audio</Stack.Toolbar.MenuAction> : null}
       </Stack.Toolbar.Menu>
-      <Stack.Toolbar.Menu title="Text" icon="textformat.size">
-        {textRows(text, textSize)}
+      <Stack.Toolbar.Menu inline>
+        <Stack.Toolbar.Menu title="This note" icon="note.text">
+          <Stack.Toolbar.MenuAction icon="eye.slash.fill" onPress={onBuryNote}>Bury note</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="pause.circle.fill" onPress={onSuspendNote}>Suspend note</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="star" isOn={marked} onPress={onMark}>Mark note</Stack.Toolbar.MenuAction>
+          {onMnemonic ? <Stack.Toolbar.MenuAction icon="lightbulb" onPress={onMnemonic}>Write a mnemonic</Stack.Toolbar.MenuAction> : null}
+          {onLinkConfused ? <Stack.Toolbar.MenuAction icon="arrow.left.arrow.right" onPress={onLinkConfused}>Link a confusing word</Stack.Toolbar.MenuAction> : null}
+        </Stack.Toolbar.Menu>
+        <Stack.Toolbar.Menu title="This session" icon="slider.horizontal.3">
+          <Stack.Toolbar.MenuAction icon="speaker.slash" isOn={quietOn} onPress={onQuiet}>Quiet mode</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="pencil.tip" isOn={whiteboardOn} onPress={onWhiteboard}>Whiteboard</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="forward.end.alt" isOn={autoAdvanceOn} onPress={onAutoAdvance}>Auto advance</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.Menu title="Text" icon="textformat.size">
+            {textRows(text, textSize)}
+          </Stack.Toolbar.Menu>
+        </Stack.Toolbar.Menu>
       </Stack.Toolbar.Menu>
       <Stack.Toolbar.Menu inline>
         <Stack.Toolbar.MenuAction icon="info.circle" onPress={onCardInfo}>Card info</Stack.Toolbar.MenuAction>

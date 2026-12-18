@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayKeyOf } from '../../src/core/day';
-import { dueDateLabel, dueDatePrompt, forgetCard, parseDueDate, pickDays, setDueCard, studyDayAfter } from '../../src/core/reschedule';
+import { DUE_DATE_CHOICES, dueDateDays, dueDateHint, dueDateLabel, forgetCard, parseDueDate, pickDays, setDueCard, studyDayAfter } from '../../src/core/reschedule';
 import { newSchedState } from '../../src/core/scheduler';
 import type { Card } from '../../src/core/types';
 import { NOW } from '../support/fixtures';
@@ -68,10 +68,35 @@ describe('studyDayAfter', () => {
   });
 });
 
-describe('dueDatePrompt', () => {
+describe('dueDateHint', () => {
   it('says the range picks a day for each card only when several are set', () => {
-    expect(dueDatePrompt(false)).toBe('Days from today: 0 for today, 1 for tomorrow. A range (e.g. 3-7) picks a day in it at random.');
-    expect(dueDatePrompt(true)).toMatch(/at random for each card\.$/);
+    expect(dueDateHint(false)).toBe('0 for today, 1 for tomorrow. A range (e.g. 3-7) picks a day in it at random.');
+    expect(dueDateHint(true)).toMatch(/at random for each card\.$/);
+  });
+});
+
+describe('dueDateDays', () => {
+  it('gives the study day a number of days lands on', () => {
+    const { from, to } = dueDateDays(parseDueDate('1')!, new Date(2026, 10, 11, 12), H);
+    expect(from).toEqual(new Date(2026, 10, 12, H));
+    expect(to).toEqual(from);
+  });
+
+  it('counts from the study day before the hour it starts, not the calendar day', () => {
+    // 1 AM on the 12th is still the 11th's study day, so tomorrow is the 12th.
+    expect(dueDateDays(parseDueDate('1')!, new Date(2026, 10, 12, 1), H).from).toEqual(new Date(2026, 10, 12, H));
+  });
+
+  it('gives both ends of a range', () => {
+    const { from, to } = dueDateDays(parseDueDate('3-7')!, new Date(2026, 10, 11, 12), H);
+    expect(from).toEqual(new Date(2026, 10, 14, H));
+    expect(to).toEqual(new Date(2026, 10, 18, H));
+  });
+});
+
+describe('DUE_DATE_CHOICES', () => {
+  it('are each a number Set Due Date takes', () => {
+    for (const c of DUE_DATE_CHOICES) expect(parseDueDate(String(c.days))).toEqual({ min: c.days, max: c.days, forceReset: false });
   });
 });
 

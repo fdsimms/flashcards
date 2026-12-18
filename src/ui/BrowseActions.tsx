@@ -8,11 +8,11 @@ import type { NoteStore } from '../anki/noteService';
 import { allSuspended, repositionProblem, tagsTyped, type BulkAction } from '../core/browseActions';
 import { flagNames } from '../core/cardState';
 import { failureText, NOT_IN_ANKI } from '../core/failure';
-import { DUE_DATE_REFUSED, dueDatePrompt, parseDueDate } from '../core/reschedule';
 import type { Card } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import { keepBrowseScope, scopeLabel } from './browseScope';
+import { DueDateSheet } from './DueDateSheet';
 import { haptic } from './haptics';
 import { Button, Field, SwitchRow, Text } from './kit';
 import type { UndoState } from './useUndo';
@@ -20,7 +20,7 @@ import { space, type, useTheme } from './theme';
 
 /**
  * Browse's Select mode actions (src/anki/browseActionService.ts): the bar's Suspend, Tags and More,
- * their sheets and prompts, Reposition's panel (which takes the bar's place while it's open), the line
+ * their sheets and prompts (Set due date's is DueDateSheet, which Browse puts in its footer), Reposition's panel (which takes the bar's place while it's open), the line
  * saying what the last action did, and Undo for it until the selection changes. `reload` reads the
  * notes and cards again after a change. Browse calls `selectionChanged` when the learner picks or drops
  * a note, not when a note leaves the list: a note moved out of the deck being browsed still has its Undo.
@@ -40,6 +40,8 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
 }) {
   const [status, setStatus] = useState<{ text: string; change?: RecordedChange }>();
   const [repositioning, setRepositioning] = useState(false);
+  // Set due date's sheet: open, and how many times it has opened, so each opening starts empty.
+  const [dating, setDating] = useState({ open: false, opened: 0 });
   const busy = useRef(false);
   // A new selection is a new subject: the last action's line and its Undo go.
   const selectionChanged = useCallback(() => { setStatus(undefined); setRepositioning(false); }, []);
@@ -110,22 +112,7 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
     ], 'plain-text', '', 'default');
   });
 
-  const dueDate = () => Alert.prompt(
-    'Set due date',
-    dueDatePrompt(true),
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Set',
-        onPress: (text?: string) => {
-          const spec = parseDueDate(text ?? '');
-          if (!spec) { Alert.alert("That isn't a number of days", DUE_DATE_REFUSED); return; }
-          run({ kind: 'dueDate', spec });
-        },
-      },
-    ],
-    'plain-text', '', 'numbers-and-punctuation',
-  );
+  const dueDate = () => setDating((d) => ({ open: true, opened: d.opened + 1 }));
 
   const forget = () => sheet('Forget these cards?', ['Forget', 'Forget and reset counts'], (i) => run({ kind: 'forget', resetCounts: i === 1 }), {
     message: 'They go back to being new cards, in their old places. Forget and reset counts also sets their review and lapse counts to zero.',
@@ -159,7 +146,19 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
     />
   ) : undefined;
 
-  return { selectionChanged, barActions, status: status ? { text: status.text, onUndo: status.change ? undo : undefined } : undefined, repositionPanel };
+  const dueDateSheet = dating.opened ? (
+    <DueDateSheet
+      key={dating.opened}
+      visible={dating.open}
+      several={picked.flatMap(cardsOf).filter((c) => !c.retired).length > 1}
+      now={new Date()}
+      dayStartsAtHour={dayStartsAtHour}
+      onSet={(spec) => run({ kind: 'dueDate', spec })}
+      onClose={() => setDating((d) => ({ ...d, open: false }))}
+    />
+  ) : undefined;
+
+  return { selectionChanged, barActions, status: status ? { text: status.text, onUndo: status.change ? undo : undefined } : undefined, repositionPanel, dueDateSheet };
 }
 
 /** Anki's Reposition dialog, in the bar's place: where the new cards go, and how. */
