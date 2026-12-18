@@ -1149,3 +1149,17 @@ def test_a_language_prompt_shows_only_its_own_names_and_grammar_traps() -> None:
             assert info.traps in prompt
     assert "Kasia" not in generator._instructions("es")
     assert "z kotem" in generator._instructions("pl")
+
+
+def test_a_period_goes_after_a_closing_quotation_mark_in_russian_and_spanish() -> None:
+    from franki_reader.generator import period_after_quote
+
+    assert period_after_quote("Он|сказал: «Иду|*домой*.»", "ru") == "Он|сказал: «Иду|*домой*»."
+    assert period_after_quote("Dijo: «Voy|a|casa.»", "es") == "Dijo: «Voy|a|casa»."
+    assert period_after_quote("Dijo: “Voy|a|casa.”", "es") == "Dijo: “Voy|a|casa”."
+    # A question, an exclamation and an ellipsis belong to the quotation.
+    for kept in ("«Ты|где?»", "«Иди!»", "«Ну...»", "«Ну…»"):
+        assert period_after_quote(kept, "ru") == kept
+    # Other languages are left as written.
+    assert period_after_quote("Sie|sagte: »Ich|gehe.«", "de") == "Sie|sagte: »Ich|gehe.«"
+    assert period_after_quote("Elle|dit: «Je|pars.»", "fr") == "Elle|dit: «Je|pars.»"
