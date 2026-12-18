@@ -19,7 +19,6 @@ export interface DueDateSpec {
   forceReset: boolean;
 }
 
-/** Undefined when the text isn't one Anki would take. */
 /** What Undo says Set Due Date did: "Set this card due today", "...due in 3 days", "...due in 3-7 days". */
 export function dueDateLabel(spec: DueDateSpec): string {
   if (spec.max === 0) return 'Set this card due today';
@@ -27,6 +26,15 @@ export function dueDateLabel(spec: DueDateSpec): string {
   return `Set this card due in ${spec.min}-${spec.max} days`;
 }
 
+/** Set Due Date's prompt, in Review (one card) and Browse (each selected card). */
+export function dueDatePrompt(several: boolean): string {
+  return `Days from today: 0 for today, 1 for tomorrow. A range (e.g. 3-7) picks a day in it at random${several ? ' for each card' : ''}.`;
+}
+
+/** What Set Due Date says when `parseDueDate` refuses what was typed. */
+export const DUE_DATE_REFUSED = 'Enter a whole number of days (e.g. 3) or a range (e.g. 3-7).';
+
+/** Undefined when the text isn't one Anki would take. */
 export function parseDueDate(text: string): DueDateSpec | undefined {
   const m = /^(\d+)(?:-(\d+))?(!)?$/.exec(text.trim());
   if (!m) return undefined;

@@ -74,12 +74,12 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
 }) {
   return (
     <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More for this card: bury, suspend, ask Claude, cram, replay audio, quiet mode, whiteboard, auto advance, mnemonic, a confusing word to link, flag, mark note, reschedule, reposition, grade now, card info, previous card info, browse the deck or card settings">
-      {/* Bury holds a card back until the next study day; Bury note does it to every card of the note; Suspend until it's unsuspended, and Suspend note every card of the note. First, since they're the most used. */}
+      {/* Bury holds a card back until the next study day; Bury note does it to every card of the note; Suspend until it's unsuspended, and Suspend note every card of the note. First, since they're the most used. A note's action takes the card's icon filled, so the two don't look like one item twice. */}
       <Stack.Toolbar.Menu inline>
         <Stack.Toolbar.MenuAction icon="eye.slash" onPress={onBuryCard}>Bury card</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="eye.slash" onPress={onBuryNote}>Bury note</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="eye.slash.fill" onPress={onBuryNote}>Bury note</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="pause.circle" onPress={onSuspend}>Suspend card</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="pause.circle" onPress={onSuspendNote}>Suspend note</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="pause.circle.fill" onPress={onSuspendNote}>Suspend note</Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
       <Stack.Toolbar.Menu inline>
         {onLesson ? <Stack.Toolbar.MenuAction icon="book" onPress={onLesson}>Lesson</Stack.Toolbar.MenuAction> : null}

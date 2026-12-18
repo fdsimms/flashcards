@@ -7,7 +7,7 @@ import { haptic } from '../haptics';
 import { AnswerChoice } from '../AnswerChoice';
 import { type AnswerState, Button, Card, Help, Meter, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, space, type, useTheme } from '../theme';
+import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ListenPrompt, PracticeCard } from './PracticeCard';
 import { Status, ToolScreen } from './ToolScreen';
