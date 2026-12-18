@@ -9,19 +9,18 @@ import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { haptic } from './haptics';
-import { Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Segments, Tappable, Text, TextButton } from './kit';
-import { Reveal } from './motion';
+import { Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Tappable, Text, TextButton } from './kit';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
-import { useKeyboardScroll } from './useKeyboardScroll';
-import { keyboardPadding } from './useKeyboardInset';
+import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { TranslationRow } from './TranslationRow';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
-import { READABLE_WIDTH } from '../core/wide';
 import { AnswerChoice } from './AnswerChoice';
+import { useAnswerModeToolbar, type AnswerMode } from './AnswerModeMenu';
+import type { CardMotion } from './SwipeCard';
+import { PracticeCard } from './tools/PracticeCard';
+import { Status } from './tools/ToolScreen';
 import { RoundProgress } from './RoundProgress';
 import { RoundScore } from './RoundScore';
-
-export type AnswerMode = 'pick' | 'type';
 
 interface Answered {
   prompt: FormPrompt;
@@ -49,8 +48,9 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   /** Opens a grammar point's page; missing while Read & Listen is off, since the page needs it. */
   onOpenGrammar?: (id: string) => void;
 }) {
-  // The keyboard's height pads the whole screen, not just the list, so Check and Next in the footer stay above it.
-  const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
+  // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
+  // Applied in one frame, as WaniKani's: a button under an animated footer can miss its first tap.
+  const keyboard = useKeyboardInset(undefined, false);
   const insets = useSafeAreaInsets();
   const c = useTheme();
   const [prompts, setPrompts] = useState<FormPrompt[] | null>(null);
@@ -86,12 +86,16 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     })().catch((e) => setLoadError(failureText(e, { what: "Couldn't load the forms to practice.", next: 'Try again.' })));
   }, [repo, loads]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!prompts) return <Screen title="Practice forms" largeTitle={false}><Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /></Screen>;
-
-  const done = index >= prompts.length;
-  const prompt = prompts[index];
+  const done = !!prompts && index >= prompts.length;
+  const prompt = prompts?.[index];
   const current = answered.length > index ? answered[index] : undefined;
   const picking = (mode === 'pick' || !!prompt?.pickOnly) && !!prompt?.choices;
+  const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
+  // Pick or Type, in the header's menu. A form that can only be picked (a gender) dims Type without changing the saved choice.
+  const toolbar = useAnswerModeToolbar(typeOnly || !prompt || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });
+  const motion = useRef<CardMotion | null>(null);
+
+  if (!prompts) return <Screen title="Practice forms" largeTitle={false}><Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /></Screen>;
 
   // Under every form the prompt stands for (`promptKeys`), so each keeps its own history.
   const log = async (p: FormPrompt, correct: boolean, given: string) => {
@@ -152,8 +156,6 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     setIndex((i) => (i === index ? i + 1 : i));
   };
 
-  const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
-
   const missed = answered.filter((a) => !isRight(a));
   // Its choices reshuffled: the summary just showed every answer, so the same places would give them away.
   const again = () => {
@@ -192,73 +194,70 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     );
   }
 
-  const footer = current ? (
-    <Button label={index === prompts.length - 1 ? 'See how you did' : 'Next'} onPress={next} />
-  ) : !picking ? (
-    <Button label="Check" onPress={() => answer(typed)} disabled={!typed.trim()} />
-  ) : undefined;
+  if (!prompt) return null;
+  const last = index === prompts.length - 1;
+  const footer = (
+    <View style={{ gap: space.s }}>
+      {picking ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          {prompt.choices!.map((choice) => (
+            <ChoiceButton key={choice} speech={prompt.say?.lang} label={choice} state={choiceState(choice, prompt, current)} onPress={() => answer(choice, true)} />
+          ))}
+        </View>
+      ) : (
+        <>
+          {mode === 'pick' && !prompt.choices ? <Help>This one is typed: there are no other forms to pick from.</Help> : null}
+          <Field
+            key={index}
+            label="Your answer"
+            value={current ? current.given : typed}
+            onChangeText={setTyped}
+            editable={!current}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoFocus
+            returnKeyType="done"
+            keyboardLanguage={prompt.say?.lang}
+            onSubmitEditing={() => { if (typed.trim()) answer(typed); }}
+            error={!!current && !isRight(current)}
+          />
+        </>
+      )}
+      {current
+        ? <Button label={last ? 'See how you did' : 'Next'} onPress={next} />
+        : picking
+          ? <Button variant="secondary" label="I don't know" onPress={() => answer('', true)} />
+          : <Button label="Check" onPress={() => answer(typed)} disabled={!typed.trim()} />}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, paddingBottom: picking ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
-    <Screen title="Practice forms" largeTitle={false} footer={footer}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: space.l, gap: space.xl, flexGrow: 1, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
-        keyboardShouldPersistTaps="handled"
-        {...scrollProps}
-      >
-        <View style={{ gap: space.xl }}>
-          <RoundProgress results={prompts.map((_, i) => (answered[i] ? isRight(answered[i]) : undefined))} total={prompts.length} at={index} />
-          {typeOnly ? null : (
-            <Segments<AnswerMode>
-              // A gender is always picked: Type is dimmed and Pick shown, without changing the saved choice.
-              options={[{ value: 'pick', label: 'Pick' }, { value: 'type', label: 'Type', disabled: !!prompt?.pickOnly && !!prompt.choices }]}
-              value={picking ? 'pick' : mode}
-              onChange={switchMode}
-            />
-          )}
-        </View>
-        {/* The question is centered in the room between the controls above and the answer below, whatever the answer part's height (choices, the field, or the feedback), so it doesn't ride low when the keyboard is up. */}
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <Reveal key={index} rise={10}>
-            <Question prompt={prompt} reveal={current ? prompt.answers[0] : undefined} onPlay={current && prompt.say ? () => play(prompt) : undefined} />
-          </Reveal>
-        </View>
-        <View style={{ gap: space.xl }}>
-          {picking ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              {prompt.choices!.map((choice) => (
-                <ChoiceButton key={choice} speech={prompt.say?.lang} label={choice} state={choiceState(choice, prompt, current)} onPress={() => answer(choice, true)} />
-              ))}
-            </View>
-          ) : (
-            <Field
-              key={index}
-              label="Your answer"
-              value={current ? current.given : typed}
-              onChangeText={setTyped}
-              editable={!current}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              autoFocus
-              returnKeyType="done"
-              keyboardLanguage={prompt.say?.lang}
-              onSubmitEditing={() => { if (typed.trim()) answer(typed); }}
-              error={!!current && !isRight(current)}
-            />
-          )}
-          {mode === 'pick' && !prompt.choices ? <Help>This one is typed: there are no other forms to pick from.</Help> : null}
-          {current ? <Reveal rise={6}><Feedback answered={current} picked={picking} onCount={countIt} onOpenGrammar={onOpenGrammar} /></Reveal> : null}
-        </View>
-      </ScrollView>
+    <Screen title="Practice forms" largeTitle={false} toolbar={toolbar} footer={footer}>
+      <PracticeCard
+        questionKey={String(index)}
+        cardKey={`${index}|${current ? 'answered' : 'open'}`}
+        swipe={false}
+        motion={motion}
+        onMark={() => {}}
+        onPlay={current && prompt.say ? () => play(prompt) : undefined}
+        speech={prompt.say?.lang}
+        front={(
+          <View style={{ gap: space.xl, width: '100%' }}>
+            <RoundProgress results={prompts.map((_, i) => (answered[i] ? isRight(answered[i]) : undefined))} total={prompts.length} at={index} />
+            <Question prompt={prompt} reveal={current ? prompt.answers[0] : undefined} />
+          </View>
+        )}
+        back={current ? <Feedback answered={current} picked={picking} onCount={countIt} onOpenGrammar={onOpenGrammar} /> : undefined}
+      />
     </Screen>
     </View>
   );
 }
 
 /** The word (the focus), what's asked about it (small, as context), and the example sentence with a gap where the answer goes. */
-function Question({ prompt, reveal, onPlay }: { prompt: FormPrompt; reveal?: string; onPlay?: () => void }) {
+function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
   const c = useTheme();
   const asked = [prompt.group, prompt.label].filter(Boolean).join(' · ');
   // The meaning is hidden until asked for: it can give the word away. The question is remounted for each prompt, so it hides again.
@@ -295,9 +294,6 @@ function Question({ prompt, reveal, onPlay }: { prompt: FormPrompt; reveal?: str
       <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.fill }}>
         <Text style={{ ...type.subhead, color: c.textSecondary }}>{asked}</Text>
       </View>
-      {onPlay ? (
-        <TextButton icon="speaker.wave.2.fill" label="Play" accessibilityLabel={`Play ${prompt.say?.text ?? 'the answer'}`} onPress={onPlay} style={{ paddingHorizontal: space.m }} />
-      ) : null}
       {prompt.sentence ? (
         <View style={{ alignItems: 'center', gap: space.xs, marginTop: space.s }}>
           <Text
@@ -344,40 +340,38 @@ export function ChoiceButton({ label, state, onPress, speech }: { label: string;
 }
 
 function Feedback({ answered, picked, onCount, onOpenGrammar }: { answered: Answered; picked: boolean; onCount: () => void; onOpenGrammar?: (id: string) => void }) {
-  const c = useTheme();
   const answer = answered.prompt.answers[0];
   // Which of the word's forms a wrong answer was, so the contrast being drilled is named.
   const given = answered.verdict === 'wrong' ? formGiven(answered.given, answered.prompt) : undefined;
+  const grammar = <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />;
   if (answered.verdict === 'right') {
-    // A picked answer already shows its checkmark and green border, so "Right" is only said for a typed one.
-    if (picked && !answered.prompt.grammar) return null;
     return (
-      <Card style={{ gap: space.xs }}>
-        {picked ? null : <Text style={{ ...type.headline, color: c.countDue }}>Right</Text>}
-        <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />
-      </Card>
+      <View style={{ gap: space.s }}>
+        <View style={{ alignItems: 'center' }}><Status tone="good">Right.</Status></View>
+        {grammar}
+      </View>
     );
   }
   if (answered.verdict === 'almost') {
     return (
-      <Card style={{ gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.warning }}>{answered.counted ? `Counted as right: ${answer}` : `Almost: ${answer}`}</Text>
+      <View style={{ gap: space.s }}>
+        <View style={{ alignItems: 'center' }}><Status tone="warn">{answered.counted ? `Counted as right: ${answer}` : `Almost: ${answer}`}</Status></View>
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
         {answered.counted ? null : (
           <TextButton label="Count it as right" onPress={onCount} style={{ alignSelf: 'flex-start' }} />
         )}
-        <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />
-      </Card>
+        {grammar}
+      </View>
     );
   }
   return (
-    <Card style={{ gap: space.xs }}>
-      <Text style={{ ...type.headline, color: c.danger }}>{`Not quite: ${answer}`}</Text>
+    <View style={{ gap: space.s }}>
+      <View style={{ alignItems: 'center' }}><Status tone="bad">{`Not quite. It's ${answer}.`}</Status></View>
       {!picked && !given && answered.given.trim() ? <Help>{`You typed ${answered.given.trim()}`}</Help> : null}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
       {answered.prompt.answers.length > 1 ? <Help>{`Also right: ${answered.prompt.answers.slice(1).join(', ')}`}</Help> : null}
-      <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />
-    </Card>
+      {grammar}
+    </View>
   );
 }
 
@@ -430,14 +424,14 @@ function Summary({ answered, notice }: { answered: Answered[]; notice?: string }
                 <View
                   key={i}
                   accessible
-                  accessibilityLabel={`${[asked, title].filter(Boolean).join(', ')}: ${a.prompt.answers[0]}. ${isRight(a) ? 'Right' : `Wrong, you answered “${a.given}”`}`}
+                  accessibilityLabel={`${[asked, title].filter(Boolean).join(', ')}: ${a.prompt.answers[0]}. ${isRight(a) ? 'Right' : a.given.trim() ? `Wrong, you answered “${a.given}”` : "Wrong, you didn't know it"}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}
                 >
                   <Text style={{ ...type.subhead, color: c.textSecondary, width: 130 }}>{asked}</Text>
                   <View style={{ flex: 1, gap: space.xs }}>
                     <Text style={{ ...type.headline, color: c.text }}>{a.prompt.answers[0]}</Text>
                     {a.verdict === 'almost' && a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>Missed the accent, but marked right</Text> : null}
-                    {!isRight(a) ? <Text style={{ ...type.footnote, color: c.danger }}>{`You answered “${a.given}”`}</Text> : null}
+                    {!isRight(a) ? <Text style={{ ...type.footnote, color: c.danger }}>{a.given.trim() ? `You answered “${a.given}”` : "You didn't know it"}</Text> : null}
                   </View>
                   <Icon name={isRight(a) ? 'checkmark' : 'xmark'} size={18} color={isRight(a) ? c.countDue : c.danger} weight="bold" />
                 </View>

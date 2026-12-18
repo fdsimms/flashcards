@@ -12,19 +12,17 @@ import { sendGrammarAnswers } from '../reader/useGrammarRotation';
 import { LANGUAGES } from '../../reader/languages';
 import { ChoiceButton, type ChoiceState } from '../FormsDrill';
 import { haptic } from '../haptics';
-import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, Screen, Segments, Text, TextButton } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, Screen, Text, TextButton } from '../kit';
 import { hairline, radius, space, type, useTheme, readable } from '../theme';
-import { useKeyboardScroll } from '../useKeyboardScroll';
-import { keyboardPadding } from '../useKeyboardInset';
-import { PlayPill } from '../PlayButton';
+import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
 import { TranslationRow } from '../TranslationRow';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { Status } from './ToolScreen';
-import { READABLE_WIDTH } from '../../core/wide';
+import { useAnswerModeToolbar, type AnswerMode } from '../AnswerModeMenu';
+import type { CardMotion } from '../SwipeCard';
+import { PracticeCard } from './PracticeCard';
 import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
-
-type AnswerMode = 'pick' | 'type';
 
 interface Answered {
   prompt: DrillPrompt;
@@ -43,8 +41,8 @@ interface Answered {
 const promptSpeech = (p: DrillPrompt) => LANGUAGES[grammarPoint(p.pointId)?.language ?? 'es'].speech;
 
 export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDone }: { api: Api; repo: Repo; points: string[]; /** Questions in the round. */ count?: number; onDone: () => void }) {
-  // The keyboard's height pads the whole screen, not just the list, so Check and Next in the footer stay above it.
-  const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
+  // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
+  const keyboard = useKeyboardInset(undefined, false);
   const insets = useSafeAreaInsets();
   const c = useTheme();
   const [prompts, setPrompts] = useState<DrillPrompt[] | null>(null);
@@ -82,6 +80,13 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   // it's learned (src/reader/rotation.ts); one left partway goes when the shelf next opens.
   const finished = !!prompts && prompts.length > 0 && index >= prompts.length;
   useEffect(() => { if (finished) void sendGrammarAnswers(api, repo); }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Pick or Type, in the header's menu, above the early returns as every hook must be. A question that
+  // can only be picked dims Type without changing the saved choice.
+  const live = prompts && index < prompts.length ? prompts[index] : undefined;
+  const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
+  const toolbar = useAnswerModeToolbar(live ? { mode: mode === 'pick' || !live.typable ? 'pick' : 'type', typeOff: !live.typable, onChange: switchMode } : null);
+  const motion = useRef<CardMotion | null>(null);
 
   const title = points.length === 1 ? grammarPoint(points[0])?.name ?? 'Grammar' : 'Grammar';
   if (error) {
@@ -157,90 +162,95 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
     }
   };
   const next = () => { setTyped(''); setIndex((i) => i + 1); };
-  const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
   const state = (choice: string): ChoiceState => (!current ? 'open' : choice === prompt.answer ? 'right' : choice === current.given ? 'wrongPick' : 'other');
   const point = grammarPoint(prompt.pointId);
 
-  const footer = current
-    ? <Button label={index === prompts.length - 1 ? 'See how you did' : 'Next'} onPress={next} />
-    : !picking ? <Button label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim()} /> : undefined;
+  const field = (
+    <Field
+      key={index}
+      label="Your answer"
+      value={current ? current.given : typed}
+      onChangeText={setTyped}
+      editable={!current}
+      autoCapitalize="none"
+      autoCorrect={false}
+      spellCheck={false}
+      autoFocus
+      returnKeyType="done"
+      keyboardLanguage={promptSpeech(prompt)}
+      onSubmitEditing={() => { if (typed.trim()) answer(typed, false); }}
+      error={!!current && !current.right}
+    />
+  );
+  const footer = (
+    <View style={{ gap: space.s }}>
+      {picking ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          {prompt.choices.map((choice) => (
+            <ChoiceButton key={choice} speech={promptSpeech(prompt)} label={choice} state={state(choice)} onPress={() => answer(choice, true)} />
+          ))}
+        </View>
+      ) : field}
+      {current
+        ? <Button label={index === prompts.length - 1 ? 'See how you did' : 'Next'} onPress={next} />
+        : picking
+          ? <Button variant="secondary" label="I don't know" onPress={() => answer('', true)} />
+          : <Button label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim()} />}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, paddingBottom: picking ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
-    <Screen title={title} largeTitle={false} footer={footer}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: space.l, gap: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
-        keyboardShouldPersistTaps="handled"
-        {...scrollProps}
-      >
-        <RoundProgress results={prompts.map((_, i) => answered[i]?.right)} total={prompts.length} at={index} />
-        {prompt.typable ? (
-          <Segments<AnswerMode> options={[{ value: 'pick', label: 'Pick' }, { value: 'type', label: 'Type' }]} value={mode} onChange={switchMode} />
-        ) : null}
-
-        <View style={{ alignItems: 'center', gap: space.s }}>
-          {prompt.label ? (
-            <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.fill }}>
-              <Text style={{ ...type.subhead, color: c.textSecondary }}>{prompt.label}</Text>
+    <Screen title={title} largeTitle={false} toolbar={toolbar} footer={footer}>
+      <PracticeCard
+        questionKey={String(index)}
+        cardKey={`${index}|${current ? 'answered' : 'open'}`}
+        swipe={false}
+        motion={motion}
+        onMark={() => {}}
+        onPlay={current ? () => say(prompt) : undefined}
+        speech={promptSpeech(prompt)}
+        front={(
+          <View style={{ gap: space.xl, width: '100%' }}>
+            <RoundProgress results={prompts.map((_, i) => answered[i]?.right)} total={prompts.length} at={index} />
+            <View style={{ alignItems: 'center', gap: space.s }}>
+              {prompt.label ? (
+                <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.fill }}>
+                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{prompt.label}</Text>
+                </View>
+              ) : null}
+              <Text
+                // Until it's answered, VoiceOver reads the gap as "blank" rather than the underscores.
+                accessibilityLanguage={promptSpeech(prompt)}
+                accessibilityLabel={prompt.kind === 'which' || current ? undefined : `${prompt.before.trimEnd()} blank ${prompt.after.trimStart()}`.trim()}
+                style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
+              >
+                {prompt.before}
+                {prompt.kind === 'which' || current ? (
+                  <Text style={{ color: prompt.kind === 'gap' ? c.accent : c.text, textDecorationLine: 'underline', textDecorationColor: c.accent }}>{prompt.middle}</Text>
+                ) : (
+                  <Text style={{ color: c.accent }}>_____</Text>
+                )}
+                {prompt.after}
+              </Text>
+              {current || translated === index ? (
+                <TranslationRow centered>
+                  <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.english}</Text>
+                </TranslationRow>
+              ) : (
+                <TextButton label="Show translation" onPress={() => setTranslated(index)} />
+              )}
+              {prompt.source ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{prompt.source}</Text> : null}
             </View>
-          ) : null}
-          <Text
-            // Until it's answered, VoiceOver reads the gap as "blank" rather than the underscores.
-            accessibilityLanguage={promptSpeech(prompt)}
-            accessibilityLabel={prompt.kind === 'which' || current ? undefined : `${prompt.before.trimEnd()} blank ${prompt.after.trimStart()}`.trim()}
-            style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
-          >
-            {prompt.before}
-            {prompt.kind === 'which' || current ? (
-              <Text style={{ color: prompt.kind === 'gap' ? c.accent : c.text, textDecorationLine: 'underline', textDecorationColor: c.accent }}>{prompt.middle}</Text>
-            ) : (
-              <Text style={{ color: c.accent }}>_____</Text>
-            )}
-            {prompt.after}
-          </Text>
-          {current || translated === index ? (
-            <TranslationRow centered>
-              <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.english}</Text>
-            </TranslationRow>
-          ) : (
-            <TextButton label="Show translation" onPress={() => setTranslated(index)} style={{ alignSelf: 'flex-start' }} />
-          )}
-          {prompt.source ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{prompt.source}</Text> : null}
-          {current ? (
-            <PlayPill label="Play the sentence" onPlay={() => say(prompt)} speech={promptSpeech(prompt)} />
-          ) : null}
-        </View>
-
-        {picking ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            {prompt.choices.map((choice) => (
-              <ChoiceButton key={choice} speech={promptSpeech(prompt)} label={choice} state={state(choice)} onPress={() => answer(choice, true)} />
-            ))}
           </View>
-        ) : (
-          <Field
-            key={index}
-            label="Your answer"
-            value={current ? current.given : typed}
-            onChangeText={setTyped}
-            editable={!current}
-            autoCapitalize="none"
-            autoCorrect={false}
-            spellCheck={false}
-            autoFocus
-            returnKeyType="done"
-            keyboardLanguage={promptSpeech(prompt)}
-            onSubmitEditing={() => { if (typed.trim()) answer(typed, false); }}
-            error={!!current && !current.right}
-          />
         )}
-
-        {current ? (
-          <Card style={{ gap: space.xs }}>
-            {current.right
-              ? <Status tone="good">Right.</Status>
-              : <Status tone="bad">{`${current.almost ? 'Almost' : 'Not quite'}. It's ${prompt.answer}.`}</Status>}
+        back={current ? (
+          <View style={{ gap: space.s }}>
+            <View style={{ alignItems: 'center' }}>
+              {current.right
+                ? <Status tone="good">Right.</Status>
+                : <Status tone="bad">{`${current.almost ? 'Almost' : 'Not quite'}. It's ${prompt.answer}.`}</Status>}
+            </View>
             {current.almost ? <Help>Only an accent or a mark differs, but here that changes the form, so it's marked wrong.</Help> : null}
             {point ? (
               <View style={{ borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.s, marginTop: space.xs }}>
@@ -250,9 +260,9 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
                 </Text>
               </View>
             ) : null}
-          </Card>
-        ) : null}
-      </ScrollView>
+          </View>
+        ) : undefined}
+      />
     </Screen>
     </View>
   );

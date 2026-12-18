@@ -1,6 +1,7 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NoteStore } from '../../anki/noteService';
 import { typeItAnswers } from '../../core/activeRecall';
 import { isOmnilanguage, renderCard } from '../../core/cards';
@@ -33,7 +34,9 @@ import { useSpokenAnswer } from '../useSpokenAnswer';
 import { useCardGlossing } from '../useCardGlossing';
 import { useCardGlosses } from '../useCardGlosses';
 import { useWordAudio } from '../useWordAudio';
-import { useKeyboardScroll } from '../useKeyboardScroll';
+import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
+import type { CardMotion } from '../SwipeCard';
+import { MarkButtons, PracticeCard, useSwipeSetting } from '../tools/PracticeCard';
 import { LineWordRow } from './LineWords';
 
 /** Whether a round id is a line's (a talking point's, or a phrase's), not a note's. */
@@ -53,7 +56,11 @@ const isLineId = (id: string) => isLineRoundId(id) || isPhraseRoundId(id);
  */
 export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; onDone: () => void }) {
   const c = useTheme();
-  const { scrollProps, bottomPadding } = useKeyboardScroll();
+  // The keyboard's height pads the whole screen, so the field and Show answer in the footer stay above it.
+  const keyboard = useKeyboardInset(undefined, false);
+  const insets = useSafeAreaInsets();
+  const swipeOn = useSwipeSetting(repo);
+  const motion = useRef<CardMotion | null>(null);
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
   const clock = useCramClock(repo);
@@ -250,94 +257,113 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
 
   // An answer to their question can be any that fits, so it's shown beside the prepared one, not compared with it.
   const comparison = revealed && typed.trim() && answers.length && line?.kind !== 'answer' ? compareTypedAnswer(answers, typed, speechLang) : undefined;
+  const centered = { textAlign: 'center' } as const;
+  let front: React.ReactNode;
+  let back: React.ReactNode;
+  if (onLine && line) {
+    front = (
+      <View style={{ alignItems: 'center', gap: space.m }}>
+        <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>{lineOverline(line.kind, cramLanguage ? languageName(cramLanguage) : undefined)}</Text>
+        {line.kind === 'answer' && line.question ? (
+          <>
+            <Text accessibilityLanguage={lineSpeech} style={{ ...type.title, color: c.text, ...centered }}>{line.question.text}</Text>
+            <View style={{ flexDirection: 'row', gap: space.s, alignSelf: 'stretch' }}>
+              {lineSpeech ? <Button variant="secondary" label="Play the question" style={{ flex: 1 }} onPress={playQuestion} /> : null}
+              {questionEnglish || revealed ? null : <Button variant="secondary" label="Show the English" style={{ flex: 1 }} onPress={() => setQuestionEnglish(true)} />}
+            </View>
+            {questionEnglish || revealed ? <Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.question.english}</Text> : null}
+          </>
+        ) : (
+          <Text style={{ ...type.title, color: c.text, ...centered }}>{line.english}</Text>
+        )}
+        {line.talk ? <Help>{line.talk}</Help> : null}
+      </View>
+    );
+    back = revealed ? (
+      <View style={{ gap: space.m }}>
+        <View style={{ alignItems: 'center', gap: space.s }}>
+          {line.kind === 'answer' ? <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>Your answer, ready</Text> : null}
+          <Text accessibilityLanguage={lineSpeech} style={{ ...type.title, color: c.text, ...centered }}>{line.text}</Text>
+          {line.reading ? <Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.reading}</Text> : null}
+          {line.kind === 'answer' ? <Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.english}</Text> : null}
+        </View>
+        {line.kind === 'answer' && typed.trim() ? <Help>{`${spokenIn ? 'You said' : 'Yours'}: ${typed.trim()}`}</Help> : null}
+        {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+        {lineWords.length ? (
+          <View style={{ gap: space.s }}>
+            <Text style={{ ...type.overline, color: c.textSecondary }}>Words to watch</Text>
+            {lineWords.map((w) => <LineWordRow key={w.note.id} word={w} />)}
+          </View>
+        ) : null}
+      </View>
+    ) : undefined;
+  } else if (onLine) {
+    front = <Help>This line isn't in the cram anymore.</Help>;
+  } else if (!note) {
+    front = <Help>This word isn't in your decks anymore.</Help>;
+  } else if (rendered) {
+    front = (
+      <View style={{ gap: space.m }}>
+        <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>{language ? `Say it in ${languageName(language)}` : 'Say the word'}</Text>
+        <Side key={`${note.id}-front`} side={rendered.front} which="front" revealed={revealed} showHints={revealed} thaiSize={thaiSize} speechLang={rendered.speechLang} />
+      </View>
+    );
+    back = revealed ? (
+      <View style={{ gap: space.m }}>
+        <Side key={`${note.id}-back`} side={rendered.back} which="back" showHints thaiSize={thaiSize} speechLang={rendered.speechLang} gloss={glossFor(reverse, note)} />
+        {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={rendered.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      </View>
+    ) : undefined;
+  } else {
+    front = <Text style={{ ...type.title, color: c.text, ...centered }}>{plain?.question || headword(note)}</Text>;
+    back = revealed ? <Text style={{ ...type.headline, color: c.text, ...centered }}>{plain?.answer ?? ''}</Text> : undefined;
+  }
+
+  // A button marks as a swipe does: the card flashes the color of the mark, as in Review.
+  const markAndMove = (got: boolean) => {
+    motion.current?.flash(got ? 3 : 1);
+    mark(got);
+  };
+  const swipe = swipeOn && revealed;
   return (
+    <View style={{ flex: 1, paddingBottom: revealed ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title="Practice"
       largeTitle={false}
+      lockGesture={swipe}
       footer={revealed ? (
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          <Button variant="secondary" label="Missed it" style={{ flex: 1 }} onPress={() => mark(false)} />
-          <Button label="Got it" style={{ flex: 1 }} onPress={() => mark(true)} />
-        </View>
+        <MarkButtons onMark={markAndMove} />
       ) : (
-        <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-          {typeable ? <SpeakButton spoken={spoken} /> : null}
-          <Button label={typed.trim() ? 'Check' : 'Show answer'} style={{ flex: 1 }} onPress={reveal} />
+        <View style={{ gap: space.s }}>
+          {typeable ? (
+            <>
+              <Field label="Type it (or say it)" value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speechLang} placeholder={line ? (line.kind === 'answer' ? 'Type your answer' : 'Type the line') : 'Type the word'} />
+              {language ?? cramLanguage ? <ListeningNote spoken={spoken} language={languageName((language ?? cramLanguage)!)} /> : null}
+            </>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
+            {typeable ? <SpeakButton spoken={spoken} /> : null}
+            <Button label={typed.trim() ? 'Check' : 'Show answer'} style={{ flex: 1 }} onPress={reveal} />
+          </View>
         </View>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m, flexGrow: 1 }} keyboardDismissMode="interactive" {...scrollProps}>
-        <RoundProgress {...roundStrip(round)} total={total} />
-        {onLine ? (
-          line ? (
-            <Box style={{ gap: space.m }}>
-              <Text style={{ ...type.overline, color: c.textSecondary }}>{lineOverline(line.kind, cramLanguage ? languageName(cramLanguage) : undefined)}</Text>
-              {line.kind === 'answer' && line.question ? (
-                <>
-                  <Text style={{ ...type.title, color: c.text }}>{line.question.text}</Text>
-                  <View style={{ flexDirection: 'row', gap: space.s }}>
-                    {lineSpeech ? <Button variant="secondary" label="Play the question" style={{ flex: 1 }} onPress={playQuestion} /> : null}
-                    {questionEnglish || revealed ? null : <Button variant="secondary" label="Show the English" style={{ flex: 1 }} onPress={() => setQuestionEnglish(true)} />}
-                  </View>
-                  {questionEnglish || revealed ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.question.english}</Text> : null}
-                </>
-              ) : (
-                <Text style={{ ...type.title, color: c.text }}>{line.english}</Text>
-              )}
-              {line.talk ? <Help>{line.talk}</Help> : null}
-              {revealed ? (
-                <>
-                  <View style={{ height: 1, backgroundColor: c.border }} />
-                  {line.kind === 'answer' ? <Text style={{ ...type.overline, color: c.textSecondary }}>Your answer, ready</Text> : null}
-                  <Text style={{ ...type.title, color: c.text }}>{line.text}</Text>
-                  {line.reading ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.reading}</Text> : null}
-                  {line.kind === 'answer' ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.english}</Text> : null}
-                  {line.kind === 'answer' && typed.trim() ? <Help>{`${spokenIn ? 'You said' : 'Yours'}: ${typed.trim()}`}</Help> : null}
-                </>
-              ) : null}
-              {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
-              {revealed && lineWords.length ? (
-                <View style={{ gap: space.s }}>
-                  <Text style={{ ...type.overline, color: c.textSecondary }}>Words to watch</Text>
-                  {lineWords.map((w) => <LineWordRow key={w.note.id} word={w} />)}
-                </View>
-              ) : null}
-            </Box>
-          ) : (
-            <Help>This line isn't in the cram anymore.</Help>
-          )
-        ) : !note ? (
-          <Help>This word isn't in your decks anymore.</Help>
-        ) : (
-          <Box style={{ gap: space.m }}>
-            {rendered ? (
-              <>
-                <Text style={{ ...type.overline, color: c.textSecondary }}>{language ? `Say it in ${languageName(language)}` : 'Say the word'}</Text>
-                <Side key={`${note.id}-front`} side={rendered.front} which="front" revealed={revealed} showHints={revealed} thaiSize={thaiSize} speechLang={rendered.speechLang} />
-                {revealed ? (
-                  <>
-                    <View style={{ height: 1, backgroundColor: c.border }} />
-                    <Side key={`${note.id}-back`} side={rendered.back} which="back" showHints thaiSize={thaiSize} speechLang={rendered.speechLang} gloss={glossFor(reverse, note)} />
-                  </>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <Text style={{ ...type.title, color: c.text }}>{plain?.question || headword(note)}</Text>
-                {revealed ? <Text style={{ ...type.headline, color: c.text }}>{plain?.answer ?? ''}</Text> : null}
-              </>
-            )}
-            {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
-          </Box>
+      <PracticeCard
+        questionKey={`${noteId ?? ''}|${turn}`}
+        cardKey={`${noteId ?? ''}|${turn}|${revealed}`}
+        swipe={swipe}
+        motion={motion}
+        onMark={markAndMove}
+        front={(
+          <View style={{ gap: space.xl, width: '100%' }}>
+            <RoundProgress {...roundStrip(round)} total={total} />
+            {front}
+          </View>
         )}
-        {!revealed && typeable ? (
-          <>
-            <Field label="Type it (or say it)" value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speechLang} placeholder={line ? (line.kind === 'answer' ? 'Type your answer' : 'Type the line') : 'Type the word'} />
-            {language ?? cramLanguage ? <ListeningNote spoken={spoken} language={languageName((language ?? cramLanguage)!)} /> : null}
-          </>
-        ) : null}
-      </ScrollView>
+        back={back}
+      />
     </Screen>
+    </View>
   );
 }
 
