@@ -85,7 +85,7 @@ export interface AudioQueueHost {
   toggle: () => void;
   /** Whether the mini player was closed with its X: it stays hidden until something is played or queued again. */
   hidden: boolean;
-  /** Stops what is playing, keeping its place and Up Next, and hides the mini player. */
+  /** Stops what is playing and takes it out of Up Next (its place is kept), and hides the mini player. */
   dismiss: () => void;
   /** The next or previous item (previous starts the one playing again past its start). */
   next: () => void;
@@ -419,12 +419,13 @@ function useAudioQueueHost(): AudioQueueHost {
     else void start(now);
   }, [carryingNow, host, start]);
 
-  // Closing the mini player stops the sound (the place is kept) and hides the pill; Up Next is untouched.
+  // Closing the mini player stops the sound and takes what was playing out of Up Next, keeping its
+  // place (episodePlaces, so playing it again from its page resumes there). It stays out of the pill
+  // until something is played or queued again; Up Next's others wait, paused, as remove leaves them.
   const dismiss = useCallback(() => {
-    const now = queueRef.current.now;
-    if (now && carryingNow(now)) host.stop();
+    stopNow();
     setHidden(true);
-  }, [carryingNow, host]);
+  }, [stopNow]);
 
   const next = useCallback(() => {
     const q = queueRef.current;
