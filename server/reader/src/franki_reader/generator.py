@@ -1408,6 +1408,16 @@ def period_after_quote(text: str, language: Code) -> str:
     return re.sub(rf"(?<![.…])\.([{marks}])", r"\1.", text)
 
 
+# Japanese is written with full-width ！ and ？. The model sometimes wrote the ASCII ones, which
+# showed as a narrow mark pressed against the next word (もう何もするな!大きい音が出るよ).
+_FULL_WIDTH = str.maketrans({"!": "！", "?": "？"})
+
+
+def full_width_marks(text: str, language: Code) -> str:
+    """`text` with `!` and `?` written full-width, in Japanese. Other languages are left as written."""
+    return text.translate(_FULL_WIDTH) if language == "ja" else text
+
+
 def _assess(
     draft: dict[str, Any], lexicon: Checker, request: TextRequest, attempt: int
 ) -> tuple[Generated, list[str]]:
@@ -1416,7 +1426,9 @@ def _assess(
             tuple(
                 Line(
                     ln["speaker"],
-                    period_after_quote(ln["text"], request.language),
+                    full_width_marks(
+                        period_after_quote(ln["text"], request.language), request.language
+                    ),
                     ln["english"],
                     bool(ln.get("paragraph")),
                     ln["register"] if ln.get("register") in REGISTERS else "",
@@ -1563,7 +1575,9 @@ def _choices(draft: dict[str, Any], request: TextRequest) -> tuple[Choice, ...]:
     if request.story is None:
         return ()
     found = [
-        Choice(str(c["text"]).strip(), str(c["english"]).strip())
+        Choice(
+            full_width_marks(str(c["text"]).strip(), request.language), str(c["english"]).strip()
+        )
         for c in draft.get("choices") or []
         if str(c["text"]).strip() and str(c["english"]).strip()
     ]
@@ -1578,6 +1592,7 @@ def _recap_line(draft: dict[str, Any], request: TextRequest) -> tuple[str, str]:
     if request.story is None or not isinstance(raw, dict):
         return "", ""
     text, english = str(raw.get("text") or "").strip(), str(raw.get("english") or "").strip()
+    text = full_width_marks(text, request.language)
     return (text, english) if text and english else ("", "")
 
 
