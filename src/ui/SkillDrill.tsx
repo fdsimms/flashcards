@@ -346,7 +346,7 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
           {question.kind === 'contrast' || question.kind === 'heard' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? 34 : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
-          {questionNote(question, drill.language) ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
+          {questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' ? (
@@ -584,7 +584,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
             <Text style={{ fontWeight: '700', color: typed ? c.text : c.textTertiary }}>{typed ? q.answers[0] : '___'}</Text>
             {q.sentence.after}
           </Text>
-          {q.sentence.translation ? <Text selectable style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{q.sentence.translation}</Text> : null}
+          {q.sentence.translation ? <Text selectable style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{q.sentence.translation}</Text> : null}
         </View>
       ) : null}
       {typed ? (
