@@ -118,6 +118,8 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
     "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
     "claude-opus-4-8": (5.00, 25.00, 0.50, 6.25),
+    # The season planner's (season_plan.py). Its cache write is the usual 1.25x of the input price.
+    "claude-fable-5-2": (8.00, 40.00, 0.20, 10.00),
 }
 
 
@@ -219,6 +221,9 @@ class StoryContext:
     # The season's plan as the model last wrote it (its question, what each character wants, a
     # line for each episode, the open threads), replaced by every episode's own.
     plan: str = ""
+    # True when `plan` was written for this season before its first episode (season_plan.py),
+    # which then follows it. At a season's start without one, `plan` is the last season's.
+    planned: bool = False
     # The characters who already have a voice in the story (cast.py): they're kept for good, so
     # an episode lists only the speakers it adds.
     speakers: tuple[Speaker, ...] = ()
@@ -1083,6 +1088,16 @@ def _earlier_titles(story: StoryContext) -> str:
     )
 
 
+def _planned(story: StoryContext) -> str:
+    """A season's plan written before its first episode (season_plan.py), for that episode."""
+    return (
+        f"The season's plan:\n{story.plan}\n"
+        'Write this episode as the plan\'s line "1:" describes it'
+        + (", starting from the reader's choice" if story.chosen else "")
+        + ".\n"
+    )
+
+
 def _story_intro(story: StoryContext) -> str:
     last = SEASON_EPISODES
     plan_ask = _plan_ask(bool(story.chosen))
@@ -1091,8 +1106,14 @@ def _story_intro(story: StoryContext) -> str:
         return (
             "This is the first episode of an ongoing story that will run for many episodes, one "
             f"text at a time, in seasons of {last} episodes that each build to a finale. {about} "
-            "Invent two to four characters with names and a place they keep coming back to, and "
-            "end the episode with something that can carry on next time. "
+            + (
+                _planned(story)
+                + "Use the characters the plan names, with those names, and its setting, and "
+                if story.planned
+                else "Invent two to four characters with names and a place they keep coming back "
+                "to, and "
+            )
+            + "end the episode with something that can carry on next time. "
             f"{_taken_names(story)}"
             'In "series", give the story a short name in the language of the text, like its title, '
             'with no English. In "cast", describe the characters '
@@ -1119,9 +1140,13 @@ def _story_intro(story: StoryContext) -> str:
         place = (
             f"This is {where}, and the first episode of season {story.season}: the last season "
             "has ended. Keep the same characters and setting, and open a new problem for them."
-            f" Plan how this season will build to a finale in episode {last}."
+            + (
+                ""
+                if story.planned
+                else f" Plan how this season will build to a finale in episode {last}."
+            )
         )
-        plan = ""
+        plan = _planned(story) if story.planned else ""
     else:
         place = (
             f"This is {where}, episode {story.season_episode} of {last} in season "
