@@ -9,7 +9,7 @@ import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { haptic } from './haptics';
-import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, ProgressBar, Screen, Segments, Tappable, Text } from './kit';
+import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, ProgressBar, Screen, Segments, Tappable, Text, TextButton } from './kit';
 import { Reveal } from './motion';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
