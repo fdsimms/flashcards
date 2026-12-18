@@ -38,7 +38,8 @@ export function WaniKaniMissList({ missed, subjects }: { missed: Missed[]; subje
             <MissedDivider first={first} />
             <View style={{ flex: 1, gap: space.xs }}>
               <Text accessibilityLanguage="ja-JP" style={{ ...type.body, fontFamily: JAPANESE_FONT, fontWeight: '600', color: c.text }}>{r.subject.characters ?? 'Radical picture'}</Text>
-              <Text numberOfLines={2} style={{ ...type.subhead, color: c.textSecondary }}>{reading ? `${meaning} · ${reading}` : meaning}</Text>
+              <Text numberOfLines={2} style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text>
+              {reading ? <Text accessibilityLanguage="ja-JP" style={{ ...type.subhead, fontFamily: JAPANESE_FONT, color: c.textSecondary }}>{reading}</Text> : null}
             </View>
             <View style={{ flexDirection: 'row', gap: space.s }}>
               {r.wrongMeaning ? <Tag text="Meaning" color={c.danger} fill={c.dangerFill} /> : null}

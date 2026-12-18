@@ -133,13 +133,10 @@ export function SessionMissList({ rows, onOpen }: { rows: SessionMissRow[]; /** 
               {r.card ? <Text numberOfLines={2} style={{ ...type.footnote, color: c.textSecondary }}>{r.card.question}</Text> : null}
               <Text style={{ ...type.headline, color: c.text }}>{r.card ? r.card.answer : r.word}</Text>
               {!r.card && r.meaning ? <Text numberOfLines={2} style={{ ...type.subhead, color: c.textSecondary }}>{r.meaning}</Text> : null}
-              {cardName || r.reason ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s, marginTop: space.xs }}>
-                  {cardName ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{cardName}</Text> : null}
-                  {r.reason ? <Tag text={r.reason} color={c.danger} fill={c.dangerFill} /> : null}
-                </View>
-              ) : null}
+              {cardName ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{cardName}</Text> : null}
             </View>
+            {/* What went wrong, beside the word rather than a line of its own. */}
+            {r.reason ? <View style={{ alignSelf: 'flex-start' }}><Tag text={r.reason} color={c.danger} fill={c.dangerFill} /></View> : null}
             {onOpen ? <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" /> : null}
           </HoverPressable>
         );
