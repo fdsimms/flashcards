@@ -1371,7 +1371,7 @@ export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
     const learned = wordCards.filter((c) => setAsideOf(c.tags) === 'learned').length;
     const waiting = wordCards.filter((c) => c.suspended && !setAsideOf(c.tags)).length;
     const running = wordCards.length - learned - waiting;
-    const detail = [`${running} practicing`, ...(waiting ? [`${waiting} waiting`] : []), ...(learned ? [`${learned} learned`] : [])].join(' · ');
+    const detail = [`${running} practicing`, ...(waiting ? [`${waiting} waiting`] : []), ...(learned ? [`${learned} learned`] : [])].join('\n');
     const row: SkillRow = { title, detail, locked: false };
     const into = sections.find((x) => x.title === section);
     if (into) into.rows.push(row); else sections.push({ title: section, rows: [row] });

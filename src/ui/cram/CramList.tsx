@@ -7,7 +7,7 @@ import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, da
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { canListen } from './CramListen';
-import { Group, Help, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
+import { Button, EmptyState, Group, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
 import { readable, space, useTheme } from '../theme';
 import { deleteCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { useCramIntroduced } from './useCramIntroduced';
@@ -69,9 +69,9 @@ export function CramList({ repo }: { repo: NoteStore }) {
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
         {loaded && !crams.length ? (
-          <Help>
-            Get ready for a day you'll speak the language, e.g. a lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too. Tap + to start one.
-          </Help>
+                    <EmptyState icon="calendar" title="No crams yet" body="Get ready for a day you'll speak the language, e.g. a lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too.">
+            <Button label="New cram" onPress={() => { haptic.tap(); router.push('/cram-edit'); }} />
+          </EmptyState>
         ) : null}
         {current.length ? (
           <Group>

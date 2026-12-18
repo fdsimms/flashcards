@@ -7,9 +7,10 @@ import { rehearsalOf, startChat, startFriendChat, type Chat, type Partner } from
 import type { Language } from '../../reader/api';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
-import { Card, Help, Screen } from '../kit';
+import { Screen } from '../kit';
 import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
+import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { SituationRehearse } from './SituationRehearse';
 import { useToolLanguage } from './ToolScreen';
 import { PickScene } from './SituationsPickScene';
@@ -57,7 +58,7 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
     return (
       <Screen title={tool.title} largeTitle={false}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
-          <Card><Help>Situations uses Read & Listen. Turn it on in Settings, Read & Listen.</Help></Card>
+          <NeedsReadAndListen name={tool.title} body={tool.summary} />
         </ScrollView>
       </Screen>
     );

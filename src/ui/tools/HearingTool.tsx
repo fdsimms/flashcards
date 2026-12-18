@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { hasThai, japaneseFont, thaiTextStyle } from '../../core/script';
@@ -10,7 +10,7 @@ import { loadNorwegianTones } from '../norwegianTonesFile';
 import { useLanguageFont } from '../AppFont';
 import { haptic } from '../haptics';
 import { AnswerChoice } from '../AnswerChoice';
-import { type AnswerState, Button, Card, Help, Meter, Text } from '../kit';
+import { type AnswerState, Button, Card, EmptyState, Help, Meter, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -47,6 +47,7 @@ function voiceLine(heard: HeardIn | null): string | undefined {
  * here grades a card.
  */
 export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) {
+  const router = useRouter();
   const c = useTheme();
   // Opened on a language and group (Review's session end on Thai tones, a course unit's tools): those, until another is chosen here.
   const [language, setLanguage] = useToolLanguage(tool, params.language);
@@ -256,7 +257,9 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     // Nothing to ask: the sounds chosen are ones only Azure's recordings can say.
     body = (
       <View style={{ padding: space.l }}>
-        <Card><Help>{"These sounds need Azure's recordings, since the phone's voice can't say them apart. Turn on Read & Listen, or choose other sounds in the menu."}</Help></Card>
+                <EmptyState icon="waveform" title="These sounds need recordings" body={readerApi ? "The phone's voice can't say them apart. Choose other sounds in the menu." : "The phone's voice can't say them apart. Turn on Read & Listen for Azure's recordings, or choose other sounds in the menu."}>
+          {readerApi ? null : <Button label="Turn on Read & Listen" onPress={() => router.push('/read-settings')} />}
+        </EmptyState>
       </View>
     );
     footer = <View />;
@@ -293,7 +296,8 @@ function WordLines({ word, centered }: { word: HearingWord; centered?: boolean }
   return (
     <View style={{ gap: 2 }}>
       <Text accessibilityLanguage={language ? LANGUAGES[language].speech : undefined} style={{ ...wordStyle, color: c.text, textAlign: align }}>{word.word}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: align }}>{`${word.roman} · ${word.meaning}`}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: align }}>{word.roman}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: align }}>{word.meaning}</Text>
     </View>
   );
 }

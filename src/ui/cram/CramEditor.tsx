@@ -245,7 +245,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
                 <CheckboxRow
                   first={!hasLeftovers(carried)}
                   label={learnedText(carried.learned)}
-                  detail={[carried.learned.words.join(', '), `From "${carried.from.name}"`].filter(Boolean).join(' · ')}
+                  detail={[carried.learned.words.join(', '), `From "${carried.from.name}"`].filter(Boolean).join('\n')}
                   checked={learn}
                   onPress={() => { haptic.select(); setLearn(!learn); }}
                 />

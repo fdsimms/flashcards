@@ -8,7 +8,8 @@ import { LANGUAGES } from '../../reader/languages';
 import { markLine, roundLine, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
 import { splitAtMeaning } from '../../tools/sentenceWord';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, Tappable, Text, TextInput } from '../kit';
+import { Button, EmptyState, ErrorNote, Help, Icon, Loading, Tappable, Text, TextInput } from '../kit';
+import type { SFSymbol } from 'expo-symbols';
 import type { CardMotion } from '../SwipeCard';
 import { WritingFirstTry, WritingResult } from '../reader/ReadWritingResult';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
@@ -16,6 +17,7 @@ import { TypedDiff } from '../TypedDiff';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import type { ToolScreenProps } from './index';
+import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
 import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
@@ -29,18 +31,22 @@ const WRITING_RETRY_MS = 6000;
 const WRITING_RETRIES = 10;
 
 /** What to tell the learner when a round has no sentences, by why (`SentenceWait`). */
-function emptyNote(wait: SentenceWait | null, name: string, waiting: boolean): string {
+function emptyNote(wait: SentenceWait | null, name: string, waiting: boolean): { icon: SFSymbol; title: string; body: string } {
   switch (wait) {
     case 'no_key':
-      return "Your Read & Listen server has no Claude key, so it can't write sentences. Add the key to the server's settings, then open this again.";
+      return { icon: 'key', title: 'No Claude key', body: "Your Read & Listen server has no Claude key, so it can't write sentences. Add the key to the server's settings, then open this again." };
     case 'capped':
-      return 'Claude has written all the sentences it will for today. Try again tomorrow.';
+      return { icon: 'clock', title: "That's all for today", body: 'Claude has written all the sentences it will for today. Try again tomorrow.' };
     case 'no_words':
-      return `There are no ${name} words to write sentences about yet. Review some ${name} words, then open this again.`;
+      return { icon: 'book', title: `No ${name} words yet`, body: `Review some ${name} words, then open this again.` };
     default:
-      return waiting
-        ? `Claude is writing sentences for the ${name} words you reviewed today or are still learning. They'll show up here when they're ready.`
-        : `Claude is still writing sentences for the ${name} words you reviewed today or are still learning. Tap More sentences in a minute.`;
+      return {
+        icon: 'pencil',
+        title: 'Writing sentences',
+        body: waiting
+          ? `Claude is writing sentences for the ${name} words you reviewed today or are still learning. They'll show up here when they're ready.`
+          : `Claude is still writing sentences for the ${name} words you reviewed today or are still learning. Tap More sentences in a minute.`,
+      };
   }
 }
 
@@ -164,7 +170,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   let content: React.ReactNode;
   let footer: React.ReactNode = <View />;
   if (!readerApi) {
-    content = <View style={{ padding: space.l }}><Card><Help>Sentences uses Read & Listen. Turn it on in Settings, Read & Listen.</Help></Card></View>;
+    content = <View style={{ padding: space.l }}><NeedsReadAndListen name={tool.title} body="Claude writes sentences from the words you're studying." /></View>;
   } else if (error) {
     content = <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => void load()} /></View>;
   } else if (loading || !loaded) {
@@ -203,9 +209,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
     ) : (
       <View style={{ padding: space.l, gap: space.m }}>
         {stillWriting && retries.current < WRITING_RETRIES ? <Loading /> : null}
-        <Card>
-          <Help>{emptyNote(loaded.wait, name, stillWriting && retries.current < WRITING_RETRIES)}</Help>
-        </Card>
+                <EmptyState {...emptyNote(loaded.wait, name, stillWriting && retries.current < WRITING_RETRIES)} />
       </View>
     );
     footer = <Button label="More sentences" onPress={() => void load()} />;
@@ -226,7 +230,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
           <View style={{ minHeight: 34, justifyContent: 'center' }}>
             {hint ? (
               <View style={{ backgroundColor: c.accentFill, borderRadius: radius.pill, paddingHorizontal: space.m - 2, paddingVertical: 3 }}>
-                <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.subhead, fontWeight: '600', color: c.accentInk }}>{parts ? prompt.word : `${prompt.word} · ${prompt.meaning}`}</Text>
+                <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.subhead, fontWeight: '600', color: c.accentInk }}>{parts ? prompt.word : `${prompt.word} (${prompt.meaning})`}</Text>
               </View>
             ) : (
               <Tappable onPress={() => { haptic.tap(); setHint(true); }} accessibilityRole="button" accessibilityLabel="Hint: the word in the sentence" hitSlop={{ top: 5, bottom: 5 }} scaleTo={0.96} style={{ minHeight: 34, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: radius.pill, borderWidth: 1, borderColor: c.accent }}>

@@ -12,6 +12,7 @@ import { homeCopy, journalDrafts, keepHomeCopy, useJournalDrafts } from '../jour
 import { Button, Card, ErrorNote, Group, Help, Loading, Meter, NavRow, Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
+import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { ToolScreen, useToolLanguage } from './ToolScreen';
 
 /**
@@ -62,7 +63,7 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
 
   let content: React.ReactNode;
   if (!readerApi) {
-    content = <Card><Help>The journal uses Read & Listen. Turn it on in Settings, Read & Listen.</Help></Card>;
+    content = <NeedsReadAndListen name={tool.title} body={tool.summary} />;
   } else if (error && !shown) {
     content = <ErrorNote message={error} onRetry={() => void load()} />;
   } else if (!shown) {
@@ -125,14 +126,15 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
                 key={e.id}
                 first={i === 0}
                 label={preview(e.text)}
-                detail={`${writtenWhen(e.created_at, new Date(), hour)} · ${e.sentences} ${e.sentences === 1 ? 'sentence' : 'sentences'} · ${e.fixed ? `${e.fixed} fixed` : 'all right'}`}
+                detail={writtenWhen(e.created_at, new Date(), hour)}
+                value={e.fixed ? `${e.fixed} fixed` : 'All right'}
                 onPress={() => open({ id: String(e.id) })}
                 disabled={home?.copy}
               />
             ))}
           </Group>
         ) : (
-          <Help>{`Write about anything in ${LANGUAGES[language].name}: your day, a message to a friend, what you're planning. Claude checks it sentence by sentence, and you can come back to your entries here.`}</Help>
+          <Help>{`Write about anything in ${LANGUAGES[language].name}. Claude checks it sentence by sentence.`}</Help>
         )}
       </View>
     );

@@ -307,7 +307,7 @@ export function Ways({ title, phrases, onPlay }: { title: string; phrases: Phras
           <View style={{ flex: 1, gap: space.xs }}>
             <Text accessibilityLanguage={speech} style={{ ...type.body, color: c.text, ...ja(p.text) }}>{p.text}</Text>
             {p.roman || p.note ? (
-              <Text style={{ ...type.footnote, color: c.textSecondary, ...ja(p.roman ?? '') }}>{[p.roman, p.note].filter(Boolean).join(' · ')}</Text>
+              <Text style={{ ...type.footnote, color: c.textSecondary, ...ja(p.roman ?? '') }}>{[p.roman, p.note].filter(Boolean).join('\n')}</Text>
             ) : null}
           </View>
           <Icon name="speaker.wave.2.fill" size={16} color={c.accent} />

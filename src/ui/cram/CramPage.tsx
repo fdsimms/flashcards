@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import {
   cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, hasPractice, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
@@ -124,7 +124,7 @@ export function CramPage(props: {
     listed ? `${listed} ${listed === 1 ? 'word' : 'words'}` : '',
     phrases.length ? `${phrases.length} ${phrases.length === 1 ? 'phrase' : 'phrases'}` : '',
     pending.length ? `${pending.length} being written` : '',
-  ].filter(Boolean).join(' · ') || 'None yet';
+  ].filter(Boolean).join('\n') || 'None yet';
   const anything = hasPractice(cram, ids);
   const readiness = cramReadiness(cram, ids, starting.unseen, clock);
   const lineIds = byLine ? lines.map((l) => l.id) : [];
@@ -135,7 +135,7 @@ export function CramPage(props: {
     report.shaky.length ? `${report.shaky.length} still learning` : '',
     report.notInDeck.length ? `${report.notInDeck.length} not in your deck` : '',
     report.notInLine.length ? `${report.notInLine.length} in no line` : '',
-  ].filter(Boolean).join(' · ') || 'You know them all' : '';
+  ].filter(Boolean).join('\n') || 'You know them all' : '';
   const more = !cram.finishedAt && !over;
   const practiceRow = anything && step.kind !== 'practice' && step.kind !== 'done' && !(step.kind === 'lesson' && step.practiceToo) && !(step.kind === 'start' && step.alsoPractice);
   const lessonRow = step.kind !== 'lesson';
@@ -151,7 +151,10 @@ export function CramPage(props: {
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
         <PageTitle>{cram.name}</PageTitle>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{[`${when}, ${fullDate(cram)}`, language ? LANGUAGES[language].name : undefined].filter(Boolean).join(' · ')}</Text>
+        <View>
+          <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${when}, ${fullDate(cram)}`}</Text>
+          {language ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{LANGUAGES[language].name}</Text> : null}
+        </View>
         {cram.finishedAt ? null : <StageTrack stage={stageOf(step)} />}
         <Box style={cram.finishedAt ? undefined : { borderColor: c.accent }}>
           {cram.finishedAt ? (
@@ -173,13 +176,13 @@ export function CramPage(props: {
 
         <SectionTitle>Your plan</SectionTitle>
         <Group>
-          <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label={`Talking points · ${talks.length}`} detail={talks.length ? talks.map((t) => t.title).join(', ') : 'None yet'} onPress={() => go('/cram-talks')} />
+          <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="Talking points" value={String(talks.length)} detail={talks.length ? talks.map((t) => t.title).join(', ') : 'None yet'} onPress={() => go('/cram-talks')} />
           {report && !cram.finishedAt ? (
-            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words in your lines · ${report.shaky.length + report.known.length}`} detail={lineWordsDetail} onPress={() => go('/cram-list')} />
+            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label="Words in your lines" value={String(report.shaky.length + report.known.length)} detail={lineWordsDetail} onPress={() => go('/cram-list')} />
           ) : (
-            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label={`Words and phrases · ${thingsToSay}`} detail={wordsDetail} onPress={() => go('/cram-list')} />
+            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label="Words and phrases" value={String(thingsToSay)} detail={wordsDetail} onPress={() => go('/cram-list')} />
           )}
-          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions about ${language ? LANGUAGES[language].name : 'the language'} · ${questions.length}`} detail="Grammar, or how to say something, to ask in the lesson." onPress={() => go('/cram-questions')} />
+          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions about ${language ? LANGUAGES[language].name : 'the language'}`} value={String(questions.length)} detail="To ask in the lesson." onPress={() => go('/cram-questions')} />
           {more ? <NavRow icon={{ name: 'sparkles', color: c.accent }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
         </Group>
 
@@ -214,7 +217,7 @@ export function CramPage(props: {
             <SectionTitle>More ways to practice</SectionTitle>
             <Group>
               {practiceRow ? (
-                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? "Lines you miss come first. Practicing here doesn't change your cards." : "Words you miss come first. Practicing here doesn't change your cards."} onPress={() => go('/cram-round')} />
+                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? 'Lines you miss come first.' : 'Words you miss come first.'} onPress={() => go('/cram-round')} />
               ) : null}
               {lessonRow ? (
                 <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />

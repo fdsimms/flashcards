@@ -508,7 +508,7 @@ describe('talking points', () => {
     expect(cramTextTopic(cram({ name: `  ${'x'.repeat(200)}  ` }))).toHaveLength(150);
   });
   it('says what a talking point holds', () => {
-    expect(talkSummary(talk('A'))).toBe('2 to say · 2 they may ask · 2 to ask');
+    expect(talkSummary(talk('A'))).toBe('2 to say\n2 they may ask\n2 to ask');
     expect(talkSummary({ questions: [1], expects: null, says: null })).toBe('1 to ask');
   });
   it('lists what was prepared for the tutor, labeled', () => {

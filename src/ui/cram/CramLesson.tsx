@@ -157,7 +157,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
         ))}
         {questions.length ? (
           <>
-            <SectionTitle>{`Questions about ${language ? LANGUAGES[language].name : 'the language'} · ${asked} of ${questions.length} asked`}</SectionTitle>
+            <SectionTitle>{`Questions about ${language ? LANGUAGES[language].name : 'the language'} (${asked} of ${questions.length} asked)`}</SectionTitle>
             <Group>
               {questions.map((q, i) => (
                 <CheckboxRow key={q.id} first={i === 0} big color={c.countDue} label={q.text} labelSize={language ? talkTextStyle(LANGUAGES[language], size, 0.9) : undefined} checked={!!q.asked} onPress={() => { haptic.select(); keep((now) => withQuestionAsked(now, q.id, !q.asked), "Couldn't save that check mark."); }} />
@@ -168,7 +168,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
 
         {phrases.length ? (
           <>
-            <SectionTitle>{`Phrases · ${phrases.filter((p) => phraseIsUsed(cram, p)).length} of ${phrases.length} said`}</SectionTitle>
+            <SectionTitle>{`Phrases (${phrases.filter((p) => phraseIsUsed(cram, p)).length} of ${phrases.length} said)`}</SectionTitle>
             <Group>
               {phrases.map((p, i) => (
                 <CheckboxRow
@@ -187,7 +187,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
           </>
         ) : null}
 
-        {byLine ? null : <SectionTitle>{`Words · ${count} of ${notes.length} used`}</SectionTitle>}
+        {byLine ? null : <SectionTitle>{`Words (${count} of ${notes.length} used)`}</SectionTitle>}
         {byLine ? null : notes.length ? (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>

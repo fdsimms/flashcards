@@ -139,7 +139,7 @@ export function CourseCard({ course }: { course: CourseProgress }) {
             <Text style={{ ...type.headline, color: c.text }}>{`Unit ${course.current! + 1}: ${unit.unit.title}`}</Text>
             <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit`} style={{ marginTop: space.xs }} />
             {place ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{place}</Text> : null}
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{'Circles fill in as you study these in Review. You don\'t check them off yourself.'}</Text>
+            
           </>
         ) : (
           <Text style={{ ...type.headline, color: c.text }}>Every unit is done</Text>

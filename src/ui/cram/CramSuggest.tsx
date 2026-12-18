@@ -190,7 +190,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
       key={w.candidate.text}
       first={i === 0}
       label={w.candidate.text}
-      detail={[w.candidate.reading, w.candidate.english].filter(Boolean).join(' · ')}
+      detail={[w.candidate.reading, w.candidate.english].filter(Boolean).join('\n')}
       checked={checked.has(w.candidate.text)}
       onPress={() => toggle(w.candidate.text)}
       disabled={adding}
@@ -240,19 +240,19 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
         {phraseMode && phrases.length ? (
           <Group>
             {phrases.map((p, i) => (
-              <CheckboxRow key={p.text} first={i === 0} label={p.text} detail={[p.reading, p.english].filter(Boolean).join(' · ')} checked={checkedPhrases.has(p.text)} onPress={() => toggle(p.text)} disabled={adding} />
+              <CheckboxRow key={p.text} first={i === 0} label={p.text} detail={[p.reading, p.english].filter(Boolean).join('\n')} checked={checkedPhrases.has(p.text)} onPress={() => toggle(p.text)} disabled={adding} />
             ))}
           </Group>
         ) : null}
         {!phraseMode && inDeck.length ? (
           <>
-            <SectionTitle>{`In your deck · ${inDeck.length}`}</SectionTitle>
+            <SectionTitle>{`In your deck (${inDeck.length})`}</SectionTitle>
             <Group>{inDeck.map(wordRow)}</Group>
           </>
         ) : null}
         {!phraseMode && fresh.length ? (
           <>
-            <SectionTitle>{`New cards · ${fresh.length}`}</SectionTitle>
+            <SectionTitle>{`New cards (${fresh.length})`}</SectionTitle>
             <Group>{fresh.map(wordRow)}</Group>
             <Help>Claude writes a card for each new word you add, and you approve it before it joins the cram.</Help>
           </>
