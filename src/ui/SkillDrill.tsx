@@ -588,12 +588,13 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
         </View>
       ) : null}
       {typed ? (
-        <Card style={{ gap: space.xs }}>
+        // On the review card, which is the same color as a Card, so the result takes the quieter fill and a visible edge to read as its own block.
+        <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
           {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.verdict === 'almost' ? (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{typed.counted ? `Counted as right: ${q.answers[0]}` : `Almost: ${q.answers[0]}`}</Text>
               <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
-              {typed.counted ? null : <TextButton label="Count it as right" onPress={() => { haptic.select(); skill.countIt(); }} style={{ alignSelf: 'flex-start' }} />}
+              {typed.counted ? null : <Button label="Count it as right" variant="tinted" size="small" onPress={() => { haptic.select(); skill.countIt(); }} style={{ marginTop: space.xs }} />}
             </>
           ) : (
             <>

@@ -9,7 +9,7 @@ import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { haptic } from './haptics';
-import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, ProgressBar, Screen, Segments, Tappable, Text, TextButton } from './kit';
+import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, ProgressBar, Screen, Segments, Tappable, Text } from './kit';
 import { Reveal } from './motion';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -369,7 +369,7 @@ function Feedback({ answered, picked, onCount, onOpenGrammar }: { answered: Answ
         <Text style={{ ...type.headline, color: c.warning }}>{answered.counted ? `Counted as right: ${answer}` : `Almost: ${answer}`}</Text>
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
         {answered.counted ? null : (
-          <TextButton label="Count it as right" onPress={onCount} style={{ alignSelf: 'flex-start' }} />
+          <Button label="Count it as right" variant="tinted" size="small" onPress={onCount} style={{ marginTop: space.xs }} />
         )}
         <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />
       </Card>
