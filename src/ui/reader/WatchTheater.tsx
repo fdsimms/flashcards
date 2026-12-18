@@ -77,9 +77,11 @@ function Scrubber({ positionMs, durationMs, onSeek, onTouch }: {
   );
 }
 
-export function WatchTheater({ line, textStyle, tappedWord, english, textHidden, playing, looping, loopDisabled, shadowOn, shadowDisabled, slow, positionMs, durationMs, onTapWord, onSeek, onPrev, onNext, onPlayPause, onLoop, onShadow, onSlow, onEnglish, onText, onMore, onExit }: {
+export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, textHidden, playing, looping, loopDisabled, shadowOn, shadowDisabled, slow, positionMs, durationMs, onTapWord, onSeek, onPrev, onNext, onPlayPause, onLoop, onShadow, onSlow, onEnglish, onText, onMore, onExit }: {
   /** The line being said, or null before the first. */
   line: Line | null;
+  /** Whether a word of the line is one the learner started lately (Heard in the wild): underlined as it is under the video. */
+  isHeard: (word: Word) => boolean;
   textStyle: ReadTextStyle;
   tappedWord: Word | null;
   english: boolean;
@@ -146,7 +148,7 @@ export function WatchTheater({ line, textStyle, tappedWord, english, textHidden,
               {wrapGroups(line.words).map((chunk, j) => (
                 <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
                   {chunk.map((word, m) => (
-                    <WordView key={m} word={word} textStyle={textStyle} grammar={null} flagged={false} highlighted={false} named={false} selected={tappedWord === word} onPress={onTapWord} />
+                    <WordView key={m} word={word} textStyle={textStyle} grammar={null} flagged={false} highlighted={false} named={false} selected={tappedWord === word} heard={isHeard(word)} onPress={onTapWord} />
                   ))}
                 </View>
               ))}

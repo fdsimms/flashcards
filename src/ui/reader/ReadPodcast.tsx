@@ -4,7 +4,7 @@ import { useOpenOnce } from '../useOpenOnce';
 import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastFollow, type PodcastPreview, type PodcastShow } from '../../reader/api';
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
-import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
+import { coverageNote, costText, knownTag, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
 import { canPick, episodeRowDetail, followedIn, isLink, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, readableTextId, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../reader/podcasts';
 import { loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
 import { canPick as canSelect, itemState, MAX_BATCH, prepareLabel, skippedNote, toggled } from '../../reader/library';
@@ -33,6 +33,7 @@ import { EpisodeViewBar } from './EpisodeViewBar';
 import { setEpisodesArchived, setEpisodeView, useEpisodeListState } from './useEpisodeView';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { EpisodeDetail } from './EpisodeDetail';
+import { useEpisodeKnown } from './useEpisodeKnown';
 
 /** How often a transcription is asked about while Azure works. */
 const TRANSCRIBE_POLL_MS = 4000;
@@ -428,6 +429,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
                 </ShowAutoDownload>
               ) : null}
               <EpisodeList
+                api={api}
+                language={language}
                 listed={step.listed}
                 fresh={fresh}
                 picked={picked}
@@ -486,7 +489,16 @@ function followButton(isFollowed: boolean, onPress: () => void) {
  * Select several picks up to `MAX_BATCH` with a transcript, checks them all for a total price, then
  * prepares them one after another.
  */
-function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu, markOf, view, onView, archived, isDownloaded, onArchive, onSetPlayed }: {
+/** A "% known" tag's colors: green at a level Read & Listen writes for you, amber under what it writes at all, plain between. */
+function knownLook(tag: ReturnType<typeof knownTag>, c: ReturnType<typeof useTheme>) {
+  const [color, fill] = tag.band === 'easy' ? [c.goodInk, c.goodFill] : tag.band === 'hard' ? [c.warningInk, c.warningFill] : [c.text, c.fill];
+  return { text: tag.text, color, fill };
+}
+
+function EpisodeList({ api, language, listed, fresh, picked, batch, busy, onPick, onSelect, onStopSelecting, onOpen, onOpenText, places, onPlay, onMenu, markOf, view, onView, archived, isDownloaded, onArchive, onSetPlayed }: {
+  api: Api;
+  /** The language the show is read in, which its "% known" tags are scored against. */
+  language: GlossLanguage;
   listed: PodcastEpisodes;
   /** The episodes that were new when the show was opened (a followed show), listed apart from the rest. */
   fresh: ReadonlySet<string>;
@@ -518,6 +530,7 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
   const c = useTheme();
   // The row slid open to Archive; only one at a time.
   const [openGuid, setOpenGuid] = useState<string | null>(null);
+  const known = useEpisodeKnown(api, language, listed.show.feed, listed.episodes);
   if (batch.phase === 'checking' || batch.phase === 'adding') {
     return <BatchProgress label={batch.phase === 'checking' ? 'Checking episodes' : 'Preparing episodes'} done={batch.progress.done} total={batch.progress.total} />;
   }
@@ -545,7 +558,11 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
         }
         // Downloaded, Played, or how much is left, as its own tag rather than one more part of the detail line.
         const mark = markOf(listed.show.feed, e.guid, placeLabel(placeOf(places, listed.show.feed, e.guid)));
-        const badge = mark ? { text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: mark.quiet ? c.textSecondary : c.accentInk, fill: mark.quiet ? c.fill : c.accentFill } : undefined;
+        const markTag = mark ? [{ text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: mark.quiet ? c.textSecondary : c.accentInk, fill: mark.quiet ? c.fill : c.accentFill }] : [];
+        // How much of it the deck knows, first, once the server has scored it.
+        const share = known.get(e.guid);
+        const knownTags = share == null ? [] : [knownLook(knownTag(share), c)];
+        const badge = [...knownTags, ...markTag];
         const play = e.audio ? { action: { icon: 'play.fill' as const, label: `Play ${e.title}`, onPress: () => onPlay(e) }, onLongPress: () => onMenu(e) } : {};
         const isArchived = archived.has(e.guid);
         const isPlayed = !!placeOf(places, listed.show.feed, e.guid)?.finished;
@@ -577,7 +594,7 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
       })}
     </Group>
   );
-  const shown = viewEpisodes(listed.episodes, view, { place: (guid) => placeOf(places, listed.show.feed, guid), downloaded: isDownloaded, archived });
+  const shown = viewEpisodes(listed.episodes, view, { place: (guid) => placeOf(places, listed.show.feed, guid), downloaded: isDownloaded, archived, known: (guid) => known.get(guid) ?? undefined });
   const newOnes = shown.filter((e) => fresh.has(e.guid));
   const earlier = shown.filter((e) => !fresh.has(e.guid));
   return (

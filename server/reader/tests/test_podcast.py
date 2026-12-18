@@ -496,3 +496,33 @@ def test_a_show_is_followed_only_from_a_public_address_and_only_so_many() -> Non
             NOW,
         )
         assert podcast_store.follows(e.conn)[0].title == "New name"
+
+
+def test_known_scores_episodes_as_the_preview_does_and_keeps_them_until_the_deck_changes() -> None:
+    e = engine()
+    web = Web(FEED_BODY)
+    with TestClient(create_app(e, "open sesame", None, podcasts=source(web))) as c:
+        body: dict[str, Any] = {"language": "pl", "feed": FEED, "guids": ["new", "bare", "gone"]}
+        assert c.post("/api/podcasts/known", json=body).status_code == 401
+        got = c.post("/api/podcasts/known", json=body, headers=AUTH)
+        assert got.status_code == 200, got.json()
+        preview = c.post(
+            "/api/podcasts/preview",
+            json={"language": "pl", "feed": FEED, "guid": "new"},
+            headers=AUTH,
+        ).json()
+        # No transcript, or not in the feed: nothing to score.
+        assert got.json()["episodes"] == [
+            {"guid": "new", "coverage": preview["coverage"]},
+            {"guid": "bare", "coverage": None},
+            {"guid": "gone", "coverage": None},
+        ]
+        read = sum(1 for u in web.asked if u.endswith(".vtt"))
+        c.post("/api/podcasts/known", json=body, headers=AUTH)
+        assert sum(1 for u in web.asked if u.endswith(".vtt")) == read
+        # A new snapshot of the deck scores it again.
+        store.save_snapshot(e.conn, ENTRIES[:1], NOW.replace(hour=NOW.hour + 1), "pl")
+        c.post("/api/podcasts/known", json=body, headers=AUTH)
+        assert sum(1 for u in web.asked if u.endswith(".vtt")) == read + 1
+        too_many = body | {"guids": [str(i) for i in range(11)]}
+        assert c.post("/api/podcasts/known", json=too_many, headers=AUTH).status_code == 422

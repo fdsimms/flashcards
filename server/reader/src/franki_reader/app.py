@@ -269,6 +269,9 @@ marked words, ideas) is in the current language, the `language` setting.
     POST  /api/podcasts/preview       {language, feed, guid} what adding an episode with a transcript
                                       would give: coverage, new words, lines, length, cost. 422 when
                                       it has no transcript with times, or is over two hours
+    POST  /api/podcasts/known         {language, feed, guids} -> {episodes: [{guid, coverage}]}: how
+                                      much of each episode (up to 10) the deck knows, as the preview
+                                      says; null for one with no transcript or over two hours
     POST  /api/podcasts               {language, feed, guid} -> 202 {id}: the episode's transcript as
                                       a text on the own row, translated and glossed, not recorded
     GET   /api/videos/follows         the YouTube channels and playlists followed (video_store.py)

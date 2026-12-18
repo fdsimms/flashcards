@@ -2288,6 +2288,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/podcasts/known": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Known Share
+         * @description How much of each episode the deck knows, as its preview says, for a show's list to tag
+         *     and sort by (docs/read-and-listen/architecture.md, "How much you'd know"). Reads the
+         *     transcripts and pays for nothing. Kept until the deck's snapshot changes.
+         */
+        post: operations["known_share_api_podcasts_known_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/podcasts/search": {
         parameters: {
             query?: never;
@@ -3685,6 +3707,30 @@ export interface components {
             text: string;
             /** Reading */
             reading: string;
+        };
+        /** KnownIn */
+        KnownIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Feed */
+            feed: string;
+            /** Guids */
+            guids: string[];
+        };
+        /** KnownListOut */
+        KnownListOut: {
+            /** Episodes */
+            episodes: components["schemas"]["KnownOut"][];
+        };
+        /** KnownOut */
+        KnownOut: {
+            /** Guid */
+            guid: string;
+            /** Coverage */
+            coverage: number | null;
         };
         /** LessonIn */
         LessonIn: {
@@ -9664,6 +9710,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    known_share_api_podcasts_known_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownListOut"];
                 };
             };
             /** @description Validation Error */
