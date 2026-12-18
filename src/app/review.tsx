@@ -13,7 +13,7 @@ import { useReviewOpen } from '../ui/reviewOpen';
 import { backToDecks } from '../ui/leaveScreen';
 import { Review } from '../ui/Review';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
-import { PlanNextCard } from '../ui/TodayPlanCard';
+import { PlanNextSteps } from '../ui/TodayPlanCard';
 import { useCardGlossing } from '../ui/useCardGlossing';
 import { useReadWithWords } from '../ui/useReadWithWords';
 import { markDeckTap } from '../ui/useAnswerTiming';
@@ -86,7 +86,7 @@ export default function ReviewRoute() {
   }
   return (
     <Review
-      repo={repo} deck={deck} onAnswered={wanikani.credit} agentFlags={!!syncSettings?.enabled} practice={practice} extraCard={<PlanNextCard />} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
+      repo={repo} deck={deck} onAnswered={wanikani.credit} agentFlags={!!syncSettings?.enabled} practice={practice} StepsList={PlanNextSteps} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
       nextDeck={nextDeck?.split('::').pop()}
       onNextDeck={nextDeck ? () => { markDeckTap(); router.replace({ pathname: '/review', params: { deck: nextDeck } }); } : undefined}
       earlierDeck={earlierDeck?.split('::').pop()}

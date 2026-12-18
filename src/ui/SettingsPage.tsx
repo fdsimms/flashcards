@@ -8,7 +8,7 @@ import type { FuriganaMode } from '../core/furigana';
 import { DECK_OPTIONS_LIST, settingsPage, type SettingsPageId } from '../core/settingsPages';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
-import { Group, Help, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import { Group, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import type { PlanPrefs } from '../tools/plan';
 import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { useToolPref } from './tools/ToolScreen';
@@ -132,15 +132,15 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
       <Group>
         <NavRow first label="Answer buttons" value={ANSWER_BUTTON_CHOICES.find((x) => x.value === buttons)?.count} onPress={() => onOpen('/answer-buttons')} />
         {/* Swipe to answer and the tap areas, for every card, so they sit with the answer buttons rather than the Omnilanguage section. */}
-        <NavRow label="Taps and swipes" detail="Swipe to answer, and what a tap or swipe does" onPress={() => onOpen('/gestures')} />
+        <NavRow label="Taps and swipes" onPress={() => onOpen('/gestures')} />
       </Group>
-      <Section footer={<Help>These apply to Omnilanguage cards. Other note types use the answer buttons and their own templates.</Help>}>
+      <Section title="Omnilanguage cards">
         <Group>
           <SettingAnchor id="hints" row>
             <SwitchRow
               first
               label="Show romanization and translation"
-              hint="Show them on the answer without a tap."
+              hint="On the answer, without a tap."
               value={!!hints}
               onValueChange={(on) => save(() => repo.saveShowCardHints(on), () => setHints(on))}
             />
@@ -148,7 +148,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
           <SettingAnchor id="hook" row>
             <SwitchRow
               label="Ask for your own mnemonic"
-              hint="The first time you see a new word, ask for a mnemonic of your own. It's shown on the back after that."
+              hint="The first time you see a new word. It's shown on the back after that."
               value={!!hook}
               onValueChange={(on) => save(() => repo.saveAskOwnHook(on), () => setHook(on))}
             />
@@ -156,7 +156,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
           <SettingAnchor id="senseCount" row>
             <SwitchRow
               label="Show number of meanings and readings"
-              hint="On the front of a card, show how many meanings the answer has (e.g. 2 meanings), and how many readings when a Japanese word is read more than one way (e.g. 2 readings)."
+              hint="On the front, e.g. 2 meanings, or 2 readings for a Japanese word."
               value={!!senseCount}
               onValueChange={(on) => save(() => repo.saveShowSenseCount(on), () => setSenseCount(on))}
             />
@@ -164,7 +164,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
           <SettingAnchor id="genderCue" row>
             <SwitchRow
               label="Show a noun's gender on the English side"
-              hint="On a card that shows the English and asks for the word, underline the English in the noun's gender color. This gives away part of the answer."
+              hint="The English is underlined in the gender's color. It gives away part of the answer."
               value={!!genderCue}
               onValueChange={(on) => save(() => repo.saveShowGenderCue(on), () => setGenderCue(on))}
             />
@@ -173,24 +173,27 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
           <NavRow label="Furigana" value={furigana === 'off' ? 'Off' : furigana === 'all' ? 'Every kanji' : furigana ? 'Not learned' : undefined} onPress={() => onOpen('/furigana')} />
         </Group>
       </Section>
-      <StudyScreenRows onOpen={onOpen} />
+      <Section title="Study screen">
+        <StudyScreenRows onOpen={onOpen} />
+      </Section>
       <Group>
-        <NavRow first label="Scheduling" detail="When the next day starts, learn ahead, time limit, daily limits, load balancer" onPress={() => onOpen('/scheduling')} />
+        <NavRow first label="Scheduling" onPress={() => onOpen('/scheduling')} />
         <NavRow label="Daily time budget" value={budget === undefined ? undefined : budget === null ? 'Off' : `${budget} min`} onPress={() => onOpen('/time-budget')} />
-        <NavRow label="Note types" detail="How each note type's cards look: templates and styling" onPress={() => onOpen('/note-types')} />
-        <NavRow label="Deck options" detail="Skill cards, cards in progress, new cards, fonts and more, for each deck" onPress={() => onOpen(DECK_OPTIONS_LIST)} />
+        <NavRow label="Note types" onPress={() => onOpen('/note-types')} />
+        <NavRow label="Deck options" onPress={() => onOpen(DECK_OPTIONS_LIST)} />
       </Group>
       <Section title="Collection upkeep">
         <Group>
-          <NavRow first label="Check database" detail="Find and fix problems in the Anki collection" onPress={() => onOpen('/check-database')} />
-          <NavRow label="Check media" detail="Images and sounds no note uses, and ones notes use that are missing" onPress={() => onOpen('/check-media')} />
-          <NavRow label="Empty cards" detail="Cards whose front would show nothing" onPress={() => onOpen('/empty-cards')} />
+          <NavRow first label="Check database" onPress={() => onOpen('/check-database')} />
+          <NavRow label="Check media" onPress={() => onOpen('/check-media')} />
+          <NavRow label="Empty cards" onPress={() => onOpen('/empty-cards')} />
         </Group>
       </Section>
-      <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Until the first answer, the line also shows how long the deck took to open, and which steps took the time. Stays on until Franki is closed.</Help>}>
+      {/* Under the card in Review: showing the answer, the next card appearing and saving, and before the first answer how long the deck took to open (busyMonitor.ts). */}
+      <Section title="Diagnostics">
         <Group>
           <SettingAnchor id="answerTiming" row>
-            <SwitchRow first label="Show answer timing" value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
+            <SwitchRow first label="Show answer timing" hint="Times each answer under the card, until Franki closes." value={timing} onValueChange={(on) => { setAnswerTimingOn(on); setTiming(on); }} />
           </SettingAnchor>
         </Group>
       </Section>
@@ -204,9 +207,9 @@ function ReadRows({ readerOn, dailySummary, onOpen }: { readerOn: boolean; daily
       <NavRow first label="Server" value={readerOn ? 'On' : 'Off'} onPress={() => onOpen('/read-settings')} />
       {readerOn ? (
         <>
-          <NavRow label="Reading and listening" detail="Voices, highlighting, slow speed, meanings, word forms" onPress={() => onOpen('/read-listening')} />
-          <NavRow label="Daily reading tasks" detail={dailySummary ?? 'Which languages get a task each day'} onPress={() => onOpen('/read-daily-tasks')} />
-          <NavRow label="Language settings" detail="Grammar, vocabulary and voices for the language you're reading" onPress={() => onOpen('/read-language')} />
+          <NavRow label="Reading and listening" onPress={() => onOpen('/read-listening')} />
+          <NavRow label="Daily reading tasks" detail={dailySummary ?? undefined} onPress={() => onOpen('/read-daily-tasks')} />
+          <NavRow label="Language settings" onPress={() => onOpen('/read-language')} />
         </>
       ) : null}
     </Group>

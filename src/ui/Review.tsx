@@ -177,7 +177,6 @@ import { MissingKeyboardNote } from './useMissingKeyboard';
 import { READABLE_WIDTH } from '../core/wide';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { SessionSummary } from './ReviewSessionSummary';
-import { RecallVsExpectedCard } from './RecallVsExpectedCard';
 import { useReviewSound } from './useReviewSound';
 export { CardSurface };
 
@@ -198,7 +197,7 @@ const NO_SUBDECKS: ReadonlySet<string> = new Set();
  * every deck's daily limits apply (`treeQueue`). Omnilanguage cards render natively with TTS;
  * other note types render their Anki templates in a WebView.
  */
-export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
+export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
   repo: Repo & AnkiLink;
   deck: string;
   /** Whether a card can be flagged for Claude to check: only with sync on, which is how the MCP reaches the collection. */
@@ -208,8 +207,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
    * ends, it offers a text that practices the words just studied.
    */
   practice?: { languageDeck: string; onRead: (words: string[]) => Promise<void> };
-  /** Today's plan's next item (`PlanNextCard`), shown above the next steps when the session ends. */
-  extraCard?: React.ReactNode;
+  /** Draws Keep going in place of `NextSteps`, with today's plan's next item as its first row (`PlanNextSteps`). */
+  StepsList?: React.ComponentType<{ steps: NextStep[] }>;
   /** Present while Read & Listen is signed in: asks its server for memory hints, when a leech's hint sheet asks for them. */
   suggestHints?: (question: MnemonicQuestion) => Promise<string[]>;
   /** Present while Read & Listen is signed in: answers a question typed about the card on screen (AskCardSheet). */
@@ -1546,10 +1545,9 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
         const language = skillOffer(deck, notes.values());
         return language ? [{ key: 'skills', label: `Add skill cards for ${language}`, icon: { name: 'square.stack.3d.up' as const, color: c.teal }, onPress: onSkillCards }] : [];
       })() : []),
-      // An Anki filtered deck has no limits or notes of its own to browse or add to.
-      ...(paramsForDeck(deck, allParams)?.filtered ? [] : [{ key: 'browse', label: 'Browse cards', icon: { name: 'magnifyingglass' as const, color: c.violet }, onPress: onBrowse }]),
-      ...(paramsForDeck(deck, allParams)?.filtered ? [] : [{ key: 'custom', label: 'Custom study', icon: { name: 'slider.horizontal.3' as const, color: c.indigo }, onPress: onCustomStudy }]),
     ];
+    // Browse cards and Custom study, the same after every session, are the header's ⋯ menu. An Anki filtered deck has no limits or notes of its own to browse or add to.
+    const deckMenu = paramsForDeck(deck, allParams)?.filtered ? undefined : { onBrowse, onCustomStudy };
     // The next deck, or back to the top, is the one thing to do next; Done is always there.
     const footer = (
       <>
@@ -1565,7 +1563,18 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       <Screen
         title={title}
         largeTitle={false}
-        toolbar={steadyBuild(doneToolbar.current, { undo: undoProps, quiet: quietProps }, (p) => (p.undo || p.quiet ? <Stack.Toolbar placement="right">{quietButton(p.quiet)}{undoButton(p.undo)}</Stack.Toolbar> : undefined))}
+        toolbar={steadyBuild(doneToolbar.current, { undo: undoProps, quiet: quietProps, menu: deckMenu }, (p) => (p.undo || p.quiet || p.menu ? (
+          <Stack.Toolbar placement="right">
+            {quietButton(p.quiet)}
+            {undoButton(p.undo)}
+            {p.menu ? (
+              <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More for this deck: browse its cards or custom study">
+                <Stack.Toolbar.MenuAction icon="magnifyingglass" onPress={p.menu.onBrowse}>Browse cards</Stack.Toolbar.MenuAction>
+                <Stack.Toolbar.MenuAction icon="slider.horizontal.3" onPress={p.menu.onCustomStudy}>Custom study</Stack.Toolbar.MenuAction>
+              </Stack.Toolbar.Menu>
+            ) : null}
+          </Stack.Toolbar>
+        ) : undefined))}
         footer={footer}
       >
         <View style={{ flex: 1 }}>
@@ -1582,11 +1591,14 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
               {waitingFor ? 'Nothing due right now' : 'All done for now'}
             </Text>
           </Reveal>
-          <Reveal rise={8} delay={460}>
-            <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>
-              {waitingFor ? `The next card comes back in about ${minutes} min.` : 'Nothing else is due in this deck today.'}
-            </Text>
-          </Reveal>
+          {/* A finished deck's title says it all; a wait says how long. */}
+          {waitingFor ? (
+            <Reveal rise={8} delay={460}>
+              <Text style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>
+                {`The next card comes back in about ${minutes} min.`}
+              </Text>
+            </Reveal>
+          ) : null}
           {heldToday && !waitingFor ? (
             <Reveal rise={8} delay={500}>
               <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
@@ -1601,8 +1613,8 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
               </Text>
             </Reveal>
           ) : null}
-          {history.length ? <Reveal rise={8} delay={560} style={{ alignSelf: 'stretch' }}><SessionSummary history={history} delay={560} /><RecallVsExpectedCard history={history} /></Reveal> : null}
-          {sessionMisses.rows.length || steps.length || extraCard ? (
+          {history.length ? <Reveal rise={8} delay={560} style={{ alignSelf: 'stretch' }}><SessionSummary history={history} delay={560} /></Reveal> : null}
+          {sessionMisses.rows.length || steps.length || StepsList ? (
             <Reveal rise={8} delay={760} style={{ alignSelf: 'stretch', gap: space.s }}>
               <SessionMissList
                 rows={sessionMisses.rows}
@@ -1612,8 +1624,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
                   setReloads((n) => n + 1);
                 })}
               />
-              {extraCard}
-              <NextSteps steps={steps} />
+              {StepsList ? <StepsList steps={steps} /> : <NextSteps steps={steps} />}
             </Reveal>
           ) : null}
           </ScrollView>

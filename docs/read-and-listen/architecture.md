@@ -559,7 +559,7 @@ point is a card in Review now, docs/grammar.md, step 8.)
   dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
 - **Daily extras is gone** (30 November 2026): its strip, its settings page (languages taking turns,
   focus languages) and its own day's list. What's left of it is `extras.ts`: the drill picking and the
-  record of what's done. The end of a review shows the plan's next item not done (`PlanNextCard`) in
+  record of what's done. The end of a review shows the plan's next item not done (`PlanNextSteps`, the first row of Keep going) in
   place of Daily extras' card. Nothing moves a schedule.
 - **The week's focus takes the drill's place** (below, "Weekly review"): every day of the week it was
   chosen in, the producing slot is the focus's drill ("Focus: Endings"), and the card says the focus.

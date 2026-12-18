@@ -1,6 +1,6 @@
-import { useRouter, usePreventRemove } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { useFocusEffect, useRouter, usePreventRemove } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, ScrollView } from 'react-native';
 import { DEFAULT_GATE_CAP } from '../core/config';
 import { failureText } from '../core/failure';
 import { groupByDeck, inProgressCount, isInDeck } from '../core/deckTree';
@@ -29,18 +29,22 @@ import { DeckDailyLimits } from './DeckDailyLimits';
 import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';
 import { DeckFontOptions } from './DeckFontOptions';
 import { hasCompounds } from '../core/compoundHold';
-import { DeckFormsOptions } from './DeckFormsOptions';
-import { DeckBatchOptions } from './DeckBatchOptions';
+import { DeckFormsPractice, DeckLookalikes, DeckWordRows } from './DeckWordOptions';
+import { DeckStudyingRows } from './DeckStudyingRows';
+import { DECK_OPTION_PAGES, gateValue, goalValue, type DeckOptionPage } from '../core/deckOptionPages';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
-import { DeckSlowAnswerOptions } from './DeckSlowAnswerOptions';
-import { Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import { Group, Help, Loading, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import { NumberRow } from './SettingRows';
 import { space, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
-/** Settings made in the app for one deck: the progress gate, Anki options, skill cards, forms practice, lookalike words and recordings. */
-export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
+/**
+ * Settings made in the app for one deck: the daily goal and the progress gate, Anki options, skill cards,
+ * how the deck is studied, its words' settings and recordings. One page of rows that show their values;
+ * a setting with more to it opens a page of its own, this screen again with `page` set (`onPage`).
+ */
+export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; /** One setting's page (deckOptionPages.ts); undefined for the row page. */ page?: DeckOptionPage; onPage: (page: DeckOptionPage) => void; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [settings, setSettings] = useState<DeckSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -101,6 +105,13 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       setInProgress(inProgressCount(deck, groupByDeck(cards, new Map(notes.map((n) => [n.id, n.deck]))), skillCardIds(notes, cards)));
     })().catch((e) => setLoadError(failureText(e, { what: "Couldn't load this deck's options.", next: 'Try again.' })));
   }, [repo, deck, attempt]);
+
+  // The row page reads everything again when a setting's page over it closes, so its values follow.
+  const shownOnce = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (shownOnce.current && !page) setAttempt((n) => n + 1);
+    shownOnce.current = true;
+  }, [page]));
 
   // Writes queue behind each other, so a quick toggle-then-edit can't land out of order. A failed
   // write is said and the queue goes on, so later saves (and leaving the screen) aren't stuck behind it;
@@ -192,14 +203,17 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
     open: () => router.push('/time-budget'),
   } : undefined;
   const gateSection = !settings ? null : (
-    <Section footer={inProgress !== undefined ? (
-      <Help>{inProgress === 1 ? '1 card is' : `${inProgress} cards are`} in progress in this deck and its subdecks now.</Help>
-    ) : undefined}>
+    <Section footer={(
+      <>
+        <Help>{`A card stops counting once its next review is ${GURU_INTERVAL_DAYS} days or more away, and counts again if you forget it. New cards also stay within this deck's daily new card limit. Limits set on its subdecks don't apply.`}</Help>
+        {inProgress !== undefined ? <Help>{inProgress === 1 ? '1 card is' : `${inProgress} cards are`} in progress in this deck and its subdecks now.</Help> : null}
+      </>
+    )}>
       <Group>
         <SwitchRow
           first
           label="Limit cards in progress"
-          hint={`Show new cards only while fewer than this many cards in this deck and its subdecks are still in progress. A card stops counting once its next review is ${GURU_INTERVAL_DAYS} days or more away, and counts again if you forget it. New cards also stay within this deck's daily new card limit. Limits set on its subdecks don't apply.`}
+          hint="Show new cards only while fewer than this many cards in this deck and its subdecks are in progress."
           value={on}
           onValueChange={toggle}
         />
@@ -215,32 +229,43 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
       </Group>
     </Section>
   );
-  return (
-    <Screen>
-      {!settings ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-        <View style={{ gap: space.m }}>
-          <PageTitle>{name ?? ''}</PageTitle>
-          {goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={(patch) => save({ ...settings, ...patch })} retune={retune} turnOff={turnGoalOffHere} budget={budget} share={share} /> : gateSection}
-        </View>
-        {goalShown ? gateSection : null}
-        {!filtered && !hasPreset && settings ? <DeckDailyLimits settings={settings} onChange={(patch) => save({ ...settings, ...patch })} newSetByGoal={settings.dailyGoal !== undefined && target === 'own'} /> : null}
+  const onChange = (patch: DeckSettings) => { if (settings) save({ ...settings, ...patch }); };
+  const withThis = settings ? new Map(all).set(deck, settings) : all;
+  // One setting's page, or the rows that open them.
+  const body = !settings ? null
+    : page === 'goal' ? (goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={onChange} retune={retune} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
+    : page === 'gate' ? gateSection
+    : page === 'tagged' ? <DeckPriorityOptions deck={deck} notes={allNotes} all={withThis} onChange={onChange} />
+    : page === 'fonts' ? <DeckFontOptions deck={deck} scripts={scripts} all={withThis} onChange={onChange} />
+    : page === 'forms' ? <DeckFormsPractice deck={deck} all={withThis} onChange={onChange} />
+    : page === 'lookalikes' ? <DeckLookalikes deck={deck} all={withThis} onChange={onChange} />
+    : (
+      <>
+        <Group>
+          {goalShown ? <NavRow first label="Daily goal" value={goalValue(settings)} onPress={() => onPage('goal')} /> : null}
+          <NavRow first={!goalShown} label="Limit cards in progress" value={gateValue(settings)} onPress={() => onPage('gate')} />
+          {!filtered && hasPreset ? <NavRow label="Anki options" onPress={onAnkiOptions} /> : null}
+        </Group>
+        {!filtered && !hasPreset ? <DeckDailyLimits settings={settings} onChange={onChange} newSetByGoal={settings.dailyGoal !== undefined && target === 'own'} /> : null}
         {filtered ? null : (
           <Group>
-            {hasPreset ? <NavRow first label="Anki options" detail="Daily limits, learning steps, maximum interval and desired retention" onPress={onAnkiOptions} /> : null}
-            <NavRow first={!hasPreset} label="Custom study" detail="Study more today, or pick cards to study now" onPress={onCustomStudy} />
+            <NavRow first label="Custom study" onPress={onCustomStudy} />
             {/* Only a deck named after a language with skill cards (not Toki Pona's, which has no voices, or a trivia deck): the screen has nothing to offer the others. */}
-            {languageOfDeck(deck) ? <NavRow label="Skill cards" detail="Times, numbers, dates, prices, letters, cases and grammar as cards in your reviews" onPress={onSkillCards} /> : null}
-            <NavRow label="Browse cards" detail="Search, filter and edit the notes in this deck" onPress={onBrowse} />
-            {onNativeRecordings && nativeApplies ? <NavRow label="Native recordings" detail="Native speakers' recordings of this deck's words, from Wikimedia Commons" onPress={onNativeRecordings} /> : null}
+            {languageOfDeck(deck) ? <NavRow label="Skill cards" onPress={onSkillCards} /> : null}
+            <NavRow label="Browse cards" onPress={onBrowse} />
+            {onNativeRecordings && nativeApplies ? <NavRow label="Native recordings" onPress={onNativeRecordings} /> : null}
           </Group>
         )}
-        {settings ? <DeckBatchOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
-        {settings ? <DeckPriorityOptions deck={deck} notes={allNotes} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
-        {settings ? <DeckSlowAnswerOptions deck={deck} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
-        {settings ? <DeckFontOptions deck={deck} scripts={scripts} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
-        {settings ? <DeckFormsOptions deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} aspectApplies={aspectApplies} all={new Map(all).set(deck, settings)} onChange={(patch) => save({ ...settings, ...patch })} /> : null}
+        <DeckStudyingRows deck={deck} all={withThis} onChange={onChange} onPage={onPage} />
+        <DeckWordRows deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} aspectApplies={aspectApplies} all={withThis} onChange={onChange} onPage={onPage} />
         {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
+      </>
+    );
+  return (
+    <Screen title={page ? DECK_OPTION_PAGES[page] : name}>
+      {!settings ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        {body}
       </ScrollView>
       )}
     </Screen>

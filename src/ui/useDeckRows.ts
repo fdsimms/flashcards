@@ -7,7 +7,7 @@ import { deckRows, queueInput, type DeckRow } from '../core/deckTree';
 import { introducedTodayCards, studiedToday } from '../core/queue';
 import { quietActive } from '../core/quietMode';
 import { reviewWrites } from '../core/writeQueue';
-import { backupStatus, oldestAdded } from '../db/backup';
+import { backupStatus, oldestAdded, type BackupStatus } from '../db/backup';
 import { boostFor } from '../core/priority';
 import { slotWordsWanted } from '../tools/slotWords';
 import { courseWordsIn } from '../tools/courses';
@@ -32,7 +32,7 @@ import { loadVacation } from './vacationPrefs';
  */
 export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load: ReturnType<typeof useLoadProblem>) {
   const [decks, setDecks] = useState<DeckRow[]>([]);
-  const [backup, setBackup] = useState<{ text: string; overdue: boolean }>();
+  const [backup, setBackup] = useState<BackupStatus>();
   const [ankiUnsent, setAnkiUnsent] = useState(0);
   // When the first word was added (`oldestAdded`), null with no cards; undefined until the first load.
   const [firstAddedAt, setFirstAddedAt] = useState<number | null>();
