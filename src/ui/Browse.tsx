@@ -175,8 +175,9 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
     <Screen
       title="Browse"
       floating={undo.offer && !sel.selecting ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
-      footer={sel.selecting ? (
-        actions.repositionPanel ?? (
+      footer={sel.selecting ? (<>
+        {actions.dueDateSheet}
+        {actions.repositionPanel ?? (
           <SelectBar
             count={pickedIds.length}
             total={found.length}
@@ -185,8 +186,8 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
             status={actions.status}
             actions={[...actions.barActions, { label: 'Delete notes', hint: 'Asks first', destructive: true, onPress: deleteSelected }]}
           />
-        )
-      ) : undefined}
+        )}
+      </>) : undefined}
       toolbar={
         <Stack.Toolbar placement="right">
           {sel.selecting ? null : undoMenu(undo)}

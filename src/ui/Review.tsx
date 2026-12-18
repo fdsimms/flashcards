@@ -5,7 +5,6 @@ import { Alert, AppState, Keyboard, Pressable, ScrollView, useColorScheme, View,
 import { showActionSheet } from './actionSheet';
 import { flagLabel, flagName, flagNames, noteCards, type CardState } from '../core/cardState';
 import { runBulkActionRecorded } from '../anki/browseActionService';
-import { repositionProblem } from '../core/browseActions';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
 import { accentsOf, withAccentOnReading } from '../core/accentDictionary';
@@ -31,7 +30,7 @@ import { balancerFor, buildLoadSnapshot, forgetCard, loadDayIndex, recordAnswer,
 import { ankiToday, fnvHash, retrievability } from '../core/order';
 import { saveLeechHint, saveNote, type NoteStore } from '../anki/noteService';
 import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleService';
-import { DUE_DATE_REFUSED, dueDateLabel, dueDatePrompt, parseDueDate } from '../core/reschedule';
+import { dueDateLabel, type DueDateSpec } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, upNext, type AnswerRecord, type CardAction } from '../core/session';
 import { afterAnswer, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
@@ -112,6 +111,8 @@ import { usePageLookUp } from './PageLookUp';
 import { htmlToText } from '../core/html';
 import { isMarked, notePreview } from '../core/noteEditing';
 import { AgentFlagSheet } from './AgentFlagSheet';
+import { DueDateSheet } from './DueDateSheet';
+import { RepositionSheet } from './RepositionSheet';
 import { LeechHintSheet } from './LeechHintSheet';
 import { AskCardSheet } from './AskCardSheet';
 import { useAskChats } from './useAskChats';
@@ -185,7 +186,9 @@ type ReviewSheet =
   | { key: string; kind: 'leech'; noteId: string; misses?: number; suspendedCardId?: string; step?: { n: number; of: number } }
   | { key: string; kind: 'confused'; noteId: string }
   | { key: string; kind: 'ask'; card: CardForClaude }
-  | { key: string; kind: 'agentFlag'; noteId: string; cardId: string };
+  | { key: string; kind: 'agentFlag'; noteId: string; cardId: string }
+  | { key: string; kind: 'dueDate'; noteId: string; cardId: string }
+  | { key: string; kind: 'reposition'; noteId: string; cardId: string };
 const confusedSheetFor = (noteId: string): ReviewSheet => ({ key: `confused:${noteId}`, kind: 'confused', noteId });
 /** No subdecks yet, before the queue is first built: one set, so the card's language isn't worked out again each render. */
 const NO_SUBDECKS: ReadonlySet<string> = new Set();
@@ -1455,6 +1458,30 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
         onClose={() => sheets.close(sheet.key)}
       />
     );
+  } else if (sheet?.kind === 'dueDate') {
+    sheetHost = (
+      <DueDateSheet
+        key={sheet.key}
+        visible={sheets.visible}
+        onDismiss={() => sheets.dismissed(sheet.key)}
+        several={false}
+        now={new Date()}
+        dayStartsAtHour={H}
+        onSet={(spec) => setDueDateOf(sheet.cardId, spec)}
+        onClose={() => sheets.close(sheet.key)}
+      />
+    );
+  } else if (sheet?.kind === 'reposition') {
+    sheetHost = (
+      <RepositionSheet
+        key={sheet.key}
+        visible={sheets.visible}
+        onDismiss={() => sheets.dismissed(sheet.key)}
+        position={cards?.find((c) => c.id === sheet.cardId)?.position}
+        onMove={(start, shift) => repositionTo(sheet.noteId, sheet.cardId, start, shift)}
+        onClose={() => sheets.close(sheet.key)}
+      />
+    );
   }
   // Auto Advance (useAutoAdvance.ts). Its actions are this render's reveal, rate and bury, set below once they're defined.
   const autoActs = useRef<{ showAnswer: () => void; answer: (r: 1 | 2 | 3) => void; bury: () => void }>({ showAnswer: () => {}, answer: () => {}, bury: () => {} });
@@ -1894,22 +1921,14 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     void menuChange(async () => (await runBulkActionRecorded(repo as NoteStore, [note.id], { kind: on ? 'removeTags' : 'addTags', tags: ['marked'] }, { now: new Date(), dayStartsAtHour: H })).change,
       on ? 'Unmarked this note' : 'Marked this note');
   };
-  // Anki's Reposition, for a new card: where it goes among the new cards, and whether the ones there move along.
+  // Anki's Reposition, for a new card: where it goes among the new cards, and whether the ones there move along (RepositionSheet).
   const chooseReposition = () => {
-    const card = current;
-    if (!card || !note) return;
-    const go = (text: string | undefined, shift: boolean) => {
-      const p = repositionProblem(text ?? '', '1');
-      if (p) { Alert.alert("That isn't a position", p); return; }
-      const start = Number((text ?? '').trim());
-      void menuChange(async () => (await runBulkActionRecorded(repo as NoteStore, [note.id], { kind: 'reposition', start, step: 1, randomize: false, shift, cardIds: [card.id] }, { now: new Date(), dayStartsAtHour: H })).change,
-        `Moved this card to position ${start}`);
-    };
-    Alert.prompt('Reposition', 'Its place among the new cards, e.g. 1 to study it next. Shift moves the cards already at that place and after it along.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Shift others', onPress: (text?: string) => go(text, true) },
-      { text: 'Reposition', isPreferred: true, onPress: (text?: string) => go(text, false) },
-    ], 'plain-text', String(card.position ?? 1), 'number-pad');
+    if (!current || !note) return;
+    sheets.request({ key: `reposition:${current.id}`, kind: 'reposition', noteId: note.id, cardId: current.id });
+  };
+  const repositionTo = (noteId: string, cardId: string, start: number, shift: boolean) => {
+    void menuChange(async () => (await runBulkActionRecorded(repo as NoteStore, [noteId], { kind: 'reposition', start, step: 1, randomize: false, shift, cardIds: [cardId] }, { now: new Date(), dayStartsAtHour: H })).change,
+      `Moved this card to position ${start}`);
   };
   // Replay audio: the side's sounds again, after the question's on the answer side unless the preset skips them (Anki's replay).
   const replayQuestion = (current && note ? paramsForDeck(cardHomeDeck(current, note.deck), allParams)?.replayQuestion : undefined) ?? true;
@@ -1998,27 +2017,15 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       reschedule((when) => forgetCards(repo as NoteStore, [target], { resetCounts: i === 1 }, when), "Couldn't forget this card", 'Forgot this card', [target]);
     });
   };
+  // Set due date (DueDateSheet), for the card the sheet was opened on, as it is when Set is tapped.
   const chooseDueDate = () => {
-    const target = current;
-    Alert.prompt(
-      'Set due date',
-      dueDatePrompt(false),
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Set',
-          onPress: (text?: string) => {
-            const spec = parseDueDate(text ?? '');
-            if (!spec) {
-              Alert.alert("That isn't a number of days", DUE_DATE_REFUSED);
-              return;
-            }
-            reschedule((when) => setDueDates(repo as NoteStore, [target], spec, when), "Couldn't set the due date", dueDateLabel(spec), [target]);
-          },
-        },
-      ],
-      'plain-text', '', 'numbers-and-punctuation',
-    );
+    if (!current || !note) return;
+    sheets.request({ key: `dueDate:${current.id}`, kind: 'dueDate', noteId: note.id, cardId: current.id });
+  };
+  const setDueDateOf = (cardId: string, spec: DueDateSpec) => {
+    const target = cards?.find((c) => c.id === cardId);
+    if (!target) { Alert.alert("Couldn't set the due date", "This card isn't loaded anymore. Open it again and set it there."); return; }
+    void reschedule((when) => setDueDates(repo as NoteStore, [target], spec, when), "Couldn't set the due date", dueDateLabel(spec), [target]);
   };
   // Ask Claude, from the ⋯ menu or a grammar card's lesson (SkillLessonPage).
   const askClaude = () => {

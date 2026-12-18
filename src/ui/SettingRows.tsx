@@ -71,7 +71,8 @@ export function NumberRow({ label, value, onChangeText, onEndEditing, hint, erro
   hint?: string;
   error?: string;
   placeholder?: string;
-  keyboard?: 'number-pad' | 'decimal-pad';
+  /** `numbers-and-punctuation` for a value with a dash or a mark in it (Set due date's "3-7"). */
+  keyboard?: 'number-pad' | 'decimal-pad' | 'numbers-and-punctuation';
   editable?: boolean;
   /** Opens the keyboard on it when it appears, for a row shown by choosing Custom. */
   autoFocus?: boolean;
