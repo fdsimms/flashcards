@@ -5,7 +5,7 @@ import { type Api, ApiError, type GlossLanguage, type VideoFollowKind, type Vide
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
 import { prefs } from '../../reader/storage';
-import { videoIdOf, videoLength } from '../../reader/video';
+import { videoIdOf, videoLength, videoThumbnailUrl } from '../../reader/video';
 import { fetchVideoCaptions, type VideoCaptions } from '../../reader/youtubeCaptions';
 import { fetchPlaylist, playlistIdOf, type Playlist } from '../../reader/youtubePlaylist';
 import { channelLinkOf, newVideosLabel, resolveChannel } from '../../reader/youtubeChannel';
@@ -158,7 +158,7 @@ export function ReadVideo({ api, language: readerLanguage, shared, open, toolbar
 
   if (playlist) {
     const { list } = playlist;
-    const details: FollowDetails = { kind: 'playlist', source: list.id, language, title: list.title, author: list.videos[0]?.channel ?? '', thumbnail: list.videos[0] ? `https://i.ytimg.com/vi/${list.videos[0].id}/mqdefault.jpg` : '' };
+    const details: FollowDetails = { kind: 'playlist', source: list.id, language, title: list.title, author: list.videos[0]?.channel ?? '', thumbnail: list.videos[0] ? videoThumbnailUrl(list.videos[0].id) : '' };
     return (
       <ReadPlaylist
         api={api}

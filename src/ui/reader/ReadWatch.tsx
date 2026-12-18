@@ -29,6 +29,8 @@ import { useHeaderInset } from '../useHeaderInset';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EpisodePane } from './EpisodePane';
 import { useWatchEpisode } from './useWatchEpisode';
+import { useWatchPlaylist } from './useWatchPlaylist';
+import { WatchPlaylistBar } from './WatchPlaylistBar';
 import { WatchControls } from './WatchControls';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
@@ -55,9 +57,16 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * does, which takes it off the shelf. Theater turns the phone to landscape with the video filling it and
  * Franki's own subtitles and controls over it (WatchTheater, useTheater). Nothing here grades a card.
  */
-export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
+export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, onOpenList, onPlayWord, miningFor, onDone }: {
   api: Api;
   textId: number;
+  /** The playlist or channel list it was opened from, for the playlist bar (WatchPlaylistBar). */
+  list?: string;
+  /** Starts the video at once: the next one of a list. */
+  autoplay?: boolean;
+  /** Switches to another text of the list. */
+  onSwitch: (textId: number, autoplay: boolean) => void;
+  onOpenList: () => void;
   /** Where an episode starts, in seconds (Now Playing's Read along); else where it stopped. */
   at?: number;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
@@ -211,9 +220,11 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
     media.current?.play();
   };
 
-  const finish = async () => {
-    if (!text || finishing) return;
-    setFinishing(true);
+  // Logged once: a video that played to its end in a playlist is read, and Finished afterwards only leaves.
+  const logged = useRef(false);
+  const logFinished = async () => {
+    if (!text || logged.current) return;
+    logged.current = true;
     try {
       await api.logReading(text.id, {
         finished: true,
@@ -223,9 +234,21 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
         listen_only: false,
         seconds: Math.round((Date.now() - opened.current) / 1000),
       });
-      // Today's plan's Watch and Read items: a video or an episode finished counts as a text read.
-      const read = spokenLanguage(text.language);
-      if (read) recordExtraRead(read);
+    } catch (e) {
+      logged.current = false;
+      throw e;
+    }
+    // Today's plan's Watch and Read items: a video or an episode finished counts as a text read.
+    const read = spokenLanguage(text.language);
+    if (read) recordExtraRead(read);
+  };
+  const playlist = useWatchPlaylist({ api, text, list, onSwitch, logFinished });
+
+  const finish = async () => {
+    if (!text || finishing) return;
+    setFinishing(true);
+    try {
+      await logFinished();
       haptic.success();
       if (heard.words.length) setCameUp(true); else onDone();
     } catch (e) {
@@ -351,13 +374,18 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
       hideHeader={theater.on}
       titleDetail={text.podcast?.show}
       lockGesture={theater.on}
-      footer={<Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />}
+      footer={(
+        <View style={{ gap: space.s }}>
+          {playlist.bar ? <WatchPlaylistBar title={playlist.bar.title} position={playlist.bar.position} onOpen={onOpenList} onSwitch={playlist.switchTo} /> : null}
+          <Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />
+        </View>
+      )}
       // Hidden rather than left out: the screen's layout, and the player in it, stay as they are through the turn.
       footerStyle={theater.on ? { display: 'none' } : undefined}
     >
       <StatusBar hidden={theater.on} />
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
-      {video ? <VideoPane id={video.id} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onError={setPlayerError} /> : null}
+      {video ? <VideoPane id={video.id} autoplay={autoplay} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : null}
       <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>
         {video ? <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>{controls}</View> : null}
         {playerError && video ? (

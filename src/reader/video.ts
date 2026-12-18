@@ -65,6 +65,9 @@ export function loopBack(times: readonly (readonly [number, number])[], line: nu
   return ms >= t[1] + LOOP_GRACE_MS || ms < t[0] - LOOP_GRACE_MS ? t[0] / 1000 : null;
 }
 
+/** A video's picture on YouTube, as its thumbnail. */
+export const videoThumbnailUrl = (id: string): string => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
 /** "8:42" for a length in seconds. */
 export function videoLength(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
@@ -91,9 +94,10 @@ export const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
 /**
  * The page Watch's player runs in: YouTube's IFrame player for `id`, inline and without its own
  * subtitles, posting its time about five times a second, its state and any error, and taking `seek`,
- * `rate`, `play` and `pause` from the screen (`window.franki`). `id` is checked to be an id first.
+ * `rate`, `play` and `pause` from the screen (`window.franki`). `id` is checked to be an id first. `autoplay`
+ * starts it at once, for a video that follows another in a playlist.
  */
-export function playerHtml(id: string): string {
+export function playerHtml(id: string, autoplay = false): string {
   if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error(`Not a YouTube video id: ${id}`);
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>html,body{margin:0;height:100%;background:#000}#p{position:absolute;top:0;left:0;width:100%;height:100%}</style></head>
@@ -102,7 +106,7 @@ var player=null,last=-1;
 function post(m){window.ReactNativeWebView.postMessage(JSON.stringify(m));}
 function onYouTubeIframeAPIReady(){
   player=new YT.Player('p',{width:'100%',height:'100%',videoId:${JSON.stringify(id)},host:'${PLAYER_ORIGIN}',
-    playerVars:{playsinline:1,fs:0,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3,origin:'${PLAYER_ORIGIN}'},
+    playerVars:{playsinline:1,autoplay:${autoplay ? 1 : 0},fs:0,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3,origin:'${PLAYER_ORIGIN}'},
     events:{onReady:function(){post({type:'ready'});},onStateChange:function(e){post({type:'state',state:e.data});},onError:function(e){post({type:'error',code:e.data});}}});
   setInterval(function(){if(!player||!player.getCurrentTime)return;var ms=Math.round(player.getCurrentTime()*1000);if(ms!==last){last=ms;post({type:'time',ms:ms,dur:Math.round((player.getDuration()||0)*1000)});}},200);
 }
@@ -128,3 +132,6 @@ export function parsePlayerMessage(data: string): PlayerMessage | null {
 
 /** YouTube's player state for playing (YT.PlayerState.PLAYING). */
 export const PLAYING = 1;
+
+/** YouTube's player state for a video that has played to its end (YT.PlayerState.ENDED). */
+export const ENDED = 0;

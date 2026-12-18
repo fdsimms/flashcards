@@ -57,6 +57,8 @@ describe('videos', () => {
     expect(() => playerHtml('"><script>')).toThrow();
     // YouTube's own fullscreen is off: it would hand the video to iOS's player, with no subtitles over it (theater mode replaces it).
     expect(playerHtml(ID)).toContain('fs:0');
+    expect(playerHtml(ID)).toContain('autoplay:0');
+    expect(playerHtml(ID, true)).toContain('autoplay:1');
     expect(parsePlayerMessage('{"type":"time","ms":1200,"dur":60000}')).toEqual({ type: 'time', ms: 1200, durationMs: 60000 });
     expect(parsePlayerMessage('{"type":"time","ms":1200,"dur":0}')).toEqual({ type: 'time', ms: 1200 });
     expect(parsePlayerMessage('{"type":"time","ms":1200}')).toEqual({ type: 'time', ms: 1200 });

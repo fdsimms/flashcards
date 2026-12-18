@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native';
 import { Stack } from 'expo-router';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { failureText } from '../../core/failure';
+import { videoThumbnailUrl } from '../../reader/video';
 import { fetchChannel, fetchChannelPlaylists, type Channel, type ChannelPlaylist } from '../../reader/youtubeChannel';
 import { fetchPlaylist, type Playlist } from '../../reader/youtubePlaylist';
 import { ErrorNote, Group, Help, Loading, NavRow, Screen, Segments, TextButton } from '../kit';
@@ -15,7 +16,7 @@ import type { FollowDetails, FollowedVideos } from './useFollowedVideos';
 const PLAYER_NOTE = "YouTube videos play in YouTube's player while Franki is open, so they can't be downloaded or played with the screen locked.";
 
 /** A video's picture on YouTube, as a playlist's cover when it is followed. */
-const thumbnailOf = (videoId: string | undefined) => (videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : '');
+const thumbnailOf = (videoId: string | undefined) => (videoId ? videoThumbnailUrl(videoId) : '');
 
 /**
  * A YouTube channel (docs/read-and-listen/architecture.md, "Following channels and playlists"): its

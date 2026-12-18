@@ -4,16 +4,19 @@ import { useOpenOnce } from '../useOpenOnce';
 import { ScrollView, View } from 'react-native';
 import { type Api, type GlossLanguage } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
-import { canPick, itemState, MAX_BATCH, prepareLabel, rowDetail, skippedNote, toggled } from '../../reader/library';
+import { canPick, itemState, MAX_BATCH, prepareLabel, skippedNote, toggled } from '../../reader/library';
 import { videoLength, youtubeLink } from '../../reader/video';
 import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
 import type { Playlist, PlaylistVideo } from '../../reader/youtubePlaylist';
 import { showActionSheet } from '../actionSheet';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
+import { Button, Card, ErrorNote, Group, Help, Screen, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { BatchProgress, BatchReview } from './LibraryBatch';
 import { usePrepareBatch } from './usePrepareBatch';
+import { VideoRow } from './VideoRow';
+import { setWatchList } from './watchList';
+import { sharedChannel } from '../../reader/watchPlaylist';
 import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoViewOf, viewVideos } from '../../reader/episodeView';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { setEpisodesArchived, setVideoView, useEpisodeListState } from './useEpisodeView';
@@ -49,7 +52,12 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
 }) {
   const c = useTheme();
   // Leaves this screen, then opens the text: a double tap would leave twice, closing the screen under it too.
-  const openText = useOpenOnce((id: number) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id) } }); });
+  // The list is handed to Watch (watchList.ts) so its playlist bar can offer the next video.
+  const openText = useOpenOnce((id: number) => {
+    setWatchList({ id: playlist.id, title: playlist.title, channel: sharedChannel(playlist.videos), videos: playlist.videos });
+    onDone();
+    router.push({ pathname: '/watch', params: { text: String(id), list: playlist.id } });
+  });
   const name = glossInfo(language).name;
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [footerHeight, setFooterHeight] = useState(0);
@@ -65,6 +73,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   // The row slid open to Archive; only one at a time.
   const [openId, setOpenId] = useState<string | null>(null);
   const ids = useMemo(() => playlist.videos.map((v) => v.id), [playlist]);
+  const byChannel = useMemo(() => sharedChannel(playlist.videos), [playlist]);
 
   const loadShelf = async () => {
     const got = await api.videoShelf(language, ids);
@@ -123,7 +132,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
     haptic.tap();
     setPicked(new Set());
   };
-  const row = (v: PlaylistVideo & { published?: string }, i: number) => {
+  const row = (v: PlaylistVideo & { published?: string }) => {
     const have = shelf.get(v.id);
     const state = itemState({ textId: have?.textId, preparing: have?.preparing });
     const length = v.seconds ? videoLength(v.seconds) : null;
@@ -142,12 +151,22 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
     };
     // Tapping a row that's slid open closes it, rather than opening or picking the video.
     const tap = (go: () => void) => () => (openId === v.id ? setOpenId(null) : go());
-    const inner = state === 'preparing'
-      ? <NavRow first={i === 0} label={v.title} detail={rowDetail({ length, note: 'Being prepared' })} working disabled onPress={() => undefined} />
-      : state === 'ready' && have
-        ? <NavRow first={i === 0} label={v.title} detail={rowDetail({ length, note: isWatched ? 'Watched' : 'On Listen' })} onPress={tap(() => openText(have.textId))} onLongPress={menu} />
+    const inner = (
+      <VideoRow
+        id={v.id}
+        title={v.title}
         // A channel's own videos say when they came out; a playlist's say whose they are.
-        : <CheckboxRow first={i === 0} label={v.title} detail={rowDetail({ length, note: isWatched ? 'Watched' : v.published || v.channel })} checked={picked.has(v.id)} disabled={!canPick(state, picked, v.id)} onPress={tap(() => setPicked((p) => toggled(p, v.id)))} />;
+        byline={v.published || v.channel}
+        length={length}
+        state={state === 'preparing' ? 'preparing' : state === 'ready' && have ? 'ready' : 'new'}
+        watched={isWatched}
+        picked={picked.has(v.id)}
+        pickable={canPick(state, picked, v.id)}
+        onPress={tap(() => (state === 'ready' && have ? openText(have.textId) : setPicked((p) => toggled(p, v.id))))}
+        onLongPress={menu}
+        onMenu={menu}
+      />
+    );
     return (
       <View key={v.id}>
         <SwipeToReveal
@@ -193,11 +212,14 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
           <>
             {intro}
             <Card style={{ gap: space.xs }}>
-              {channel ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${playlist.videos.length}${playlist.truncated ? '+' : ''} videos`}</Text>}
-              <Help>{`Pick the videos to read along with. Each one's ${name} subtitles are read on this phone, and nothing is translated until you've seen the price. Videos with no ${name} subtitles are left out when checked.`}</Help>
+              {channel ? null : <>
+                {byChannel ? <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{byChannel}</Text> : null}
+                <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${playlist.videos.length}${playlist.truncated ? '+' : ''} videos`}</Text>
+              </>}
+              <Help>{`Pick the videos to read along with. Their ${name} subtitles are read on this phone, and videos without them are left out when checked.`}</Help>
               {playlist.truncated ? <Help>{`Only the first ${playlist.videos.length} videos are listed.`}</Help> : null}
             </Card>
-            <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(playlist.id, { ...view, sort })} onFilter={(filter) => setVideoView(playlist.id, { ...view, filter })} shown={shown.length} total={playlist.videos.length} noun="videos" />
+            <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(playlist.id, { ...view, sort })} onFilter={(filter) => setVideoView(playlist.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(playlist.id, { ...view, hideWatched: !view.hideWatched }) }} shown={shown.length} total={playlist.videos.length} noun="videos" />
             {picked.size ? <TextButton label={`${view.filter === 'archived' ? 'Unarchive' : 'Archive'} ${picked.size}`} icon={view.filter === 'archived' ? 'tray.and.arrow.up' : 'archivebox'} onPress={archivePicked} /> : null}
             {left ? <Help>{left}</Help> : null}
             {newOnes.length ? (
@@ -206,7 +228,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
                 <Group>{newOnes.map(row)}</Group>
               </View>
             ) : null}
-            {shown.length ? <Group>{rest.map(row)}</Group> : <Help>{emptyLine(view.filter, 'video')}</Help>}
+            {shown.length ? <Group>{rest.map(row)}</Group> : <Help>{emptyLine(view.filter, 'video', view.hideWatched)}</Help>}
             {picked.size >= MAX_BATCH ? <Help>{`${MAX_BATCH} is the most to prepare at once. Prepare these, then pick more.`}</Help> : null}
             <TextButton label={backLabel} onPress={onBack} />
           </>
