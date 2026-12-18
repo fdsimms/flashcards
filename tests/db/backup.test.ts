@@ -55,13 +55,13 @@ describe('backupStatus', () => {
     const { backupStatus } = await import('../../src/db/backup');
     const now = new Date(2026, 10, 11, 12);
     expect(backupStatus(null, now, null, 4)).toBeUndefined();
-    expect(backupStatus(null, now, 0, 4)).toEqual({ text: 'Not backed up yet', overdue: true });
+    expect(backupStatus(null, now, 0, 4)).toEqual({ text: 'Not backed up yet', value: 'Not yet', overdue: true });
     // A first week of words isn't nagged about; a week on it is.
-    expect(backupStatus(null, now, new Date(2026, 10, 10, 12).getTime(), 4)).toEqual({ text: 'Not backed up yet', overdue: false });
-    expect(backupStatus(null, now, new Date(2026, 10, 4, 12).getTime(), 4)).toEqual({ text: 'Not backed up yet', overdue: true });
-    expect(backupStatus(new Date(2026, 10, 11, 8).toISOString(), now, 0, 4)).toEqual({ text: 'Backed up today', overdue: false });
-    expect(backupStatus(new Date(2026, 10, 10, 8).toISOString(), now, 0, 4)).toEqual({ text: 'Backed up yesterday', overdue: false });
-    expect(backupStatus(new Date(2026, 10, 4, 12).toISOString(), now, 0, 4)).toEqual({ text: 'Backed up 7 days ago', overdue: true });
+    expect(backupStatus(null, now, new Date(2026, 10, 10, 12).getTime(), 4)).toEqual({ text: 'Not backed up yet', value: 'Not yet', overdue: false });
+    expect(backupStatus(null, now, new Date(2026, 10, 4, 12).getTime(), 4)).toEqual({ text: 'Not backed up yet', value: 'Not yet', overdue: true });
+    expect(backupStatus(new Date(2026, 10, 11, 8).toISOString(), now, 0, 4)).toEqual({ text: 'Backed up today', value: 'Today', overdue: false });
+    expect(backupStatus(new Date(2026, 10, 10, 8).toISOString(), now, 0, 4)).toEqual({ text: 'Backed up yesterday', value: 'Yesterday', overdue: false });
+    expect(backupStatus(new Date(2026, 10, 4, 12).toISOString(), now, 0, 4)).toEqual({ text: 'Backed up 7 days ago', value: '7 days ago', overdue: true });
   });
 
   it('counts study days, not 24 hours', async () => {

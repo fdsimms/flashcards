@@ -15,17 +15,15 @@ export interface SettingsPageInfo {
   id: SettingsPageId;
   /** The page's title, and the name of the tab or screen it belongs to. */
   title: string;
-  /** What's on it, one line, under its row in Settings. */
-  summary: string;
 }
 
 /** In the order Settings lists them: the tab bar's. */
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
-  { id: 'today', title: 'Today', summary: "Today's plan, study reminder, vacation mode" },
-  { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, daily time budget, deck options, Check database' },
-  { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
-  { id: 'lessons', title: 'Audio lessons', summary: 'Narrator, waiting for and hearing your answers' },
-  { id: 'practice', title: 'Practice', summary: 'Stroke order' },
+  { id: 'today', title: 'Today' },
+  { id: 'decks', title: 'Decks and cards' },
+  { id: 'read', title: 'Read & Listen' },
+  { id: 'lessons', title: 'Audio lessons' },
+  { id: 'practice', title: 'Practice' },
 ];
 
 export function settingsPage(id: string | undefined): SettingsPageInfo | undefined {

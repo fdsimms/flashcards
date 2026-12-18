@@ -79,16 +79,26 @@ export const BACKUP_REMINDER_DAYS = 7;
  * oldest note was added (ms; 0 when that can't be told, null with no cards): never backed up, it's
  * time once that's `BACKUP_REMINDER_DAYS` back, so a first day's few words don't open with a warning.
  */
-export function backupStatus(lastBackupAt: string | null, now: Date, firstAddedAt: number | null, dayStartsAtHour: number): { text: string; overdue: boolean } | undefined {
+/** When the last backup was made, and whether another is due. */
+export interface BackupStatus {
+  /** A sentence, e.g. Backed up 2 days ago. */
+  text: string;
+  /** The same as a value at the right of Settings' Backup row, e.g. 2 days ago. */
+  value: string;
+  overdue: boolean;
+}
+
+export function backupStatus(lastBackupAt: string | null, now: Date, firstAddedAt: number | null, dayStartsAtHour: number): BackupStatus | undefined {
   if (firstAddedAt === null) return undefined;
   if (!lastBackupAt) {
     const age = firstAddedAt ? daysBetween(studyDayKey(new Date(firstAddedAt), dayStartsAtHour), studyDayKey(now, dayStartsAtHour)) : Infinity;
-    return { text: 'Not backed up yet', overdue: age >= BACKUP_REMINDER_DAYS };
+    return { text: 'Not backed up yet', value: 'Not yet', overdue: age >= BACKUP_REMINDER_DAYS };
   }
   // By study day, not by 24 hours: one made at 11 PM was yesterday's by the next morning.
   const days = daysBetween(studyDayKey(new Date(lastBackupAt), dayStartsAtHour), studyDayKey(now, dayStartsAtHour));
+  const value = days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
   const text = days <= 0 ? 'Backed up today' : days === 1 ? 'Backed up yesterday' : `Backed up ${days} days ago`;
-  return { text, overdue: days >= BACKUP_REMINDER_DAYS };
+  return { text, value, overdue: days >= BACKUP_REMINDER_DAYS };
 }
 
 /** The oldest of the notes' added times (`noteAddedAt`) that are known, else 0 (can't be told). */
