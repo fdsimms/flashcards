@@ -166,7 +166,7 @@ export function NowPlaying() {
           {queue.live && seconds !== null ? (
             <>
               <View style={{ height: 22, marginHorizontal: -space.l }}>
-                <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={() => undefined} onSeek={host.waits.moved} />
+                <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={() => undefined} onSeek={host.waits.moved} roomy />
               </View>
               <LessonTimes player={host.player} fallback={seconds} />
             </>

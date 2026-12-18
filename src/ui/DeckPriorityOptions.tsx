@@ -47,21 +47,21 @@ export function DeckPriorityOptions({ deck, all, notes, onChange }: {
         <Group>
           <SwitchRow first label="Study tagged cards first" value={p.on} onValueChange={(v) => onChange({ priorityFirst: v })} />
         </Group>
+        {p.on ? (
+          <Card>
+            <TagTokenField label="Tags" tags={p.tags} onChange={(tags) => onChange({ priorityTag: tags.join(' ') })} counts={counts} placeholder="Add a tag" />
+            <Text style={{ ...type.subhead, color: p.tags.length && matched ? c.textSecondary : c.warningInk }}>
+              {!p.tags.length ? 'Add a tag. Nothing comes first until you do.'
+                : matched ? `${matched} ${matched === 1 ? 'note' : 'notes'} in this deck ${matched === 1 ? 'has' : 'have'} ${p.tags.length === 1 ? 'this tag' : 'these tags'}.`
+                : `No notes in this deck have ${p.tags.length === 1 ? 'this tag' : 'these tags'}. Nothing comes first until some do.`}
+            </Text>
+            <Field label="First for (days)" value={days} onChangeText={(v) => number('days', v, 1, MAX_PRIORITY_DAYS)} keyboardType="number-pad" error={!!errors.days} placeholder={String(DEFAULT_PRIORITY_DAYS)} />
+            {errors.days ? <Text style={{ ...type.subhead, color: c.danger }}>{errors.days}</Text> : null}
+            <Field label="At most (% of new cards)" value={percent} onChangeText={(v) => number('percent', v, 1, 100)} keyboardType="number-pad" error={!!errors.percent} placeholder={String(DEFAULT_PRIORITY_PERCENT)} />
+            {errors.percent ? <Text style={{ ...type.subhead, color: c.danger }}>{errors.percent}</Text> : null}
+          </Card>
+        ) : null}
       </Section>
-      {p.on ? (
-        <Card>
-          <TagTokenField label="Tags" tags={p.tags} onChange={(tags) => onChange({ priorityTag: tags.join(' ') })} counts={counts} placeholder="Add a tag" />
-          <Text style={{ ...type.subhead, color: p.tags.length && matched ? c.textSecondary : c.warningInk }}>
-            {!p.tags.length ? 'Add a tag. Nothing comes first until you do.'
-              : matched ? `${matched} ${matched === 1 ? 'note' : 'notes'} in this deck ${matched === 1 ? 'has' : 'have'} ${p.tags.length === 1 ? 'this tag' : 'these tags'}.`
-              : `No notes in this deck have ${p.tags.length === 1 ? 'this tag' : 'these tags'}. Nothing comes first until some do.`}
-          </Text>
-          <Field label="First for (days)" value={days} onChangeText={(v) => number('days', v, 1, MAX_PRIORITY_DAYS)} keyboardType="number-pad" error={!!errors.days} placeholder={String(DEFAULT_PRIORITY_DAYS)} />
-          {errors.days ? <Text style={{ ...type.subhead, color: c.danger }}>{errors.days}</Text> : null}
-          <Field label="At most (% of new cards)" value={percent} onChangeText={(v) => number('percent', v, 1, 100)} keyboardType="number-pad" error={!!errors.percent} placeholder={String(DEFAULT_PRIORITY_PERCENT)} />
-          {errors.percent ? <Text style={{ ...type.subhead, color: c.danger }}>{errors.percent}</Text> : null}
-        </Card>
-      ) : null}
     </>
   );
 }

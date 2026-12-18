@@ -65,7 +65,7 @@ export function Tags({ repo, undo }: { repo: NoteStore; undo: UndoState }) {
 
   const clearUnused = () => {
     const n = view?.unused.length ?? 0;
-    if (!n) { Alert.alert('No unused tags', 'Every tag on the list is on a note.'); return; }
+    if (!n) return;
     Alert.alert(`Clear ${n} unused ${n === 1 ? 'tag' : 'tags'}?`, `${view!.unused.slice(0, 10).join(', ')}${n > 10 ? ` and ${n - 10} more` : ''}. No note has ${n === 1 ? 'it' : 'them'}.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Clear', onPress: () => void run("Couldn't clear the unused tags", () => clearUnusedTagsRecorded(repo)) },
@@ -78,7 +78,7 @@ export function Tags({ repo, undo }: { repo: NoteStore; undo: UndoState }) {
       toolbar={(
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="Tag actions">
-            <Stack.Toolbar.MenuAction icon="trash" onPress={clearUnused}>Clear unused tags</Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction icon="trash" disabled={!view?.unused.length} subtitle={view && !view.unused.length ? 'Every tag is on a note' : undefined} onPress={clearUnused}>Clear unused tags</Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       )}

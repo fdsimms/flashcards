@@ -53,11 +53,11 @@ def week_start(today_start: datetime, weeks_back: int) -> datetime:
 
 
 def week_range(start: datetime) -> str:
-    """ "23 to 29 November", or "30 November to 6 December" across a month."""
+    """ "November 23 to 29", or "November 30 to December 6" across a month, as the app says it (weekRange)."""
     last = start + timedelta(days=WEEK_DAYS - 1)
     if start.month == last.month:
-        return f"{start.day} to {last.day} {last:%B}"
-    return f"{start.day} {start:%B} to {last.day} {last:%B}"
+        return f"{start:%B} {start.day} to {last.day}"
+    return f"{start:%B} {start.day} to {last:%B} {last.day}"
 
 
 def card_week(rows: list[dict[str, Any]], card_ids: set[int], start: datetime, rollover: int) -> dict[str, Any]:

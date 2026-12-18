@@ -120,7 +120,7 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
   const router = useRouter();
   const { followed, moveShow, counts, canAdd, problem, chip } = media;
   // The flags show when the page lists every language together.
-  const markOf = (language: GlossLanguage): LanguageMark | undefined => (chip === 'all' ? { flag: glossInfo(language).flag, name: glossInfo(language).name } : undefined);
+  const markOf = (language: GlossLanguage): LanguageMark | undefined => (chip === 'all' ? { language, name: glossInfo(language).name } : undefined);
   const queueMenu = useQueueMenu();
   const downloadActions = useEpisodeDownloadActions();
   const showMenu = useShowEpisodesMenu(api, moveShow);

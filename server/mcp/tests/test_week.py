@@ -35,8 +35,8 @@ def test_names_the_misses_as_the_app_does():
 def test_the_week_starts_at_mondays_study_day():
     assert week_start(datetime(2026, 11, 28, 4), 1) == datetime(2026, 11, 16, 4)
     assert week_start(datetime(2026, 11, 23, 4), 0) == datetime(2026, 11, 23, 4)
-    assert week_range(datetime(2026, 11, 23, 4)) == "23 to 29 November"
-    assert week_range(datetime(2026, 11, 30, 4)) == "30 November to 6 December"
+    assert week_range(datetime(2026, 11, 23, 4)) == "November 23 to 29"
+    assert week_range(datetime(2026, 11, 30, 4)) == "November 30 to December 6"
 
 
 pytestmark_anyio = pytest.mark.anyio

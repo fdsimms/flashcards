@@ -83,9 +83,9 @@ export interface AudioQueueHost {
   /** Empties Up Next; returns Undo. */
   clear: () => () => void;
   toggle: () => void;
-  /** Whether the mini player was closed with its X: it stays hidden until something is played or queued again. */
+  /** Whether the mini player was closed with its X: it stays hidden for that item until it's played again. */
   hidden: boolean;
-  /** Stops what is playing, keeping its place and Up Next, and hides the mini player. */
+  /** Stops what is playing and takes it out of Up Next (its place is kept), and hides the mini player. */
   dismiss: () => void;
   /** The next or previous item (previous starts the one playing again past its start). */
   next: () => void;
@@ -110,7 +110,9 @@ function useAudioQueueHost(): AudioQueueHost {
   const [queue, setQueue] = useState<AudioQueue>(stored);
   const queueRef = useRef(queue);
   const [problem, setProblem] = useState<string | null>(null);
-  const [hidden, setHidden] = useState(false);
+  // The item the mini player was closed on: the pill stays hidden while it's the one playing.
+  const [hiddenKey, setHiddenKey] = useState<string | null>(null);
+  const unhide = useCallback((item: QueueItem) => setHiddenKey((k) => (k === keyOf(item) ? null : k)), []);
   const [sleep, setSleepState] = useState<SleepTimer | null>(null);
   const sleepRef = useRef(sleep);
   sleepRef.current = sleep;
@@ -371,7 +373,7 @@ function useAudioQueueHost(): AudioQueueHost {
   }, []);
 
   const playNow = useCallback((item: QueueItem) => {
-    setHidden(false);
+    unhide(item);
     const current = queueRef.current.now;
     if (current && keyOf(current) === keyOf(item) && carryingNow(current)) {
       if (!host.player.playing) host.toggle();
@@ -383,10 +385,10 @@ function useAudioQueueHost(): AudioQueueHost {
     keep(item);
     const now = queueRef.current.now;
     if (now) void start(now);
-  }, [carryingNow, host, keep, start, update]);
+  }, [carryingNow, host, keep, start, unhide, update]);
 
-  const playNext = useCallback((item: QueueItem) => { setHidden(false); update((q) => queueNext(q, item)); keep(item); }, [keep, update]);
-  const playLater = useCallback((item: QueueItem) => { setHidden(false); update((q) => queueLater(q, item)); keep(item); }, [keep, update]);
+  const playNext = useCallback((item: QueueItem) => { unhide(item); update((q) => queueNext(q, item)); keep(item); }, [keep, unhide, update]);
+  const playLater = useCallback((item: QueueItem) => { unhide(item); update((q) => queueLater(q, item)); keep(item); }, [keep, unhide, update]);
 
   // Stops the one playing and takes it out; the next waits, paused.
   const stopNow = useCallback(() => {
@@ -414,16 +416,18 @@ function useAudioQueueHost(): AudioQueueHost {
   const toggle = useCallback(() => {
     const now = queueRef.current.now;
     if (!now) return;
-    setHidden(false);
+    unhide(now);
     if (carryingNow(now)) host.toggle();
     else void start(now);
-  }, [carryingNow, host, start]);
+  }, [carryingNow, host, start, unhide]);
 
-  // Closing the mini player stops the sound (the place is kept) and hides the pill; Up Next is untouched.
+  // Closing the mini player stops the sound and hides the pill. Up Next is untouched, and the pill
+  // stays hidden for this item until it's played again (from its page, say). Other items still show.
   const dismiss = useCallback(() => {
     const now = queueRef.current.now;
-    if (now && carryingNow(now)) host.stop();
-    setHidden(true);
+    if (!now) return;
+    if (carryingNow(now)) host.stop();
+    setHiddenKey(keyOf(now));
   }, [carryingNow, host]);
 
   const next = useCallback(() => {
@@ -495,6 +499,7 @@ function useAudioQueueHost(): AudioQueueHost {
     ? { rate: speedFor({ ...prefs(), rate }, queue.now.language), slowOffered: hasSlow(prefs(), queue.now.language) }
     : null;
 
+  const hidden = queue.now !== null && hiddenKey === keyOf(queue.now);
   return useMemo(() => ({
     queue,
     live,
